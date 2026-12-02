@@ -1,0 +1,36 @@
+# Acceptance Criteria & Test Matrix
+
+## Inquiry validation
+- [ ] Sale, lease, and either transaction paths can be created.
+- [ ] Area and value ranges reject minimum greater than maximum.
+- [ ] Currency, units, and value basis are explicit and persisted.
+- [ ] Structure, utilities, license, and civil-defence states support approved options.
+- [ ] Location pin and structured location data are validated server-side.
+
+## Language and exports
+- [ ] Language switch is persistent and available throughout the authenticated UI.
+- [ ] Arabic screens render RTL and English screens render LTR without layout breakage.
+- [ ] Default export includes Arabic and English labels/content where translations exist.
+- [ ] Single-language export is available as an explicit option.
+- [ ] Original text is retained; translation provenance/review status is visible.
+
+## Communication
+- [ ] Voice transcription is marked as draft pending review.
+- [ ] Original recording is isolated, encrypted, access-logged, and retention-controlled.
+- [ ] Official replies cannot be sent before approval.
+- [ ] Approval and sending are separately audited.
+- [ ] Outside-hours acknowledgement uses configured business hours and timezone.
+
+## Upload restrictions
+- [ ] Customer image/video/file upload is denied by default at the server boundary.
+- [ ] Exceptional evidence flow is inaccessible to ordinary customers unless explicitly enabled.
+- [ ] Quarantine, malware scan, human review, and release are distinct states.
+
+## Authorization and modules
+- [ ] Cross-organization read/write attempts fail.
+- [ ] Role and assignment scope are checked on every endpoint.
+- [ ] Paused/planned modules reject API calls regardless of UI state.
+- [ ] Admin module changes require privileged role and generate audit events.
+
+## Release gate
+No production release until automated tests, manual security review, restore test, privacy review, and independent penetration test have passed and evidence is attached to the release record.
