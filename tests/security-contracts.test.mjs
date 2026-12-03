@@ -158,12 +158,15 @@ test('switching request threads clears the previous request content and draft', 
 
 test('official reply writes are constrained by admin-only RLS and table grants', async () => {
   const sql = await read('../supabase/migrations/20261203214209_egid0_official_reply_rpc_invoker_hardening_v1.sql');
-  assert.match(sql, /create policy official_replies_admin_insert[\\s\\S]*?private\\.is_platform_admin\\(\\)/i);
-  assert.match(sql, /create policy official_replies_admin_update[\\s\\S]*?private\\.is_platform_admin\\(\\)/i);
-  assert.match(sql, /create policy official_reply_events_admin_insert[\\s\\S]*?private\\.is_platform_admin\\(\\)/i);
-  assert.match(sql, /alter function public\\.create_official_reply\\(uuid,text,text\\) security invoker/i);
-  assert.match(sql, /alter function public\\.withdraw_official_reply\\(uuid,text\\) security invoker/i);
-  assert.match(sql, /set search_path = pg_catalog/i);
-  assert.match(sql, /grant insert, update on public\\.official_replies to authenticated/i);
-  assert.match(sql, /grant insert on public\\.official_reply_events to authenticated/i);
+  const insertPolicy = sql.split('create policy official_replies_admin_insert')[1]?.split(');')[0] || '';
+  const updatePolicy = sql.split('create policy official_replies_admin_update')[1]?.split(';')[0] || '';
+  const eventPolicy = sql.split('create policy official_reply_events_admin_insert')[1]?.split(');')[0] || '';
+  assert.ok(insertPolicy.includes('private.is_platform_admin()'));
+  assert.ok(updatePolicy.includes('private.is_platform_admin()'));
+  assert.ok(eventPolicy.includes('private.is_platform_admin()'));
+  assert.ok(sql.includes('alter function public.create_official_reply(uuid,text,text) security invoker'));
+  assert.ok(sql.includes('alter function public.withdraw_official_reply(uuid,text) security invoker'));
+  assert.ok(sql.includes('set search_path = pg_catalog'));
+  assert.ok(sql.includes('grant insert, update on public.official_replies to authenticated'));
+  assert.ok(sql.includes('grant insert on public.official_reply_events to authenticated'));
 });
