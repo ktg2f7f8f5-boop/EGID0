@@ -30,7 +30,7 @@ A hardening migration was attempted but PostgreSQL rejected it because the conne
 - The owner/admin account must be registered and identity-verified before granting `platform_owner` privileges.
 - Do not grant owner privileges through browser code or public client-side state.
 - The frontend is still a test build. Projects, bookings, voice capture/transcription, owner administration, and full bilingual document export require implementation and verification.
-- A GitHub Actions build workflow has been added, but no workflow run was returned by the available GitHub integration. A successful production build is therefore **not yet verified**.
+- A GitHub Actions build workflow has been added. Workflow run **#13** for commit `b486318cf5bceef3256c2c76126f64b02cd0c462` completed successfully: dependency installation, TypeScript checks, and the Vite production build all passed. This verifies compilation/build only, not runtime behavior or deployment.
 
 ## Operational safeguards
 
