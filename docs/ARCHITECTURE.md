@@ -53,3 +53,12 @@ Production hosting, domains, identity boundaries, secrets, monitoring, and backu
 
 ## Detailed portal and trust model
 See [EGID / EGID3 / EGID0 Portal and Trust Architecture](PORTAL_IDENTITY_RECOVERY_SEPARATION.md) for exclusive platform responsibilities, identity federation, data ownership, migration sequence, security tests, and release gates.
+
+## Human authority and AI operating model
+
+- **EGID0:** senior management only; complete top-level human control over strategy, policies, delegation, approval limits, exceptions, and oversight. AI supplies analysis and recommendations only; it cannot exercise executive authority.
+- **EGID3:** the operational layer for managers, executors, department/project leads, and assistants to senior management. Humans review, verify, audit, and govern. Workflow stages may advance automatically under EGID0-approved rules, with mandatory human gates preserved. AI agents assist orchestration, evidence checks, alerts, and governance.
+- **EGID:** the visitor/customer portal. Customer-facing operations are automation-first and supported by AI agents, with human supervisors and department heads providing oversight and approvals at designated gates.
+- Automation is not approval. No AI agent may self-authorize, change its permissions, bypass a human gate, or override an EGID0 policy. Uncertain, exceptional, high-risk, or out-of-scope cases pause and escalate to an authorized human.
+- Every consequential agent action, automatic stage transition, human review, approval, override, and escalation is auditable. A formal decision-rights matrix and tested workflow state machines are release requirements.
+
