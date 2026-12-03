@@ -11,7 +11,13 @@ const nav: {id:Section; icon:string}[] = [
 ]
 
 export default function App() {
-  const [lang,setLang] = useState<Lang>('ar')
+  const [lang,setLang] = useState<Lang>(() => {
+    try {
+      return window.localStorage.getItem('egid0-language') === 'en' ? 'en' : 'ar'
+    } catch {
+      return 'ar'
+    }
+  })
   const [section,setSection] = useState<Section>('overview')
   const [sectionHistory,setSectionHistory] = useState<Section[]>([])
   const [query,setQuery] = useState('')
@@ -99,6 +105,11 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = lang
     document.documentElement.dir = isAr ? 'rtl' : 'ltr'
+    try {
+      window.localStorage.setItem('egid0-language', lang)
+    } catch {
+      // Keep language switching functional when browser storage is unavailable.
+    }
   },[lang,isAr])
 
   useEffect(() => {
