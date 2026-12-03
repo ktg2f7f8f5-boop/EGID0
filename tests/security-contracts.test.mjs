@@ -21,6 +21,8 @@ test('request messaging is text-only, request-scoped, and uses authenticated ide
   assert.match(component, /maxLength=\{5000\}/);
   assert.ok(component.includes('Client messages are text-only'));
   assert.ok(component.includes('official_replies'));
+  assert.ok(component.includes('Edit draft'));
+  assert.ok(component.includes('update_official_reply'));
   assert.ok(component.includes("reply.status === 'sent'"));
   const app = await read('../App.tsx');
   assert.match(app, /<RequestMessages requestId=\{item\.id\} userId=\{session\.user\.id\} lang=\{lang\}\/>/);
@@ -65,7 +67,7 @@ test('official platform replies require author, reviewer, approver and send tran
   assert.ok(sql.includes('approver_user_id <> reviewer_user_id'));
   assert.ok(sql.includes("status = 'sent'"));
   assert.ok(sql.includes('sr.requester_user_id = (select auth.uid())'));
-  for (const rpc of ['create_official_reply','submit_official_reply','review_official_reply','approve_official_reply','send_official_reply']) {
+  for (const rpc of ['create_official_reply','update_official_reply','submit_official_reply','review_official_reply','approve_official_reply','send_official_reply']) {
     assert.ok(component.includes(rpc), rpc + ' is called by UI');
   }
 });
