@@ -103,6 +103,21 @@ export default function App() {
   },[])
 
   useEffect(() => {
+    let live = true
+    if (!supabase || !session?.user?.id) {
+      setAdminAccess(false)
+      return () => { live = false }
+    }
+    void Promise.all([
+      supabase.from('platform_ownership').select('user_id').eq('user_id',session.user.id).maybeSingle(),
+      supabase.from('user_roles').select('role').eq('user_id',session.user.id).in('role',['platform_owner','platform_admin']).limit(1).maybeSingle(),
+    ]).then(([ownership,role]) => {
+      if (live) setAdminAccess(Boolean(ownership.data || role.data))
+    }).catch(() => { if (live) setAdminAccess(false) })
+    return () => { live = false }
+  },[session])
+
+  useEffect(() => {
     document.documentElement.lang = lang
     document.documentElement.dir = isAr ? 'rtl' : 'ltr'
     try {
@@ -559,7 +574,7 @@ export default function App() {
     <aside className="sidebar">
       <div className="brand-lockup"><div className="brand-mark">EG</div><div><strong>EGID</strong><small>{t.subtitle}</small></div></div>
       <div className="nav-caption">{isAr?'مساحة العمل':'WORKSPACE'}</div>
-      <nav>{nav.map(item => <button key={item.id} className={`nav-item ${section===item.id?'selected':''}`} onClick={()=>go(item.id)}>
+      <nav>{nav.filter(item => item.id !== 'admin' || adminAccess).map(item => <button key={item.id} className={`nav-item ${section===item.id?'selected':''}`} onClick={()=>go(item.id)}>
         <span className="nav-icon">{item.icon}</span><span>{t[item.id]}</span>{item.id==='admin'&&<span className="lock">⌑</span>}
       </button>)}</nav>
       <div className="sidebar-foot"><span className="status-dot"/>{backendState==='connected'?t.backendOn:backendState==='error'?'تعذر الاتصال — وضع العرض':t.backendOff}</div>
