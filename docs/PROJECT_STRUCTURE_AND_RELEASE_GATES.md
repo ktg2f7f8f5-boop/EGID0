@@ -35,40 +35,48 @@ The current repository does not contain a `package-lock.json`. CI therefore uses
 
 ## Authorization boundaries
 
-- UI visibility is not authorization. RLS and server-side RPC checks are the security boundary.
+- UI visibility is not authorization. RLS and database permissions are the security boundary.
 - Client messages may be inserted only by the owner of the linked service request.
 - Official platform replies are stored separately and become visible to clients only when sent.
 - Draft author, reviewer, and approver must be distinct identities; the sender must be the recorded approver.
+- Official-reply RPCs now run as SECURITY INVOKER with a pinned `pg_catalog` search path; admin-only table RLS policies and explicit grants constrain writes.
 - Voice storage must remain private. Storage object paths are scoped to the authenticated user's ID; voice-record rows must also be scoped to the request owner or authorized admin.
 - No general client image, video, or document upload is in scope. Audio notes are the only current client-upload exception.
 
-## Database migration order and current blockers
+## Database migration order and applied state
 
-The official-reply workflow migration is `20261203233000_egid0_official_reply_approval_gate_v2.sql`. The request Realtime registration migration follows it as `20261203235500_egid0_request_realtime_publication_v1.sql`.
+The following migrations are recorded as applied in the live EGID0 Supabase project:
 
-The live EGID0 database currently reports migration history ending at `20261203210223`; neither of these later migrations has been applied. The live `supabase_realtime` publication exists, but the inspected publication table list was empty for `messages`, `official_replies`, and `voice_records`. The new migration registers `messages` and `official_replies` only, with existence guards.
+| Version | Migration |
+|---|---|
+| `20261203214102` | Official reply approval gate v2 |
+| `20261203214208` | Request message and official-reply Realtime publication |
+| `20261203214209` | Official-reply SECURITY INVOKER and admin-only RLS hardening |
 
-Do not apply these migrations to the live project until they have been applied and verified in a separate EGID0 test branch/database, including authorization tests using at least two distinct admin identities and a client identity.
+The repository filenames use these exact applied versions to prevent migration-history drift. The Realtime publication now includes `messages` and `official_replies`; voice records remain outside this request-thread publication.
+
+The schema and policies were verified after application. However, the project currently has zero Auth users, so cross-account authorization and actual reply transitions have not been exercised with distinct client, author, reviewer, and approver accounts. Complete those tests in an isolated EGID0 test project before production use.
 
 ## Outstanding platform security findings
 
-The live database still reports:
+The latest Supabase Security Advisor still reports:
 
 - Critical: RLS disabled on `public.spatial_ref_sys`.
 - Three PostGIS `public.st_estimatedextent` SECURITY DEFINER overloads remain executable by PUBLIC, anon, and authenticated.
 - PostGIS remains installed in `public`.
 
-The inspected table/functions are owned by `supabase_admin`. Do not attempt ownership changes, extension relocation, or ACL modifications from an unprivileged application role. Resolve through a supported Supabase owner/admin path, validate PostGIS-dependent features, and rerun the Supabase Security Advisor afterward.
+The inspected table/functions are owned by `supabase_admin`. Do not attempt ownership changes, extension relocation, or ACL modifications from an unprivileged application role. Resolve through a supported Supabase owner/admin path, validate PostGIS-dependent features, and rerun the Supabase Security Advisor afterward. The official-reply RPC functions no longer appear in the SECURITY DEFINER findings.
 
 ## Release gate
 
 A passing frontend CI run does not prove database migrations, RLS, Storage policies, or runtime authorization. Before promoting EGID0:
 
 1. Commit the dependency lockfile and use `npm ci`.
-2. Apply pending migrations only to an isolated test database first.
-3. Verify message and reply Realtime events.
-4. Test client, author, reviewer, approver, and unrelated-user access separately.
-5. Verify private audio access, signed URL expiry, object deletion, and orphan cleanup.
-6. Resolve the PostGIS findings through the database owner.
+2. Test client, author, reviewer, approver, and unrelated-user access separately in an isolated environment.
+3. Verify message and reply Realtime events with authenticated sessions.
+4. Verify private audio access, signed URL expiry, object deletion, retention scheduling, and orphan cleanup.
+5. Resolve the PostGIS findings through the database owner.
+6. Complete owner bootstrap only after registration and identity verification.
 7. Rerun CI and Supabase Security Advisor.
-8. Keep EGID1 untouched.
+8. Complete bilingual print/export, iPhone and desktop browser QA, backup restore testing, and independent penetration testing.
+9. Keep EGID1 untouched.
