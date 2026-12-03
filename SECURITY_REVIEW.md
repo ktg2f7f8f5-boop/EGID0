@@ -42,3 +42,21 @@ A hardening migration was attempted but PostgreSQL rejected it because the conne
 - Do not add general image, video, or document uploads to client workflows.
 - Keep demo records clearly labeled and separate from real business records.
 - Review all RLS policies and storage policies before enabling real users or production data.
+
+## Follow-up verification — 2026-12-03
+
+A fresh read-only inspection was performed against the live EGID0 project after the documentation commits:
+
+- Supabase Security Advisor completed all security, performance, and health checks. The same four security findings remain: one critical RLS-disabled table (public.spatial_ref_sys), three public ST_EstimatedExtent SECURITY DEFINER overloads callable by anon and authenticated, and PostGIS installed in public.
+- Direct catalog inspection confirms that public.spatial_ref_sys still has RLS disabled and broad table privileges for anon and authenticated, including INSERT, UPDATE, and DELETE. This is a confirmed unresolved exposure, not merely a stale warning. No attempt was made to bypass the extension/table owner boundary.
+- All inspected EGID application tables have RLS enabled. The exception is the PostGIS-managed spatial_ref_sys table.
+- The egid-voice-evidence bucket is confirmed private, limited to 25 MiB, and restricted to audio MIME types. Storage policies permit authenticated uploads only into the uploader's own user-ID folder, reads by the owner or platform admin, and deletion by platform admin. The database also has owner-scoped voice_records and transcriptions policies.
+- Important implementation gap: the current frontend does not yet record or upload voice notes, and there is no deployed Supabase Edge Function for transcription. The private storage/database foundation exists, but the voice workflow is not operational. Do not send recordings to an external speech-to-text provider until the provider and data-processing route are explicitly approved and configured with server-side secrets.
+- Payment schema and RLS support booking/payment records, but the frontend does not yet provide a secure payment-evidence submission and review workflow. Bank-transfer verification and booking confirmation remain manual and must not be simulated by the UI.
+- Live account inspection returned 0 Auth users, 0 platform ownership records, and 0 platform admin roles. Owner bootstrap therefore remains blocked pending the owner's registration and identity confirmation.
+- Supabase currently reports no deployed Edge Functions for this project.
+- Latest verified GitHub Actions run: EGID0 CI #36, run ID 47182737279, for commit dfb6191d7e4149381068340411f2de22c8547532; dependency installation, TypeScript check, and production build all succeeded. This remains build verification, not browser QA or deployment verification.
+
+### Current readiness decision
+
+EGID0 is a working test-stage frontend and database foundation, not production-ready. The critical PostGIS exposure must be remediated by the Supabase extension/table owner before public launch. Owner bootstrap, browser-level QA, voice capture/transcription, payment evidence review, and complete bilingual export are still open. EGID1 remains untouched.
