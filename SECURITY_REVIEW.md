@@ -60,3 +60,12 @@ A fresh read-only inspection was performed against the live EGID0 project after 
 ### Current readiness decision
 
 EGID0 is a working test-stage frontend and database foundation, not production-ready. The critical PostGIS exposure must be remediated by the Supabase extension/table owner before public launch. Owner bootstrap, browser-level QA, automated voice transcription and retention automation, payment evidence review, and complete bilingual export are still open. EGID1 remains untouched.
+
+
+## Follow-up implementation — bank transfer workflow
+
+- The client booking view now displays the session price set by management and allows submission of a bank transfer reference as text only. No receipt, image, or general file is uploaded.
+- The admin dashboard can set the session amount, review submitted transfer references, verify or reject a transfer, and separately confirm the booking only after the booking payment status is verified.
+- Payment inserts rely on the existing RLS policy requiring the authenticated payer to own the referenced booking and to submit the record in `submitted` state. Payment reads are payer/admin scoped; updates are admin-only.
+- A verified payment updates the booking's payment status but does not itself confirm the booking. Confirmation is a separate explicit admin action.
+- End-to-end payment behavior has not yet been exercised with real authenticated test accounts. CI build verification is pending for the latest commit at the time of this review.
