@@ -172,3 +172,15 @@ test('official reply writes are constrained by admin-only RLS and table grants',
   assert.ok(sql.includes('grant insert, update on public.official_replies to authenticated'));
   assert.ok(sql.includes('grant insert on public.official_reply_events to authenticated'));
 });
+
+
+test('final message insert policy keeps admin replies in the approval-gated table', async () => {
+  const sql = await read('../supabase/migrations/20261203235500_egid0_restore_client_only_message_insert.sql');
+  const policy = sql.split('CREATE POLICY messages_client_create')[1]?.split(';')[0] || '';
+  assert.ok(policy.includes('sr.requester_user_id = (SELECT auth.uid())'));
+  assert.equal(/private\\.is_platform_admin\\(\\)/i.test(policy), false);
+  assert.match(sql, /DROP POLICY IF EXISTS messages_scoped_create/i);
+  assert.match(sql, /DROP POLICY IF EXISTS messages_admin_reply_create/i);
+  const component = await read('../RequestMessages.tsx');
+  assert.match(component, /rpc\('create_official_reply'/);
+});
