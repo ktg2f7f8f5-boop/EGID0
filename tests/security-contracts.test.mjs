@@ -172,3 +172,17 @@ test('official reply writes are constrained by admin-only RLS and table grants',
   assert.ok(sql.includes('grant insert, update on public.official_replies to authenticated'));
   assert.ok(sql.includes('grant insert on public.official_reply_events to authenticated'));
 });
+
+
+test('guest mode is discovery-only and hides transactional workspaces', async () => {
+  const app = await read('../App.tsx');
+  assert.ok(app.includes("const isGuest = !session?.user?.id"));
+  assert.ok(app.includes("const guestSections:Section[] = ['overview','sectors','experts','properties','services','dictionary']"));
+  assert.match(app, /!isGuest \|\| guestSections\.includes\(item\.id\)/);
+  assert.ok(app.includes('GUEST • DISCOVER ONLY'));
+  assert.ok(app.includes('propertyDetailsOpen && selectedProperty'));
+  assert.ok(app.includes('You are in discovery-only mode. No interest or request is recorded from this page.'));
+  assert.match(app, /!isGuest&&<button className="outline-button" onClick=\{\(\)=>requestLogin\(s\.key\)\}/);
+  assert.match(app, /!isGuest&&<div className="request-toolbar"><span>\{isAr\?'اطلب وساطة عقارية'/);
+  assert.match(app, /\['experts','properties','services'\] as Section\[\]/);
+});
