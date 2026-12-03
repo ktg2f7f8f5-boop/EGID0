@@ -16,12 +16,14 @@ concurrency:
 
 jobs:
   build:
-    name: TypeScript and production build
+    name: Test, build, and package verified delivery
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Checkout EGID0
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -39,3 +41,38 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 14
+      - name: Assemble complete source and UI delivery package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p delivery/EGID0
+          git archive --format=tar HEAD | tar -xf - -C delivery/EGID0
+          rm -f delivery/EGID0/EGID-Workspace-Foundation.zip
+          rm -f delivery/EGID0/EGID0_Starter_Kit_v0.2.zip
+          rm -f delivery/EGID0/EGID0_build_foundation_v0.1.zip
+          mkdir -p delivery/EGID0/build
+          cp -a dist/. delivery/EGID0/build/
+          cat > delivery/EGID0/DELIVERY-MANIFEST.txt <<EOF
+          EGID0 VERIFIED DELIVERY PACKAGE
+          Repository: ${GITHUB_REPOSITORY}
+          Commit: ${GITHUB_SHA}
+          Ref: ${GITHUB_REF}
+          Built at (UTC): $(date -u +%Y-%m-%dT%H:%M:%SZ)
+          Validation: npm test; npm run build
+          Contents: tracked source, documentation, SQL schema/migrations, tests, configuration examples, and production UI build.
+          Excluded: .git history, node_modules, local .env files, secrets, and historical nested starter ZIP files.
+          Environment: test/preview only. Not production certified.
+          EOF
+          (
+            cd delivery/EGID0
+            find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+          )
+          cd delivery
+          zip -qr "../EGID0-Delivery-${GITHUB_SHA}.zip" EGID0
+      - name: Upload complete delivery package
+        uses: actions/upload-artifact@v4
+        with:
+          name: egid0-complete-delivery
+          path: EGID0-Delivery-${{ github.sha }}.zip
+          if-no-files-found: error
+          retention-days: 30
