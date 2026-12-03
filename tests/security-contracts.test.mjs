@@ -72,8 +72,9 @@ test('official platform replies require author, reviewer, approver and send tran
   }
 });
 
-test('each official-reply RPC uses invoker security and a pinned search path', async () => {
+test('each official-reply RPC is admin-gated and hardened to invoker security', async () => {
   const sql = await read('../supabase/migrations/20261203214102_egid0_official_reply_approval_gate_v2.sql');
+  const hardening = await read('../supabase/migrations/20261203214209_egid0_official_reply_rpc_invoker_hardening_v1.sql');
   const signatures = {
     create_official_reply: 'uuid,text,text',
     update_official_reply: 'uuid,text',
@@ -89,12 +90,13 @@ test('each official-reply RPC uses invoker security and a pinned search path', a
     const block = blocks.find(part => part.trimStart().startsWith(name + '('));
     assert.ok(block, name + ' definition exists');
     const delimiter = block.indexOf('as $$');
-    const end = block.indexOf('$$;', delimiter + 5);
-    assert.ok(delimiter >= 0 && end >= 0, name + ' body is dollar-quoted and closed');
+    const endBody = block.indexOf('$$;', delimiter + 5);
+    assert.ok(delimiter >= 0 && endBody >= 0, name + ' body is dollar-quoted and closed');
     const header = block.slice(0, delimiter).toLowerCase();
-    const body = block.slice(delimiter + 5, end).toLowerCase();
-    assert.ok(header.includes('security invoker'), name + ' is SECURITY INVOKER');
-    assert.ok(header.includes('set search_path = pg_catalog'), name + ' pins search_path to pg_catalog');
+    const body = block.slice(delimiter + 5, endBody).toLowerCase();
+    assert.ok(header.includes('security definer'), name + ' is initially defined for controlled hardening');
+    assert.ok(hardening.toLowerCase().includes('alter function public.' + name + '(' + args + ') security invoker;'), name + ' is converted to SECURITY INVOKER');
+    assert.ok(hardening.toLowerCase().includes('alter function public.' + name + '(' + args + ') set search_path = pg_catalog;'), name + ' pins search_path to pg_catalog');
     assert.ok(body.includes('auth.uid()'), name + ' checks authenticated identity');
     assert.ok(body.includes('private.is_platform_admin()'), name + ' checks admin authorization');
     assert.ok(sql.toLowerCase().includes('revoke all on function public.' + name + '(' + args + ') from public, anon;'), name + ' revokes public/anon');
