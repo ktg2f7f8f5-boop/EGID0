@@ -48,4 +48,4 @@ These are test-stage workflows. The admin dashboard requires a verified owner/ad
 The connected Supabase project is named **EGID0**. It has an existing migration history; do not replay or duplicate those migrations. Review the live schema, RLS policies, storage policies, PostGIS dependencies, and Supabase security findings before applying any further changes.
 
 ## CI
-A GitHub Actions workflow is configured to run TypeScript checks and a Vite production build for pushes and pull requests targeting `main`. The TypeScript and Vite production build passed in workflow run #34.
+A GitHub Actions workflow runs TypeScript checks and a Vite production build for pushes and pull requests targeting `main`, then archives `dist/` as the `egid0-vite-dist` artifact for 14 days. This artifact is for controlled deployment/testing; GitHub Pages is not the production host.
