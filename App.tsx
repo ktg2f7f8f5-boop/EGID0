@@ -248,6 +248,10 @@ export default function App() {
 
   function go(id:Section) { if(id!==section)setSectionHistory(history=>[...history,section]); setSection(id); setQuery(''); setNotice('') }
   function goBack() { const previous=sectionHistory[sectionHistory.length-1]||'overview'; setSectionHistory(history=>history.slice(0,-1)); setSection(previous); setQuery(''); setNotice('') }
+  function closeAuth() {
+    setAuthOpen(false);setContinueAfterAuth(false);setContinueToPropertyCase(false)
+  }
+
   function requestLogin(kind='general') {
     setServiceType(kind)
     if (!session?.user?.id) {
@@ -670,9 +674,9 @@ export default function App() {
           </form>
         </section>
       </div>}
-      {authOpen && <div className="modal-backdrop" onClick={()=>setAuthOpen(false)}>
+      {authOpen && <div className="modal-backdrop" onClick={closeAuth}>
         <section className="dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={e=>e.stopPropagation()}>
-          <button className="dialog-close" onClick={()=>setAuthOpen(false)} aria-label="Close">×</button>
+          <button className="dialog-close" onClick={closeAuth} aria-label="Close">×</button>
           <span className="eyebrow">EGID ACCOUNT</span>
           <h2 id="auth-title">{authMode==='signup'?(isAr?'إنشاء حساب جديد':'Create account'):(isAr?'تسجيل الدخول':'Sign in')}</h2>
           <p>{isAr?'التسجيل مطلوب لتقديم الطلبات ومتابعتها.':'Sign in is required to submit and track service requests.'}</p>
