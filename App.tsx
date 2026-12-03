@@ -22,7 +22,7 @@ export default function App() {
   const [section,setSection] = useState<Section>('overview')
   const [sectionHistory,setSectionHistory] = useState<Section[]>([])
   const [query,setQuery] = useState('')
-  const [properties,setProperties] = useState<Property[]>(demoProperties)
+  const [properties,setProperties] = useState<Property[]>(backendConfigured ? [] : demoProperties)
   const [myBrokerageCases,setMyBrokerageCases] = useState<any[]>([])
   const [adminBrokerageCases,setAdminBrokerageCases] = useState<any[]>([])
   const [adminProperties,setAdminProperties] = useState<any[]>([])
@@ -37,10 +37,10 @@ export default function App() {
   const [propertyBudgetMax,setPropertyBudgetMax] = useState('')
   const [propertyCaseNotes,setPropertyCaseNotes] = useState('')
   const [propertyCaseBusy,setPropertyCaseBusy] = useState(false)
-  const [publicExperts,setPublicExperts] = useState<any[]>(experts)
-  const [catalogServices,setCatalogServices] = useState<any[]>(services)
+  const [publicExperts,setPublicExperts] = useState<any[]>(backendConfigured ? [] : experts)
+  const [catalogServices,setCatalogServices] = useState<any[]>(backendConfigured ? [] : services)
   const [dictionaryRows,setDictionaryRows] = useState<any[]>([])
-  const [translationCount,setTranslationCount] = useState(42)
+  const [translationCount,setTranslationCount] = useState(backendConfigured ? 0 : 42)
   const [dictionaryQuery,setDictionaryQuery] = useState('')
   const [backendState,setBackendState] = useState<'demo'|'connected'|'error'>(backendConfigured?'connected':'demo')
   const [notice,setNotice] = useState('')
@@ -142,7 +142,11 @@ export default function App() {
   useEffect(() => {
     let live=true
     void supabase?.from('service_catalog').select('service_key,title_ar,title_en,service_group,description_ar,description_en').eq('active',true).order('service_group').limit(100)
-      .then(({data,error})=>{if(live && !error && data?.length)setCatalogServices(data.map(item=>({key:item.service_key,ar:item.title_ar,en:item.title_en,group:item.service_group,descriptionAr:item.description_ar,descriptionEn:item.description_en})))})
+      .then(({data,error})=>{
+        if(!live)return
+        if(error){setCatalogServices([]);setBackendState('error');return}
+        setCatalogServices((data||[]).map(item=>({key:item.service_key,ar:item.title_ar,en:item.title_en,group:item.service_group,descriptionAr:item.description_ar,descriptionEn:item.description_en})))
+      })
     return ()=>{live=false}
   },[])
 
@@ -153,8 +157,9 @@ export default function App() {
       const {data,error}=await supabase.from('expert_profiles')
         .select('id,headline_ar,headline_en,biography_ar,biography_en,specialties,experience_years,approval_status,public_visible')
         .eq('approval_status','approved').eq('public_visible',true).limit(50)
-      if (!live || error || !data?.length) return
-      setPublicExperts(data.map(item=>({
+      if (!live) return
+      if (error) { setPublicExperts([]); setBackendState('error'); return }
+      setPublicExperts((data||[]).map(item=>({
         id:item.id,
         ar:item.headline_ar||item.biography_ar||'خبير معتمد',
         en:item.headline_en||item.headline_ar||'Approved expert',
@@ -176,8 +181,9 @@ export default function App() {
         .select('id,reference_code,title_ar,title_en,property_type,transaction_type,governorate,city,industrial_zone,land_area_sqm,built_area_sqm,asking_price,currency,verification_status,listing_status,license_status,license_expiry_date')
         .eq('listing_status','active').eq('verification_status','verified').limit(20)
       if (!live) return
-      if (error) { setBackendState('error'); return }
-      if (data?.length) { setProperties(data as Property[]); setBackendState('connected') }
+      if (error) { setProperties([]); setBackendState('error'); return }
+      setProperties((data||[]) as Property[])
+      setBackendState('connected')
     }
     void loadPublicData()
     return () => { live = false }

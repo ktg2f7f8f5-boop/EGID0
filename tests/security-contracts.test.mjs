@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('only the request owner may insert inbound messages; official replies use a separate workflow', async () => {
-  const sql = await read('../supabase/migrations/20261203233000_egid0_official_reply_approval_gate_v2.sql');
+  const sql = await read('../supabase/migrations/20261203214102_egid0_official_reply_approval_gate_v2.sql');
   const policy = sql.split('create policy messages_client_create')[1]?.split(');')[0] || '';
   assert.ok(policy.length > 0, 'client insert policy exists');
   assert.ok(policy.includes('sr.requester_user_id = (select auth.uid())'));
@@ -56,9 +56,9 @@ test('voice recording remains private and uses authenticated user folder paths',
 });
 
 test('official platform replies require author, reviewer, approver and send transitions', async () => {
-  const sql = await read('../supabase/migrations/20261203233000_egid0_official_reply_approval_gate_v2.sql');
+  const sql = await read('../supabase/migrations/20261203214102_egid0_official_reply_approval_gate_v2.sql');
   const component = await read('../RequestMessages.tsx');
-  for (const rpc of ['create_official_reply','submit_official_reply','review_official_reply','approve_official_reply','send_official_reply','reject_official_reply','withdraw_official_reply']) {
+  for (const rpc of ['create_official_reply','update_official_reply','submit_official_reply','review_official_reply','approve_official_reply','send_official_reply','reject_official_reply','withdraw_official_reply']) {
     assert.ok(sql.includes('create or replace function public.' + rpc), rpc + ' function exists');
     assert.ok(sql.includes('grant execute on function public.' + rpc), rpc + ' is granted to authenticated');
   }
@@ -70,4 +70,105 @@ test('official platform replies require author, reviewer, approver and send tran
   for (const rpc of ['create_official_reply','update_official_reply','submit_official_reply','review_official_reply','approve_official_reply','send_official_reply']) {
     assert.ok(component.includes(rpc), rpc + ' is called by UI');
   }
+});
+
+test('each official-reply RPC is admin-gated and hardened to invoker security', async () => {
+  const sql = await read('../supabase/migrations/20261203214102_egid0_official_reply_approval_gate_v2.sql');
+  const hardening = await read('../supabase/migrations/20261203214209_egid0_official_reply_rpc_invoker_hardening_v1.sql');
+  const signatures = {
+    create_official_reply: 'uuid,text,text',
+    update_official_reply: 'uuid,text',
+    submit_official_reply: 'uuid',
+    review_official_reply: 'uuid,text',
+    approve_official_reply: 'uuid',
+    send_official_reply: 'uuid',
+    reject_official_reply: 'uuid,text',
+    withdraw_official_reply: 'uuid,text',
+  };
+  const blocks = sql.split('create or replace function public.').slice(1);
+  for (const [name, args] of Object.entries(signatures)) {
+    const block = blocks.find(part => part.trimStart().startsWith(name + '('));
+    assert.ok(block, name + ' definition exists');
+    const delimiter = block.indexOf('as $$');
+    const endBody = block.indexOf('$$;', delimiter + 5);
+    assert.ok(delimiter >= 0 && endBody >= 0, name + ' body is dollar-quoted and closed');
+    const header = block.slice(0, delimiter).toLowerCase();
+    const body = block.slice(delimiter + 5, endBody).toLowerCase();
+    assert.ok(header.includes('security definer'), name + ' is initially defined for controlled hardening');
+    assert.ok(hardening.toLowerCase().includes('alter function public.' + name + '(' + args + ') security invoker;'), name + ' is converted to SECURITY INVOKER');
+    assert.ok(hardening.toLowerCase().includes('alter function public.' + name + '(' + args + ') set search_path = pg_catalog;'), name + ' pins search_path to pg_catalog');
+    assert.ok(body.includes('auth.uid()'), name + ' checks authenticated identity');
+    assert.ok(body.includes('private.is_platform_admin()'), name + ' checks admin authorization');
+    assert.ok(sql.toLowerCase().includes('revoke all on function public.' + name + '(' + args + ') from public, anon;'), name + ' revokes public/anon');
+    assert.ok(sql.toLowerCase().includes('grant execute on function public.' + name + '(' + args + ') to authenticated;'), name + ' grants authenticated');
+  }
+});
+
+test('official reply and inbound message tables have narrowly scoped RLS policies', async () => {
+  const sql = await read('../supabase/migrations/20261203214102_egid0_official_reply_approval_gate_v2.sql');
+  assert.ok(sql.includes('alter table public.official_replies enable row level security'));
+  assert.ok(sql.includes('alter table public.official_reply_events enable row level security'));
+  assert.ok(sql.includes("status = 'sent'"));
+  assert.ok(sql.includes('sr.requester_user_id = (select auth.uid())'));
+  assert.ok(sql.includes('drop policy if exists messages_scoped_create on public.messages'));
+  const policyStart = sql.indexOf('create policy messages_client_create');
+  const policyEnd = sql.indexOf(';', policyStart);
+  const policy = policyStart >= 0 && policyEnd >= 0 ? sql.slice(policyStart, policyEnd) : '';
+  assert.ok(policy.includes('sr.requester_user_id = (select auth.uid())'));
+  assert.equal(policy.includes('private.is_platform_admin()'), false);
+});
+
+test('request realtime publication migration is guarded and includes both message streams', async () => {
+  const sql = await read('../supabase/migrations/20261203214208_egid0_request_realtime_publication_v1.sql');
+  assert.ok(sql.includes("pubname = 'supabase_realtime'"));
+  assert.ok(sql.includes('pg_publication_tables'));
+  assert.ok(sql.includes('alter publication supabase_realtime add table public.messages'));
+  assert.ok(sql.includes('alter publication supabase_realtime add table public.official_replies'));
+});
+
+test('browser configuration exposes only the Supabase publishable key', async () => {
+  const client = await read('../supabase.ts');
+  const env = await read('../.env.example');
+  const ignore = await read('../.gitignore');
+  assert.ok(client.includes('VITE_SUPABASE_PUBLISHABLE_KEY'));
+  assert.equal(/service[_-]?role|service_role|secret[_-]?key/i.test(client + env), false);
+  assert.ok(env.includes('VITE_SUPABASE_URL='));
+  assert.ok(env.includes('VITE_SUPABASE_PUBLISHABLE_KEY='));
+  for (const rule of ['.env', '.env.*', '!.env.example', 'node_modules/', 'dist/']) {
+    assert.ok(ignore.includes(rule), '.gitignore contains ' + rule);
+  }
+});
+
+test('connected backend never falls back to demo experts, services or properties', async () => {
+  const app = await read('../App.tsx');
+  assert.ok(app.includes('useState<Property[]>(backendConfigured ? [] : demoProperties)'));
+  assert.ok(app.includes('useState<any[]>(backendConfigured ? [] : experts)'));
+  assert.ok(app.includes('useState<any[]>(backendConfigured ? [] : services)'));
+  assert.ok(app.includes('setProperties((data||[]) as Property[])'));
+  assert.ok(app.includes('setPublicExperts((data||[])'));
+  assert.ok(app.includes('setCatalogServices((data||[])'));
+});
+
+test('switching request threads clears the previous request content and draft', async () => {
+  const component = await read('../RequestMessages.tsx');
+  assert.ok(component.includes('setMessages([])'));
+  assert.ok(component.includes('setReplies([])'));
+  assert.ok(component.includes('setDraft(\'\')'));
+  assert.ok(component.includes('setEditingReplyId(null)'));
+});
+
+
+test('official reply writes are constrained by admin-only RLS and table grants', async () => {
+  const sql = await read('../supabase/migrations/20261203214209_egid0_official_reply_rpc_invoker_hardening_v1.sql');
+  const insertPolicy = sql.split('create policy official_replies_admin_insert')[1]?.split(');')[0] || '';
+  const updatePolicy = sql.split('create policy official_replies_admin_update')[1]?.split(';')[0] || '';
+  const eventPolicy = sql.split('create policy official_reply_events_admin_insert')[1]?.split(');')[0] || '';
+  assert.ok(insertPolicy.includes('private.is_platform_admin()'));
+  assert.ok(updatePolicy.includes('private.is_platform_admin()'));
+  assert.ok(eventPolicy.includes('private.is_platform_admin()'));
+  assert.ok(sql.includes('alter function public.create_official_reply(uuid,text,text) security invoker'));
+  assert.ok(sql.includes('alter function public.withdraw_official_reply(uuid,text) security invoker'));
+  assert.ok(sql.includes('set search_path = pg_catalog'));
+  assert.ok(sql.includes('grant insert, update on public.official_replies to authenticated'));
+  assert.ok(sql.includes('grant insert on public.official_reply_events to authenticated'));
 });
