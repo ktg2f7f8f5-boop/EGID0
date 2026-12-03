@@ -34,6 +34,6 @@ test('voice transcription is visibly pending until reviewed', async () => {
 test('voice recording remains private and uses authenticated user folder paths', async () => {
   const recorder = await read('../VoiceNoteRecorder.tsx');
   assert.match(recorder, /egid-voice-evidence/);
-  assert.match(recorder, /session\.user\.id/);
+  assert.match(recorder, /userId \+ '\//);
   assert.match(recorder, /audio\//);
 });
