@@ -18,6 +18,11 @@ export default function App() {
   const [properties,setProperties] = useState<Property[]>(demoProperties)
   const [myBrokerageCases,setMyBrokerageCases] = useState<any[]>([])
   const [adminBrokerageCases,setAdminBrokerageCases] = useState<any[]>([])
+  const [adminProperties,setAdminProperties] = useState<any[]>([])
+  const [propertyEditorOpen,setPropertyEditorOpen] = useState(false)
+  const [propertySaving,setPropertySaving] = useState(false)
+  const [editingPropertyId,setEditingPropertyId] = useState<string|null>(null)
+  const [propertyDraft,setPropertyDraft] = useState({reference_code:'',title_ar:'',title_en:'',property_type:'factory',transaction_type:'sale',governorate:'',city:'',industrial_zone:'',address_text:'',land_area_sqm:'',built_area_sqm:'',asking_price:'',currency:'EGP',description_ar:'',description_en:'',verification_status:'pending',listing_status:'draft'})
   const [propertyCaseOpen,setPropertyCaseOpen] = useState(false)
   const [selectedProperty,setSelectedProperty] = useState<Property|null>(null)
   const [propertyCaseType,setPropertyCaseType] = useState('buy')
@@ -180,7 +185,7 @@ export default function App() {
     if (!supabase) return
     if (!session?.user?.id) {
       setAdminAccess(false);setAdminLoading(false)
-      setAdminRequests([]);setAdminProjects([]);setAdminBookings([]);setAdminPayments([]);setAdminExperts([]);setAdminBrokerageCases([])
+      setAdminRequests([]);setAdminProjects([]);setAdminBookings([]);setAdminPayments([]);setAdminExperts([]);setAdminBrokerageCases([]);setAdminProperties([])
       setMyRequests([]);setMyProjects([]);setMyBookings([]);setMyPayments([]);setMyExpertProfile(null)
       return
     }
@@ -188,7 +193,7 @@ export default function App() {
     if (section === 'admin') {
       setAdminAccess(false)
       setAdminLoading(true)
-      setAdminRequests([]);setAdminProjects([]);setAdminBookings([]);setAdminPayments([]);setAdminExperts([]);setAdminBrokerageCases([])
+      setAdminRequests([]);setAdminProjects([]);setAdminBookings([]);setAdminPayments([]);setAdminExperts([]);setAdminBrokerageCases([]);setAdminProperties([])
       void Promise.all([
         supabase.from('platform_ownership').select('user_id').eq('user_id',session.user.id).maybeSingle(),
         supabase.from('user_roles').select('role').eq('user_id',session.user.id).in('role',['platform_owner','platform_admin']).limit(1).maybeSingle(),
@@ -197,17 +202,18 @@ export default function App() {
         const allowed=Boolean(ownership.data||role.data)
         setAdminAccess(allowed)
         if(!allowed){setAdminLoading(false);return}
-        const [requests,projects,bookings,payments,expertRows,brokerageCases]=await Promise.all([
+        const [requests,projects,bookings,payments,expertRows,brokerageCases,propertyRows]=await Promise.all([
           supabase!.from('service_requests').select('id,subject,service_type,status,created_at').order('created_at',{ascending:false}).limit(30),
           supabase!.from('projects').select('id,project_code,title_ar,title_en,status,created_at').order('created_at',{ascending:false}).limit(30),
           supabase!.from('bookings').select('id,client_user_id,starts_at,duration_minutes,session_amount,currency,booking_status,payment_status,created_at').order('created_at',{ascending:false}).limit(30),
           supabase!.from('payments').select('id,booking_id,payer_user_id,amount,currency,reference_text,status,created_at').order('created_at',{ascending:false}).limit(50),
           supabase!.from('expert_profiles').select('id,headline_ar,headline_en,approval_status,public_visible,experience_years').order('created_at',{ascending:false}).limit(30),
           supabase!.from('brokerage_cases').select('id,property_id,request_type,requirements,status,created_at').order('created_at',{ascending:false}).limit(50),
+          supabase!.from('industrial_properties').select('id,reference_code,title_ar,title_en,property_type,transaction_type,governorate,city,industrial_zone,address_text,land_area_sqm,built_area_sqm,asking_price,currency,description_ar,description_en,verification_status,listing_status,created_at').order('created_at',{ascending:false}).limit(100),
         ])
         if(!live)return
         setAdminRequests(requests.data||[]);setAdminProjects(projects.data||[])
-        setAdminBookings(bookings.data||[]);setAdminPayments(payments.data||[]);setAdminExperts(expertRows.data||[]);setAdminBrokerageCases(brokerageCases.data||[])
+        setAdminBookings(bookings.data||[]);setAdminPayments(payments.data||[]);setAdminExperts(expertRows.data||[]);setAdminBrokerageCases(brokerageCases.data||[]);setAdminProperties(propertyRows.data||[])
         setAdminLoading(false)
       }).catch(()=>{if(live){setAdminAccess(false);setAdminLoading(false)}})
     }
@@ -478,6 +484,33 @@ export default function App() {
     }finally{setPropertyCaseBusy(false)}
   }
 
+  function openPropertyEditor(item:any=null) {
+    setEditingPropertyId(item?.id||null)
+    setPropertyDraft({reference_code:item?.reference_code||'',title_ar:item?.title_ar||'',title_en:item?.title_en||'',property_type:item?.property_type||'factory',transaction_type:item?.transaction_type||'sale',governorate:item?.governorate||'',city:item?.city||'',industrial_zone:item?.industrial_zone||'',address_text:item?.address_text||'',land_area_sqm:item?.land_area_sqm==null?'':String(item.land_area_sqm),built_area_sqm:item?.built_area_sqm==null?'':String(item.built_area_sqm),asking_price:item?.asking_price==null?'':String(item.asking_price),currency:item?.currency||'EGP',description_ar:item?.description_ar||'',description_en:item?.description_en||'',verification_status:item?.verification_status||'pending',listing_status:item?.listing_status||'draft'})
+    setPropertyEditorOpen(true)
+  }
+
+  async function adminSaveProperty(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if(!supabase || !adminAccess || !session?.user?.id)return
+    const land=propertyDraft.land_area_sqm.trim()===''?null:Number(propertyDraft.land_area_sqm)
+    const built=propertyDraft.built_area_sqm.trim()===''?null:Number(propertyDraft.built_area_sqm)
+    const price=propertyDraft.asking_price.trim()===''?null:Number(propertyDraft.asking_price)
+    if((land!==null&&(!Number.isFinite(land)||land<=0))||(built!==null&&(!Number.isFinite(built)||built<0))||(price!==null&&(!Number.isFinite(price)||price<0))){setNotice(isAr?'راجع المساحات والقيمة؛ يجب أن تكون أرقامًا صحيحة غير سالبة.':'Check areas and price; values must be valid non-negative numbers.');return}
+    if(propertyDraft.listing_status==='active' && propertyDraft.verification_status!=='verified'){setNotice(isAr?'لا يمكن نشر العقار قبل اعتماد التحقق.':'A listing cannot be published before verification is approved.');return}
+    setPropertySaving(true)
+    const payload={reference_code:propertyDraft.reference_code.trim()||null,title_ar:propertyDraft.title_ar.trim(),title_en:propertyDraft.title_en.trim()||null,property_type:propertyDraft.property_type,transaction_type:propertyDraft.transaction_type,governorate:propertyDraft.governorate.trim()||null,city:propertyDraft.city.trim()||null,industrial_zone:propertyDraft.industrial_zone.trim()||null,address_text:propertyDraft.address_text.trim()||null,land_area_sqm:land,built_area_sqm:built,asking_price:price,currency:propertyDraft.currency,description_ar:propertyDraft.description_ar.trim()||null,description_en:propertyDraft.description_en.trim()||null,verification_status:propertyDraft.verification_status,listing_status:propertyDraft.listing_status,updated_at:new Date().toISOString()}
+    try{
+      const query=editingPropertyId?supabase.from('industrial_properties').update(payload).eq('id',editingPropertyId):supabase.from('industrial_properties').insert({...payload,created_by:session.user.id})
+      const {data,error}=await query.select('id,reference_code,title_ar,title_en,property_type,transaction_type,governorate,city,industrial_zone,address_text,land_area_sqm,built_area_sqm,asking_price,currency,description_ar,description_en,verification_status,listing_status,created_at').single()
+      if(error)throw error
+      setAdminProperties(rows=>editingPropertyId?rows.map(row=>row.id===editingPropertyId?data:row):[data,...rows])
+      setProperties(rows=>{const next=rows.filter(row=>row.id!==data.id && row.reference_code!==data.reference_code);return data.listing_status==='active'&&data.verification_status==='verified'?[data,...next]:next})
+      setPropertyEditorOpen(false);setNotice(isAr?'تم حفظ سجل العقار. حالة النشر تخضع لاعتماد التحقق.':'Property record saved. Publication remains gated by verification.')
+    }catch{setNotice(isAr?'تعذر حفظ العقار. تحقق من البيانات والصلاحيات أو من تكرار كود المرجع.':'Could not save the property. Check fields, permissions, or duplicate reference code.')}
+    finally{setPropertySaving(false)}
+  }
+
   async function adminQualifyBrokerageCase(item:any) {
     if(!supabase || !adminAccess || item.status!=='new')return
     const {error}=await supabase.from('brokerage_cases').update({status:'qualified'}).eq('id',item.id)
@@ -596,6 +629,7 @@ export default function App() {
             <section className="admin-section"><h2>{isAr?'طلبات الخدمات':'Service requests'}</h2>{adminRequests.map(item=><article className="request-row" key={item.id}><div><strong>{item.subject}</strong><small>{item.service_type} • {item.status}</small></div>{item.status==='submitted'&&<button className="outline-button" onClick={()=>adminUpdate('service_requests',item.id,{status:'under_review'})}>{isAr?'بدء المراجعة':'Start review'}</button>}</article>)}{!adminRequests.length&&<p className="empty-state">{isAr?'لا توجد طلبات.':'No requests.'}</p>}</section>
             <section className="admin-section"><h2>{isAr?'ملفات المشروعات':'Project files'}</h2>{adminProjects.map(item=><article className="request-row" key={item.id}><div><strong>{item.title_ar}</strong><small>{item.project_code||item.status}</small></div>{item.status==='submitted'&&<button className="outline-button" onClick={()=>adminUpdate('projects',item.id,{status:'under_review'})}>{isAr?'بدء المراجعة':'Start review'}</button>}</article>)}{!adminProjects.length&&<p className="empty-state">{isAr?'لا توجد مشروعات.':'No projects.'}</p>}</section>
             <section className="admin-section"><h2>{isAr?'طلبات انضمام الخبراء':'Expert applications'}</h2>{adminExperts.map(item=><article className="request-row" key={item.id}><div><strong>{item.headline_ar||item.headline_en}</strong><small>{item.experience_years||0} {isAr?'سنة خبرة':'years'} • {item.approval_status}</small></div>{item.approval_status!=='approved'&&<div className="admin-actions"><button className="outline-button" onClick={()=>adminUpdate('expert_profiles',item.id,{approval_status:'approved',public_visible:true})}>{isAr?'اعتماد':'Approve'}</button><button className="outline-button" onClick={()=>adminUpdate('expert_profiles',item.id,{approval_status:'rejected',public_visible:false})}>{isAr?'رفض':'Reject'}</button></div>}</article>)}{!adminExperts.length&&<p className="empty-state">{isAr?'لا توجد طلبات خبراء.':'No expert applications.'}</p>}</section>
+            <section className="admin-section"><div className="request-toolbar"><h2>{isAr?'سجل العقارات الصناعية':'Industrial property inventory'}</h2><button className="primary" onClick={()=>openPropertyEditor()}>{isAr?'إضافة عقار':'Add property'}</button></div>{adminProperties.map(item=><article className="request-row property-admin-row" key={item.id}><div><strong>{item.title_ar} {item.reference_code&&`• ${item.reference_code}`}</strong><small>{item.city||'—'} • {item.industrial_zone||'—'} • {item.verification_status} / {item.listing_status}</small></div><button className="outline-button" onClick={()=>openPropertyEditor(item)}>{isAr?'تعديل ومراجعة':'Edit & review'}</button></article>)}{!adminProperties.length&&<p className="empty-state">{isAr?'لا توجد سجلات عقارية بعد.':'No property records yet.'}</p>}</section>
             <section className="admin-section"><h2>{isAr?'ملفات الوساطة العقارية':'Industrial brokerage cases'}</h2>{adminBrokerageCases.map(item=><article className="request-row" key={item.id}><div><strong>{item.requirements?.property_title_ar||item.requirements?.property_reference||(isAr?'طلب وساطة عام':'General brokerage request')}</strong><small>{item.request_type} • {item.status} • {new Date(item.created_at).toLocaleDateString(isAr?'ar-EG':'en-US')}</small></div>{item.status==='new'&&<button className="outline-button" onClick={()=>void adminQualifyBrokerageCase(item)}>{isAr?'تأهيل للمتابعة':'Qualify for follow-up'}</button>}</article>)}{!adminBrokerageCases.length&&<p className="empty-state">{isAr?'لا توجد ملفات وساطة.':'No brokerage cases.'}</p>}</section>
             <section className="admin-section"><h2>{isAr?'الحجوزات والتحويلات':'Bookings and transfers'}</h2>{adminBookings.map(item=><article className="admin-booking-card" key={item.id}><div className="request-row"><div><strong>{item.starts_at?new Date(item.starts_at).toLocaleString(isAr?'ar-EG':'en-US'):(isAr?'موعد غير محدد':'Time not set')}</strong><small>{item.payment_status} • {item.booking_status} • {item.session_amount??'—'} {item.currency||'EGP'}</small></div><span className="state waiting">{item.booking_status==='confirmed'?(isAr?'مؤكد':'Confirmed'):(isAr?'بانتظار الإجراء':'Action required')}</span></div>{item.booking_status!=='confirmed' && <div className="admin-actions"><input type="number" min="0.01" step="0.01" disabled={adminPayments.some(payment=>payment.booking_id===item.id && payment.status!=='rejected')} placeholder={isAr?'قيمة الجلسة بالجنيه':'Session amount (EGP)'} value={bookingAmountDrafts[item.id]??(item.session_amount?String(item.session_amount):'')} onChange={e=>setBookingAmountDrafts(current=>({...current,[item.id]:e.target.value}))}/><button className="outline-button" disabled={adminPayments.some(payment=>payment.booking_id===item.id && payment.status!=='rejected')} onClick={()=>void adminSetBookingAmount(item.id)}>{isAr?'حفظ القيمة':'Save amount'}</button>{adminPayments.some(payment=>payment.booking_id===item.id && payment.status==='verified')&&<button className="primary" onClick={()=>void adminConfirmBooking(item)}>{isAr?'تأكيد الحجز بعد التحقق':'Confirm booking after verification'}</button>}</div>}</article>)}{!adminBookings.length&&<p className="empty-state">{isAr?'لا توجد حجوزات.':'No bookings.'}</p>}</section>
             <section className="admin-section"><h2>{isAr?'مراجعة التحويلات البنكية':'Bank transfer review'}</h2>{adminPayments.map(payment=><article className="request-row" key={payment.id}><div><strong>{payment.amount} {payment.currency} • {payment.reference_text||'—'}</strong><small>{payment.status} • Booking {payment.booking_id?.slice(0,8)||'—'} • {new Date(payment.created_at).toLocaleString(isAr?'ar-EG':'en-US')}</small></div>{payment.status==='submitted'&&<div className="admin-actions"><button className="outline-button" onClick={()=>void adminReviewPayment(payment,'verified')}>{isAr?'اعتماد التحويل':'Verify transfer'}</button><button className="outline-button" onClick={()=>void adminReviewPayment(payment,'rejected')}>{isAr?'رفض':'Reject'}</button></div>}</article>)}{!adminPayments.length&&<p className="empty-state">{isAr?'لا توجد تحويلات مقدمة.':'No transfer submissions.'}</p>}</section>
@@ -604,6 +638,28 @@ export default function App() {
         </PageTitle>}
         {notice && <div className="notice" role="status"><span>ⓘ</span>{notice}<button onClick={()=>setNotice('')}>×</button></div>}
       </div>
+      {propertyEditorOpen && <div className="modal-backdrop" onClick={()=>setPropertyEditorOpen(false)}>
+        <section className="dialog property-editor-dialog" role="dialog" aria-modal="true" aria-labelledby="property-editor-title" onClick={e=>e.stopPropagation()}>
+          <button className="dialog-close" onClick={()=>setPropertyEditorOpen(false)} aria-label="Close">×</button>
+          <span className="eyebrow">EGID PROPERTY CONTROL</span><h2 id="property-editor-title">{isAr?'إدارة سجل عقار صناعي':'Manage industrial property'}</h2>
+          <form onSubmit={adminSaveProperty}>
+            <label>{isAr?'كود المرجع':'Reference code'}<input maxLength={80} value={propertyDraft.reference_code} onChange={e=>setPropertyDraft(d=>({...d,reference_code:e.target.value}))}/></label>
+            <label>{isAr?'اسم العقار بالعربية':'Property title (Arabic)'}<input required maxLength={180} value={propertyDraft.title_ar} onChange={e=>setPropertyDraft(d=>({...d,title_ar:e.target.value}))}/></label>
+            <label>{isAr?'اسم العقار بالإنجليزية':'Property title (English)'}<input maxLength={180} value={propertyDraft.title_en} onChange={e=>setPropertyDraft(d=>({...d,title_en:e.target.value}))}/></label>
+            <div className="form-grid"><label>{isAr?'نوع العقار':'Property type'}<select value={propertyDraft.property_type} onChange={e=>setPropertyDraft(d=>({...d,property_type:e.target.value}))}><option value="factory">Factory / مصنع</option><option value="warehouse">Warehouse / مخزن</option><option value="workshop">Workshop / ورشة</option><option value="industrial_land">Industrial land / أرض صناعية</option><option value="industrial_complex">Industrial complex / مجمع صناعي</option><option value="other">Other / أخرى</option></select></label><label>{isAr?'نوع التعامل':'Transaction'}<select value={propertyDraft.transaction_type} onChange={e=>setPropertyDraft(d=>({...d,transaction_type:e.target.value}))}><option value="sale">Sale / بيع</option><option value="lease">Lease / إيجار</option><option value="both">Both / بيع أو إيجار</option></select></label></div>
+            <div className="form-grid"><label>{isAr?'المحافظة':'Governorate'}<input maxLength={100} value={propertyDraft.governorate} onChange={e=>setPropertyDraft(d=>({...d,governorate:e.target.value}))}/></label><label>{isAr?'المدينة':'City'}<input maxLength={100} value={propertyDraft.city} onChange={e=>setPropertyDraft(d=>({...d,city:e.target.value}))}/></label></div>
+            <label>{isAr?'المنطقة الصناعية':'Industrial zone'}<input maxLength={160} value={propertyDraft.industrial_zone} onChange={e=>setPropertyDraft(d=>({...d,industrial_zone:e.target.value}))}/></label>
+            <label>{isAr?'العنوان النصي':'Address notes'}<input maxLength={300} value={propertyDraft.address_text} onChange={e=>setPropertyDraft(d=>({...d,address_text:e.target.value}))}/></label>
+            <div className="form-grid"><label>{isAr?'مساحة الأرض م²':'Land area m²'}<input type="number" min="0.01" step="0.01" value={propertyDraft.land_area_sqm} onChange={e=>setPropertyDraft(d=>({...d,land_area_sqm:e.target.value}))}/></label><label>{isAr?'المساحة المبنية م²':'Built area m²'}<input type="number" min="0" step="0.01" value={propertyDraft.built_area_sqm} onChange={e=>setPropertyDraft(d=>({...d,built_area_sqm:e.target.value}))}/></label></div>
+            <div className="form-grid"><label>{isAr?'القيمة الاسترشادية':'Indicative price'}<input type="number" min="0" step="0.01" value={propertyDraft.asking_price} onChange={e=>setPropertyDraft(d=>({...d,asking_price:e.target.value}))}/></label><label>{isAr?'العملة':'Currency'}<select value={propertyDraft.currency} onChange={e=>setPropertyDraft(d=>({...d,currency:e.target.value}))}><option value="EGP">EGP</option><option value="USD">USD</option><option value="EUR">EUR</option></select></label></div>
+            <label>{isAr?'الوصف بالعربية':'Description (Arabic)'}<textarea rows={3} maxLength={4000} value={propertyDraft.description_ar} onChange={e=>setPropertyDraft(d=>({...d,description_ar:e.target.value}))}/></label>
+            <label>{isAr?'الوصف بالإنجليزية':'Description (English)'}<textarea rows={3} maxLength={4000} value={propertyDraft.description_en} onChange={e=>setPropertyDraft(d=>({...d,description_en:e.target.value}))}/></label>
+            <div className="form-grid"><label>{isAr?'حالة التحقق':'Verification'}<select value={propertyDraft.verification_status} onChange={e=>setPropertyDraft(d=>({...d,verification_status:e.target.value,listing_status:e.target.value==='verified'?d.listing_status:(d.listing_status==='active'?'draft':d.listing_status)}))}><option value="pending">Pending / قيد التحقق</option><option value="in_review">In review / تحت المراجعة</option><option value="verified">Verified / معتمد</option><option value="rejected">Rejected / مرفوض</option></select></label><label>{isAr?'حالة العرض':'Listing status'}<select value={propertyDraft.listing_status} onChange={e=>setPropertyDraft(d=>({...d,listing_status:e.target.value}))}><option value="draft">Draft / مسودة</option><option value="active">Active / منشور</option><option value="reserved">Reserved / محجوز</option><option value="closed">Closed / مغلق</option><option value="archived">Archived / مؤرشف</option></select></label></div>
+            <p className="form-footnote">{isAr?'لا يُنشر العقار إلا بعد ضبط حالة التحقق إلى معتمد. لا تُرفق صورًا أو مستندات من هذه الواجهة.':'A property can be published only after verification is approved. No image or document uploads are available here.'}</p>
+            <button className="primary dialog-submit" type="submit" disabled={propertySaving}>{propertySaving?(isAr?'جارٍ الحفظ…':'Saving…'):(isAr?'حفظ سجل العقار':'Save property record')}</button>
+          </form>
+        </section>
+      </div>}
       {propertyCaseOpen && <div className="modal-backdrop" onClick={()=>setPropertyCaseOpen(false)}>
         <section className="dialog" role="dialog" aria-modal="true" aria-labelledby="property-case-title" onClick={e=>e.stopPropagation()}>
           <button className="dialog-close" onClick={()=>setPropertyCaseOpen(false)} aria-label="Close">×</button>
