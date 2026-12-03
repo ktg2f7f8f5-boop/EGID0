@@ -55,3 +55,7 @@ A GitHub Actions workflow runs TypeScript checks and a Vite production build for
 ## Architecture and release checklist
 
 See [docs/PROJECT_STRUCTURE_AND_RELEASE_GATES.md](docs/PROJECT_STRUCTURE_AND_RELEASE_GATES.md) for the source map, environment-variable boundaries, database migration order, outstanding PostGIS findings, and the pre-release verification checklist. The request Realtime migration is staged after the official-reply workflow migration; neither is considered live until applied and verified in an isolated database.
+
+
+## Documentation
+See [`docs/INDEX.md`](docs/INDEX.md) for the canonical documentation map, architecture references, current engineering audit, and historical records.

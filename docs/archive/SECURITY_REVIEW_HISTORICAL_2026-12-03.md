@@ -1,3 +1,5 @@
+> **Historical snapshot — superseded.** This document preserves an earlier review and contains time-specific findings that may no longer reflect the live state. For current status, use `../ENGINEERING_AUDIT_2026-12-03.md`.
+
 # EGID0 — Security and Readiness Review
 
 Review date: 2026-12-03  
