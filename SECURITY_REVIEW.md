@@ -14,7 +14,7 @@ Scope: EGID0 repository and the connected Supabase project named EGID0 only. EGI
 - Voice storage policies restrict authenticated users to their own folder; admin-only deletion is configured.
 - Client workflows now include Supabase email sign-in/sign-up, authenticated service requests, project-file creation, 60-minute consultation booking requests, and expert applications. These use existing RLS rules; expert profiles remain private until management approval.
 - The admin dashboard checks platform ownership/admin roles through RLS-protected tables. It supports request/project review and expert approval/rejection; booking records are visible, but payment verification is intentionally not enabled without a controlled receipt-review process.
-- Publicly approved expert profiles, the active service catalog, and bilingual dictionary terms/approved translation counts load from Supabase. A language-aware in-app back button has also been added.
+- Publicly approved expert profiles, the active service catalog, and bilingual dictionary terms/approved translation counts load from Supabase. A language-aware in-app back button and bilingual A4 print/PDF-ready report view have also been added.
 
 ## Blocking security findings
 
@@ -32,7 +32,7 @@ A hardening migration was attempted but PostgreSQL rejected it because the conne
 - The owner/admin account must be registered and identity-verified before granting `platform_owner` privileges.
 - Do not grant owner privileges through browser code or public client-side state.
 - The frontend remains a test build. Voice capture/transcription, owner-account bootstrap, payment receipt review, and full bilingual document export still require implementation and verification. The admin dashboard code is present but cannot be entered until an authorized owner/admin account exists.
-- CI run #30 completed successfully for commit `31fb50ccf36fb9ddc0226b1382e8ef4281a5d8c7`: dependency installation, TypeScript checks, and the Vite production build all passed. This verifies compilation/build only, not live browser behavior or deployment.
+- CI run #34 completed successfully for commit `3702c35f9b240891e6e3341b309a245c16ca9e23`: dependency installation, TypeScript checks, and the Vite production build all passed. This verifies compilation/build only, not live browser behavior, print rendering in every browser, or deployment.
 - A GitHub Actions build workflow has been added. Workflow run **#13** for commit `b486318cf5bceef3256c2c76126f64b02cd0c462` completed successfully: dependency installation, TypeScript checks, and the Vite production build all passed. This verifies compilation/build only, not runtime behavior or deployment.
 
 ## Operational safeguards
