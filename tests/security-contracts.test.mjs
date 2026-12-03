@@ -178,7 +178,7 @@ test('final message insert policy keeps admin replies in the approval-gated tabl
   const sql = await read('../supabase/migrations/20261203235500_egid0_restore_client_only_message_insert.sql');
   const policy = sql.split('CREATE POLICY messages_client_create')[1]?.split(';')[0] || '';
   assert.ok(policy.includes('sr.requester_user_id = (SELECT auth.uid())'));
-  assert.equal(/private\\.is_platform_admin\\(\\)/i.test(policy), false);
+  assert.equal(policy.includes('private.is_platform_admin()'), false);
   assert.match(sql, /DROP POLICY IF EXISTS messages_scoped_create/i);
   assert.match(sql, /DROP POLICY IF EXISTS messages_admin_reply_create/i);
   const component = await read('../RequestMessages.tsx');
