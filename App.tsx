@@ -146,7 +146,7 @@ export default function App() {
     async function loadPublicData() {
       if (!supabase) return
       const {data,error} = await supabase.from('industrial_properties')
-        .select('id,reference_code,title_ar,title_en,property_type,transaction_type,governorate,city,industrial_zone,land_area_sqm,built_area_sqm,asking_price,currency,verification_status,listing_status')
+        .select('id,reference_code,title_ar,title_en,property_type,transaction_type,governorate,city,industrial_zone,land_area_sqm,built_area_sqm,asking_price,currency,verification_status,listing_status,license_status,license_expiry_date')
         .eq('listing_status','active').eq('verification_status','verified').limit(20)
       if (!live) return
       if (error) { setBackendState('error'); return }
