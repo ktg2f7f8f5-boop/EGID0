@@ -36,11 +36,13 @@ Create a production build with `npm run build`.
 - 60-minute consultation booking requests; payment remains awaiting bank-transfer verification.
 - Expert applications stored as private/pending profiles until management approval.
 - Live service catalog and bilingual dictionary data from Supabase.
+- RLS-gated admin review dashboard for service requests, projects, and expert approval/rejection.
+- Language-aware in-app back navigation.
 
-These are test-stage workflows. Admin review, voice transcription, and final bilingual document export are not yet complete.
+These are test-stage workflows. The admin dashboard requires a verified owner/admin account. Voice transcription, payment receipt review, and final bilingual document export are not yet complete.
 
 ## Database
 The connected Supabase project is named **EGID0**. It has an existing migration history; do not replay or duplicate those migrations. Review the live schema, RLS policies, storage policies, PostGIS dependencies, and Supabase security findings before applying any further changes.
 
 ## CI
-A GitHub Actions workflow is configured to run TypeScript checks and a Vite production build for pushes and pull requests targeting `main`. The TypeScript and Vite production build passed in workflow run #13.
+A GitHub Actions workflow is configured to run TypeScript checks and a Vite production build for pushes and pull requests targeting `main`. The TypeScript and Vite production build passed in workflow run #30.
