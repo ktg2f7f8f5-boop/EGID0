@@ -54,3 +54,8 @@ Git hosting is a code collaboration mechanism only. Production uses independentl
 - Support RTL for Arabic and LTR for English at component and document level.
 - Exports default to paired Arabic/English sections or columns, with clear language labels and stable field ordering.
 - Preserve source text alongside translations; record translation status and reviewer when applicable.
+
+
+## Portal, identity, and recovery isolation
+
+The target trust boundaries, separate customer/workforce/administration entry points, independent identity/control-plane projects, scoped professional roles, and recovery-vault requirements are defined in [Portal, Identity, and Recovery Separation](PORTAL_IDENTITY_RECOVERY_SEPARATION.md). The current admin dashboard is still embedded in the single React shell and is not yet an isolated control plane. Do not treat UI separation as authorization; all cross-domain operations must be server-mediated and scope-checked.
