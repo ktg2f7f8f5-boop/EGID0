@@ -146,3 +146,19 @@ Required next action:
 4. Re-run catalog and effective-privilege checks after correction.
 
 No claim is made that the PostGIS permissions have been fixed.
+
+
+## 10. Root cause identified for the failed PostGIS ACL change
+
+Further catalog inspection established:
+
+- SQL session identity: `current_user = postgres`, `session_user = postgres`.
+- `public.spatial_ref_sys` owner: `supabase_admin`.
+- `supabase_admin` is a superuser role, but `postgres` is not a member of `supabase_admin`.
+- The table ACL still contains explicit grants to `anon` and `authenticated`, plus SELECT to `PUBLIC`.
+- The three function ACLs still contain EXECUTE for `PUBLIC`, `anon`, and `authenticated`.
+
+This explains why a REVOKE executed as `postgres` did not remove ACL entries on objects owned by `supabase_admin`. The migration record alone is not proof of successful privilege remediation.
+
+**Corrective path:** use an authorized owner-level Supabase administrative execution context for these extension-owned objects, or obtain Supabase platform-owner assistance. Do not attempt to transfer extension ownership or grant elevated role membership as a workaround. After an owner-authorized change, verify both raw ACLs and effective privileges, then run PostGIS smoke tests.
+
