@@ -69,3 +69,16 @@ EGID0 is a working test-stage frontend and database foundation, not production-r
 - Payment inserts are governed by the new migration `20261203194222_payment_submission_hardening`: the authenticated payer must own the referenced booking or invoice, submit the exact configured amount and currency, use bank transfer, provide a 1–160 character reference, and leave verification metadata null. Payment reads are payer/admin scoped; updates are admin-only.
 - Verifying a payment record does not update or confirm the booking. A separate explicit admin action updates the booking's payment and booking statuses together after a verified payment record exists.
 - End-to-end payment behavior has not yet been exercised with real authenticated test accounts. CI build verification is pending for the latest commit at the time of this review.
+
+
+## PostGIS owner-boundary confirmation — 2026-12-03
+
+A fresh catalog inspection confirms the remaining PostGIS findings are owned by `supabase_admin`:
+
+- `public.spatial_ref_sys` owner is `supabase_admin`; RLS remains disabled; `anon` has INSERT and `authenticated` has UPDATE privileges.
+- All three exposed `public.ST_EstimatedExtent` overloads are `SECURITY DEFINER`, owned by `supabase_admin`, and their ACL explicitly grants EXECUTE to `PUBLIC`, `anon`, and `authenticated`.
+- The connected `postgres` role cannot safely assume ownership or revoke owner-controlled ACLs in this state. No owner boundary was bypassed.
+
+Supabase's current PostGIS guide explains that PostGIS 2.3+ is not ordinarily relocatable. The supported path requires a database backup, dependency planning, and a controlled extension migration; the guide also describes a Supabase Support-assisted relocation procedure. Do not run `DROP EXTENSION postgis CASCADE` or attempt an unreviewed relocation in EGID0. The next safe action is a Supabase Support request for owner-level remediation of `spatial_ref_sys` RLS/grants and the three `ST_EstimatedExtent` function ACLs, with spatial type compatibility preserved. Reference: https://supabase.com/docs/guides/database/extensions/postgis
+
+The critical RLS exposure and three SECURITY DEFINER warnings remain open and block public launch.
