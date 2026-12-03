@@ -15,6 +15,9 @@ export default function App() {
   const [properties,setProperties] = useState<Property[]>(demoProperties)
   const [publicExperts,setPublicExperts] = useState<any[]>(experts)
   const [catalogServices,setCatalogServices] = useState<any[]>(services)
+  const [dictionaryRows,setDictionaryRows] = useState<any[]>([])
+  const [translationCount,setTranslationCount] = useState(42)
+  const [dictionaryQuery,setDictionaryQuery] = useState('')
   const [backendState,setBackendState] = useState<'demo'|'connected'|'error'>(backendConfigured?'connected':'demo')
   const [notice,setNotice] = useState('')
   const [session,setSession] = useState<any>(null)
@@ -112,6 +115,16 @@ export default function App() {
   },[])
 
   useEffect(() => {
+    if (!supabase || section !== 'dictionary') return
+    let live=true
+    void supabase.from('dictionary_terms').select('id,term_key,term_ar,term_en,definition_ar,definition_en,domain').order('term_ar').limit(250)
+      .then(({data,error})=>{if(live && !error && data)setDictionaryRows(data)})
+    void supabase.from('translation_entries').select('id',{count:'exact',head:true}).eq('approved',true)
+      .then(({count,error})=>{if(live && !error && count!==null)setTranslationCount(count)})
+    return ()=>{live=false}
+  },[section])
+
+  useEffect(() => {
     if (!supabase || !session?.user?.id || section !== 'requests') return
     let live = true
     void supabase.from('service_requests')
@@ -146,6 +159,8 @@ export default function App() {
     }
     return ()=>{live=false}
   },[session,section])
+
+  const filteredDictionary = useMemo(() => dictionaryRows.filter(item => (item.term_ar+' '+item.term_en+' '+(item.definition_ar||'')+' '+(item.definition_en||'')+' '+item.domain).toLowerCase().includes(dictionaryQuery.toLowerCase())),[dictionaryRows,dictionaryQuery])
 
   const filteredProperties = useMemo(() => properties.filter(p => {
     const text = `${p.reference_code} ${p.title_ar} ${p.title_en} ${p.city} ${p.governorate}`.toLowerCase()
@@ -361,7 +376,11 @@ export default function App() {
             {myBookings.length ? <div className="request-list">{myBookings.map(item=><article className="request-row" key={item.id}><div><strong>{item.starts_at?new Date(item.starts_at).toLocaleString(isAr?'ar-EG':'en-US'):(isAr?'موعد قيد التحديد':'Time to be arranged')}</strong><small>{item.duration_minutes} {isAr?'دقيقة':'minutes'} • {item.payment_status==='awaiting_transfer'?(isAr?'بانتظار التحويل':'Awaiting transfer'):item.payment_status}</small></div><span className="state waiting">{item.booking_status==='requested'?(isAr?'طلب جديد':'Requested'):item.booking_status}</span></article>)}</div> : <div className="empty-state">{isAr?'لا توجد حجوزات حتى الآن.':'No bookings yet.'}</div>}
           </>}
         </PageTitle>}
-        {section==='dictionary' && <PageTitle eyebrow="BILINGUAL KNOWLEDGE" title={t.dictionary} subtitle={isAr?'مصطلحات صناعية وتجارية مترجمة ومراجعة باللغتين.':'Industrial and commercial terminology reviewed in Arabic and English.'}><div className="dictionary-note"><strong>42</strong><span>{isAr?'مدخل ترجمة تجريبي':'Demo translation entries'}</span><p>{isAr?'القاموس والترجمة عنصران مشتركَان في جميع وحدات المنصة.':'Dictionary and translation are shared capabilities across all platform modules.'}</p></div></PageTitle>}
+        {section==='dictionary' && <PageTitle eyebrow="BILINGUAL KNOWLEDGE" title={t.dictionary} subtitle={isAr?'قاموس المصطلحات الصناعية والتجارية، مع تعريفات بالعربية والإنجليزية.':'Industrial and commercial terminology with Arabic and English definitions.'}>
+          <div className="metrics-grid"><Metric icon="文" label={isAr?'مصطلحات القاموس':'Dictionary terms'} value={String(dictionaryRows.length).padStart(2,'0')} tone="violet"/><Metric icon="⇄" label={isAr?'الترجمات المعتمدة':'Approved translations'} value={String(translationCount).padStart(2,'0')} tone="blue"/></div>
+          <div className="search-wrap"><span>⌕</span><input value={dictionaryQuery} onChange={e=>setDictionaryQuery(e.target.value)} placeholder={isAr?'ابحث عن مصطلح أو تعريف…':'Search terms and definitions…'}/></div>
+          {filteredDictionary.length ? <div className="dictionary-list">{filteredDictionary.map(item=><article className="dictionary-row" key={item.id}><div><strong>{item.term_ar}</strong><span>{item.term_en}</span></div><p>{isAr?(item.definition_ar||item.definition_en):(item.definition_en||item.definition_ar)}</p><small>{item.domain}</small></article>)}</div> : <div className="empty-state">{isAr?'لا توجد مصطلحات مطابقة أو لم يتم تحميل القاموس.':'No matching terms or dictionary data has not loaded.'}</div>}
+        </PageTitle>}
         {section==='admin' && <div className="admin-lock"><div className="lock-large">⌑</div><span className="eyebrow">OWNER CONTROL CENTER</span><h1>{t.admin}</h1><p>{t.adminGate}</p><div className="owner-status"><span className="status-dot warning"/>{t.ownerPending}</div></div>}
         {notice && <div className="notice" role="status"><span>ⓘ</span>{notice}<button onClick={()=>setNotice('')}>×</button></div>}
       </div>
