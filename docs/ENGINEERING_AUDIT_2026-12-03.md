@@ -60,6 +60,15 @@ Read-only SQL/catalog checks confirmed:
 - Counts at inspection: 0 Auth users, 0 platform ownership rows, 0 user-role rows, 0 bookings, 0 payments, 0 voice records, 0 official replies, and 5 audit log rows.
 - No Supabase Edge Functions are deployed. Voice transcription remains manual; retention automation is not present.
 
+## Performance and health checks
+
+The full Supabase issue scan completed for security, performance, and health:
+
+- Four unindexed foreign keys were reported on `official_replies.author_user_id`, `official_replies.reviewer_user_id`, `official_replies.approver_user_id`, and `official_reply_events.actor_user_id`.
+- A migration is prepared at `20261203234000_egid0_official_reply_fk_indexes_v1.sql`; nullable reviewer/approver references use partial indexes.
+- Supabase also reports 46 unused indexes. The project has almost no operational workload (zero Auth users/bookings/payments/voice records), so these are not safe candidates for deletion yet. Do not drop them until query workload and intended future access paths are measured.
+- The health category returned no current findings in this scan.
+
 ## Migration source reconciliation — repository blocker
 
 The live migration history and repository file names had drifted. The review branch corrects the recent timestamp mismatches:
@@ -84,7 +93,7 @@ A guard migration is prepared in the review branch:
 - `20261203233000_egid0_official_reply_transition_guard_v1.sql`
 - A SECURITY INVOKER trigger validates every insert/update, enforces author/reviewer/approver separation, locks identity fields, and rejects invalid state transitions.
 - A deferred event trigger ensures row changes have a matching event; event RLS checks the actor against the resulting state, and a partial unique index prevents duplicate transition events.
-- The migration DDL was accepted inside an explicit `BEGIN … ROLLBACK` transaction against the current EGID0 schema; a follow-up catalog query confirmed zero persistent triggers, functions, or indexes from the test. The migration is **not applied to live Supabase**. This validates DDL compatibility, not authenticated transition behavior; isolated multi-account SQL/RLS tests are still required before application.
+- The transition-guard and foreign-key-index migration DDLs were accepted together inside an explicit `BEGIN … ROLLBACK` transaction against the current EGID0 schema; a follow-up catalog query confirmed zero persistent test triggers, functions, or indexes. The migration is **not applied to live Supabase**. This validates DDL compatibility, not authenticated transition behavior; isolated multi-account SQL/RLS tests are still required before application.
 
 Until this migration is tested and applied, do not treat the official-reply workflow as fully protected or enable operational admin use of that workflow.
 
@@ -142,7 +151,7 @@ Still required:
 ## Next execution order
 
 1. Complete the migration source ledger and obtain a canonical schema/migration export.
-2. Test and apply the official-reply state-machine/event-integrity migration in a controlled EGID0 environment.
+2. Test and apply the official-reply state-machine/event-integrity and FK-index migrations in a controlled EGID0 environment.
 3. Resolve PostGIS findings through the supported Supabase owner/Support path.
 4. Complete verified owner bootstrap and isolated multi-account authorization tests.
 5. Implement/test voice retention, deletion, access auditing, and approved transcription.
