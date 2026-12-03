@@ -33,4 +33,4 @@ Create a production build with `npm run build`.
 The connected Supabase project is named **EGID0**. It has an existing migration history; do not replay or duplicate those migrations. Review the live schema, RLS policies, storage policies, PostGIS dependencies, and Supabase security findings before applying any further changes.
 
 ## CI
-GitHub Actions runs TypeScript checks and a Vite production build for pushes and pull requests targeting `main`.
+A GitHub Actions workflow is configured to run TypeScript checks and a Vite production build for pushes and pull requests targeting `main`. The first successful run still needs to be confirmed.
