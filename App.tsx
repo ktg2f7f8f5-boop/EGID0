@@ -16,6 +16,15 @@ export default function App() {
   const [sectionHistory,setSectionHistory] = useState<Section[]>([])
   const [query,setQuery] = useState('')
   const [properties,setProperties] = useState<Property[]>(demoProperties)
+  const [myBrokerageCases,setMyBrokerageCases] = useState<any[]>([])
+  const [adminBrokerageCases,setAdminBrokerageCases] = useState<any[]>([])
+  const [propertyCaseOpen,setPropertyCaseOpen] = useState(false)
+  const [selectedProperty,setSelectedProperty] = useState<Property|null>(null)
+  const [propertyCaseType,setPropertyCaseType] = useState('buy')
+  const [propertyBudgetMin,setPropertyBudgetMin] = useState('')
+  const [propertyBudgetMax,setPropertyBudgetMax] = useState('')
+  const [propertyCaseNotes,setPropertyCaseNotes] = useState('')
+  const [propertyCaseBusy,setPropertyCaseBusy] = useState(false]
   const [publicExperts,setPublicExperts] = useState<any[]>(experts)
   const [catalogServices,setCatalogServices] = useState<any[]>(services)
   const [dictionaryRows,setDictionaryRows] = useState<any[]>([])
@@ -120,7 +129,7 @@ export default function App() {
     async function loadPublicData() {
       if (!supabase) return
       const {data,error} = await supabase.from('industrial_properties')
-        .select('reference_code,title_ar,title_en,property_type,transaction_type,governorate,city,industrial_zone,land_area_sqm,built_area_sqm,asking_price,currency,verification_status,listing_status')
+        .select('id,reference_code,title_ar,title_en,property_type,transaction_type,governorate,city,industrial_zone,land_area_sqm,built_area_sqm,asking_price,currency,verification_status,listing_status')
         .eq('listing_status','active').eq('verification_status','verified').limit(20)
       if (!live) return
       if (error) { setBackendState('error'); return }
@@ -157,10 +166,20 @@ export default function App() {
   },[session,section])
 
   useEffect(() => {
+    if (!supabase || !session?.user?.id || section !== 'properties') return
+    let live=true
+    setMyBrokerageCases([])
+    void supabase.from('brokerage_cases').select('id,property_id,request_type,requirements,status,created_at')
+      .eq('client_user_id',session.user.id).order('created_at',{ascending:false}).limit(50)
+      .then(({data,error})=>{if(live && !error && data)setMyBrokerageCases(data)})
+    return ()=>{live=false}
+  },[session,section])
+
+  useEffect(() => {
     if (!supabase) return
     if (!session?.user?.id) {
       setAdminAccess(false);setAdminLoading(false)
-      setAdminRequests([]);setAdminProjects([]);setAdminBookings([]);setAdminPayments([]);setAdminExperts([])
+      setAdminRequests([]);setAdminProjects([]);setAdminBookings([]);setAdminPayments([]);setAdminExperts([]);setAdminBrokerageCases([])
       setMyRequests([]);setMyProjects([]);setMyBookings([]);setMyPayments([]);setMyExpertProfile(null)
       return
     }
@@ -168,7 +187,7 @@ export default function App() {
     if (section === 'admin') {
       setAdminAccess(false)
       setAdminLoading(true)
-      setAdminRequests([]);setAdminProjects([]);setAdminBookings([]);setAdminPayments([]);setAdminExperts([])
+      setAdminRequests([]);setAdminProjects([]);setAdminBookings([]);setAdminPayments([]);setAdminExperts([]);setAdminBrokerageCases([])
       void Promise.all([
         supabase.from('platform_ownership').select('user_id').eq('user_id',session.user.id).maybeSingle(),
         supabase.from('user_roles').select('role').eq('user_id',session.user.id).in('role',['platform_owner','platform_admin']).limit(1).maybeSingle(),
@@ -177,16 +196,17 @@ export default function App() {
         const allowed=Boolean(ownership.data||role.data)
         setAdminAccess(allowed)
         if(!allowed){setAdminLoading(false);return}
-        const [requests,projects,bookings,payments,expertRows]=await Promise.all([
+        const [requests,projects,bookings,payments,expertRows,brokerageCases]=await Promise.all([
           supabase!.from('service_requests').select('id,subject,service_type,status,created_at').order('created_at',{ascending:false}).limit(30),
           supabase!.from('projects').select('id,project_code,title_ar,title_en,status,created_at').order('created_at',{ascending:false}).limit(30),
           supabase!.from('bookings').select('id,client_user_id,starts_at,duration_minutes,session_amount,currency,booking_status,payment_status,created_at').order('created_at',{ascending:false}).limit(30),
           supabase!.from('payments').select('id,booking_id,payer_user_id,amount,currency,reference_text,status,created_at').order('created_at',{ascending:false}).limit(50),
           supabase!.from('expert_profiles').select('id,headline_ar,headline_en,approval_status,public_visible,experience_years').order('created_at',{ascending:false}).limit(30),
+          supabase!.from('brokerage_cases').select('id,property_id,request_type,requirements,status,created_at').order('created_at',{ascending:false}).limit(50),
         ])
         if(!live)return
         setAdminRequests(requests.data||[]);setAdminProjects(projects.data||[])
-        setAdminBookings(bookings.data||[]);setAdminPayments(payments.data||[]);setAdminExperts(expertRows.data||[])
+        setAdminBookings(bookings.data||[]);setAdminPayments(payments.data||[]);setAdminExperts(expertRows.data||[]);setAdminBrokerageCases(brokerageCases.data||[])
         setAdminLoading(false)
       }).catch(()=>{if(live){setAdminAccess(false);setAdminLoading(false)}})
     }
@@ -417,6 +437,48 @@ export default function App() {
     } finally {setBookingBusy(false)}
   }
 
+  function openPropertyCase(property:Property|null=null) {
+    setSelectedProperty(property)
+    setPropertyCaseType(property?.transaction_type==='lease'?'lease':'buy')
+    setPropertyBudgetMin('');setPropertyBudgetMax('');setPropertyCaseNotes('')
+    if(!session?.user?.id){setContinueAfterAuth(true);setAuthMode('signin');setAuthMessage(t.loginGate);setAuthOpen(true);return}
+    setPropertyCaseOpen(true)
+  }
+
+  async function submitBrokerageCase(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if(!supabase || !session?.user?.id)return
+    const min=propertyBudgetMin.trim()===''?null:Number(propertyBudgetMin)
+    const max=propertyBudgetMax.trim()===''?null:Number(propertyBudgetMax)
+    if((min!==null && (!Number.isFinite(min)||min<0)) || (max!==null && (!Number.isFinite(max)||max<0)) || (min!==null && max!==null && min>max)){
+      setNotice(isAr?'راجع حدود الميزانية؛ الحد الأدنى لا يجوز أن يتجاوز الحد الأقصى.':'Check the budget range; minimum cannot exceed maximum.');return
+    }
+    setPropertyCaseBusy(true)
+    try{
+      const {data,error}=await supabase.from('brokerage_cases').insert({
+        property_id:selectedProperty?.id||null,
+        client_user_id:session.user.id,
+        request_type:propertyCaseType,
+        status:'new',
+        requirements:{property_reference:selectedProperty?.reference_code||null,property_title_ar:selectedProperty?.title_ar||null,property_title_en:selectedProperty?.title_en||null,budget_min:min,budget_max:max,currency:'EGP',notes:propertyCaseNotes.trim()||null,submitted_language:lang}
+      }).select('id,property_id,request_type,requirements,status,created_at').single()
+      if(error)throw error
+      if(data)setMyBrokerageCases(rows=>[data,...rows])
+      setPropertyCaseOpen(false);setSelectedProperty(null)
+      setNotice(isAr?'تم استلام طلب الوساطة العقارية. ستتواصل إدارة EGID بعد المراجعة الأولية.':'Your brokerage request has been received. EGID will follow up after initial review.')
+    }catch{
+      setNotice(isAr?'تعذر تسجيل طلب الوساطة. تحقق من الاتصال وصلاحيات الحساب.':'Could not submit the brokerage request. Check the connection and account permissions.')
+    }finally{setPropertyCaseBusy(false)}
+  }
+
+  async function adminQualifyBrokerageCase(item:any) {
+    if(!supabase || !adminAccess || item.status!=='new')return
+    const {error}=await supabase.from('brokerage_cases').update({status:'qualified'}).eq('id',item.id)
+    if(error){setNotice(isAr?'تعذر تحديث ملف الوساطة.':'Could not update the brokerage case.');return}
+    setAdminBrokerageCases(rows=>rows.map(row=>row.id===item.id?{...row,status:'qualified'}:row))
+    setNotice(isAr?'تم تأهيل طلب الوساطة للمتابعة.':'Brokerage case qualified for follow-up.')
+  }
+
   async function submitRequest(event:FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!supabase || !session?.user?.id) return
@@ -488,10 +550,10 @@ export default function App() {
           <div className="section-heading"><div><span className="eyebrow">DISCOVER EGID</span><h2>{t.quickAccess}</h2></div></div>
           <div className="quick-grid">{(['experts','properties','services','projects'] as Section[]).map((id,i)=><button className="quick-card" key={id} onClick={()=>go(id)}><span className="quick-icon">{['✦','▦','◈','▤'][i]}</span><strong>{t[id]}</strong><span className="quick-arrow">↗</span></button>)}</div>
           <div className="section-heading"><div><span className="eyebrow">INDUSTRIAL ASSETS</span><h2>{t.recent}</h2></div><button className="text-button" onClick={()=>go('properties')}>{t.viewAll} ←</button></div>
-          <PropertyGrid items={filteredProperties.slice(0,3)} lang={lang} onRequest={requestLogin}/>
+          <PropertyGrid items={filteredProperties.slice(0,3)} lang={lang} onRequest={openPropertyCase}/>
         </>}
 
-        {section==='properties' && <PageTitle eyebrow="INDUSTRIAL REAL ESTATE" title={t.properties} subtitle={isAr?'وساطة وإدارة العقارات الصناعية من خلال فريق EGID':'Managed industrial property brokerage operated by EGID.'}><div className="search-wrap"><span>⌕</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t.search}/></div><PropertyGrid items={filteredProperties} lang={lang} onRequest={requestLogin}/></PageTitle>}
+        {section==='properties' && <PageTitle eyebrow="INDUSTRIAL REAL ESTATE" title={t.properties} subtitle={isAr?'وساطة وإدارة العقارات الصناعية من خلال فريق EGID':'Managed industrial property brokerage operated by EGID.'}><div className="request-toolbar"><span>{isAr?'اطلب وساطة عقارية':'Request property brokerage'}</span><button className="primary" onClick={()=>openPropertyCase(null)}>{isAr?'طلب جديد':'New request'}</button></div><div className="search-wrap"><span>⌕</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t.search}/></div><PropertyGrid items={filteredProperties} lang={lang} onRequest={openPropertyCase}/>{session && <section className="admin-section"><h2>{isAr?'طلبات الوساطة الخاصة بك':'Your brokerage requests'}</h2>{myBrokerageCases.length?myBrokerageCases.map(item=><article className="request-row" key={item.id}><div><strong>{item.requirements?.property_title_ar||item.requirements?.property_reference|| (isAr?'طلب وساطة عام':'General brokerage request')}</strong><small>{item.request_type} • {new Date(item.created_at).toLocaleDateString(isAr?'ar-EG':'en-US')}</small></div><span className="state waiting">{item.status}</span></article>):<p className="empty-state">{isAr?'لا توجد طلبات وساطة مسجلة.':'No brokerage requests yet.'}</p>}</section>}</PageTitle>}
         {section==='services' && <PageTitle eyebrow="SERVICE CATALOG" title={t.services} subtitle={isAr?'خدمات متكاملة للمصانع والشركات ورواد الأعمال':'Integrated services for factories, companies and entrepreneurs.'}><div className="service-grid">{catalogServices.map(s=><article className="service-card" key={s.key}><div className="service-symbol">◈</div><span className="eyebrow">{s.group.toUpperCase()}</span><h3>{isAr?s.ar:s.en}</h3><p>{isAr?(s.descriptionAr||'يتم استقبال الطلب ومراجعته وإسناده من خلال إدارة EGID.'):(s.descriptionEn||'Requests are reviewed and assigned by EGID operations.')}</p><button className="outline-button" onClick={()=>requestLogin(s.key)}>{t.request} <span>←</span></button></article>)}</div></PageTitle>}
         {section==='experts' && <PageTitle eyebrow="EXPERT NETWORK" title={t.experts} subtitle={isAr?'ملفات الخبراء المعتمدة مع مراجعة واعتماد الإدارة':'Expert profiles subject to EGID review and approval.'}>
           <div className="request-toolbar"><span>{isAr?'الانضمام إلى شبكة الخبراء':'Join the expert network'}</span>{!session?<button className="primary" onClick={()=>requestLogin()}>{t.signIn}</button>:myExpertProfile?<span className="state waiting">{isAr?'طلبك قيد المراجعة':'Application under review'}</span>:<button className="primary" onClick={()=>setExpertOpen(true)}>{isAr?'قدّم كخبير':'Apply as an expert'}</button>}</div>
@@ -527,6 +589,7 @@ export default function App() {
             <section className="admin-section"><h2>{isAr?'طلبات الخدمات':'Service requests'}</h2>{adminRequests.map(item=><article className="request-row" key={item.id}><div><strong>{item.subject}</strong><small>{item.service_type} • {item.status}</small></div>{item.status==='submitted'&&<button className="outline-button" onClick={()=>adminUpdate('service_requests',item.id,{status:'under_review'})}>{isAr?'بدء المراجعة':'Start review'}</button>}</article>)}{!adminRequests.length&&<p className="empty-state">{isAr?'لا توجد طلبات.':'No requests.'}</p>}</section>
             <section className="admin-section"><h2>{isAr?'ملفات المشروعات':'Project files'}</h2>{adminProjects.map(item=><article className="request-row" key={item.id}><div><strong>{item.title_ar}</strong><small>{item.project_code||item.status}</small></div>{item.status==='submitted'&&<button className="outline-button" onClick={()=>adminUpdate('projects',item.id,{status:'under_review'})}>{isAr?'بدء المراجعة':'Start review'}</button>}</article>)}{!adminProjects.length&&<p className="empty-state">{isAr?'لا توجد مشروعات.':'No projects.'}</p>}</section>
             <section className="admin-section"><h2>{isAr?'طلبات انضمام الخبراء':'Expert applications'}</h2>{adminExperts.map(item=><article className="request-row" key={item.id}><div><strong>{item.headline_ar||item.headline_en}</strong><small>{item.experience_years||0} {isAr?'سنة خبرة':'years'} • {item.approval_status}</small></div>{item.approval_status!=='approved'&&<div className="admin-actions"><button className="outline-button" onClick={()=>adminUpdate('expert_profiles',item.id,{approval_status:'approved',public_visible:true})}>{isAr?'اعتماد':'Approve'}</button><button className="outline-button" onClick={()=>adminUpdate('expert_profiles',item.id,{approval_status:'rejected',public_visible:false})}>{isAr?'رفض':'Reject'}</button></div>}</article>)}{!adminExperts.length&&<p className="empty-state">{isAr?'لا توجد طلبات خبراء.':'No expert applications.'}</p>}</section>
+            <section className="admin-section"><h2>{isAr?'ملفات الوساطة العقارية':'Industrial brokerage cases'}</h2>{adminBrokerageCases.map(item=><article className="request-row" key={item.id}><div><strong>{item.requirements?.property_title_ar||item.requirements?.property_reference||(isAr?'طلب وساطة عام':'General brokerage request')}</strong><small>{item.request_type} • {item.status} • {new Date(item.created_at).toLocaleDateString(isAr?'ar-EG':'en-US')}</small></div>{item.status==='new'&&<button className="outline-button" onClick={()=>void adminQualifyBrokerageCase(item)}>{isAr?'تأهيل للمتابعة':'Qualify for follow-up'}</button>}</article>)}{!adminBrokerageCases.length&&<p className="empty-state">{isAr?'لا توجد ملفات وساطة.':'No brokerage cases.'}</p>}</section>
             <section className="admin-section"><h2>{isAr?'الحجوزات والتحويلات':'Bookings and transfers'}</h2>{adminBookings.map(item=><article className="admin-booking-card" key={item.id}><div className="request-row"><div><strong>{item.starts_at?new Date(item.starts_at).toLocaleString(isAr?'ar-EG':'en-US'):(isAr?'موعد غير محدد':'Time not set')}</strong><small>{item.payment_status} • {item.booking_status} • {item.session_amount??'—'} {item.currency||'EGP'}</small></div><span className="state waiting">{item.booking_status==='confirmed'?(isAr?'مؤكد':'Confirmed'):(isAr?'بانتظار الإجراء':'Action required')}</span></div>{item.booking_status!=='confirmed' && <div className="admin-actions"><input type="number" min="0.01" step="0.01" disabled={adminPayments.some(payment=>payment.booking_id===item.id && payment.status!=='rejected')} placeholder={isAr?'قيمة الجلسة بالجنيه':'Session amount (EGP)'} value={bookingAmountDrafts[item.id]??(item.session_amount?String(item.session_amount):'')} onChange={e=>setBookingAmountDrafts(current=>({...current,[item.id]:e.target.value}))}/><button className="outline-button" disabled={adminPayments.some(payment=>payment.booking_id===item.id && payment.status!=='rejected')} onClick={()=>void adminSetBookingAmount(item.id)}>{isAr?'حفظ القيمة':'Save amount'}</button>{adminPayments.some(payment=>payment.booking_id===item.id && payment.status==='verified')&&<button className="primary" onClick={()=>void adminConfirmBooking(item)}>{isAr?'تأكيد الحجز بعد التحقق':'Confirm booking after verification'}</button>}</div>}</article>)}{!adminBookings.length&&<p className="empty-state">{isAr?'لا توجد حجوزات.':'No bookings.'}</p>}</section>
             <section className="admin-section"><h2>{isAr?'مراجعة التحويلات البنكية':'Bank transfer review'}</h2>{adminPayments.map(payment=><article className="request-row" key={payment.id}><div><strong>{payment.amount} {payment.currency} • {payment.reference_text||'—'}</strong><small>{payment.status} • Booking {payment.booking_id?.slice(0,8)||'—'} • {new Date(payment.created_at).toLocaleString(isAr?'ar-EG':'en-US')}</small></div>{payment.status==='submitted'&&<div className="admin-actions"><button className="outline-button" onClick={()=>void adminReviewPayment(payment,'verified')}>{isAr?'اعتماد التحويل':'Verify transfer'}</button><button className="outline-button" onClick={()=>void adminReviewPayment(payment,'rejected')}>{isAr?'رفض':'Reject'}</button></div>}</article>)}{!adminPayments.length&&<p className="empty-state">{isAr?'لا توجد تحويلات مقدمة.':'No transfer submissions.'}</p>}</section>
             <AdminVoiceInbox lang={lang}/>
@@ -534,6 +597,20 @@ export default function App() {
         </PageTitle>}
         {notice && <div className="notice" role="status"><span>ⓘ</span>{notice}<button onClick={()=>setNotice('')}>×</button></div>}
       </div>
+      {propertyCaseOpen && <div className="modal-backdrop" onClick={()=>setPropertyCaseOpen(false)}>
+        <section className="dialog" role="dialog" aria-modal="true" aria-labelledby="property-case-title" onClick={e=>e.stopPropagation()}>
+          <button className="dialog-close" onClick={()=>setPropertyCaseOpen(false)} aria-label="Close">×</button>
+          <span className="eyebrow">EGID PROPERTY BROKERAGE</span><h2 id="property-case-title">{isAr?'طلب وساطة عقارية صناعية':'Industrial property brokerage request'}</h2>
+          <p>{selectedProperty?(isAr?selectedProperty.title_ar:selectedProperty.title_en): (isAr?'حدد احتياجك العقاري وسيتولى فريق EGID المراجعة والتنسيق.':'Describe your property requirement for EGID review and coordination.')}</p>
+          <form onSubmit={submitBrokerageCase}>
+            <label>{isAr?'نوع العملية المطلوبة':'Transaction type'}<select value={propertyCaseType} onChange={e=>setPropertyCaseType(e.target.value)}><option value="buy">{isAr?'شراء':'Purchase'}</option><option value="lease">{isAr?'استئجار':'Lease'}</option><option value="sell">{isAr?'بيع عقار أملكه':'Sell my property'}</option><option value="rent">{isAr?'تأجير عقار أملكه':'Rent out my property'}</option><option value="valuation">{isAr?'تقييم عقاري':'Property valuation'}</option><option value="other">{isAr?'طلب آخر':'Other'}</option></select></label>
+            <div className="form-grid"><label>{isAr?'الحد الأدنى للميزانية (جنيه)':'Minimum budget (EGP)'}<input type="number" min="0" step="0.01" value={propertyBudgetMin} onChange={e=>setPropertyBudgetMin(e.target.value)}/></label><label>{isAr?'الحد الأقصى للميزانية (جنيه)':'Maximum budget (EGP)'}<input type="number" min="0" step="0.01" value={propertyBudgetMax} onChange={e=>setPropertyBudgetMax(e.target.value)}/></label></div>
+            <label>{isAr?'تفاصيل واشتراطات العقار':'Property requirements and notes'}<textarea rows={4} maxLength={3000} value={propertyCaseNotes} onChange={e=>setPropertyCaseNotes(e.target.value)} placeholder={isAr?'المساحة، النشاط، المدينة، حالة التراخيص، المرافق…':'Area, activity, location, licensing and utilities…'}/></label>
+            <p className="form-footnote">{isAr?'لا تُرسل صورًا أو مستندات. جميع الطلبات تخضع للمراجعة ولا تُعد عرضًا أو التزامًا تعاقديًا.':'Do not submit images or documents. Requests are reviewed and do not constitute an offer or contractual commitment.'}</p>
+            <button className="primary dialog-submit" type="submit" disabled={propertyCaseBusy}>{propertyCaseBusy?(isAr?'جارٍ الإرسال…':'Submitting…'):(isAr?'إرسال طلب الوساطة':'Submit brokerage request')}</button>
+          </form>
+        </section>
+      </div>}
       {expertOpen && <div className="modal-backdrop" onClick={()=>setExpertOpen(false)}>
         <section className="dialog" role="dialog" aria-modal="true" aria-labelledby="expert-title" onClick={e=>e.stopPropagation()}>
           <button className="dialog-close" onClick={()=>setExpertOpen(false)} aria-label="Close">×</button>
