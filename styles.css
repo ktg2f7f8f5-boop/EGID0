@@ -30,3 +30,7 @@ html[dir="ltr"] .sidebar{order:0}html[dir="ltr"] .nav-item.selected{border-inlin
 .voice-review-panel { display: grid; gap: 12px; margin-top: 14px; padding: 14px; border: 1px solid var(--line, #e5e7eb); border-radius: 14px; }
 .voice-review-panel label { display: grid; gap: 6px; }
 .voice-review-panel textarea, .voice-review-panel select { width: 100%; }
+
+.voice-privacy-notice { margin: 0; font-size: .86rem; line-height: 1.7; color: var(--muted, #718096); }
+.voice-consent { display: flex; align-items: flex-start; gap: 8px; font-size: .9rem; line-height: 1.5; }
+.voice-consent input { width: auto; margin-top: 3px; flex: 0 0 auto; }
