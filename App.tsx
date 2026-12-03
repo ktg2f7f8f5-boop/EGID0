@@ -134,6 +134,7 @@ export default function App() {
   useEffect(() => {
     if (!supabase || !session?.user?.id || section !== 'requests') return
     let live = true
+    setMyRequests([])
     void supabase.from('service_requests')
       .select('id,service_type,subject,status,created_at')
       .eq('requester_user_id',session.user.id)
@@ -151,12 +152,14 @@ export default function App() {
     if (!session?.user?.id) {
       setAdminAccess(false);setAdminLoading(false)
       setAdminRequests([]);setAdminProjects([]);setAdminBookings([]);setAdminExperts([])
+      setMyRequests([]);setMyProjects([]);setMyBookings([]);setMyExpertProfile(null)
       return
     }
     let live = true
     if (section === 'admin') {
       setAdminAccess(false)
       setAdminLoading(true)
+      setAdminRequests([]);setAdminProjects([]);setAdminBookings([]);setAdminExperts([])
       void Promise.all([
         supabase.from('platform_ownership').select('user_id').eq('user_id',session.user.id).maybeSingle(),
         supabase.from('user_roles').select('role').eq('user_id',session.user.id).in('role',['platform_owner','platform_admin']).limit(1).maybeSingle(),
@@ -183,11 +186,13 @@ export default function App() {
         .then(({data,error})=>{if(live && !error)setMyExpertProfile(data)})
     }
     if (section === 'projects') {
+      setMyProjects([])
       void supabase.from('projects').select('id,project_code,title_ar,title_en,project_type,status,created_at')
         .eq('client_user_id',session.user.id).order('created_at',{ascending:false}).limit(50)
         .then(({data,error})=>{if(live && !error && data)setMyProjects(data)})
     }
     if (section === 'bookings') {
+      setMyBookings([])
       void supabase.from('bookings').select('id,starts_at,duration_minutes,booking_status,payment_status,created_at')
         .eq('client_user_id',session.user.id).order('created_at',{ascending:false}).limit(50)
         .then(({data,error})=>{if(live && !error && data)setMyBookings(data)})
@@ -383,7 +388,7 @@ export default function App() {
         <header className="print-brand"><strong>EGID</strong><span>بوابة مصر للتنمية الصناعية والتجارية | Egypt Gateway for Industrial &amp; Commercial Development</span></header>
         <h1>{copy.ar[section]} / {copy.en[section]}</h1>
         <p className="print-meta">وسيط الخبراء — Experts Broker • {new Date().toLocaleDateString('en-GB')}</p>
-        {section==='overview' && <div><h2>نظرة عامة / Overview</h2><p>منصة واحدة لإدارة الخبرة والفرص والخدمات الصناعية والتجارية / One platform for industrial and commercial expertise, opportunities and services.</p><p>البيانات التجريبية / Demo data • {properties.length} عقارات / properties • {catalogServices.length} خدمات / services • {publicExperts.length} خبراء / experts</p></div>}
+        {section==='overview' && <div><h2>نظرة عامة / Overview</h2><p>منصة واحدة لإدارة الخبرة والفرص والخدمات الصناعية والتجارية / One platform for industrial and commercial expertise, opportunities and services.</p><p>البيانات التجريبية / Demo data • {properties.length} عقارات / properties • {catalogServices.length} خدمات / services • {publicExperts.length} خبراء / experts • {translationCount} مدخل ترجمة / translation entries</p></div>}
         {section==='services' && <div><h2>الخدمات / Services</h2>{catalogServices.map(item=><article className="print-row" key={item.key}><strong>{item.ar} / {item.en}</strong><p>{item.descriptionAr||''} / {item.descriptionEn||''}</p></article>)}</div>}
         {section==='experts' && <div><h2>الخبراء / Experts</h2>{publicExperts.map(item=><article className="print-row" key={item.id}><strong>{item.ar} / {item.en}</strong><p>{item.specialtyAr} / {item.specialtyEn}</p><small>{item.years} سنة خبرة / years of experience</small></article>)}</div>}
         {section==='properties' && <div><h2>العقارات الصناعية / Industrial Properties</h2>{filteredProperties.map(item=><article className="print-row" key={item.reference_code}><strong>{item.title_ar} / {item.title_en}</strong><p>{item.city} • {item.industrial_zone} / {item.governorate}</p><small>{item.land_area_sqm} م² / sqm • {item.asking_price} {item.currency} • {item.reference_code}</small></article>)}</div>}
@@ -404,7 +409,7 @@ export default function App() {
             <Metric icon="▦" label={t.activeProperties} value={String(properties.length).padStart(2,'0')} tone="blue"/>
             <Metric icon="◈" label={t.servicesCount} value={String(catalogServices.length).padStart(2,"0")} tone="gold"/>
             <Metric icon="✦" label={t.expertsCount} value={String(publicExperts.length).padStart(2,"0")} tone="green"/>
-            <Metric icon="文" label={t.translations} value="42" tone="violet"/>
+            <Metric icon="文" label={t.translations} value={String(translationCount)} tone="violet"/>
           </div>
           <div className="section-heading"><div><span className="eyebrow">DISCOVER EGID</span><h2>{t.quickAccess}</h2></div></div>
           <div className="quick-grid">{(['experts','properties','services','projects'] as Section[]).map((id,i)=><button className="quick-card" key={id} onClick={()=>go(id)}><span className="quick-icon">{['✦','▦','◈','▤'][i]}</span><strong>{t[id]}</strong><span className="quick-arrow">↗</span></button>)}</div>
