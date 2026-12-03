@@ -112,3 +112,22 @@ The inspected Storage policies on `storage.objects` are:
 
 This is a promising least-privilege shape, but it still needs runtime tests for path spoofing, signed URL expiry, cross-user access, object metadata/MIME bypass, and unauthorized bucket writes. Policy inspection alone is not a penetration test.
 
+
+
+## 8. Functional control gap — official platform replies are not approval-gated
+
+The current `RequestMessages.tsx` component inserts messages directly into `public.messages` for both client and admin modes. The live `messages` table has no draft/review/approval/delivery status fields. The current RLS INSERT policy allows an authenticated platform admin to insert directly into a service request, and the UI labels this as an official management reply.
+
+This does **not** implement the required workflow that an EGID reply must be drafted, reviewed, approved, and only then delivered to the client.
+
+Required design before this is accepted:
+1. Separate inbound client messages from outbound official replies.
+2. Outbound reply lifecycle: `draft → pending_review → approved → sent`; include `rejected` and `withdrawn` where appropriate.
+3. Only a reviewer with the designated approval permission may transition a reply to `approved`.
+4. Only an approved reply may be delivered or become visible to the client.
+5. Store author, reviewer, approver, timestamps, revision history, and reason for rejection.
+6. Prevent the author from approving their own reply unless a documented exception is configured.
+7. Enforce transitions in database functions/RLS, not only by hiding frontend buttons.
+8. Keep all official platform replies text-only.
+
+This is a confirmed implementation gap based on the current frontend component and live database schema/policies. No messages or database records were changed during this inspection.
