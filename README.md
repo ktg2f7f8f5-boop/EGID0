@@ -47,15 +47,13 @@ Create a production build with `npm run build`.
 These are test-stage workflows. The admin dashboard requires a verified owner/admin account. Automated voice transcription, voice-record retention automation, and final bilingual document export are not yet complete. Admins can manually transcribe and review voice notes; no external transcription provider is called. Bank transfers are submitted as text references only and must be verified by an admin before a separate booking-confirmation action.
 
 ## Database
-The connected Supabase project is named **EGID0**. It has an existing migration history; do not replay or duplicate those migrations. Review the live schema, RLS policies, storage policies, PostGIS dependencies, and Supabase security findings before applying any further changes.
+The connected Supabase project is named **EGID0**. It has an existing migration history; do not replay or duplicate those migrations. Three official-reply and Realtime migrations are recorded as applied and were checked against the live catalog. Additional repository migrations must be reconciled with the live migration history before application. The current code review also identified an admin-insert path in the pending message-policy consolidation migration; a corrective migration is under review and is not live yet. See [the current engineering audit](docs/ENGINEERING_AUDIT_2026-12-03.md).
 
-## CI
-A GitHub Actions workflow runs TypeScript checks and a Vite production build for pushes and pull requests targeting `main`, then archives `dist/` as the `egid0-vite-dist` artifact for 14 days. This artifact is for controlled deployment/testing; GitHub Pages is not the production host.
+## CI and preview
+GitHub Actions runs the Node contract tests, TypeScript checks, and Vite production build for pushes and pull requests targeting `main`. A separate Pages workflow deploys the compiled `dist/` directory as a preview. GitHub Pages is not the production host. The repository currently has no `package-lock.json`, so CI uses `npm install`; reproducible lockfile-based installation remains a release task.
 
 ## Architecture and release checklist
-
-See [docs/PROJECT_STRUCTURE_AND_RELEASE_GATES.md](docs/PROJECT_STRUCTURE_AND_RELEASE_GATES.md) for the source map, environment-variable boundaries, database migration order, outstanding PostGIS findings, and the pre-release verification checklist. The request Realtime migration is staged after the official-reply workflow migration; neither is considered live until applied and verified in an isolated database.
-
+See [docs/PROJECT_STRUCTURE_AND_RELEASE_GATES.md](docs/PROJECT_STRUCTURE_AND_RELEASE_GATES.md) for the source map, environment-variable boundaries, database migration order, outstanding PostGIS findings, and the pre-release verification checklist.
 
 ## Documentation
-See [`docs/INDEX.md`](docs/INDEX.md) for the canonical documentation map, architecture references, current engineering audit, and historical records.
+See [docs/INDEX.md](docs/INDEX.md) for the canonical documentation map, architecture references, current engineering audit, and historical records.
