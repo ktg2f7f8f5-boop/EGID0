@@ -598,7 +598,6 @@ export default function App() {
             <div className="hero-copy"><span className="eyebrow">EGYPT GATEWAY • INDUSTRY & COMMERCE</span><h1>{t.welcome}</h1><p>{t.welcomeSub}</p><div className="hero-actions"><button className="primary" onClick={()=>go('services')}>{t.services} <span>←</span></button><button className="secondary" onClick={()=>go('properties')}>{t.properties}</button></div></div>
             <div className="hero-emblem"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="emblem-core"><strong>EGID</strong><small>TRUST • EXPERTISE • GROWTH</small></div></div>
           </section>
-          {section==='services' && <div className="section-heading"><div><span className="eyebrow">EGID SECTOR INTELLIGENCE</span><h2>{isAr?'القطاعات والصناعات المكملة':'Sectors & Complementary Industries'}</h2><p className="muted-note">{isAr?'تصنيف تجريبي للعلاقات الصناعية وفرص التكامل، يخضع للتحقق قبل النشر الرسمي.':'Demo taxonomy of industrial linkages and integration opportunities; validate before official publication.'}</p></div><button className="text-button" onClick={()=>go('sectors')}>{isAr?'استعراض القطاعات ←':'Explore sectors →'}</button></div>}
           <div className="metrics-grid">
             <Metric icon="▦" label={t.activeProperties} value={String(properties.length).padStart(2,'0')} tone="blue"/>
             <Metric icon="◈" label={t.servicesCount} value={String(catalogServices.length).padStart(2,"0")} tone="gold"/>
