@@ -47,7 +47,6 @@ jobs:
           set -euo pipefail
           mkdir -p delivery/EGID0
           git archive --format=tar HEAD | tar -xf - -C delivery/EGID0
-          # Do not nest historical starter bundles inside the current delivery.
           rm -f delivery/EGID0/EGID-Workspace-Foundation.zip
           rm -f delivery/EGID0/EGID0_Starter_Kit_v0.2.zip
           rm -f delivery/EGID0/EGID0_build_foundation_v0.1.zip
@@ -69,7 +68,7 @@ jobs:
             find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
           )
           cd delivery
-          zip -qr "../EGID0-Delivery-${GITHUB_SHA:0:12}.zip" EGID0
+          zip -qr "../EGID0-Delivery-${GITHUB_SHA}.zip" EGID0
       - name: Upload complete delivery package
         uses: actions/upload-artifact@v4
         with:
