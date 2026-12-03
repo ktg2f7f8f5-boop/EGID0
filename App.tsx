@@ -13,6 +13,7 @@ export default function App() {
   const [section,setSection] = useState<Section>('overview')
   const [query,setQuery] = useState('')
   const [properties,setProperties] = useState<Property[]>(demoProperties)
+  const [publicExperts,setPublicExperts] = useState<any[]>(experts)
   const [backendState,setBackendState] = useState<'demo'|'connected'|'error'>(backendConfigured?'connected':'demo')
   const [notice,setNotice] = useState('')
   const [session,setSession] = useState<any>(null)
@@ -64,6 +65,28 @@ export default function App() {
     document.documentElement.lang = lang
     document.documentElement.dir = isAr ? 'rtl' : 'ltr'
   },[lang,isAr])
+
+  useEffect(() => {
+    let live = true
+    async function loadPublicExperts() {
+      if (!supabase) return
+      const {data,error}=await supabase.from('expert_profiles')
+        .select('id,headline_ar,headline_en,biography_ar,biography_en,specialties,experience_years,approval_status,public_visible')
+        .eq('approval_status','approved').eq('public_visible',true).limit(50)
+      if (!live || error || !data?.length) return
+      setPublicExperts(data.map(item=>({
+        id:item.id,
+        ar:item.headline_ar||item.biography_ar||'خبير معتمد',
+        en:item.headline_en||item.headline_ar||'Approved expert',
+        specialtyAr:Array.isArray(item.specialties)?item.specialties.join('، '):'',
+        specialtyEn:Array.isArray(item.specialties)?item.specialties.join(', '):'',
+        years:item.experience_years||0,
+        status:'approved',
+      })))
+    }
+    void loadPublicExperts()
+    return ()=>{live=false}
+  },[])
 
   useEffect(() => {
     let live = true
@@ -310,7 +333,7 @@ export default function App() {
         {section==='experts' && <PageTitle eyebrow="EXPERT NETWORK" title={t.experts} subtitle={isAr?'ملفات الخبراء المعتمدة مع مراجعة واعتماد الإدارة':'Expert profiles subject to EGID review and approval.'}>
           <div className="request-toolbar"><span>{isAr?'الانضمام إلى شبكة الخبراء':'Join the expert network'}</span>{!session?<button className="primary" onClick={()=>requestLogin()}>{t.signIn}</button>:myExpertProfile?<span className="state waiting">{isAr?'طلبك قيد المراجعة':'Application under review'}</span>:<button className="primary" onClick={()=>setExpertOpen(true)}>{isAr?'قدّم كخبير':'Apply as an expert'}</button>}</div>
           {myExpertProfile && <div className="form-message">{isAr?'استلمنا ملفك. يظل مخفيًا عن الزوار حتى اعتماد الإدارة.':'Your profile has been received and remains hidden from visitors until approved.'}</div>}
-          <div className="expert-grid">{experts.map(e=><article className="expert-card" key={e.id}><div className="expert-avatar">{e.id.slice(-2)}</div><span className={`state ${e.status==='approved'?'good':'waiting'}`}>{e.status==='approved'?t.verified:t.pending}</span><h3>{isAr?e.ar:e.en}</h3><p>{isAr?e.specialtyAr:e.specialtyEn}</p><small>{e.years} {t.years}</small><button className="outline-button" onClick={()=>requestLogin()}>{t.details} ←</button></article>)}</div>
+          <div className="expert-grid">{publicExperts.map(e=><article className="expert-card" key={e.id}><div className="expert-avatar">{e.id.slice(-2)}</div><span className={`state ${e.status==='approved'?'good':'waiting'}`}>{e.status==='approved'?t.verified:t.pending}</span><h3>{isAr?e.ar:e.en}</h3><p>{isAr?e.specialtyAr:e.specialtyEn}</p><small>{e.years} {t.years}</small><button className="outline-button" onClick={()=>requestLogin()}>{t.details} ←</button></article>)}</div>
         </PageTitle>}
         {section==='requests' && <PageTitle eyebrow="SERVICE WORKFLOW" title={t.requests} subtitle={isAr?'طلباتك المسجلة وحالة مراجعتها لدى إدارة EGID.':'Your submitted requests and their review status.'}>
           {!session ? <EmptyPanel title={t.requests} text={isAr?'سجّل الدخول لمتابعة طلباتك أو تقديم طلب جديد.':'Sign in to track your requests or submit a new one.'} onClick={()=>requestLogin()} action={t.signIn}/> : <>
