@@ -181,6 +181,7 @@ export default function App() {
       }).catch(()=>{if(live){setAdminAccess(false);setAdminLoading(false)}})
     }
     if (section === 'experts') {
+      setMyExpertProfile(null)
       void supabase.from('expert_profiles').select('id,headline_ar,headline_en,approval_status,public_visible')
         .eq('user_id',session.user.id).maybeSingle()
         .then(({data,error})=>{if(live && !error)setMyExpertProfile(data)})
