@@ -38,7 +38,7 @@ test('booking payment guard allows history but blocks concurrent active transfer
 
 test('admin navigation remains hidden unless authorization has succeeded', async () => {
   const app = await read('../App.tsx');
-  assert.match(app, /nav\.filter\(item => item\.id !== 'admin' \|\| adminAccess\)/);
+  assert.match(app, /nav\.filter\(item => \(item\.id !== 'admin' \|\| adminAccess\) && \(!isGuest \|\| guestSections\.includes\(item\.id\)\)\)/);
   assert.match(app, /setAdminAccess\(!hasLookupError && Boolean\(ownership\.data \|\| role\.data\)\)/);
 });
 
