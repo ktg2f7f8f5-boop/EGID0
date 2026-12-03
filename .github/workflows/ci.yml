@@ -28,6 +28,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Run security and workflow contract tests
+        run: npm test
       - name: Type-check and build
         run: npm run build
       - name: Archive production build for controlled deployment
