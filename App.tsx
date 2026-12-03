@@ -41,6 +41,15 @@ export default function App() {
   const [bookingOpen,setBookingOpen] = useState(false)
   const [bookingStartsAt,setBookingStartsAt] = useState('')
   const [bookingBusy,setBookingBusy] = useState(false)
+  const [expertOpen,setExpertOpen] = useState(false)
+  const [expertHeadlineAr,setExpertHeadlineAr] = useState('')
+  const [expertHeadlineEn,setExpertHeadlineEn] = useState('')
+  const [expertBioAr,setExpertBioAr] = useState('')
+  const [expertBioEn,setExpertBioEn] = useState('')
+  const [expertSpecialties,setExpertSpecialties] = useState('')
+  const [expertYears,setExpertYears] = useState('')
+  const [expertBusy,setExpertBusy] = useState(false)
+  const [myExpertProfile,setMyExpertProfile] = useState<any>(null)
   const t = copy[lang]
   const isAr = lang === 'ar'
 
@@ -89,6 +98,11 @@ export default function App() {
   useEffect(() => {
     if (!supabase || !session?.user?.id) return
     let live = true
+    if (section === 'experts') {
+      void supabase.from('expert_profiles').select('id,headline_ar,headline_en,approval_status,public_visible')
+        .eq('user_id',session.user.id).maybeSingle()
+        .then(({data,error})=>{if(live && !error)setMyExpertProfile(data)})
+    }
     if (section === 'projects') {
       void supabase.from('projects').select('id,project_code,title_ar,title_en,project_type,status,created_at')
         .eq('client_user_id',session.user.id).order('created_at',{ascending:false}).limit(50)
@@ -152,6 +166,35 @@ export default function App() {
     } catch {
       setAuthMessage(isAr?'تعذر إتمام العملية. راجع البريد وكلمة المرور أو إعدادات تأكيد البريد.':'Unable to complete the request. Check your email, password, and email-confirmation settings.')
     } finally { setAuthBusy(false) }
+  }
+
+  async function submitExpertProfile(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase || !session?.user?.id) return
+    const years=expertYears.trim()===''?null:Number(expertYears)
+    if (years!==null && (!Number.isInteger(years)||years<0||years>70)) {
+      setNotice(isAr?'أدخل عدد سنوات خبرة صحيحًا.':'Enter a valid number of experience years.')
+      return
+    }
+    setExpertBusy(true)
+    try {
+      const {data,error}=await supabase.from('expert_profiles').insert({
+        user_id:session.user.id,
+        headline_ar:expertHeadlineAr.trim(),
+        headline_en:expertHeadlineEn.trim()||null,
+        biography_ar:expertBioAr.trim(),
+        biography_en:expertBioEn.trim()||null,
+        specialties:expertSpecialties.split(/[،,]/).map(x=>x.trim()).filter(Boolean).slice(0,12),
+        experience_years:years,
+        approval_status:'pending',
+        public_visible:false,
+      }).select('id,headline_ar,headline_en,approval_status,public_visible').single()
+      if(error) throw error
+      setMyExpertProfile(data);setExpertOpen(false)
+      setNotice(isAr?'تم استلام طلب الانضمام كخبير. لن يظهر الملف للعامة قبل اعتماد الإدارة.':'Expert application received. Your profile remains private until approved by management.')
+    } catch {
+      setNotice(isAr?'تعذر إرسال الطلب. قد يكون لديك طلب انضمام سابق قيد المراجعة.':'Could not submit the application. You may already have a pending expert profile.')
+    } finally {setExpertBusy(false)}
   }
 
   async function submitProject(event:FormEvent<HTMLFormElement>) {
@@ -264,7 +307,11 @@ export default function App() {
 
         {section==='properties' && <PageTitle eyebrow="INDUSTRIAL REAL ESTATE" title={t.properties} subtitle={isAr?'وساطة وإدارة العقارات الصناعية من خلال فريق EGID':'Managed industrial property brokerage operated by EGID.'}><div className="search-wrap"><span>⌕</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t.search}/></div><PropertyGrid items={filteredProperties} lang={lang} onRequest={requestLogin}/></PageTitle>}
         {section==='services' && <PageTitle eyebrow="SERVICE CATALOG" title={t.services} subtitle={isAr?'خدمات متكاملة للمصانع والشركات ورواد الأعمال':'Integrated services for factories, companies and entrepreneurs.'}><div className="service-grid">{services.map(s=><article className="service-card" key={s.key}><div className="service-symbol">◈</div><span className="eyebrow">{s.group.toUpperCase()}</span><h3>{isAr?s.ar:s.en}</h3><p>{isAr?'يتم استقبال الطلب ومراجعته وإسناده من خلال إدارة EGID.':'Requests are reviewed and assigned by EGID operations.'}</p><button className="outline-button" onClick={()=>requestLogin(s.key)}>{t.request} <span>←</span></button></article>)}</div></PageTitle>}
-        {section==='experts' && <PageTitle eyebrow="EXPERT NETWORK" title={t.experts} subtitle={isAr?'ملفات الخبراء المعتمدة مع مراجعة واعتماد الإدارة':'Expert profiles subject to EGID review and approval.'}><div className="expert-grid">{experts.map(e=><article className="expert-card" key={e.id}><div className="expert-avatar">{e.id.slice(-2)}</div><span className={`state ${e.status==='approved'?'good':'waiting'}`}>{e.status==='approved'?t.verified:t.pending}</span><h3>{isAr?e.ar:e.en}</h3><p>{isAr?e.specialtyAr:e.specialtyEn}</p><small>{e.years} {t.years}</small><button className="outline-button" onClick={()=>requestLogin()}>{t.details} ←</button></article>)}</div></PageTitle>}
+        {section==='experts' && <PageTitle eyebrow="EXPERT NETWORK" title={t.experts} subtitle={isAr?'ملفات الخبراء المعتمدة مع مراجعة واعتماد الإدارة':'Expert profiles subject to EGID review and approval.'}>
+          <div className="request-toolbar"><span>{isAr?'الانضمام إلى شبكة الخبراء':'Join the expert network'}</span>{!session?<button className="primary" onClick={()=>requestLogin()}>{t.signIn}</button>:myExpertProfile?<span className="state waiting">{isAr?'طلبك قيد المراجعة':'Application under review'}</span>:<button className="primary" onClick={()=>setExpertOpen(true)}>{isAr?'قدّم كخبير':'Apply as an expert'}</button>}</div>
+          {myExpertProfile && <div className="form-message">{isAr?'استلمنا ملفك. يظل مخفيًا عن الزوار حتى اعتماد الإدارة.':'Your profile has been received and remains hidden from visitors until approved.'}</div>}
+          <div className="expert-grid">{experts.map(e=><article className="expert-card" key={e.id}><div className="expert-avatar">{e.id.slice(-2)}</div><span className={`state ${e.status==='approved'?'good':'waiting'}`}>{e.status==='approved'?t.verified:t.pending}</span><h3>{isAr?e.ar:e.en}</h3><p>{isAr?e.specialtyAr:e.specialtyEn}</p><small>{e.years} {t.years}</small><button className="outline-button" onClick={()=>requestLogin()}>{t.details} ←</button></article>)}</div>
+        </PageTitle>}
         {section==='requests' && <PageTitle eyebrow="SERVICE WORKFLOW" title={t.requests} subtitle={isAr?'طلباتك المسجلة وحالة مراجعتها لدى إدارة EGID.':'Your submitted requests and their review status.'}>
           {!session ? <EmptyPanel title={t.requests} text={isAr?'سجّل الدخول لمتابعة طلباتك أو تقديم طلب جديد.':'Sign in to track your requests or submit a new one.'} onClick={()=>requestLogin()} action={t.signIn}/> : <>
             <div className="request-toolbar"><span>{isAr?'طلباتك الأخيرة':'Your recent requests'}</span><button className="primary" onClick={()=>requestLogin()}>{isAr?'طلب خدمة جديد':'New service request'}</button></div>
@@ -287,6 +334,23 @@ export default function App() {
         {section==='admin' && <div className="admin-lock"><div className="lock-large">⌑</div><span className="eyebrow">OWNER CONTROL CENTER</span><h1>{t.admin}</h1><p>{t.adminGate}</p><div className="owner-status"><span className="status-dot warning"/>{t.ownerPending}</div></div>}
         {notice && <div className="notice" role="status"><span>ⓘ</span>{notice}<button onClick={()=>setNotice('')}>×</button></div>}
       </div>
+      {expertOpen && <div className="modal-backdrop" onClick={()=>setExpertOpen(false)}>
+        <section className="dialog" role="dialog" aria-modal="true" aria-labelledby="expert-title" onClick={e=>e.stopPropagation()}>
+          <button className="dialog-close" onClick={()=>setExpertOpen(false)} aria-label="Close">×</button>
+          <span className="eyebrow">EXPERT ONBOARDING</span><h2 id="expert-title">{isAr?'طلب الانضمام كخبير':'Expert application'}</h2>
+          <p>{isAr?'أدخل نبذة مهنية وملخص خبرتك. لا نستقبل ملفات أو شهادات مرفقة في هذه المرحلة.':'Provide a professional summary. File and certificate uploads are not accepted at this stage.'}</p>
+          <form onSubmit={submitExpertProfile}>
+            <label>{isAr?'المسمى المهني بالعربية':'Professional headline (Arabic)'}<input required maxLength={180} value={expertHeadlineAr} onChange={e=>setExpertHeadlineAr(e.target.value)}/></label>
+            <label>{isAr?'المسمى المهني بالإنجليزية':'Professional headline (English)'}<input maxLength={180} value={expertHeadlineEn} onChange={e=>setExpertHeadlineEn(e.target.value)}/></label>
+            <label>{isAr?'نبذة الخبرة بالعربية':'Professional summary (Arabic)'}<textarea required rows={4} maxLength={4000} value={expertBioAr} onChange={e=>setExpertBioAr(e.target.value)}/></label>
+            <label>{isAr?'نبذة الخبرة بالإنجليزية':'Professional summary (English)'}<textarea rows={3} maxLength={4000} value={expertBioEn} onChange={e=>setExpertBioEn(e.target.value)}/></label>
+            <label>{isAr?'التخصصات (افصل بينها بفاصلة)':'Specialties (comma-separated)'}<input required maxLength={500} value={expertSpecialties} onChange={e=>setExpertSpecialties(e.target.value)}/></label>
+            <label>{isAr?'سنوات الخبرة':'Years of experience'}<input type="number" min="0" max="70" value={expertYears} onChange={e=>setExpertYears(e.target.value)}/></label>
+            <p className="form-footnote">{isAr?'سيظهر الملف بعد مراجعة واعتماد الإدارة فقط.':'Your profile will become public only after management approval.'}</p>
+            <button className="primary dialog-submit" type="submit" disabled={expertBusy}>{expertBusy?(isAr?'جارٍ الإرسال…':'Submitting…'):(isAr?'إرسال طلب الانضمام':'Submit application')}</button>
+          </form>
+        </section>
+      </div>}
       {projectOpen && <div className="modal-backdrop" onClick={()=>setProjectOpen(false)}>
         <section className="dialog" role="dialog" aria-modal="true" aria-labelledby="project-title" onClick={e=>e.stopPropagation()}>
           <button className="dialog-close" onClick={()=>setProjectOpen(false)} aria-label="Close">×</button>
