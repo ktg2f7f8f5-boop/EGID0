@@ -46,7 +46,7 @@ After merging the Pages workflow, set the repository's **Settings → Pages → 
 - Client messages may be inserted only by the authenticated owner of the linked service request.
 - Official platform replies are stored separately and become visible to clients only when sent.
 - Draft author, reviewer, and approver must be distinct identities; the sender must be the recorded approver.
-- Official-reply RPCs run as SECURITY INVOKER with a pinned `pg_catalog` search path; admin-only table RLS policies and explicit grants constrain writes.
+- Official-reply RPCs run as SECURITY INVOKER with a pinned `pg_catalog` search path. The current live table-level UPDATE grant plus admin-only RLS policy still permits direct admin updates that can bypass RPC transitions; the state-machine/event-integrity migration `20261203233000_egid0_official_reply_transition_guard_v1.sql` is prepared but not live. Do not treat the workflow as production-protected until that migration is tested and applied.
 - Voice storage must remain private. Storage object paths are scoped to the authenticated user's ID; voice-record rows must also be scoped to the request owner or authorized admin.
 - No general client image, video, or document upload is in scope. Audio notes are the only current client-upload exception.
 
@@ -54,7 +54,7 @@ After merging the Pages workflow, set the repository's **Settings → Pages → 
 
 ## Database migration order and applied state
 
-Twenty migrations are recorded as applied in the live EGID0 project. The canonical list and recent catalog checks are maintained in [the current engineering audit](ENGINEERING_AUDIT_2026-12-03.md). Recent versioned files are aligned to live versions: `20261203202008`, `20261203203610`, `20261203204114`, `20261203214102`, `20261203214208`, and `20261203214209`.
+Twenty migrations are recorded as applied in the live EGID0 project. The canonical list and recent catalog checks are maintained in [the current engineering audit](ENGINEERING_AUDIT_2026-12-03.md). Recent versioned files are aligned to live versions: `20261203202008`, `20261203203610`, `20261203204114`, `20261203214102`, `20261203214208`, and `20261203214209`. The new `20261203233000` state-machine migration is pending review and is not live.
 
 The migration directory is still incomplete: the live history includes `20261203210223_egid0_revoke_client_postgis_catalog_and_rpc_access_v1` without a matching source file, and the first 12 live migrations are not represented as individual timestamped files. Do not treat the repository as a reproducible blank-database migration set until the canonical schema and missing migration sources are restored. Never infer that a migration is live merely because a SQL file exists in Git.
 
@@ -77,7 +77,8 @@ A passing frontend CI run does not prove database migrations, RLS, Storage polic
 1. Reconcile repository migration versions with the live Supabase migration history and apply only reviewed pending migrations.
 2. Verify the corrective client-only message policy is live; confirm admins cannot insert directly into `public.messages`.
 3. Commit the dependency lockfile and use `npm ci`.
-4. Test client, author, reviewer, approver, and unrelated-user access separately in an isolated environment.
+4. Apply and verify the official-reply state-machine/event-integrity migration in an isolated environment; test invalid direct updates and all valid transitions.
+5. Test client, author, reviewer, approver, and unrelated-user access separately in an isolated environment.
 5. Verify message and reply Realtime events with authenticated sessions.
 6. Verify private audio access, signed URL expiry, object deletion, retention scheduling, and orphan cleanup.
 7. Resolve the PostGIS findings through the database owner.
