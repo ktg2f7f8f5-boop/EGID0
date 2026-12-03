@@ -4,6 +4,7 @@
 
 - Repository: `ktg2f7f8f5-boop/EGID0`.
 - Main baseline inspected: `93ced4def9440a964c004b941de02506c27625e9`.
+- Live Supabase project: EGID0, `pijmlbzwbwldsqdsgrsx`, status `ACTIVE_HEALTHY`.
 - EGID0 is independent of EGID1. EGID1 was not modified.
 - This is a repository/configuration review, not a penetration-test certificate or production security certification.
 
@@ -11,55 +12,74 @@
 
 - Stack: React 19, TypeScript 5.9, Vite 7, Supabase JS 2.
 - PR #6 (official-reply RPC security regression coverage) is merged to main at `65e3779dea53762b1247a1a7b28684edba9f01ff`.
-- Main CI run `47211082162` (run 150) completed successfully. The contract-test step and TypeScript/production-build step both passed.
+- Main CI run `47211082162` (run 150) completed successfully; contract tests and TypeScript/production build passed.
 - GitHub Pages preview run `47211082169` completed successfully, including Vite build, artifact upload, and deployment.
 - These results validate static contract tests, compilation, and preview deployment only. They do not prove browser-level or authenticated cross-account correctness.
 - The repository has no `package-lock.json`; CI uses `npm install`, not `npm ci`.
-- PR #7 was closed without merging. Its audit notes are not treated as merged implementation.
+- CI action references were aligned to `actions/checkout@v5` and `actions/setup-node@v5` in the review branch.
+- PR #10 is the current draft review for migration-source reconciliation and security-contract updates; it is not merged.
 
-## Verified live Supabase state
+## Live Supabase migration history
 
-The live-state evidence recorded in the project audit identifies these three migrations as applied and checked after application:
+A fresh read-only call to the live Supabase migration API returned **20 applied migrations**:
 
-| Version | Migration | Verified effect |
-|---|---|---|
-| `20261203214102` | Official reply approval gate v2 | Reply/event tables, approval RPCs, and client-owned message insert policy |
-| `20261203214208` | Request Realtime publication | `messages` and `official_replies` registered in `supabase_realtime` |
-| `20261203214209` | Official-reply SECURITY INVOKER and RLS hardening | Eight RPCs converted to SECURITY INVOKER, pinned `search_path`, admin-only write policies |
+| Version | Migration name |
+|---|---|
+| `20261203104715` | `egid0_core_foundation_v1` |
+| `20261203104740` | `egid0_bilingual_catalog_and_demo_seed_v1` |
+| `20261203104753` | `egid0_auth_bootstrap_and_function_hardening_v1` |
+| `20261203104833` | `egid0_rls_policy_hardening_v1` |
+| `20261203105116` | `egid0_foreign_key_performance_indexes_v1` |
+| `20261203105217` | `egid0_rls_auth_uid_initplan_optimization_v1` |
+| `20261203105233` | `egid0_restrict_postgis_estimatedextent_rpc_v1` |
+| `20261203105308` | `egid0_admin_rls_policy_command_split_v1` |
+| `20261203105337` | `egid0_break_project_rls_recursion_v1` |
+| `20261203105436` | `egid0_bilingual_documents_and_ui_translations_v1` |
+| `20261203105643` | `egid0_platform_defaults_dictionary_and_ui_catalog_v1` |
+| `20261203105716` | `egid0_authenticated_admin_capability_check_v1` |
+| `20261203194222` | `payment_submission_hardening` |
+| `20261203202008` | `industrial_property_license_tracking` |
+| `20261203203610` | `egid0_official_replies_and_active_payment_guard_v1` |
+| `20261203204114` | `egid0_consolidate_message_insert_policy_v1` |
+| `20261203210223` | `egid0_revoke_client_postgis_catalog_and_rpc_access_v1` |
+| `20261203214102` | `egid0_official_reply_approval_gate_v2` |
+| `20261203214208` | `egid0_request_realtime_publication_v1` |
+| `20261203214209` | `egid0_official_reply_rpc_invoker_hardening_v1` |
 
-Post-migration catalog checks recorded in the audit confirmed:
-- The official-reply RPCs are SECURITY INVOKER and use `search_path = pg_catalog`.
-- Official-reply/event-table writes are constrained by `private.is_platform_admin()` RLS policies and explicit grants.
-- The Realtime publication contains `messages` and `official_replies`.
-- The official-reply RPCs no longer appear in the Security Advisor SECURITY DEFINER findings.
+## Live database controls independently checked
 
-Additional recorded checks:
-- 33 public application tables were inspected; `public.spatial_ref_sys` is the only public table reported without RLS.
-- The `egid-voice-evidence` bucket is private, capped at 25 MiB, and restricted to approved audio MIME types.
-- Voice Storage policies scope upload/read to the user's folder or authorized admins; deletion is admin-only.
-- The project had zero Auth users at the recorded inspection, so no owner bootstrap or cross-account runtime authorization test has been completed.
+Read-only SQL/catalog checks confirmed:
 
-**Migration-history caution:** the repository contains later payment/message migrations (`20261203220000` and `20261203225000`) beyond the three versions listed above. Their live application status must be checked directly in the EGID0 migration history before applying anything. A SQL file existing in Git is not evidence that it is live.
+- `public.messages` has a single authenticated INSERT policy named `messages_client_create`; its check requires `sender_user_id = auth.uid()` and the linked request's `requester_user_id = auth.uid()`. There is no admin INSERT alternative in the live policy catalog.
+- Official replies are separate in `public.official_replies`; admin insert/update and event insert policies are gated by `private.is_platform_admin()`. Client reads are restricted to replies with `status = 'sent'` on the client's own request.
+- The partial unique index `payments_one_active_booking_transfer` exists on non-null `booking_id` for `submitted` and `under_review` payments.
+- `egid-voice-evidence` is private, limited to 25 MiB, and accepts only the configured audio MIME types. Storage policies scope upload/read to the user's own UID folder or authorized admins; delete is admin-only.
+- Public application tables inspected have RLS enabled except the PostGIS-managed `public.spatial_ref_sys`.
+- Counts at inspection: 0 Auth users, 0 platform ownership rows, 0 user-role rows, 0 bookings, 0 payments, 0 voice records, 0 official replies, and 5 audit log rows.
+- No Supabase Edge Functions are deployed. Voice transcription remains manual; retention automation is not present.
 
-## Newly identified security issue — inbound message policy
+## Migration source reconciliation — repository blocker
 
-Review of `20261203225000_egid0_consolidate_message_insert_policy_v1.sql` found that its consolidated `messages` INSERT policy permits either the request owner **or a platform admin** to insert into `public.messages`. The frontend now uses the separate approval-gated `official_replies` RPC workflow for official replies, so this admin alternative creates a database-level bypass of the intended approval workflow.
+The live migration history and repository file names had drifted. The review branch corrects the recent timestamp mismatches:
 
-A corrective migration has been prepared on branch `fix/egid0-message-insert-approval-boundary`:
+- `20261203202008_industrial_property_license_tracking.sql`
+- `20261203203610_egid0_official_replies_and_active_payment_guard_v1.sql`
+- `20261203204114_egid0_consolidate_message_insert_policy_v1.sql`
 
-- `20261203235500_egid0_restore_client_only_message_insert.sql`
-- It drops the known consolidated/client/admin message INSERT policies and restores owner-only insertion into `public.messages`.
-- A regression test asserts that the final policy contains the request-owner check and no admin alternative, while the UI continues to call `create_official_reply` for official replies.
-- This corrective migration is **not yet merged or applied to the live database**. CI must pass, and the migration history must be reconciled before application.
+The incorrectly timestamped repository copies were removed. In particular, the old repository copy of the consolidation migration included an admin alternative for inserting into `public.messages`; that SQL was **not** the live final policy. The live catalog confirms the effective policy is client-owner-only. The later official-reply migration also establishes the owner-only client message policy.
+
+**Important:** the live history includes `20261203210223_egid0_revoke_client_postgis_catalog_and_rpc_access_v1`, but its source SQL is not present in the current repository. The original first 12 migrations also are not represented as individual timestamped SQL files under `supabase/migrations/`. Therefore the current migration folder is not yet a complete, reproducible migration source of truth. Do not run a fresh database deployment or blindly apply all repository migrations. First export and reconcile the authoritative schema and obtain/restore the missing migration sources.
+
+No live database migration was applied during this audit. All Supabase checks were read-only.
 
 ## Remaining critical and warning findings
 
 ### 1. PostGIS owner-controlled findings — production blocker
 
-The recorded Supabase Security Advisor findings remain:
-- Critical: RLS disabled on `public.spatial_ref_sys`.
-- Three `public.ST_EstimatedExtent` SECURITY DEFINER overloads remain executable by `PUBLIC`, `anon`, and `authenticated`.
-- PostGIS remains installed in the exposed `public` schema.
+The current Supabase Security Advisor reports:
+- **Critical:** RLS disabled on `public.spatial_ref_sys`.
+- **Warning:** three `public.st_estimatedextent` SECURITY DEFINER overloads executable by `anon` and `authenticated`.
+- **Warning:** PostGIS remains installed in the exposed `public` schema.
 
 The table/functions are owned by `supabase_admin`; the connected database role cannot safely change owner-controlled extension settings. Do not attempt ownership bypass, destructive extension changes, or improvised relocation. Obtain supported Supabase owner/Support remediation, preserve spatial lookups, then rerun ACL, RLS, dependency, and Security Advisor checks.
 
@@ -67,7 +87,7 @@ Do not run `ALTER TABLE public.spatial_ref_sys ENABLE ROW LEVEL SECURITY` by its
 
 ### 2. Owner bootstrap and runtime authorization
 
-- No verified platform-owner account was recorded.
+- No verified platform-owner account exists.
 - Do not seed a privileged account or add a browser-side bootstrap secret.
 - Register and verify the intended owner, then grant the role through a controlled owner-level process.
 - Test separate client, author, reviewer, approver, unrelated-user, and administrator identities in an isolated EGID0 environment.
@@ -75,14 +95,15 @@ Do not run `ALTER TABLE public.spatial_ref_sys ENABLE ROW LEVEL SECURITY` by its
 ### 3. Voice and restricted media
 
 - Audio upload is an explicit-consent, private-storage exception; general customer image/video/file uploads remain out of scope.
-- Transcription is manual and requires admin review; no external speech-to-text provider is deployed.
-- Retention/deletion automation, access-event auditing, orphan cleanup, and expiry tests remain release gates.
+- Transcription is manual and requires admin review; no external speech-to-text provider or Edge Function is deployed.
+- Retention/deletion automation, access-event auditing, orphan cleanup, and signed URL expiry tests remain release gates.
 - Do not enable a third-party transcription provider until the provider, Egyptian privacy/legal notice, retention, and server-side secret handling are approved.
 
 ### 4. Reproducibility and end-to-end verification
 
 Still required:
-- Generate and commit a reviewed dependency lockfile, then use `npm ci`.
+- Restore the missing migration sources and produce a reviewed schema baseline.
+- Generate and commit a dependency lockfile, then use `npm ci`.
 - Cross-user/cross-request RLS tests with distinct Auth identities.
 - Official-reply draft/review/approval/send runtime tests.
 - Booking/payment verification and duplicate-active-transfer negative tests.
@@ -92,23 +113,22 @@ Still required:
 
 ## Configuration and file organization
 
-- `.env.example` contains only browser-public Supabase URL/publishable-key configuration; no service-role key is intended for the browser.
+- `.env.example` contains browser-public Supabase URL/publishable-key configuration only; no service-role key belongs in the browser.
 - `.env` and local environment files are ignored by Git.
 - Demo records must remain synthetic and separate from production listings/business records.
 - GitHub Pages is a preview surface only; production hosting, domain, secrets, backups, and monitoring remain independently managed.
-- `docs/ENGINEERING_AUDIT_2026-12-03.md` is the canonical current audit. Root-level readiness/security/database inventory files are retained as dated historical snapshots or pointers and must not override this audit.
+- `docs/ENGINEERING_AUDIT_2026-12-03.md` is the canonical current audit. Root-level readiness/security/database inventory files are retained as historical snapshots or pointers.
 
 ## Release decision
 
-**EGID0 remains test-stage and is not production-ready.** The official-reply workflow and its hardening are merged, and the latest main CI/Pages workflows passed. The PostGIS findings, owner bootstrap, authenticated multi-account tests, voice retention, bilingual export QA, backup/restore, reproducible dependency install, and independent security testing remain open. The admin-to-inbound-message policy bypass also requires the corrective migration to pass CI and be applied/verified before the official-reply workflow is considered fully protected.
+**EGID0 remains test-stage and is not production-ready.** The live official-reply/message policy and active-payment guard were verified as expected, and main CI/Pages passed. PostGIS findings, owner bootstrap, authenticated multi-account tests, voice retention, migration-source completeness, lockfile reproducibility, bilingual export QA, backup/restore, and independent security testing remain open.
 
 ## Next execution order
 
-1. Pass CI for the corrective message-policy migration and regression test.
-2. Reconcile live Supabase migration history; apply the reviewed correction and verify the effective `messages` INSERT policy.
-3. Resolve PostGIS findings through the supported Supabase owner/Support path.
-4. Complete verified owner bootstrap and isolated multi-account authorization tests.
-5. Implement/test voice retention, deletion, access auditing, and approved transcription.
-6. Add the dependency lockfile and use `npm ci`.
-7. Complete booking/payment, bilingual export, iPhone/desktop, and backup-restore QA.
-8. Perform an independent penetration test before any production decision.
+1. Complete the migration source ledger and obtain a canonical schema/migration export.
+2. Resolve PostGIS findings through the supported Supabase owner/Support path.
+3. Complete verified owner bootstrap and isolated multi-account authorization tests.
+4. Implement/test voice retention, deletion, access auditing, and approved transcription.
+5. Add the dependency lockfile and use `npm ci`.
+6. Complete booking/payment, bilingual export, iPhone/desktop, and backup-restore QA.
+7. Perform an independent penetration test before any production decision.
