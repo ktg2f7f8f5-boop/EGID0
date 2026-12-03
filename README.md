@@ -36,12 +36,13 @@ Create a production build with `npm run build`.
 - 60-minute consultation booking requests; payment remains awaiting bank-transfer verification.
 - Expert applications stored as private/pending profiles until management approval.
 - Authenticated clients can record audio-only notes against an existing service request; originals are stored in a private bucket with owner-scoped access and a 15-minute / 25 MB limit.
+- Authorized admins can play private recordings through short-lived signed URLs and save manually reviewed transcripts and optional translations while preserving the original audio.
 - Live service catalog and bilingual dictionary data from Supabase.
 - RLS-gated admin review dashboard for service requests, projects, and expert approval/rejection.
 - Language-aware in-app back navigation.
 - Bilingual A4 print/PDF-ready reports for the active module.
 
-These are test-stage workflows. The admin dashboard requires a verified owner/admin account. Automated voice transcription and admin transcript review, payment receipt review, and final bilingual document export are not yet complete. Voice notes are stored privately; no external transcription provider is called.
+These are test-stage workflows. The admin dashboard requires a verified owner/admin account. Automated voice transcription, payment receipt review, and final bilingual document export are not yet complete. Admins can manually transcribe and review voice notes; no external transcription provider is called.
 
 ## Database
 The connected Supabase project is named **EGID0**. It has an existing migration history; do not replay or duplicate those migrations. Review the live schema, RLS policies, storage policies, PostGIS dependencies, and Supabase security findings before applying any further changes.
