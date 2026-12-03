@@ -98,3 +98,12 @@ The critical RLS exposure and three SECURITY DEFINER warnings remain open and bl
 - This is a successful compile/build gate only. It does not establish browser-level language persistence, print/export correctness, live authentication, RLS behavior under real user sessions, or deployment readiness.
 - A fresh Supabase Security Advisor check still reports the same unresolved PostGIS findings. All inspected EGID application tables have RLS enabled; `public.spatial_ref_sys` remains the exception. The three PostGIS `ST_EstimatedExtent` overloads remain callable by `anon` and `authenticated`.
 - No owner-boundary bypass or unreviewed PostGIS relocation was attempted. See `POSTGIS_OWNER_REMEDIATION.md` for a controlled owner-level remediation request and verification checklist.
+
+
+## Follow-up database controls — 2026-12-03
+
+- Applied and verified a narrowly scoped RLS INSERT policy for official platform replies in `messages`: authenticated identity, `private.is_platform_admin()`, matching sender UID, and an existing service request are all required.
+- Added and verified a partial unique index preventing more than one active (`submitted` or `under_review`) bank-transfer payment per booking. Rejected/refunded history remains available.
+- Added five Node security/workflow contract tests and made CI run them before the production build. The latest run must complete before reporting them green.
+- The frontend still has no messages-table integration; admin reply composer and client thread are outstanding. The database policy is only the authorization foundation.
+- PostGIS findings remain unresolved and continue to block production use: `spatial_ref_sys` RLS disabled; three public `ST_EstimatedExtent` SECURITY DEFINER overloads executable by `anon` and `authenticated`; extension remains in `public`.
