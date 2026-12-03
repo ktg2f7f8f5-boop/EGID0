@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode, type FormEvent } from 'react'
 import { backendConfigured, supabase } from './supabase'
 import { copy, demoProperties, experts, services, type Lang, type Property } from './data'
+import VoiceNoteRecorder from './VoiceNoteRecorder'
 
 type Section = 'overview'|'experts'|'properties'|'services'|'requests'|'projects'|'bookings'|'dictionary'|'admin'
 const nav: {id:Section; icon:string}[] = [
@@ -428,7 +429,7 @@ export default function App() {
         {section==='requests' && <PageTitle eyebrow="SERVICE WORKFLOW" title={t.requests} subtitle={isAr?'طلباتك المسجلة وحالة مراجعتها لدى إدارة EGID.':'Your submitted requests and their review status.'}>
           {!session ? <EmptyPanel title={t.requests} text={isAr?'سجّل الدخول لمتابعة طلباتك أو تقديم طلب جديد.':'Sign in to track your requests or submit a new one.'} onClick={()=>requestLogin()} action={t.signIn}/> : <>
             <div className="request-toolbar"><span>{isAr?'طلباتك الأخيرة':'Your recent requests'}</span><button className="primary" onClick={()=>requestLogin()}>{isAr?'طلب خدمة جديد':'New service request'}</button></div>
-            {myRequests.length ? <div className="request-list">{myRequests.map(item=><article className="request-row" key={item.id}><div><strong>{item.subject}</strong><small>{item.service_type} • {new Date(item.created_at).toLocaleDateString(isAr?'ar-EG':'en-US')}</small></div><span className="state waiting">{item.status==='submitted'?(isAr?'تم الاستلام':'Submitted'):item.status==='under_review'?(isAr?'قيد المراجعة':'Under review'):item.status}</span></article>)}</div> : <div className="empty-state">{isAr?'لا توجد طلبات حتى الآن. ابدأ بطلب خدمة جديد.':'No requests yet. Submit your first service request.'}</div>}
+            {myRequests.length ? <div className="request-list">{myRequests.map(item=><div className="request-item" key={item.id}><article className="request-row"><div><strong>{item.subject}</strong><small>{item.service_type} • {new Date(item.created_at).toLocaleDateString(isAr?'ar-EG':'en-US')}</small></div><span className="state waiting">{item.status==='submitted'?(isAr?'تم الاستلام':'Submitted'):item.status==='under_review'?(isAr?'قيد المراجعة':'Under review'):item.status}</span></article><VoiceNoteRecorder requestId={item.id} userId={session.user.id} lang={lang}/></div>)}</div> : <div className="empty-state">{isAr?'لا توجد طلبات حتى الآن. ابدأ بطلب خدمة جديد.':'No requests yet. Submit your first service request.'}</div>}
           </>}
         </PageTitle>}
         {section==='projects' && <PageTitle eyebrow="PROJECT WORKSPACE" title={t.projects} subtitle={isAr?'ملفات مشروعاتك وطلباتك الاستثمارية، مع مراجعة وإسناد من إدارة EGID.':'Your project and investment files, reviewed and coordinated by EGID.'}>
