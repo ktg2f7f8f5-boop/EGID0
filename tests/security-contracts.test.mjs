@@ -194,3 +194,21 @@ test('recent migration filenames match the live EGID0 migration versions', async
   assert.equal(files.some(name => name.startsWith('20261203220000_')), false);
   assert.equal(files.some(name => name.startsWith('20261203225000_')), false);
 });
+
+
+test('official reply database writes enforce the state machine and actor separation', async () => {
+  const sql = await read('../supabase/migrations/20261203233000_egid0_official_reply_transition_guard_v1.sql');
+  assert.match(sql, /CREATE TRIGGER official_replies_state_machine/i);
+  assert.match(sql, /BEFORE INSERT OR UPDATE ON public\.official_replies/i);
+  assert.match(sql, /SECURITY INVOKER/i);
+  assert.match(sql, /SET search_path = pg_catalog/i);
+  assert.match(sql, /official_reply_must_start_as_author_draft/i);
+  assert.match(sql, /official_reply_identity_fields_are_immutable/i);
+  assert.match(sql, /OLD\.author_user_id = v_actor/i);
+  assert.match(sql, /OLD\.reviewer_user_id = v_actor/i);
+  assert.match(sql, /OLD\.approver_user_id IS DISTINCT FROM v_actor/i);
+  assert.match(sql, /CREATE CONSTRAINT TRIGGER official_replies_event_integrity/i);
+  assert.match(sql, /DEFERRABLE INITIALLY DEFERRED/i);
+  assert.match(sql, /official_reply_events_one_per_transition/i);
+  assert.equal(/SECURITY DEFINER/i.test(sql), false);
+});
