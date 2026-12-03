@@ -27,6 +27,8 @@ type OfficialReplyRow = {
   updated_at: string
 }
 
+type ReplyAction = 'submit' | 'review' | 'approve' | 'send' | 'reject' | 'withdraw'
+
 type Props = {
   requestId: string
   userId: string
@@ -86,6 +88,12 @@ export default function RequestMessages({ requestId, userId, lang, adminMode = f
 
   useEffect(() => {
     let live = true
+    setLoading(true)
+    setMessages([])
+    setReplies([])
+    setDraft('')
+    setEditingReplyId(null)
+    setError('')
     const refresh = async () => { await load(() => live) }
     void refresh()
     if (!supabase) return () => { live = false }
@@ -145,11 +153,11 @@ export default function RequestMessages({ requestId, userId, lang, adminMode = f
     setSending(false)
   }
 
-  async function transitionReply(replyId: string, action: string, note?: string) {
+  async function transitionReply(replyId: string, action: ReplyAction, note?: string) {
     if (!supabase || sending) return
     setSending(true)
     setError('')
-    const rpcByAction: Record<string, { name: string; args: Record<string, string> }> = {
+    const rpcByAction: Record<ReplyAction, { name: string; args: Record<string, string> }> = {
       submit: { name: 'submit_official_reply', args: { p_reply_id: replyId } },
       review: { name: 'review_official_reply', args: { p_reply_id: replyId, p_note: note || '' } },
       approve: { name: 'approve_official_reply', args: { p_reply_id: replyId } },
