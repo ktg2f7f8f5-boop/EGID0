@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('only the request owner may insert inbound messages; official replies use a separate workflow', async () => {
-  const sql = await read('../supabase/migrations/20261203233000_egid0_official_reply_approval_gate_v2.sql');
+  const sql = await read('../supabase/migrations/20261203214102_egid0_official_reply_approval_gate_v2.sql');
   const policy = sql.split('create policy messages_client_create')[1]?.split(');')[0] || '';
   assert.ok(policy.length > 0, 'client insert policy exists');
   assert.ok(policy.includes('sr.requester_user_id = (select auth.uid())'));
@@ -56,7 +56,7 @@ test('voice recording remains private and uses authenticated user folder paths',
 });
 
 test('official platform replies require author, reviewer, approver and send transitions', async () => {
-  const sql = await read('../supabase/migrations/20261203233000_egid0_official_reply_approval_gate_v2.sql');
+  const sql = await read('../supabase/migrations/20261203214102_egid0_official_reply_approval_gate_v2.sql');
   const component = await read('../RequestMessages.tsx');
   for (const rpc of ['create_official_reply','update_official_reply','submit_official_reply','review_official_reply','approve_official_reply','send_official_reply','reject_official_reply','withdraw_official_reply']) {
     assert.ok(sql.includes('create or replace function public.' + rpc), rpc + ' function exists');
@@ -73,7 +73,7 @@ test('official platform replies require author, reviewer, approver and send tran
 });
 
 test('each official-reply RPC uses invoker security and a pinned search path', async () => {
-  const sql = await read('../supabase/migrations/20261203233000_egid0_official_reply_approval_gate_v2.sql');
+  const sql = await read('../supabase/migrations/20261203214102_egid0_official_reply_approval_gate_v2.sql');
   const signatures = {
     create_official_reply: 'uuid,text,text',
     update_official_reply: 'uuid,text',
@@ -103,7 +103,7 @@ test('each official-reply RPC uses invoker security and a pinned search path', a
 });
 
 test('official reply and inbound message tables have narrowly scoped RLS policies', async () => {
-  const sql = await read('../supabase/migrations/20261203233000_egid0_official_reply_approval_gate_v2.sql');
+  const sql = await read('../supabase/migrations/20261203214102_egid0_official_reply_approval_gate_v2.sql');
   assert.ok(sql.includes('alter table public.official_replies enable row level security'));
   assert.ok(sql.includes('alter table public.official_reply_events enable row level security'));
   assert.ok(sql.includes("status = 'sent'"));
@@ -117,7 +117,7 @@ test('official reply and inbound message tables have narrowly scoped RLS policie
 });
 
 test('request realtime publication migration is guarded and includes both message streams', async () => {
-  const sql = await read('../supabase/migrations/20261203235500_egid0_request_realtime_publication_v1.sql');
+  const sql = await read('../supabase/migrations/20261203214208_egid0_request_realtime_publication_v1.sql');
   assert.ok(sql.includes("pubname = 'supabase_realtime'"));
   assert.ok(sql.includes('pg_publication_tables'));
   assert.ok(sql.includes('alter publication supabase_realtime add table public.messages'));
