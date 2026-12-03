@@ -160,10 +160,10 @@ export default function App() {
         setAdminAccess(allowed)
         if(!allowed){setAdminLoading(false);return}
         const [requests,projects,bookings,expertRows]=await Promise.all([
-          supabase.from('service_requests').select('id,subject,service_type,status,created_at').order('created_at',{ascending:false}).limit(30),
-          supabase.from('projects').select('id,project_code,title_ar,title_en,status,created_at').order('created_at',{ascending:false}).limit(30),
-          supabase.from('bookings').select('id,starts_at,duration_minutes,booking_status,payment_status,created_at').order('created_at',{ascending:false}).limit(30),
-          supabase.from('expert_profiles').select('id,headline_ar,headline_en,approval_status,public_visible,experience_years').order('created_at',{ascending:false}).limit(30),
+          supabase!.from('service_requests').select('id,subject,service_type,status,created_at').order('created_at',{ascending:false}).limit(30),
+          supabase!.from('projects').select('id,project_code,title_ar,title_en,status,created_at').order('created_at',{ascending:false}).limit(30),
+          supabase!.from('bookings').select('id,starts_at,duration_minutes,booking_status,payment_status,created_at').order('created_at',{ascending:false}).limit(30),
+          supabase!.from('expert_profiles').select('id,headline_ar,headline_en,approval_status,public_visible,experience_years').order('created_at',{ascending:false}).limit(30),
         ])
         if(!live)return
         setAdminRequests(requests.data||[]);setAdminProjects(projects.data||[])
