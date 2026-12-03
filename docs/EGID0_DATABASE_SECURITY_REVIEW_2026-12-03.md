@@ -85,3 +85,30 @@ The EGID0 database already contains migrations for core foundation, bilingual ca
 
 EGID0 is **not security-cleared for production** based on this review. The two exposed PostGIS RPC grants and the public-schema PostGIS finding require resolution or a documented, reviewed exception. No penetration test has been performed. No legal compliance certification is implied by this document.
 
+
+
+## 7. Additional privilege and Storage-policy inspection
+
+### Critical — direct table grants on public.spatial_ref_sys
+
+A read-only privilege check confirms that both `anon` and `authenticated` currently have **SELECT and INSERT** privileges on `public.spatial_ref_sys`. Combined with RLS being disabled, this is a real exposed write surface, not merely an advisor warning.
+
+Do not expose this table to the client roles. Immediate containment should be prioritized after checking PostGIS runtime dependencies. Candidate SQL for review (not executed):
+
+```sql
+REVOKE ALL PRIVILEGES ON TABLE public.spatial_ref_sys FROM anon, authenticated;
+```
+
+Then validate the application and PostGIS functions that may read the reference table. Keep any required access on a narrowly scoped trusted role; do not restore broad client grants.
+
+### Storage policies — voice evidence
+
+The inspected Storage policies on `storage.objects` are:
+
+- SELECT: authenticated user can read objects in their own first-level UID folder, or a platform admin can read the voice bucket.
+- INSERT: authenticated user can insert only into their own first-level UID folder in the voice bucket.
+- DELETE: platform admin only, scoped to the voice bucket.
+- No UPDATE policy was found for this bucket in the inspected policy list.
+
+This is a promising least-privilege shape, but it still needs runtime tests for path spoofing, signed URL expiry, cross-user access, object metadata/MIME bypass, and unauthorized bucket writes. Policy inspection alone is not a penetration test.
+
