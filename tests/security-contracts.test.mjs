@@ -4,13 +4,13 @@ import { readFile } from 'node:fs/promises';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-test('client messages and official admin replies use one scoped insert policy', async () => {
-  const sql = await read('../supabase/migrations/20261203225000_egid0_consolidate_message_insert_policy_v1.sql');
-  assert.match(sql, /CREATE POLICY messages_scoped_create[\s\S]*?FOR INSERT[\s\S]*?TO authenticated/i);
-  assert.match(sql, /sender_user_id\s*=\s*\(SELECT auth\.uid\(\)\)/i);
-  assert.match(sql, /sr\.requester_user_id\s*=\s*\(SELECT auth\.uid\(\)\)/i);
-  assert.match(sql, /private\.is_platform_admin\(\)/i);
-  assert.match(sql, /service_request_id IS NOT NULL/i);
+test('only the request owner may insert inbound messages; admin replies use a separate workflow', async () => {
+  const sql = await read('../supabase/migrations/20261203233000_egid0_official_reply_approval_gate_v2.sql');
+  assert.match(sql, /CREATE POLICY messages_client_create[\\s\\S]*?FOR INSERT[\\s\\S]*?TO authenticated/i);
+  assert.match(sql, /sender_user_id\\s*=\\s*\\(select auth\\.uid\\(\\)\\)/i);
+  assert.match(sql, /sr\\.requester_user_id\\s*=\\s*\\(select auth\\.uid\\(\\)\\)/i);
+  assert.match(sql, /official_replies/);
+  assert.doesNotMatch(sql.match(/create policy messages_client_create[\\s\\S]*?\\);/i)?.[0] || '', /private\\.is_platform_admin/);
 });
 
 test('request messaging is text-only, request-scoped, and uses authenticated identity', async () => {
