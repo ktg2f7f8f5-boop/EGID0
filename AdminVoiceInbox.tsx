@@ -108,7 +108,7 @@ export default function AdminVoiceInbox({ lang }: { lang: 'ar' | 'en' }) {
           <div className="voice-inbox-meta">
             <strong>{ar ? 'طلب خدمة' : 'Service request'} · {record.service_request_id?.slice(0, 8) || '—'}</strong>
             <small>{new Date(record.created_at).toLocaleString(ar ? 'ar-EG' : 'en-US')} · {record.duration_seconds || '—'} {ar ? 'ثانية' : 'sec'} · {record.mime_type}</small>
-            <span className="state">{transcript ? (ar ? 'تم التفريغ والمراجعة' : 'Reviewed transcript') : (ar ? 'بانتظار التفريغ' : 'Awaiting transcript')}</span>
+            <span className={`state ${transcript?.review_status === 'reviewed' ? 'good' : 'waiting'}`}>{transcript?.review_status === 'reviewed' ? (ar ? 'تمت مراجعة النص واعتماده' : 'Transcript reviewed and approved') : transcript ? (ar ? 'تفريغ آلي — بانتظار مراجعة الإدارة' : 'Machine transcript — awaiting admin review') : (ar ? 'بانتظار التفريغ' : 'Awaiting transcription')}</span>
           </div>
           <button type="button" className="outline-button" onClick={() => void openRecord(record)}>{ar ? 'فتح التسجيل والمراجعة' : 'Open and review'}</button>
         </article>
@@ -116,7 +116,7 @@ export default function AdminVoiceInbox({ lang }: { lang: 'ar' | 'en' }) {
     </div>}
     {selectedId && <div className="voice-review-panel">
       {audioUrl && <audio className="voice-preview" controls src={audioUrl} />}
-      <label>{ar ? 'النص المفرغ بعد المراجعة' : 'Reviewed transcript'}<textarea rows={4} maxLength={12000} value={transcriptText} onChange={event => setTranscriptText(event.target.value)} /></label>
+      <label>{ar ? 'النص المفرغ — مسودة للمراجعة والاعتماد' : 'Transcript draft — review before approval'}<textarea rows={4} maxLength={12000} value={transcriptText} onChange={event => setTranscriptText(event.target.value)} /></label>
       <label>{ar ? 'الترجمة المعتمدة (اختياري)' : 'Approved translation (optional)'}<textarea rows={3} maxLength={12000} value={translatedText} onChange={event => setTranslatedText(event.target.value)} /></label>
       <label>{ar ? 'لغة التسجيل' : 'Detected language'}<select value={detectedLanguage} onChange={event => setDetectedLanguage(event.target.value as 'ar' | 'en' | 'unknown')}><option value="unknown">{ar ? 'غير محددة' : 'Unknown'}</option><option value="ar">العربية / Arabic</option><option value="en">English</option></select></label>
       <button type="button" className="primary" onClick={() => void saveTranscript()} disabled={busy || !transcriptText.trim()}>{busy ? (ar ? 'جارٍ الحفظ…' : 'Saving…') : (ar ? 'حفظ النص بعد المراجعة' : 'Save reviewed transcript')}</button>
