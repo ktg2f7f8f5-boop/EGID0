@@ -157,7 +157,7 @@ test('switching request threads clears the previous request content and draft', 
 
 
 test('official reply writes are constrained by admin-only RLS and table grants', async () => {
-  const sql = await read('../supabase/migrations/20261203235900_egid0_official_reply_rpc_invoker_hardening_v1.sql');
+  const sql = await read('../supabase/migrations/20261203214209_egid0_official_reply_rpc_invoker_hardening_v1.sql');
   assert.match(sql, /create policy official_replies_admin_insert[\\s\\S]*?private\\.is_platform_admin\\(\\)/i);
   assert.match(sql, /create policy official_replies_admin_update[\\s\\S]*?private\\.is_platform_admin\\(\\)/i);
   assert.match(sql, /create policy official_reply_events_admin_insert[\\s\\S]*?private\\.is_platform_admin\\(\\)/i);
