@@ -15,6 +15,7 @@ Use this page as the entry point for project decisions, architecture, and operat
 
 ## Historical records
 
+- [Database and security review snapshot](EGID0_DATABASE_SECURITY_REVIEW_2026-12-03.md) — retained for audit history; superseded by the current engineering audit.
 - [Initial security review snapshot](archive/SECURITY_REVIEW_HISTORICAL_2026-12-03.md) — retained for audit history; superseded by the current engineering audit.
 
 ## Maintenance rules
