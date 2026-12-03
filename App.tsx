@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState, type ReactNode, type FormEvent } from 'react'
 import { backendConfigured, supabase } from './supabase'
-import { copy, demoProperties, experts, services, type Lang, type Property } from './data'
+import { copy, demoProperties, experts, services, sectorIntelligence, type Lang, type Property } from './data'
 import VoiceNoteRecorder from './VoiceNoteRecorder'
 import AdminVoiceInbox from './AdminVoiceInbox'
 
-type Section = 'overview'|'experts'|'properties'|'services'|'requests'|'projects'|'bookings'|'dictionary'|'admin'
+type Section = 'overview'|'sectors'|'experts'|'properties'|'services'|'requests'|'projects'|'bookings'|'dictionary'|'admin'
 const nav: {id:Section; icon:string}[] = [
-  {id:'overview',icon:'⌂'},{id:'experts',icon:'✦'},{id:'properties',icon:'▦'},{id:'services',icon:'◈'},
+  {id:'overview',icon:'⌂'},{id:'sectors',icon:'▥'},{id:'experts',icon:'✦'},{id:'properties',icon:'▦'},{id:'services',icon:'◈'},
   {id:'requests',icon:'↗'},{id:'projects',icon:'▤'},{id:'bookings',icon:'◷'},{id:'dictionary',icon:'文'},{id:'admin',icon:'⚙'},
 ]
 
@@ -576,6 +576,7 @@ export default function App() {
         <h1>{copy.ar[section]} / {copy.en[section]}</h1>
         <p className="print-meta">وسيط الخبراء — Experts Broker • {new Date().toLocaleDateString('en-GB')}</p>
         {section==='overview' && <div><h2>نظرة عامة / Overview</h2><p>منصة واحدة لإدارة الخبرة والفرص والخدمات الصناعية والتجارية / One platform for industrial and commercial expertise, opportunities and services.</p><p>البيانات التجريبية / Demo data • {properties.length} عقارات / properties • {catalogServices.length} خدمات / services • {publicExperts.length} خبراء / experts • {translationCount} مدخل ترجمة / translation entries</p></div>}
+        {section==='sectors' && <div><h2>القطاعات والصناعات المكملة / Sectors & Complementary Industries</h2>{sectorIntelligence.map(item=><article className="print-row" key={item.id}><strong>{item.ar} / {item.en}</strong><p>{item.summaryAr} / {item.summaryEn}</p><small>{item.complements.map(x=>`${x.ar} / ${x.en}`).join(' • ')}</small><p>{item.signalAr} / {item.signalEn}</p></article>)}</div>}
         {section==='services' && <div><h2>الخدمات / Services</h2>{catalogServices.map(item=><article className="print-row" key={item.key}><strong>{item.ar} / {item.en}</strong><p>{item.descriptionAr||''} / {item.descriptionEn||''}</p></article>)}</div>}
         {section==='experts' && <div><h2>الخبراء / Experts</h2>{publicExperts.map(item=><article className="print-row" key={item.id}><strong>{item.ar} / {item.en}</strong><p>{item.specialtyAr} / {item.specialtyEn}</p><small>{item.years} سنة خبرة / years of experience</small></article>)}</div>}
         {section==='properties' && <div><h2>العقارات الصناعية / Industrial Properties</h2>{filteredProperties.map(item=><article className="print-row" key={item.reference_code}><strong>{item.title_ar} / {item.title_en}</strong><p>{item.city} • {item.industrial_zone} / {item.governorate}</p><small>{item.land_area_sqm} م² / sqm • {item.asking_price} {item.currency} • {item.reference_code} • Licence: {item.license_status||'under_review'}</small></article>)}</div>}
@@ -587,11 +588,17 @@ export default function App() {
         <footer className="print-footer">EGID0 • نسخة بناء واختبار مستقلة / Independent build &amp; test edition • {new Date().toISOString()}</footer>
       </section>
       <div className="page-wrap">
+        {section==='sectors' && <>
+          <div className="section-heading"><div><span className="eyebrow">SECTOR MAP • DEMO DATA</span><h2>{isAr?'خريطة القطاعات وسلاسل القيمة':'Sector & Value-chain Map'}</h2><p className="muted-note">{isAr?'العلاقات التالية نماذج استكشافية وليست توصيات استثمارية أو فرصاً مؤكدة.':'These are exploratory examples, not investment recommendations or confirmed opportunities.'}</p></div><span className="demo-chip">{isAr?'بيانات تجريبية':'Demo dataset'}</span></div>
+          <div className="service-grid sector-grid">{sectorIntelligence.map(item=><article className="service-card sector-card" key={item.id}><div className="service-symbol">{item.icon}</div><span className="sector-code">{item.code}</span><h3>{isAr?item.ar:item.en}</h3><p>{isAr?item.summaryAr:item.summaryEn}</p><div className="sector-subhead">{isAr?'الصناعات الوسيطة والمكملة':'Intermediate & complementary industries'}</div><ul className="sector-links">{item.complements.map(link=><li key={link.en}>{isAr?link.ar:link.en}</li>)}</ul><div className="sector-signal"><strong>{isAr?'مسار تكامل محتمل':'Potential linkage'}</strong><span>{isAr?item.signalAr:item.signalEn}</span></div></article>)}</div>
+          <p className="muted-note sector-governance">{isAr?'حوكمة النشر: لا تتحول أي إشارة أو توصية إلى محتوى عام قبل مراجعة الإدارة واعتماد مصدرها وتاريخها ومستوى الثقة بها.':'Publication governance: no signal or recommendation becomes public until management reviews and approves its source, date and confidence level.'}</p>
+        </>}
         {section==='overview' && <>
           <section className="hero">
             <div className="hero-copy"><span className="eyebrow">EGYPT GATEWAY • INDUSTRY & COMMERCE</span><h1>{t.welcome}</h1><p>{t.welcomeSub}</p><div className="hero-actions"><button className="primary" onClick={()=>go('services')}>{t.services} <span>←</span></button><button className="secondary" onClick={()=>go('properties')}>{t.properties}</button></div></div>
             <div className="hero-emblem"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="emblem-core"><strong>EGID</strong><small>TRUST • EXPERTISE • GROWTH</small></div></div>
           </section>
+          {section==='services' && <div className="section-heading"><div><span className="eyebrow">EGID SECTOR INTELLIGENCE</span><h2>{isAr?'القطاعات والصناعات المكملة':'Sectors & Complementary Industries'}</h2><p className="muted-note">{isAr?'تصنيف تجريبي للعلاقات الصناعية وفرص التكامل، يخضع للتحقق قبل النشر الرسمي.':'Demo taxonomy of industrial linkages and integration opportunities; validate before official publication.'}</p></div><button className="text-button" onClick={()=>go('sectors')}>{isAr?'استعراض القطاعات ←':'Explore sectors →'}</button></div>}
           <div className="metrics-grid">
             <Metric icon="▦" label={t.activeProperties} value={String(properties.length).padStart(2,'0')} tone="blue"/>
             <Metric icon="◈" label={t.servicesCount} value={String(catalogServices.length).padStart(2,"0")} tone="gold"/>
