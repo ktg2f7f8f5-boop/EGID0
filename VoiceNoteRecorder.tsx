@@ -19,6 +19,7 @@ export default function VoiceNoteRecorder({ requestId, userId, lang }: VoiceNote
   const chunksRef = useRef<BlobPart[]>([])
   const startedAtRef = useRef(0)
   const limitTimerRef = useRef<number | null>(null)
+  const [consent, setConsent] = useState(false)
   const [recording, setRecording] = useState(false)
   const [busy, setBusy] = useState(false)
   const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null)
@@ -35,6 +36,10 @@ export default function VoiceNoteRecorder({ requestId, userId, lang }: VoiceNote
 
   async function startRecording() {
     setMessage('')
+    if (!consent) {
+      setMessage(ar ? 'يرجى قراءة إشعار الخصوصية والموافقة قبل التسجيل.' : 'Please review and accept the privacy notice before recording.')
+      return
+    }
     setRecordedBlob(null)
     setPreviewUrl('')
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
@@ -118,6 +123,7 @@ export default function VoiceNoteRecorder({ requestId, userId, lang }: VoiceNote
       }
       setRecordedBlob(null)
       setPreviewUrl('')
+      setConsent(false)
       setMessage(ar ? 'تم حفظ التسجيل في القناة الصوتية الخاصة وإرفاقه بطلبك.' : 'Your recording was saved in the private voice channel and linked to this request.')
     } catch {
       setMessage(ar ? 'تعذر حفظ التسجيل. لم يتم إرسال التسجيل إلى خدمة تفريغ خارجية.' : 'Could not save the recording. It was not sent to any external transcription service.')
@@ -127,9 +133,11 @@ export default function VoiceNoteRecorder({ requestId, userId, lang }: VoiceNote
   }
 
   return <div className="voice-note">
+    <p className="voice-privacy-notice">{ar ? 'إشعار الخصوصية: التسجيل اختياري، وسيُربط بطلبك ويُحفظ في مساحة صوتية خاصة. يمكن للمستخدم صاحب الطلب والإدارة المخولة فقط الوصول إليه. لا نرسل التسجيل إلى مزود تفريغ خارجي في هذه المرحلة. تجنب ذكر كلمات المرور أو البيانات شديدة الحساسية.' : 'Privacy notice: recording is optional, linked to your request, and stored in a private audio area. Access is limited to you and authorized administrators. The recording is not sent to an external transcription provider at this stage. Do not include passwords or highly sensitive information.'}</p>
+    <label className="voice-consent"><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} disabled={recording || busy} />{ar ? 'أوافق على تسجيل الملاحظة الصوتية وحفظها لمعالجة هذا الطلب.' : 'I consent to recording and storing this voice note to process this request.'}</label>
     <div className="voice-note-actions">
       {!recording
-        ? <button type="button" className="outline-button" onClick={startRecording} disabled={busy}>{ar ? 'إضافة ملاحظة صوتية' : 'Add voice note'}</button>
+        ? <button type="button" className="outline-button" onClick={startRecording} disabled={busy || !consent}>{ar ? 'إضافة ملاحظة صوتية' : 'Add voice note'}</button>
         : <button type="button" className="outline-button" onClick={stopRecording}>{ar ? 'إيقاف التسجيل' : 'Stop recording'}</button>}
       {recording && <span className="state waiting">{ar ? 'جارٍ التسجيل…' : 'Recording…'}</span>}
       {recordedBlob && !recording && <button type="button" className="primary" onClick={uploadRecording} disabled={busy}>{busy ? (ar ? 'جارٍ الحفظ…' : 'Saving…') : (ar ? 'حفظ وإرسال التسجيل' : 'Save and submit recording')}</button>}
