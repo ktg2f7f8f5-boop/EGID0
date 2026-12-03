@@ -33,7 +33,7 @@ Create a production build with `npm run build`.
 - Email sign-up and sign-in through Supabase Auth.
 - Authenticated service requests with owner-scoped request tracking.
 - Client project files with Arabic and optional English titles.
-- 60-minute consultation booking requests; payment remains awaiting bank-transfer verification.
+- 60-minute consultation booking requests with management-set session pricing, text-only bank-transfer reference submission, admin verification/rejection, and a separate explicit booking-confirmation action. No receipt/image uploads and no automatic confirmation.
 - Expert applications stored as private/pending profiles until management approval.
 - Authenticated clients can record audio-only notes against an existing service request; originals are stored in a private bucket with owner-scoped access and a 15-minute / 25 MB limit.
 - Authorized admins can play private recordings through short-lived signed URLs and save manually reviewed transcripts and optional translations while preserving the original audio.
@@ -42,7 +42,7 @@ Create a production build with `npm run build`.
 - Language-aware in-app back navigation.
 - Bilingual A4 print/PDF-ready reports for the active module.
 
-These are test-stage workflows. The admin dashboard requires a verified owner/admin account. Automated voice transcription, payment receipt review, and final bilingual document export are not yet complete. Admins can manually transcribe and review voice notes; no external transcription provider is called.
+These are test-stage workflows. The admin dashboard requires a verified owner/admin account. Automated voice transcription, voice-record retention automation, and final bilingual document export are not yet complete. Admins can manually transcribe and review voice notes; no external transcription provider is called. Bank transfers are submitted as text references only and must be verified by an admin before a separate booking-confirmation action.
 
 ## Database
 The connected Supabase project is named **EGID0**. It has an existing migration history; do not replay or duplicate those migrations. Review the live schema, RLS policies, storage policies, PostGIS dependencies, and Supabase security findings before applying any further changes.
