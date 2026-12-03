@@ -50,19 +50,13 @@ After merging the Pages workflow, set the repository's **Settings → Pages → 
 - Voice storage must remain private. Storage object paths are scoped to the authenticated user's ID; voice-record rows must also be scoped to the request owner or authorized admin.
 - No general client image, video, or document upload is in scope. Audio notes are the only current client-upload exception.
 
-**Migration review note:** `20261203225000_egid0_consolidate_message_insert_policy_v1.sql` currently adds an admin alternative to the `messages` INSERT policy. That would allow an admin to bypass the separate approval-gated `official_replies` workflow. The corrective migration `20261203235500_egid0_restore_client_only_message_insert.sql` removes the admin path and restores owner-only inbound message insertion. This corrective migration is in a review branch and has not been applied to the live database. Do not enable admin message insertion until the correction is merged and applied.
+**Live policy verification:** the current live `public.messages` INSERT policy is `messages_client_create` and permits only the authenticated owner of the linked service request. Admin replies are handled separately through `public.official_replies` and the approval-gated RPC workflow. The repository previously contained incorrectly timestamped copies of later migrations; the review branch aligns the recent filenames with the live versions and removes the misleading pending copies. No new corrective migration is required for the live policy.
 
 ## Database migration order and applied state
 
-The following migrations are recorded as applied in the live EGID0 Supabase project and were verified after application:
+Twenty migrations are recorded as applied in the live EGID0 project. The canonical list and recent catalog checks are maintained in [the current engineering audit](ENGINEERING_AUDIT_2026-12-03.md). Recent versioned files are aligned to live versions: `20261203202008`, `20261203203610`, `20261203204114`, `20261203214102`, `20261203214208`, and `20261203214209`.
 
-| Version | Migration | Verified effect |
-|---|---|---|
-| `20261203214102` | Official reply approval gate v2 | Reply/event tables, approval RPCs, and client-owned message insert policy |
-| `20261203214208` | Request Realtime publication | `messages` and `official_replies` registered in `supabase_realtime` |
-| `20261203214209` | Official-reply SECURITY INVOKER and admin-only RLS hardening | Eight RPCs converted to SECURITY INVOKER, pinned `search_path`, admin-only write policies |
-
-The repository also contains later payment and message-policy migrations. Their exact live application state must be reconciled against the Supabase migration history before applying any pending migrations. Never infer that a migration is live merely because its SQL file exists in Git.
+The migration directory is still incomplete: the live history includes `20261203210223_egid0_revoke_client_postgis_catalog_and_rpc_access_v1` without a matching source file, and the first 12 live migrations are not represented as individual timestamped files. Do not treat the repository as a reproducible blank-database migration set until the canonical schema and missing migration sources are restored. Never infer that a migration is live merely because a SQL file exists in Git.
 
 The project currently has zero Auth users, so cross-account authorization and actual reply transitions have not been exercised with distinct client, author, reviewer, and approver accounts. Complete those tests in an isolated EGID0 test project before production use.
 
