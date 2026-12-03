@@ -72,6 +72,20 @@ The incorrectly timestamped repository copies were removed. In particular, the o
 
 No live database migration was applied during this audit. All Supabase checks were read-only.
 
+## Newly identified official-reply write-path gap
+
+The live database confirms all eight official-reply RPCs are SECURITY INVOKER with `search_path = pg_catalog`. However, the authenticated role also has table-level INSERT, SELECT, and UPDATE on `public.official_replies`, and the RLS UPDATE policy permits any platform admin to update any reply row. There are no triggers on this table in the current live database.
+
+Consequently, an authorized admin could bypass the RPC transition checks by updating status/approver columns directly through the Data API. The insert policy also needs a database-level guarantee that a new reply starts as a draft with no review/approval/send metadata. This is a confirmed control gap; the absence of Auth users currently limits exposure but does not make the design safe.
+
+A guard migration is prepared in the review branch:
+- `20261203233000_egid0_official_reply_transition_guard_v1.sql`
+- A SECURITY INVOKER trigger validates every insert/update, enforces author/reviewer/approver separation, locks identity fields, and rejects invalid state transitions.
+- A deferred event trigger ensures row changes have a matching event; event RLS checks the actor against the resulting state, and a partial unique index prevents duplicate transition events.
+- The migration is **not applied to live Supabase**. It requires isolated SQL/RLS testing before application.
+
+Until this migration is tested and applied, do not treat the official-reply workflow as fully protected or enable operational admin use of that workflow.
+
 ## Remaining critical and warning findings
 
 ### 1. PostGIS owner-controlled findings — production blocker
@@ -121,14 +135,15 @@ Still required:
 
 ## Release decision
 
-**EGID0 remains test-stage and is not production-ready.** The live official-reply/message policy and active-payment guard were verified as expected, and main CI/Pages passed. PostGIS findings, owner bootstrap, authenticated multi-account tests, voice retention, migration-source completeness, lockfile reproducibility, bilingual export QA, backup/restore, and independent security testing remain open.
+**EGID0 remains test-stage and is not production-ready.** The live inbound-message policy and active-payment guard were verified as expected, and main CI/Pages passed. The official-reply RPCs are hardened, but direct table UPDATE remains a bypass until the pending state-machine trigger migration is tested and applied. PostGIS findings, owner bootstrap, authenticated multi-account tests, voice retention, migration-source completeness, lockfile reproducibility, bilingual export QA, backup/restore, and independent security testing remain open.
 
 ## Next execution order
 
 1. Complete the migration source ledger and obtain a canonical schema/migration export.
-2. Resolve PostGIS findings through the supported Supabase owner/Support path.
-3. Complete verified owner bootstrap and isolated multi-account authorization tests.
-4. Implement/test voice retention, deletion, access auditing, and approved transcription.
-5. Add the dependency lockfile and use `npm ci`.
-6. Complete booking/payment, bilingual export, iPhone/desktop, and backup-restore QA.
-7. Perform an independent penetration test before any production decision.
+2. Test and apply the official-reply state-machine/event-integrity migration in a controlled EGID0 environment.
+3. Resolve PostGIS findings through the supported Supabase owner/Support path.
+4. Complete verified owner bootstrap and isolated multi-account authorization tests.
+5. Implement/test voice retention, deletion, access auditing, and approved transcription.
+6. Add the dependency lockfile and use `npm ci`.
+7. Complete booking/payment, bilingual export, iPhone/desktop, and backup-restore QA.
+8. Perform an independent penetration test before any production decision.
