@@ -30,6 +30,17 @@ export default function App() {
   const [requestDetails,setRequestDetails] = useState('')
   const [requestBusy,setRequestBusy] = useState(false)
   const [myRequests,setMyRequests] = useState<any[]>([])
+  const [myProjects,setMyProjects] = useState<any[]>([])
+  const [myBookings,setMyBookings] = useState<any[]>([])
+  const [projectOpen,setProjectOpen] = useState(false)
+  const [projectTitleAr,setProjectTitleAr] = useState('')
+  const [projectTitleEn,setProjectTitleEn] = useState('')
+  const [projectType,setProjectType] = useState('general')
+  const [projectDescription,setProjectDescription] = useState('')
+  const [projectBusy,setProjectBusy] = useState(false)
+  const [bookingOpen,setBookingOpen] = useState(false)
+  const [bookingStartsAt,setBookingStartsAt] = useState('')
+  const [bookingBusy,setBookingBusy] = useState(false)
   const t = copy[lang]
   const isAr = lang === 'ar'
 
@@ -73,6 +84,22 @@ export default function App() {
         if (!error && data) setMyRequests(data)
       })
     return () => { live = false }
+  },[session,section])
+
+  useEffect(() => {
+    if (!supabase || !session?.user?.id) return
+    let live = true
+    if (section === 'projects') {
+      void supabase.from('projects').select('id,project_code,title_ar,title_en,project_type,status,created_at')
+        .eq('client_user_id',session.user.id).order('created_at',{ascending:false}).limit(50)
+        .then(({data,error})=>{if(live && !error && data)setMyProjects(data)})
+    }
+    if (section === 'bookings') {
+      void supabase.from('bookings').select('id,starts_at,duration_minutes,booking_status,payment_status,created_at')
+        .eq('client_user_id',session.user.id).order('created_at',{ascending:false}).limit(50)
+        .then(({data,error})=>{if(live && !error && data)setMyBookings(data)})
+    }
+    return ()=>{live=false}
   },[session,section])
 
   const filteredProperties = useMemo(() => properties.filter(p => {
@@ -125,6 +152,55 @@ export default function App() {
     } catch {
       setAuthMessage(isAr?'تعذر إتمام العملية. راجع البريد وكلمة المرور أو إعدادات تأكيد البريد.':'Unable to complete the request. Check your email, password, and email-confirmation settings.')
     } finally { setAuthBusy(false) }
+  }
+
+  async function submitProject(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase || !session?.user?.id) return
+    setProjectBusy(true)
+    try {
+      const {data,error}=await supabase.from('projects').insert({
+        client_user_id:session.user.id,
+        title_ar:projectTitleAr.trim(),
+        title_en:projectTitleEn.trim() || null,
+        project_type:projectType,
+        status:'submitted',
+        metadata:{description:projectDescription.trim(),submitted_language:lang},
+      }).select('id,project_code,title_ar,title_en,project_type,status,created_at').single()
+      if(error) throw error
+      if(data)setMyProjects(current=>[data,...current])
+      setProjectOpen(false);setProjectTitleAr('');setProjectTitleEn('');setProjectDescription('')
+      setNotice(isAr?'تم تسجيل ملف المشروع وإرساله للمراجعة.':'Project file submitted for review.')
+    } catch {
+      setNotice(isAr?'تعذر إنشاء ملف المشروع. تحقق من الاتصال وصلاحيات الحساب.':'Could not create the project file. Check connection and permissions.')
+    } finally {setProjectBusy(false)}
+  }
+
+  async function submitBooking(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase || !session?.user?.id) return
+    const selectedDate=new Date(bookingStartsAt)
+    if (!bookingStartsAt || Number.isNaN(selectedDate.getTime()) || selectedDate.getTime()<=Date.now()) {
+      setNotice(isAr?'اختر موعدًا مستقبليًا صالحًا.':'Choose a valid future date and time.')
+      return
+    }
+    setBookingBusy(true)
+    try {
+      const {data,error}=await supabase.from('bookings').insert({
+        client_user_id:session.user.id,
+        starts_at:selectedDate.toISOString(),
+        duration_minutes:60,
+        commission_rate:15,
+        payment_status:'awaiting_transfer',
+        booking_status:'requested',
+      }).select('id,starts_at,duration_minutes,booking_status,payment_status,created_at').single()
+      if(error) throw error
+      if(data)setMyBookings(current=>[data,...current])
+      setBookingOpen(false);setBookingStartsAt('')
+      setNotice(isAr?'تم إرسال طلب الحجز. يظل غير مؤكد حتى مراجعة الإدارة للتحويل البنكي.':'Booking request submitted. It remains unconfirmed until management verifies the bank transfer.')
+    } catch {
+      setNotice(isAr?'تعذر إرسال طلب الحجز. تحقق من الاتصال وصلاحيات الحساب.':'Could not submit booking. Check connection and permissions.')
+    } finally {setBookingBusy(false)}
   }
 
   async function submitRequest(event:FormEvent<HTMLFormElement>) {
@@ -195,12 +271,49 @@ export default function App() {
             {myRequests.length ? <div className="request-list">{myRequests.map(item=><article className="request-row" key={item.id}><div><strong>{item.subject}</strong><small>{item.service_type} • {new Date(item.created_at).toLocaleDateString(isAr?'ar-EG':'en-US')}</small></div><span className="state waiting">{item.status==='submitted'?(isAr?'تم الاستلام':'Submitted'):item.status==='under_review'?(isAr?'قيد المراجعة':'Under review'):item.status}</span></article>)}</div> : <div className="empty-state">{isAr?'لا توجد طلبات حتى الآن. ابدأ بطلب خدمة جديد.':'No requests yet. Submit your first service request.'}</div>}
           </>}
         </PageTitle>}
-        {section==='projects' && <EmptyPanel title={t.projects} text={isAr?'ملف موحد لكل مشروع يربط العميل والشركة والفرصة والخدمات والمراحل والمشاركين.':'A unified project file links clients, companies, opportunities, services, milestones and participants.'} onClick={()=>setNotice(isAr?'وحدة ملفات المشروعات قيد البناء والاختبار.':'Project workspace is under construction and testing.')} action={isAr?'قريبًا':'Coming soon'}/>}
-        {section==='bookings' && <EmptyPanel title={t.bookings} text={isAr?'مدة الاستشارة الافتراضية 60 دقيقة، وتأكيد الحجز بعد مراجعة التحويل البنكي من الإدارة.':'Default consultation duration is 60 minutes. Bookings are confirmed after admin review of the bank transfer.'} onClick={()=>setNotice(isAr?'وحدة الحجوزات قيد البناء والاختبار.':'Booking workflow is under construction and testing.')} action={isAr?'قريبًا':'Coming soon'}/>}
+        {section==='projects' && <PageTitle eyebrow="PROJECT WORKSPACE" title={t.projects} subtitle={isAr?'ملفات مشروعاتك وطلباتك الاستثمارية، مع مراجعة وإسناد من إدارة EGID.':'Your project and investment files, reviewed and coordinated by EGID.'}>
+          {!session ? <EmptyPanel title={t.projects} text={isAr?'سجّل الدخول لإنشاء ملف مشروع ومتابعة حالته.':'Sign in to create a project file and track its status.'} onClick={()=>requestLogin()} action={t.signIn}/> : <>
+            <div className="request-toolbar"><span>{isAr?'ملفاتك':'Your project files'}</span><button className="primary" onClick={()=>setProjectOpen(true)}>{isAr?'إنشاء ملف مشروع':'Create project file'}</button></div>
+            {myProjects.length ? <div className="request-list">{myProjects.map(item=><article className="request-row" key={item.id}><div><strong>{isAr?item.title_ar:(item.title_en||item.title_ar)}</strong><small>{item.project_code||item.project_type} • {new Date(item.created_at).toLocaleDateString(isAr?'ar-EG':'en-US')}</small></div><span className="state waiting">{item.status==='submitted'?(isAr?'مرسل للمراجعة':'Submitted'):item.status}</span></article>)}</div> : <div className="empty-state">{isAr?'لا توجد ملفات مشروعات حتى الآن.':'No project files yet.'}</div>}
+          </>}
+        </PageTitle>}
+        {section==='bookings' && <PageTitle eyebrow="CONSULTATION BOOKINGS" title={t.bookings} subtitle={isAr?'مدة الاستشارة 60 دقيقة. لا يتأكد الموعد إلا بعد مراجعة الإدارة للتحويل البنكي.':'Consultations are 60 minutes. A booking is confirmed only after management verifies the bank transfer.'}>
+          {!session ? <EmptyPanel title={t.bookings} text={isAr?'سجّل الدخول لإرسال طلب حجز ومتابعة حالته.':'Sign in to request a consultation and track its status.'} onClick={()=>requestLogin()} action={t.signIn}/> : <>
+            <div className="request-toolbar"><span>{isAr?'حجوزاتك':'Your bookings'}</span><button className="primary" onClick={()=>setBookingOpen(true)}>{isAr?'طلب حجز جديد':'Request a booking'}</button></div>
+            {myBookings.length ? <div className="request-list">{myBookings.map(item=><article className="request-row" key={item.id}><div><strong>{item.starts_at?new Date(item.starts_at).toLocaleString(isAr?'ar-EG':'en-US'):(isAr?'موعد قيد التحديد':'Time to be arranged')}</strong><small>{item.duration_minutes} {isAr?'دقيقة':'minutes'} • {item.payment_status==='awaiting_transfer'?(isAr?'بانتظار التحويل':'Awaiting transfer'):item.payment_status}</small></div><span className="state waiting">{item.booking_status==='requested'?(isAr?'طلب جديد':'Requested'):item.booking_status}</span></article>)}</div> : <div className="empty-state">{isAr?'لا توجد حجوزات حتى الآن.':'No bookings yet.'}</div>}
+          </>}
+        </PageTitle>}
         {section==='dictionary' && <PageTitle eyebrow="BILINGUAL KNOWLEDGE" title={t.dictionary} subtitle={isAr?'مصطلحات صناعية وتجارية مترجمة ومراجعة باللغتين.':'Industrial and commercial terminology reviewed in Arabic and English.'}><div className="dictionary-note"><strong>42</strong><span>{isAr?'مدخل ترجمة تجريبي':'Demo translation entries'}</span><p>{isAr?'القاموس والترجمة عنصران مشتركَان في جميع وحدات المنصة.':'Dictionary and translation are shared capabilities across all platform modules.'}</p></div></PageTitle>}
         {section==='admin' && <div className="admin-lock"><div className="lock-large">⌑</div><span className="eyebrow">OWNER CONTROL CENTER</span><h1>{t.admin}</h1><p>{t.adminGate}</p><div className="owner-status"><span className="status-dot warning"/>{t.ownerPending}</div></div>}
         {notice && <div className="notice" role="status"><span>ⓘ</span>{notice}<button onClick={()=>setNotice('')}>×</button></div>}
       </div>
+      {projectOpen && <div className="modal-backdrop" onClick={()=>setProjectOpen(false)}>
+        <section className="dialog" role="dialog" aria-modal="true" aria-labelledby="project-title" onClick={e=>e.stopPropagation()}>
+          <button className="dialog-close" onClick={()=>setProjectOpen(false)} aria-label="Close">×</button>
+          <span className="eyebrow">EGID PROJECT FILE</span><h2 id="project-title">{isAr?'إنشاء ملف مشروع':'Create a project file'}</h2>
+          <p>{isAr?'يُحفظ الملف باسمك ويُرسل إلى إدارة EGID للمراجعة الأولية.':'The file is saved under your account and sent to EGID for initial review.'}</p>
+          <form onSubmit={submitProject}>
+            <label>{isAr?'اسم المشروع بالعربية':'Project title (Arabic)'}<input required maxLength={180} value={projectTitleAr} onChange={e=>setProjectTitleAr(e.target.value)}/></label>
+            <label>{isAr?'اسم المشروع بالإنجليزية (اختياري)':'Project title (English, optional)'}<input maxLength={180} value={projectTitleEn} onChange={e=>setProjectTitleEn(e.target.value)}/></label>
+            <label>{isAr?'تصنيف المشروع':'Project type'}<select value={projectType} onChange={e=>setProjectType(e.target.value)}><option value="general">{isAr?'عام':'General'}</option><option value="industrial">{isAr?'صناعي':'Industrial'}</option><option value="commercial">{isAr?'تجاري':'Commercial'}</option><option value="investment">{isAr?'استثماري':'Investment'}</option></select></label>
+            <label>{isAr?'نبذة واحتياجات المشروع':'Project overview and needs'}<textarea rows={4} maxLength={5000} value={projectDescription} onChange={e=>setProjectDescription(e.target.value)}/></label>
+            <p className="form-footnote">{isAr?'لا ترفق مستندات أو صورًا في هذه المرحلة.':'Do not attach documents or images at this stage.'}</p>
+            <button className="primary dialog-submit" type="submit" disabled={projectBusy}>{projectBusy?(isAr?'جارٍ الحفظ…':'Saving…'):(isAr?'إرسال للمراجعة':'Submit for review')}</button>
+          </form>
+        </section>
+      </div>}
+      {bookingOpen && <div className="modal-backdrop" onClick={()=>setBookingOpen(false)}>
+        <section className="dialog" role="dialog" aria-modal="true" aria-labelledby="booking-title" onClick={e=>e.stopPropagation()}>
+          <button className="dialog-close" onClick={()=>setBookingOpen(false)} aria-label="Close">×</button>
+          <span className="eyebrow">EGID CONSULTATION</span><h2 id="booking-title">{isAr?'طلب استشارة لمدة 60 دقيقة':'Request a 60-minute consultation'}</h2>
+          <p>{isAr?'اختر الموعد المقترح. الدفع بتحويل بنكي، ولا يُعتمد الحجز إلا بعد مراجعة الإدارة.':'Choose a proposed time. Payment is by bank transfer; management approval is required before confirmation.'}</p>
+          <form onSubmit={submitBooking}>
+            <label>{isAr?'الموعد المقترح':'Proposed date and time'}<input type="datetime-local" required value={bookingStartsAt} onChange={e=>setBookingStartsAt(e.target.value)}/></label>
+            <p className="form-footnote">{isAr?'المدة 60 دقيقة • عمولة المنصة 15% • قيمة الجلسة تحددها الإدارة.':'60 minutes • 15% platform commission • Session price is set by management.'}</p>
+            <button className="primary dialog-submit" type="submit" disabled={bookingBusy}>{bookingBusy?(isAr?'جارٍ الإرسال…':'Submitting…'):(isAr?'إرسال طلب الحجز':'Submit booking request')}</button>
+          </form>
+        </section>
+      </div>}
       {authOpen && <div className="modal-backdrop" onClick={()=>setAuthOpen(false)}>
         <section className="dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={e=>e.stopPropagation()}>
           <button className="dialog-close" onClick={()=>setAuthOpen(false)} aria-label="Close">×</button>
