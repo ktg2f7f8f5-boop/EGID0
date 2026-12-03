@@ -190,6 +190,8 @@ test('recent migration filenames match the live EGID0 migration versions', async
     '20261203214102_egid0_official_reply_approval_gate_v2.sql',
     '20261203214208_egid0_request_realtime_publication_v1.sql',
     '20261203214209_egid0_official_reply_rpc_invoker_hardening_v1.sql',
+    '20261203233000_egid0_official_reply_transition_guard_v1.sql',
+    '20261203234000_egid0_official_reply_fk_indexes_v1.sql',
   ]) assert.ok(files.includes(name), name + ' exists');
   assert.equal(files.some(name => name.startsWith('20261203220000_')), false);
   assert.equal(files.some(name => name.startsWith('20261203225000_')), false);
