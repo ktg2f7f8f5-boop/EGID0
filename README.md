@@ -66,3 +66,8 @@ See [docs/PROJECT_STRUCTURE_AND_RELEASE_GATES.md](docs/PROJECT_STRUCTURE_AND_REL
 
 ## Documentation
 See [`docs/INDEX.md`](docs/INDEX.md) for the canonical documentation map, architecture references, current engineering audit, and historical records.
+
+
+## Separate administration and professional portals
+
+EGID0 is being extended toward three distinct entry points: customer/guest discovery, a professional workforce portal, and an isolated administration/security portal. The workforce portal covers experts, consultants, engineers, contractors, department managers, and project managers through a separate application/invitation and approval flow. Privileged administration identities and grants are targeted for a separate control-plane project; backups and restore credentials are targeted for an independent recovery vault. These projects have **not** been provisioned, and the current admin dashboard remains inside the single React application shell. See [the portal and recovery separation architecture](docs/PORTAL_IDENTITY_RECOVERY_SEPARATION.md). Do not use real data or interpret this target architecture as an implemented security boundary.
