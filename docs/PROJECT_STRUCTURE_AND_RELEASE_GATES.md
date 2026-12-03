@@ -32,37 +32,39 @@ EGID0 is an independent test/build repository. EGID1 is not a dependency and mus
 3. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the EGID0 project.
 4. Run `npm install`, `npm test`, and `npm run build`.
 
-The current repository does not contain a `package-lock.json`. CI and the Pages preview therefore use `npm install`, not `npm ci`. Before production release, generate and commit a lockfile from a clean dependency resolution, then change CI to `npm ci` for reproducible builds.
+The current repository does not contain a `package-lock.json`. CI and the Pages preview therefore use `npm install`, not `npm ci`. Before production release, generate and commit a lockfile from a clean dependency resolution, then change CI to `npm ci`.
 
 ## GitHub Pages preview
 
-The Pages preview must deploy Vite's compiled `dist/` directory, not the repository root through the default Jekyll builder. The Vite base is set to `./` so generated assets resolve under both the repository subpath and an independently hosted root domain. `public/.nojekyll` is copied into the artifact.
+The Pages preview deploys Vite's compiled `dist/` directory, not the repository root through the default Jekyll builder. The Vite base is set to `./` so generated assets resolve under both the repository subpath and an independently hosted root domain. `public/.nojekyll` is copied into the artifact.
 
-After merging the Pages workflow, set the repository's **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. This is a preview convenience only; production hosting, domain, secrets, backups, and monitoring remain independently managed. A successful Pages deployment does not clear any database or security release gate.
+After merging the Pages workflow, set the repository's **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. This is a preview convenience only; production hosting, domain, secrets, backups, and monitoring remain independently managed.
 
 ## Authorization boundaries
 
 - UI visibility is not authorization. RLS and database permissions are the security boundary.
-- Client messages may be inserted only by the owner of the linked service request.
+- Client messages may be inserted only by the authenticated owner of the linked service request.
 - Official platform replies are stored separately and become visible to clients only when sent.
 - Draft author, reviewer, and approver must be distinct identities; the sender must be the recorded approver.
 - Official-reply RPCs run as SECURITY INVOKER with a pinned `pg_catalog` search path; admin-only table RLS policies and explicit grants constrain writes.
 - Voice storage must remain private. Storage object paths are scoped to the authenticated user's ID; voice-record rows must also be scoped to the request owner or authorized admin.
 - No general client image, video, or document upload is in scope. Audio notes are the only current client-upload exception.
 
+**Migration review note:** `20261203225000_egid0_consolidate_message_insert_policy_v1.sql` currently adds an admin alternative to the `messages` INSERT policy. That would allow an admin to bypass the separate approval-gated `official_replies` workflow. The corrective migration `20261203235500_egid0_restore_client_only_message_insert.sql` removes the admin path and restores owner-only inbound message insertion. This corrective migration is in a review branch and has not been applied to the live database. Do not enable admin message insertion until the correction is merged and applied.
+
 ## Database migration order and applied state
 
-The following migrations are recorded as applied in the live EGID0 Supabase project:
+The following migrations are recorded as applied in the live EGID0 Supabase project and were verified after application:
 
-| Version | Migration |
-|---|---|
-| `20261203214102` | Official reply approval gate v2 |
-| `20261203214208` | Request message and official-reply Realtime publication |
-| `20261203214209` | Official-reply SECURITY INVOKER and admin-only RLS hardening |
+| Version | Migration | Verified effect |
+|---|---|---|
+| `20261203214102` | Official reply approval gate v2 | Reply/event tables, approval RPCs, and client-owned message insert policy |
+| `20261203214208` | Request Realtime publication | `messages` and `official_replies` registered in `supabase_realtime` |
+| `20261203214209` | Official-reply SECURITY INVOKER and admin-only RLS hardening | Eight RPCs converted to SECURITY INVOKER, pinned `search_path`, admin-only write policies |
 
-The repository filenames use these exact applied versions to prevent migration-history drift. The Realtime publication includes `messages` and `official_replies`; voice records remain outside this request-thread publication.
+The repository also contains later payment and message-policy migrations. Their exact live application state must be reconciled against the Supabase migration history before applying any pending migrations. Never infer that a migration is live merely because its SQL file exists in Git.
 
-The schema and policies were verified after application. However, the project currently has zero Auth users, so cross-account authorization and actual reply transitions have not been exercised with distinct client, author, reviewer, and approver accounts. Complete those tests in an isolated EGID0 test project before production use.
+The project currently has zero Auth users, so cross-account authorization and actual reply transitions have not been exercised with distinct client, author, reviewer, and approver accounts. Complete those tests in an isolated EGID0 test project before production use.
 
 ## Outstanding platform security findings
 
@@ -78,12 +80,14 @@ The inspected table/functions are owned by `supabase_admin`. Do not attempt owne
 
 A passing frontend CI run does not prove database migrations, RLS, Storage policies, or runtime authorization. Before promoting EGID0:
 
-1. Commit the dependency lockfile and use `npm ci`.
-2. Test client, author, reviewer, approver, and unrelated-user access separately in an isolated environment.
-3. Verify message and reply Realtime events with authenticated sessions.
-4. Verify private audio access, signed URL expiry, object deletion, retention scheduling, and orphan cleanup.
-5. Resolve the PostGIS findings through the database owner.
-6. Complete owner bootstrap only after registration and identity verification.
-7. Rerun CI and Supabase Security Advisor.
-8. Complete bilingual print/export, iPhone and desktop browser QA, backup restore testing, and independent penetration testing.
-9. Keep EGID1 untouched.
+1. Reconcile repository migration versions with the live Supabase migration history and apply only reviewed pending migrations.
+2. Verify the corrective client-only message policy is live; confirm admins cannot insert directly into `public.messages`.
+3. Commit the dependency lockfile and use `npm ci`.
+4. Test client, author, reviewer, approver, and unrelated-user access separately in an isolated environment.
+5. Verify message and reply Realtime events with authenticated sessions.
+6. Verify private audio access, signed URL expiry, object deletion, retention scheduling, and orphan cleanup.
+7. Resolve the PostGIS findings through the database owner.
+8. Complete owner bootstrap only after registration and identity verification.
+9. Rerun CI and Supabase Security Advisor.
+10. Complete bilingual print/export, iPhone and desktop browser QA, backup restore testing, and independent penetration testing.
+11. Keep EGID1 untouched.
