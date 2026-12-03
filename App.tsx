@@ -147,9 +147,15 @@ export default function App() {
   },[session,section])
 
   useEffect(() => {
-    if (!supabase || !session?.user?.id) return
+    if (!supabase) return
+    if (!session?.user?.id) {
+      setAdminAccess(false);setAdminLoading(false)
+      setAdminRequests([]);setAdminProjects([]);setAdminBookings([]);setAdminExperts([])
+      return
+    }
     let live = true
     if (section === 'admin') {
+      setAdminAccess(false)
       setAdminLoading(true)
       void Promise.all([
         supabase.from('platform_ownership').select('user_id').eq('user_id',session.user.id).maybeSingle(),
