@@ -106,14 +106,25 @@ export default function App() {
     let live = true
     if (!supabase || !session?.user?.id) {
       setAdminAccess(false)
+      setAdminLoading(false)
       return () => { live = false }
     }
+    setAdminAccess(false)
+    setAdminLoading(true)
     void Promise.all([
       supabase.from('platform_ownership').select('user_id').eq('user_id',session.user.id).maybeSingle(),
       supabase.from('user_roles').select('role').eq('user_id',session.user.id).in('role',['platform_owner','platform_admin']).limit(1).maybeSingle(),
     ]).then(([ownership,role]) => {
-      if (live) setAdminAccess(Boolean(ownership.data || role.data))
-    }).catch(() => { if (live) setAdminAccess(false) })
+      if (!live) return
+      const hasLookupError = Boolean(ownership.error || role.error)
+      setAdminAccess(!hasLookupError && Boolean(ownership.data || role.data))
+      setAdminLoading(false)
+    }).catch(() => {
+      if (live) {
+        setAdminAccess(false)
+        setAdminLoading(false)
+      }
+    })
     return () => { live = false }
   },[session])
 
@@ -216,33 +227,6 @@ export default function App() {
       return
     }
     let live = true
-    if (section === 'admin') {
-      setAdminAccess(false)
-      setAdminLoading(true)
-      setAdminRequests([]);setAdminProjects([]);setAdminBookings([]);setAdminPayments([]);setAdminExperts([]);setAdminBrokerageCases([]);setAdminProperties([])
-      void Promise.all([
-        supabase.from('platform_ownership').select('user_id').eq('user_id',session.user.id).maybeSingle(),
-        supabase.from('user_roles').select('role').eq('user_id',session.user.id).in('role',['platform_owner','platform_admin']).limit(1).maybeSingle(),
-      ]).then(async ([ownership,role])=>{
-        if(!live)return
-        const allowed=Boolean(ownership.data||role.data)
-        setAdminAccess(allowed)
-        if(!allowed){setAdminLoading(false);return}
-        const [requests,projects,bookings,payments,expertRows,brokerageCases,propertyRows]=await Promise.all([
-          supabase!.from('service_requests').select('id,subject,service_type,status,created_at').order('created_at',{ascending:false}).limit(30),
-          supabase!.from('projects').select('id,project_code,title_ar,title_en,status,created_at').order('created_at',{ascending:false}).limit(30),
-          supabase!.from('bookings').select('id,client_user_id,starts_at,duration_minutes,session_amount,currency,booking_status,payment_status,created_at').order('created_at',{ascending:false}).limit(30),
-          supabase!.from('payments').select('id,booking_id,payer_user_id,amount,currency,reference_text,status,created_at').order('created_at',{ascending:false}).limit(50),
-          supabase!.from('expert_profiles').select('id,headline_ar,headline_en,approval_status,public_visible,experience_years').order('created_at',{ascending:false}).limit(30),
-          supabase!.from('brokerage_cases').select('id,property_id,request_type,requirements,status,created_at').order('created_at',{ascending:false}).limit(50),
-          supabase!.from('industrial_properties').select('id,reference_code,title_ar,title_en,property_type,transaction_type,governorate,city,industrial_zone,address_text,land_area_sqm,built_area_sqm,asking_price,currency,description_ar,description_en,verification_status,listing_status,license_status,license_expiry_date,created_at').order('created_at',{ascending:false}).limit(100),
-        ])
-        if(!live)return
-        setAdminRequests(requests.data||[]);setAdminProjects(projects.data||[])
-        setAdminBookings(bookings.data||[]);setAdminPayments(payments.data||[]);setAdminExperts(expertRows.data||[]);setAdminBrokerageCases(brokerageCases.data||[]);setAdminProperties(propertyRows.data||[])
-        setAdminLoading(false)
-      }).catch(()=>{if(live){setAdminAccess(false);setAdminLoading(false)}})
-    }
     if (section === 'experts') {
       setMyExpertProfile(null)
       void supabase.from('expert_profiles').select('id,headline_ar,headline_en,approval_status,public_visible')
@@ -270,6 +254,38 @@ export default function App() {
     }
     return ()=>{live=false}
   },[session,section])
+
+  useEffect(() => {
+    if (!supabase || !session?.user?.id || section !== 'admin' || !adminAccess) return
+    let live = true
+    setAdminLoading(true)
+    setAdminRequests([]);setAdminProjects([]);setAdminBookings([]);setAdminPayments([]);setAdminExperts([]);setAdminBrokerageCases([]);setAdminProperties([])
+    void Promise.all([
+      supabase.from('service_requests').select('id,subject,service_type,status,created_at').order('created_at',{ascending:false}).limit(30),
+      supabase.from('projects').select('id,project_code,title_ar,title_en,status,created_at').order('created_at',{ascending:false}).limit(30),
+      supabase.from('bookings').select('id,client_user_id,starts_at,duration_minutes,session_amount,currency,booking_status,payment_status,created_at').order('created_at',{ascending:false}).limit(30),
+      supabase.from('payments').select('id,booking_id,payer_user_id,amount,currency,reference_text,status,created_at').order('created_at',{ascending:false}).limit(50),
+      supabase.from('expert_profiles').select('id,headline_ar,headline_en,approval_status,public_visible,experience_years').order('created_at',{ascending:false}).limit(30),
+      supabase.from('brokerage_cases').select('id,property_id,request_type,requirements,status,created_at').order('created_at',{ascending:false}).limit(50),
+      supabase.from('industrial_properties').select('id,reference_code,title_ar,title_en,property_type,transaction_type,governorate,city,industrial_zone,address_text,land_area_sqm,built_area_sqm,asking_price,currency,description_ar,description_en,verification_status,listing_status,license_status,license_expiry_date,created_at').order('created_at',{ascending:false}).limit(100),
+    ]).then(([requests,projects,bookings,payments,expertRows,brokerageCases,propertyRows]) => {
+      if (!live) return
+      const failed = [requests,projects,bookings,payments,expertRows,brokerageCases,propertyRows].some(result => result.error)
+      if (failed) {
+        setNotice(isAr ? 'تعذر تحميل بعض بيانات لوحة الإدارة. راجع صلاحيات الجداول وسجل الأخطاء.' : 'Some admin data could not be loaded. Review table permissions and error logs.')
+      }
+      setAdminRequests(requests.data||[]);setAdminProjects(projects.data||[])
+      setAdminBookings(bookings.data||[]);setAdminPayments(payments.data||[]);setAdminExperts(expertRows.data||[])
+      setAdminBrokerageCases(brokerageCases.data||[]);setAdminProperties(propertyRows.data||[])
+      setAdminLoading(false)
+    }).catch(() => {
+      if (live) {
+        setAdminLoading(false)
+        setNotice(isAr ? 'تعذر تحميل لوحة الإدارة.' : 'Could not load the admin dashboard.')
+      }
+    })
+    return () => { live = false }
+  },[session,section,adminAccess,isAr])
 
   const filteredDictionary = useMemo(() => dictionaryRows.filter(item => (item.term_ar+' '+item.term_en+' '+(item.definition_ar||'')+' '+(item.definition_en||'')+' '+item.domain).toLowerCase().includes(dictionaryQuery.toLowerCase())),[dictionaryRows,dictionaryQuery])
 
