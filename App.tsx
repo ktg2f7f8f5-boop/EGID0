@@ -41,6 +41,7 @@ export default function App() {
   const [authMessage,setAuthMessage] = useState('')
   const [authBusy,setAuthBusy] = useState(false)
   const [continueAfterAuth,setContinueAfterAuth] = useState(false)
+  const [continueToPropertyCase,setContinueToPropertyCase] = useState(false)
   const [requestOpen,setRequestOpen] = useState(false)
   const [serviceType,setServiceType] = useState('general')
   const [requestSubject,setRequestSubject] = useState('')
@@ -276,7 +277,8 @@ export default function App() {
           setSession(data.session)
           setAuthOpen(false)
           if (continueAfterAuth) setRequestOpen(true)
-          setContinueAfterAuth(false)
+          if (continueToPropertyCase) setPropertyCaseOpen(true)
+          setContinueAfterAuth(false);setContinueToPropertyCase(false)
         } else {
           setAuthMessage(isAr?'تم إنشاء طلب التسجيل. تحقق من بريدك الإلكتروني لتأكيد الحساب ثم سجّل الدخول.':'Registration started. Check your email to confirm the account, then sign in.')
         }
@@ -286,7 +288,8 @@ export default function App() {
         setSession(data.session)
         setAuthOpen(false)
         if (continueAfterAuth) setRequestOpen(true)
-        setContinueAfterAuth(false)
+        if (continueToPropertyCase) setPropertyCaseOpen(true)
+        setContinueAfterAuth(false);setContinueToPropertyCase(false)
       }
     } catch {
       setAuthMessage(isAr?'تعذر إتمام العملية. راجع البريد وكلمة المرور أو إعدادات تأكيد البريد.':'Unable to complete the request. Check your email, password, and email-confirmation settings.')
@@ -441,8 +444,8 @@ export default function App() {
     setSelectedProperty(property)
     setPropertyCaseType(property?.transaction_type==='lease'?'lease':'buy')
     setPropertyBudgetMin('');setPropertyBudgetMax('');setPropertyCaseNotes('')
-    if(!session?.user?.id){setContinueAfterAuth(true);setAuthMode('signin');setAuthMessage(t.loginGate);setAuthOpen(true);return}
-    setPropertyCaseOpen(true)
+    if(!session?.user?.id){setContinueAfterAuth(false);setContinueToPropertyCase(true);setAuthMode('signin');setAuthMessage(t.loginGate);setAuthOpen(true);return}
+    setContinueToPropertyCase(false);setPropertyCaseOpen(true)
   }
 
   async function submitBrokerageCase(event:FormEvent<HTMLFormElement>) {
