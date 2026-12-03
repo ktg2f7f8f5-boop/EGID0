@@ -210,5 +210,12 @@ test('official reply database writes enforce the state machine and actor separat
   assert.match(sql, /CREATE CONSTRAINT TRIGGER official_replies_event_integrity/i);
   assert.match(sql, /DEFERRABLE INITIALLY DEFERRED/i);
   assert.match(sql, /official_reply_events_one_per_transition/i);
+  assert.match(sql, /OLD\.status = 'draft' AND NEW\.status = 'pending_review'/i);
+  assert.match(sql, /OLD\.status = 'pending_review' AND NEW\.status = 'reviewed'/i);
+  assert.match(sql, /OLD\.status = 'reviewed' AND NEW\.status = 'approved'/i);
+  assert.match(sql, /OLD\.status = 'approved' AND NEW\.status = 'sent'/i);
+  assert.match(sql, /NEW\.status = 'rejected'/i);
+  assert.match(sql, /NEW\.status = 'withdrawn'/i);
+  assert.match(sql, /NEW\.author_user_id IS DISTINCT FROM v_actor/i);
   assert.equal(/SECURITY DEFINER/i.test(sql), false);
 });
