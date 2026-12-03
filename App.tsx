@@ -376,9 +376,24 @@ export default function App() {
     <main className="main-area">
       <header className="topbar">
         <div className="crumb">{section!=='overview'&&<button className="back-button" onClick={goBack} aria-label={isAr?'رجوع':'Back'}>{isAr?'→':'←'}</button>}EGID <span>/</span> {t[section]}</div>
-        <div className="top-actions"><span className="demo-chip">● {t.demo}</span><button className="lang-button" onClick={()=>setLang(isAr?'en':'ar')}>{isAr?'EN':'عربي'} <span>⇄</span></button><button className="avatar" aria-label={isAr?'الحساب':'Account'} onClick={()=>{if(session) void supabase?.auth.signOut(); else {setAuthMode('signin');setAuthOpen(true)}}}>{session?'✓':'G'}</button></div>
+        <div className="top-actions"><span className="demo-chip">● {t.demo}</span><button className="lang-button" onClick={()=>setLang(isAr?'en':'ar')}>{isAr?'EN':'عربي'} <span>⇄</span></button><button className="print-button" onClick={()=>window.print()}>{isAr?"طباعة / PDF":"Print / PDF"}</button><button className="avatar" aria-label={isAr?'الحساب':'Account'} onClick={()=>{if(session) void supabase?.auth.signOut(); else {setAuthMode('signin');setAuthOpen(true)}}}>{session?'✓':'G'}</button></div>
       </header>
 
+      <section className="print-sheet" aria-hidden="true">
+        <header className="print-brand"><strong>EGID</strong><span>بوابة مصر للتنمية الصناعية والتجارية | Egypt Gateway for Industrial &amp; Commercial Development</span></header>
+        <h1>{copy.ar[section]} / {copy.en[section]}</h1>
+        <p className="print-meta">وسيط الخبراء — Experts Broker • {new Date().toLocaleDateString('en-GB')}</p>
+        {section==='overview' && <div><h2>نظرة عامة / Overview</h2><p>منصة واحدة لإدارة الخبرة والفرص والخدمات الصناعية والتجارية / One platform for industrial and commercial expertise, opportunities and services.</p><p>البيانات التجريبية / Demo data • {properties.length} عقارات / properties • {catalogServices.length} خدمات / services • {publicExperts.length} خبراء / experts</p></div>}
+        {section==='services' && <div><h2>الخدمات / Services</h2>{catalogServices.map(item=><article className="print-row" key={item.key}><strong>{item.ar} / {item.en}</strong><p>{item.descriptionAr||''} / {item.descriptionEn||''}</p></article>)}</div>}
+        {section==='experts' && <div><h2>الخبراء / Experts</h2>{publicExperts.map(item=><article className="print-row" key={item.id}><strong>{item.ar} / {item.en}</strong><p>{item.specialtyAr} / {item.specialtyEn}</p><small>{item.years} سنة خبرة / years of experience</small></article>)}</div>}
+        {section==='properties' && <div><h2>العقارات الصناعية / Industrial Properties</h2>{filteredProperties.map(item=><article className="print-row" key={item.reference_code}><strong>{item.title_ar} / {item.title_en}</strong><p>{item.city} • {item.industrial_zone} / {item.governorate}</p><small>{item.land_area_sqm} م² / sqm • {item.asking_price} {item.currency} • {item.reference_code}</small></article>)}</div>}
+        {section==='requests' && <div><h2>طلبات الخدمات / Service Requests</h2>{myRequests.map(item=><article className="print-row" key={item.id}><strong>{item.subject}</strong><p>{item.service_type} • {item.status}</p><small>{new Date(item.created_at).toLocaleString('en-GB')}</small></article>)}</div>}
+        {section==='projects' && <div><h2>ملفات المشروعات / Project Files</h2>{myProjects.map(item=><article className="print-row" key={item.id}><strong>{item.title_ar} / {item.title_en||'—'}</strong><p>{item.project_type} • {item.status}</p><small>{item.project_code||item.id}</small></article>)}</div>}
+        {section==='bookings' && <div><h2>الحجوزات / Bookings</h2>{myBookings.map(item=><article className="print-row" key={item.id}><strong>{item.starts_at?new Date(item.starts_at).toLocaleString('en-GB'):'موعد غير محدد / To be arranged'}</strong><p>{item.duration_minutes} دقيقة / minutes • {item.booking_status} • {item.payment_status}</p></article>)}</div>}
+        {section==='dictionary' && <div><h2>القاموس والترجمة / Dictionary &amp; Translation</h2>{filteredDictionary.map(item=><article className="print-row" key={item.id}><strong>{item.term_ar} / {item.term_en}</strong><p>{item.definition_ar||''} / {item.definition_en||''}</p><small>{item.domain}</small></article>)}</div>}
+        {section==='admin' && adminAccess && <div><h2>لوحة الإدارة / Administration</h2><p>طلبات الخدمات / Requests: {adminRequests.length} • المشروعات / Projects: {adminProjects.length} • الحجوزات / Bookings: {adminBookings.length} • الخبراء / Experts: {adminExperts.length}</p></div>}
+        <footer className="print-footer">EGID0 • نسخة بناء واختبار مستقلة / Independent build &amp; test edition • {new Date().toISOString()}</footer>
+      </section>
       <div className="page-wrap">
         {section==='overview' && <>
           <section className="hero">
