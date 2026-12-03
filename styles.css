@@ -42,3 +42,11 @@ html[dir="ltr"] .sidebar{order:0}html[dir="ltr"] .nav-item.selected{border-inlin
 .admin-booking-card .admin-actions input:focus{outline:2px solid #d6b77e55;border-color:#b99b66}
 .booking-card>.outline-button{justify-self:start}
 @media(max-width:720px){.admin-booking-card .admin-actions{display:grid;grid-template-columns:1fr;width:100%}.admin-booking-card .admin-actions>*{width:100%}}
+
+
+/* Admin property inventory */
+.property-editor-dialog{width:min(100%,680px)}
+.property-admin-row{align-items:center}
+.property-admin-row>div{min-width:0;overflow-wrap:anywhere}
+.property-admin-row .outline-button{flex-shrink:0}
+@media(max-width:560px){.property-editor-dialog{padding:22px 16px}.property-admin-row{align-items:flex-start;flex-direction:column}.property-admin-row .outline-button{width:100%}}
