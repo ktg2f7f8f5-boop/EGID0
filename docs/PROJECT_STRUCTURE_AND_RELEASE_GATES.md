@@ -79,10 +79,10 @@ A passing frontend CI run does not prove database migrations, RLS, Storage polic
 3. Commit the dependency lockfile and use `npm ci`.
 4. Apply and verify the official-reply state-machine/event-integrity migration in an isolated environment; test invalid direct updates and all valid transitions.
 5. Test client, author, reviewer, approver, and unrelated-user access separately in an isolated environment.
-5. Verify message and reply Realtime events with authenticated sessions.
-6. Verify private audio access, signed URL expiry, object deletion, retention scheduling, and orphan cleanup.
-7. Resolve the PostGIS findings through the database owner.
-8. Complete owner bootstrap only after registration and identity verification.
-9. Rerun CI and Supabase Security Advisor.
-10. Complete bilingual print/export, iPhone and desktop browser QA, backup restore testing, and independent penetration testing.
-11. Keep EGID1 untouched.
+6. Verify message and reply Realtime events with authenticated sessions.
+7. Verify private audio access, signed URL expiry, object deletion, retention scheduling, and orphan cleanup.
+8. Resolve the PostGIS findings through the database owner.
+9. Complete owner bootstrap only after registration and identity verification.
+10. Rerun CI and Supabase Security Advisor.
+11. Complete bilingual print/export, iPhone and desktop browser QA, backup restore testing, and independent penetration testing.
+12. Keep EGID1 untouched.
