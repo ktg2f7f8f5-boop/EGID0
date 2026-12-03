@@ -4,12 +4,25 @@ import { readFile } from 'node:fs/promises';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-test('official platform replies are limited to authenticated platform admins', async () => {
-  const sql = await read('../supabase/migrations/20261203220000_egid0_official_replies_and_active_payment_guard_v1.sql');
-  assert.match(sql, /CREATE POLICY messages_admin_reply_create[\s\S]*?FOR INSERT[\s\S]*?TO authenticated/i);
+test('client messages and official admin replies use one scoped insert policy', async () => {
+  const sql = await read('../supabase/migrations/20261203225000_egid0_consolidate_message_insert_policy_v1.sql');
+  assert.match(sql, /CREATE POLICY messages_scoped_create[\s\S]*?FOR INSERT[\s\S]*?TO authenticated/i);
   assert.match(sql, /sender_user_id\s*=\s*\(SELECT auth\.uid\(\)\)/i);
+  assert.match(sql, /sr\.requester_user_id\s*=\s*\(SELECT auth\.uid\(\)\)/i);
   assert.match(sql, /private\.is_platform_admin\(\)/i);
   assert.match(sql, /service_request_id IS NOT NULL/i);
+});
+
+test('request messaging is text-only, request-scoped, and uses authenticated identity', async () => {
+  const component = await read('../RequestMessages.tsx');
+  assert.match(component, /from\('messages'\)/);
+  assert.match(component, /service_request_id: requestId/);
+  assert.match(component, /sender_user_id: userId/);
+  assert.match(component, /maxLength=\{5000\}/);
+  assert.match(component, /Text-only messaging/);
+  const app = await read('../App.tsx');
+  assert.match(app, /<RequestMessages requestId=\{item\.id\} userId=\{session\.user\.id\} lang=\{lang\}\/>/);
+  assert.match(app, /adminMode\/>/);
 });
 
 test('booking payment guard allows history but blocks concurrent active transfers', async () => {
