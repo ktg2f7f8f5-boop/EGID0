@@ -40,6 +40,7 @@ Create a production build with `npm run build`.
 - Live service catalog and bilingual dictionary data from Supabase.
 - RLS-gated admin review dashboard for service requests, projects, and expert approval/rejection.
 - Managed industrial property brokerage requests linked to public listing records where available, with client case tracking and admin qualification.
+- Admin-managed industrial property inventory with bilingual fields, property classification, transaction type, area and indicative price, verification workflow, and publication gating. Only verified records can be published; draft and unverified records remain outside the public catalogue.
 - Language-aware in-app back navigation.
 - Bilingual A4 print/PDF-ready reports for the active module.
 
