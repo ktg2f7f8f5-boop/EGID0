@@ -30,7 +30,7 @@ export const experts = [
 export const copy = {
   ar: {
     brand:'بوابة مصر للتنمية الصناعية والتجارية', subtitle:'وسيط الخبراء — Experts Broker', tagline:'خبرة موثوقة، قرار أفضل • وساطة وإدارة متكاملة',
-    overview:'نظرة عامة', experts:'الخبراء المعتمدون', properties:'العقارات الصناعية', services:'الخدمات', requests:'طلبات الخدمات', projects:'ملفات المشروعات', bookings:'الحجوزات', dictionary:'القاموس والترجمة', admin:'إدارة المنصة',
+    overview:'نظرة عامة', sectors:'القطاعات وسلاسل القيمة', experts:'الخبراء المعتمدون', properties:'العقارات الصناعية', services:'الخدمات', requests:'طلبات الخدمات', projects:'ملفات المشروعات', bookings:'الحجوزات', dictionary:'القاموس والترجمة', admin:'إدارة المنصة',
     welcome:'منصة واحدة لإدارة الخبرة والفرص والخدمات الصناعية والتجارية', welcomeSub:'استكشف الخدمات والخبراء والعقارات الصناعية، وتابع طلباتك من مكان واحد.',
     demo:'بيانات تجريبية للاختبار', backendOn:'قاعدة EGID0 متصلة', backendOff:'وضع العرض التجريبي — لم تُضف مفاتيح الربط بعد',
     activeProperties:'عقارات صناعية معروضة', servicesCount:'خدمات المنصة', expertsCount:'نماذج خبراء', translations:'مدخلات الترجمة',
@@ -42,7 +42,7 @@ export const copy = {
   },
   en: {
     brand:'Egypt Gateway for Industrial & Commercial Development', subtitle:'Experts Broker', tagline:'Trusted Expertise, Better Decisions • Integrated Brokerage & Management',
-    overview:'Overview', experts:'Approved Experts', properties:'Industrial Real Estate', services:'Services', requests:'Service Requests', projects:'Project Files', bookings:'Bookings', dictionary:'Dictionary & Translation', admin:'Platform Admin',
+    overview:'Overview', sectors:'Sectors & Value Chains', experts:'Approved Experts', properties:'Industrial Real Estate', services:'Services', requests:'Service Requests', projects:'Project Files', bookings:'Bookings', dictionary:'Dictionary & Translation', admin:'Platform Admin',
     welcome:'One platform for industrial and commercial expertise, opportunities and services', welcomeSub:'Explore experts, services and industrial properties, and manage requests in one place.',
     demo:'Demo data for testing', backendOn:'EGID0 database connected', backendOff:'Demo mode — backend keys not configured',
     activeProperties:'Industrial listings', servicesCount:'Platform services', expertsCount:'Expert profiles', translations:'Translation entries',
@@ -53,3 +53,21 @@ export const copy = {
     search:'Search the platform…', noResults:'No matching results.', footer:'EGID0 • Independent build & test edition', ownerPending:'Platform owner account has not been created yet',
   }
 } as const
+
+
+export type SectorLink = { ar: string; en: string }
+export type SectorIntelligence = {
+  id: string; code: string; icon: string; ar: string; en: string;
+  summaryAr: string; summaryEn: string; complements: SectorLink[];
+  signalAr: string; signalEn: string;
+}
+
+// Illustrative demo taxonomy only. Validate all linkages before public recommendations.
+export const sectorIntelligence: SectorIntelligence[] = [
+  {id:'textiles',code:'TXT-01',icon:'▧',ar:'المنسوجات والملابس',en:'Textiles & Apparel',summaryAr:'سلسلة قيمة تبدأ من الألياف والغزل وتنتهي بالملابس الجاهزة والتوزيع.',summaryEn:'A value chain spanning fibres, yarn, fabrics, finished apparel and distribution.',complements:[{ar:'الغزل والنسيج والصباغة',en:'Spinning, weaving & dyeing'},{ar:'الإكسسوارات والملصقات',en:'Trims, labels & accessories'},{ar:'التعبئة والتغليف',en:'Packaging'}],signalAr:'فحص فرص الموردين المحليين للعبوات والملصقات ومستلزمات التشغيل.',signalEn:'Assess local sourcing potential for packaging, labels and operating inputs.'},
+  {id:'food',code:'FOD-02',icon:'◉',ar:'الصناعات الغذائية',en:'Food Processing',summaryAr:'تصنيع وتجهيز المنتجات الغذائية مع احتياجات التعبئة والتبريد وسلامة الغذاء.',summaryEn:'Food manufacturing and processing linked to packaging, cold-chain and food safety.',complements:[{ar:'مواد التعبئة المرنة والكرتون',en:'Flexible packaging & cartons'},{ar:'التبريد وسلاسل الإمداد',en:'Refrigeration & cold chain'},{ar:'المكونات والإضافات الغذائية',en:'Ingredients & food additives'}],signalAr:'تحليل فجوات التعبئة والتخزين المبرد حسب نوع المنتج والمنطقة.',signalEn:'Map packaging and cold-storage gaps by product category and location.'},
+  {id:'engineering',code:'ENG-03',icon:'⚙',ar:'الهندسية والمعدنية',en:'Engineering & Metalworking',summaryAr:'تشغيل المعادن والمكونات والماكينات وقطع الغيار وخدمات الصيانة.',summaryEn:'Metal fabrication, components, machinery, spare parts and maintenance services.',complements:[{ar:'العدد والقوالب والتشغيل الدقيق',en:'Tooling, dies & precision machining'},{ar:'المعالجات والطلاء الصناعي',en:'Heat treatment & industrial coating'},{ar:'المحركات والتحكم الكهربائي',en:'Motors & electrical controls'}],signalAr:'ربط احتياجات المصانع من قطع الغيار بموردي التشغيل المحليين.',signalEn:'Match factory spare-parts demand with qualified local machining suppliers.'},
+  {id:'plastics',code:'PLS-04',icon:'⬡',ar:'الكيماويات والبلاستيك',en:'Chemicals & Plastics',summaryAr:'خامات ومركبات ومنتجات بلاستيكية تخدم قطاعات التعبئة والبناء والصناعة.',summaryEn:'Resins, compounds and plastic products serving packaging, construction and manufacturing.',complements:[{ar:'إعادة تدوير الخامات',en:'Materials recycling'},{ar:'القوالب والاسطمبات',en:'Moulds & dies'},{ar:'اختبارات الجودة والمعامل',en:'Quality testing & laboratories'}],signalAr:'دراسة توافر الخامات المعاد تدويرها ومطابقتها للمواصفات المطلوبة.',signalEn:'Evaluate recycled-material availability and conformance to required specifications.'},
+  {id:'packaging',code:'PKG-05',icon:'▤',ar:'الورق والطباعة والتغليف',en:'Paper, Printing & Packaging',summaryAr:'عبوات وملصقات ومواد حماية وتغليف تخدم الغذاء والدواء والملابس والتجارة.',summaryEn:'Cartons, labels, protective materials and packaging for food, pharma, apparel and trade.',complements:[{ar:'الورق والكرتون ومستلزماتهما',en:'Paper, board & consumables'},{ar:'الأحبار ومواد الطباعة',en:'Inks & printing materials'},{ar:'ماكينات التعبئة والتغليف',en:'Filling & packaging machinery'}],signalAr:'تحديد الطلب المتكرر على العبوات المتخصصة لدى القطاعات المجاورة.',signalEn:'Identify recurring demand for specialist packaging across adjacent sectors.'},
+  {id:'logistics',code:'LOG-06',icon:'⇄',ar:'اللوجستيات والتخزين',en:'Logistics & Warehousing',summaryAr:'خدمات النقل والمخازن والمناولة وإدارة المخزون والتوزيع.',summaryEn:'Transport, warehousing, handling, inventory management and distribution.',complements:[{ar:'المخازن والمناطق اللوجستية',en:'Warehouses & logistics zones'},{ar:'أنظمة إدارة المخزون',en:'Inventory management systems'},{ar:'النقل والتوزيع',en:'Transport & distribution'}],signalAr:'تحليل قرب المخازن من تجمعات المصانع ومنافذ التوزيع.',signalEn:'Assess warehouse proximity to industrial clusters and distribution routes.'}
+]
