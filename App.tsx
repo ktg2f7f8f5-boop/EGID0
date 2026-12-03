@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode, type FormEvent } from 're
 import { backendConfigured, supabase } from './supabase'
 import { copy, demoProperties, experts, services, type Lang, type Property } from './data'
 import VoiceNoteRecorder from './VoiceNoteRecorder'
+import AdminVoiceInbox from './AdminVoiceInbox'
 
 type Section = 'overview'|'experts'|'properties'|'services'|'requests'|'projects'|'bookings'|'dictionary'|'admin'
 const nav: {id:Section; icon:string}[] = [
@@ -456,6 +457,7 @@ export default function App() {
             <section className="admin-section"><h2>{isAr?'ملفات المشروعات':'Project files'}</h2>{adminProjects.map(item=><article className="request-row" key={item.id}><div><strong>{item.title_ar}</strong><small>{item.project_code||item.status}</small></div>{item.status==='submitted'&&<button className="outline-button" onClick={()=>adminUpdate('projects',item.id,{status:'under_review'})}>{isAr?'بدء المراجعة':'Start review'}</button>}</article>)}{!adminProjects.length&&<p className="empty-state">{isAr?'لا توجد مشروعات.':'No projects.'}</p>}</section>
             <section className="admin-section"><h2>{isAr?'طلبات انضمام الخبراء':'Expert applications'}</h2>{adminExperts.map(item=><article className="request-row" key={item.id}><div><strong>{item.headline_ar||item.headline_en}</strong><small>{item.experience_years||0} {isAr?'سنة خبرة':'years'} • {item.approval_status}</small></div>{item.approval_status!=='approved'&&<div className="admin-actions"><button className="outline-button" onClick={()=>adminUpdate('expert_profiles',item.id,{approval_status:'approved',public_visible:true})}>{isAr?'اعتماد':'Approve'}</button><button className="outline-button" onClick={()=>adminUpdate('expert_profiles',item.id,{approval_status:'rejected',public_visible:false})}>{isAr?'رفض':'Reject'}</button></div>}</article>)}{!adminExperts.length&&<p className="empty-state">{isAr?'لا توجد طلبات خبراء.':'No expert applications.'}</p>}</section>
             <section className="admin-section"><h2>{isAr?'الحجوزات والتحويلات':'Bookings and transfers'}</h2>{adminBookings.map(item=><article className="request-row" key={item.id}><div><strong>{item.starts_at?new Date(item.starts_at).toLocaleString(isAr?'ar-EG':'en-US'):(isAr?'موعد غير محدد':'Time not set')}</strong><small>{item.payment_status} • {item.booking_status}</small></div><span className="state waiting">{isAr?'تحتاج مراجعة الدفع':'Payment review required'}</span></article>)}{!adminBookings.length&&<p className="empty-state">{isAr?'لا توجد حجوزات.':'No bookings.'}</p>}</section>
+            <AdminVoiceInbox lang={lang}/>
           </>}
         </PageTitle>}
         {notice && <div className="notice" role="status"><span>ⓘ</span>{notice}<button onClick={()=>setNotice('')}>×</button></div>}
