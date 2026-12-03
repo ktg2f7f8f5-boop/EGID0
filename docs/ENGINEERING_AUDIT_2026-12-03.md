@@ -1,104 +1,114 @@
 # EGID0 Engineering Audit — 2026-12-03
 
-## Scope and baseline
+## Scope and verified baseline
 
-- Repository: `ktg2f7f8f5-boop/EGID0`
-- Current main commit after the verified messaging/security merge: `65e3779dea53762b1247a1a7b28684edba9f01ff`
-- EGID1 is explicitly out of scope and was not modified.
-- This is a repository and configuration audit, not a penetration-test certificate.
+- Repository: `ktg2f7f8f5-boop/EGID0`.
+- Main baseline inspected: `93ced4def9440a964c004b941de02506c27625e9`.
+- EGID0 is independent of EGID1. EGID1 was not modified.
+- This is a repository/configuration review, not a penetration-test certificate or production security certification.
 
-## Verified repository and CI state
+## Repository, CI, and preview
 
 - Stack: React 19, TypeScript 5.9, Vite 7, Supabase JS 2.
-- The official-reply messaging/security change set is merged into `main` through PR #6.
-- Latest-head CI run `47209886921` completed successfully on the exact merged PR head: all 14 Node contract tests passed, TypeScript checks and Vite production build passed, and the build artifact was uploaded.
-- The PR changes include request-scoped client messages, separate official replies, typed reply transitions, Realtime registration, invoker/RLS hardening, and regression coverage.
-- A green build validates compilation and static contracts; it does not replace live authenticated workflow tests.
-- The repository has no `package-lock.json`; CI currently uses `npm install`, not `npm ci`.
+- PR #6 (official-reply RPC security regression coverage) is merged to main at `65e3779dea53762b1247a1a7b28684edba9f01ff`.
+- Main CI run `47211082162` (run 150) completed successfully. The contract-test step and TypeScript/production-build step both passed.
+- GitHub Pages preview run `47211082169` completed successfully, including Vite build, artifact upload, and deployment.
+- These results validate static contract tests, compilation, and preview deployment only. They do not prove browser-level or authenticated cross-account correctness.
+- The repository has no `package-lock.json`; CI uses `npm install`, not `npm ci`.
+- PR #7 was closed without merging. Its audit notes are not treated as merged implementation.
 
 ## Verified live Supabase state
 
-The following migrations are recorded in the live EGID0 migration history and were checked after application:
+The live-state evidence recorded in the project audit identifies these three migrations as applied and checked after application:
 
 | Version | Migration | Verified effect |
 |---|---|---|
 | `20261203214102` | Official reply approval gate v2 | Reply/event tables, approval RPCs, and client-owned message insert policy |
 | `20261203214208` | Request Realtime publication | `messages` and `official_replies` registered in `supabase_realtime` |
-| `20261203214209` | Official-reply invoker/RLS hardening | Eight RPCs converted to SECURITY INVOKER, pinned `search_path`, admin-only write policies |
+| `20261203214209` | Official-reply SECURITY INVOKER and RLS hardening | Eight RPCs converted to SECURITY INVOKER, pinned `search_path`, admin-only write policies |
 
-Post-migration catalog checks confirmed:
-- Client message insertion requires the authenticated user to own the linked service request.
-- The eight official-reply RPCs are SECURITY INVOKER and use `search_path = pg_catalog`.
-- Official-reply and event-table writes are constrained by `private.is_platform_admin()` RLS policies and explicit authenticated grants.
+Post-migration catalog checks recorded in the audit confirmed:
+- The official-reply RPCs are SECURITY INVOKER and use `search_path = pg_catalog`.
+- Official-reply/event-table writes are constrained by `private.is_platform_admin()` RLS policies and explicit grants.
 - The Realtime publication contains `messages` and `official_replies`.
 - The official-reply RPCs no longer appear in the Security Advisor SECURITY DEFINER findings.
 
-Additional checks:
+Additional recorded checks:
 - 33 public application tables were inspected; `public.spatial_ref_sys` is the only public table reported without RLS.
 - The `egid-voice-evidence` bucket is private, capped at 25 MiB, and restricted to approved audio MIME types.
 - Voice Storage policies scope upload/read to the user's folder or authorized admins; deletion is admin-only.
-- The project currently has zero Auth users. No owner bootstrap or cross-account runtime authorization test has been completed.
+- The project had zero Auth users at the recorded inspection, so no owner bootstrap or cross-account runtime authorization test has been completed.
+
+**Migration-history caution:** the repository contains later payment/message migrations (`20261203220000` and `20261203225000`) beyond the three versions listed above. Their live application status must be checked directly in the EGID0 migration history before applying anything. A SQL file existing in Git is not evidence that it is live.
+
+## Newly identified security issue — inbound message policy
+
+Review of `20261203225000_egid0_consolidate_message_insert_policy_v1.sql` found that its consolidated `messages` INSERT policy permits either the request owner **or a platform admin** to insert into `public.messages`. The frontend now uses the separate approval-gated `official_replies` RPC workflow for official replies, so this admin alternative creates a database-level bypass of the intended approval workflow.
+
+A corrective migration has been prepared on branch `fix/egid0-message-insert-approval-boundary`:
+
+- `20261203235500_egid0_restore_client_only_message_insert.sql`
+- It drops the known consolidated/client/admin message INSERT policies and restores owner-only insertion into `public.messages`.
+- A regression test asserts that the final policy contains the request-owner check and no admin alternative, while the UI continues to call `create_official_reply` for official replies.
+- This corrective migration is **not yet merged or applied to the live database**. CI must pass, and the migration history must be reconciled before application.
 
 ## Remaining critical and warning findings
 
 ### 1. PostGIS owner-controlled findings — production blocker
 
-Supabase Security Advisor still reports:
+The recorded Supabase Security Advisor findings remain:
 - Critical: RLS disabled on `public.spatial_ref_sys`.
-- Three `public.ST_EstimatedExtent` SECURITY DEFINER overloads remain executable by `anon` and `authenticated`.
+- Three `public.ST_EstimatedExtent` SECURITY DEFINER overloads remain executable by `PUBLIC`, `anon`, and `authenticated`.
 - PostGIS remains installed in the exposed `public` schema.
 
-These objects are owned by `supabase_admin`; the connected role cannot safely change ownership or extension-managed ACL/RLS settings. Do not attempt ownership bypass, destructive extension changes, or improvised relocation. Obtain a supported Supabase owner/Support remediation, preserve required spatial lookups, and rerun ACL, RLS, dependency, and Security Advisor checks.
+The table/functions are owned by `supabase_admin`; the connected database role cannot safely change owner-controlled extension settings. Do not attempt ownership bypass, destructive extension changes, or improvised relocation. Obtain supported Supabase owner/Support remediation, preserve spatial lookups, then rerun ACL, RLS, dependency, and Security Advisor checks.
 
-The SQL statement commonly considered for the RLS finding is:
-
-```sql
-ALTER TABLE public.spatial_ref_sys ENABLE ROW LEVEL SECURITY;
-```
-
-**Do not run this statement by itself.** Enabling RLS without an intentional read policy can break spatial-reference lookups, and the current database role does not own the table. The extension owner must decide and apply the correct policy and grants as part of the supported remediation.
+Do not run `ALTER TABLE public.spatial_ref_sys ENABLE ROW LEVEL SECURITY` by itself. RLS without a reviewed read policy can break legitimate spatial-reference lookups.
 
 ### 2. Owner bootstrap and runtime authorization
 
-- No verified platform-owner account is recorded.
+- No verified platform-owner account was recorded.
 - Do not seed a privileged account or add a browser-side bootstrap secret.
 - Register and verify the intended owner, then grant the role through a controlled owner-level process.
-- Test with separate client, author, reviewer, approver, unrelated-user, and administrator identities in an isolated EGID0 environment.
+- Test separate client, author, reviewer, approver, unrelated-user, and administrator identities in an isolated EGID0 environment.
 
 ### 3. Voice and restricted media
 
-- Audio upload is an explicit-consent, private-storage exception; general customer image, video, and file uploads remain out of scope.
+- Audio upload is an explicit-consent, private-storage exception; general customer image/video/file uploads remain out of scope.
 - Transcription is manual and requires admin review; no external speech-to-text provider is deployed.
 - Retention/deletion automation, access-event auditing, orphan cleanup, and expiry tests remain release gates.
 - Do not enable a third-party transcription provider until the provider, Egyptian privacy/legal notice, retention, and server-side secret handling are approved.
 
-### 4. End-to-end and operational verification
+### 4. Reproducibility and end-to-end verification
 
 Still required:
-- Cross-user and cross-request RLS tests with distinct Auth identities.
-- Official-reply draft/review/approval/send runtime tests against an isolated Supabase environment.
+- Generate and commit a reviewed dependency lockfile, then use `npm ci`.
+- Cross-user/cross-request RLS tests with distinct Auth identities.
+- Official-reply draft/review/approval/send runtime tests.
 - Booking/payment verification and duplicate-active-transfer negative tests.
-- Audio upload/read/delete, signed URL expiry, retention, and access audit tests.
+- Audio upload/read/delete, signed URL expiry, retention, and access-audit tests.
 - Arabic RTL / English LTR and bilingual print/export QA on iPhone and desktop.
 - Backup restoration, dependency/security scans, and independent penetration testing.
 
-## Repository organization and configuration notes
+## Configuration and file organization
 
-- The prior case-only architecture filename collision has been resolved: the logical architecture and EGID0 engineering baseline now have distinct paths under `docs/`. The older security review is preserved under `docs/archive/` as a historical snapshot; this audit is the current readiness reference.
-- Keep real credentials out of Git. The Supabase URL and publishable/anon key are public browser configuration; service-role keys and other privileged secrets must never be placed in `VITE_*` variables or committed files.
-- Keep `.env` ignored and maintain only non-secret placeholders in `.env.example`.
-- Keep synthetic demo records separate from production data.
-- GitHub Pages is a preview/development surface only; production hosting, domain, secrets, backups, and monitoring remain independently managed.
+- `.env.example` contains only browser-public Supabase URL/publishable-key configuration; no service-role key is intended for the browser.
+- `.env` and local environment files are ignored by Git.
+- Demo records must remain synthetic and separate from production listings/business records.
+- GitHub Pages is a preview surface only; production hosting, domain, secrets, backups, and monitoring remain independently managed.
+- `docs/ENGINEERING_AUDIT_2026-12-03.md` is the canonical current audit. Root-level readiness/security/database inventory files are retained as dated historical snapshots or pointers and must not override this audit.
 
 ## Release decision
 
-**EGID0 remains test-stage / not production-ready.** The official-reply and messaging database changes are applied and the frontend CI passed, but PostGIS owner-level findings, owner bootstrap, authenticated cross-account testing, voice retention, full bilingual print/export QA, backup/restore, and independent security testing remain open.
+**EGID0 remains test-stage and is not production-ready.** The official-reply workflow and its hardening are merged, and the latest main CI/Pages workflows passed. The PostGIS findings, owner bootstrap, authenticated multi-account tests, voice retention, bilingual export QA, backup/restore, reproducible dependency install, and independent security testing remain open. The admin-to-inbound-message policy bypass also requires the corrective migration to pass CI and be applied/verified before the official-reply workflow is considered fully protected.
 
 ## Next execution order
 
-1. Resolve PostGIS findings through the supported Supabase owner/Support path.
-2. Complete verified owner bootstrap and isolated multi-account authorization tests.
-3. Implement and test voice retention, deletion, access auditing, and approved transcription.
-4. Add a reproducible dependency lockfile and move CI to `npm ci`.
-5. Complete booking/payment, bilingual export, iPhone/desktop, and backup-restore QA.
-6. Perform an independent penetration test before any production decision.
+1. Pass CI for the corrective message-policy migration and regression test.
+2. Reconcile live Supabase migration history; apply the reviewed correction and verify the effective `messages` INSERT policy.
+3. Resolve PostGIS findings through the supported Supabase owner/Support path.
+4. Complete verified owner bootstrap and isolated multi-account authorization tests.
+5. Implement/test voice retention, deletion, access auditing, and approved transcription.
+6. Add the dependency lockfile and use `npm ci`.
+7. Complete booking/payment, bilingual export, iPhone/desktop, and backup-restore QA.
+8. Perform an independent penetration test before any production decision.
