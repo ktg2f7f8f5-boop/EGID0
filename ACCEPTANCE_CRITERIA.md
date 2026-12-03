@@ -34,3 +34,15 @@
 
 ## Release gate
 No production release until automated tests, manual security review, restore test, privacy review, and independent penetration test have passed and evidence is attached to the release record.
+
+
+## Bank transfer and booking confirmation
+- [ ] Client cannot submit payment until management sets a positive session amount.
+- [ ] Client can submit only a bank-transfer reference (no receipt/image/file upload).
+- [ ] RLS rejects payments not owned by the authenticated payer.
+- [ ] RLS rejects an amount/currency that differs from the management-set booking or invoice.
+- [ ] Client inserts cannot set verification status, verifier identity, or verification timestamp.
+- [ ] Only platform admins can verify or reject submitted payment records.
+- [ ] A verified payment does not automatically confirm a booking.
+- [ ] Only an authorized admin can explicitly confirm a booking after a verified payment record exists.
+- [ ] Rejected transfers can be resubmitted with a new reference; previously submitted references remain visible for audit.
