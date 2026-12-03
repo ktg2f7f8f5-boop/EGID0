@@ -167,7 +167,7 @@ export default function RequestMessages({ requestId, userId, lang, adminMode = f
           {message.translated_text && <p className="form-footnote">{message.translated_text}</p>}
         </article>
       })}</div> : <p className="form-footnote">{isAr ? 'لا توجد رسائل واردة بعد.' : 'No inbound messages yet.'}</p>}
-      {replies.length > 0 && <div className="request-list">{replies.map(reply => <article className="request-item" key={reply.id}>
+      {replies.length > 0 && <div className="request-list">{replies.filter(reply => adminMode || reply.status === 'sent').map(reply => <article className="request-item" key={reply.id}>
         <div className="request-row">
           <strong>{isAr ? 'رد منصة EGID' : 'EGID official reply'}</strong>
           <span className="state waiting">{statusLabel(reply.status, isAr)}</span>
