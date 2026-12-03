@@ -136,3 +136,21 @@ test('browser configuration exposes only the Supabase publishable key', async ()
     assert.ok(ignore.includes(rule), '.gitignore contains ' + rule);
   }
 });
+
+test('connected backend never falls back to demo experts, services or properties', async () => {
+  const app = await read('../App.tsx');
+  assert.ok(app.includes('useState<Property[]>(backendConfigured ? [] : demoProperties)'));
+  assert.ok(app.includes('useState<any[]>(backendConfigured ? [] : experts)'));
+  assert.ok(app.includes('useState<any[]>(backendConfigured ? [] : services)'));
+  assert.ok(app.includes('setProperties((data||[]) as Property[])'));
+  assert.ok(app.includes('setPublicExperts((data||[])'));
+  assert.ok(app.includes('setCatalogServices((data||[])'));
+});
+
+test('switching request threads clears the previous request content and draft', async () => {
+  const component = await read('../RequestMessages.tsx');
+  assert.ok(component.includes('setMessages([])'));
+  assert.ok(component.includes('setReplies([])'));
+  assert.ok(component.includes('setDraft(\'\')'));
+  assert.ok(component.includes('setEditingReplyId(null)'));
+});
