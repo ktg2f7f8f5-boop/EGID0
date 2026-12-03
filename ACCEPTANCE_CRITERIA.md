@@ -56,3 +56,15 @@ No production release until automated tests, manual security review, restore tes
 - [ ] Client ownership and initial `new` status are enforced by RLS; client cannot assign a case to a staff member.
 - [ ] Client can view only their own brokerage cases; admins can review and qualify new cases.
 - [ ] Property images and document uploads are not part of this intake flow.
+
+
+## Industrial property inventory management
+- [ ] Only platform admins can create, edit, or review property records through RLS-protected operations.
+- [ ] Required Arabic title and property type / transaction type match database constraints.
+- [ ] Land area must be greater than zero when supplied; built area and asking price must be non-negative.
+- [ ] Currency is explicitly selected and persisted.
+- [ ] Verification states support pending, in review, verified, and rejected.
+- [ ] Listing states support draft, active, reserved, closed, and archived.
+- [ ] An active listing cannot be saved unless its verification status is verified.
+- [ ] Public catalogue reads only records where listing status is active and verification status is verified.
+- [ ] Admin changes update the admin inventory and public catalogue state without enabling file/image uploads.
