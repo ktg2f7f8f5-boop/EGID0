@@ -225,3 +225,14 @@ test('official reply database writes enforce the state machine and actor separat
   assert.match(sql, /NEW\.author_user_id IS DISTINCT FROM v_actor/i);
   assert.equal(/SECURITY DEFINER/i.test(sql), false);
 });
+
+
+test('official reply foreign-key performance indexes cover advisor findings', async () => {
+  const sql = await read('../supabase/migrations/20261203234000_egid0_official_reply_fk_indexes_v1.sql');
+  assert.match(sql, /official_replies_author_user_id_idx/i);
+  assert.match(sql, /official_replies_reviewer_user_id_idx/i);
+  assert.match(sql, /official_replies_approver_user_id_idx/i);
+  assert.match(sql, /official_reply_events_actor_user_id_idx/i);
+  assert.match(sql, /WHERE reviewer_user_id IS NOT NULL/i);
+  assert.match(sql, /WHERE approver_user_id IS NOT NULL/i);
+});
