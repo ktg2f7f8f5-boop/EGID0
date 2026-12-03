@@ -210,6 +210,12 @@ test('official reply database writes enforce the state machine and actor separat
   assert.match(sql, /CREATE CONSTRAINT TRIGGER official_replies_event_integrity/i);
   assert.match(sql, /DEFERRABLE INITIALLY DEFERRED/i);
   assert.match(sql, /official_reply_events_one_per_transition/i);
+  assert.match(sql, /DROP POLICY IF EXISTS official_reply_events_admin_insert/i);
+  assert.match(sql, /official_reply_events\.action = 'reviewed'/i);
+  assert.match(sql, /official_reply_events\.action = 'approved'/i);
+  assert.match(sql, /official_reply_events\.action = 'sent'/i);
+  assert.match(sql, /official_reply_events\.action = 'rejected'/i);
+  assert.match(sql, /official_reply_events\.action = 'withdrawn'/i);
   assert.match(sql, /OLD\.status = 'draft' AND NEW\.status = 'pending_review'/i);
   assert.match(sql, /OLD\.status = 'pending_review' AND NEW\.status = 'reviewed'/i);
   assert.match(sql, /OLD\.status = 'reviewed' AND NEW\.status = 'approved'/i);
