@@ -210,7 +210,7 @@ export default function App() {
         .then(async ({data,error})=>{
           if(!live || error || !data)return
           setMyBookings(data)
-          const {data:payments}=await supabase.from('payments').select('id,booking_id,amount,currency,reference_text,status,created_at')
+          const {data:payments}=await supabase!.from('payments').select('id,booking_id,amount,currency,reference_text,status,created_at')
             .eq('payer_user_id',session.user.id).order('created_at',{ascending:false}).limit(100)
           if(live && payments)setMyPayments(payments)
         })
