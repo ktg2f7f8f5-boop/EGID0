@@ -40,6 +40,11 @@ export default function App() {
   const [myRequests,setMyRequests] = useState<any[]>([])
   const [myProjects,setMyProjects] = useState<any[]>([])
   const [myBookings,setMyBookings] = useState<any[]>([])
+  const [myPayments,setMyPayments] = useState<any[]>([])
+  const [paymentOpen,setPaymentOpen] = useState(false)
+  const [paymentBooking,setPaymentBooking] = useState<any>(null)
+  const [paymentReference,setPaymentReference] = useState('')
+  const [paymentBusy,setPaymentBusy] = useState(false)
   const [projectOpen,setProjectOpen] = useState(false)
   const [projectTitleAr,setProjectTitleAr] = useState('')
   const [projectTitleEn,setProjectTitleEn] = useState('')
@@ -63,6 +68,8 @@ export default function App() {
   const [adminRequests,setAdminRequests] = useState<any[]>([])
   const [adminProjects,setAdminProjects] = useState<any[]>([])
   const [adminBookings,setAdminBookings] = useState<any[]>([])
+  const [adminPayments,setAdminPayments] = useState<any[]>([])
+  const [bookingAmountDrafts,setBookingAmountDrafts] = useState<Record<string,string>>({})
   const [adminExperts,setAdminExperts] = useState<any[]>([])
   const t = copy[lang]
   const isAr = lang === 'ar'
@@ -153,15 +160,15 @@ export default function App() {
     if (!supabase) return
     if (!session?.user?.id) {
       setAdminAccess(false);setAdminLoading(false)
-      setAdminRequests([]);setAdminProjects([]);setAdminBookings([]);setAdminExperts([])
-      setMyRequests([]);setMyProjects([]);setMyBookings([]);setMyExpertProfile(null)
+      setAdminRequests([]);setAdminProjects([]);setAdminBookings([]);setAdminPayments([]);setAdminExperts([])
+      setMyRequests([]);setMyProjects([]);setMyBookings([]);setMyPayments([]);setMyExpertProfile(null)
       return
     }
     let live = true
     if (section === 'admin') {
       setAdminAccess(false)
       setAdminLoading(true)
-      setAdminRequests([]);setAdminProjects([]);setAdminBookings([]);setAdminExperts([])
+      setAdminRequests([]);setAdminProjects([]);setAdminBookings([]);setAdminPayments([]);setAdminExperts([])
       void Promise.all([
         supabase.from('platform_ownership').select('user_id').eq('user_id',session.user.id).maybeSingle(),
         supabase.from('user_roles').select('role').eq('user_id',session.user.id).in('role',['platform_owner','platform_admin']).limit(1).maybeSingle(),
@@ -170,15 +177,16 @@ export default function App() {
         const allowed=Boolean(ownership.data||role.data)
         setAdminAccess(allowed)
         if(!allowed){setAdminLoading(false);return}
-        const [requests,projects,bookings,expertRows]=await Promise.all([
+        const [requests,projects,bookings,payments,expertRows]=await Promise.all([
           supabase!.from('service_requests').select('id,subject,service_type,status,created_at').order('created_at',{ascending:false}).limit(30),
           supabase!.from('projects').select('id,project_code,title_ar,title_en,status,created_at').order('created_at',{ascending:false}).limit(30),
-          supabase!.from('bookings').select('id,starts_at,duration_minutes,booking_status,payment_status,created_at').order('created_at',{ascending:false}).limit(30),
+          supabase!.from('bookings').select('id,client_user_id,starts_at,duration_minutes,session_amount,currency,booking_status,payment_status,created_at').order('created_at',{ascending:false}).limit(30),
+          supabase!.from('payments').select('id,booking_id,payer_user_id,amount,currency,reference_text,status,created_at').order('created_at',{ascending:false}).limit(50),
           supabase!.from('expert_profiles').select('id,headline_ar,headline_en,approval_status,public_visible,experience_years').order('created_at',{ascending:false}).limit(30),
         ])
         if(!live)return
         setAdminRequests(requests.data||[]);setAdminProjects(projects.data||[])
-        setAdminBookings(bookings.data||[]);setAdminExperts(expertRows.data||[])
+        setAdminBookings(bookings.data||[]);setAdminPayments(payments.data||[]);setAdminExperts(expertRows.data||[])
         setAdminLoading(false)
       }).catch(()=>{if(live){setAdminAccess(false);setAdminLoading(false)}})
     }
@@ -196,9 +204,16 @@ export default function App() {
     }
     if (section === 'bookings') {
       setMyBookings([])
-      void supabase.from('bookings').select('id,starts_at,duration_minutes,booking_status,payment_status,created_at')
+      setMyPayments([])
+      void supabase.from('bookings').select('id,starts_at,duration_minutes,session_amount,currency,booking_status,payment_status,created_at')
         .eq('client_user_id',session.user.id).order('created_at',{ascending:false}).limit(50)
-        .then(({data,error})=>{if(live && !error && data)setMyBookings(data)})
+        .then(async ({data,error})=>{
+          if(!live || error || !data)return
+          setMyBookings(data)
+          const {data:payments}=await supabase.from('payments').select('id,booking_id,amount,currency,reference_text,status,created_at')
+            .eq('payer_user_id',session.user.id).order('created_at',{ascending:false}).limit(100)
+          if(live && payments)setMyPayments(payments)
+        })
     }
     return ()=>{live=false}
   },[session,section])
@@ -319,6 +334,66 @@ export default function App() {
     } finally {setProjectBusy(false)}
   }
 
+  async function submitPayment(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase || !session?.user?.id || !paymentBooking) return
+    const amount=Number(paymentBooking.session_amount)
+    if (!Number.isFinite(amount) || amount<=0 || !paymentReference.trim()) {
+      setNotice(isAr?'لا يمكن إرسال التحويل قبل تحديد قيمة الجلسة وإدخال مرجع التحويل.':'A session amount and transfer reference are required.')
+      return
+    }
+    setPaymentBusy(true)
+    try {
+      const {data,error}=await supabase.from('payments').insert({
+        booking_id:paymentBooking.id,
+        payer_user_id:session.user.id,
+        amount,
+        currency:paymentBooking.currency||'EGP',
+        payment_method:'bank_transfer',
+        reference_text:paymentReference.trim(),
+        status:'submitted',
+      }).select('id,booking_id,amount,currency,reference_text,status,created_at').single()
+      if(error) throw error
+      setMyPayments(current=>[data,...current])
+      setPaymentOpen(false);setPaymentBooking(null);setPaymentReference('')
+      setNotice(isAr?'تم استلام بيانات التحويل. الحجز غير مؤكد حتى مراجعة الإدارة.':'Transfer details received. The booking remains unconfirmed pending management review.')
+    } catch {
+      setNotice(isAr?'تعذر إرسال بيانات التحويل. تحقق من الاتصال أو وجود طلب تحويل سابق.':'Could not submit transfer details. Check the connection or whether a transfer was already submitted.')
+    } finally {setPaymentBusy(false)}
+  }
+
+  async function adminSetBookingAmount(id:string) {
+    if(!supabase || !adminAccess)return
+    const raw=bookingAmountDrafts[id]||''
+    const amount=Number(raw)
+    if(!Number.isFinite(amount)||amount<=0){setNotice(isAr?'أدخل قيمة جلسة صحيحة أكبر من صفر.':'Enter a valid session amount greater than zero.');return}
+    const {error}=await supabase.from('bookings').update({session_amount:amount,currency:'EGP'}).eq('id',id)
+    if(error){setNotice(isAr?'تعذر حفظ قيمة الجلسة.':'Could not save the session amount.');return}
+    setAdminBookings(rows=>rows.map(row=>row.id===id?{...row,session_amount:amount,currency:'EGP'}:row))
+    setNotice(isAr?'تم تحديد قيمة الجلسة. يمكن للعميل الآن إرسال مرجع التحويل.':'Session amount saved. The client can now submit the transfer reference.')
+  }
+
+  async function adminReviewPayment(payment:any,status:'verified'|'rejected') {
+    if(!supabase || !adminAccess || !session?.user?.id)return
+    const {error}=await supabase.from('payments').update({status,verified_by:session.user.id,verified_at:status==='verified'?new Date().toISOString():null}).eq('id',payment.id)
+    if(error){setNotice(isAr?'تعذر تحديث حالة التحويل.':'Could not update transfer status.');return}
+    setAdminPayments(rows=>rows.map(row=>row.id===payment.id?{...row,status}:row))
+    if(status==='verified' && payment.booking_id){
+      const {error:bookingError}=await supabase.from('bookings').update({payment_status:'verified'}).eq('id',payment.booking_id)
+      if(bookingError){setNotice(isAr?'تم اعتماد سجل التحويل لكن تعذر تحديث حالة دفع الحجز؛ راجع السجل يدويًا.':'Payment record verified, but booking payment status update failed; reconcile manually.');return}
+      setAdminBookings(rows=>rows.map(row=>row.id===payment.booking_id?{...row,payment_status:'verified'}:row))
+    }
+    setNotice(isAr?(status==='verified'?'تم اعتماد التحويل. يلزم تأكيد الحجز بشكل منفصل.':'تم رفض بيانات التحويل.'):(status==='verified'?'Transfer verified. Booking confirmation remains a separate action.':'Transfer details rejected.'))
+  }
+
+  async function adminConfirmBooking(booking:any) {
+    if(!supabase || !adminAccess || booking.payment_status!=='verified')return
+    const {error}=await supabase.from('bookings').update({booking_status:'confirmed'}).eq('id',booking.id)
+    if(error){setNotice(isAr?'تعذر تأكيد الحجز.':'Could not confirm booking.');return}
+    setAdminBookings(rows=>rows.map(row=>row.id===booking.id?{...row,booking_status:'confirmed'}:row))
+    setNotice(isAr?'تم تأكيد الحجز بعد التحقق من التحويل.':'Booking confirmed after transfer verification.')
+  }
+
   async function submitBooking(event:FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!supabase || !session?.user?.id) return
@@ -397,7 +472,7 @@ export default function App() {
         {section==='properties' && <div><h2>العقارات الصناعية / Industrial Properties</h2>{filteredProperties.map(item=><article className="print-row" key={item.reference_code}><strong>{item.title_ar} / {item.title_en}</strong><p>{item.city} • {item.industrial_zone} / {item.governorate}</p><small>{item.land_area_sqm} م² / sqm • {item.asking_price} {item.currency} • {item.reference_code}</small></article>)}</div>}
         {section==='requests' && <div><h2>طلبات الخدمات / Service Requests</h2>{myRequests.map(item=><article className="print-row" key={item.id}><strong>{item.subject}</strong><p>{item.service_type} • {item.status}</p><small>{new Date(item.created_at).toLocaleString('en-GB')}</small></article>)}</div>}
         {section==='projects' && <div><h2>ملفات المشروعات / Project Files</h2>{myProjects.map(item=><article className="print-row" key={item.id}><strong>{item.title_ar} / {item.title_en||'—'}</strong><p>{item.project_type} • {item.status}</p><small>{item.project_code||item.id}</small></article>)}</div>}
-        {section==='bookings' && <div><h2>الحجوزات / Bookings</h2>{myBookings.map(item=><article className="print-row" key={item.id}><strong>{item.starts_at?new Date(item.starts_at).toLocaleString('en-GB'):'موعد غير محدد / To be arranged'}</strong><p>{item.duration_minutes} دقيقة / minutes • {item.booking_status} • {item.payment_status}</p></article>)}</div>}
+        {section==='bookings' && <div><h2>الحجوزات / Bookings</h2>{myBookings.map(item=><article className="print-row" key={item.id}><strong>{item.starts_at?new Date(item.starts_at).toLocaleString('en-GB'):'موعد غير محدد / To be arranged'}</strong><p>{item.duration_minutes} دقيقة / minutes • {item.booking_status} • {item.payment_status} • {item.session_amount??'—'} {item.currency||'EGP'}</p>{myPayments.filter(p=>p.booking_id===item.id).map(p=><small key={p.id}>Transfer: {p.status} • {p.amount} {p.currency} • {p.reference_text}</small>)}</article>)}</div>}
         {section==='dictionary' && <div><h2>القاموس والترجمة / Dictionary &amp; Translation</h2>{filteredDictionary.map(item=><article className="print-row" key={item.id}><strong>{item.term_ar} / {item.term_en}</strong><p>{item.definition_ar||''} / {item.definition_en||''}</p><small>{item.domain}</small></article>)}</div>}
         {section==='admin' && adminAccess && <div><h2>لوحة الإدارة / Administration</h2><p>طلبات الخدمات / Requests: {adminRequests.length} • المشروعات / Projects: {adminProjects.length} • الحجوزات / Bookings: {adminBookings.length} • الخبراء / Experts: {adminExperts.length}</p></div>}
         <footer className="print-footer">EGID0 • نسخة بناء واختبار مستقلة / Independent build &amp; test edition • {new Date().toISOString()}</footer>
@@ -442,7 +517,7 @@ export default function App() {
         {section==='bookings' && <PageTitle eyebrow="CONSULTATION BOOKINGS" title={t.bookings} subtitle={isAr?'مدة الاستشارة 60 دقيقة. لا يتأكد الموعد إلا بعد مراجعة الإدارة للتحويل البنكي.':'Consultations are 60 minutes. A booking is confirmed only after management verifies the bank transfer.'}>
           {!session ? <EmptyPanel title={t.bookings} text={isAr?'سجّل الدخول لإرسال طلب حجز ومتابعة حالته.':'Sign in to request a consultation and track its status.'} onClick={()=>requestLogin()} action={t.signIn}/> : <>
             <div className="request-toolbar"><span>{isAr?'حجوزاتك':'Your bookings'}</span><button className="primary" onClick={()=>setBookingOpen(true)}>{isAr?'طلب حجز جديد':'Request a booking'}</button></div>
-            {myBookings.length ? <div className="request-list">{myBookings.map(item=><article className="request-row" key={item.id}><div><strong>{item.starts_at?new Date(item.starts_at).toLocaleString(isAr?'ar-EG':'en-US'):(isAr?'موعد قيد التحديد':'Time to be arranged')}</strong><small>{item.duration_minutes} {isAr?'دقيقة':'minutes'} • {item.payment_status==='awaiting_transfer'?(isAr?'بانتظار التحويل':'Awaiting transfer'):item.payment_status}</small></div><span className="state waiting">{item.booking_status==='requested'?(isAr?'طلب جديد':'Requested'):item.booking_status}</span></article>)}</div> : <div className="empty-state">{isAr?'لا توجد حجوزات حتى الآن.':'No bookings yet.'}</div>}
+            {myBookings.length ? <div className="request-list">{myBookings.map(item=>{const transfer=myPayments.find(p=>p.booking_id===item.id);return <article className="booking-card" key={item.id}><div className="request-row"><div><strong>{item.starts_at?new Date(item.starts_at).toLocaleString(isAr?'ar-EG':'en-US'):(isAr?'موعد قيد التحديد':'Time to be arranged')}</strong><small>{item.duration_minutes} {isAr?'دقيقة':'minutes'} • {item.booking_status} • {item.payment_status}</small><small>{isAr?'قيمة الجلسة':'Session amount'}: {item.session_amount??(isAr?'تحددها الإدارة':'Set by management')} {item.currency||'EGP'}</small></div><span className="state waiting">{item.booking_status==='confirmed'?(isAr?'مؤكد':'Confirmed'):item.booking_status==='requested'?(isAr?'طلب جديد':'Requested'):item.booking_status}</span></div>{transfer?<p className="form-footnote">{isAr?'حالة التحويل':'Transfer status'}: {transfer.status} • {transfer.amount} {transfer.currency}</p>:item.session_amount>0 && item.payment_status!=='verified' && <button className="outline-button" onClick={()=>{setPaymentBooking(item);setPaymentReference('');setPaymentOpen(true)}}>{isAr?'إرسال بيانات التحويل':'Submit bank transfer details'}</button>}</article>})}</div> : <div className="empty-state">{isAr?'لا توجد حجوزات حتى الآن.':'No bookings yet.'}</div>}
           </>}
         </PageTitle>}
         {section==='dictionary' && <PageTitle eyebrow="BILINGUAL KNOWLEDGE" title={t.dictionary} subtitle={isAr?'قاموس المصطلحات الصناعية والتجارية، مع تعريفات بالعربية والإنجليزية.':'Industrial and commercial terminology with Arabic and English definitions.'}>
@@ -456,7 +531,8 @@ export default function App() {
             <section className="admin-section"><h2>{isAr?'طلبات الخدمات':'Service requests'}</h2>{adminRequests.map(item=><article className="request-row" key={item.id}><div><strong>{item.subject}</strong><small>{item.service_type} • {item.status}</small></div>{item.status==='submitted'&&<button className="outline-button" onClick={()=>adminUpdate('service_requests',item.id,{status:'under_review'})}>{isAr?'بدء المراجعة':'Start review'}</button>}</article>)}{!adminRequests.length&&<p className="empty-state">{isAr?'لا توجد طلبات.':'No requests.'}</p>}</section>
             <section className="admin-section"><h2>{isAr?'ملفات المشروعات':'Project files'}</h2>{adminProjects.map(item=><article className="request-row" key={item.id}><div><strong>{item.title_ar}</strong><small>{item.project_code||item.status}</small></div>{item.status==='submitted'&&<button className="outline-button" onClick={()=>adminUpdate('projects',item.id,{status:'under_review'})}>{isAr?'بدء المراجعة':'Start review'}</button>}</article>)}{!adminProjects.length&&<p className="empty-state">{isAr?'لا توجد مشروعات.':'No projects.'}</p>}</section>
             <section className="admin-section"><h2>{isAr?'طلبات انضمام الخبراء':'Expert applications'}</h2>{adminExperts.map(item=><article className="request-row" key={item.id}><div><strong>{item.headline_ar||item.headline_en}</strong><small>{item.experience_years||0} {isAr?'سنة خبرة':'years'} • {item.approval_status}</small></div>{item.approval_status!=='approved'&&<div className="admin-actions"><button className="outline-button" onClick={()=>adminUpdate('expert_profiles',item.id,{approval_status:'approved',public_visible:true})}>{isAr?'اعتماد':'Approve'}</button><button className="outline-button" onClick={()=>adminUpdate('expert_profiles',item.id,{approval_status:'rejected',public_visible:false})}>{isAr?'رفض':'Reject'}</button></div>}</article>)}{!adminExperts.length&&<p className="empty-state">{isAr?'لا توجد طلبات خبراء.':'No expert applications.'}</p>}</section>
-            <section className="admin-section"><h2>{isAr?'الحجوزات والتحويلات':'Bookings and transfers'}</h2>{adminBookings.map(item=><article className="request-row" key={item.id}><div><strong>{item.starts_at?new Date(item.starts_at).toLocaleString(isAr?'ar-EG':'en-US'):(isAr?'موعد غير محدد':'Time not set')}</strong><small>{item.payment_status} • {item.booking_status}</small></div><span className="state waiting">{isAr?'تحتاج مراجعة الدفع':'Payment review required'}</span></article>)}{!adminBookings.length&&<p className="empty-state">{isAr?'لا توجد حجوزات.':'No bookings.'}</p>}</section>
+            <section className="admin-section"><h2>{isAr?'الحجوزات والتحويلات':'Bookings and transfers'}</h2>{adminBookings.map(item=><article className="admin-booking-card" key={item.id}><div className="request-row"><div><strong>{item.starts_at?new Date(item.starts_at).toLocaleString(isAr?'ar-EG':'en-US'):(isAr?'موعد غير محدد':'Time not set')}</strong><small>{item.payment_status} • {item.booking_status} • {item.session_amount??'—'} {item.currency||'EGP'}</small></div><span className="state waiting">{item.booking_status==='confirmed'?(isAr?'مؤكد':'Confirmed'):(isAr?'بانتظار الإجراء':'Action required')}</span></div>{item.booking_status!=='confirmed' && <div className="admin-actions"><input type="number" min="0.01" step="0.01" placeholder={isAr?'قيمة الجلسة بالجنيه':'Session amount (EGP)'} value={bookingAmountDrafts[item.id]??(item.session_amount?String(item.session_amount):'')} onChange={e=>setBookingAmountDrafts(current=>({...current,[item.id]:e.target.value}))}/><button className="outline-button" onClick={()=>void adminSetBookingAmount(item.id)}>{isAr?'حفظ القيمة':'Save amount'}</button>{item.payment_status==='verified'&&<button className="primary" onClick={()=>void adminConfirmBooking(item)}>{isAr?'تأكيد الحجز':'Confirm booking'}</button>}</div>}</article>)}{!adminBookings.length&&<p className="empty-state">{isAr?'لا توجد حجوزات.':'No bookings.'}</p>}</section>
+            <section className="admin-section"><h2>{isAr?'مراجعة التحويلات البنكية':'Bank transfer review'}</h2>{adminPayments.map(payment=><article className="request-row" key={payment.id}><div><strong>{payment.amount} {payment.currency} • {payment.reference_text||'—'}</strong><small>{payment.status} • Booking {payment.booking_id?.slice(0,8)||'—'} • {new Date(payment.created_at).toLocaleString(isAr?'ar-EG':'en-US')}</small></div>{payment.status==='submitted'&&<div className="admin-actions"><button className="outline-button" onClick={()=>void adminReviewPayment(payment,'verified')}>{isAr?'اعتماد التحويل':'Verify transfer'}</button><button className="outline-button" onClick={()=>void adminReviewPayment(payment,'rejected')}>{isAr?'رفض':'Reject'}</button></div>}</article>)}{!adminPayments.length&&<p className="empty-state">{isAr?'لا توجد تحويلات مقدمة.':'No transfer submissions.'}</p>}</section>
             <AdminVoiceInbox lang={lang}/>
           </>}
         </PageTitle>}
@@ -503,6 +579,18 @@ export default function App() {
             <label>{isAr?'الموعد المقترح':'Proposed date and time'}<input type="datetime-local" required value={bookingStartsAt} onChange={e=>setBookingStartsAt(e.target.value)}/></label>
             <p className="form-footnote">{isAr?'المدة 60 دقيقة • عمولة المنصة 15% • قيمة الجلسة تحددها الإدارة.':'60 minutes • 15% platform commission • Session price is set by management.'}</p>
             <button className="primary dialog-submit" type="submit" disabled={bookingBusy}>{bookingBusy?(isAr?'جارٍ الإرسال…':'Submitting…'):(isAr?'إرسال طلب الحجز':'Submit booking request')}</button>
+          </form>
+        </section>
+      </div>}
+      {paymentOpen && paymentBooking && <div className="modal-backdrop" onClick={()=>setPaymentOpen(false)}>
+        <section className="dialog" role="dialog" aria-modal="true" aria-labelledby="payment-title" onClick={e=>e.stopPropagation()}>
+          <button className="dialog-close" onClick={()=>setPaymentOpen(false)} aria-label="Close">×</button>
+          <span className="eyebrow">EGID BANK TRANSFER</span><h2 id="payment-title">{isAr?'بيانات التحويل البنكي':'Bank transfer details'}</h2>
+          <p>{isAr?'قيمة الجلسة المعتمدة':'Management-set session amount'}: <strong>{paymentBooking.session_amount} {paymentBooking.currency||'EGP'}</strong></p>
+          <form onSubmit={submitPayment}>
+            <label>{isAr?'رقم مرجع التحويل البنكي':'Bank transfer reference'}<input required maxLength={160} value={paymentReference} onChange={e=>setPaymentReference(e.target.value)} placeholder={isAr?'أدخل رقم العملية أو المرجع':'Enter bank transaction/reference number'}/></label>
+            <p className="form-footnote">{isAr?'لا ترفع إيصالًا أو صورة. سيتم التحقق من المرجع يدويًا، ولن يتأكد الحجز قبل اعتماد الإدارة.':'Do not upload a receipt or image. The reference will be checked manually; the booking stays unconfirmed until management approval.'}</p>
+            <button className="primary dialog-submit" type="submit" disabled={paymentBusy}>{paymentBusy?(isAr?'جارٍ الإرسال…':'Submitting…'):(isAr?'إرسال بيانات التحويل':'Submit transfer details')}</button>
           </form>
         </section>
       </div>}
