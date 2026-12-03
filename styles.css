@@ -34,3 +34,11 @@ html[dir="ltr"] .sidebar{order:0}html[dir="ltr"] .nav-item.selected{border-inlin
 .voice-privacy-notice { margin: 0; font-size: .86rem; line-height: 1.7; color: var(--muted, #718096); }
 .voice-consent { display: flex; align-items: flex-start; gap: 8px; font-size: .9rem; line-height: 1.5; }
 .voice-consent input { width: auto; margin-top: 3px; flex: 0 0 auto; }
+
+
+.booking-card,.admin-booking-card{display:grid;gap:10px;padding:12px;border:1px solid #e4ebee;border-radius:12px;background:#fff;margin-bottom:10px}
+.booking-card .request-row,.admin-booking-card .request-row{border:0;padding:3px 2px;background:transparent}
+.admin-booking-card .admin-actions input{min-width:150px;flex:1;border:1px solid #dfe7eb;border-radius:8px;padding:9px 10px;background:#fbfcfc;color:#183246;font:12px system-ui,sans-serif}
+.admin-booking-card .admin-actions input:focus{outline:2px solid #d6b77e55;border-color:#b99b66}
+.booking-card>.outline-button{justify-self:start}
+@media(max-width:720px){.admin-booking-card .admin-actions{display:grid;grid-template-columns:1fr;width:100%}.admin-booking-card .admin-actions>*{width:100%}}
