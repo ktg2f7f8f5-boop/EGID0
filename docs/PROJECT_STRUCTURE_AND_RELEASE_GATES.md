@@ -54,7 +54,7 @@ After merging the Pages workflow, set the repository's **Settings → Pages → 
 
 ## Database migration order and applied state
 
-Twenty migrations are recorded as applied in the live EGID0 project. The canonical list and recent catalog checks are maintained in [the current engineering audit](ENGINEERING_AUDIT_2026-12-03.md). Recent versioned files are aligned to live versions: `20261203202008`, `20261203203610`, `20261203204114`, `20261203214102`, `20261203214208`, and `20261203214209`. The new `20261203233000` state-machine migration is pending review and is not live.
+Twenty migrations are recorded as applied in the live EGID0 project. The canonical list and recent catalog checks are maintained in [the current engineering audit](ENGINEERING_AUDIT_2026-12-03.md). Recent versioned files are aligned to live versions: `20261203202008`, `20261203203610`, `20261203204114`, `20261203214102`, `20261203214208`, and `20261203214209`. The new `20261203233000` state-machine and `20261203234000` foreign-key-index migrations are pending review and are not live.
 
 The migration directory is still incomplete: the live history includes `20261203210223_egid0_revoke_client_postgis_catalog_and_rpc_access_v1` without a matching source file, and the first 12 live migrations are not represented as individual timestamped files. Do not treat the repository as a reproducible blank-database migration set until the canonical schema and missing migration sources are restored. Never infer that a migration is live merely because a SQL file exists in Git.
 
@@ -62,11 +62,13 @@ The project currently has zero Auth users, so cross-account authorization and ac
 
 ## Outstanding platform security findings
 
-The latest Supabase Security Advisor still reports:
+The latest Supabase security/performance scan reports:
 
 - Critical: RLS disabled on `public.spatial_ref_sys`.
 - Three PostGIS `public.st_estimatedextent` SECURITY DEFINER overloads remain executable by PUBLIC, anon, and authenticated.
 - PostGIS remains installed in `public`.
+
+The performance scan also reports four unindexed foreign keys on the official-reply tables. The pending `20261203234000` migration adds covering indexes. Forty-six indexes are currently reported as unused; with almost no live application workload, do not remove them until real query statistics exist.
 
 The inspected table/functions are owned by `supabase_admin`. Do not attempt ownership changes, extension relocation, or ACL modifications from an unprivileged application role. Resolve through a supported Supabase owner/admin path, validate PostGIS-dependent features, and rerun the Supabase Security Advisor afterward. The official-reply RPC functions no longer appear in the SECURITY DEFINER findings.
 
@@ -77,7 +79,7 @@ A passing frontend CI run does not prove database migrations, RLS, Storage polic
 1. Reconcile repository migration versions with the live Supabase migration history and apply only reviewed pending migrations.
 2. Verify the corrective client-only message policy is live; confirm admins cannot insert directly into `public.messages`.
 3. Commit the dependency lockfile and use `npm ci`.
-4. Apply and verify the official-reply state-machine/event-integrity migration in an isolated environment; test invalid direct updates and all valid transitions.
+4. Apply and verify the official-reply state-machine/event-integrity and foreign-key-index migrations in an isolated environment; test invalid direct updates and all valid transitions.
 5. Test client, author, reviewer, approver, and unrelated-user access separately in an isolated environment.
 6. Verify message and reply Realtime events with authenticated sessions.
 7. Verify private audio access, signed URL expiry, object deletion, retention scheduling, and orphan cleanup.
