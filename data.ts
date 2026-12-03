@@ -1,6 +1,6 @@
 export type Lang = 'ar' | 'en'
 export type Property = {
-  reference_code: string; title_ar: string; title_en: string; property_type: string;
+  id?: string; reference_code: string; title_ar: string; title_en: string; property_type: string;
   transaction_type: string; governorate: string; city: string; industrial_zone: string;
   land_area_sqm: number; built_area_sqm: number; asking_price: number; currency: string;
   verification_status: string; listing_status: string
