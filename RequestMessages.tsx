@@ -52,6 +52,7 @@ export default function RequestMessages({ requestId, userId, lang, adminMode = f
   const [messages, setMessages] = useState<MessageRow[]>([])
   const [replies, setReplies] = useState<OfficialReplyRow[]>([])
   const [draft, setDraft] = useState('')
+  const [editingReplyId, setEditingReplyId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
@@ -115,19 +116,32 @@ export default function RequestMessages({ requestId, userId, lang, adminMode = f
     setSending(false)
   }
 
+  function startEditing(reply: OfficialReplyRow) {
+    setEditingReplyId(reply.id)
+    setDraft(reply.body_text)
+    setError('')
+  }
+
+  function cancelEditing() {
+    setEditingReplyId(null)
+    setDraft('')
+  }
+
   async function createDraft(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const body = draft.trim()
     if (!supabase || !body || sending || body.length > 5000) return
     setSending(true)
     setError('')
-    const { error: rpcError } = await supabase.rpc('create_official_reply', {
-      p_service_request_id: requestId,
-      p_body_text: body,
-      p_source_language: isAr ? 'ar' : 'en',
-    })
+    const { error: rpcError } = editingReplyId
+      ? await supabase.rpc('update_official_reply', { p_reply_id: editingReplyId, p_body_text: body })
+      : await supabase.rpc('create_official_reply', {
+          p_service_request_id: requestId,
+          p_body_text: body,
+          p_source_language: isAr ? 'ar' : 'en',
+        })
     if (rpcError) setError(isAr ? 'تعذر حفظ المسودة. تحقق من صلاحيات الإدارة.' : 'Could not save draft. Check admin permissions.')
-    else { setDraft(''); await load() }
+    else { setDraft(''); setEditingReplyId(null); await load() }
     setSending(false)
   }
 
@@ -177,6 +191,7 @@ export default function RequestMessages({ requestId, userId, lang, adminMode = f
         <div className="request-row">
           <small>{new Date(reply.created_at).toLocaleString(isAr ? 'ar-EG' : 'en-GB')}</small>
           {adminMode && <div className="request-toolbar">
+            {reply.status === 'draft' && reply.author_user_id === userId && <button type="button" disabled={sending} onClick={() => startEditing(reply)}>{isAr ? 'تعديل المسودة' : 'Edit draft'}</button>}
             {reply.status === 'draft' && reply.author_user_id === userId && <button type="button" className="primary" disabled={sending} onClick={() => void transitionReply(reply.id, 'submit')}>{isAr ? 'إرسال للمراجعة' : 'Submit for review'}</button>}
             {reply.status === 'pending_review' && reply.author_user_id !== userId && <button type="button" className="primary" disabled={sending} onClick={() => void transitionReply(reply.id, 'review')}>{isAr ? 'اعتماد المراجعة' : 'Mark reviewed'}</button>}
             {reply.status === 'reviewed' && reply.author_user_id !== userId && reply.reviewer_user_id !== userId && <button type="button" className="primary" disabled={sending} onClick={() => void transitionReply(reply.id, 'approve')}>{isAr ? 'اعتماد الرد' : 'Approve reply'}</button>}
@@ -199,8 +214,9 @@ export default function RequestMessages({ requestId, userId, lang, adminMode = f
         required
       />
       <button className="primary" type="submit" disabled={sending || !draft.trim()}>
-        {sending ? (isAr ? 'جارٍ الحفظ…' : 'Saving…') : (adminMode ? (isAr ? 'حفظ مسودة الرد' : 'Save reply draft') : (isAr ? 'إرسال الرسالة' : 'Send message'))}
+        {sending ? (isAr ? 'جارٍ الحفظ…' : 'Saving…') : (adminMode ? (editingReplyId ? (isAr ? 'تحديث المسودة' : 'Update draft') : (isAr ? 'حفظ مسودة الرد' : 'Save reply draft')) : (isAr ? 'إرسال الرسالة' : 'Send message'))}
       </button>
+      {adminMode && editingReplyId && <button type="button" disabled={sending} onClick={cancelEditing}>{isAr ? 'إلغاء التعديل' : 'Cancel edit'}</button>}
     </form>
     <p className="form-footnote">{isAr ? 'رسائل العميل نصية فقط. لا يمكن إرفاق صور أو ملفات. لا يظهر رد المنصة للعميل إلا بعد المراجعة والاعتماد والإرسال.' : 'Client messages are text-only. No images or files can be attached. Official replies appear to clients only after review, approval and sending.'}</p>
   </section>
