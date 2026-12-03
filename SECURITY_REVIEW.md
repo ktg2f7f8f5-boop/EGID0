@@ -13,7 +13,8 @@ Scope: EGID0 repository and the connected Supabase project named EGID0 only. EGI
 - Voice evidence bucket: `egid-voice-evidence`, private, 25 MiB object limit, audio MIME types only.
 - Voice storage policies restrict authenticated users to their own folder; admin-only deletion is configured.
 - Client workflows now include Supabase email sign-in/sign-up, authenticated service requests, project-file creation, 60-minute consultation booking requests, and expert applications. These use existing RLS rules; expert profiles remain private until management approval.
-- Publicly approved expert profiles, the active service catalog, and bilingual dictionary terms/approved translation counts now load from Supabase rather than relying only on hard-coded demo values.
+- The admin dashboard checks platform ownership/admin roles through RLS-protected tables. It supports request/project review and expert approval/rejection; booking records are visible, but payment verification is intentionally not enabled without a controlled receipt-review process.
+- Publicly approved expert profiles, the active service catalog, and bilingual dictionary terms/approved translation counts load from Supabase. A language-aware in-app back button has also been added.
 
 ## Blocking security findings
 
@@ -23,15 +24,15 @@ Supabase Security Advisor currently reports:
 2. **Warning — three public `ST_EstimatedExtent` SECURITY DEFINER overloads** remain executable by `anon` and `authenticated`. They should be restricted to trusted roles if the application does not need them through PostgREST.
 3. **Warning — PostGIS extension is installed in `public`.** Any schema relocation must be planned against the live PostGIS dependencies; do not move it as an unreviewed quick fix.
 
-A hardening migration was attempted but PostgreSQL rejected it because the connected database role is not the owner of `spatial_ref_sys`. The transaction did not apply. No security change is claimed as completed. Resolve the ownership limitation through the Supabase-supported database/extension administration path, then rerun the security checks.
+A hardening migration was attempted but PostgreSQL rejected it because the connected database role is not the owner of `spatial_ref_sys`. Direct SQL inspection confirmed the current role is `postgres` (not superuser) while the table and PostGIS extension are owned by `supabase_admin`. The transaction did not apply. No security change is claimed as completed. This requires an owner-level Supabase database/extension operation; do not try to bypass it by transferring extension objects casually. After owner-level remediation, rerun the security checks.
 
 ## Account and launch readiness
 
 - No Auth users or platform-owner records existed at review time.
 - The owner/admin account must be registered and identity-verified before granting `platform_owner` privileges.
 - Do not grant owner privileges through browser code or public client-side state.
-- The frontend remains a test build. Voice capture/transcription, owner administration, admin review queues, payment receipt review, and full bilingual document export still require implementation and verification.
-- CI run #16 passed TypeScript checks and the Vite production build for the project-file and booking implementation. CI run #21 is validating the subsequent expert-onboarding, live service catalog, and dictionary changes; its result must be checked before release.
+- The frontend remains a test build. Voice capture/transcription, owner-account bootstrap, payment receipt review, and full bilingual document export still require implementation and verification. The admin dashboard code is present but cannot be entered until an authorized owner/admin account exists.
+- CI run #30 completed successfully for commit `31fb50ccf36fb9ddc0226b1382e8ef4281a5d8c7`: dependency installation, TypeScript checks, and the Vite production build all passed. This verifies compilation/build only, not live browser behavior or deployment.
 - A GitHub Actions build workflow has been added. Workflow run **#13** for commit `b486318cf5bceef3256c2c76126f64b02cd0c462` completed successfully: dependency installation, TypeScript checks, and the Vite production build all passed. This verifies compilation/build only, not runtime behavior or deployment.
 
 ## Operational safeguards
