@@ -106,7 +106,7 @@ begin
   if p_body_text is null or length(btrim(p_body_text)) not between 1 and 5000 then
     raise exception 'invalid_reply_body' using errcode = '22023';
   end if;
-  if p_source_language not in ('ar','en') then
+  if p_source_language is null or p_source_language not in ('ar','en') then
     raise exception 'invalid_source_language' using errcode = '22023';
   end if;
   if not exists (select 1 from public.service_requests where id = p_service_request_id) then
