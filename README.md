@@ -29,6 +29,13 @@ Create a production build with `npm run build`.
 - Admin privileges must be granted to a verified owner account through a controlled server-side/database process. Do not promote a user by changing client-side state.
 - Treat demo records as test data only. Do not use them as real listings or business records.
 
+## Public guest discovery mode
+- Visitors can browse public sectors, approved expert profiles, verified and active industrial property listings, the service catalogue, and the bilingual dictionary without creating an account.
+- Guest navigation excludes personal workspaces, submitted requests, projects, bookings, and administration.
+- Guests can search and inspect public property listing details in read-only mode. The guest property detail view does not create an interest record, brokerage case, booking, or service request.
+- Transactional actions (service requests, brokerage cases, expert applications, projects, and consultation bookings) remain account-gated and are not available in guest mode.
+- This is a functional access mode; it does not constitute the later visual redesign of the navigation or page hierarchy.
+
 ## Implemented test workflows
 - Email sign-up and sign-in through Supabase Auth.
 - Authenticated service requests with owner-scoped request tracking.
