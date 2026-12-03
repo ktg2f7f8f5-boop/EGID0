@@ -3,13 +3,13 @@ export type Property = {
   id?: string; reference_code: string; title_ar: string; title_en: string; property_type: string;
   transaction_type: string; governorate: string; city: string; industrial_zone: string;
   land_area_sqm: number; built_area_sqm: number; asking_price: number; currency: string;
-  verification_status: string; listing_status: string
+  verification_status: string; listing_status: string; license_status?: string; license_expiry_date?: string | null
 }
 
 export const demoProperties: Property[] = [
-  { reference_code:'EGID-DEMO-RE-001', title_ar:'مصنع تجريبي – العاشر من رمضان', title_en:'Demo Factory – 10th of Ramadan', property_type:'factory', transaction_type:'sale', governorate:'الشرقية', city:'العاشر من رمضان', industrial_zone:'المنطقة الصناعية الثالثة', land_area_sqm:2500, built_area_sqm:1800, asking_price:18500000, currency:'EGP', verification_status:'verified', listing_status:'active' },
-  { reference_code:'EGID-DEMO-RE-002', title_ar:'مخزن لوجستي تجريبي – السادات', title_en:'Demo Logistics Warehouse – Sadat', property_type:'warehouse', transaction_type:'lease', governorate:'المنوفية', city:'مدينة السادات', industrial_zone:'المنطقة الصناعية', land_area_sqm:1200, built_area_sqm:950, asking_price:85000, currency:'EGP', verification_status:'verified', listing_status:'active' },
-  { reference_code:'EGID-DEMO-RE-003', title_ar:'قطعة أرض صناعية تجريبية – بدر', title_en:'Demo Industrial Land – Badr', property_type:'industrial_land', transaction_type:'both', governorate:'القاهرة', city:'مدينة بدر', industrial_zone:'منطقة بدر الصناعية', land_area_sqm:5000, built_area_sqm:0, asking_price:12000000, currency:'EGP', verification_status:'pending', listing_status:'draft' },
+  { reference_code:'EGID-DEMO-RE-001', title_ar:'مصنع تجريبي – العاشر من رمضان', title_en:'Demo Factory – 10th of Ramadan', property_type:'factory', transaction_type:'sale', governorate:'الشرقية', city:'العاشر من رمضان', industrial_zone:'المنطقة الصناعية الثالثة', land_area_sqm:2500, built_area_sqm:1800, asking_price:18500000, currency:'EGP', verification_status:'verified', listing_status:'active', license_status:'valid', license_expiry_date:'2027-06-30' },
+  { reference_code:'EGID-DEMO-RE-002', title_ar:'مخزن لوجستي تجريبي – السادات', title_en:'Demo Logistics Warehouse – Sadat', property_type:'warehouse', transaction_type:'lease', governorate:'المنوفية', city:'مدينة السادات', industrial_zone:'المنطقة الصناعية', land_area_sqm:1200, built_area_sqm:950, asking_price:85000, currency:'EGP', verification_status:'verified', listing_status:'active', license_status:'renewed', license_expiry_date:'2028-03-31' },
+  { reference_code:'EGID-DEMO-RE-003', title_ar:'قطعة أرض صناعية تجريبية – بدر', title_en:'Demo Industrial Land – Badr', property_type:'industrial_land', transaction_type:'both', governorate:'القاهرة', city:'مدينة بدر', industrial_zone:'منطقة بدر الصناعية', land_area_sqm:5000, built_area_sqm:0, asking_price:12000000, currency:'EGP', verification_status:'pending', listing_status:'draft', license_status:'renewal_required', license_expiry_date:'2026-12-20' },
 ]
 
 export const services = [
