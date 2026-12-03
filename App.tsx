@@ -341,8 +341,8 @@ export default function App() {
           </section>
           <div className="metrics-grid">
             <Metric icon="▦" label={t.activeProperties} value={String(properties.length).padStart(2,'0')} tone="blue"/>
-            <Metric icon="◈" label={t.servicesCount} value="06" tone="gold"/>
-            <Metric icon="✦" label={t.expertsCount} value="03" tone="green"/>
+            <Metric icon="◈" label={t.servicesCount} value={String(catalogServices.length).padStart(2,"0")} tone="gold"/>
+            <Metric icon="✦" label={t.expertsCount} value={String(publicExperts.length).padStart(2,"0")} tone="green"/>
             <Metric icon="文" label={t.translations} value="42" tone="violet"/>
           </div>
           <div className="section-heading"><div><span className="eyebrow">DISCOVER EGID</span><h2>{t.quickAccess}</h2></div></div>
@@ -352,7 +352,7 @@ export default function App() {
         </>}
 
         {section==='properties' && <PageTitle eyebrow="INDUSTRIAL REAL ESTATE" title={t.properties} subtitle={isAr?'وساطة وإدارة العقارات الصناعية من خلال فريق EGID':'Managed industrial property brokerage operated by EGID.'}><div className="search-wrap"><span>⌕</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t.search}/></div><PropertyGrid items={filteredProperties} lang={lang} onRequest={requestLogin}/></PageTitle>}
-        {section==='services' && <PageTitle eyebrow="SERVICE CATALOG" title={t.services} subtitle={isAr?'خدمات متكاملة للمصانع والشركات ورواد الأعمال':'Integrated services for factories, companies and entrepreneurs.'}><div className="service-grid">{catalogServices.map(s=><article className="service-card" key={s.key}><div className="service-symbol">◈</div><span className="eyebrow">{s.group.toUpperCase()}</span><h3>{isAr?s.ar:s.en}</h3><p>{isAr?'يتم استقبال الطلب ومراجعته وإسناده من خلال إدارة EGID.':'Requests are reviewed and assigned by EGID operations.'}</p><button className="outline-button" onClick={()=>requestLogin(s.key)}>{t.request} <span>←</span></button></article>)}</div></PageTitle>}
+        {section==='services' && <PageTitle eyebrow="SERVICE CATALOG" title={t.services} subtitle={isAr?'خدمات متكاملة للمصانع والشركات ورواد الأعمال':'Integrated services for factories, companies and entrepreneurs.'}><div className="service-grid">{catalogServices.map(s=><article className="service-card" key={s.key}><div className="service-symbol">◈</div><span className="eyebrow">{s.group.toUpperCase()}</span><h3>{isAr?s.ar:s.en}</h3><p>{isAr?(s.descriptionAr||'يتم استقبال الطلب ومراجعته وإسناده من خلال إدارة EGID.'):(s.descriptionEn||'Requests are reviewed and assigned by EGID operations.')}</p><button className="outline-button" onClick={()=>requestLogin(s.key)}>{t.request} <span>←</span></button></article>)}</div></PageTitle>}
         {section==='experts' && <PageTitle eyebrow="EXPERT NETWORK" title={t.experts} subtitle={isAr?'ملفات الخبراء المعتمدة مع مراجعة واعتماد الإدارة':'Expert profiles subject to EGID review and approval.'}>
           <div className="request-toolbar"><span>{isAr?'الانضمام إلى شبكة الخبراء':'Join the expert network'}</span>{!session?<button className="primary" onClick={()=>requestLogin()}>{t.signIn}</button>:myExpertProfile?<span className="state waiting">{isAr?'طلبك قيد المراجعة':'Application under review'}</span>:<button className="primary" onClick={()=>setExpertOpen(true)}>{isAr?'قدّم كخبير':'Apply as an expert'}</button>}</div>
           {myExpertProfile && <div className="form-message">{isAr?'استلمنا ملفك. يظل مخفيًا عن الزوار حتى اعتماد الإدارة.':'Your profile has been received and remains hidden from visitors until approved.'}</div>}
@@ -451,7 +451,7 @@ export default function App() {
           <h2 id="request-title">{isAr?'تقديم طلب خدمة':'Submit a service request'}</h2>
           <p>{isAr?'سيظهر الطلب في حسابك بعد إرساله، وتراجعه إدارة المنصة.':'Your request will be saved to your account for review by EGID operations.'}</p>
           <form onSubmit={submitRequest}>
-            <label>{isAr?'نوع الخدمة':'Service type'}<select value={serviceType} onChange={e=>setServiceType(e.target.value)}>{services.map(item=><option key={item.key} value={item.key}>{isAr?item.ar:item.en}</option>)}<option value="general">{isAr?'استفسار عام':'General inquiry'}</option></select></label>
+            <label>{isAr?'نوع الخدمة':'Service type'}<select value={serviceType} onChange={e=>setServiceType(e.target.value)}>{catalogServices.map(item=><option key={item.key} value={item.key}>{isAr?item.ar:item.en}</option>)}<option value="general">{isAr?'استفسار عام':'General inquiry'}</option></select></label>
             <label>{isAr?'عنوان الطلب':'Request subject'}<input required maxLength={160} value={requestSubject} onChange={e=>setRequestSubject(e.target.value)} /></label>
             <label>{isAr?'تفاصيل الطلب':'Request details'}<textarea maxLength={5000} rows={4} value={requestDetails} onChange={e=>setRequestDetails(e.target.value)} placeholder={isAr?'اكتب وصفًا مختصرًا لاحتياجك…':'Briefly describe what you need…'} /></label>
             <p className="form-footnote">{isAr?'لا ترفق صورًا أو ملفات. يمكن إضافة الصوت ضمن قناة مخصصة لاحقًا.':'Do not attach images or files. Voice notes will be added through a dedicated channel later.'}</p>
