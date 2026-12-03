@@ -15,6 +15,7 @@ const ALLOWED_TYPES = ['audio/webm', 'audio/ogg', 'audio/mpeg', 'audio/mp4', 'au
 export default function VoiceNoteRecorder({ requestId, userId, lang }: VoiceNoteRecorderProps) {
   const ar = lang === 'ar'
   const recorderRef = useRef<MediaRecorder | null>(null)
+  const previewUrlRef = useRef('')
   const streamRef = useRef<MediaStream | null>(null)
   const chunksRef = useRef<BlobPart[]>([])
   const startedAtRef = useRef(0)
@@ -29,10 +30,16 @@ export default function VoiceNoteRecorder({ requestId, userId, lang }: VoiceNote
 
   useEffect(() => () => {
     if (limitTimerRef.current !== null) window.clearTimeout(limitTimerRef.current)
-    if (recorderRef.current?.state === 'recording') recorderRef.current.stop()
+    const recorder = recorderRef.current
+    if (recorder?.state === 'recording') {
+      // Prevent the unmount cleanup from firing state updates through onstop.
+      recorder.ondataavailable = null
+      recorder.onstop = null
+      recorder.stop()
+    }
     streamRef.current?.getTracks().forEach(track => track.stop())
-    if (previewUrl) URL.revokeObjectURL(previewUrl)
-  }, [previewUrl])
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
+  }, [])
 
   async function startRecording() {
     setMessage('')
@@ -41,6 +48,8 @@ export default function VoiceNoteRecorder({ requestId, userId, lang }: VoiceNote
       return
     }
     setRecordedBlob(null)
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
+    previewUrlRef.current = ''
     setPreviewUrl('')
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       setMessage(ar ? 'هذا المتصفح لا يدعم التسجيل الصوتي هنا.' : 'Audio recording is not supported by this browser.')
@@ -63,6 +72,7 @@ export default function VoiceNoteRecorder({ requestId, userId, lang }: VoiceNote
         setDuration(Math.min(elapsed, MAX_SECONDS))
         setRecordedBlob(blob)
         const url = URL.createObjectURL(blob)
+        previewUrlRef.current = url
         setPreviewUrl(url)
         setRecording(false)
         stream.getTracks().forEach(track => track.stop())
@@ -122,6 +132,8 @@ export default function VoiceNoteRecorder({ requestId, userId, lang }: VoiceNote
         throw rowError
       }
       setRecordedBlob(null)
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
+      previewUrlRef.current = ''
       setPreviewUrl('')
       setConsent(false)
       setMessage(ar ? 'تم حفظ التسجيل في القناة الصوتية الخاصة وإرفاقه بطلبك.' : 'Your recording was saved in the private voice channel and linked to this request.')
