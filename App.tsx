@@ -530,7 +530,7 @@ export default function App() {
             <label>{isAr?'نوع الخدمة':'Service type'}<select value={serviceType} onChange={e=>setServiceType(e.target.value)}>{catalogServices.map(item=><option key={item.key} value={item.key}>{isAr?item.ar:item.en}</option>)}<option value="general">{isAr?'استفسار عام':'General inquiry'}</option></select></label>
             <label>{isAr?'عنوان الطلب':'Request subject'}<input required maxLength={160} value={requestSubject} onChange={e=>setRequestSubject(e.target.value)} /></label>
             <label>{isAr?'تفاصيل الطلب':'Request details'}<textarea maxLength={5000} rows={4} value={requestDetails} onChange={e=>setRequestDetails(e.target.value)} placeholder={isAr?'اكتب وصفًا مختصرًا لاحتياجك…':'Briefly describe what you need…'} /></label>
-            <p className="form-footnote">{isAr?'لا ترفق صورًا أو ملفات. يمكن إضافة الصوت ضمن قناة مخصصة لاحقًا.':'Do not attach images or files. Voice notes will be added through a dedicated channel later.'}</p>
+            <p className="form-footnote">{isAr?'لا ترفق صورًا أو ملفات. يمكنك إضافة ملاحظة صوتية خاصة أسفل الطلب بعد إرساله.':'Do not attach images or files. Voice notes will be added through a dedicated channel later.'}</p>
             <button className="primary dialog-submit" type="submit" disabled={requestBusy}>{requestBusy?(isAr?'جارٍ الإرسال…':'Submitting…'):(isAr?'إرسال الطلب':'Submit request')}</button>
           </form>
         </section>
