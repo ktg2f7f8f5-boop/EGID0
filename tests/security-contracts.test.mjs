@@ -58,7 +58,7 @@ test('voice recording remains private and uses authenticated user folder paths',
 test('official platform replies require author, reviewer, approver and send transitions', async () => {
   const sql = await read('../supabase/migrations/20261203233000_egid0_official_reply_approval_gate_v2.sql');
   const component = await read('../RequestMessages.tsx');
-  for (const rpc of ['create_official_reply','submit_official_reply','review_official_reply','approve_official_reply','send_official_reply','reject_official_reply','withdraw_official_reply']) {
+  for (const rpc of ['create_official_reply','update_official_reply','submit_official_reply','review_official_reply','approve_official_reply','send_official_reply','reject_official_reply','withdraw_official_reply']) {
     assert.ok(sql.includes('create or replace function public.' + rpc), rpc + ' function exists');
     assert.ok(sql.includes('grant execute on function public.' + rpc), rpc + ' is granted to authenticated');
   }
@@ -69,5 +69,30 @@ test('official platform replies require author, reviewer, approver and send tran
   assert.ok(sql.includes('sr.requester_user_id = (select auth.uid())'));
   for (const rpc of ['create_official_reply','update_official_reply','submit_official_reply','review_official_reply','approve_official_reply','send_official_reply']) {
     assert.ok(component.includes(rpc), rpc + ' is called by UI');
+  }
+});
+
+test('every official-reply RPC is restricted to authenticated callers and checks admin authorization', async () => {
+  const sql = await read('../supabase/migrations/20261203233000_egid0_official_reply_approval_gate_v2.sql');
+  const rpcs = [
+    'create_official_reply(uuid,text,text)',
+    'update_official_reply(uuid,text)',
+    'submit_official_reply(uuid)',
+    'review_official_reply(uuid,text)',
+    'approve_official_reply(uuid)',
+    'send_official_reply(uuid)',
+    'reject_official_reply(uuid,text)',
+    'withdraw_official_reply(uuid,text)',
+  ];
+  for (const signature of rpcs) {
+    assert.ok(sql.includes('revoke all on function public.' + signature + ' from public, anon;'), signature + ' is not public');
+    assert.ok(sql.includes('grant execute on function public.' + signature + ' to authenticated;'), signature + ' is granted to signed-in users');
+  }
+  const functionBodies = sql.split('create or replace function public.').slice(1);
+  for (const body of functionBodies) {
+    if (!body.includes('official_reply')) continue;
+    assert.match(body, /security definer/i);
+    assert.match(body, /set search_path = pg_catalog, public, private, auth/i);
+    assert.match(body, /private\.is_platform_admin\(\)/i);
   }
 });
