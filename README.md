@@ -39,6 +39,7 @@ Create a production build with `npm run build`.
 - Authorized admins can play private recordings through short-lived signed URLs and save manually reviewed transcripts and optional translations while preserving the original audio.
 - Live service catalog and bilingual dictionary data from Supabase.
 - RLS-gated admin review dashboard for service requests, projects, and expert approval/rejection.
+- Managed industrial property brokerage requests linked to public listing records where available, with client case tracking and admin qualification.
 - Language-aware in-app back navigation.
 - Bilingual A4 print/PDF-ready reports for the active module.
 
