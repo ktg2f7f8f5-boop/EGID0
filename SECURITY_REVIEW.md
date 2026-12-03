@@ -16,6 +16,13 @@ Scope: EGID0 repository and the connected Supabase project named EGID0 only. EGI
 - The admin dashboard checks platform ownership/admin roles through RLS-protected tables. It supports request/project review and expert approval/rejection; booking records are visible, but payment verification is intentionally not enabled without a controlled receipt-review process.
 - Publicly approved expert profiles, the active service catalog, and bilingual dictionary terms/approved translation counts load from Supabase. A language-aware in-app back button and bilingual A4 print/PDF-ready report view have also been added.
 
+## Voice transcription readiness
+
+- Original voice recordings are uploaded to the private `egid-voice-evidence` bucket and linked to the authenticated user's service request.
+- The admin inbox supports manual transcript entry and review while preserving the original audio.
+- A machine-generated transcript, if present, is now clearly distinguished from a reviewed transcript in the admin inbox.
+- **Automated speech-to-text is not yet connected.** No external transcription provider is configured. Before enabling one, EGID must approve the provider, the user-facing third-party-processing notice, and the required server-side secret. Do not place provider API keys in the browser or repository.
+
 ## Blocking security findings
 
 Supabase Security Advisor currently reports:
