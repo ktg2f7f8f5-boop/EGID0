@@ -15,6 +15,10 @@
 - [ ] Original text is retained; translation provenance/review status is visible.
 
 ## Communication
+- [ ] Machine-generated speech-to-text is stored as `machine_generated` and is never presented as reviewed or approved.
+- [ ] Original audio remains in the private voice bucket and is not overwritten by transcription.
+- [ ] An administrator must review and explicitly save the transcript before it is treated as an approved record.
+- [ ] External transcription-provider selection, privacy notice, and secret configuration must be approved before automated third-party processing is enabled.
 - [ ] Voice transcription is marked as draft pending review.
 - [ ] Original recording is isolated, encrypted, access-logged, and retention-controlled.
 - [ ] Official replies cannot be sent before approval.
