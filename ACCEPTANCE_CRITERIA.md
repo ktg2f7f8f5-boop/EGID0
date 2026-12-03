@@ -46,3 +46,13 @@ No production release until automated tests, manual security review, restore tes
 - [ ] A verified payment does not automatically confirm a booking.
 - [ ] Only an authorized admin can explicitly confirm a booking after a verified payment record exists.
 - [ ] Rejected transfers can be resubmitted with a new reference; previously submitted references remain visible for audit.
+
+
+## Industrial property brokerage intake
+- [ ] Guest browsing remains available; brokerage case submission requires authentication.
+- [ ] A client can submit a case for a listed property or a general property requirement.
+- [ ] Request type is restricted to buy, lease, sell, rent, valuation, or other.
+- [ ] Optional EGP budget minimum and maximum reject negative values and minimum greater than maximum.
+- [ ] Client ownership and initial `new` status are enforced by RLS; client cannot assign a case to a staff member.
+- [ ] Client can view only their own brokerage cases; admins can review and qualify new cases.
+- [ ] Property images and document uploads are not part of this intake flow.
