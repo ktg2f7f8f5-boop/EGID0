@@ -143,3 +143,38 @@ Rules:
 8. If a required isolation boundary cannot be implemented safely within the available free resources, document it as a blocker and continue with mocks/local environments. Do not weaken security or silently incur cost to make progress.
 
 The current resource state does not permit an additional active Supabase project or a Supabase preview branch at zero cost. The next implementation work should therefore proceed in code, documentation, local/mock environments, and only those auxiliary providers whose zero-cost terms have been verified.
+
+
+## 11. Human authority, execution, and AI operating model
+
+The user's explicit operating decision is that **EGID0 retains complete human control at the senior-management level**. Automation and AI agents may support the organization, but cannot assume, transfer, or override this authority.
+
+### Authority by platform
+
+| Platform | Human authority | Automation and AI role | Approval boundary |
+|---|---|---|---|
+| **EGID0 — Senior management** | Senior management alone exercises top-level human control: strategy, policy, delegation, approval limits, exceptional decisions, and oversight across the organization | AI may prepare analysis, alerts, scenarios, summaries, and draft recommendations | No AI agent or EGID3 workflow may override an EGID0-reserved decision or change its authority matrix |
+| **EGID3 — Execution and governance** | Department managers, project managers, reviewers, auditors, and authorized assistants perform human management, review, verification, and audit within delegated scopes | Agents assist with routing, completeness checks, evidence comparison, reminders, workflow orchestration, anomaly detection, and governance monitoring | Stages may advance automatically only where the EGID0-approved policy explicitly permits it; required human review/approval gates remain blocking |
+| **EGID — Visitor and customer experience** | Human supervisors and department heads provide oversight and approve decisions assigned to their delegated authority | Customer-facing workflows are primarily operated automatically by AI agents: discovery assistance, intake structuring, classification, translation, status communication drafts, and routing | Human supervisor/department-head approval is required at the designated business decision gates; customer-facing automation cannot self-authorize restricted commitments |
+
+### Decision and workflow lifecycle
+
+1. **EGID0 defines the control plane:** approved policies, role/scope matrix, delegation limits, approval thresholds, escalation rules, AI permissions, and reserved decisions.
+2. **EGID3 organizes execution:** tasks are assigned to accountable managers, reviewers, auditors, assistants, and execution teams. It verifies required fields and evidence and records human review.
+3. **EGID operates the customer journey:** agents receive structured customer inputs, guide the customer, classify and route requests, and provide permitted service updates.
+4. **Automatic progression is policy-bound:** workflow engines may move a case to the next eligible stage only when all machine-verifiable conditions are satisfied and no human approval gate is pending.
+5. **Human approvals are explicit events:** record the approving identity, role, delegated scope, decision, timestamp, evidence/version reviewed, and any conditions or rationale.
+6. **Escalation returns to humans:** uncertainty, conflicting evidence, high-risk cases, policy exceptions, complaints, financial commitments, access changes, or out-of-scope requests pause automation and route to the authorized human.
+7. **AI remains assistive:** agents cannot create their own permissions, approve their own output, alter policy, bypass audit, impersonate a human approver, or conceal uncertainty. Record agent identity/version, inputs or references, output, confidence/limitations where available, and human disposition for consequential recommendations.
+
+### Non-negotiable controls
+
+- EGID0 is the sole top-level human authority and control point; its privileged actions require dedicated authentication, least privilege, and auditable approval.
+- EGID3 is the operational management, human review/audit, and governance-assistance layer—not a substitute for EGID0 authority.
+- EGID is automation-first for customer operations, but remains bounded by human-approved policies and designated human decision gates.
+- The approval matrix must specify which decisions are reserved to EGID0, delegated to EGID3 roles, or handled by EGID supervisors/department heads.
+- No automatic transition may be interpreted as approval of a decision that policy reserves for a human.
+- Every automated transition, human review, approval, rejection, override, and escalation must be traceable and replay-safe.
+- AI-generated text shown as an official platform response must pass the applicable human approval gate; official customer responses remain written.
+- Emergency stop and agent/workflow suspension must be available to authorized humans, with a complete audit trail.
+- The detailed matrix and workflow state machines must be implemented and tested before production use; this document records the target model, not a claim that those controls already exist.
