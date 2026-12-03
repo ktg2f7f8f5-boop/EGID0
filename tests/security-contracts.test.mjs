@@ -84,18 +84,19 @@ test('each official-reply RPC independently enforces admin authorization and lea
     reject_official_reply: 'uuid,text',
     withdraw_official_reply: 'uuid,text',
   };
-  const blocks = sql.split(/(?=create or replace function public\\.)/i);
+  const blocks = sql.split('create or replace function public.').slice(1);
   for (const [name, args] of Object.entries(signatures)) {
-    const block = blocks.find(part => new RegExp('^create or replace function public\\\\.' + name + '\\\\s*\\\\(', 'i').test(part.trim()));
+    const block = blocks.find(part => part.trimStart().startsWith(name + '('));
     assert.ok(block, name + ' definition exists');
-    const end = block.indexOf('$$;');
-    assert.ok(end >= 0, name + ' body is dollar-quoted and closed');
-    const definition = block.slice(0, end + 3);
-    const [header, body = ''] = definition.split(/as \\\$\\\$/i);
-    assert.match(header, /security definer/i, name + ' is SECURITY DEFINER');
-    assert.match(header, /set search_path = pg_catalog, public, private, auth/i, name + ' pins search_path');
-    assert.match(body, /auth\\.uid\\(\\)/i, name + ' checks authenticated identity');
-    assert.match(body, /private\\.is_platform_admin\\(\\)/i, name + ' checks admin authorization');
+    const delimiter = block.indexOf('as $$');
+    const end = block.indexOf('$$;', delimiter + 5);
+    assert.ok(delimiter >= 0 && end >= 0, name + ' body is dollar-quoted and closed');
+    const header = block.slice(0, delimiter).toLowerCase();
+    const body = block.slice(delimiter + 5, end).toLowerCase();
+    assert.ok(header.includes('security definer'), name + ' is SECURITY DEFINER');
+    assert.ok(header.includes('set search_path = pg_catalog, public, private, auth'), name + ' pins search_path');
+    assert.ok(body.includes('auth.uid()'), name + ' checks authenticated identity');
+    assert.ok(body.includes('private.is_platform_admin()'), name + ' checks admin authorization');
     assert.ok(sql.toLowerCase().includes('revoke all on function public.' + name + '(' + args + ') from public, anon;'), name + ' revokes public/anon');
     assert.ok(sql.toLowerCase().includes('grant execute on function public.' + name + '(' + args + ') to authenticated;'), name + ' grants authenticated');
   }
@@ -103,19 +104,35 @@ test('each official-reply RPC independently enforces admin authorization and lea
 
 test('official reply and inbound message tables have narrowly scoped RLS policies', async () => {
   const sql = await read('../supabase/migrations/20261203233000_egid0_official_reply_approval_gate_v2.sql');
-  assert.match(sql, /alter table public\\.official_replies enable row level security/i);
-  assert.match(sql, /alter table public\\.official_reply_events enable row level security/i);
-  assert.match(sql, /status = 'sent'[\\s\\S]*?sr\\.requester_user_id = \\(select auth\\.uid\\(\\)\\)/i);
-  assert.match(sql, /drop policy if exists messages_scoped_create on public\\.messages/i);
-  const policy = sql.match(/create policy messages_client_create[\\s\\S]*?;/i)?.[0] || '';
+  assert.ok(sql.includes('alter table public.official_replies enable row level security'));
+  assert.ok(sql.includes('alter table public.official_reply_events enable row level security'));
+  assert.ok(sql.includes("status = 'sent'"));
+  assert.ok(sql.includes('sr.requester_user_id = (select auth.uid())'));
+  assert.ok(sql.includes('drop policy if exists messages_scoped_create on public.messages'));
+  const policyStart = sql.indexOf('create policy messages_client_create');
+  const policyEnd = sql.indexOf(';', policyStart);
+  const policy = policyStart >= 0 && policyEnd >= 0 ? sql.slice(policyStart, policyEnd) : '';
   assert.ok(policy.includes('sr.requester_user_id = (select auth.uid())'));
   assert.equal(policy.includes('private.is_platform_admin()'), false);
 });
 
 test('request realtime publication migration is guarded and includes both message streams', async () => {
   const sql = await read('../supabase/migrations/20261203235500_egid0_request_realtime_publication_v1.sql');
-  assert.match(sql, /pg_publication/);
-  assert.match(sql, /pg_publication_tables/);
-  assert.match(sql, /public\\.messages/);
-  assert.match(sql, /public\\.official_replies/);
+  assert.ok(sql.includes("pubname = 'supabase_realtime'"));
+  assert.ok(sql.includes('pg_publication_tables'));
+  assert.ok(sql.includes('alter publication supabase_realtime add table public.messages'));
+  assert.ok(sql.includes('alter publication supabase_realtime add table public.official_replies'));
+});
+
+test('browser configuration exposes only the Supabase publishable key', async () => {
+  const client = await read('../supabase.ts');
+  const env = await read('../.env.example');
+  const ignore = await read('../.gitignore');
+  assert.ok(client.includes('VITE_SUPABASE_PUBLISHABLE_KEY'));
+  assert.equal(/service[_-]?role|service_role|secret[_-]?key/i.test(client + env), false);
+  assert.ok(env.includes('VITE_SUPABASE_URL='));
+  assert.ok(env.includes('VITE_SUPABASE_PUBLISHABLE_KEY='));
+  for (const rule of ['.env', '.env.*', '!.env.example', 'node_modules/', 'dist/']) {
+    assert.ok(ignore.includes(rule), '.gitignore contains ' + rule);
+  }
 });
