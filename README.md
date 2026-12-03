@@ -51,3 +51,7 @@ The connected Supabase project is named **EGID0**. It has an existing migration 
 
 ## CI
 A GitHub Actions workflow runs TypeScript checks and a Vite production build for pushes and pull requests targeting `main`, then archives `dist/` as the `egid0-vite-dist` artifact for 14 days. This artifact is for controlled deployment/testing; GitHub Pages is not the production host.
+
+## Architecture and release checklist
+
+See [docs/PROJECT_STRUCTURE_AND_RELEASE_GATES.md](docs/PROJECT_STRUCTURE_AND_RELEASE_GATES.md) for the source map, environment-variable boundaries, database migration order, outstanding PostGIS findings, and the pre-release verification checklist. The request Realtime migration is staged after the official-reply workflow migration; neither is considered live until applied and verified in an isolated database.
