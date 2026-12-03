@@ -1,124 +1,120 @@
-# EGID0 Portal, Identity, and Recovery Separation
+# EGID0 / EGID / EGID3 — Portal and Trust Architecture
 
-**Status:** Approved architectural requirement; implementation is staged and not yet deployed.
-**Scope:** EGID0 only. EGID1 must remain untouched.
+**Status:** Approved target architecture; implementation and isolation are staged, not yet production-verified.
+**Scope of this repository:** EGID0 — senior administration only.
 
-## 1. Non-negotiable portal boundaries
+## 1. The three platforms
 
-EGID0 will have three distinct user-facing entry points and trust domains:
-
-1. **Customer and guest portal** — public discovery, customer registration, customer requests, bookings, and customer-owned records. Guests remain read-only and cannot create business records.
-2. **Professional workforce portal** — a separate sign-in and onboarding entry for experts, consultants, engineers, contractors, department managers, and project managers. It is not the customer registration form and does not grant access merely because someone submits an application.
-3. **Administration and security portal** — a separate application surface and authentication boundary for the platform owner and explicitly authorized administrators. It is not linked from ordinary customer navigation and has no public registration.
-
-The portals may share approved public catalogue data, but they must not share browser sessions or rely on front-end route hiding as an authorization control.
-
-## 2. Target data and identity topology
-
-| Boundary | Owns | Must not own |
+| Platform | Exclusive responsibility | Primary users |
 |---|---|---|
-| EGID0 operational data project | Public catalogue, customer profiles, customer requests, bookings, projects, service records, and business transactions | Admin passwords, recovery credentials, privileged policy secrets |
-| Workforce identity and authorization project | Professional identities, applications, employment/contract status, department/project assignments, scoped staff permissions | Customer login credentials or unrestricted customer records |
-| Administration control-plane project | Platform-owner/admin identities, privileged grants, policy registry, approval controls, security configuration, privileged audit events | Public guest identities, customer passwords, customer-facing session tokens |
-| Independent recovery vault | Encrypted backups, recovery metadata, immutable snapshots, restore manifests and recovery evidence | Public API access or credentials embedded in either portal |
+| **EGID** | Customer portal: public discovery, customer accounts, inquiries, service requests, bookings, brokerage cases, project requests, and customer-owned tracking | Visitors and customers |
+| **EGID3** | Professional portal: professional onboarding, credentials and profile review, assignments, case work, deliverables, schedules, and professional communications | Contractors, engineers, experts, consultants, department managers, and project managers |
+| **EGID0** | Senior-management portal: governance, organization-wide oversight, policy, approvals, risk, audit, financial/operational indicators, access governance, and executive decisions | Platform owner and explicitly authorized senior administrators |
 
-The current Supabase project named **EGID0** remains the operational/test project. A separate workforce project, control-plane project, and independent recovery vault are target architecture decisions, not resources already provisioned. Do not create billable infrastructure without presenting the actual quoted cost and obtaining the user's approval.
+No platform is a renamed section of another. Each has its own application entry point, navigation, user journeys, and authorization boundary. EGID0 is not the customer portal and is not the professional work portal.
 
-Cross-project operations must pass through a server-side API/gateway with narrowly scoped service identities. No service-role key, database password, signing secret, or control-plane credential may be shipped to a browser or placed in a Vite public environment variable. The customer-facing client must never connect directly to the control-plane database.
+## 2. Unified connection without blended access
 
-## 3. Workforce onboarding and role model
+The three platforms are connected through a controlled integration layer:
 
-The professional portal has its own entry point and application workflow. A person may request a professional category, but the requested category is only an application value; it is not an authorization grant.
+- A central identity and federation design provides consistent identity linking where approved.
+- Each application receives audience-restricted, short-lived credentials for its own APIs.
+- EGID customer identities, EGID3 professional identities, and EGID0 privileged identities remain distinct security classes.
+- Cross-platform actions pass through server-side APIs with explicit purpose, scope, and authorization checks.
+- Shared identifiers and event contracts support coordinated workflows without granting broad database access.
+- Every cross-platform request is attributable, logged, and auditable.
 
-Initial professional categories:
+A unified connection does **not** mean a shared unrestricted session, shared browser storage, common passwords, direct database links, or automatic access to all three platforms. An EGID customer token cannot authorize EGID3 or EGID0 operations. An EGID3 professional token cannot authorize customer-private or executive functions. EGID0 access requires a separately verified privileged identity and step-up authentication.
+
+## 3. Platform boundaries and data ownership
+
+| Platform | Owns | Must not own |
+|---|---|---|
+| EGID | Customer profiles, customer requests, bookings, customer-visible case status, and customer communication preferences | Professional private credentials, privileged grants, executive secrets |
+| EGID3 | Professional profiles and applications, credential-review status, assignments, work records, deliverables, and professional access scopes | Customer authentication secrets, unrestricted customer records, executive control-plane secrets |
+| EGID0 | Executive identities, privileged grants, governance policies, approval records, audit oversight, platform configuration, and authorized aggregate indicators | Customer or professional passwords, ordinary customer sessions, unrestricted copies of operational records |
+| Integration layer | Minimal routing metadata, verified service identities, event correlation, and narrowly scoped API contracts | A universal credential or unrestricted data warehouse |
+
+Where a workflow spans platforms, each platform remains the authoritative owner of its own records. Data is exchanged through approved APIs or minimized events, not unrestricted cross-database queries.
+
+## 4. Identity and authorization
+
+Use role-based access control (RBAC) combined with resource- and attribute-based constraints (ABAC). Every grant identifies the principal, action, resource, scope, grantor, reason, expiry/review date, and revocation state.
+
+Professional categories:
+- Contractor
+- Engineer
 - Expert
 - Consultant
-- Engineer
-- Contractor
 - Department manager
 - Project manager
 
-Required lifecycle:
-application_submitted -> identity_verified -> reviewed -> approved -> provisioned -> active
-with explicit rejected, suspended, and revoked states.
+Submitting a professional application does not grant a role. Approval, identity verification, provisioning, assignment, suspension, and revocation are controlled workflows. A project manager sees assigned projects only; a department manager sees the assigned department only; specialists see only assigned cases and deliverables.
 
-Only an authorized administrator can approve an application, provision an account, assign scopes, change a role, or reactivate a suspended account. Registration must not let a user assign their own role, department, project, or permissions.
+EGID0 privileged identities are provisioned through a verified out-of-band owner process. No public administrator registration is permitted. Require MFA/passkeys, step-up authentication for sensitive actions, short-lived sessions, session revocation, least privilege, and append-only audit events. UI hiding is never an authorization control.
 
-## 4. Authorization model
+## 5. EGID0 application scope
 
-Use RBAC plus resource-scoped ABAC. Every permission grant must identify:
-- principal and verified role;
-- allowed action (read, create, update, approve, publish, export, assign, administer);
-- resource scope (department, project, case, company, property, or record);
-- grantor, reason, creation time, expiry/review date, and revocation state.
+This repository is dedicated to the senior-management application. Its eventual modules may include:
+- Executive overview and organization-wide indicators
+- Governance, policy, and approval workflows
+- Platform and department oversight
+- Access grants, role reviews, and revocation
+- Security events, audit search, and incident oversight
+- Financial and operational summaries with source-level permissions
+- Strategic recommendations and human-approved AI outputs
+- Controlled configuration of public catalogues and cross-platform workflows
 
-A role name alone is not sufficient to authorize access. A project manager sees only assigned projects; a department manager sees only the assigned department; an expert/consultant/engineer/contractor sees only explicitly assigned cases or deliverables. Finance and operations permissions remain separately scoped.
+EGID0 must not expose customer self-service or professional task-work navigation. Where management needs to inspect a customer or professional case, the interface calls a narrowly scoped server-side management API and records the access reason and audit event.
 
-The platform owner retains overall control, but sensitive actions require step-up authentication and, where appropriate, dual approval. Enforce authorization server-side and in database policies. Never use user-editable user_metadata or a client-supplied role field as an authorization source. Use server-managed claims or verified server-side grants, and account for token refresh/revocation latency.
+## 6. Security and recovery requirements
 
-## 5. Administration security controls
+- Separate application deployments and domain entry points for EGID, EGID3, and EGID0.
+- Separate authentication audiences and authorization policies; privileged administration has a dedicated identity boundary.
+- Server-side API gateway; no service-role keys, database passwords, signing secrets, or privileged tokens in browser bundles or public environment variables.
+- Deny-by-default database policies and server-side scope checks.
+- Rate limits, abuse detection, security alerts, and session/device inventory.
+- Append-only audit coverage for authentication, access grants, approvals, exports, sensitive reads, policy changes, and recovery operations.
+- Independent encrypted, versioned backups with separate credentials and encryption-key custody.
+- Documented RPO/RTO, integrity checks, and successful restore drills before production readiness.
+- Dual approval for destructive actions, privileged changes, and production recovery where appropriate.
 
-- Separate administration hostname/application and separate identity tenant from customers and workforce users.
-- No public admin signup; owner bootstrap is a documented, verified, out-of-band operation.
-- Mandatory MFA/passkeys for administrators; step-up verification for permission changes, exports, recovery, and security settings.
-- Short-lived sessions, refresh-token rotation, immediate session revocation, device/session inventory, rate limits, and alerting.
-- Append-only audit trail for login failures, role changes, access grants, approvals, exports, sensitive-record access, and recovery operations.
-- Deny by default; least privilege; explicit resource scope; periodic access recertification.
-- Administrative access must remain available through a controlled recovery procedure if the customer portal is compromised.
+## 7. Migration from the current mixed application
 
-## 6. Backup and disaster recovery isolation
+The current codebase was initially built as a combined test application. Its existing customer, professional, and admin flows must not be assumed to satisfy the new three-platform separation.
 
-The recovery vault is separate from the operational and control-plane projects, uses separate credentials and encryption-key custody, and is not accessible to ordinary customer, workforce, or routine application identities.
+Migration sequence:
+1. Treat the three-platform model in this document as the canonical target.
+2. Inventory existing routes, components, tables, policies, and workflows; classify each as EGID, EGID3, or EGID0.
+3. Move customer journeys and guest discovery into the EGID application.
+4. Move professional onboarding and work journeys into EGID3.
+5. Retain only executive administration, governance, audit, and oversight in EGID0.
+6. Replace direct cross-domain data access with versioned server-side API contracts and narrowly scoped service identities.
+7. Establish distinct authentication audiences, session boundaries, and authorization tests.
+8. Migrate data only through reviewed, reversible migrations with explicit ownership mapping and audit records.
+9. Provision any additional hosting, identity, database, and recovery resources only after cost and security review.
+10. Run cross-platform denial tests, privilege-escalation tests, RLS/API tests, secret scanning, and independent restore drills.
 
-Required controls:
-- encrypted, versioned, immutable/offline-capable backups;
-- independent backup credentials unavailable to application runtimes;
-- documented RPO/RTO targets approved before production;
-- restore manifests and integrity verification;
-- scheduled restore drills in an isolated environment;
-- dual-control approval for destructive recovery or production restore;
-- incident playbook for customer, workforce, control-plane, and provider-account compromise.
+Do not delete or repurpose existing operational tables until ownership, dependencies, migration, and rollback have been verified. Until migration is complete, the current mixed code is a development baseline only—not proof that EGID0 is already an isolated executive portal.
 
-A backup is not considered verified until a restore test succeeds. A second database alone is not a recovery plan.
+## 8. Required negative security tests
 
-## 7. Required negative security tests
+- EGID customer sessions cannot call EGID3 professional or EGID0 executive APIs.
+- EGID3 sessions cannot call EGID customer-private or EGID0 executive APIs without a separately authorized workflow.
+- EGID0 privileged APIs reject customer and professional tokens.
+- No user can self-assign professional, department, project, or executive permissions.
+- Professionals cannot read unassigned cases, projects, or other professionals' private records.
+- Department and project scopes are enforced server-side and in database policies.
+- Revoked/suspended identities lose access after session revocation.
+- Cross-platform service identities are limited to explicitly declared API operations.
+- No privileged credential appears in a browser bundle, source map, or public environment variable.
+- Recovery storage rejects all routine portal and application identities.
+- Restore drills prove recovery without relying on the compromised application.
 
-Before any real customer data:
-- guest cannot create a request, booking, interest record, or professional application;
-- customer credentials/session cannot open workforce or admin APIs;
-- workforce credentials/session cannot open customer-private records unless a scoped assignment permits it;
-- expert cannot read another expert's cases or profile drafts;
-- project manager cannot access unassigned projects;
-- department manager cannot cross department scope;
-- staff cannot promote themselves or alter their own role/scope;
-- admin portal rejects customer/workforce tokens;
-- customer and workforce portals reject admin-only tokens for control-plane operations;
-- revoked/suspended users lose access after session revocation;
-- no browser bundle contains privileged credentials;
-- recovery vault rejects all portal/application identities;
-- restore test proves recovery without relying on the compromised operational app.
+## 9. Current implementation status and release gate
 
-## 8. Current-state findings and implementation blockers
+The architecture above is an approved target, not a claim of completed implementation. The existing React application still contains mixed portal functions, and the current administration dashboard is not yet a separate deployed application or isolated control plane. Separate EGID and EGID3 repositories/deployments and independent identity/data boundaries must be verified before claiming full separation.
 
-The current EGID0 application still uses a single React application shell. Its admin dashboard is a section within App.tsx, and its current role lookup reads platform_ownership and user_roles in the operational EGID0 project. The current user_roles constraint only includes platform_owner, platform_admin, operations, finance, expert, and client; the professional categories and resource scopes above are not yet implemented.
+The existing EGID0 Supabase project and its migration history must be audited before assigning it exclusively to executive administration. Do not assume that its current tables or policies already match the new ownership model. Existing security findings and database-policy gaps remain release blockers until remediated and re-tested.
 
-Therefore, the current admin dashboard is **not yet an independent administration portal or isolated control plane**. The current guest-mode changes do not change that fact.
-
-The live EGID0 Security Advisor currently reports a **critical** finding: RLS is disabled on public.spatial_ref_sys. It also reports three PostGIS public.st_estimatedextent SECURITY DEFINER overloads executable by anon and authenticated, plus PostGIS installed in the exposed public schema. These extension-owned findings require supported owner-level remediation and re-verification. Do not apply a standalone RLS change that could break spatial lookups.
-
-The project currently has no Auth users according to the latest engineering audit, so multi-account authorization, owner bootstrap, and cross-portal denial tests remain unverified.
-
-## 9. Delivery sequence
-
-1. Keep the guest-discovery work isolated on its feature branch; do not merge or publish without release checks.
-2. Create independent workforce and administration application entry points and route boundaries.
-3. Implement workforce application, invitation, verification, approval, suspension, and scoped-role workflows.
-4. Design the server-side gateway and project-to-project trust model.
-5. Provision separate workforce and control-plane Supabase projects only after cost review and explicit approval.
-6. Implement control-plane grants, audit events, MFA, session revocation, and owner recovery.
-7. Establish the independent recovery vault and pass restore drills.
-8. Resolve current PostGIS findings through the supported Supabase owner path.
-9. Run cross-portal, cross-user, privilege-escalation, RLS, API, session, backup, and independent penetration tests.
-10. Only then consider real data or production deployment.
-
-**Release rule:** No production data, public launch, or claim of security certification until the above controls are implemented and independently verified.
+**Release rule:** Use demo data only. No production data, public launch, or security-certification claim until the three applications, identity boundaries, API authorization, database policies, monitoring, and independent recovery controls are implemented and independently verified.
