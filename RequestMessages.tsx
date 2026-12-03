@@ -56,9 +56,9 @@ export default function RequestMessages({ requestId, userId, lang, adminMode = f
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
 
-  async function load() {
+  async function load(isActive: () => boolean = () => true) {
     if (!supabase || !requestId || !userId) {
-      setLoading(false)
+      if (isActive()) setLoading(false)
       return
     }
     const [messageResult, replyResult] = await Promise.all([
@@ -73,6 +73,7 @@ export default function RequestMessages({ requestId, userId, lang, adminMode = f
         .order('created_at', { ascending: true })
         .limit(100),
     ])
+    if (!isActive()) return
     if (messageResult.error || replyResult.error) {
       setError(isAr ? 'تعذر تحميل المراسلات. تحقق من صلاحيات الطلب.' : 'Messages could not be loaded. Check request access.')
     } else {
@@ -84,7 +85,7 @@ export default function RequestMessages({ requestId, userId, lang, adminMode = f
 
   useEffect(() => {
     let live = true
-    const refresh = async () => { if (live) await load() }
+    const refresh = async () => { await load(() => live) }
     void refresh()
     if (!supabase) return () => { live = false }
     const channel = supabase.channel(`egid-request-thread-${requestId}`)
@@ -179,6 +180,7 @@ export default function RequestMessages({ requestId, userId, lang, adminMode = f
             {reply.status === 'draft' && reply.author_user_id === userId && <button type="button" className="primary" disabled={sending} onClick={() => void transitionReply(reply.id, 'submit')}>{isAr ? 'إرسال للمراجعة' : 'Submit for review'}</button>}
             {reply.status === 'pending_review' && reply.author_user_id !== userId && <button type="button" className="primary" disabled={sending} onClick={() => void transitionReply(reply.id, 'review')}>{isAr ? 'اعتماد المراجعة' : 'Mark reviewed'}</button>}
             {reply.status === 'reviewed' && reply.author_user_id !== userId && reply.reviewer_user_id !== userId && <button type="button" className="primary" disabled={sending} onClick={() => void transitionReply(reply.id, 'approve')}>{isAr ? 'اعتماد الرد' : 'Approve reply'}</button>}
+            {(reply.status === 'pending_review' || reply.status === 'reviewed') && reply.author_user_id !== userId && reply.reviewer_user_id !== userId && <button type="button" disabled={sending} onClick={() => void transitionReply(reply.id, 'reject', isAr ? 'يتطلب الرد تعديلاً قبل الاعتماد.' : 'Revision required before approval.')}>{isAr ? 'رفض مع توضيح' : 'Reject with reason'}</button>}
             {reply.status === 'approved' && reply.approver_user_id === userId && <button type="button" className="primary" disabled={sending} onClick={() => void transitionReply(reply.id, 'send')}>{isAr ? 'إرسال للعميل' : 'Send to client'}</button>}
             {reply.status === 'draft' && reply.author_user_id === userId && <button type="button" disabled={sending} onClick={() => void transitionReply(reply.id, 'withdraw')}>{isAr ? 'سحب المسودة' : 'Withdraw draft'}</button>}
           </div>}
