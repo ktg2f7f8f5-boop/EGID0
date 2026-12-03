@@ -16,7 +16,7 @@
 - GitHub Pages preview run `47211082169` completed successfully, including Vite build, artifact upload, and deployment.
 - These results validate static contract tests, compilation, and preview deployment only. They do not prove browser-level or authenticated cross-account correctness.
 - The repository has no `package-lock.json`; CI uses `npm install`, not `npm ci`.
-- CI action references were aligned to `actions/checkout@v5` and `actions/setup-node@v5` in the review branch.
+- CI uses Node 24-compatible actions: `actions/checkout@v7.0.1`, `actions/setup-node@v7.2.0`, and `actions/upload-artifact@v7.0.2`. The Pages workflow uses `configure-pages@v6.0.0`, `upload-pages-artifact@v5.0.0`, and `deploy-pages@v5.0.1`.
 - PR #10 is the current draft review for migration-source reconciliation and security-contract updates; it is not merged.
 
 ## Live Supabase migration history
