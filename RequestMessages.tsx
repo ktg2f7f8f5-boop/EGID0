@@ -96,7 +96,7 @@ export default function RequestMessages({ requestId, userId, lang, adminMode = f
         const mine = message.sender_user_id === userId
         return <article className="request-item" key={message.id}>
           <div className="request-row">
-            <strong>{mine ? (isAr ? 'أنت' : 'You') : (isAr ? 'إدارة EGID' : 'EGID Management')}</strong>
+            <strong>{adminMode ? (mine ? (isAr ? 'إدارة EGID' : 'EGID Management') : (isAr ? 'العميل' : 'Client')) : (mine ? (isAr ? 'أنت' : 'You') : (isAr ? 'إدارة EGID' : 'EGID Management'))}</strong>
             <small>{new Date(message.created_at).toLocaleString(isAr ? 'ar-EG' : 'en-GB')}</small>
           </div>
           <p>{message.body_text}</p>
