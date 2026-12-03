@@ -1,52 +1,48 @@
 # المرجعية المعمارية | Architecture Baseline
 
+## المنصات الثلاث
+
+- **EGID:** منصة العملاء والاستكشاف والخدمات والطلبات والحجوزات ومتابعة التعاملات.
+- **EGID3:** منصة المقاولين والمهندسين والخبراء والاستشاريين ومديري الإدارات والمشروعات.
+- **EGID0:** منصة الإدارة العليا والحوكمة والرقابة والاعتمادات والمؤشرات والقرارات التنفيذية.
+
+تعمل المنصات الثلاث كتطبيقات مستقلة بواجهات دخول واختصاصات وحدود صلاحيات منفصلة، وترتبط عبر طبقة تكامل موحدة وواجهات API خادمية محددة النطاق. الربط المؤسسي لا يمنح جلسة موحدة غير مقيدة أو وصولاً مباشراً لقواعد بيانات المنصات الأخرى.
+
 ## Logical architecture
 
 ```text
-Customer / Staff / Admin portals
-            |
-     Web application (RTL/LTR)
-            |
-      API / Application layer
-            |
-  Identity + RBAC/ABAC + Module policy
-            |
-  Domain services (real estate, cases, CRM,
-  licensing, projects, finance, experts)
-            |
- PostgreSQL (RLS) ---- Audit event store
-            |
- Restricted media vault (exceptional flows only)
-            |
- Integrations: maps, speech-to-text, email/SMS,
- approved messaging channels, market data
+EGID Customer Portal       EGID3 Professional Portal
+          \                       /
+           \                     /
+          Identity Federation + API Gateway
+                       |
+          Scoped service identities / policies
+                       |
+             EGID0 Executive Portal
+                       |
+       Governance / approvals / audit / oversight
+                       |
+       Platform-owned APIs and isolated data stores
 ```
 
 ## Architectural decisions
-- Modular monolith first, with explicit domain boundaries. Split services only when operational evidence justifies it.
-- PostgreSQL is the transactional source of truth. Every tenant/customer-owned record carries an ownership or organization scope.
-- Authorization is evaluated server-side on every request. UI visibility is not authorization.
-- Module availability is resolved from persisted feature/module state and enforced in API middleware and database policies where applicable.
-- All state-changing business actions emit audit events with actor, action, target, timestamp, request correlation ID, and before/after metadata where safe.
-- Integrations are behind adapters; no provider is hardwired into domain logic.
-- AI agents operate through narrow tools and scoped service identities. Outputs are drafts or recommendations until an authorized human approves them.
+- Modular domain boundaries with separately deployable customer, professional, and executive applications.
+- Each platform owns its records and exposes only approved API contracts to the others.
+- Identity federation supports controlled linking; credentials are audience-restricted, short-lived, and scoped.
+- EGID, EGID3, and EGID0 identities remain distinct security classes. Executive access requires a dedicated privileged identity boundary and step-up authentication.
+- Authorization is evaluated server-side on every request using RBAC plus resource-scoped ABAC. UI visibility is never authorization.
+- No service-role key, database password, signing secret, or privileged token may be shipped to a browser.
+- All cross-platform operations carry correlation IDs, explicit purpose/scope, and audit events.
+- Integrations are behind adapters; AI outputs remain recommendations or drafts until an authorized human approves them.
+- Data migration between platform boundaries must be reviewed, reversible, and auditable.
 
-## Core domains
-- Identity & organizations
-- Customer relationship and inquiries
-- Industrial property inventory and matching
-- Site/location and property attributes
-- Service requests and workflow orchestration
-- Licensing/compliance cases
-- Experts and external offices
-- Documents and bilingual rendering
-- Communications and customer support
-- Market intelligence
-- AI orchestration and human approvals
-- Audit, security, and platform administration
+## Domain ownership
+- EGID: customer relationship, public catalogue, inquiries, service requests, bookings, brokerage, customer-visible project tracking.
+- EGID3: professional onboarding, credential review, assignments, case work, deliverables, professional communications.
+- EGID0: executive governance, privileged access, policy, approvals, security oversight, audit, strategic and aggregate indicators.
 
-## Deployment boundary
-Git hosting is a code collaboration mechanism only. Production uses independently managed hosting, domain, secrets, backups, monitoring, and access policies. Deployment provider selection remains an implementation decision and must be documented before production.
+## Deployment and recovery
+Production hosting, domains, identity boundaries, secrets, monitoring, and backups are independently managed per approved trust boundary. Git hosting is a code collaboration mechanism only. Recovery storage uses separate credentials and encryption-key custody; backups are not considered verified until a restore drill succeeds.
 
 ## Bilingual UX and documents
 - Store canonical content independently of presentation locale.
@@ -55,7 +51,5 @@ Git hosting is a code collaboration mechanism only. Production uses independentl
 - Exports default to paired Arabic/English sections or columns, with clear language labels and stable field ordering.
 - Preserve source text alongside translations; record translation status and reviewer when applicable.
 
-
-## Portal, identity, and recovery isolation
-
-The target trust boundaries, separate customer/workforce/administration entry points, independent identity/control-plane projects, scoped professional roles, and recovery-vault requirements are defined in [Portal, Identity, and Recovery Separation](PORTAL_IDENTITY_RECOVERY_SEPARATION.md). The current admin dashboard is still embedded in the single React shell and is not yet an isolated control plane. Do not treat UI separation as authorization; all cross-domain operations must be server-mediated and scope-checked.
+## Detailed portal and trust model
+See [EGID / EGID3 / EGID0 Portal and Trust Architecture](PORTAL_IDENTITY_RECOVERY_SEPARATION.md) for exclusive platform responsibilities, identity federation, data ownership, migration sequence, security tests, and release gates.
