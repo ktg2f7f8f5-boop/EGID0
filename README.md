@@ -1,5 +1,36 @@
-# Supabase migrations
+# EGID0 — بوابة مصر للتنمية الصناعية والتجارية
 
-The remote EGID0 project already has 12 migrations recorded. Do not create duplicate migrations from the inventory list. Export the authoritative schema using the Supabase CLI after linking the EGID0 project, review it, and commit a clean baseline before adding new migrations.
+Independent build and test environment for the EGID platform. This repository is separate from EGID1.
 
-This folder intentionally contains no speculative SQL migration. Security changes must be reviewed against the live RLS policies and PostGIS dependencies before applying.
+## Stack
+- React 19 + TypeScript
+- Vite 7
+- Supabase JS client (publishable key only in the browser)
+- Arabic / English interface with RTL / LTR layout
+
+## Local setup
+1. Install Node.js 22 or later.
+2. Copy `.env.example` to `.env.local`.
+3. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` using the EGID0 Supabase project settings.
+4. Run:
+
+```bash
+npm install
+npm run dev
+```
+
+Create a production build with `npm run build`.
+
+## Security boundaries
+- Never put a Supabase service-role key or other server secret in a `VITE_*` variable or browser bundle.
+- Database authorization must be enforced by reviewed Row Level Security policies, not by frontend visibility.
+- Voice evidence is stored in the private `egid-voice-evidence` bucket. Do not enable public access.
+- General user image/video/file uploads are not part of the current platform scope.
+- Admin privileges must be granted to a verified owner account through a controlled server-side/database process. Do not promote a user by changing client-side state.
+- Treat demo records as test data only. Do not use them as real listings or business records.
+
+## Database
+The connected Supabase project is named **EGID0**. It has an existing migration history; do not replay or duplicate those migrations. Review the live schema, RLS policies, storage policies, PostGIS dependencies, and Supabase security findings before applying any further changes.
+
+## CI
+GitHub Actions runs TypeScript checks and a Vite production build for pushes and pull requests targeting `main`.
