@@ -14,7 +14,7 @@
 - PR #6 (official-reply RPC security regression coverage) is merged to main at `65e3779dea53762b1247a1a7b28684edba9f01ff`.
 - Main CI run `47211082162` (run 150) completed successfully; contract tests and TypeScript/production build passed.
 - GitHub Pages preview run `47211082169` completed successfully, including Vite build, artifact upload, and deployment.
-- Review-branch CI run `47214223610` (run 174) passed all 18 Node contract tests, TypeScript checks, Vite production build, and artifact upload. Pages PR-validation run `47214223650` (run 7) also passed its Vite build and Pages-artifact upload; its deploy job was correctly skipped for a pull request.
+- Review-branch CI run `47214373676` (run 175) passed all 18 Node contract tests, TypeScript checks, Vite production build, and artifact upload. Pages PR-validation run `47214373610` (run 8) also passed its Vite build and Pages-artifact upload; its deploy job was correctly skipped for a pull request.
 - The latest CI logs show no Node.js 20 deprecation warning after the Node 24 action upgrades.
 - These results validate static contract tests, compilation, and preview artifact creation only. They do not prove browser-level or authenticated cross-account correctness.
 - The repository has no `package-lock.json`; CI uses `npm install`, not `npm ci`.
