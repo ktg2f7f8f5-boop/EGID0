@@ -14,7 +14,9 @@
 - PR #6 (official-reply RPC security regression coverage) is merged to main at `65e3779dea53762b1247a1a7b28684edba9f01ff`.
 - Main CI run `47211082162` (run 150) completed successfully; contract tests and TypeScript/production build passed.
 - GitHub Pages preview run `47211082169` completed successfully, including Vite build, artifact upload, and deployment.
-- These results validate static contract tests, compilation, and preview deployment only. They do not prove browser-level or authenticated cross-account correctness.
+- Review-branch CI run `47213910266` (run 169) passed all 17 Node contract tests, TypeScript checks, Vite production build, and artifact upload. Pages PR-validation run `47213910326` (run 2) also passed its Vite build and Pages-artifact upload; its deploy job was correctly skipped for a pull request.
+- The latest CI logs show no Node.js 20 deprecation warning after the Node 24 action upgrades.
+- These results validate static contract tests, compilation, and preview artifact creation only. They do not prove browser-level or authenticated cross-account correctness.
 - The repository has no `package-lock.json`; CI uses `npm install`, not `npm ci`.
 - CI uses Node 24-compatible actions: `actions/checkout@v7.0.1`, `actions/setup-node@v7.2.0`, and `actions/upload-artifact@v7.0.2`. The Pages workflow uses `configure-pages@v6.0.0`, `upload-pages-artifact@v5.0.0`, and `deploy-pages@v5.0.1`.
 - PR #10 is the current draft review for migration-source reconciliation and security-contract updates; it is not merged.
@@ -82,7 +84,7 @@ A guard migration is prepared in the review branch:
 - `20261203233000_egid0_official_reply_transition_guard_v1.sql`
 - A SECURITY INVOKER trigger validates every insert/update, enforces author/reviewer/approver separation, locks identity fields, and rejects invalid state transitions.
 - A deferred event trigger ensures row changes have a matching event; event RLS checks the actor against the resulting state, and a partial unique index prevents duplicate transition events.
-- The migration is **not applied to live Supabase**. It requires isolated SQL/RLS testing before application.
+- The migration DDL was accepted inside an explicit `BEGIN … ROLLBACK` transaction against the current EGID0 schema; a follow-up catalog query confirmed zero persistent triggers, functions, or indexes from the test. The migration is **not applied to live Supabase**. This validates DDL compatibility, not authenticated transition behavior; isolated multi-account SQL/RLS tests are still required before application.
 
 Until this migration is tested and applied, do not treat the official-reply workflow as fully protected or enable operational admin use of that workflow.
 
