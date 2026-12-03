@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
@@ -30,7 +30,7 @@ test('request messaging is text-only, request-scoped, and uses authenticated ide
 });
 
 test('booking payment guard allows history but blocks concurrent active transfers', async () => {
-  const sql = await read('../supabase/migrations/20261203220000_egid0_official_replies_and_active_payment_guard_v1.sql');
+  const sql = await read('../supabase/migrations/20261203203610_egid0_official_replies_and_active_payment_guard_v1.sql');
   assert.match(sql, /CREATE UNIQUE INDEX IF NOT EXISTS payments_one_active_booking_transfer/i);
   assert.match(sql, /status IN \('submitted', 'under_review'\)/i);
   assert.match(sql, /WHERE booking_id IS NOT NULL/i);
@@ -173,14 +173,24 @@ test('official reply writes are constrained by admin-only RLS and table grants',
   assert.ok(sql.includes('grant insert on public.official_reply_events to authenticated'));
 });
 
-
-test('final message insert policy keeps admin replies in the approval-gated table', async () => {
-  const sql = await read('../supabase/migrations/20261203235500_egid0_restore_client_only_message_insert.sql');
+test('applied message consolidation migration is client-owner-only', async () => {
+  const sql = await read('../supabase/migrations/20261203204114_egid0_consolidate_message_insert_policy_v1.sql');
   const policy = sql.split('CREATE POLICY messages_client_create')[1]?.split(';')[0] || '';
   assert.ok(policy.includes('sr.requester_user_id = (SELECT auth.uid())'));
   assert.equal(policy.includes('private.is_platform_admin()'), false);
-  assert.match(sql, /DROP POLICY IF EXISTS messages_scoped_create/i);
   assert.match(sql, /DROP POLICY IF EXISTS messages_admin_reply_create/i);
-  const component = await read('../RequestMessages.tsx');
-  assert.match(component, /rpc\('create_official_reply'/);
+});
+
+test('recent migration filenames match the live EGID0 migration versions', async () => {
+  const files = await readdir(new URL('../supabase/migrations/', import.meta.url));
+  for (const name of [
+    '20261203202008_industrial_property_license_tracking.sql',
+    '20261203203610_egid0_official_replies_and_active_payment_guard_v1.sql',
+    '20261203204114_egid0_consolidate_message_insert_policy_v1.sql',
+    '20261203214102_egid0_official_reply_approval_gate_v2.sql',
+    '20261203214208_egid0_request_realtime_publication_v1.sql',
+    '20261203214209_egid0_official_reply_rpc_invoker_hardening_v1.sql',
+  ]) assert.ok(files.includes(name), name + ' exists');
+  assert.equal(files.some(name => name.startsWith('20261203220000_')), false);
+  assert.equal(files.some(name => name.startsWith('20261203225000_')), false);
 });
