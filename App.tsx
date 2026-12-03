@@ -24,7 +24,7 @@ export default function App() {
   const [propertyBudgetMin,setPropertyBudgetMin] = useState('')
   const [propertyBudgetMax,setPropertyBudgetMax] = useState('')
   const [propertyCaseNotes,setPropertyCaseNotes] = useState('')
-  const [propertyCaseBusy,setPropertyCaseBusy] = useState(false]
+  const [propertyCaseBusy,setPropertyCaseBusy] = useState(false)
   const [publicExperts,setPublicExperts] = useState<any[]>(experts)
   const [catalogServices,setCatalogServices] = useState<any[]>(services)
   const [dictionaryRows,setDictionaryRows] = useState<any[]>([])
