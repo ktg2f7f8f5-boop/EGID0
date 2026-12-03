@@ -1,4 +1,6 @@
-# EGID0 — Database & Security Review
+# EGID0 — Historical database & security review snapshot (2026-12-03)
+
+> Historical point-in-time review. This document contains findings that were later remediated or superseded; do not use it as the current status or execute its SQL examples without revalidation. The canonical current status is [ENGINEERING_AUDIT_2026-12-03.md](ENGINEERING_AUDIT_2026-12-03.md).
 
 **Review date:** 2026-12-03  
 **Environment:** EGID0 (independent test project)  
