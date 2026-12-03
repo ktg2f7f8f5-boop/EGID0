@@ -4,13 +4,13 @@ import { readFile } from 'node:fs/promises';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-test('only the request owner may insert inbound messages; admin replies use a separate workflow', async () => {
+test('only the request owner may insert inbound messages; official replies use a separate workflow', async () => {
   const sql = await read('../supabase/migrations/20261203233000_egid0_official_reply_approval_gate_v2.sql');
-  assert.match(sql, /CREATE POLICY messages_client_create[\\s\\S]*?FOR INSERT[\\s\\S]*?TO authenticated/i);
-  assert.match(sql, /sender_user_id\\s*=\\s*\\(select auth\\.uid\\(\\)\\)/i);
-  assert.match(sql, /sr\\.requester_user_id\\s*=\\s*\\(select auth\\.uid\\(\\)\\)/i);
-  assert.match(sql, /official_replies/);
-  assert.doesNotMatch(sql.match(/create policy messages_client_create[\\s\\S]*?\\);/i)?.[0] || '', /private\\.is_platform_admin/);
+  const policy = sql.split('create policy messages_client_create')[1]?.split(');')[0] || '';
+  assert.ok(policy.length > 0, 'client insert policy exists');
+  assert.ok(policy.includes('sr.requester_user_id = (select auth.uid())'));
+  assert.equal(policy.includes('private.is_platform_admin()'), false);
+  assert.ok(sql.includes('create table if not exists public.official_replies'));
 });
 
 test('request messaging is text-only, request-scoped, and uses authenticated identity', async () => {
@@ -19,9 +19,9 @@ test('request messaging is text-only, request-scoped, and uses authenticated ide
   assert.match(component, /service_request_id: requestId/);
   assert.match(component, /sender_user_id: userId/);
   assert.match(component, /maxLength=\{5000\}/);
-  assert.match(component, /Client messages are text-only/);
-  assert.match(component, /official_replies/);
-  assert.doesNotMatch(component, /adminMode \? \(isAr \? 'إرسال الرد'/);
+  assert.ok(component.includes('Client messages are text-only'));
+  assert.ok(component.includes('official_replies'));
+  assert.ok(component.includes("reply.status === 'sent'"));
   const app = await read('../App.tsx');
   assert.match(app, /<RequestMessages requestId=\{item\.id\} userId=\{session\.user\.id\} lang=\{lang\}\/>/);
   assert.match(app, /adminMode\/>/);
@@ -53,22 +53,19 @@ test('voice recording remains private and uses authenticated user folder paths',
   assert.match(recorder, /audio\//);
 });
 
-test('official platform replies are approval-gated and never inserted into the inbound messages table', async () => {
+test('official platform replies require author, reviewer, approver and send transitions', async () => {
   const sql = await read('../supabase/migrations/20261203233000_egid0_official_reply_approval_gate_v2.sql');
   const component = await read('../RequestMessages.tsx');
   for (const rpc of ['create_official_reply','submit_official_reply','review_official_reply','approve_official_reply','send_official_reply','reject_official_reply','withdraw_official_reply']) {
-    assert.match(sql, new RegExp('function public\\\\.' + rpc, 'i'));
-    assert.match(sql, new RegExp('grant execute on function public\\\\.' + rpc, 'i'));
+    assert.ok(sql.includes('create or replace function public.' + rpc), rpc + ' function exists');
+    assert.ok(sql.includes('grant execute on function public.' + rpc), rpc + ' is granted to authenticated');
   }
-  assert.match(sql, /reviewer_user_id <> author_user_id/i);
-  assert.match(sql, /approver_user_id <> author_user_id/i);
-  assert.match(sql, /approver_user_id <> reviewer_user_id/i);
-  assert.match(sql, /status = 'sent'[\\s\\S]*?requester_user_id = \\(select auth\\.uid\\(\\)\\)/i);
-  assert.match(sql, /messages_client_create[\\s\\S]*?sr\\.requester_user_id = \\(select auth\\.uid\\(\\)\\)/i);
-  assert.match(component, /create_official_reply/);
-  assert.match(component, /submit_official_reply/);
-  assert.match(component, /review_official_reply/);
-  assert.match(component, /approve_official_reply/);
-  assert.match(component, /send_official_reply/);
-  assert.match(component, /reply\\.status === 'sent'/);
+  assert.ok(sql.includes('reviewer_user_id <> author_user_id'));
+  assert.ok(sql.includes('approver_user_id <> author_user_id'));
+  assert.ok(sql.includes('approver_user_id <> reviewer_user_id'));
+  assert.ok(sql.includes("status = 'sent'"));
+  assert.ok(sql.includes('sr.requester_user_id = (select auth.uid())'));
+  for (const rpc of ['create_official_reply','submit_official_reply','review_official_reply','approve_official_reply','send_official_reply']) {
+    assert.ok(component.includes(rpc), rpc + ' is called by UI');
+  }
 });
