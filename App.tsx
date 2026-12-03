@@ -55,6 +55,12 @@ export default function App() {
   const [expertYears,setExpertYears] = useState('')
   const [expertBusy,setExpertBusy] = useState(false)
   const [myExpertProfile,setMyExpertProfile] = useState<any>(null)
+  const [adminAccess,setAdminAccess] = useState(false)
+  const [adminLoading,setAdminLoading] = useState(false)
+  const [adminRequests,setAdminRequests] = useState<any[]>([])
+  const [adminProjects,setAdminProjects] = useState<any[]>([])
+  const [adminBookings,setAdminBookings] = useState<any[]>([])
+  const [adminExperts,setAdminExperts] = useState<any[]>([])
   const t = copy[lang]
   const isAr = lang === 'ar'
 
@@ -142,6 +148,28 @@ export default function App() {
   useEffect(() => {
     if (!supabase || !session?.user?.id) return
     let live = true
+    if (section === 'admin') {
+      setAdminLoading(true)
+      void Promise.all([
+        supabase.from('platform_ownership').select('user_id').eq('user_id',session.user.id).maybeSingle(),
+        supabase.from('user_roles').select('role').eq('user_id',session.user.id).in('role',['platform_owner','platform_admin']).limit(1).maybeSingle(),
+      ]).then(async ([ownership,role])=>{
+        if(!live)return
+        const allowed=Boolean(ownership.data||role.data)
+        setAdminAccess(allowed)
+        if(!allowed){setAdminLoading(false);return}
+        const [requests,projects,bookings,expertRows]=await Promise.all([
+          supabase.from('service_requests').select('id,subject,service_type,status,created_at').order('created_at',{ascending:false}).limit(30),
+          supabase.from('projects').select('id,project_code,title_ar,title_en,status,created_at').order('created_at',{ascending:false}).limit(30),
+          supabase.from('bookings').select('id,starts_at,duration_minutes,booking_status,payment_status,created_at').order('created_at',{ascending:false}).limit(30),
+          supabase.from('expert_profiles').select('id,headline_ar,headline_en,approval_status,public_visible,experience_years').order('created_at',{ascending:false}).limit(30),
+        ])
+        if(!live)return
+        setAdminRequests(requests.data||[]);setAdminProjects(projects.data||[])
+        setAdminBookings(bookings.data||[]);setAdminExperts(expertRows.data||[])
+        setAdminLoading(false)
+      }).catch(()=>{if(live){setAdminAccess(false);setAdminLoading(false)}})
+    }
     if (section === 'experts') {
       void supabase.from('expert_profiles').select('id,headline_ar,headline_en,approval_status,public_visible')
         .eq('user_id',session.user.id).maybeSingle()
@@ -212,6 +240,16 @@ export default function App() {
     } catch {
       setAuthMessage(isAr?'تعذر إتمام العملية. راجع البريد وكلمة المرور أو إعدادات تأكيد البريد.':'Unable to complete the request. Check your email, password, and email-confirmation settings.')
     } finally { setAuthBusy(false) }
+  }
+
+  async function adminUpdate(table:'service_requests'|'projects'|'expert_profiles',id:string,patch:Record<string,unknown>) {
+    if(!supabase || !adminAccess)return
+    const {error}=await supabase.from(table).update(patch).eq('id',id)
+    if(error){setNotice(isAr?'تعذر حفظ التحديث الإداري.':'Admin update failed.');return}
+    if(table==='service_requests')setAdminRequests(items=>items.map(x=>x.id===id?{...x,...patch}:x))
+    if(table==='projects')setAdminProjects(items=>items.map(x=>x.id===id?{...x,...patch}:x))
+    if(table==='expert_profiles')setAdminExperts(items=>items.map(x=>x.id===id?{...x,...patch}:x))
+    setNotice(isAr?'تم حفظ التحديث.':'Update saved.')
   }
 
   async function submitExpertProfile(event:FormEvent<HTMLFormElement>) {
@@ -381,7 +419,15 @@ export default function App() {
           <div className="search-wrap"><span>⌕</span><input value={dictionaryQuery} onChange={e=>setDictionaryQuery(e.target.value)} placeholder={isAr?'ابحث عن مصطلح أو تعريف…':'Search terms and definitions…'}/></div>
           {filteredDictionary.length ? <div className="dictionary-list">{filteredDictionary.map(item=><article className="dictionary-row" key={item.id}><div><strong>{item.term_ar}</strong><span>{item.term_en}</span></div><p>{isAr?(item.definition_ar||item.definition_en):(item.definition_en||item.definition_ar)}</p><small>{item.domain}</small></article>)}</div> : <div className="empty-state">{isAr?'لا توجد مصطلحات مطابقة أو لم يتم تحميل القاموس.':'No matching terms or dictionary data has not loaded.'}</div>}
         </PageTitle>}
-        {section==='admin' && <div className="admin-lock"><div className="lock-large">⌑</div><span className="eyebrow">OWNER CONTROL CENTER</span><h1>{t.admin}</h1><p>{t.adminGate}</p><div className="owner-status"><span className="status-dot warning"/>{t.ownerPending}</div></div>}
+        {section==='admin' && <PageTitle eyebrow="OWNER CONTROL CENTER" title={t.admin} subtitle={isAr?'لوحة تشغيل داخلية لإدارة الطلبات والمشروعات والحجوزات واعتماد الخبراء.':'Private operations dashboard for requests, projects, bookings and expert approvals.'}>
+          {!session ? <EmptyPanel title={t.admin} text={isAr?'سجّل الدخول بحساب المالك أو مدير المنصة المعتمد.':'Sign in with an approved platform owner or admin account.'} onClick={()=>requestLogin()} action={t.signIn}/> : adminLoading ? <div className="empty-state">{isAr?'جارٍ التحقق من الصلاحيات وتحميل لوحة الإدارة…':'Verifying permissions and loading the admin dashboard…'}</div> : !adminAccess ? <div className="admin-lock"><div className="lock-large">⌑</div><span className="eyebrow">OWNER CONTROL CENTER</span><h2>{isAr?'وصول مقيد':'Restricted access'}</h2><p>{isAr?'هذا القسم مخصص لحساب المالك أو مدير المنصة الذي تمنحه الإدارة صلاحية صريحة.':'This area is restricted to a platform owner or an explicitly authorized platform admin.'}</p><div className="owner-status"><span className="status-dot warning"/>{isAr?'لا توجد صلاحية إدارية لهذا الحساب.':'This account has no admin privileges.'}</div></div> : <>
+            <div className="metrics-grid"><Metric icon="↗" label={isAr?'طلبات الخدمات':'Service requests'} value={String(adminRequests.length).padStart(2,'0')} tone="blue"/><Metric icon="▤" label={isAr?'ملفات المشروعات':'Projects'} value={String(adminProjects.length).padStart(2,'0')} tone="gold"/><Metric icon="◷" label={isAr?'الحجوزات':'Bookings'} value={String(adminBookings.length).padStart(2,'0')} tone="green"/><Metric icon="✦" label={isAr?'طلبات الخبراء':'Expert applications'} value={String(adminExperts.length).padStart(2,'0')} tone="violet"/></div>
+            <section className="admin-section"><h2>{isAr?'طلبات الخدمات':'Service requests'}</h2>{adminRequests.map(item=><article className="request-row" key={item.id}><div><strong>{item.subject}</strong><small>{item.service_type} • {item.status}</small></div>{item.status==='submitted'&&<button className="outline-button" onClick={()=>adminUpdate('service_requests',item.id,{status:'under_review'})}>{isAr?'بدء المراجعة':'Start review'}</button>}</article>)}{!adminRequests.length&&<p className="empty-state">{isAr?'لا توجد طلبات.':'No requests.'}</p>}</section>
+            <section className="admin-section"><h2>{isAr?'ملفات المشروعات':'Project files'}</h2>{adminProjects.map(item=><article className="request-row" key={item.id}><div><strong>{item.title_ar}</strong><small>{item.project_code||item.status}</small></div>{item.status==='submitted'&&<button className="outline-button" onClick={()=>adminUpdate('projects',item.id,{status:'under_review'})}>{isAr?'بدء المراجعة':'Start review'}</button>}</article>)}{!adminProjects.length&&<p className="empty-state">{isAr?'لا توجد مشروعات.':'No projects.'}</p>}</section>
+            <section className="admin-section"><h2>{isAr?'طلبات انضمام الخبراء':'Expert applications'}</h2>{adminExperts.map(item=><article className="request-row" key={item.id}><div><strong>{item.headline_ar||item.headline_en}</strong><small>{item.experience_years||0} {isAr?'سنة خبرة':'years'} • {item.approval_status}</small></div>{item.approval_status!=='approved'&&<div className="admin-actions"><button className="outline-button" onClick={()=>adminUpdate('expert_profiles',item.id,{approval_status:'approved',public_visible:true})}>{isAr?'اعتماد':'Approve'}</button><button className="outline-button" onClick={()=>adminUpdate('expert_profiles',item.id,{approval_status:'rejected',public_visible:false})}>{isAr?'رفض':'Reject'}</button></div>}</article>)}{!adminExperts.length&&<p className="empty-state">{isAr?'لا توجد طلبات خبراء.':'No expert applications.'}</p>}</section>
+            <section className="admin-section"><h2>{isAr?'الحجوزات والتحويلات':'Bookings and transfers'}</h2>{adminBookings.map(item=><article className="request-row" key={item.id}><div><strong>{item.starts_at?new Date(item.starts_at).toLocaleString(isAr?'ar-EG':'en-US'):(isAr?'موعد غير محدد':'Time not set')}</strong><small>{item.payment_status} • {item.booking_status}</small></div><span className="state waiting">{isAr?'تحتاج مراجعة الدفع':'Payment review required'}</span></article>)}{!adminBookings.length&&<p className="empty-state">{isAr?'لا توجد حجوزات.':'No bookings.'}</p>}</section>
+          </>}
+        </PageTitle>}
         {notice && <div className="notice" role="status"><span>ⓘ</span>{notice}<button onClick={()=>setNotice('')}>×</button></div>}
       </div>
       {expertOpen && <div className="modal-backdrop" onClick={()=>setExpertOpen(false)}>
