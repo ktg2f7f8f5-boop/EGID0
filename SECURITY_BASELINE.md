@@ -39,3 +39,13 @@
 
 ## Important
 This is a baseline, not a security certification. A qualified security review and independent penetration test are required before production.
+
+
+## Separate portal and control-plane requirements
+- Customer/guest, professional workforce, and administration must use separate entry points and identity boundaries.
+- No public administrator registration. Workforce applications do not grant roles; provisioning and scope assignment require an authorized administrator.
+- Administration identities, privileged grants, security policy, and privileged audit events belong in an isolated control-plane project, not the customer operational database.
+- Recovery backups and credentials must be held in an independent vault, inaccessible to customer, workforce, and routine application identities.
+- Cross-project privileged operations must be server-mediated; no privileged secret may enter a browser bundle.
+- Apply RBAC plus resource-level scopes, MFA, session revocation, immutable audit events, dual approval for critical operations, and cross-portal negative tests.
+- See [Portal, Identity, and Recovery Separation](docs/PORTAL_IDENTITY_RECOVERY_SEPARATION.md) for the target topology and delivery gates.
