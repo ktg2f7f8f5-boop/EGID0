@@ -128,7 +128,7 @@ create or replace function public.update_official_reply(
 language plpgsql
 security definer
 set search_path = pg_catalog, public, private, auth
-as $
+as $$
 declare v_reply public.official_replies%rowtype;
 begin
   if auth.uid() is null or not private.is_platform_admin() then
@@ -147,7 +147,7 @@ begin
   insert into public.official_reply_events(official_reply_id, actor_user_id, action)
   values (p_reply_id, auth.uid(), 'updated');
 end;
-$;
+$$;
 
 create or replace function public.submit_official_reply(p_reply_id uuid)
 returns void language plpgsql security definer
