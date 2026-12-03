@@ -9,6 +9,7 @@ Use this page as the entry point for project decisions, architecture, and operat
 - [Implementation baseline](../IMPLEMENTATION-BASELINE.md) — initial operating model, industrial-property lifecycle, roles, and bilingual requirements.
 - [Security baseline](../SECURITY_BASELINE.md) — required privacy, security, AI, storage, and release controls.
 - [Logical architecture](ARCHITECTURE.md) — platform-wide architecture and integration principles.
+- [Portal, identity, and recovery separation](PORTAL_IDENTITY_RECOVERY_SEPARATION.md) — approved target boundaries for customer, workforce, administration, and independent recovery.
 - [EGID0 engineering baseline](EGID0_ENGINEERING_BASELINE.md) — EGID0 stack, data domains, and operating rules.
 - [Project structure and release gates](PROJECT_STRUCTURE_AND_RELEASE_GATES.md) — source-file responsibilities, environment configuration, applied migrations, and remaining release gates.
 - [Current engineering audit](ENGINEERING_AUDIT_2026-12-03.md) — latest verified repository, Supabase, and readiness state.
