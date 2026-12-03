@@ -6,7 +6,7 @@ Scope: EGID0 repository and the connected Supabase project named EGID0 only. EGI
 ## Confirmed state
 
 - Supabase project: EGID0, region `eu-central-1`, status `ACTIVE_HEALTHY`.
-- Existing migration history: 12 applied migrations. Do not replay or duplicate them.
+- Existing migration history: 13 applied migrations (including `20261203194222_payment_submission_hardening`). Do not replay or duplicate them.
 - Application tables: Row Level Security is enabled on the application tables inspected.
 - Public catalog: 6 service catalog rows, 22 dictionary terms, and 42 translation entries.
 - Demo listings: 3 industrial-property records.
