@@ -131,3 +131,18 @@ Required design before this is accepted:
 8. Keep all official platform replies text-only.
 
 This is a confirmed implementation gap based on the current frontend component and live database schema/policies. No messages or database records were changed during this inspection.
+
+
+## 9. Remediation execution status — 2026-12-03
+
+A migration named `egid0_revoke_client_postgis_catalog_and_rpc_access_v1` was recorded as successfully applied by the Supabase migration tool. However, independent post-migration inspection still showed the prior ACL entries on `public.spatial_ref_sys` for `PUBLIC`, `anon`, and `authenticated`, and EXECUTE ACL entries for those client roles on all three `st_estimatedextent` overloads.
+
+A direct follow-up `REVOKE` statement also returned without an error, but a subsequent catalog inspection still showed the grants. Therefore the intended privilege revocation is **NOT verified and must be treated as NOT REMEDIATED**. Do not mark this issue resolved or release based on the migration history alone.
+
+Required next action:
+1. Inspect `current_user`, object ownership, `pg_class.relacl`, role membership, and extension ownership.
+2. Confirm whether the SQL execution path is applying DDL to the expected database and transaction.
+3. Reconcile the recorded migration with live catalog ACLs; create a corrective migration only after the cause is established.
+4. Re-run catalog and effective-privilege checks after correction.
+
+No claim is made that the PostGIS permissions have been fixed.
