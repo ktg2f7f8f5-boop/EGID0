@@ -82,3 +82,12 @@ A fresh catalog inspection confirms the remaining PostGIS findings are owned by 
 Supabase's current PostGIS guide explains that PostGIS 2.3+ is not ordinarily relocatable. The supported path requires a database backup, dependency planning, and a controlled extension migration; the guide also describes a Supabase Support-assisted relocation procedure. Do not run `DROP EXTENSION postgis CASCADE` or attempt an unreviewed relocation in EGID0. The next safe action is a Supabase Support request for owner-level remediation of `spatial_ref_sys` RLS/grants and the three `ST_EstimatedExtent` function ACLs, with spatial type compatibility preserved. Reference: https://supabase.com/docs/guides/database/extensions/postgis
 
 The critical RLS exposure and three SECURITY DEFINER warnings remain open and block public launch.
+
+
+## Latest CI verification — 2026-12-03
+
+- Commit `629ca42017c07e2e12c46cade2b9ae1c8ef6e3cc` persists the selected Arabic/English interface language in browser storage while continuing to set the document language and RTL/LTR direction.
+- GitHub Actions CI run **#82** completed successfully: dependency installation, TypeScript check, and Vite production build all passed. Run: https://github.com/ktg2f7f8f5-boop/EGID0/actions/runs/47190675329
+- This is a successful compile/build gate only. It does not establish browser-level language persistence, print/export correctness, live authentication, RLS behavior under real user sessions, or deployment readiness.
+- A fresh Supabase Security Advisor check still reports the same unresolved PostGIS findings. All inspected EGID application tables have RLS enabled; `public.spatial_ref_sys` remains the exception. The three PostGIS `ST_EstimatedExtent` overloads remain callable by `anon` and `authenticated`.
+- No owner-boundary bypass or unreviewed PostGIS relocation was attempted. See `POSTGIS_OWNER_REMEDIATION.md` for a controlled owner-level remediation request and verification checklist.
