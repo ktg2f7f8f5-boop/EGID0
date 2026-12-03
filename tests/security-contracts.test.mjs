@@ -72,7 +72,7 @@ test('official platform replies require author, reviewer, approver and send tran
   }
 });
 
-test('each official-reply RPC independently enforces admin authorization and least privilege', async () => {
+test('each official-reply RPC uses invoker security and a pinned search path', async () => {
   const sql = await read('../supabase/migrations/20261203233000_egid0_official_reply_approval_gate_v2.sql');
   const signatures = {
     create_official_reply: 'uuid,text,text',
@@ -93,8 +93,8 @@ test('each official-reply RPC independently enforces admin authorization and lea
     assert.ok(delimiter >= 0 && end >= 0, name + ' body is dollar-quoted and closed');
     const header = block.slice(0, delimiter).toLowerCase();
     const body = block.slice(delimiter + 5, end).toLowerCase();
-    assert.ok(header.includes('security definer'), name + ' is SECURITY DEFINER');
-    assert.ok(header.includes('set search_path = pg_catalog, public, private, auth'), name + ' pins search_path');
+    assert.ok(header.includes('security invoker'), name + ' is SECURITY INVOKER');
+    assert.ok(header.includes('set search_path = pg_catalog'), name + ' pins search_path to pg_catalog');
     assert.ok(body.includes('auth.uid()'), name + ' checks authenticated identity');
     assert.ok(body.includes('private.is_platform_admin()'), name + ' checks admin authorization');
     assert.ok(sql.toLowerCase().includes('revoke all on function public.' + name + '(' + args + ') from public, anon;'), name + ' revokes public/anon');
@@ -153,4 +153,17 @@ test('switching request threads clears the previous request content and draft', 
   assert.ok(component.includes('setReplies([])'));
   assert.ok(component.includes('setDraft(\'\')'));
   assert.ok(component.includes('setEditingReplyId(null)'));
+});
+
+
+test('official reply writes are constrained by admin-only RLS and table grants', async () => {
+  const sql = await read('../supabase/migrations/20261203235900_egid0_official_reply_rpc_invoker_hardening_v1.sql');
+  assert.match(sql, /create policy official_replies_admin_insert[\\s\\S]*?private\\.is_platform_admin\\(\\)/i);
+  assert.match(sql, /create policy official_replies_admin_update[\\s\\S]*?private\\.is_platform_admin\\(\\)/i);
+  assert.match(sql, /create policy official_reply_events_admin_insert[\\s\\S]*?private\\.is_platform_admin\\(\\)/i);
+  assert.match(sql, /alter function public\\.create_official_reply\\(uuid,text,text\\) security invoker/i);
+  assert.match(sql, /alter function public\\.withdraw_official_reply\\(uuid,text\\) security invoker/i);
+  assert.match(sql, /set search_path = pg_catalog/i);
+  assert.match(sql, /grant insert, update on public\\.official_replies to authenticated/i);
+  assert.match(sql, /grant insert on public\\.official_reply_events to authenticated/i);
 });
