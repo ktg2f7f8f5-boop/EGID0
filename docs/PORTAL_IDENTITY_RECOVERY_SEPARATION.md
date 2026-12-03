@@ -118,3 +118,28 @@ The architecture above is an approved target, not a claim of completed implement
 The existing EGID0 Supabase project and its migration history must be audited before assigning it exclusively to executive administration. Do not assume that its current tables or policies already match the new ownership model. Existing security findings and database-policy gaps remain release blockers until remediated and re-tested.
 
 **Release rule:** Use demo data only. No production data, public launch, or security-certification claim until the three applications, identity boundaries, API authorization, database policies, monitoring, and independent recovery controls are implemented and independently verified.
+
+
+## 10. Free-tier-only infrastructure policy
+
+The user has explicitly required that any auxiliary branches, databases, hosting, or supporting services used for this project remain completely free. This is a hard cost ceiling, not a preference.
+
+Verified current Supabase organization state:
+- Organization plan: Free.
+- Active projects: EGID0 and EGID1.
+- Legacy EGID project: inactive/paused.
+- The free organization currently has two active projects; do not pause, alter, or repurpose EGID1 to free capacity.
+- Supabase cost quote returned USD 0/month for a new project, but the two-active-project limit prevents adding another active project under the current account state.
+- Supabase Preview Branch cost quote returned USD 0.01344/hour. This is not free and must not be created under the user's zero-cost instruction.
+
+Rules:
+1. Before provisioning any external resource, verify its current plan, quota, usage charges, inactivity/suspension behavior, and data export/restore options from official documentation and/or the provider's actual cost quote.
+2. Never treat a "free trial", credit, temporary promotion, usage-based service, or a spend cap as a guaranteed free plan.
+3. Do not create a Supabase branch, database, project, storage bucket on a paid tier, domain, or hosted service if any usage can incur charges.
+4. Prefer no-cost repository branches, local development databases, mock services, static fixtures, and self-hosted/open-source components where they meet security and reliability requirements.
+5. A free auxiliary database may be used only after its zero-cost status, quotas, dormancy policy, export path, security controls, and operational suitability are verified. It must not be represented as an independent backup unless restore tests prove that capability.
+6. Do not modify EGID1, do not pause it, and do not use its database, credentials, compute, or storage as a resource for EGID0 or EGID3.
+7. Keep a resource register recording provider, purpose, owner platform, plan, verified cost, quotas, data classification, backup/restore path, and date last checked.
+8. If a required isolation boundary cannot be implemented safely within the available free resources, document it as a blocker and continue with mocks/local environments. Do not weaken security or silently incur cost to make progress.
+
+The current resource state does not permit an additional active Supabase project or a Supabase preview branch at zero cost. The next implementation work should therefore proceed in code, documentation, local/mock environments, and only those auxiliary providers whose zero-cost terms have been verified.
