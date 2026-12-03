@@ -23,6 +23,7 @@ EGID0 is an independent test/build repository. EGID1 is not a dependency and mus
 | `supabase/migrations/` | Ordered database changes; never replay migrations already recorded as applied |
 | `tests/` | Node contract tests for authorization and workflow invariants |
 | `.github/workflows/ci.yml` | Test, TypeScript build, and build artifact workflow |
+| `.github/workflows/pages.yml` | Vite build and controlled GitHub Pages preview deployment |
 
 ## Local configuration
 
@@ -31,7 +32,13 @@ EGID0 is an independent test/build repository. EGID1 is not a dependency and mus
 3. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the EGID0 project.
 4. Run `npm install`, `npm test`, and `npm run build`.
 
-The current repository does not contain a `package-lock.json`. CI therefore uses `npm install`, not `npm ci`. Before production release, generate and commit a lockfile from a clean dependency resolution, then change CI to `npm ci` for reproducible builds.
+The current repository does not contain a `package-lock.json`. CI and the Pages preview therefore use `npm install`, not `npm ci`. Before production release, generate and commit a lockfile from a clean dependency resolution, then change CI to `npm ci` for reproducible builds.
+
+## GitHub Pages preview
+
+The Pages preview must deploy Vite's compiled `dist/` directory, not the repository root through the default Jekyll builder. The Vite base is set to `./` so generated assets resolve under both the repository subpath and an independently hosted root domain. `public/.nojekyll` is copied into the artifact.
+
+After merging the Pages workflow, set the repository's **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. This is a preview convenience only; production hosting, domain, secrets, backups, and monitoring remain independently managed. A successful Pages deployment does not clear any database or security release gate.
 
 ## Authorization boundaries
 
@@ -39,7 +46,7 @@ The current repository does not contain a `package-lock.json`. CI therefore uses
 - Client messages may be inserted only by the owner of the linked service request.
 - Official platform replies are stored separately and become visible to clients only when sent.
 - Draft author, reviewer, and approver must be distinct identities; the sender must be the recorded approver.
-- Official-reply RPCs now run as SECURITY INVOKER with a pinned `pg_catalog` search path; admin-only table RLS policies and explicit grants constrain writes.
+- Official-reply RPCs run as SECURITY INVOKER with a pinned `pg_catalog` search path; admin-only table RLS policies and explicit grants constrain writes.
 - Voice storage must remain private. Storage object paths are scoped to the authenticated user's ID; voice-record rows must also be scoped to the request owner or authorized admin.
 - No general client image, video, or document upload is in scope. Audio notes are the only current client-upload exception.
 
@@ -53,7 +60,7 @@ The following migrations are recorded as applied in the live EGID0 Supabase proj
 | `20261203214208` | Request message and official-reply Realtime publication |
 | `20261203214209` | Official-reply SECURITY INVOKER and admin-only RLS hardening |
 
-The repository filenames use these exact applied versions to prevent migration-history drift. The Realtime publication now includes `messages` and `official_replies`; voice records remain outside this request-thread publication.
+The repository filenames use these exact applied versions to prevent migration-history drift. The Realtime publication includes `messages` and `official_replies`; voice records remain outside this request-thread publication.
 
 The schema and policies were verified after application. However, the project currently has zero Auth users, so cross-account authorization and actual reply transitions have not been exercised with distinct client, author, reviewer, and approver accounts. Complete those tests in an isolated EGID0 test project before production use.
 
