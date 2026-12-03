@@ -40,7 +40,7 @@ create table if not exists public.official_reply_events (
   id bigint generated always as identity primary key,
   official_reply_id uuid not null references public.official_replies(id) on delete cascade,
   actor_user_id uuid not null references auth.users(id),
-  action text not null check (action in ('created','submitted','reviewed','approved','sent','rejected','withdrawn')),
+  action text not null check (action in ('created','updated','submitted','reviewed','approved','sent','rejected','withdrawn')),
   note text,
   occurred_at timestamptz not null default now()
 );
@@ -120,6 +120,34 @@ begin
   return v_id;
 end;
 $$;
+
+create or replace function public.update_official_reply(
+  p_reply_id uuid,
+  p_body_text text
+) returns void
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private, auth
+as $
+declare v_reply public.official_replies%rowtype;
+begin
+  if auth.uid() is null or not private.is_platform_admin() then
+    raise exception 'not_authorized' using errcode = '42501';
+  end if;
+  if p_body_text is null or length(btrim(p_body_text)) not between 1 and 5000 then
+    raise exception 'invalid_reply_body' using errcode = '22023';
+  end if;
+  select * into v_reply from public.official_replies where id=p_reply_id for update;
+  if not found or v_reply.author_user_id <> auth.uid() or v_reply.status <> 'draft' then
+    raise exception 'invalid_edit_transition' using errcode = '42501';
+  end if;
+  update public.official_replies
+    set body_text=btrim(p_body_text), updated_at=now()
+    where id=p_reply_id;
+  insert into public.official_reply_events(official_reply_id, actor_user_id, action)
+  values (p_reply_id, auth.uid(), 'updated');
+end;
+$;
 
 create or replace function public.submit_official_reply(p_reply_id uuid)
 returns void language plpgsql security definer
@@ -252,6 +280,7 @@ end;
 $$;
 
 revoke all on function public.create_official_reply(uuid,text,text) from public, anon;
+revoke all on function public.update_official_reply(uuid,text) from public, anon;
 revoke all on function public.submit_official_reply(uuid) from public, anon;
 revoke all on function public.review_official_reply(uuid,text) from public, anon;
 revoke all on function public.approve_official_reply(uuid) from public, anon;
@@ -259,9 +288,25 @@ revoke all on function public.send_official_reply(uuid) from public, anon;
 revoke all on function public.reject_official_reply(uuid,text) from public, anon;
 revoke all on function public.withdraw_official_reply(uuid,text) from public, anon;
 grant execute on function public.create_official_reply(uuid,text,text) to authenticated;
+grant execute on function public.update_official_reply(uuid,text) to authenticated;
 grant execute on function public.submit_official_reply(uuid) to authenticated;
 grant execute on function public.review_official_reply(uuid,text) to authenticated;
 grant execute on function public.approve_official_reply(uuid) to authenticated;
 grant execute on function public.send_official_reply(uuid) to authenticated;
 grant execute on function public.reject_official_reply(uuid,text) to authenticated;
 grant execute on function public.withdraw_official_reply(uuid,text) to authenticated;
+
+-- Enable row-change notifications when the standard Supabase publication exists.
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1 from pg_publication_tables
+       where pubname = 'supabase_realtime'
+         and schemaname = 'public'
+         and tablename = 'official_replies'
+     ) then
+    alter publication supabase_realtime add table public.official_replies;
+  end if;
+end;
+$$;
