@@ -72,27 +72,50 @@ test('official platform replies require author, reviewer, approver and send tran
   }
 });
 
-test('every official-reply RPC is restricted to authenticated callers and checks admin authorization', async () => {
+test('each official-reply RPC independently enforces admin authorization and least privilege', async () => {
   const sql = await read('../supabase/migrations/20261203233000_egid0_official_reply_approval_gate_v2.sql');
-  const rpcs = [
-    'create_official_reply(uuid,text,text)',
-    'update_official_reply(uuid,text)',
-    'submit_official_reply(uuid)',
-    'review_official_reply(uuid,text)',
-    'approve_official_reply(uuid)',
-    'send_official_reply(uuid)',
-    'reject_official_reply(uuid,text)',
-    'withdraw_official_reply(uuid,text)',
-  ];
-  for (const signature of rpcs) {
-    assert.ok(sql.includes('revoke all on function public.' + signature + ' from public, anon;'), signature + ' is not public');
-    assert.ok(sql.includes('grant execute on function public.' + signature + ' to authenticated;'), signature + ' is granted to signed-in users');
+  const signatures = {
+    create_official_reply: 'uuid,text,text',
+    update_official_reply: 'uuid,text',
+    submit_official_reply: 'uuid',
+    review_official_reply: 'uuid,text',
+    approve_official_reply: 'uuid',
+    send_official_reply: 'uuid',
+    reject_official_reply: 'uuid,text',
+    withdraw_official_reply: 'uuid,text',
+  };
+  const blocks = sql.split(/(?=create or replace function public\\.)/i);
+  for (const [name, args] of Object.entries(signatures)) {
+    const block = blocks.find(part => new RegExp('^create or replace function public\\\\.' + name + '\\\\s*\\\\(', 'i').test(part.trim()));
+    assert.ok(block, name + ' definition exists');
+    const end = block.indexOf('$$;');
+    assert.ok(end >= 0, name + ' body is dollar-quoted and closed');
+    const definition = block.slice(0, end + 3);
+    const [header, body = ''] = definition.split(/as \\\$\\\$/i);
+    assert.match(header, /security definer/i, name + ' is SECURITY DEFINER');
+    assert.match(header, /set search_path = pg_catalog, public, private, auth/i, name + ' pins search_path');
+    assert.match(body, /auth\\.uid\\(\\)/i, name + ' checks authenticated identity');
+    assert.match(body, /private\\.is_platform_admin\\(\\)/i, name + ' checks admin authorization');
+    assert.ok(sql.toLowerCase().includes('revoke all on function public.' + name + '(' + args + ') from public, anon;'), name + ' revokes public/anon');
+    assert.ok(sql.toLowerCase().includes('grant execute on function public.' + name + '(' + args + ') to authenticated;'), name + ' grants authenticated');
   }
-  const functionBodies = sql.split('create or replace function public.').slice(1);
-  for (const body of functionBodies) {
-    if (!body.includes('official_reply')) continue;
-    assert.match(body, /security definer/i);
-    assert.match(body, /set search_path = pg_catalog, public, private, auth/i);
-    assert.match(body, /private\.is_platform_admin\(\)/i);
-  }
+});
+
+test('official reply and inbound message tables have narrowly scoped RLS policies', async () => {
+  const sql = await read('../supabase/migrations/20261203233000_egid0_official_reply_approval_gate_v2.sql');
+  assert.match(sql, /alter table public\\.official_replies enable row level security/i);
+  assert.match(sql, /alter table public\\.official_reply_events enable row level security/i);
+  assert.match(sql, /status = 'sent'[\\s\\S]*?sr\\.requester_user_id = \\(select auth\\.uid\\(\\)\\)/i);
+  assert.match(sql, /drop policy if exists messages_scoped_create on public\\.messages/i);
+  const policy = sql.match(/create policy messages_client_create[\\s\\S]*?;/i)?.[0] || '';
+  assert.ok(policy.includes('sr.requester_user_id = (select auth.uid())'));
+  assert.equal(policy.includes('private.is_platform_admin()'), false);
+});
+
+test('request realtime publication migration is guarded and includes both message streams', async () => {
+  const sql = await read('../supabase/migrations/20261203235500_egid0_request_realtime_publication_v1.sql');
+  assert.match(sql, /pg_publication/);
+  assert.match(sql, /pg_publication_tables/);
+  assert.match(sql, /public\\.messages/);
+  assert.match(sql, /public\\.official_replies/);
 });
