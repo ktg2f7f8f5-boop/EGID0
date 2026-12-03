@@ -12,7 +12,8 @@ Scope: EGID0 repository and the connected Supabase project named EGID0 only. EGI
 - Demo listings: 3 industrial-property records.
 - Voice evidence bucket: `egid-voice-evidence`, private, 25 MiB object limit, audio MIME types only.
 - Voice storage policies restrict authenticated users to their own folder; admin-only deletion is configured.
-- New client workflow: Supabase email sign-in/sign-up and authenticated service-request submission have been added to the frontend. The database policy requires the requester's own auth UID and `submitted` status.
+- Client workflows now include Supabase email sign-in/sign-up, authenticated service requests, project-file creation, 60-minute consultation booking requests, and expert applications. These use existing RLS rules; expert profiles remain private until management approval.
+- Publicly approved expert profiles, the active service catalog, and bilingual dictionary terms/approved translation counts now load from Supabase rather than relying only on hard-coded demo values.
 
 ## Blocking security findings
 
@@ -29,7 +30,8 @@ A hardening migration was attempted but PostgreSQL rejected it because the conne
 - No Auth users or platform-owner records existed at review time.
 - The owner/admin account must be registered and identity-verified before granting `platform_owner` privileges.
 - Do not grant owner privileges through browser code or public client-side state.
-- The frontend is still a test build. Projects, bookings, voice capture/transcription, owner administration, and full bilingual document export require implementation and verification.
+- The frontend remains a test build. Voice capture/transcription, owner administration, admin review queues, payment receipt review, and full bilingual document export still require implementation and verification.
+- CI run #16 passed TypeScript checks and the Vite production build for the project-file and booking implementation. CI run #21 is validating the subsequent expert-onboarding, live service catalog, and dictionary changes; its result must be checked before release.
 - A GitHub Actions build workflow has been added. Workflow run **#13** for commit `b486318cf5bceef3256c2c76126f64b02cd0c462` completed successfully: dependency installation, TypeScript checks, and the Vite production build all passed. This verifies compilation/build only, not runtime behavior or deployment.
 
 ## Operational safeguards
