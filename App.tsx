@@ -11,6 +11,7 @@ const nav: {id:Section; icon:string}[] = [
 export default function App() {
   const [lang,setLang] = useState<Lang>('ar')
   const [section,setSection] = useState<Section>('overview')
+  const [sectionHistory,setSectionHistory] = useState<Section[]>([])
   const [query,setQuery] = useState('')
   const [properties,setProperties] = useState<Property[]>(demoProperties)
   const [publicExperts,setPublicExperts] = useState<any[]>(experts)
@@ -195,7 +196,8 @@ export default function App() {
     return text.includes(query.toLowerCase())
   }),[properties,query])
 
-  function go(id:Section) { setSection(id); setQuery(''); setNotice('') }
+  function go(id:Section) { if(id!==section)setSectionHistory(history=>[...history,section]); setSection(id); setQuery(''); setNotice('') }
+  function goBack() { const previous=sectionHistory[sectionHistory.length-1]||'overview'; setSectionHistory(history=>history.slice(0,-1)); setSection(previous); setQuery(''); setNotice('') }
   function requestLogin(kind='general') {
     setServiceType(kind)
     if (!session?.user?.id) {
@@ -367,7 +369,7 @@ export default function App() {
 
     <main className="main-area">
       <header className="topbar">
-        <div className="crumb">EGID <span>/</span> {t[section]}</div>
+        <div className="crumb">{section!=='overview'&&<button className="back-button" onClick={goBack} aria-label={isAr?'رجوع':'Back'}>{isAr?'→':'←'}</button>}EGID <span>/</span> {t[section]}</div>
         <div className="top-actions"><span className="demo-chip">● {t.demo}</span><button className="lang-button" onClick={()=>setLang(isAr?'en':'ar')}>{isAr?'EN':'عربي'} <span>⇄</span></button><button className="avatar" aria-label={isAr?'الحساب':'Account'} onClick={()=>{if(session) void supabase?.auth.signOut(); else {setAuthMode('signin');setAuthOpen(true)}}}>{session?'✓':'G'}</button></div>
       </header>
 
