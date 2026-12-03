@@ -55,3 +55,15 @@ Catalog inspection confirms the PostGIS table and functions are owned by `supaba
 ## Scope and integrity
 
 This is an engineering status record, not a security certification or penetration-test report. No database changes were made during this audit. EGID1 was not modified.
+
+
+## Follow-up engineering work — 2026-12-03
+
+- Applied Supabase migration `20261203203610_egid0_official_replies_and_active_payment_guard_v1`.
+- Added `messages_admin_reply_create`: authenticated inserts are limited to platform admins, require `sender_user_id = auth.uid()`, and require an existing service request. Verified the policy in `pg_policies` after migration.
+- Added and verified partial unique index `payments_one_active_booking_transfer` for non-null booking IDs in `submitted` or `under_review` states. Rejected/refunded history remains available. The pre-migration duplicate check found zero conflicting active rows.
+- Added Node's built-in test runner and five security/workflow contract tests in `tests/security-contracts.test.mjs`; CI now runs `npm test` before the TypeScript/Vite production build.
+- The frontend currently has no messages-table UI/query references. The database authorization path for official replies is present, but the admin reply composer and client message thread remain unimplemented.
+- CI and Pages runs for the newest test changes have not yet completed. Do not report the new test suite as passing until the latest commit's run is green.
+- Supabase Security Advisor still reports critical RLS-disabled `public.spatial_ref_sys`, three exposed SECURITY DEFINER `ST_EstimatedExtent` overloads, and PostGIS in `public`. These owner-controlled findings remain a production launch blocker.
+- No Auth users or real booking/payment/voice records exist yet; two-account end-to-end RLS tests remain pending. EGID1 was not modified.
