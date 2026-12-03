@@ -29,6 +29,16 @@ Create a production build with `npm run build`.
 - Admin privileges must be granted to a verified owner account through a controlled server-side/database process. Do not promote a user by changing client-side state.
 - Treat demo records as test data only. Do not use them as real listings or business records.
 
+## Implemented test workflows
+- Email sign-up and sign-in through Supabase Auth.
+- Authenticated service requests with owner-scoped request tracking.
+- Client project files with Arabic and optional English titles.
+- 60-minute consultation booking requests; payment remains awaiting bank-transfer verification.
+- Expert applications stored as private/pending profiles until management approval.
+- Live service catalog and bilingual dictionary data from Supabase.
+
+These are test-stage workflows. Admin review, voice transcription, and final bilingual document export are not yet complete.
+
 ## Database
 The connected Supabase project is named **EGID0**. It has an existing migration history; do not replay or duplicate those migrations. Review the live schema, RLS policies, storage policies, PostGIS dependencies, and Supabase security findings before applying any further changes.
 
