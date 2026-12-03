@@ -38,6 +38,7 @@ Create a production build with `npm run build`.
 - Live service catalog and bilingual dictionary data from Supabase.
 - RLS-gated admin review dashboard for service requests, projects, and expert approval/rejection.
 - Language-aware in-app back navigation.
+- Bilingual A4 print/PDF-ready reports for the active module.
 
 These are test-stage workflows. The admin dashboard requires a verified owner/admin account. Voice transcription, payment receipt review, and final bilingual document export are not yet complete.
 
@@ -45,4 +46,4 @@ These are test-stage workflows. The admin dashboard requires a verified owner/ad
 The connected Supabase project is named **EGID0**. It has an existing migration history; do not replay or duplicate those migrations. Review the live schema, RLS policies, storage policies, PostGIS dependencies, and Supabase security findings before applying any further changes.
 
 ## CI
-A GitHub Actions workflow is configured to run TypeScript checks and a Vite production build for pushes and pull requests targeting `main`. The TypeScript and Vite production build passed in workflow run #30.
+A GitHub Actions workflow is configured to run TypeScript checks and a Vite production build for pushes and pull requests targeting `main`. The TypeScript and Vite production build passed in workflow run #34.
