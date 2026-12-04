@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://egid0.example/schemas/finding.schema.json",
+  "title": "EGID0 Agent Finding",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "finding_id",
+    "task_id",
+    "agent_id",
+    "provider",
+    "model_id",
+    "category",
+    "severity",
+    "confidence",
+    "claim_type",
+    "summary",
+    "evidence",
+    "expected_behavior",
+    "observed_behavior",
+    "impact",
+    "recommendation",
+    "status",
+    "limitations"
+  ],
+  "properties": {
+    "finding_id": { "type": "string", "minLength": 1 },
+    "task_id": { "type": "string", "minLength": 1 },
+    "agent_id": { "type": "string", "minLength": 1 },
+    "provider": { "type": "string", "minLength": 1 },
+    "model_id": { "type": "string", "minLength": 1 },
+    "category": {
+      "type": "string",
+      "enum": ["security", "architecture", "correctness", "performance", "ux", "compliance", "testing", "operations", "research"]
+    },
+    "severity": { "type": "string", "enum": ["critical", "high", "medium", "low", "informational"] },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "claim_type": { "type": "string", "enum": ["verified_fact", "hypothesis", "risk", "recommendation", "unknown"] },
+    "summary": { "type": "string", "minLength": 1 },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source_type", "reference", "description"],
+        "properties": {
+          "source_type": { "type": "string", "enum": ["repository_file", "commit", "test_output", "official_document", "public_source", "runtime_observation"] },
+          "reference": { "type": "string", "minLength": 1 },
+          "path": { "type": ["string", "null"] },
+          "line_start": { "type": ["integer", "null"], "minimum": 1 },
+          "line_end": { "type": ["integer", "null"], "minimum": 1 },
+          "commit_sha": { "type": ["string", "null"] },
+          "description": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "expected_behavior": { "type": "string" },
+    "observed_behavior": { "type": "string" },
+    "impact": { "type": "string" },
+    "recommendation": { "type": "string" },
+    "reproduction": { "type": ["string", "null"] },
+    "regression_test": { "type": ["string", "null"] },
+    "status": { "type": "string", "enum": ["draft", "needs_evidence", "verified", "disputed", "accepted_risk", "rejected", "resolved"] },
+    "limitations": { "type": "array", "items": { "type": "string" } },
+    "disagreement_refs": { "type": "array", "items": { "type": "string" } },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "verified" } }, "required": ["status"] },
+      "then": {
+        "properties": {
+          "evidence": { "minItems": 1 },
+          "claim_type": { "const": "verified_fact" }
+        }
+      }
+    }
+  ]
+}
