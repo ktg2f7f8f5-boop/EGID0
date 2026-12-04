@@ -34,6 +34,8 @@ jobs:
           pip install -e .
       - name: Compile Python sources
         run: python -m compileall -q src
+      - name: Run security regression tests
+        run: python -m unittest discover -s tests -v
       - name: Verify API import
         env:
           EGID_AGENT_API_TOKEN: ci-placeholder-token
