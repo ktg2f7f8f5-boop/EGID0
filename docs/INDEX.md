@@ -12,6 +12,7 @@ Use this page as the entry point for project decisions, architecture, and operat
 - [EGID0 engineering baseline](EGID0_ENGINEERING_BASELINE.md) — EGID0 stack, data domains, and operating rules.
 - [Project structure and release gates](PROJECT_STRUCTURE_AND_RELEASE_GATES.md) — source-file responsibilities, environment configuration, applied migrations, and remaining release gates.
 - [Current engineering audit](ENGINEERING_AUDIT_2026-12-03.md) — latest verified repository, Supabase, and readiness state.
+- [Gemini API setup](GEMINI_API_SETUP.md) — Google Cloud key restrictions, service-account binding, IAM roles, and private runtime configuration.
 
 ## Historical records
 
