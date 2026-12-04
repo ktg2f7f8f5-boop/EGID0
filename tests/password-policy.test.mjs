@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { evaluatePasswordPolicy } from '../password-policy.mjs'
 
 test('accepts a synthetic password that meets all five requirements', () => {
@@ -51,4 +52,12 @@ test('does not reject spaces when the documented symbol requirement is also met'
 test('does not return or echo the supplied password', () => {
   const result = evaluatePasswordPolicy('synthetic-invalid-value')
   assert.equal(JSON.stringify(result).includes('synthetic-invalid-value'), false)
+})
+
+test('applies the stricter preflight only to signup, not existing sign-in input', async () => {
+  const app = await readFile(new URL('../App.tsx', import.meta.url), 'utf8')
+  assert.match(app, /if \(authMode==='signup'\) \{\s+const passwordPolicy = evaluatePasswordPolicy\(authPassword\)/)
+  assert.match(app, /minLength=\{authMode==='signup'\?12:undefined\}/)
+  assert.match(app, /signInWithPassword\(\{email:authEmail\.trim\(\),password:authPassword\}\)/)
+  assert.match(app, /At least 12 characters/)
 })
