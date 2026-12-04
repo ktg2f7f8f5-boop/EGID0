@@ -821,17 +821,19 @@ export default function App() {
         <section className="dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={e=>e.stopPropagation()}>
           <button className="dialog-close" onClick={closeAuth} aria-label="Close">×</button>
           <span className="eyebrow">EGID ACCOUNT</span>
-          <h2 id="auth-title">{authMode==='signup'?(isAr?'إنشاء حساب جديد':'Create account'):(isAr?'تسجيل الدخول':'Sign in')}</h2>
-          <p>{isAr?'التسجيل مطلوب لتقديم الطلبات ومتابعتها.':'Sign in is required to submit and track service requests.'}</p>
+          <h2 id="auth-title">{authMode==='signup'?(isAr?'إنشاء حساب جديد':'Create account'):authMode==='reset'?(isAr?'استعادة كلمة المرور':'Recover password'):authMode==='update-password'?(isAr?'تعيين كلمة مرور جديدة':'Set a new password'):(isAr?'تسجيل الدخول':'Sign in')}</h2>
+          <p>{authMode==='reset'?(isAr?'أدخل بريدك الإلكتروني لإرسال رابط استعادة آمن.':'Enter your email to receive a secure recovery link.'):authMode==='update-password'?(isAr?'اختر كلمة مرور جديدة لحسابك.':'Choose a new password for your account.'):(isAr?'التسجيل مطلوب لتقديم الطلبات ومتابعتها.':'Sign in is required to submit and track service requests.')}</p>
           <form onSubmit={submitAuth}>
             {authMode==='signup' && <label>{isAr?'الاسم الكامل':'Full name'}<input required maxLength={120} value={authName} onChange={e=>setAuthName(e.target.value)} /></label>}
-            <label>{isAr?'البريد الإلكتروني':'Email'}<input type="email" required autoComplete="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} /></label>
-            <label>{isAr?'كلمة المرور':'Password'}<input type="password" required minLength={authMode==='signup'?12:undefined} autoComplete={authMode==='signup'?'new-password':'current-password'} value={authPassword} onChange={e=>setAuthPassword(e.target.value)} /></label>
-            {authMode==='signup' && <small>{isAr?'12 حرفًا على الأقل، مع حرف إنجليزي كبير وصغير ورقم ورمز خاص.':'At least 12 characters, including uppercase and lowercase letters, a number, and a symbol.'}</small>}
+            {authMode!=='update-password' && <label>{isAr?'البريد الإلكتروني':'Email'}<input type="email" required autoComplete="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} /></label>}
+            {authMode!=='reset' && <label>{isAr?'كلمة المرور':'Password'}<input type="password" required minLength={authMode==='signup'||authMode==='update-password'?12:undefined} autoComplete={authMode==='signup'||authMode==='update-password'?'new-password':'current-password'} value={authPassword} onChange={e=>setAuthPassword(e.target.value)} /></label>}
+            {(authMode==='signup'||authMode==='update-password') && <small>{isAr?'12 حرفًا على الأقل، مع حرف إنجليزي كبير وصغير ورقم ورمز خاص.':'At least 12 characters, including uppercase and lowercase letters, a number, and a symbol.'}</small>}
             {authMessage && <div className="form-message" role="status">{authMessage}</div>}
-            <button className="primary dialog-submit" type="submit" disabled={authBusy}>{authBusy?(isAr?'جارٍ التنفيذ…':'Working…'):(authMode==='signup'?(isAr?'إنشاء الحساب':'Create account'):(isAr?'دخول':'Sign in'))}</button>
+            <button className="primary dialog-submit" type="submit" disabled={authBusy}>{authBusy?(isAr?'جارٍ التنفيذ…':'Working…'):authMode==='signup'?(isAr?'إنشاء الحساب':'Create account'):authMode==='reset'?(isAr?'إرسال رابط الاستعادة':'Send recovery link'):authMode==='update-password'?(isAr?'حفظ كلمة المرور الجديدة':'Save new password'):(isAr?'دخول':'Sign in')}</button>
           </form>
-          <button className="text-button dialog-switch" onClick={()=>{setAuthMode(authMode==='signup'?'signin':'signup');setAuthMessage('')}}>{authMode==='signup'?(isAr?'لديك حساب؟ تسجيل الدخول':'Already registered? Sign in'):(isAr?'ليس لديك حساب؟ أنشئ حسابًا':'New to EGID? Create an account')}</button>
+          {authMode==='signin' && <button className="text-button dialog-switch" onClick={()=>{setAuthMode('reset');setAuthPassword('');setAuthMessage('')}}>{isAr?'نسيت كلمة المرور؟':'Forgot password?'}</button>}
+          {authMode==='reset' && <button className="text-button dialog-switch" onClick={()=>{setAuthMode('signin');setAuthPassword('');setAuthMessage('')}}>{isAr?'العودة لتسجيل الدخول':'Back to sign in'}</button>}
+          {(authMode==='signin'||authMode==='signup') && <button className="text-button dialog-switch" onClick={()=>{setAuthMode(authMode==='signup'?'signin':'signup');setAuthPassword('');setAuthMessage('')}}>{authMode==='signup'?(isAr?'لديك حساب؟ تسجيل الدخول':'Already registered? Sign in'):(isAr?'ليس لديك حساب؟ أنشئ حسابًا':'New to EGID? Create an account')}</button>}
         </section>
       </div>}
       {requestOpen && <div className="modal-backdrop" onClick={()=>setRequestOpen(false)}>
