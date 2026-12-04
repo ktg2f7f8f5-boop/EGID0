@@ -65,7 +65,7 @@ Configure `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `XAI_API_KEY`, and `DEEPSEEK_AP
 ## Data and audit
 SQLite stores review ID, timestamp, canonical JSON report digest, status, and human decision/reason. It does not store prompts or full reports. Decisions are updated only when the supplied report digest matches the stored digest. Telegram pairing adds only the admin's numeric Telegram user ID and pairing timestamp. Mount a persistent private volume for audit continuity. Restrict and back up that volume.
 
-Provider calls use a bounded timeout; timed-out providers are reported separately and do not erase successful or dissenting results. The runtime requests cancellation of pending futures, but Python cannot forcibly terminate a running thread. The provider client's own timeout is therefore also configured; validate this behavior against the pinned CrewAI/LiteLLM versions before production.
+Provider calls use layered best-effort limits: an LLM request timeout, CrewAI agent max_execution_time, a small max_iter/retry budget, and an outer future deadline. Timed-out providers are reported separately and do not erase successful or dissenting results. Python cannot forcibly terminate a running thread. CrewAI documents max_execution_time, but provider timeout handling is not uniform across native adapters; therefore the outer deadline does not prove a worker has stopped. Confirm termination behavior for every provider and the exact CrewAI version in staging before production.
 
 ## Verification
 Run offline tests from `agent-runtime`:
