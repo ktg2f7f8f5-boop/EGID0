@@ -78,12 +78,15 @@ async def discover_repository(ref: str = "main") -> dict:
                "X-GitHub-Api-Version": "2022-11-28"}
     base = f"https://api.github.com/repos/{OWNER}/{REPOSITORY}"
     async with httpx.AsyncClient(timeout=20.0, follow_redirects=False) as client:
-        tree_response = await client.get(
-            f"{base}/git/trees/{quote(ref, safe='/')}",
-            params={"recursive": "1"}, headers=headers
-        )
-        tree_response.raise_for_status()
-        tree = tree_response.json()
+        try:
+            tree_response = await client.get(
+                f"{base}/git/trees/{quote(ref, safe='/')}",
+                params={"recursive": "1"}, headers=headers
+            )
+            tree_response.raise_for_status()
+            tree = tree_response.json()
+        except (httpx.HTTPError, ValueError):
+            raise RuntimeError("GitHub source discovery failed; no repository content was returned.") from None
         if tree.get("truncated"):
             raise RuntimeError("Git tree was truncated; refusing an incomplete repository review.")
         candidates = [item for item in tree.get("tree", [])
@@ -102,7 +105,11 @@ async def discover_repository(ref: str = "main") -> dict:
             if not _is_expected_blob_url(blob_url):
                 skip_reasons["invalid_blob_url"] += 1
                 continue
-            response = await client.get(blob_url, headers=headers)
+            try:
+                response = await client.get(blob_url, headers=headers)
+            except httpx.HTTPError:
+                skip_reasons["fetch_failed"] += 1
+                continue
             if response.status_code != 200:
                 skip_reasons["fetch_failed"] += 1
                 continue
