@@ -10,6 +10,12 @@ Use this page as the entry point for project decisions, architecture, and operat
 - [Security baseline](../SECURITY_BASELINE.md) — required privacy, security, AI, storage, and release controls.
 - [Logical architecture](ARCHITECTURE.md) — platform-wide architecture and integration principles.
 - [EGID0 engineering baseline](EGID0_ENGINEERING_BASELINE.md) — EGID0 stack, data domains, and operating rules.
+- [Central AI Audit Office architecture](AI_AUDIT_OFFICE_ARCHITECTURE.md) — approved self-hosted multi-model audit architecture and security boundaries.
+- [Central AI Audit Office implementation plan](AI_AUDIT_OFFICE_IMPLEMENTATION_PLAN.md) — phased provider, GitHub, sandbox, and approval-gate rollout.
+- [AI Agent Learning & Competency Framework](AI_AGENT_LEARNING_AND_COMPETENCY_FRAMEWORK.md) — seven competency pillars and seven-stage controlled learning lifecycle.
+- [AI Agent Role Profiles](AI_AGENT_ROLE_PROFILES.md) — curricula, responsibilities, output contracts, and boundaries for the three foundation roles.
+- [Agent Evaluation & Quality Gates](AI_AGENT_EVALUATION_AND_QUALITY_GATES.md) — scoring, hard-fail conditions, benchmarks, and recertification rules.
+- [AI Agent Foundation Runbook](AI_AGENT_FOUNDATION_RUNBOOK.md) — ordered setup, synthetic scenarios, owner prerequisites, and completion evidence.
 - [Project structure and release gates](PROJECT_STRUCTURE_AND_RELEASE_GATES.md) — source-file responsibilities, environment configuration, applied migrations, and remaining release gates.
 - [Current engineering audit](ENGINEERING_AUDIT_2026-12-03.md) — latest verified repository, Supabase, and readiness state.
 - [Gemini API setup](GEMINI_API_SETUP.md) — Google Cloud key restrictions, service-account binding, IAM roles, and private runtime configuration.
