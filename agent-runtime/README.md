@@ -77,3 +77,25 @@ Deploy privately behind a trusted backend/proxy. Add TLS, rate limits, request l
 8. Deploy the Telegram webhook behind HTTPS, set secrets, and verify admin pairing.
 9. Connect Telegram messages to the executive task engine only after authorization policies and approval gates are implemented.
 10. Keep EGID1 untouched.
+
+
+## Railway deployment preparation
+The service is containerized for Railway. Configure the Railway service with:
+- Repository: `ktg2f7f8f5-boop/EGID0`
+- Branch: `crewai/egid0-agent-bootstrap` for preview/testing only
+- Root directory: `/agent-runtime`
+- Config file: `railway.toml` (inside the root directory)
+- Persistent volume: mount at `/data` (required while SQLite is used)
+- Health check: `/health`
+
+Set the following variables in Railway's private service Variables panel; do not add them to GitHub:
+- `EGID_TELEGRAM_BOT_TOKEN`
+- `EGID_TELEGRAM_WEBHOOK_SECRET`
+- `EGID_TELEGRAM_PAIRING_CODE` (one-time pairing; remove after successful pairing)
+- `EGID_AGENT_API_TOKEN` and `EGID_AGENT_ADMIN_TOKEN`
+- `EGID_GITHUB_READ_TOKEN` (read-only, scoped to EGID0 only)
+- Provider API keys only if and when the four-model review feature is enabled.
+
+The container runs as a non-root user. The audit database is stored at `/data/egid0-agent-audit.sqlite3`; do not omit the persistent volume. Do not enable production traffic or configure a public Telegram webhook until secrets, HTTPS domain, volume persistence, and the admin pairing process have been reviewed and tested.
+
+Railway account/project creation and deployment are intentionally not performed by this repository change. Hosting may have usage charges; review the account's plan and limits before creating resources.
