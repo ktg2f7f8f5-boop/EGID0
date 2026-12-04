@@ -41,8 +41,16 @@ class DecisionRequest(BaseModel):
 
 async def _auth(credentials, variable):
     expected = os.getenv(variable, "")
+    other_variable = (
+        "EGID_AGENT_ADMIN_TOKEN"
+        if variable == "EGID_AGENT_API_TOKEN"
+        else "EGID_AGENT_API_TOKEN"
+    )
+    other = os.getenv(other_variable, "")
     if not expected:
         raise HTTPException(503, "Credential is not configured.")
+    if other and hmac.compare_digest(expected, other):
+        raise HTTPException(503, "Agent and admin credentials must be distinct.")
     if credentials is None or credentials.scheme.lower() != "bearer":
         raise HTTPException(401, "Authentication required.")
     if not hmac.compare_digest(credentials.credentials, expected):
