@@ -1,0 +1,36 @@
+version: 1
+project: EGID0
+mode: advisory_only
+
+default:
+  tools: []
+  database_access: none
+  storage_access: none
+  external_write_access: none
+  deployment_access: none
+  may_publish_records: false
+  may_approve_experts: false
+  may_confirm_bookings: false
+  may_change_financial_settings: false
+
+human_approval_required_for:
+  - database_schema_or_policy_changes
+  - customer_or_expert_record_changes
+  - financial_actions_or_commission_changes
+  - booking_confirmation_or_cancellation
+  - expert_approval_or_rejection
+  - property_or_business_listing_publication
+  - deployment_or_release
+
+data_handling:
+  minimize_personal_data: true
+  redact_sensitive_fields_before_llm: true
+  never_log_secrets: true
+  never_put_secrets_in_browser_bundle: true
+  voice_evidence_bucket_must_remain_private: true
+  general_image_video_document_uploads_out_of_scope: true
+
+repository_boundary:
+  allowed_repository: ktg2f7f8f5-boop/EGID0
+  forbidden_repository: EGID1
+  production_branch_write: false
