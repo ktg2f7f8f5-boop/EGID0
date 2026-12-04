@@ -2,9 +2,9 @@ name: EGID0 CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, security/remediation-phase-1]
   pull_request:
-    branches: [main]
+    branches: [main, audit/initial-baseline]
   workflow_dispatch:
 
 permissions:
