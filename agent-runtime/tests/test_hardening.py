@@ -23,11 +23,8 @@ class SanitizationTests(unittest.TestCase):
         self.assertEqual(result["items"][1]["count"], 3)
         self.assertTrue(result["enabled"])
         self.assertNotIn("a@example.com", result["items"][0])
-
-
-if __name__ == "__main__":
-    unittest.main()
-
+        sanitized = sanitize_obj({"contact@example.com": "value"})
+        self.assertIn("[REDACTED]", next(iter(sanitized)))
 
 
 class AuditBindingTests(unittest.TestCase):
@@ -61,3 +58,7 @@ class RepositoryBoundaryTests(unittest.TestCase):
             "https://api.github.com/repos/ktg2f7f8f5-boop/EGID0/git/blobs/abc"
         ))
         self.assertFalse(_is_expected_blob_url("https://evil.example/repos/EGID0/git/blobs/abc"))
+
+
+if __name__ == "__main__":
+    unittest.main()
