@@ -1,6 +1,11 @@
+import sys
 import unittest
+from pathlib import Path
 
-from agent_orchestrator.policy.guardrails import (
+# The repository folder uses a hyphen; add it as an import root for this test run.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from policy.guardrails import (
     Action,
     Approval,
     PolicyViolation,
