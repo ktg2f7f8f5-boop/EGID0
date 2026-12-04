@@ -10,9 +10,11 @@ from egid_agents.audit import create_review_audit, get_review_audit, save_decisi
 from egid_agents.crew import provider_readiness
 from egid_agents.flow import EGIDAdvisoryFlow
 from egid_agents.github_reader import discover_repository
+from egid_agents.telegram import router as telegram_router
 
 load_dotenv()
-app = FastAPI(title="EGID0 Four-Model Review API", version="0.3.0")
+app = FastAPI(title="EGID0 Four-Model Review API", version="0.4.0")
+app.include_router(telegram_router)
 bearer = HTTPBearer(auto_error=False)
 
 
@@ -68,7 +70,6 @@ async def create_review(payload: ReviewRequest):
     return {"review_id": review_id, "report_sha256": digest,
             "status": flow.state.status, "review": flow.state.result,
             "human_review_required": True, "execution_authorized": False}
-
 
 
 @app.post("/v1/agent/reviews/github", dependencies=[Depends(require_agent_token)])
