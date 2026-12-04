@@ -8,17 +8,17 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 from egid_agents.audit import create_review_audit, get_review_audit, save_decision
 from egid_agents.crew import provider_readiness
-from egid_agents.flow import EGIDAdvisoryFlow
+from egid_agents.flow import EGIDAdvisoryFlow, MAX_REPOSITORY_CONTEXT_CHARS
 from egid_agents.github_reader import discover_repository
 
 load_dotenv()
-app = FastAPI(title="EGID0 Four-Model Review API", version="0.3.0")
+app = FastAPI(title="EGID0 Four-Model Review API", version="0.3.1")
 bearer = HTTPBearer(auto_error=False)
 
 
 class ReviewRequest(BaseModel):
     request: str = Field(min_length=1, max_length=8000)
-    repository_context: str = Field(default="", max_length=30000)
+    repository_context: str = Field(default="", max_length=MAX_REPOSITORY_CONTEXT_CHARS)
 
 
 class GitHubReviewRequest(BaseModel):
@@ -68,7 +68,6 @@ async def create_review(payload: ReviewRequest):
     return {"review_id": review_id, "report_sha256": digest,
             "status": flow.state.status, "review": flow.state.result,
             "human_review_required": True, "execution_authorized": False}
-
 
 
 @app.post("/v1/agent/reviews/github", dependencies=[Depends(require_agent_token)])
