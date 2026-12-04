@@ -7,7 +7,7 @@ on:
       - "agent-runtime/**"
       - ".github/workflows/agent-runtime.yml"
   push:
-    branches: [main]
+    branches: [main, codex/egid0-p0-hardening]
     paths:
       - "agent-runtime/**"
       - ".github/workflows/agent-runtime.yml"
