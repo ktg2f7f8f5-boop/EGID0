@@ -27,3 +27,37 @@ class SanitizationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class AuditBindingTests(unittest.TestCase):
+    def test_decision_requires_the_exact_report_digest_and_is_one_time(self):
+        import os
+        import tempfile
+        from unittest.mock import patch
+        from egid_agents.audit import create_review_audit, get_review_audit, save_decision
+
+        with tempfile.TemporaryDirectory() as folder:
+            db_path = str(__import__("pathlib").Path(folder) / "audit.sqlite3")
+            with patch.dict(os.environ, {"EGID_AGENT_AUDIT_DB": db_path}):
+                review_id, digest = create_review_audit({"status": "awaiting_admin_review", "findings": []})
+                self.assertEqual(len(digest), 64)
+                self.assertFalse(save_decision(review_id, "approve", "reviewed", "0" * 64))
+                self.assertIsNone(get_review_audit(review_id)["decision"])
+                self.assertTrue(save_decision(review_id, "approve", "reviewed", digest))
+                self.assertFalse(save_decision(review_id, "reject", "second decision", digest))
+                self.assertEqual(get_review_audit(review_id)["decision"], "approve")
+
+
+class RepositoryBoundaryTests(unittest.TestCase):
+    def test_repository_reader_rejects_data_paths_and_untrusted_blob_hosts(self):
+        from egid_agents.github_reader import _is_expected_blob_url, _safe_path
+
+        self.assertTrue(_safe_path("src/egid_agents/api.py"))
+        self.assertFalse(_safe_path("data/customers.json"))
+        self.assertFalse(_safe_path("uploads/private.py"))
+        self.assertFalse(_safe_path("../src/api.py"))
+        self.assertTrue(_is_expected_blob_url(
+            "https://api.github.com/repos/ktg2f7f8f5-boop/EGID0/git/blobs/abc"
+        ))
+        self.assertFalse(_is_expected_blob_url("https://evil.example/repos/EGID0/git/blobs/abc"))
