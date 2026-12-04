@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from crewai import Agent, Crew, LLM, Process, Task
 
 PROVIDERS = {
-    "gemini": ("EGID_GEMINI_MODEL", "GEMINI_API_KEY", "gemini/gemini-2.5-pro"),
+    "gemini": ("EGID_GEMINI_MODEL", "GEMINI_API_KEY", "gemini/gemini-3.8-flash"),
     "claude": ("EGID_CLAUDE_MODEL", "ANTHROPIC_API_KEY", "anthropic/claude-sonnet-4-5"),
     "grok": ("EGID_GROK_MODEL", "XAI_API_KEY", "openai/grok-4.7"),
     "deepseek": ("EGID_DEEPSEEK_MODEL", "DEEPSEEK_API_KEY", "deepseek/deepseek-chat"),
