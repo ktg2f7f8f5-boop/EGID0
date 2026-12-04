@@ -9,6 +9,7 @@ from starlette.concurrency import run_in_threadpool
 from egid_agents.audit import create_review_audit, get_review_audit, save_decision
 from egid_agents.crew import provider_readiness
 from egid_agents.flow import EGIDAdvisoryFlow
+from egid_agents.github_reader import discover_repository
 
 load_dotenv()
 app = FastAPI(title="EGID0 Four-Model Review API", version="0.3.0")
@@ -18,6 +19,11 @@ bearer = HTTPBearer(auto_error=False)
 class ReviewRequest(BaseModel):
     request: str = Field(min_length=1, max_length=8000)
     repository_context: str = Field(default="", max_length=30000)
+
+
+class GitHubReviewRequest(BaseModel):
+    request: str = Field(min_length=1, max_length=8000)
+    ref: str = Field(default="main", max_length=100)
 
 
 class DecisionRequest(BaseModel):
@@ -62,6 +68,35 @@ async def create_review(payload: ReviewRequest):
     return {"review_id": review_id, "report_sha256": digest,
             "status": flow.state.status, "review": flow.state.result,
             "human_review_required": True, "execution_authorized": False}
+
+
+
+@app.post("/v1/agent/reviews/github", dependencies=[Depends(require_agent_token)])
+async def create_github_review(payload: GitHubReviewRequest):
+    try:
+        snapshot = await discover_repository(payload.ref)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(503, str(exc))
+    flow = EGIDAdvisoryFlow()
+    await run_in_threadpool(flow.kickoff, inputs={
+        "request": payload.request,
+        "repository_context": snapshot["context"],
+    })
+    review_id, digest = create_review_audit(flow.state.result)
+    return {
+        "review_id": review_id,
+        "report_sha256": digest,
+        "status": flow.state.status,
+        "repository": snapshot["repository"],
+        "ref": snapshot["ref"],
+        "files_included": snapshot["files_included"],
+        "files_skipped": snapshot["files_skipped"],
+        "review": flow.state.result,
+        "human_review_required": True,
+        "execution_authorized": False,
+    }
 
 
 @app.get("/v1/agent/reviews/{review_id}/audit", dependencies=[Depends(require_admin_token)])
