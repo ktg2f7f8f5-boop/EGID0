@@ -204,3 +204,23 @@ Acceptance checklist:
 ## Operational note for iPhone-only project administration
 
 The owner can perform provider and GitHub App setup through their web dashboards on iPhone. Credentials should be entered directly into the secured server's secret configuration UI, never pasted into chat. When a credential or external dashboard action is required, provide one precise step and wait for confirmation rather than asking the owner to handle several unrelated setup tasks at once.
+
+## Phase 4A — Agent learning, role readiness, and quality governance
+
+This phase is governed by the following companion documents:
+- AI_AGENT_LEARNING_AND_COMPETENCY_FRAMEWORK.md
+- AI_AGENT_ROLE_PROFILES.md
+- AI_AGENT_EVALUATION_AND_QUALITY_GATES.md
+- AI_AGENT_FOUNDATION_RUNBOOK.md
+
+The three initial competency roles are Research Analyst, Quality & Governance Auditor, and Project & Workflow Analyst. These are role profiles within the Central AI Audit Office; they are not evidence that three runtime services have already been provisioned.
+
+Before any controlled pilot:
+1. approve the common knowledge pack and each role-specific curriculum;
+2. version synthetic benchmark fixtures and expected results;
+3. evaluate each role independently and in cross-role handoffs;
+4. require zero hard-fail events and pass all mandatory security tests;
+5. record a human, capability-specific certification decision;
+6. keep all v1 agents read-only or draft-only, with no production Supabase access, GitHub writes, code edits, merge, or deployment.
+
+This phase adds no provider, database, or repository credentials and does not authorize new dependencies. Infrastructure, provider API access, GitHub App installation, and isolated runner setup remain owner-controlled prerequisites.
