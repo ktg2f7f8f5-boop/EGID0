@@ -34,7 +34,7 @@ def check_gemini():
     if not key:
         print("Gemini: NOT_CONFIGURED")
         return False
-    model = os.getenv("EGID_GEMINI_MODEL", "gemini/gemini-2.5-pro").removeprefix("gemini/")
+    model = os.getenv("EGID_GEMINI_MODEL", "gemini/gemini-3.8-flash").removeprefix("gemini/")
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{quote(model, safe='')}:generateContent"
     return _post_json(
         "Gemini", url, {"x-goog-api-key": key},
