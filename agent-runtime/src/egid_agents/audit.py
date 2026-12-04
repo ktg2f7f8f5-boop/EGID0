@@ -4,11 +4,13 @@ import json
 import os
 import sqlite3
 import uuid
+from contextlib import contextmanager
 from datetime import datetime, timezone
 
 from egid_agents.safety import sanitize_text
 
 
+@contextmanager
 def _db():
     path = os.getenv("EGID_AGENT_AUDIT_DB", "/data/egid0-agent-audit.sqlite3")
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
@@ -20,8 +22,14 @@ def _db():
         report_sha256 TEXT NOT NULL, status TEXT NOT NULL,
         decision TEXT, reason TEXT, decided_at TEXT
     )""")
-    conn.commit()
-    return conn
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 
 def report_digest(review: dict) -> str:
