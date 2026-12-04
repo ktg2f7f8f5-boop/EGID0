@@ -2,7 +2,7 @@ name: EGID0 Agent Runtime CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, crewai/egid0-agent-bootstrap]
     paths:
       - "agent-runtime/**"
       - ".github/workflows/agent-runtime.yml"
