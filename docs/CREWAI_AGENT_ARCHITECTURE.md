@@ -1,70 +1,65 @@
-# EGID0 CrewAI Agent Architecture
+# EGID0 CrewAI Multi-Model Review Architecture
 
-**Status:** Initial bootstrap on an isolated branch; not deployed and not connected to production data.
+**Status:** Four-provider review and decision-audit bootstrap added on an isolated branch. Not deployed and not connected to live platform data.
 
-## 1. Objective
+## Governance
+The platform owner is the sole final decision-maker. CrewAI coordinates; Gemini, Claude, Grok, and DeepSeek provide independent opinions; ChatGPT reviews their reports and Codex diffs; Codex implements only individually approved changes. No model can approve its own proposal or execute consequential actions.
 
-Introduce a controlled, server-side multi-agent capability for EGID0 without changing EGID1 or weakening the existing Supabase security model.
-
-## 2. Architecture decision
-
-Use a **Flow-first** design. CrewAI Flow owns request validation, state, execution status, and future approval checkpoints. A Crew is invoked for bounded specialist work. This follows CrewAI's current production guidance to use Flows as the application backbone and Crews for collaborative tasks.
-
-## 3. Initial agents
-
-| Agent | Responsibility | Initial permissions |
+## Provider assignments
+| Provider | Assignment | Secret |
 |---|---|---|
-| Platform Architect | Scope, architecture, dependencies, implementation sequence | Read prompt only |
-| Security Reviewer | Privacy, RLS, authorization, data integrity, test gates | Read prompt only |
-| Industrial & Commercial Analyst | Fit with EGID0 sectors, workflows, and business model | Read prompt only |
-| Flow Orchestrator | Validate request, run specialists, track status | Control flow only |
-| Human Administrator | Review and approve recommendations | Human-only |
+| Gemini | Repository and architecture analysis | GEMINI_API_KEY |
+| Claude | Code quality and architecture review | ANTHROPIC_API_KEY |
+| Grok | Independent criticism and contradiction finding | XAI_API_KEY |
+| DeepSeek | Technical analysis and remediation proposals | DEEPSEEK_API_KEY |
 
-GIS, financial analytics, expert matching, sector intelligence, and document-processing agents are future modules. They must not be enabled until their data sources, legal basis, access policies, and validation tests are defined.
+All providers receive the same bounded task independently and run concurrently. Results remain separate. Missing keys and provider failures are explicit. There is no majority vote or automatic consensus.
 
-## 4. Initial integration contract
+## Lifecycle
+1. Read-only repository discovery; do not infer unseen file contents.
+2. Send the same sanitized context to all four providers.
+3. Produce a review packet preserving evidence, assumptions, proposed changes, tests, risks, unknowns, and dissent.
+4. ChatGPT independently reviews the reports and Codex's proposed diff.
+5. Owner decides separately for every change: approve, modify, or reject.
+6. Codex implements approved scope in a dedicated branch only.
+7. Inspect actual diff and run build, regression, and security tests.
+8. Owner explicitly approves merge and release.
 
-- Runtime: separate Python service under `agent-runtime/`.
-- API: `GET /health`, authenticated `POST /v1/agent/plan`.
-- Authentication: server-side Bearer token stored in the host's secret manager.
-- Frontend: no direct browser-to-agent call with a secret. A trusted backend/proxy must mediate requests.
-- Output status: `awaiting_admin_review`; advisory output is not an approved business decision.
-- Data: send only the minimum sanitized request text required for the task.
+## Runtime
+- Python service in agent-runtime/.
+- CrewAI Flow validates and coordinates four independent model reviews.
+- GET /health reports provider readiness without exposing secrets.
+- POST /v1/agent/reviews runs the review and returns a review ID.
+- GET /v1/agent/reviews/{review_id}/audit reads audit metadata.
+- POST /v1/agent/reviews/{review_id}/decision records approve/modify/reject.
+- API and admin endpoints use separate server-side bearer tokens.
+- SQLite stores only review ID, timestamp, report digest, status, and decision/reason. It does not persist prompts or reports; production requires a private persistent volume.
 
-## 5. EGID0 security constraints
+## Current limitations
+- Automatic GitHub repository discovery is not yet wired into this runtime. Repository content must be supplied by a trusted read-only connector or sanitized review package.
+- No direct Codex API integration or patch execution is implemented.
+- Decision recording never triggers merge, deployment, or platform writes.
+- Provider model IDs and account compatibility require staging verification.
+- Provider retention, privacy, regional processing, and source-code sharing terms must be reviewed before non-public code is sent.
 
-1. EGID1 is out of scope and must not be edited.
-2. Supabase RLS remains the authorization boundary; UI state is not authorization.
-3. No service-role key, database password, or agent token in Git or browser variables.
-4. No direct database writes or Storage access from the initial Crew.
-5. No automatic expert approval, booking confirmation, financial action, or listing publication.
-6. Private voice evidence remains private; do not send original audio to the agent service in this bootstrap.
-7. Do not add general image/video/document upload paths.
-8. All consequential changes require explicit human approval and audit logging.
+## Security boundaries
+1. EGID1 must never be edited.
+2. No provider key, agent token, database password, or service-role key in Git or browser variables.
+3. No direct Supabase or Storage access for review agents.
+4. No general image/video/document uploads; private voice evidence is not sent to models.
+5. No customer personal data, bank details, or secrets sent to external providers.
+6. No automatic expert approval, booking confirmation, financial action, or listing publication.
+7. Human approval is required for every code and operational change.
 
-## 6. Delivery phases
-
-| Phase | Work | Exit condition |
-|---|---|---|
-| 0 — Bootstrap | Agent runtime, Flow, API contract, permission policy | Static review and local import/startup tests pass |
-| 1 — Staging | Deploy isolated service; set secrets in host dashboard | Health check, auth tests, rate limits, logs reviewed |
-| 2 — Read-only EGID0 integration | Server-side proxy and sanitized test payloads | No browser secrets; no unauthorized data access |
-| 3 — Domain crews | Sector, GIS, expert matching, project analysis | Ground-truth datasets and evaluation suite exist |
-| 4 — Controlled actions | Narrow tools with approval gates | Threat model, RLS tests, audit trail, rollback tested |
-
-## 7. Required credentials and deployment choices
-
-The repository does not contain CrewAI AMP or hosting credentials. Before live connection, the owner must authenticate to the selected deployment platform and add the model API key and `EGID_AGENT_API_TOKEN` through its secret manager. Never paste secrets into chat or commit them to GitHub.
-
-## 8. Verification checklist
-
-- [ ] Python 3.11+ environment installs dependencies.
-- [ ] API starts and `GET /health` returns healthy.
-- [ ] Missing/incorrect Bearer token is rejected.
-- [ ] Valid token can request an advisory plan.
-- [ ] Empty and oversized prompts are rejected.
-- [ ] No credentials are present in Git history or build artifacts.
-- [ ] No Crew tool has write access.
-- [ ] Output remains `awaiting_admin_review`.
-- [ ] EGID0 frontend communicates only through a trusted backend.
-- [ ] EGID1 remains unchanged.
+## Release checklist
+- [ ] Four provider keys configured in private staging.
+- [ ] Provider model availability verified per account.
+- [ ] Partial failures and dissent preservation tested.
+- [ ] API/admin authentication and decision recording tested.
+- [ ] Persistent audit volume and restore tested.
+- [ ] Provider data-processing terms reviewed.
+- [ ] GitHub discovery connector is EGID0-only and read-only.
+- [ ] Codex diff independently reviewed against approved scope.
+- [ ] Regression, security, and build tests pass.
+- [ ] Owner explicitly approves merge/release.
+- [ ] EGID1 remains untouched.
