@@ -65,6 +65,6 @@ test('accepts the documented backslash, quote, and backtick symbols', () => {
   }
 })
 
-test('does not treat a backtick or other punctuation outside the documented set as an accidental policy substitute', () => {
-  assert.equal(evaluatePasswordPolicy('Abcdef1`ghij').checks.symbol, true)
+test('does not treat emoji as a required punctuation symbol', () => {
+  assert.equal(evaluatePasswordPolicy('Abcdef1😀ghij').checks.symbol, false)
 })
