@@ -1,0 +1,35 @@
+# Template only. Verify current LiteLLM syntax and exact provider model IDs before use.
+# Store API keys in the server secret manager; never place literal keys here.
+model_list:
+  - model_name: reviewer_gpt
+    litellm_params:
+      model: os.environ/OPENAI_MODEL_ID
+      api_key: os.environ/OPENAI_API_KEY
+  - model_name: reviewer_gemini
+    litellm_params:
+      model: os.environ/GEMINI_MODEL_ID
+      api_key: os.environ/GEMINI_API_KEY
+  - model_name: reviewer_grok
+    litellm_params:
+      model: os.environ/GROK_MODEL_ID
+      api_key: os.environ/XAI_API_KEY
+  - model_name: reviewer_claude
+    litellm_params:
+      model: os.environ/CLAUDE_MODEL_ID
+      api_key: os.environ/ANTHROPIC_API_KEY
+  - model_name: reviewer_deepseek
+    litellm_params:
+      model: os.environ/DEEPSEEK_MODEL_ID
+      api_key: os.environ/DEEPSEEK_API_KEY
+
+litellm_settings:
+  drop_params: true
+  set_verbose: false
+  # Enable spend tracking and per-key budgets only after persistent DB is configured.
+  # Never log request bodies or secrets.
+  request_timeout: 45
+  num_retries: 1
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  # Add database_url via secret injection only after the audit DB is provisioned.
