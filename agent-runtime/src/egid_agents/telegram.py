@@ -7,6 +7,7 @@ import hmac
 import json
 import os
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime, timezone
 
 import httpx
@@ -15,18 +16,27 @@ from fastapi import APIRouter, HTTPException, Request
 router = APIRouter()
 
 
+@contextmanager
 def _db():
     path = os.getenv("EGID_AGENT_AUDIT_DB", "/data/egid0-agent-audit.sqlite3")
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     conn = sqlite3.connect(path, timeout=10)
-    conn.execute(
-        """CREATE TABLE IF NOT EXISTS telegram_admins (
-            user_id INTEGER PRIMARY KEY,
-            paired_at TEXT NOT NULL
-        )"""
-    )
-    conn.commit()
-    return conn
+    try:
+        conn.execute("PRAGMA busy_timeout = 10000")
+        conn.execute("PRAGMA journal_mode = WAL")
+        conn.execute(
+            """CREATE TABLE IF NOT EXISTS telegram_admins (
+                user_id INTEGER PRIMARY KEY,
+                paired_at TEXT NOT NULL
+            )"""
+        )
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 
 def _paired_admin(user_id: int) -> bool:
@@ -34,12 +44,6 @@ def _paired_admin(user_id: int) -> bool:
         row = db.execute(
             "SELECT 1 FROM telegram_admins WHERE user_id = ?", (user_id,)
         ).fetchone()
-    return row is not None
-
-
-def _any_admin_paired() -> bool:
-    with _db() as db:
-        row = db.execute("SELECT 1 FROM telegram_admins LIMIT 1").fetchone()
     return row is not None
 
 
