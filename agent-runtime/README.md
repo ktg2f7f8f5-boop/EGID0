@@ -38,6 +38,9 @@ uvicorn egid_agents.api:app --host 127.0.0.1 --port 8080
 
 A recorded approval is not execution authorization. No endpoint merges code, changes GitHub, writes Supabase, or triggers Codex.
 
+## Gemini API setup
+See [Gemini API setup](../docs/GEMINI_API_SETUP.md) for the EGID0 Google Cloud project, Gemini-only API restriction, service-account authorization-key binding, required IAM roles, and secure secret storage.
+
 ## Provider secrets
 Configure `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `XAI_API_KEY`, and `DEEPSEEK_API_KEY` in the host's server-side secret manager. Configure `EGID_AGENT_API_TOKEN`, `EGID_AGENT_ADMIN_TOKEN`, and `EGID_GITHUB_READ_TOKEN` separately. The agent and admin tokens must be different; the API fails closed if they match. Never commit real values or expose them to browser variables. Verify provider model access in staging.
 
