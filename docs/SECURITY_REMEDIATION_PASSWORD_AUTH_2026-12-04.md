@@ -45,7 +45,7 @@ Do not put a service-role or secret key in any `VITE_*` variable, browser bundle
 
 - Supabase server-side password settings and live Auth integration tests.
 - Full behavioral component tests (the current repository does not yet include a React component-testing harness).
-- Full `npm test` and `npm run build` execution on this branch.
+- Full `npm test` and `npm run build` passed in GitHub Actions run `47260252703`; this confirms CI execution but does not replace live Supabase Auth integration testing.
 - A committed npm lockfile and conversion of CI installation to `npm ci`.
 - PostGIS owner-level remediation, RLS multi-account runtime tests, voice retention/access audit, MFA, backup/restore, and independent penetration testing.
 
