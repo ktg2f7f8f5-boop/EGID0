@@ -57,3 +57,27 @@ The API applies SlowAPI request limits (120/minute default, with stricter per-ro
 6. Review provider data-processing and retention terms.
 7. Keep Codex execution separate; inspect its diff and tests before owner approval.
 8. Keep EGID1 untouched.
+
+## Four-provider endpoints and timeouts
+The CrewAI runtime uses separate provider configurations. xAI is routed through `https://api.x.ai/v1` and DeepSeek through `https://api.deepseek.com`; Gemini and Anthropic use their provider-native integrations. Each provider call has a 60-second timeout and one retry. A provider exception is isolated and reported by exception type only; the other three reviews continue. Model IDs remain configurable through the `EGID_*_MODEL` environment variables.
+
+## Mocked acceptance suite
+Run the thirteen acceptance checks without contacting model vendors or spending API credits:
+
+```bash
+cd agent-runtime
+python -m unittest tests.test_acceptance -v
+python -m unittest discover -s tests -v
+```
+
+The CI job compiles the source, scripts, and tests, then runs the full mocked acceptance and security regression suite.
+
+## Live connectivity verification
+After configuring all four provider keys and the EGID0-scoped GitHub read token in the private host environment (never in chat or Git), run:
+
+```bash
+cd agent-runtime
+python scripts/check_live_connections.py
+```
+
+The script sends a minimal connectivity prompt to each provider and reads the EGID0 `main` Git tree. It prints only pass/fail status and HTTP status codes, never credentials or response bodies. Each successful model check may incur a small provider charge. A passing connectivity check proves endpoint reachability and credential acceptance only; it does not establish production readiness, model quality, privacy approval, or distributed rate-limit protection.
