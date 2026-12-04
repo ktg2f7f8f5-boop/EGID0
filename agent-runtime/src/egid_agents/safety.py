@@ -32,7 +32,7 @@ def sanitize_obj(value: Any) -> Any:
     if isinstance(value, str):
         return sanitize_text(value)
     if isinstance(value, dict):
-        return {str(key): sanitize_obj(item) for key, item in value.items()}
+        return {sanitize_text(str(key)): sanitize_obj(item) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
         return [sanitize_obj(item) for item in value]
     return value
