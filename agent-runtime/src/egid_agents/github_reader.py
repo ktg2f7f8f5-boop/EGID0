@@ -32,7 +32,7 @@ SECRET_PATTERNS = [
     re.compile(r"(?i)service_role"),
     re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b"),
     re.compile(r"\b(?:sk-ant-|AIza|xai-)[A-Za-z0-9_-]{20,}\b"),
-)
+]
 
 
 def _safe_path(path: str) -> bool:
