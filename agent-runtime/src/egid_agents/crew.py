@@ -13,7 +13,7 @@ PROVIDERS = {
     "deepseek": ("EGID_DEEPSEEK_MODEL", "DEEPSEEK_API_KEY", "deepseek/deepseek-chat"),
 }
 
-PROVIDER_TIMEOUT_SECONDS = 100
+PROVIDER_TIMEOUT_SECONDS = 90
 
 POLICY = """You are an independent EGID0 reviewer. Analyze only supplied context; never claim
 to inspect files or run tests unless evidence is supplied. Separate evidence, assumptions,
@@ -52,6 +52,8 @@ def _review(provider, request, repository_context):
             backstory="Senior reviewer with no tools and no write permissions.",
             llm=LLM(model=model, **llm_options),
             allow_delegation=False, verbose=False,
+            max_execution_time=PROVIDER_TIMEOUT_SECONDS,
+            max_iter=4, max_retry_limit=1,
         )
         task = Task(
             description=(
@@ -80,7 +82,7 @@ def run_four_model_review(request, repository_context=""):
     pool = ThreadPoolExecutor(max_workers=len(PROVIDERS))
     jobs = {pool.submit(_review, name, request, repository_context): name
             for name in PROVIDERS}
-    done, pending = wait(jobs, timeout=PROVIDER_TIMEOUT_SECONDS + 10)
+    done, pending = wait(jobs, timeout=PROVIDER_TIMEOUT_SECONDS + 15)
     for job in done:
         name = jobs[job]
         try:
