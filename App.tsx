@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode, type FormEvent } from 'react'
 import { backendConfigured, supabase } from './supabase'
+import { evaluatePasswordPolicy } from './password-policy.mjs'
 import { copy, demoProperties, experts, services, sectorIntelligence, type Lang, type Property } from './data'
 import VoiceNoteRecorder from './VoiceNoteRecorder'
 import AdminVoiceInbox from './AdminVoiceInbox'
@@ -322,6 +323,15 @@ export default function App() {
   async function submitAuth(event:FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!supabase) { setAuthMessage(isAr?'الربط بقاعدة EGID0 غير مهيأ في بيئة التشغيل.':'EGID0 connection is not configured in this runtime.'); return }
+    if (authMode==='signup') {
+      const passwordPolicy = evaluatePasswordPolicy(authPassword)
+      if (!passwordPolicy.valid) {
+        setAuthMessage(isAr
+          ? 'كلمة المرور يجب أن تكون 12 حرفًا على الأقل، وتحتوي على حرف إنجليزي كبير وصغير ورقم ورمز خاص.'
+          : 'Password must be at least 12 characters and include an uppercase letter, a lowercase letter, a number, and a symbol.')
+        return
+      }
+    }
     setAuthBusy(true)
     setAuthMessage('')
     try {
@@ -796,7 +806,7 @@ export default function App() {
           <form onSubmit={submitAuth}>
             {authMode==='signup' && <label>{isAr?'الاسم الكامل':'Full name'}<input required maxLength={120} value={authName} onChange={e=>setAuthName(e.target.value)} /></label>}
             <label>{isAr?'البريد الإلكتروني':'Email'}<input type="email" required autoComplete="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} /></label>
-            <label>{isAr?'كلمة المرور':'Password'}<input type="password" required minLength={8} autoComplete={authMode==='signup'?'new-password':'current-password'} value={authPassword} onChange={e=>setAuthPassword(e.target.value)} /></label>
+            <label>{isAr?'كلمة المرور':'Password'}<input type="password" required minLength={authMode==='signup'?12:undefined} autoComplete={authMode==='signup'?'new-password':'current-password'} value={authPassword} onChange={e=>setAuthPassword(e.target.value)} /></label>
             {authMessage && <div className="form-message" role="status">{authMessage}</div>}
             <button className="primary dialog-submit" type="submit" disabled={authBusy}>{authBusy?(isAr?'جارٍ التنفيذ…':'Working…'):(authMode==='signup'?(isAr?'إنشاء الحساب':'Create account'):(isAr?'دخول':'Sign in'))}</button>
           </form>
