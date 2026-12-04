@@ -78,7 +78,7 @@ async def telegram_webhook(request: Request):
     bot_token = os.getenv("EGID_TELEGRAM_BOT_TOKEN", "")
     webhook_secret = os.getenv("EGID_TELEGRAM_WEBHOOK_SECRET", "")
     pairing_code = os.getenv("EGID_TELEGRAM_PAIRING_CODE", "")
-    if not bot_token or not webhook_secret or not pairing_code:
+    if not bot_token or not webhook_secret:
         raise HTTPException(503, "Telegram channel is not configured.")
 
     supplied_secret = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
@@ -106,6 +106,8 @@ async def telegram_webhook(request: Request):
     text = (message.get("text") or "").strip()
 
     if not _paired_admin(user_id):
+        if not pairing_code:
+            raise HTTPException(503, "Telegram admin pairing is not configured.")
         if text.startswith("/pair "):
             supplied_code = text.partition(" ")[2].strip()
             if hmac.compare_digest(supplied_code, pairing_code):
