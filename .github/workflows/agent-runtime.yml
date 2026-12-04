@@ -38,4 +38,4 @@ jobs:
         env:
           EGID_AGENT_API_TOKEN: ci-placeholder-token
         run: |
-          python -c "from egid_agents.api import app; assert app.title == 'EGID0 Agent API'"
+          python -c "from egid_agents.api import app; assert app.title == 'EGID0 Four-Model Review API'"
