@@ -1,0 +1,125 @@
+# EGID0 agent registry — template only; no runtime is provisioned.
+registry_version: "1.0.0"
+scope:
+  repository_allowlist:
+    - "ktg2f7f8f5-boop/EGID0"
+  excluded_projects:
+    - "EGID1"
+  allowed_branches:
+    - "audit/initial-baseline"
+  deny_branches:
+    - "main"
+  data_mode: "synthetic_only"
+  production_database_access: false
+
+control_plane:
+  orchestrator: "langgraph"
+  model_gateway: "litellm"
+  approval_authority: "human_owner"
+  model_voting: false
+  autonomous_merge: false
+  autonomous_deploy: false
+  autonomous_repository_write: false
+
+agents:
+  - id: "research_analyst"
+    display_name: "Research Analyst"
+    mode: "read_only"
+    capabilities: ["approved_knowledge_read", "scoped_public_research", "evidence_pack_draft"]
+    tools: ["approved_research_sources"]
+    forbidden: ["customer_contact", "publication", "repository_write", "database_write", "merge", "deploy"]
+  - id: "project_workflow_analyst"
+    display_name: "Project & Workflow Analyst"
+    mode: "draft_only"
+    capabilities: ["requirement_decomposition", "dependency_analysis", "milestone_draft", "change_impact_draft"]
+    tools: ["approved_knowledge_read", "scoped_repository_read"]
+    forbidden: ["silent_scope_change", "repository_write", "database_write", "merge", "deploy"]
+  - id: "quality_governance_auditor"
+    display_name: "Quality & Governance Auditor"
+    mode: "read_only"
+    capabilities: ["evidence_review", "test_plan", "isolated_test_review", "risk_register"]
+    tools: ["approved_knowledge_read", "scoped_repository_read", "isolated_runner_results"]
+    forbidden: ["self_approval", "policy_weakening", "production_database", "repository_write", "merge", "deploy"]
+
+model_reviewers:
+  - id: "reviewer_gpt"
+    provider: "openai"
+    role: "neutral_synthesis_and_traceability"
+    mode: "read_only"
+    api_key_env: "OPENAI_API_KEY"
+    model_id_env: "OPENAI_MODEL_ID"
+  - id: "reviewer_gemini"
+    provider: "google"
+    role: "alternatives_and_coverage"
+    mode: "read_only"
+    api_key_env: "GEMINI_API_KEY"
+    model_id_env: "GEMINI_MODEL_ID"
+  - id: "reviewer_grok"
+    provider: "xai"
+    role: "ux_and_product_clarity"
+    mode: "read_only"
+    api_key_env: "XAI_API_KEY"
+    model_id_env: "GROK_MODEL_ID"
+  - id: "reviewer_claude"
+    provider: "anthropic"
+    role: "architecture_and_engineering_review"
+    mode: "read_only"
+    api_key_env: "ANTHROPIC_API_KEY"
+    model_id_env: "CLAUDE_MODEL_ID"
+  - id: "reviewer_deepseek"
+    provider: "deepseek"
+    role: "logic_and_edge_case_review"
+    mode: "read_only"
+    api_key_env: "DEEPSEEK_API_KEY"
+    model_id_env: "DEEPSEEK_MODEL_ID"
+
+implementation_workers:
+  enabled: false
+  workers:
+    - id: "codex_worker"
+      tool: "codex"
+      initial_mode: "disabled"
+      future_mode: "isolated_patch_only"
+    - id: "claude_code_worker"
+      tool: "claude_code"
+      initial_mode: "disabled"
+      future_mode: "isolated_patch_only"
+
+permissions:
+  github:
+    repository: "ktg2f7f8f5-boop/EGID0"
+    contents: "read"
+    pull_requests: "read"
+    checks: "read"
+    actions: "read"
+    issues: "read"
+    administration: "none"
+    secrets: "none"
+    contents_write: false
+    merge: false
+    deployment: false
+  supabase:
+    production_access: false
+    service_role_key_available: false
+  test_runner:
+    disposable_workspace: true
+    production_secrets: false
+    unrestricted_network: false
+    host_docker_socket: false
+
+approval:
+  required_for:
+    - "any_repository_write"
+    - "any_dependency_addition"
+    - "any_database_change"
+    - "any_permission_change"
+    - "any_customer_data_processing"
+    - "any_external_publication"
+    - "merge"
+    - "deployment"
+  bind_approval_to:
+    - "task_id"
+    - "repository"
+    - "commit_sha"
+    - "diff_hash"
+    - "action"
