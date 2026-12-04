@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Read-only advisory CrewAI service for EGID0"
 requires-python = ">=3.11"
 dependencies = [
-  "crewai>=1.15,<2",
+  "crewai[anthropic,gemini,openai]>=1.15,<2",
   "fastapi>=0.115,<1",
   "uvicorn[standard]>=0.34,<1",
   "pydantic>=2.10,<3",
