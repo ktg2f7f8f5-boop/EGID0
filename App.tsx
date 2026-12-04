@@ -47,7 +47,7 @@ export default function App() {
   const [notice,setNotice] = useState('')
   const [session,setSession] = useState<any>(null)
   const [authOpen,setAuthOpen] = useState(false)
-  const [authMode,setAuthMode] = useState<'signin'|'signup'>('signin')
+  const [authMode,setAuthMode] = useState<'signin'|'signup'|'reset'|'update-password'>('signin')
   const [authName,setAuthName] = useState('')
   const [authEmail,setAuthEmail] = useState('')
   const [authPassword,setAuthPassword] = useState('')
@@ -100,7 +100,15 @@ export default function App() {
   useEffect(() => {
     if (!supabase) return
     void supabase.auth.getSession().then(({data}) => setSession(data.session))
-    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,nextSession) => setSession(nextSession))
+    const {data:{subscription}} = supabase.auth.onAuthStateChange((event,nextSession) => {
+      setSession(nextSession)
+      if (event === 'PASSWORD_RECOVERY') {
+        setAuthMode('update-password')
+        setAuthPassword('')
+        setAuthMessage('')
+        setAuthOpen(true)
+      }
+    })
     return () => subscription.unsubscribe()
   },[])
 
@@ -305,7 +313,11 @@ export default function App() {
   function go(id:Section) { if(id!==section)setSectionHistory(history=>[...history,section]); setSection(id); setQuery(''); setNotice('') }
   function goBack() { const previous=sectionHistory[sectionHistory.length-1]||'overview'; setSectionHistory(history=>history.slice(0,-1)); setSection(previous); setQuery(''); setNotice('') }
   function closeAuth() {
-    setAuthOpen(false);setContinueAfterAuth(false);setContinueToPropertyCase(false)
+    setAuthOpen(false)
+    setAuthPassword('')
+    setAuthMessage('')
+    setContinueAfterAuth(false)
+    setContinueToPropertyCase(false)
   }
 
   function requestLogin(kind='general') {
@@ -323,28 +335,34 @@ export default function App() {
   async function submitAuth(event:FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!supabase) { setAuthMessage(isAr?'الربط بقاعدة EGID0 غير مهيأ في بيئة التشغيل.':'EGID0 connection is not configured in this runtime.'); return }
-    if (authMode==='signup') {
+    if (authMode === 'signup' || authMode === 'update-password') {
       const passwordPolicy = evaluatePasswordPolicy(authPassword)
       if (!passwordPolicy.valid) {
-        setAuthMessage(isAr
-          ? 'كلمة المرور يجب أن تكون 12 حرفًا على الأقل، وتحتوي على حرف إنجليزي كبير وصغير ورقم ورمز خاص.'
-          : 'Password must be at least 12 characters and include an uppercase letter, a lowercase letter, a number, and a symbol.')
+        setAuthMessage(isAr ? 'كلمة المرور يجب أن تكون 12 حرفًا على الأقل، وتحتوي على حرف إنجليزي كبير وصغير ورقم ورمز خاص.' : 'Password must be at least 12 characters and include an uppercase letter, a lowercase letter, a number, and a symbol.')
         return
       }
     }
     setAuthBusy(true)
     setAuthMessage('')
     try {
-      if (authMode==='signup') {
-        const {data,error} = await supabase.auth.signUp({
-          email:authEmail.trim(),
-          password:authPassword,
-          options:{data:{full_name:authName.trim(),preferred_language:lang}},
-        })
+      if (authMode === 'reset') {
+        const {error} = await supabase.auth.resetPasswordForEmail(authEmail.trim(), { redirectTo: window.location.origin + window.location.pathname })
         if (error) throw error
+        setAuthPassword('')
+        setAuthMessage(isAr ? 'إذا كان البريد مسجلاً، فستصلك رسالة تحتوي على رابط استعادة كلمة المرور.' : 'If the email is registered, you will receive a password recovery link.')
+      } else if (authMode === 'update-password') {
+        const {error} = await supabase.auth.updateUser({password:authPassword})
+        if (error) throw error
+        setAuthPassword('')
+        setAuthMode('signin')
+        setAuthOpen(false)
+        setNotice(isAr?'تم تحديث كلمة المرور بنجاح.':'Password updated successfully.')
+      } else if (authMode === 'signup') {
+        const {data,error} = await supabase.auth.signUp({ email:authEmail.trim(), password:authPassword, options:{data:{full_name:authName.trim(),preferred_language:lang}} })
+        if (error) throw error
+        setAuthPassword('')
         if (data.session) {
-          setSession(data.session)
-          setAuthOpen(false)
+          setSession(data.session);setAuthOpen(false)
           if (continueAfterAuth) setRequestOpen(true)
           if (continueToPropertyCase) setPropertyCaseOpen(true)
           setContinueAfterAuth(false);setContinueToPropertyCase(false)
@@ -354,14 +372,16 @@ export default function App() {
       } else {
         const {data,error} = await supabase.auth.signInWithPassword({email:authEmail.trim(),password:authPassword})
         if (error) throw error
-        setSession(data.session)
-        setAuthOpen(false)
+        setSession(data.session);setAuthPassword('');setAuthOpen(false)
         if (continueAfterAuth) setRequestOpen(true)
         if (continueToPropertyCase) setPropertyCaseOpen(true)
         setContinueAfterAuth(false);setContinueToPropertyCase(false)
       }
-    } catch {
-      setAuthMessage(isAr?'تعذر إتمام العملية. راجع البريد وكلمة المرور أو إعدادات تأكيد البريد.':'Unable to complete the request. Check your email, password, and email-confirmation settings.')
+    } catch (error:unknown) {
+      const authError = error as {status?:number;code?:string}
+      if (authError.status === 429) setAuthMessage(isAr?'تم تجاوز عدد المحاولات مؤقتًا. انتظر قليلاً ثم حاول مرة أخرى.':'Too many attempts. Please wait before trying again.')
+      else if (authError.code === 'weak_password') setAuthMessage(isAr?'رفض خادم المصادقة كلمة المرور. استخدم كلمة مرور تستوفي المتطلبات الموضحة.':'The authentication server rejected this password. Use a password that meets the displayed requirements.')
+      else setAuthMessage(isAr?'تعذر إتمام العملية. تحقق من البيانات وحاول مرة أخرى.':'Unable to complete the request. Check the details and try again.')
     } finally { setAuthBusy(false) }
   }
 
