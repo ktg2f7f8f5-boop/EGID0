@@ -6,7 +6,7 @@ from crewai import Agent, Crew, LLM, Process, Task
 PROVIDERS = {
     "gemini": ("EGID_GEMINI_MODEL", "GEMINI_API_KEY", "gemini/gemini-2.5-pro"),
     "claude": ("EGID_CLAUDE_MODEL", "ANTHROPIC_API_KEY", "anthropic/claude-sonnet-4-5"),
-    "grok": ("EGID_GROK_MODEL", "XAI_API_KEY", "xai/grok-4"),
+    "grok": ("EGID_GROK_MODEL", "XAI_API_KEY", "openai/grok-4.7"),
     "deepseek": ("EGID_DEEPSEEK_MODEL", "DEEPSEEK_API_KEY", "deepseek/deepseek-chat"),
 }
 
@@ -20,10 +20,7 @@ writes, deployments, financial actions, approvals, booking confirmations, or pub
 
 def provider_readiness():
     return {
-        name: {
-            "configured": bool(os.getenv(key_env)),
-            "model": os.getenv(model_env, default),
-        }
+        name: {"configured": bool(os.getenv(key_env)), "model": os.getenv(model_env, default)}
         for name, (model_env, key_env, default) in PROVIDERS.items()
     }
 
@@ -35,11 +32,15 @@ def _review(provider, request, repository_context):
         return {"provider": provider, "model": model, "status": "not_configured",
                 "report": "", "error": "Provider key missing"}
     try:
+        llm_options = {"api_key": key}
+        if provider == "grok":
+            # xAI's OpenAI-compatible endpoint; use CrewAI's native OpenAI client.
+            llm_options.update({"base_url": "https://api.x.ai/v1", "custom_openai": True})
         agent = Agent(
             role=f"EGID0 {provider.title()} Independent Reviewer",
             goal="Produce an evidence-based, critical engineering review.",
             backstory="Senior reviewer with no tools and no write permissions.",
-            llm=LLM(model=model, api_key=key),
+            llm=LLM(model=model, **llm_options),
             allow_delegation=False, verbose=False,
         )
         task = Task(
