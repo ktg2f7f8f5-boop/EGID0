@@ -21,9 +21,9 @@ ALLOWED_SUFFIXES = {".py", ".ts", ".tsx", ".js", ".jsx", ".json", ".yaml",
 SECRET_PATTERNS = [
     # Catch quoted and unquoted assignments such as API_KEY=value.
     re.compile(
-        r"""(?i)\b(?:api[_-]?key|client[_-]?secret|secret|password|passwd|"
-        r"""access[_-]?token|auth[_-]?token|private[_-]?key)\b\s*[:=]\s*"""
-        r"""['"]?([A-Za-z0-9_./+=:-]{12,})"""
+        r"(?i)\b(?:api[_-]?key|client[_-]?secret|secret|password|passwd|"
+        r"access[_-]?token|auth[_-]?token|private[_-]?key)\b\s*[:=]\s*"
+        r"['\"]?([A-Za-z0-9_./+=:-]{12,})"
     ),
     re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
     re.compile(r"(?i)\bservice_role\b"),
