@@ -66,8 +66,8 @@ Run the thirteen acceptance checks without contacting model vendors or spending 
 
 ```bash
 cd agent-runtime
-python -m unittest tests.test_acceptance -v
-python -m unittest discover -s tests -v
+python -m pytest tests/test_acceptance.py -v
+python -m pytest tests -v
 ```
 
 The CI job compiles the source, scripts, and tests, then runs the full mocked acceptance and security regression suite.
