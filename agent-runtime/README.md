@@ -17,6 +17,24 @@ There is no majority vote or automatic consensus. No agent has write-capable Git
 ## GitHub discovery
 `POST /v1/agent/reviews/github` performs read-only source discovery from the fixed repository `ktg2f7f8f5-boop/EGID0`. It accepts only refs `main` and `crewai/egid0-agent-bootstrap`. It excludes environment files, credentials, keys, build output, dependencies, and oversized files; it also skips content matching conservative secret patterns. Limits are 35 files, 12 KB per file, and 60,000 total context characters. The response lists included and skipped files. A GitHub fine-grained token must be supplied as `EGID_GITHUB_READ_TOKEN` with read-only Contents and Metadata access to EGID0 only.
 
+## Telegram transport
+The webhook endpoint is `POST /v1/channels/telegram/webhook`. It:
+- validates Telegram's `X-Telegram-Bot-Api-Secret-Token` header;
+- accepts private chats only;
+- pairs exactly one admin account using the one-time `EGID_TELEGRAM_PAIRING_CODE`;
+- stores the paired Telegram user ID in the private audit SQLite database;
+- does not forward messages to model providers or execute tasks.
+
+Set `EGID_TELEGRAM_BOT_TOKEN`, `EGID_TELEGRAM_WEBHOOK_SECRET`, and `EGID_TELEGRAM_PAIRING_CODE` in the server's private secret manager. Never put these values in GitHub, browser variables, or chat. Use a long random pairing code and remove the pairing-code setting after the first successful pairing. Configure the webhook only after deploying this API behind HTTPS:
+
+```bash
+curl -X POST "https://api.telegram.org/bot${EGID_TELEGRAM_BOT_TOKEN}/setWebhook" \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://YOUR-API-HOST/v1/channels/telegram/webhook","secret_token":"YOUR_EGID_TELEGRAM_WEBHOOK_SECRET","allowed_updates":["message"]}'
+```
+
+After deployment and webhook registration, send `/pair YOUR_ONE_TIME_PAIRING_CODE` to the bot from the intended admin account. The first successful pairing is permanent in the audit database; do not share the pairing code. The bot currently returns setup/status messages only. It is not yet connected to the executive task engine.
+
 ## Setup
 Python 3.11+ is required.
 
@@ -44,7 +62,7 @@ Configure `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `XAI_API_KEY`, and `DEEPSEEK_AP
 ## Data and audit
 Only source code needed for the review is sent to model providers. Never send customer personal data, bank details, private voice recordings, production credentials, or service-role keys. Secret-pattern filtering is defense-in-depth, not a guarantee; review provider retention and source-code handling terms before sending non-public code.
 
-SQLite stores review ID, timestamp, report digest, status, and human decision/reason. It does not store prompts or full reports. Mount a persistent private volume for audit continuity. Restrict and back up that volume.
+SQLite stores review ID, timestamp, report digest, status, and human decision/reason. It does not store prompts or full reports. Telegram pairing adds only the admin's numeric Telegram user ID and pairing timestamp. Mount a persistent private volume for audit continuity. Restrict and back up that volume.
 
 Deploy privately behind a trusted backend/proxy. Add TLS, rate limits, request logging redaction, monitoring, and a persistent private audit volume before production.
 
@@ -56,4 +74,6 @@ Deploy privately behind a trusted backend/proxy. Add TLS, rate limits, request l
 5. Test separate API/admin authentication and audit persistence.
 6. Review provider data-processing and retention terms.
 7. Keep Codex execution separate; inspect its diff and tests before owner approval.
-8. Keep EGID1 untouched.
+8. Deploy the Telegram webhook behind HTTPS, set secrets, and verify admin pairing.
+9. Connect Telegram messages to the executive task engine only after authorization policies and approval gates are implemented.
+10. Keep EGID1 untouched.
