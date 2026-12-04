@@ -8,6 +8,7 @@ Use this page as the entry point for project decisions, architecture, and operat
 - [Project charter](../PROJECT_CHARTER.md) — purpose, scope, sectors, and operating principles.
 - [Implementation baseline](../IMPLEMENTATION-BASELINE.md) — initial operating model, industrial-property lifecycle, roles, and bilingual requirements.
 - [Security baseline](../SECURITY_BASELINE.md) — required privacy, security, AI, storage, and release controls.
+- [Apple security and data protection](security/APPLE_SECURITY_AND_DATA_PROTECTION.md) — iOS AutoFill, passkeys, credential boundaries, encryption, key management, and acceptance gates.
 - [Logical architecture](ARCHITECTURE.md) — platform-wide architecture and integration principles.
 - [EGID0 engineering baseline](EGID0_ENGINEERING_BASELINE.md) — EGID0 stack, data domains, and operating rules.
 - [Central AI Audit Office architecture](AI_AUDIT_OFFICE_ARCHITECTURE.md) — approved self-hosted multi-model audit architecture and security boundaries.
