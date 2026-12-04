@@ -55,7 +55,7 @@ def _review(provider, request, repository_context):
             allow_delegation=False, verbose=False,
         )
         task = Task(
-            description=POLICY + "\\nREQUEST:\\n{request}\\nCONTEXT:\\n{repository_context}",
+            description=POLICY + "\nREQUEST:\n{request}\nCONTEXT:\n{repository_context}",
             expected_output="Findings, evidence, severity, recommendations, tests, risks, unknowns and dissent.",
             agent=agent,
         )
