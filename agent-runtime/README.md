@@ -1,18 +1,21 @@
-# EGID0 CrewAI Agent Runtime
+# EGID0 CrewAI Multi-Model Review Runtime
 
-A separate server-side agent service for EGID0. This bootstrap is intentionally **read-only and advisory**: it can produce plans and reviews, but it cannot write to Supabase, change platform records, approve experts, confirm bookings, publish listings, or deploy code.
+Server-side advisory service for EGID0. Four independent providers review the same bounded request: Gemini, Claude, Grok, and DeepSeek. CrewAI coordinates; it does not vote away disagreement or authorize execution.
 
-## Architecture
+## Responsibilities
+- Gemini: repository and architecture analysis.
+- Claude: code quality and architecture review.
+- Grok: independent critical review and contradiction finding.
+- DeepSeek: technical analysis and remediation proposals.
+- CrewAI Flow: request validation and orchestration.
+- Owner: approves, requests modification, or rejects each proposal.
+- Codex: downstream implementation only after an individually approved scope.
+- ChatGPT: independent review of model reports and Codex diffs.
 
-- CrewAI **Flow** controls each request and its lifecycle.
-- A small Crew contains three specialist agents: platform architect, security reviewer, and industrial/commercial domain analyst.
-- FastAPI exposes a server-side endpoint for EGID0 backend integration.
-- Every generated result is marked `awaiting_admin_review`.
-- No browser-side API key, database service-role key, or external system credentials are included.
+The four reviews run independently and concurrently. Missing or failed providers remain visible; there is no silent model substitution, majority vote, or automatic consensus. No agent has GitHub, Supabase, Storage, financial, publishing, or deployment write tools.
 
-## Local setup
-
-Requirements: Python 3.11+ and an OpenAI API key (or a compatible model-provider configuration supported by CrewAI).
+## Setup
+Python 3.11+ is required.
 
 ```bash
 cd agent-runtime
@@ -20,37 +23,33 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -e .
 cp .env.example .env
-# Fill secrets locally; never commit .env
 uvicorn egid_agents.api:app --host 127.0.0.1 --port 8080
 ```
 
-Health check: `GET /health`
+## API
+- `GET /health`: provider readiness booleans only.
+- `POST /v1/agent/reviews`: authenticated review; accepts a request and optional sanitized repository context. Requires `EGID_AGENT_API_TOKEN`.
+- `GET /v1/agent/reviews/{review_id}/audit`: audit metadata; requires separate `EGID_AGENT_ADMIN_TOKEN`.
+- `POST /v1/agent/reviews/{review_id}/decision`: records `approve`, `modify`, or `reject` with a reason; requires the admin token.
 
-Authenticated planning endpoint: `POST /v1/agent/plan`
+A recorded approval is not execution authorization. No endpoint merges code, changes GitHub, writes Supabase, or triggers Codex.
 
-```json
-{ "request": "Review the proposed industrial property intake workflow." }
-```
+## Provider secrets
+Configure `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `XAI_API_KEY`, and `DEEPSEEK_API_KEY` in the hosting provider's server-side secret manager. Optional model overrides are in `.env.example`. Verify each model ID and account access in staging. Never paste secrets into chat or commit them.
 
-Send `Authorization: Bearer <EGID_AGENT_API_TOKEN>`. The endpoint returns an advisory result only.
+## Data and audit
+Send only sanitized source excerpts and technical context. Never send customer personal data, bank details, private voice recordings, production credentials, or service-role keys. Review provider retention and source-code handling terms before sharing non-public code.
 
-## EGID0 integration boundary
+SQLite stores review ID, timestamp, a SHA-256 digest, status, and the human decision/reason. It does not store prompts or full reports. Mount a persistent private volume for the database; otherwise records may be lost on redeploy. Restrict and back up that volume.
 
-The React/Vite browser must **not** call this service with a secret token. Integrate through a trusted server-side API/proxy only. Keep the CrewAI endpoint private or protected by TLS, authentication, rate limits, request-size limits, and server-side logging controls.
+Deploy as a private server-side service. A trusted backend/proxy must mediate requests; browser clients must never receive either bearer token or model keys. Add TLS, rate limits, redaction, and monitoring before staging.
 
-## Environment variables
-
-See `.env.example`. Store real values in the hosting provider's secret manager. Do not put secrets in GitHub, frontend `VITE_*` variables, issue comments, or chat messages.
-
-## Deployment
-
-This folder is ready for a separate Python service deployment. Before deploying, choose the hosting target and add secrets through its dashboard. CrewAI AMP is an alternative deployment path; it requires a CrewAI account/CLI authentication and a configured project. No AMP or hosting credentials are embedded here.
-
-## Safety gates before production
-
-1. Review the data classification and allowed prompt fields.
-2. Add PII minimization/redaction before sending any user input to an LLM.
-3. Test authentication, rate limiting, timeout, and error handling.
-4. Confirm no secrets appear in logs or model traces.
-5. Add explicit human approval before any future write-capable tool is enabled.
-6. Run security review and staging tests before connecting real EGID0 workflows.
+## Remaining gates
+1. Configure all four provider keys in isolated staging.
+2. Test all four models and partial-failure handling.
+3. Test separate API/admin authentication and one-time decision recording.
+4. Test persistent-volume backup/restore.
+5. Review provider terms, retention, and regional processing.
+6. Add a least-privilege read-only GitHub connector in a separate reviewed change.
+7. Keep Codex execution separate; review its diff and tests before owner approval.
+8. Keep EGID1 untouched.
