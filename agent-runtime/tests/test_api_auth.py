@@ -1,5 +1,6 @@
 """Authentication boundary regression tests; no model-provider calls are made."""
 import os
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -10,11 +11,13 @@ from egid_agents.api import app
 
 class ApiAuthenticationTests(unittest.TestCase):
     def setUp(self):
+        self.tempdir = tempfile.TemporaryDirectory()
         self.env = patch.dict(
             os.environ,
             {
                 "EGID_AGENT_API_TOKEN": "agent-test-token-123",
                 "EGID_AGENT_ADMIN_TOKEN": "admin-test-token-456",
+                "EGID_AGENT_AUDIT_DB": os.path.join(self.tempdir.name, "audit.sqlite3"),
             },
             clear=False,
         )
@@ -24,6 +27,7 @@ class ApiAuthenticationTests(unittest.TestCase):
     def tearDown(self):
         self.client.close()
         self.env.stop()
+        self.tempdir.cleanup()
 
     def test_agent_token_cannot_read_admin_audit(self):
         response = self.client.get(
