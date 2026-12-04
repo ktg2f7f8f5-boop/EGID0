@@ -74,7 +74,8 @@ async def test_pairs_only_first_admin_and_status_is_read_only(app, monkeypatch):
     assert telegram._paired_admin(101)
     assert not telegram._paired_admin(202)
     assert any("لم يُفعّل بعد" in message for _, message in sent)
-    assert len(sent) == 2
+    assert len(sent) == 3
+    assert any("تم إغلاق الاقتران" in message for _, message in sent)
 
 
 @pytest.mark.asyncio
