@@ -16,17 +16,36 @@ A user can have more than one role, but each role must be explicitly granted and
 
 ## 2. Platform / portal separation
 
+The client is a distinct external user class. It is not part of administration, internal operations, or the service-provider category. A client must never be shown as an administrative role.
+
 | Platform surface | Intended users | Allowed scope | Explicit exclusions |
 |---|---|---|---|
-| Public website | Visitors and prospects | Public company information, verified published industrial opportunities, service overview, request entry point | No private client records, internal notes, owner data, admin controls |
-| Client portal | Verified clients/investors | Own profile, own requests, approved messages, own project milestones, assigned documents | No other clients' records, internal broker notes, provider-only data |
-| Broker / operations workspace | Authorized EGID brokers and operations staff | Assigned leads, property qualification, client requirements, negotiations, controlled case updates | No owner security settings, no unrestricted financial or user administration |
-| Property / asset verification workspace | Designated verifiers and legal reviewers | Assigned asset evidence, verification checklist, site/legal review outcomes | Cannot self-approve a record where separation of duties is required |
-| Expert / provider portal | Approved external experts and providers | Own profile, assigned service requests, scoped deliverables and status | No client-wide CRM, no unrelated projects, no internal EGID notes |
-| Project delivery workspace | Assigned project team and client participants | Project-specific phases, dependencies, deliverables, responsibilities | No unrelated projects or cross-client visibility |
-| Admin control plane | Explicitly authorized owner/admin personnel | User/role administration, policy configuration, queues, audit, controlled publication | No bypass of RLS; high-risk changes require step-up authentication and audit |
-| AI audit / orchestration control plane | Owner-approved operators and isolated agents | Synthetic or explicitly approved, redacted evidence; read-only repository analysis by default | No customer-facing replies, production DB credentials, autonomous merges/deploys |
-| Internal finance / oversight | Explicit finance and oversight roles | Scoped payment verification, commission and reconciliation data, audit reports | No unrelated legal, HR, or security administration |
+| Public website | Visitors and prospective investors | Public company information, approved industrial opportunities, service catalogue, request entry point | No private client records, internal notes, owner data, admin controls |
+| Client / investor portal | Clients and investors only | Own profile, own requirements and requests, approved offers, own project milestones, assigned documents and approved communication | No other clients' records, internal broker notes, provider management, administration |
+| Brokerage and asset operations | EGID brokers, brokerage managers, authorized operations staff | Assigned leads, industrial assets, client requirements, qualification, negotiations, deal workflow | No security administration or unrestricted finance/legal records |
+| Verification and compliance workspace | Property verifiers, licensing coordinators, legal reviewers, designated technical reviewers | Assigned property evidence, ownership/authorization checks, license status, regulatory checklist, site and legal review | Cannot self-approve a record where separation of duties applies |
+| Service-provider portal | Approved external firms, offices, consultants, contractors and individual specialists | Own organization/profile, assigned service requests, scoped project information, deliverables, quotations and status | No unrestricted CRM, other providers' records, unrelated projects, internal EGID notes |
+| Project execution workspace | Assigned EGID project managers, client participants and approved providers | Project-specific phases, dependencies, responsibilities, schedules, deliverables and acceptance | No unrelated projects or cross-client visibility |
+| Finance and accounting workspace | Authorized EGID accounting/finance staff and separately scoped external accounting providers | Assigned invoices, payment evidence, tax/accounting workpapers, commissions, reconciliations and approvals | No unrelated legal, HR, security or client records |
+| Central administration | Explicitly authorized owner and platform administrators | User/role administration, platform configuration, service catalogue, workflow policy, controlled publication and audit oversight | No RLS bypass; sensitive actions require step-up authentication and audit |
+| Security and audit workspace | Security administrators and read-only auditors | Access reviews, sessions, audit events, security alerts and compliance evidence | No implicit authority to alter commercial, legal or accounting records |
+| AI orchestration and code-review workspace | Owner-approved operators and isolated machine agents | Redacted evidence, synthetic test data, read-only repository review and bounded task coordination | No customer-facing replies, production secrets, autonomous approvals, merges or deployments |
+
+### Service-provider disciplines
+
+The Service-provider portal is one controlled entry point with discipline-specific work queues and permissions. It must explicitly support, at minimum:
+
+1. **Legal services:** law firms, lawyers, contract review, company formation support, due diligence, claims and legal opinions.
+2. **Accounting, tax and finance services:** accounting offices, auditors, tax consultants, bookkeeping, tax filings and financial review.
+3. **Engineering and technical consultancy:** industrial, architectural, structural, electrical, mechanical, utilities, fire-safety and occupational-safety specialists.
+4. **Contracting and construction:** general contractors, specialist subcontractors, industrial construction, fit-out, maintenance and site execution.
+5. **Licensing and government procedures:** industrial licensing, operating permits, environmental approvals, civil defense, utilities connections, renewals and government transaction follow-up.
+6. **Procurement and supply:** machinery, equipment, raw materials, spare parts, industrial supplies and vendor sourcing.
+7. **Logistics and workforce services:** freight, transport, warehousing, qualified labor and workforce administration.
+8. **Marketing, sales and export:** industrial marketing, distribution, commercial representation and export support.
+9. **Feasibility and specialist consulting:** market/technical/economic feasibility, valuation, investment and operational consulting.
+
+A provider may be approved for one or more disciplines, but each discipline requires its own verification status, credentials, service area, contract/commission terms, and permission set. A provider's discipline does not grant access to all client or project data.
 
 Portal separation is both UI and backend separation. Hiding a button is not authorization.
 
@@ -45,8 +64,8 @@ Use stable role identifiers, not display names, as authorization inputs.
 | `legal_reviewer` | Legal review | Review assigned legal documents and issue scoped review outcomes |
 | `finance_reviewer` | Financial verification | Verify assigned payment evidence and reconciliation entries |
 | `project_manager` | Project coordination | Manage assigned project phases, dependencies, deliverables and task ownership |
-| `expert_provider` | External service provider | Access own profile and explicitly assigned service/project scope |
-| `client` | Investor / client | Access own profile, requests, messages and authorized project data |
+| `service_provider` | Approved provider organization or specialist | Access own organization/profile and explicitly assigned service/project scope, limited by approved discipline |
+| `client` | External investor / customer | Access only own profile, requests, approved offers, messages and authorized project data; never an administrative identity |
 | `auditor_readonly` | Independent review | Read permitted records and audit evidence; no mutation |
 | `support_agent` | Client support | Limited support tickets and approved communication; no unrestricted commercial data |
 
@@ -57,7 +76,9 @@ Role assignment must include scope (organization, project, case, asset, or assig
 - A person who submits an asset for verification must not be the sole final approver of that same asset.
 - A broker may submit a deal for review; a designated manager approves the configured milestone.
 - A payment submitter cannot verify their own payment evidence.
-- An expert may submit deliverables; the assigned client/EGID reviewer accepts or requests correction.
+- A service provider may submit quotations and deliverables; the assigned EGID project owner or authorized client representative accepts or requests correction.
+- Legal opinions, accounting/tax submissions, engineering sign-offs, contractor completion claims, and licensing milestones each require discipline-specific qualified review; a generic provider approval is not a substitute for professional or government approval.
+- Licensing coordinators may track and prepare applications, but only the legally authorized authority can issue a government license or permit.
 - An official response is drafted by an authorized staff member and published only after the configured approval step.
 - Owner/security changes require step-up authentication, reason capture, and immutable audit evidence.
 - Emergency access must be time-bound, justified, alerted, and reviewed after use.
@@ -72,6 +93,8 @@ Agents are service identities with explicit scopes, not human roles.
 | `property_matcher` | Rank candidate assets against criteria | Approved structured property and requirement fields | Mark verification complete, negotiate, publish |
 | `market_researcher` | Prepare market intelligence briefs | Approved public sources and aggregated internal metrics | Export personal data, contact prospects |
 | `document_checker` | Flag missing/expired documents | Explicitly assigned redacted document metadata | Give final legal approval, alter source files |
+| `licensing_tracker` | Track license applications, requirements, expiry and dependencies | Assigned project/licensing metadata | Issue or represent itself as issuing a government permit |
+| `professional_work_router` | Route legal, accounting, engineering, contracting and other service tasks | Discipline, credentials status and assigned task metadata | Certify professional work or grant provider access beyond assignment |
 | `workflow_coordinator` | Route tasks and enforce deterministic states | Workflow metadata and task contracts | Grant itself permissions, approve its own output |
 | `code_reviewer` | Inspect repository changes | Read-only repository checkout | Commit, merge, deploy, access production secrets |
 | `test_runner` | Execute tests in isolated environment | Synthetic fixtures and disposable test credentials | Production DB access, customer data access |
@@ -109,6 +132,14 @@ Use capability strings with scope checks. Examples:
 - `project.read.assigned`
 - `project.phase.update.assigned`
 - `finance.payment.verify.assigned`
+- `service_provider.read.assignment`
+- `service_provider.deliverable.submit`
+- `legal.review.assigned`
+- `accounting.workpaper.review.assigned`
+- `engineering.signoff.submit`
+- `contractor.milestone.submit`
+- `licensing.application.track`
+- `licensing.approval.record`
 - `official_reply.draft`
 - `official_reply.publish.approve`
 - `user.role.grant`
@@ -133,7 +164,7 @@ Do not duplicate the same sensitive record into separate portal databases merely
 
 1. Inventory existing Supabase tables, RLS policies, grants, storage buckets, routes, and existing role fields. No schema assumptions.
 2. Produce a permission matrix mapping every existing screen/action/query to role, capability, scope, and policy.
-3. Add automated authorization tests with at least: client A, client B, broker, manager, provider, verifier, finance reviewer, owner, and unauthenticated identity.
+3. Add automated authorization tests with at least: client A, client B, broker, manager, legal reviewer, accounting reviewer, engineer, contractor, licensing coordinator, provider, verifier, finance reviewer, owner, and unauthenticated identity.
 4. Split route groups and navigation shells without moving data ownership.
 5. Introduce explicit capability checks in server-side use cases and repositories.
 6. Add scoped agent identities and mock-only orchestration contracts.
@@ -144,6 +175,9 @@ Do not duplicate the same sensitive record into separate portal databases merely
 
 - No portal can access another portal's restricted data merely by changing a URL or calling an API directly.
 - Client A cannot read Client B's records, including Storage objects.
+- The client identity appears only in client-facing contexts and is never grouped with administration or providers.
+- Service providers see only assigned work, and their access is limited by approved discipline and project scope.
+- Legal, accounting/tax, engineering, contracting and licensing workflows each have explicit qualified roles, review states and acceptance evidence.
 - External providers see only assigned requests and approved project deliverables.
 - Brokers cannot approve their own high-risk verification or finance actions.
 - Agents cannot gain human roles, escalate scopes, or invoke tools outside their allowlist.
