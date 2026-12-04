@@ -10,6 +10,8 @@ Use this page as the entry point for project decisions, architecture, and operat
 - [Security baseline](../SECURITY_BASELINE.md) — required privacy, security, AI, storage, and release controls.
 - [Logical architecture](ARCHITECTURE.md) — platform-wide architecture and integration principles.
 - [EGID0 engineering baseline](EGID0_ENGINEERING_BASELINE.md) — EGID0 stack, data domains, and operating rules.
+- [Agent distribution, integration, and merge governance](AGENT_DISTRIBUTION_INTEGRATION_AND_MERGE_PLAN.md) — provider routing, role boundaries, handoffs, disagreements, and owner-controlled merge gates.
+- [Agent orchestrator foundation package](../agent-orchestrator/README.md) — secret-free registry, routing template, finding schema, and policy guardrails.
 - [Central AI Audit Office architecture](AI_AUDIT_OFFICE_ARCHITECTURE.md) — approved self-hosted multi-model audit architecture and security boundaries.
 - [Central AI Audit Office implementation plan](AI_AUDIT_OFFICE_IMPLEMENTATION_PLAN.md) — phased provider, GitHub, sandbox, and approval-gate rollout.
 - [AI Agent Learning & Competency Framework](AI_AGENT_LEARNING_AND_COMPETENCY_FRAMEWORK.md) — seven competency pillars and seven-stage controlled learning lifecycle.
