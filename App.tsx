@@ -47,7 +47,7 @@ export default function App() {
   const [notice,setNotice] = useState('')
   const [session,setSession] = useState<any>(null)
   const [authOpen,setAuthOpen] = useState(false)
-  const [authMode,setAuthMode] = useState<'signin'|'signup'>('signin')
+  const [authMode,setAuthMode] = useState<'signin'|'signup'|'reset'|'update-password'>('signin')
   const [authName,setAuthName] = useState('')
   const [authEmail,setAuthEmail] = useState('')
   const [authPassword,setAuthPassword] = useState('')
@@ -100,7 +100,15 @@ export default function App() {
   useEffect(() => {
     if (!supabase) return
     void supabase.auth.getSession().then(({data}) => setSession(data.session))
-    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,nextSession) => setSession(nextSession))
+    const {data:{subscription}} = supabase.auth.onAuthStateChange((event,nextSession) => {
+      setSession(nextSession)
+      if (event === 'PASSWORD_RECOVERY') {
+        setAuthMode('update-password')
+        setAuthPassword('')
+        setAuthMessage('')
+        setAuthOpen(true)
+      }
+    })
     return () => subscription.unsubscribe()
   },[])
 
@@ -305,7 +313,11 @@ export default function App() {
   function go(id:Section) { if(id!==section)setSectionHistory(history=>[...history,section]); setSection(id); setQuery(''); setNotice('') }
   function goBack() { const previous=sectionHistory[sectionHistory.length-1]||'overview'; setSectionHistory(history=>history.slice(0,-1)); setSection(previous); setQuery(''); setNotice('') }
   function closeAuth() {
-    setAuthOpen(false);setContinueAfterAuth(false);setContinueToPropertyCase(false)
+    setAuthOpen(false)
+    setAuthPassword('')
+    setAuthMessage('')
+    setContinueAfterAuth(false)
+    setContinueToPropertyCase(false)
   }
 
   function requestLogin(kind='general') {
@@ -323,28 +335,34 @@ export default function App() {
   async function submitAuth(event:FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!supabase) { setAuthMessage(isAr?'الربط بقاعدة EGID0 غير مهيأ في بيئة التشغيل.':'EGID0 connection is not configured in this runtime.'); return }
-    if (authMode==='signup') {
+    if (authMode === 'signup' || authMode === 'update-password') {
       const passwordPolicy = evaluatePasswordPolicy(authPassword)
       if (!passwordPolicy.valid) {
-        setAuthMessage(isAr
-          ? 'كلمة المرور يجب أن تكون 12 حرفًا على الأقل، وتحتوي على حرف إنجليزي كبير وصغير ورقم ورمز خاص.'
-          : 'Password must be at least 12 characters and include an uppercase letter, a lowercase letter, a number, and a symbol.')
+        setAuthMessage(isAr ? 'كلمة المرور يجب أن تكون 12 حرفًا على الأقل، وتحتوي على حرف إنجليزي كبير وصغير ورقم ورمز خاص.' : 'Password must be at least 12 characters and include an uppercase letter, a lowercase letter, a number, and a symbol.')
         return
       }
     }
     setAuthBusy(true)
     setAuthMessage('')
     try {
-      if (authMode==='signup') {
-        const {data,error} = await supabase.auth.signUp({
-          email:authEmail.trim(),
-          password:authPassword,
-          options:{data:{full_name:authName.trim(),preferred_language:lang}},
-        })
+      if (authMode === 'reset') {
+        const {error} = await supabase.auth.resetPasswordForEmail(authEmail.trim(), { redirectTo: window.location.origin + window.location.pathname })
         if (error) throw error
+        setAuthPassword('')
+        setAuthMessage(isAr ? 'إذا كان البريد مسجلاً، فستصلك رسالة تحتوي على رابط استعادة كلمة المرور.' : 'If the email is registered, you will receive a password recovery link.')
+      } else if (authMode === 'update-password') {
+        const {error} = await supabase.auth.updateUser({password:authPassword})
+        if (error) throw error
+        setAuthPassword('')
+        setAuthMode('signin')
+        setAuthOpen(false)
+        setNotice(isAr?'تم تحديث كلمة المرور بنجاح.':'Password updated successfully.')
+      } else if (authMode === 'signup') {
+        const {data,error} = await supabase.auth.signUp({ email:authEmail.trim(), password:authPassword, options:{data:{full_name:authName.trim(),preferred_language:lang}} })
+        if (error) throw error
+        setAuthPassword('')
         if (data.session) {
-          setSession(data.session)
-          setAuthOpen(false)
+          setSession(data.session);setAuthOpen(false)
           if (continueAfterAuth) setRequestOpen(true)
           if (continueToPropertyCase) setPropertyCaseOpen(true)
           setContinueAfterAuth(false);setContinueToPropertyCase(false)
@@ -354,14 +372,16 @@ export default function App() {
       } else {
         const {data,error} = await supabase.auth.signInWithPassword({email:authEmail.trim(),password:authPassword})
         if (error) throw error
-        setSession(data.session)
-        setAuthOpen(false)
+        setSession(data.session);setAuthPassword('');setAuthOpen(false)
         if (continueAfterAuth) setRequestOpen(true)
         if (continueToPropertyCase) setPropertyCaseOpen(true)
         setContinueAfterAuth(false);setContinueToPropertyCase(false)
       }
-    } catch {
-      setAuthMessage(isAr?'تعذر إتمام العملية. راجع البريد وكلمة المرور أو إعدادات تأكيد البريد.':'Unable to complete the request. Check your email, password, and email-confirmation settings.')
+    } catch (error:unknown) {
+      const authError = error as {status?:number;code?:string}
+      if (authError.status === 429) setAuthMessage(isAr?'تم تجاوز عدد المحاولات مؤقتًا. انتظر قليلاً ثم حاول مرة أخرى.':'Too many attempts. Please wait before trying again.')
+      else if (authError.code === 'weak_password') setAuthMessage(isAr?'رفض خادم المصادقة كلمة المرور. استخدم كلمة مرور تستوفي المتطلبات الموضحة.':'The authentication server rejected this password. Use a password that meets the displayed requirements.')
+      else setAuthMessage(isAr?'تعذر إتمام العملية. تحقق من البيانات وحاول مرة أخرى.':'Unable to complete the request. Check the details and try again.')
     } finally { setAuthBusy(false) }
   }
 
@@ -801,17 +821,19 @@ export default function App() {
         <section className="dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title" onClick={e=>e.stopPropagation()}>
           <button className="dialog-close" onClick={closeAuth} aria-label="Close">×</button>
           <span className="eyebrow">EGID ACCOUNT</span>
-          <h2 id="auth-title">{authMode==='signup'?(isAr?'إنشاء حساب جديد':'Create account'):(isAr?'تسجيل الدخول':'Sign in')}</h2>
-          <p>{isAr?'التسجيل مطلوب لتقديم الطلبات ومتابعتها.':'Sign in is required to submit and track service requests.'}</p>
+          <h2 id="auth-title">{authMode==='signup'?(isAr?'إنشاء حساب جديد':'Create account'):authMode==='reset'?(isAr?'استعادة كلمة المرور':'Recover password'):authMode==='update-password'?(isAr?'تعيين كلمة مرور جديدة':'Set a new password'):(isAr?'تسجيل الدخول':'Sign in')}</h2>
+          <p>{authMode==='reset'?(isAr?'أدخل بريدك الإلكتروني لإرسال رابط استعادة آمن.':'Enter your email to receive a secure recovery link.'):authMode==='update-password'?(isAr?'اختر كلمة مرور جديدة لحسابك.':'Choose a new password for your account.'):(isAr?'التسجيل مطلوب لتقديم الطلبات ومتابعتها.':'Sign in is required to submit and track service requests.')}</p>
           <form onSubmit={submitAuth}>
             {authMode==='signup' && <label>{isAr?'الاسم الكامل':'Full name'}<input required maxLength={120} value={authName} onChange={e=>setAuthName(e.target.value)} /></label>}
-            <label>{isAr?'البريد الإلكتروني':'Email'}<input type="email" required autoComplete="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} /></label>
-            <label>{isAr?'كلمة المرور':'Password'}<input type="password" required minLength={authMode==='signup'?12:undefined} autoComplete={authMode==='signup'?'new-password':'current-password'} value={authPassword} onChange={e=>setAuthPassword(e.target.value)} /></label>
-            {authMode==='signup' && <small>{isAr?'12 حرفًا على الأقل، مع حرف إنجليزي كبير وصغير ورقم ورمز خاص.':'At least 12 characters, including uppercase and lowercase letters, a number, and a symbol.'}</small>}
+            {authMode!=='update-password' && <label>{isAr?'البريد الإلكتروني':'Email'}<input type="email" required autoComplete="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} /></label>}
+            {authMode!=='reset' && <label>{isAr?'كلمة المرور':'Password'}<input type="password" required minLength={authMode==='signup'||authMode==='update-password'?12:undefined} autoComplete={authMode==='signup'||authMode==='update-password'?'new-password':'current-password'} value={authPassword} onChange={e=>setAuthPassword(e.target.value)} /></label>}
+            {(authMode==='signup'||authMode==='update-password') && <small>{isAr?'12 حرفًا على الأقل، مع حرف إنجليزي كبير وصغير ورقم ورمز خاص.':'At least 12 characters, including uppercase and lowercase letters, a number, and a symbol.'}</small>}
             {authMessage && <div className="form-message" role="status">{authMessage}</div>}
-            <button className="primary dialog-submit" type="submit" disabled={authBusy}>{authBusy?(isAr?'جارٍ التنفيذ…':'Working…'):(authMode==='signup'?(isAr?'إنشاء الحساب':'Create account'):(isAr?'دخول':'Sign in'))}</button>
+            <button className="primary dialog-submit" type="submit" disabled={authBusy}>{authBusy?(isAr?'جارٍ التنفيذ…':'Working…'):authMode==='signup'?(isAr?'إنشاء الحساب':'Create account'):authMode==='reset'?(isAr?'إرسال رابط الاستعادة':'Send recovery link'):authMode==='update-password'?(isAr?'حفظ كلمة المرور الجديدة':'Save new password'):(isAr?'دخول':'Sign in')}</button>
           </form>
-          <button className="text-button dialog-switch" onClick={()=>{setAuthMode(authMode==='signup'?'signin':'signup');setAuthMessage('')}}>{authMode==='signup'?(isAr?'لديك حساب؟ تسجيل الدخول':'Already registered? Sign in'):(isAr?'ليس لديك حساب؟ أنشئ حسابًا':'New to EGID? Create an account')}</button>
+          {authMode==='signin' && <button className="text-button dialog-switch" onClick={()=>{setAuthMode('reset');setAuthPassword('');setAuthMessage('')}}>{isAr?'نسيت كلمة المرور؟':'Forgot password?'}</button>}
+          {authMode==='reset' && <button className="text-button dialog-switch" onClick={()=>{setAuthMode('signin');setAuthPassword('');setAuthMessage('')}}>{isAr?'العودة لتسجيل الدخول':'Back to sign in'}</button>}
+          {(authMode==='signin'||authMode==='signup') && <button className="text-button dialog-switch" onClick={()=>{setAuthMode(authMode==='signup'?'signin':'signup');setAuthPassword('');setAuthMessage('')}}>{authMode==='signup'?(isAr?'لديك حساب؟ تسجيل الدخول':'Already registered? Sign in'):(isAr?'ليس لديك حساب؟ أنشئ حسابًا':'New to EGID? Create an account')}</button>}
         </section>
       </div>}
       {requestOpen && <div className="modal-backdrop" onClick={()=>setRequestOpen(false)}>
