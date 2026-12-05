@@ -17,6 +17,8 @@ Use this page as the entry point for project decisions, architecture, and operat
 - [Agent Evaluation & Quality Gates](AI_AGENT_EVALUATION_AND_QUALITY_GATES.md) — scoring, hard-fail conditions, benchmarks, and recertification rules.
 - [AI Agent Foundation Runbook](AI_AGENT_FOUNDATION_RUNBOOK.md) — ordered setup, synthetic scenarios, owner prerequisites, and completion evidence.
 - [Project structure and release gates](PROJECT_STRUCTURE_AND_RELEASE_GATES.md) — source-file responsibilities, environment configuration, applied migrations, and remaining release gates.
+- [Structure reorganization v2](STRUCTURE_REORGANIZATION_V2.md) — target modular-monolith layout, dependency rules, and gated extraction sequence.
+- [Role, platform and agent separation](ROLE_PLATFORM_AGENT_SEPARATION.md) — portal boundaries, human roles, machine identities, least privilege, and separation-of-duties controls.
 - [Current engineering audit](ENGINEERING_AUDIT_2026-12-03.md) — latest verified repository, Supabase, and readiness state.
 
 ## Historical records
