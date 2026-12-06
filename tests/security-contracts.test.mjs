@@ -172,3 +172,19 @@ test('official reply writes are constrained by admin-only RLS and table grants',
   assert.ok(sql.includes('grant insert, update on public.official_replies to authenticated'));
   assert.ok(sql.includes('grant insert on public.official_reply_events to authenticated'));
 });
+
+test('latest migration keeps inbound message inserts client-only and preserves official reply approval flow', async () => {
+  const sql = (await read('../supabase/migrations/20261206000100_restore_client_only_message_insert.sql')).toLowerCase();
+  for (const legacyPolicy of ['messages_admin_reply_create', 'messages_client_create', 'messages_scoped_create']) {
+    const dropStatement = new RegExp('drop\\s+policy\\s+if\\s+exists\\s+' + legacyPolicy + '\\s+on\\s+public\\.messages', 'i');
+    assert.match(sql, dropStatement, 'removes legacy policy ' + legacyPolicy);
+  }
+  const policy = sql.split('create policy messages_scoped_create')[1]?.split(';')[0] || '';
+  assert.ok(policy.includes('sender_user_id = (select auth.uid())'));
+  assert.ok(policy.includes('sr.requester_user_id = (select auth.uid())'));
+  assert.equal(policy.includes('private.is_platform_admin()'), false);
+  assert.equal(policy.includes('OR'), false);
+  const component = await read('../RequestMessages.tsx');
+  assert.ok(component.includes("supabase.rpc('create_official_reply'"));
+  assert.ok(component.includes("reply.status === 'sent'"));
+});
