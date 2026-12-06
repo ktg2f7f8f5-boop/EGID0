@@ -176,7 +176,8 @@ test('official reply writes are constrained by admin-only RLS and table grants',
 test('latest migration keeps inbound message inserts client-only and preserves official reply approval flow', async () => {
   const sql = await read('../supabase/migrations/20261206000100_restore_client_only_message_insert.sql');
   for (const legacyPolicy of ['messages_admin_reply_create', 'messages_client_create', 'messages_scoped_create']) {
-    assert.ok(sql.includes('drop policy if exists ' + legacyPolicy), 'removes legacy policy ' + legacyPolicy);
+    const dropStatement = new RegExp('drop\\s+policy\\s+if\\s+exists\\s+' + legacyPolicy + '\\s+on\\s+public\\.messages', 'i');
+    assert.match(sql, dropStatement, 'removes legacy policy ' + legacyPolicy);
   }
   const policy = sql.split('create policy messages_scoped_create')[1]?.split(';')[0] || '';
   assert.ok(policy.includes('sender_user_id = (select auth.uid())'));
