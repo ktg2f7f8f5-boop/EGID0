@@ -7,6 +7,9 @@ import AdminVoiceInbox from './AdminVoiceInbox'
 import RequestMessages from './RequestMessages'
 
 type Section = 'overview'|'sectors'|'experts'|'properties'|'services'|'requests'|'projects'|'bookings'|'dictionary'|'admin'
+const brandLogo = `${import.meta.env.BASE_URL}egid-primary-emblem.jpg`
+const GUEST_PREVIEW_STORAGE_KEY = 'egid0-guest-preview-v1'
+const guestPreviewSections: Section[] = ['overview','sectors','experts','properties','services','requests','projects','bookings','dictionary']
 const nav: {id:Section; icon:string}[] = [
   {id:'overview',icon:'⌂'},{id:'sectors',icon:'▥'},{id:'experts',icon:'✦'},{id:'properties',icon:'▦'},{id:'services',icon:'◈'},
   {id:'requests',icon:'↗'},{id:'projects',icon:'▤'},{id:'bookings',icon:'◷'},{id:'dictionary',icon:'文'},{id:'admin',icon:'⚙'},
@@ -46,6 +49,12 @@ export default function App() {
   const [backendState,setBackendState] = useState<'demo'|'connected'|'error'>(backendConfigured?'connected':'demo')
   const [notice,setNotice] = useState('')
   const [session,setSession] = useState<any>(null)
+  const [sessionChecked,setSessionChecked] = useState(!supabase)
+  const [guestPreview,setGuestPreview] = useState(() => {
+    try { return JSON.parse(window.localStorage.getItem(GUEST_PREVIEW_STORAGE_KEY) || 'null')?.active === true } catch { return false }
+  })
+  const [guestDraftRestored,setGuestDraftRestored] = useState(false)
+  const [showPassword,setShowPassword] = useState(false)
   const [authOpen,setAuthOpen] = useState(false)
   const [authMode,setAuthMode] = useState<'signin'|'signup'>('signin')
   const [authName,setAuthName] = useState('')
@@ -98,10 +107,16 @@ export default function App() {
   const isAr = lang === 'ar'
 
   useEffect(() => {
-    if (!supabase) return
-    void supabase.auth.getSession().then(({data}) => setSession(data.session))
-    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,nextSession) => setSession(nextSession))
-    return () => subscription.unsubscribe()
+    if (!supabase) { setSessionChecked(true); return }
+    let active = true
+    void supabase.auth.getSession().then(({data}) => {
+      if (active) { setSession(data.session); setSessionChecked(true) }
+    }).catch(() => { if (active) setSessionChecked(true) })
+    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,nextSession) => {
+      setSession(nextSession)
+      setSessionChecked(true)
+    })
+    return () => { active = false; subscription.unsubscribe() }
   },[])
 
   useEffect(() => {
@@ -129,6 +144,84 @@ export default function App() {
     })
     return () => { live = false }
   },[session])
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(GUEST_PREVIEW_STORAGE_KEY) || 'null')
+      if (saved?.version === 1 && saved.draft && typeof saved.draft === 'object') {
+        const draft = saved.draft
+        if (guestPreviewSections.includes(draft.section)) setSection(draft.section)
+        if (typeof draft.query === 'string') setQuery(draft.query.slice(0, 300))
+        if (typeof draft.serviceType === 'string') setServiceType(draft.serviceType.slice(0, 120))
+        if (typeof draft.requestSubject === 'string') setRequestSubject(draft.requestSubject.slice(0, 160))
+        if (typeof draft.requestDetails === 'string') setRequestDetails(draft.requestDetails.slice(0, 5000))
+        if (typeof draft.projectTitleAr === 'string') setProjectTitleAr(draft.projectTitleAr.slice(0, 180))
+        if (typeof draft.projectTitleEn === 'string') setProjectTitleEn(draft.projectTitleEn.slice(0, 180))
+        if (typeof draft.projectType === 'string') setProjectType(draft.projectType.slice(0, 80))
+        if (typeof draft.projectDescription === 'string') setProjectDescription(draft.projectDescription.slice(0, 5000))
+        if (typeof draft.expertHeadlineAr === 'string') setExpertHeadlineAr(draft.expertHeadlineAr.slice(0, 180))
+        if (typeof draft.expertHeadlineEn === 'string') setExpertHeadlineEn(draft.expertHeadlineEn.slice(0, 180))
+        if (typeof draft.expertBioAr === 'string') setExpertBioAr(draft.expertBioAr.slice(0, 4000))
+        if (typeof draft.expertBioEn === 'string') setExpertBioEn(draft.expertBioEn.slice(0, 4000))
+        if (typeof draft.expertSpecialties === 'string') setExpertSpecialties(draft.expertSpecialties.slice(0, 500))
+        if (typeof draft.expertYears === 'string') setExpertYears(draft.expertYears.slice(0, 3))
+        if (typeof draft.bookingStartsAt === 'string') setBookingStartsAt(draft.bookingStartsAt.slice(0, 40))
+        if (typeof draft.propertyCaseType === 'string') setPropertyCaseType(draft.propertyCaseType.slice(0, 80))
+        if (typeof draft.propertyBudgetMin === 'string') setPropertyBudgetMin(draft.propertyBudgetMin.slice(0, 40))
+        if (typeof draft.propertyBudgetMax === 'string') setPropertyBudgetMax(draft.propertyBudgetMax.slice(0, 40))
+        if (typeof draft.propertyCaseNotes === 'string') setPropertyCaseNotes(draft.propertyCaseNotes.slice(0, 3000))
+      }
+    } catch {
+      try { window.localStorage.removeItem(GUEST_PREVIEW_STORAGE_KEY) } catch { /* storage unavailable */ }
+    } finally {
+      setGuestDraftRestored(true)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (session?.user?.id) {
+      setGuestPreview(false)
+      try { window.localStorage.removeItem(GUEST_PREVIEW_STORAGE_KEY) } catch { /* storage unavailable */ }
+    }
+  }, [session])
+
+  useEffect(() => {
+    if (!guestPreview || !guestDraftRestored || session?.user?.id) return
+    const snapshot = {
+      version: 1,
+      active: true,
+      savedAt: new Date().toISOString(),
+      draft: {
+        section, query, serviceType, requestSubject, requestDetails,
+        projectTitleAr, projectTitleEn, projectType, projectDescription,
+        expertHeadlineAr, expertHeadlineEn, expertBioAr, expertBioEn,
+        expertSpecialties, expertYears, bookingStartsAt,
+        propertyCaseType, propertyBudgetMin, propertyBudgetMax, propertyCaseNotes,
+      },
+    }
+    try {
+      window.localStorage.setItem(GUEST_PREVIEW_STORAGE_KEY, JSON.stringify(snapshot))
+    } catch {
+      setNotice(isAr ? 'تعذر حفظ المعاينة محلياً؛ قد تكون مساحة تخزين المتصفح ممتلئة أو غير متاحة.' : 'Could not save this preview locally. Browser storage may be full or unavailable.')
+    }
+  }, [
+    guestPreview, guestDraftRestored, session, section, query, serviceType,
+    requestSubject, requestDetails, projectTitleAr, projectTitleEn, projectType,
+    projectDescription, expertHeadlineAr, expertHeadlineEn, expertBioAr,
+    expertBioEn, expertSpecialties, expertYears, bookingStartsAt,
+    propertyCaseType, propertyBudgetMin, propertyBudgetMax, propertyCaseNotes, isAr,
+  ])
+
+  function clearGuestPreviewData() {
+    try { window.localStorage.removeItem(GUEST_PREVIEW_STORAGE_KEY) } catch { /* storage unavailable */ }
+    setSection('overview'); setSectionHistory([]); setQuery('')
+    setServiceType('general'); setRequestSubject(''); setRequestDetails('')
+    setProjectTitleAr(''); setProjectTitleEn(''); setProjectType('general'); setProjectDescription('')
+    setExpertHeadlineAr(''); setExpertHeadlineEn(''); setExpertBioAr(''); setExpertBioEn('')
+    setExpertSpecialties(''); setExpertYears(''); setBookingStartsAt('')
+    setPropertyCaseType('buy'); setPropertyBudgetMin(''); setPropertyBudgetMax(''); setPropertyCaseNotes('')
+    setNotice(isAr ? 'تم مسح بيانات المعاينة المحلية.' : 'Local preview data has been cleared.')
+  }
 
   useEffect(() => {
     document.documentElement.lang = lang
@@ -310,6 +403,7 @@ export default function App() {
 
   function requestLogin(kind='general') {
     setServiceType(kind)
+    if (!session?.user?.id && guestPreview) { setRequestOpen(true); return }
     if (!session?.user?.id) {
       setContinueAfterAuth(true)
       setAuthMode('signin')
@@ -318,6 +412,19 @@ export default function App() {
       return
     }
     setRequestOpen(true)
+  }
+
+  async function requestPasswordReset() {
+    if (!supabase) { setAuthMessage(isAr?'استعادة كلمة المرور غير متاحة قبل إعداد الاتصال الآمن.':'Password recovery is unavailable until secure authentication is configured.'); return }
+    if (!authEmail.trim()) { setAuthMessage(isAr?'أدخل بريدك الإلكتروني أولاً لإرسال رابط الاستعادة.':'Enter your email first so we can send a recovery link.'); return }
+    setAuthBusy(true); setAuthMessage('')
+    try {
+      const {error} = await supabase.auth.resetPasswordForEmail(authEmail.trim(), {redirectTo:window.location.origin})
+      if (error) throw error
+      setAuthMessage(isAr?'إذا كان البريد مسجلاً، فستصلك رسالة تتضمن رابط استعادة كلمة المرور.':'If the email is registered, a password recovery link will be sent.')
+    } catch {
+      setAuthMessage(isAr?'تعذر إرسال رابط الاستعادة. تحقق من إعدادات البريد وحاول لاحقاً.':'Could not send the recovery link. Check email configuration and try again.')
+    } finally { setAuthBusy(false) }
   }
 
   async function submitAuth(event:FormEvent<HTMLFormElement>) {
@@ -377,6 +484,7 @@ export default function App() {
 
   async function submitExpertProfile(event:FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (guestPreview || !session?.user?.id) { setNotice(isAr ? 'لا يمكن إرسال طلب خبير من وضع المعاينة. تم الاحتفاظ بالمدخلات محلياً.' : 'This action is disabled in guest preview. Your draft remains stored locally.'); return }
     if (!supabase || !session?.user?.id) return
     const years=expertYears.trim()===''?null:Number(expertYears)
     if (years!==null && (!Number.isInteger(years)||years<0||years>70)) {
@@ -406,6 +514,7 @@ export default function App() {
 
   async function submitProject(event:FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (guestPreview || !session?.user?.id) { setNotice(isAr ? 'لا يمكن إرسال مشروع من وضع المعاينة. تم الاحتفاظ بالمدخلات محلياً.' : 'This action is disabled in guest preview. Your draft remains stored locally.'); return }
     if (!supabase || !session?.user?.id) return
     setProjectBusy(true)
     try {
@@ -428,6 +537,7 @@ export default function App() {
 
   async function submitPayment(event:FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (guestPreview || !session?.user?.id) { setNotice(isAr ? 'لا يمكن إرسال بيانات تحويل من وضع المعاينة. تم الاحتفاظ بالمدخلات محلياً.' : 'This action is disabled in guest preview. Your draft remains stored locally.'); return }
     if (!supabase || !session?.user?.id || !paymentBooking) return
     const amount=Number(paymentBooking.session_amount)
     if (!Number.isFinite(amount) || amount<=0 || !paymentReference.trim()) {
@@ -484,6 +594,7 @@ export default function App() {
 
   async function submitBooking(event:FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (guestPreview || !session?.user?.id) { setNotice(isAr ? 'لا يمكن إنشاء حجز من وضع المعاينة. تم الاحتفاظ بالمدخلات محلياً.' : 'This action is disabled in guest preview. Your draft remains stored locally.'); return }
     if (!supabase || !session?.user?.id) return
     const selectedDate=new Date(bookingStartsAt)
     if (!bookingStartsAt || Number.isNaN(selectedDate.getTime()) || selectedDate.getTime()<=Date.now()) {
@@ -513,12 +624,13 @@ export default function App() {
     setSelectedProperty(property)
     setPropertyCaseType(property?.transaction_type==='lease'?'lease':'buy')
     setPropertyBudgetMin('');setPropertyBudgetMax('');setPropertyCaseNotes('')
-    if(!session?.user?.id){setContinueAfterAuth(false);setContinueToPropertyCase(true);setAuthMode('signin');setAuthMessage(t.loginGate);setAuthOpen(true);return}
+    if(!session?.user?.id && !guestPreview){setContinueAfterAuth(false);setContinueToPropertyCase(true);setAuthMode('signin');setAuthMessage(t.loginGate);setAuthOpen(true);return}
     setContinueToPropertyCase(false);setPropertyCaseOpen(true)
   }
 
   async function submitBrokerageCase(event:FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (guestPreview || !session?.user?.id) { setNotice(isAr ? 'لا يمكن إرسال طلب وساطة من وضع المعاينة. تم الاحتفاظ بالمدخلات محلياً.' : 'This action is disabled in guest preview. Your draft remains stored locally.'); return }
     if(!supabase || !session?.user?.id)return
     const min=propertyBudgetMin.trim()===''?null:Number(propertyBudgetMin)
     const max=propertyBudgetMax.trim()===''?null:Number(propertyBudgetMax)
@@ -580,6 +692,7 @@ export default function App() {
 
   async function submitRequest(event:FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (guestPreview || !session?.user?.id) { setNotice(isAr ? 'لا يمكن إرسال طلب خدمة من وضع المعاينة. تم الاحتفاظ بالمدخلات محلياً.' : 'This action is disabled in guest preview. Your draft remains stored locally.'); return }
     if (!supabase || !session?.user?.id) return
     setRequestBusy(true)
     try {
@@ -603,9 +716,51 @@ export default function App() {
     } finally { setRequestBusy(false) }
   }
 
+  if (!sessionChecked) return <main className="entry-shell" dir={isAr?'rtl':'ltr'} lang={lang}>
+    <div className="entry-loading"><span className="entry-brand-mark">EG</span><strong>EGID</strong><span>{isAr?'جارٍ التحقق من جلسة الدخول…':'Checking your session…'}</span></div>
+  </main>
+
+  if (!session && !guestPreview) return <main className="entry-shell" dir={isAr?'rtl':'ltr'} lang={lang}>
+    <div className="entry-topbar"><span className="entry-edition">{isAr?'بوابة تجريبية مستقلة':'INDEPENDENT PREVIEW'}</span><button type="button" className="entry-lang" onClick={()=>setLang(isAr?'en':'ar')}>{isAr?'English':'العربية'} ⇄</button></div>
+    <section className="entry-layout">
+      <div className="entry-intro">
+        <div className="entry-brand"><img className="entry-brand-logo" src={brandLogo} alt={isAr ? "شعار بوابة مصر للتنمية الصناعية" : "EGID emblem"} /><div><strong>EGID</strong><span>{isAr?'بوابة مصر للتنمية الصناعية':'Egypt Gateway for Industrial Development'}</span></div></div>
+        <span className="entry-kicker">{isAr?'منظومة متكاملة للاستثمار الصناعي':'AN INTEGRATED INDUSTRIAL INVESTMENT PLATFORM'}</span>
+        <h1>{isAr?'من الفرصة إلى التشغيل':'From opportunity to operation'}</h1>
+        <p className="entry-tagline">{isAr?'منظومة واحدة تربط الفرص الصناعية والخبراء والخدمات وإدارة المشروع في رحلة متكاملة.':'One platform connecting industrial opportunities, experts, services and project delivery in a unified journey.'}</p>
+        <div className="entry-pillars">
+          <div><span>01</span><strong>{isAr?'الفرص والعقارات الصناعية':'Industrial opportunities & property'}</strong></div>
+          <div><span>02</span><strong>{isAr?'التأسيس والتراخيص':'Setup & licensing'}</strong></div>
+          <div><span>03</span><strong>{isAr?'الخبراء والخدمات المتخصصة':'Experts & specialist services'}</strong></div>
+          <div><span>04</span><strong>{isAr?'إدارة المشروع حتى التشغيل':'Project management to operation'}</strong></div>
+        </div>
+      </div>
+      <section className="entry-card" aria-labelledby="entry-title">
+        <span className="entry-card-kicker">EGID ACCOUNT</span>
+        <h2 id="entry-title">{authMode==='signup'?(isAr?'إنشاء حساب جديد':'Create your account'):(isAr?'مرحباً بك في EGID':'Welcome to EGID')}</h2>
+        <p>{authMode==='signup'?(isAr?'أنشئ حسابك لمتابعة طلباتك ومشروعاتك.':'Create an account to manage your requests and projects.'):(isAr?'سجّل الدخول للوصول إلى مساحة عملك ومتابعة مشروعاتك.':'Sign in to access your workspace and follow your projects.')}</p>
+        <form className="entry-form" onSubmit={submitAuth}>
+          {authMode==='signup' && <label>{isAr?'الاسم الكامل':'Full name'}<input required maxLength={120} autoComplete="name" value={authName} onChange={e=>setAuthName(e.target.value)} placeholder={isAr?'أدخل الاسم الكامل':'Enter your full name'} /></label>}
+          <label>{isAr?'البريد الإلكتروني':'Email address'}<input type="email" required autoComplete="email" inputMode="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder={isAr?'name@example.com':'name@example.com'} /></label>
+          <label>{isAr?'كلمة المرور':'Password'}<span className="entry-password"><input type={showPassword?'text':'password'} required minLength={authMode==='signup'?12:undefined} autoComplete={authMode==='signup'?'new-password':'current-password'} value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder={isAr?'أدخل كلمة المرور':'Enter your password'} /><button type="button" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?(isAr?'إخفاء كلمة المرور':'Hide password'):(isAr?'إظهار كلمة المرور':'Show password')}>{showPassword?(isAr?'إخفاء':'Hide'):(isAr?'إظهار':'Show')}</button></span></label>
+          {authMode==='signup' && <small className="entry-hint">{isAr?'12 حرفاً على الأقل، مع حرف إنجليزي كبير وصغير ورقم ورمز خاص.':'At least 12 characters, including uppercase and lowercase letters, a number and a symbol.'}</small>}
+          {authMessage && <div className="entry-message" role="status" aria-live="polite">{authMessage}</div>}
+          <button className="entry-submit" type="submit" disabled={!backendConfigured || authBusy}>{authBusy?(isAr?'جارٍ التنفيذ…':'Please wait…'):(authMode==='signup'?(isAr?'إنشاء الحساب':'Create account'):(isAr?'تسجيل الدخول':'Sign in'))}</button>
+        </form>
+        {authMode==='signin' && <button type="button" className="entry-forgot" onClick={requestPasswordReset} disabled={!backendConfigured || authBusy}>{isAr?'هل نسيت كلمة المرور؟':'Forgot password?'}</button>}
+        <div className="entry-divider"><span>{isAr?'أو':'OR'}</span></div>
+        <button type="button" className="entry-guest" onClick={()=>{setGuestPreview(true);setAuthMessage('')}}>{isAr?'الدخول كزائر — معاينة المنصة':'Continue as guest — preview platform'}</button>
+        <button type="button" className="entry-switch" onClick={()=>{setAuthMode(authMode==='signup'?'signin':'signup');setAuthMessage('');setAuthPassword('')}}>{authMode==='signup'?(isAr?'لديك حساب بالفعل؟ تسجيل الدخول':'Already have an account? Sign in'):(isAr?'مستخدم جديد؟ إنشاء حساب':'New to EGID? Create an account')}</button>
+        <div className="entry-demo-note"><strong>{isAr?'معاينة تجريبية':'Preview mode'}</strong><span>{isAr?'تُحفظ مسودات التعديلات محلياً في هذا المتصفح لاستكمال التجربة لاحقاً. لا تُنشئ المعاينة حساباً ولا ترسل طلبات أو تحفظ بيانات على الخادم، ويمكنك مسح البيانات المحلية في أي وقت.':'Experiment drafts are saved locally in this browser so you can resume later. Preview does not create accounts, submit requests or store draft data on the server. You can clear local preview data at any time.'}</span></div>
+        {!backendConfigured && <div className="entry-config-note">{isAr?'التسجيل والدخول الحقيقيان غير مفعّلين في هذه النسخة؛ يمكنك استعراض المنصة كزائر.':'Real sign-in is not enabled in this build. You can explore the platform as a guest.'}</div>}
+      </section>
+    </section>
+    <footer className="entry-footer"><span>EGID</span><span>{isAr?'بوابة مصر للتنمية الصناعية':'Egypt Gateway for Industrial Development'}</span><span>{isAr?'نسخة معاينة مستقلة':'Independent preview build'}</span></footer>
+  </main>
+
   return <div className="app-shell">
     <aside className="sidebar">
-      <div className="brand-lockup"><div className="brand-mark">EG</div><div><strong>EGID</strong><small>{t.subtitle}</small></div></div>
+      <div className="brand-lockup"><img className="brand-logo" src={brandLogo} alt={isAr ? "شعار بوابة مصر للتنمية الصناعية" : "EGID logo"} /><div><strong>EGID</strong><small>{t.subtitle}</small></div></div>
       <div className="nav-caption">{isAr?'مساحة العمل':'WORKSPACE'}</div>
       <nav>{nav.filter(item => item.id !== 'admin' || adminAccess).map(item => <button key={item.id} className={`nav-item ${section===item.id?'selected':''}`} onClick={()=>go(item.id)}>
         <span className="nav-icon">{item.icon}</span><span>{t[item.id]}</span>{item.id==='admin'&&<span className="lock">⌑</span>}
@@ -616,11 +771,11 @@ export default function App() {
     <main className="main-area">
       <header className="topbar">
         <div className="crumb">{section!=='overview'&&<button className="back-button" onClick={goBack} aria-label={isAr?'رجوع':'Back'}>{isAr?'→':'←'}</button>}EGID <span>/</span> {t[section]}</div>
-        <div className="top-actions"><span className="demo-chip">● {t.demo}</span><button className="lang-button" onClick={()=>setLang(isAr?'en':'ar')}>{isAr?'EN':'عربي'} <span>⇄</span></button><button className="print-button" onClick={()=>window.print()}>{isAr?"طباعة / PDF":"Print / PDF"}</button><button className="avatar" aria-label={isAr?'الحساب':'Account'} onClick={()=>{if(session) void supabase?.auth.signOut(); else {setAuthMode('signin');setAuthOpen(true)}}}>{session?'✓':'G'}</button></div>
+        <div className="top-actions">{guestPreview && <><span className="guest-preview-chip">{isAr?'معاينة زائر • حفظ محلي':'GUEST PREVIEW • LOCAL SAVE'}</span><button className="guest-clear-button" onClick={clearGuestPreviewData}>{isAr?'مسح بيانات المعاينة':'Clear preview data'}</button><button className="guest-exit-button" onClick={()=>{setGuestPreview(false);try{window.localStorage.removeItem(GUEST_PREVIEW_STORAGE_KEY)}catch{/* storage unavailable */}}}>{isAr?'إنهاء المعاينة':'Exit preview'}</button></>}<span className="demo-chip">● {t.demo}</span><button className="lang-button" onClick={()=>setLang(isAr?'en':'ar')}>{isAr?'EN':'عربي'} <span>⇄</span></button><button className="print-button" onClick={()=>window.print()}>{isAr?"طباعة / PDF":"Print / PDF"}</button><button className="avatar" aria-label={isAr?'الحساب':'Account'} onClick={()=>{if(session) void supabase?.auth.signOut(); else {setAuthMode('signin');setAuthOpen(true)}}}>{session?'✓':'G'}</button></div>
       </header>
 
       <section className="print-sheet" aria-hidden="true">
-        <header className="print-brand"><strong>EGID</strong><span>بوابة مصر للتنمية الصناعية والتجارية | Egypt Gateway for Industrial &amp; Commercial Development</span></header>
+        <header className="print-brand"><img className="print-logo" src={brandLogo} alt="EGID" /><span>بوابة مصر للتنمية الصناعية | Egypt Gateway for Industrial Development</span></header>
         <h1>{copy.ar[section]} / {copy.en[section]}</h1>
         <p className="print-meta">وسيط الخبراء — Experts Broker • {new Date().toLocaleDateString('en-GB')}</p>
         {section==='overview' && <div><h2>نظرة عامة / Overview</h2><p>منصة واحدة لإدارة الخبرة والفرص والخدمات الصناعية والتجارية / One platform for industrial and commercial expertise, opportunities and services.</p><p>البيانات التجريبية / Demo data • {properties.length} عقارات / properties • {catalogServices.length} خدمات / services • {publicExperts.length} خبراء / experts • {translationCount} مدخل ترجمة / translation entries</p></div>}
@@ -635,6 +790,7 @@ export default function App() {
         {section==='admin' && adminAccess && <div><h2>لوحة الإدارة / Administration</h2><p>طلبات الخدمات / Requests: {adminRequests.length} • المشروعات / Projects: {adminProjects.length} • الحجوزات / Bookings: {adminBookings.length} • الخبراء / Experts: {adminExperts.length}</p></div>}
         <footer className="print-footer">EGID0 • نسخة بناء واختبار مستقلة / Independent build &amp; test edition • {new Date().toISOString()}</footer>
       </section>
+      {guestPreview && <div className="guest-preview-notice" role="status">{isAr?'وضع المعاينة: تُحفظ مسودات التجربة في هذا المتصفح فقط. لا تُرسل الطلبات ولا تُنشأ حجوزات أو حسابات.':'Preview mode: experiment drafts are saved only in this browser. Requests, bookings and accounts are not submitted or created.'}</div>}
       <div className="page-wrap">
         {section==='sectors' && <>
           <div className="section-heading"><div><span className="eyebrow">SECTOR MAP • DEMO DATA</span><h2>{isAr?'خريطة القطاعات وسلاسل القيمة':'Sector & Value-chain Map'}</h2><p className="muted-note">{isAr?'العلاقات التالية نماذج استكشافية وليست توصيات استثمارية أو فرصاً مؤكدة.':'These are exploratory examples, not investment recommendations or confirmed opportunities.'}</p></div><span className="demo-chip">{isAr?'بيانات تجريبية':'Demo dataset'}</span></div>
@@ -644,7 +800,7 @@ export default function App() {
         {section==='overview' && <>
           <section className="hero">
             <div className="hero-copy"><span className="eyebrow">EGYPT GATEWAY • INDUSTRY & COMMERCE</span><h1>{t.welcome}</h1><p>{t.welcomeSub}</p><div className="hero-actions"><button className="primary" onClick={()=>go('services')}>{t.services} <span>←</span></button><button className="secondary" onClick={()=>go('properties')}>{t.properties}</button></div></div>
-            <div className="hero-emblem"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="emblem-core"><strong>EGID</strong><small>TRUST • EXPERTISE • GROWTH</small></div></div>
+            <div className="hero-emblem"><img className="hero-logo" src={brandLogo} alt={isAr ? "شعار بوابة مصر للتنمية الصناعية" : "Egypt Gateway for Industrial Development emblem"} /></div>
           </section>
           <div className="metrics-grid">
             <Metric icon="▦" label={t.activeProperties} value={String(properties.length).padStart(2,'0')} tone="blue"/>
@@ -661,25 +817,25 @@ export default function App() {
         {section==='properties' && <PageTitle eyebrow="INDUSTRIAL REAL ESTATE" title={t.properties} subtitle={isAr?'وساطة وإدارة العقارات الصناعية من خلال فريق EGID':'Managed industrial property brokerage operated by EGID.'}><div className="request-toolbar"><span>{isAr?'اطلب وساطة عقارية':'Request property brokerage'}</span><button className="primary" onClick={()=>openPropertyCase(null)}>{isAr?'طلب جديد':'New request'}</button></div><div className="search-wrap"><span>⌕</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t.search}/></div><PropertyGrid items={filteredProperties} lang={lang} onRequest={openPropertyCase}/>{session && <section className="admin-section"><h2>{isAr?'طلبات الوساطة الخاصة بك':'Your brokerage requests'}</h2>{myBrokerageCases.length?myBrokerageCases.map(item=><article className="request-row" key={item.id}><div><strong>{item.requirements?.property_title_ar||item.requirements?.property_reference|| (isAr?'طلب وساطة عام':'General brokerage request')}</strong><small>{item.request_type} • {new Date(item.created_at).toLocaleDateString(isAr?'ar-EG':'en-US')}</small></div><span className="state waiting">{item.status}</span></article>):<p className="empty-state">{isAr?'لا توجد طلبات وساطة مسجلة.':'No brokerage requests yet.'}</p>}</section>}</PageTitle>}
         {section==='services' && <PageTitle eyebrow="SERVICE CATALOG" title={t.services} subtitle={isAr?'خدمات متكاملة للمصانع والشركات ورواد الأعمال':'Integrated services for factories, companies and entrepreneurs.'}><div className="service-grid">{catalogServices.map(s=><article className="service-card" key={s.key}><div className="service-symbol">◈</div><span className="eyebrow">{s.group.toUpperCase()}</span><h3>{isAr?s.ar:s.en}</h3><p>{isAr?(s.descriptionAr||'يتم استقبال الطلب ومراجعته وإسناده من خلال إدارة EGID.'):(s.descriptionEn||'Requests are reviewed and assigned by EGID operations.')}</p><button className="outline-button" onClick={()=>requestLogin(s.key)}>{t.request} <span>←</span></button></article>)}</div></PageTitle>}
         {section==='experts' && <PageTitle eyebrow="EXPERT NETWORK" title={t.experts} subtitle={isAr?'ملفات الخبراء المعتمدة مع مراجعة واعتماد الإدارة':'Expert profiles subject to EGID review and approval.'}>
-          <div className="request-toolbar"><span>{isAr?'الانضمام إلى شبكة الخبراء':'Join the expert network'}</span>{!session?<button className="primary" onClick={()=>requestLogin()}>{t.signIn}</button>:myExpertProfile?<span className="state waiting">{isAr?'طلبك قيد المراجعة':'Application under review'}</span>:<button className="primary" onClick={()=>setExpertOpen(true)}>{isAr?'قدّم كخبير':'Apply as an expert'}</button>}</div>
+          <div className="request-toolbar"><span>{isAr?'الانضمام إلى شبكة الخبراء':'Join the expert network'}</span>{!session && !guestPreview?<button className="primary" onClick={()=>requestLogin()}>{t.signIn}</button>:myExpertProfile?<span className="state waiting">{isAr?'طلبك قيد المراجعة':'Application under review'}</span>:<button className="primary" onClick={()=>setExpertOpen(true)}>{isAr?'قدّم كخبير':'Apply as an expert'}</button>}</div>
           {myExpertProfile && <div className="form-message">{isAr?'استلمنا ملفك. يظل مخفيًا عن الزوار حتى اعتماد الإدارة.':'Your profile has been received and remains hidden from visitors until approved.'}</div>}
           <div className="expert-grid">{publicExperts.map(e=><article className="expert-card" key={e.id}><div className="expert-avatar">{e.id.slice(-2)}</div><span className={`state ${e.status==='approved'?'good':'waiting'}`}>{e.status==='approved'?t.verified:t.pending}</span><h3>{isAr?e.ar:e.en}</h3><p>{isAr?e.specialtyAr:e.specialtyEn}</p><small>{e.years} {t.years}</small><button className="outline-button" onClick={()=>requestLogin()}>{t.details} ←</button></article>)}</div>
         </PageTitle>}
         {section==='requests' && <PageTitle eyebrow="SERVICE WORKFLOW" title={t.requests} subtitle={isAr?'طلباتك المسجلة وحالة مراجعتها لدى إدارة EGID.':'Your submitted requests and their review status.'}>
-          {!session ? <EmptyPanel title={t.requests} text={isAr?'سجّل الدخول لمتابعة طلباتك أو تقديم طلب جديد.':'Sign in to track your requests or submit a new one.'} onClick={()=>requestLogin()} action={t.signIn}/> : <>
+          {!session && !guestPreview ? <EmptyPanel title={t.requests} text={isAr?'سجّل الدخول لمتابعة طلباتك أو تقديم طلب جديد.':'Sign in to track your requests or submit a new one.'} onClick={()=>requestLogin()} action={t.signIn}/> : <>
             <div className="request-toolbar"><span>{isAr?'طلباتك الأخيرة':'Your recent requests'}</span><button className="primary" onClick={()=>requestLogin()}>{isAr?'طلب خدمة جديد':'New service request'}</button></div>
             {myRequests.length ? <div className="request-list">{myRequests.map(item=><div className="request-item" key={item.id}><article className="request-row"><div><strong>{item.subject}</strong><small>{item.service_type} • {new Date(item.created_at).toLocaleDateString(isAr?'ar-EG':'en-US')}</small></div><span className="state waiting">{item.status==='submitted'?(isAr?'تم الاستلام':'Submitted'):item.status==='under_review'?(isAr?'قيد المراجعة':'Under review'):item.status}</span></article><VoiceNoteRecorder requestId={item.id} userId={session.user.id} lang={lang}/>
               <RequestMessages requestId={item.id} userId={session.user.id} lang={lang}/></div>)}</div> : <div className="empty-state">{isAr?'لا توجد طلبات حتى الآن. ابدأ بطلب خدمة جديد.':'No requests yet. Submit your first service request.'}</div>}
           </>}
         </PageTitle>}
         {section==='projects' && <PageTitle eyebrow="PROJECT WORKSPACE" title={t.projects} subtitle={isAr?'ملفات مشروعاتك وطلباتك الاستثمارية، مع مراجعة وإسناد من إدارة EGID.':'Your project and investment files, reviewed and coordinated by EGID.'}>
-          {!session ? <EmptyPanel title={t.projects} text={isAr?'سجّل الدخول لإنشاء ملف مشروع ومتابعة حالته.':'Sign in to create a project file and track its status.'} onClick={()=>requestLogin()} action={t.signIn}/> : <>
+          {!session && !guestPreview ? <EmptyPanel title={t.projects} text={isAr?'سجّل الدخول لإنشاء ملف مشروع ومتابعة حالته.':'Sign in to create a project file and track its status.'} onClick={()=>requestLogin()} action={t.signIn}/> : <>
             <div className="request-toolbar"><span>{isAr?'ملفاتك':'Your project files'}</span><button className="primary" onClick={()=>setProjectOpen(true)}>{isAr?'إنشاء ملف مشروع':'Create project file'}</button></div>
             {myProjects.length ? <div className="request-list">{myProjects.map(item=><article className="request-row" key={item.id}><div><strong>{isAr?item.title_ar:(item.title_en||item.title_ar)}</strong><small>{item.project_code||item.project_type} • {new Date(item.created_at).toLocaleDateString(isAr?'ar-EG':'en-US')}</small></div><span className="state waiting">{item.status==='submitted'?(isAr?'مرسل للمراجعة':'Submitted'):item.status}</span></article>)}</div> : <div className="empty-state">{isAr?'لا توجد ملفات مشروعات حتى الآن.':'No project files yet.'}</div>}
           </>}
         </PageTitle>}
         {section==='bookings' && <PageTitle eyebrow="CONSULTATION BOOKINGS" title={t.bookings} subtitle={isAr?'مدة الاستشارة 60 دقيقة. لا يتأكد الموعد إلا بعد مراجعة الإدارة للتحويل البنكي.':'Consultations are 60 minutes. A booking is confirmed only after management verifies the bank transfer.'}>
-          {!session ? <EmptyPanel title={t.bookings} text={isAr?'سجّل الدخول لإرسال طلب حجز ومتابعة حالته.':'Sign in to request a consultation and track its status.'} onClick={()=>requestLogin()} action={t.signIn}/> : <>
+          {!session && !guestPreview ? <EmptyPanel title={t.bookings} text={isAr?'سجّل الدخول لإرسال طلب حجز ومتابعة حالته.':'Sign in to request a consultation and track its status.'} onClick={()=>requestLogin()} action={t.signIn}/> : <>
             <div className="request-toolbar"><span>{isAr?'حجوزاتك':'Your bookings'}</span><button className="primary" onClick={()=>setBookingOpen(true)}>{isAr?'طلب حجز جديد':'Request a booking'}</button></div>
             {myBookings.length ? <div className="request-list">{myBookings.map(item=>{const transfers=myPayments.filter(p=>p.booking_id===item.id);const transfer=transfers[0];const hasVerifiedTransfer=transfers.some(p=>p.status==='verified');return <article className="booking-card" key={item.id}><div className="request-row"><div><strong>{item.starts_at?new Date(item.starts_at).toLocaleString(isAr?'ar-EG':'en-US'):(isAr?'موعد قيد التحديد':'Time to be arranged')}</strong><small>{item.duration_minutes} {isAr?'دقيقة':'minutes'} • {item.booking_status} • {item.payment_status}</small><small>{isAr?'قيمة الجلسة':'Session amount'}: {item.session_amount??(isAr?'تحددها الإدارة':'Set by management')} {item.currency||'EGP'}</small></div><span className="state waiting">{item.booking_status==='confirmed'?(isAr?'مؤكد':'Confirmed'):item.booking_status==='requested'?(isAr?'طلب جديد':'Requested'):item.booking_status}</span></div>{hasVerifiedTransfer?<p className="form-footnote">{isAr?'تم التحقق من التحويل. الحجز ينتظر تأكيد الإدارة.':'Transfer verified. Booking awaits explicit admin confirmation.'}</p>:transfer && transfer.status!=='rejected'?<p className="form-footnote">{isAr?'حالة التحويل':'Transfer status'}: {transfer.status} • {transfer.amount} {transfer.currency}</p>:item.session_amount>0 && item.payment_status!=='verified' && <><p className="form-footnote">{transfer?.status==='rejected'?(isAr?'تم رفض التحويل السابق. يمكنك تقديم مرجع جديد.':'The previous transfer was rejected. You may submit a new reference.'):''}</p><button className="outline-button" onClick={()=>{setPaymentBooking(item);setPaymentReference('');setPaymentOpen(true)}}>{isAr?'إرسال بيانات التحويل':'Submit bank transfer details'}</button></>}</article>})}</div> : <div className="empty-state">{isAr?'لا توجد حجوزات حتى الآن.':'No bookings yet.'}</div>}
           </>}
