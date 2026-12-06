@@ -110,3 +110,15 @@ This preserves read-only metadata access while preventing client-side writes. It
 ### Verification limits
 
 The live database was inspected read-only. No SQL migration, RLS policy, grant, extension move, or function privilege change was applied. The source migration and regression test added to this branch still need a CI run on the latest branch head and a disposable-database migration test. The production database must remain unchanged until the proposed spatial metadata policy and PostGIS RPC impact are approved.
+
+
+## Cost governance — free tiers only
+
+The project owner has directed that EGID0 work use free plans only. Apply these controls to all future implementation and operations:
+
+1. Do not create paid projects, paid branches, additional compute, or any resource with a non-zero quoted recurring or one-time cost.
+2. Do not upgrade Supabase, GitHub, Vercel, domains, monitoring, storage, AI APIs, or other services without a separate explicit approval; the current project scope is free-tier-only.
+3. Prefer tests that run in the existing repository's free CI allowance and local disposable environments. Do not create a Supabase development branch where hourly compute charges apply.
+4. Use the existing EGID0 Supabase project only for read-only inspection unless a separate, explicitly approved free-tier-safe change is identified. Never use EGID1.
+5. Before any operation that could incur charges, inspect its price/plan impact and stop if it is not demonstrably free. Do not infer that a feature is free merely because a provider offers a free plan.
+6. If a required test cannot be completed within free resources, document it as blocked/unverified and present a no-cost alternative; never silently substitute a paid resource.
