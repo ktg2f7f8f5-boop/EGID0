@@ -167,3 +167,12 @@
 روابط المتابعة: https://github.com/ktg2f7f8f5-boop/EGID0/actions/runs/47708847603 وhttps://github.com/ktg2f7f8f5-boop/EGID0/actions/runs/47708847693 وhttps://github.com/ktg2f7f8f5-boop/EGID0/actions/runs/47708847610.
 
 لم يتم نشر Pages من هذا الفرع؛ سير عمل Pages الحالي يعمل عند push إلى main أو تشغيل يدوي، ولا نستخدم PR #34 لتغيير المعاينة العامة قبل اكتمال المراجعة.
+
+
+### 11.5 إغلاق التحقق الآلي للالتزام الأحدث
+تمت إعادة مراجعة Checks بعد اكتمال التشغيل على الالتزام 7280f7ba37ea08c4ff04b0d56871499566457dbf، والنتائج النهائية كلها Success:
+- EGID0 CI: تشغيل 47708895879 — نجاح.
+- CodeQL Advanced: تشغيل 47708895825 — نجاح وظائف Actions وJavaScript/TypeScript وPython.
+- Datadog Synthetic tests: تشغيل 47708895811 — نجاح.
+
+هذه النتائج تثبت نجاح فحوصات المستودع المحددة في CI وCodeQL وDatadog Synthetic، لكنها لا تثبت إصلاح اتصال Supabase أو اكتمال اختبارات صلاحيات المستخدمين أو سلامة سياسات GIS. لم يُشغّل نشر Pages من هذا الفرع ولم يُدمج PR #34.
