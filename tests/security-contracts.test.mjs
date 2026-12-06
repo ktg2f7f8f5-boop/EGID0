@@ -172,3 +172,11 @@ test('official reply writes are constrained by admin-only RLS and table grants',
   assert.ok(sql.includes('grant insert, update on public.official_replies to authenticated'));
   assert.ok(sql.includes('grant insert on public.official_reply_events to authenticated'));
 });
+
+test('public brand identity uses the approved industrial-only name in both languages', async () => {
+  const data = await read('../data.ts');
+  assert.ok(data.includes("brand:'بوابة مصر للتنمية الصناعية'"));
+  assert.ok(data.includes("brand:'Egypt Gateway for Industrial Development'"));
+  assert.equal(data.includes('بوابة مصر للتنمية الصناعية والتجارية'), false);
+  assert.equal(data.includes('Egypt Gateway for Industrial & Commercial Development'), false);
+});
