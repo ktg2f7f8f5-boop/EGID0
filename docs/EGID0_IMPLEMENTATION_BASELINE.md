@@ -44,3 +44,26 @@ The branch is reserved for controlled implementation. Existing unit tests are re
 ## Limitation
 
 This document does not establish that the backend, RLS, storage, owner account or production deployment are complete. Those require inspection and execution against the actual Supabase project and deployment environment.
+
+## Follow-up security review — 2026-12-06
+
+### Finding: inbound message INSERT policy was broader than the approval workflow
+
+A later historical migration created an INSERT policy that allowed platform administrators to insert directly into `public.messages`. This conflicted with the intended separation between inbound client messages and outbound official platform replies, which are handled through the approval-gated `public.official_replies` workflow.
+
+### Corrective change
+
+The controlled implementation branch adds `supabase/migrations/20261206000100_restore_client_only_message_insert.sql`. It removes the historical message INSERT policy names and recreates a single authenticated-client policy requiring both:
+- `sender_user_id = auth.uid()`
+- the linked service request's `requester_user_id = auth.uid()`
+
+Official platform replies remain on the separate `official_replies` workflow and must not be inserted directly into the inbound `messages` table.
+
+A regression contract test was added to `tests/security-contracts.test.mjs` to check the corrective migration and preserve the separation.
+
+### Validation status
+
+- GitHub Actions CI passed for the initial baseline commit `4b54c82f9c09a9a049d91211a364498f1597423a`; the recorded run completed test, TypeScript build, and artifact packaging successfully.
+- The corrective migration and regression test were committed afterward. No CI run for the latest branch head was visible at the time of this note; therefore the new test is not yet reported as executed.
+- The migration has not been applied to a connected Supabase project in this workflow. Its runtime effect, existing deployed policy state, and live RLS behavior remain to be verified before production use.
+- Local execution was unavailable because the execution environment could not resolve GitHub's host. Do not treat static inspection as a substitute for running the migration against a disposable Supabase test project.
