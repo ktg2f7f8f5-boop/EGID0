@@ -122,3 +122,13 @@ The project owner has directed that EGID0 work use free plans only. Apply these 
 4. Use the existing EGID0 Supabase project only for read-only inspection unless a separate, explicitly approved free-tier-safe change is identified. Never use EGID1.
 5. Before any operation that could incur charges, inspect its price/plan impact and stop if it is not demonstrably free. Do not infer that a feature is free merely because a provider offers a free plan.
 6. If a required test cannot be completed within free resources, document it as blocked/unverified and present a no-cost alternative; never silently substitute a paid resource.
+
+
+## Free-tier implementation actions and CI evidence — 2026-12-06
+
+- The owner-approved operating constraint is **free plans only**. No paid Supabase branch was created; the Supabase project branch list was empty at the time of inspection.
+- The optional Datadog Synthetic workflow was removed from this implementation branch so pull-request activity cannot invoke a third-party synthetic-testing service whose billing status is not established. Core repository CI remains enabled.
+- The CI run for commit `c7d83ba1c6f9f5b183ca77f5a1fe7cb1848deb55` completed successfully: all 27 contract tests passed, TypeScript/Vite build passed, and both build and source-delivery artifacts were assembled and uploaded.
+- The first two attempts exposed test-harness assumptions about SQL capitalization; the contract test was corrected to normalize SQL before assertions. The migration itself was not applied to production.
+- A later commit removes the optional Datadog workflow. CI evidence for that exact final commit is still pending; do not represent the current PR head as independently green until its run completes.
+- No paid plan, paid compute, Supabase development branch, production SQL change, or EGID1 modification was performed.
