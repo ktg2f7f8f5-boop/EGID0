@@ -482,8 +482,8 @@ export default function App() {
   }
 
   async function submitExpertProfile(event:FormEvent<HTMLFormElement>) {
-    if (guestPreview || !session?.user?.id) { setNotice(isAr ? 'لا يمكن إرسال طلب خبير من وضع المعاينة. تم الاحتفاظ بالمدخلات محلياً.' : 'This action is disabled in guest preview. Your draft remains stored locally.'); return }
     event.preventDefault()
+    if (guestPreview || !session?.user?.id) { setNotice(isAr ? 'لا يمكن إرسال طلب خبير من وضع المعاينة. تم الاحتفاظ بالمدخلات محلياً.' : 'This action is disabled in guest preview. Your draft remains stored locally.'); return }
     if (!supabase || !session?.user?.id) return
     const years=expertYears.trim()===''?null:Number(expertYears)
     if (years!==null && (!Number.isInteger(years)||years<0||years>70)) {
@@ -512,8 +512,8 @@ export default function App() {
   }
 
   async function submitProject(event:FormEvent<HTMLFormElement>) {
-    if (guestPreview || !session?.user?.id) { setNotice(isAr ? 'لا يمكن إرسال مشروع من وضع المعاينة. تم الاحتفاظ بالمدخلات محلياً.' : 'This action is disabled in guest preview. Your draft remains stored locally.'); return }
     event.preventDefault()
+    if (guestPreview || !session?.user?.id) { setNotice(isAr ? 'لا يمكن إرسال مشروع من وضع المعاينة. تم الاحتفاظ بالمدخلات محلياً.' : 'This action is disabled in guest preview. Your draft remains stored locally.'); return }
     if (!supabase || !session?.user?.id) return
     setProjectBusy(true)
     try {
@@ -535,8 +535,8 @@ export default function App() {
   }
 
   async function submitPayment(event:FormEvent<HTMLFormElement>) {
-    if (guestPreview || !session?.user?.id) { setNotice(isAr ? 'لا يمكن إرسال بيانات تحويل من وضع المعاينة. تم الاحتفاظ بالمدخلات محلياً.' : 'This action is disabled in guest preview. Your draft remains stored locally.'); return }
     event.preventDefault()
+    if (guestPreview || !session?.user?.id) { setNotice(isAr ? 'لا يمكن إرسال بيانات تحويل من وضع المعاينة. تم الاحتفاظ بالمدخلات محلياً.' : 'This action is disabled in guest preview. Your draft remains stored locally.'); return }
     if (!supabase || !session?.user?.id || !paymentBooking) return
     const amount=Number(paymentBooking.session_amount)
     if (!Number.isFinite(amount) || amount<=0 || !paymentReference.trim()) {
@@ -592,8 +592,8 @@ export default function App() {
   }
 
   async function submitBooking(event:FormEvent<HTMLFormElement>) {
-    if (guestPreview || !session?.user?.id) { setNotice(isAr ? 'لا يمكن إنشاء حجز من وضع المعاينة. تم الاحتفاظ بالمدخلات محلياً.' : 'This action is disabled in guest preview. Your draft remains stored locally.'); return }
     event.preventDefault()
+    if (guestPreview || !session?.user?.id) { setNotice(isAr ? 'لا يمكن إنشاء حجز من وضع المعاينة. تم الاحتفاظ بالمدخلات محلياً.' : 'This action is disabled in guest preview. Your draft remains stored locally.'); return }
     if (!supabase || !session?.user?.id) return
     const selectedDate=new Date(bookingStartsAt)
     if (!bookingStartsAt || Number.isNaN(selectedDate.getTime()) || selectedDate.getTime()<=Date.now()) {
@@ -628,8 +628,8 @@ export default function App() {
   }
 
   async function submitBrokerageCase(event:FormEvent<HTMLFormElement>) {
-    if (guestPreview || !session?.user?.id) { setNotice(isAr ? 'لا يمكن إرسال طلب وساطة من وضع المعاينة. تم الاحتفاظ بالمدخلات محلياً.' : 'This action is disabled in guest preview. Your draft remains stored locally.'); return }
     event.preventDefault()
+    if (guestPreview || !session?.user?.id) { setNotice(isAr ? 'لا يمكن إرسال طلب وساطة من وضع المعاينة. تم الاحتفاظ بالمدخلات محلياً.' : 'This action is disabled in guest preview. Your draft remains stored locally.'); return }
     if(!supabase || !session?.user?.id)return
     const min=propertyBudgetMin.trim()===''?null:Number(propertyBudgetMin)
     const max=propertyBudgetMax.trim()===''?null:Number(propertyBudgetMax)
@@ -690,8 +690,8 @@ export default function App() {
   }
 
   async function submitRequest(event:FormEvent<HTMLFormElement>) {
-    if (guestPreview || !session?.user?.id) { setNotice(isAr ? 'لا يمكن إرسال طلب خدمة من وضع المعاينة. تم الاحتفاظ بالمدخلات محلياً.' : 'This action is disabled in guest preview. Your draft remains stored locally.'); return }
     event.preventDefault()
+    if (guestPreview || !session?.user?.id) { setNotice(isAr ? 'لا يمكن إرسال طلب خدمة من وضع المعاينة. تم الاحتفاظ بالمدخلات محلياً.' : 'This action is disabled in guest preview. Your draft remains stored locally.'); return }
     if (!supabase || !session?.user?.id) return
     setRequestBusy(true)
     try {
