@@ -3,9 +3,32 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0c0f12" />
+    <meta name="theme-color" content="#102b3f" />
     <meta name="description" content="EGID — بوابة مصر للتنمية الصناعية" />
     <title>EGID | بوابة مصر للتنمية الصناعية</title>
+    <style>
+      html,body{margin:0;min-height:100%;background:#f3f6f8;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+      #root{min-height:100vh}
+      .egid-boot{min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:radial-gradient(circle at 80% 10%,#e9dfcb 0,transparent 34%),#f3f6f8}
+      .egid-boot-card{width:min(560px,100%);box-sizing:border-box;padding:34px 28px;border:1px solid #e3e8eb;border-radius:22px;background:#fff;text-align:center;box-shadow:0 18px 60px #102b3f12}
+      .egid-boot img{width:104px;height:104px;object-fit:contain;border-radius:18px}
+      .egid-boot h1{margin:18px 0 8px;color:#102b3f;font-size:25px}
+      .egid-boot p{margin:0;color:#657783;line-height:1.9;font-size:14px}
+      .egid-boot small{display:block;margin-top:18px;color:#9a7b48}
+    </style>
   </head>
-  <body><div id="root"></div><script type="module" src="/main.tsx"></script></body>
+  <body>
+    <div id="root">
+      <main class="egid-boot" dir="rtl">
+        <section class="egid-boot-card">
+          <img src="./egid-primary-emblem.jpg" alt="شعار بوابة مصر للتنمية الصناعية" />
+          <h1>بوابة مصر للتنمية الصناعية</h1>
+          <p>من الفرصة إلى التشغيل — منظومة واحدة</p>
+          <small>جارٍ تحميل البوابة التجريبية…</small>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="./main.tsx"></script>
+    <noscript><p dir="rtl">يلزم تفعيل JavaScript لعرض بوابة EGID.</p></noscript>
+  </body>
 </html>
