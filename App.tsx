@@ -46,6 +46,9 @@ export default function App() {
   const [backendState,setBackendState] = useState<'demo'|'connected'|'error'>(backendConfigured?'connected':'demo')
   const [notice,setNotice] = useState('')
   const [session,setSession] = useState<any>(null)
+  const [sessionChecked,setSessionChecked] = useState(!supabase)
+  const [guestPreview,setGuestPreview] = useState(false)
+  const [showPassword,setShowPassword] = useState(false)
   const [authOpen,setAuthOpen] = useState(false)
   const [authMode,setAuthMode] = useState<'signin'|'signup'>('signin')
   const [authName,setAuthName] = useState('')
@@ -98,10 +101,16 @@ export default function App() {
   const isAr = lang === 'ar'
 
   useEffect(() => {
-    if (!supabase) return
-    void supabase.auth.getSession().then(({data}) => setSession(data.session))
-    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,nextSession) => setSession(nextSession))
-    return () => subscription.unsubscribe()
+    if (!supabase) { setSessionChecked(true); return }
+    let active = true
+    void supabase.auth.getSession().then(({data}) => {
+      if (active) { setSession(data.session); setSessionChecked(true) }
+    }).catch(() => { if (active) setSessionChecked(true) })
+    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,nextSession) => {
+      setSession(nextSession)
+      setSessionChecked(true)
+    })
+    return () => { active = false; subscription.unsubscribe() }
   },[])
 
   useEffect(() => {
@@ -318,6 +327,19 @@ export default function App() {
       return
     }
     setRequestOpen(true)
+  }
+
+  async function requestPasswordReset() {
+    if (!supabase) { setAuthMessage(isAr?'استعادة كلمة المرور غير متاحة قبل إعداد الاتصال الآمن.':'Password recovery is unavailable until secure authentication is configured.'); return }
+    if (!authEmail.trim()) { setAuthMessage(isAr?'أدخل بريدك الإلكتروني أولاً لإرسال رابط الاستعادة.':'Enter your email first so we can send a recovery link.'); return }
+    setAuthBusy(true); setAuthMessage('')
+    try {
+      const {error} = await supabase.auth.resetPasswordForEmail(authEmail.trim(), {redirectTo:window.location.origin})
+      if (error) throw error
+      setAuthMessage(isAr?'إذا كان البريد مسجلاً، فستصلك رسالة تتضمن رابط استعادة كلمة المرور.':'If the email is registered, a password recovery link will be sent.')
+    } catch {
+      setAuthMessage(isAr?'تعذر إرسال رابط الاستعادة. تحقق من إعدادات البريد وحاول لاحقاً.':'Could not send the recovery link. Check email configuration and try again.')
+    } finally { setAuthBusy(false) }
   }
 
   async function submitAuth(event:FormEvent<HTMLFormElement>) {
@@ -602,6 +624,48 @@ export default function App() {
       setNotice(isAr?'تعذر إرسال الطلب. تحقق من الاتصال وصلاحيات الحساب.':'Request failed. Check the connection and account permissions.')
     } finally { setRequestBusy(false) }
   }
+
+  if (!sessionChecked) return <main className="entry-shell" dir={isAr?'rtl':'ltr'} lang={lang}>
+    <div className="entry-loading"><span className="entry-brand-mark">EG</span><strong>EGID</strong><span>{isAr?'جارٍ التحقق من جلسة الدخول…':'Checking your session…'}</span></div>
+  </main>
+
+  if (!session && !guestPreview) return <main className="entry-shell" dir={isAr?'rtl':'ltr'} lang={lang}>
+    <div className="entry-topbar"><span className="entry-edition">{isAr?'بوابة تجريبية مستقلة':'INDEPENDENT PREVIEW'}</span><button type="button" className="entry-lang" onClick={()=>setLang(isAr?'en':'ar')}>{isAr?'English':'العربية'} ⇄</button></div>
+    <section className="entry-layout">
+      <div className="entry-intro">
+        <div className="entry-brand"><span className="entry-brand-mark">EG</span><div><strong>EGID</strong><span>{isAr?'بوابة مصر للتنمية الصناعية':'Egypt Gateway for Industrial Development'}</span></div></div>
+        <span className="entry-kicker">{isAr?'منظومة متكاملة للاستثمار الصناعي':'AN INTEGRATED INDUSTRIAL INVESTMENT PLATFORM'}</span>
+        <h1>{isAr?'من الفرصة إلى التشغيل':'From opportunity to operation'}</h1>
+        <p className="entry-tagline">{isAr?'منظومة واحدة تربط الفرص الصناعية والخبراء والخدمات وإدارة المشروع في رحلة متكاملة.':'One platform connecting industrial opportunities, experts, services and project delivery in a unified journey.'}</p>
+        <div className="entry-pillars">
+          <div><span>01</span><strong>{isAr?'الفرص والعقارات الصناعية':'Industrial opportunities & property'}</strong></div>
+          <div><span>02</span><strong>{isAr?'التأسيس والتراخيص':'Setup & licensing'}</strong></div>
+          <div><span>03</span><strong>{isAr?'الخبراء والخدمات المتخصصة':'Experts & specialist services'}</strong></div>
+          <div><span>04</span><strong>{isAr?'إدارة المشروع حتى التشغيل':'Project management to operation'}</strong></div>
+        </div>
+      </div>
+      <section className="entry-card" aria-labelledby="entry-title">
+        <span className="entry-card-kicker">EGID ACCOUNT</span>
+        <h2 id="entry-title">{authMode==='signup'?(isAr?'إنشاء حساب جديد':'Create your account'):(isAr?'مرحباً بك في EGID':'Welcome to EGID')}</h2>
+        <p>{authMode==='signup'?(isAr?'أنشئ حسابك لمتابعة طلباتك ومشروعاتك.':'Create an account to manage your requests and projects.'):(isAr?'سجّل الدخول للوصول إلى مساحة عملك ومتابعة مشروعاتك.':'Sign in to access your workspace and follow your projects.')}</p>
+        <form className="entry-form" onSubmit={submitAuth}>
+          {authMode==='signup' && <label>{isAr?'الاسم الكامل':'Full name'}<input required maxLength={120} autoComplete="name" value={authName} onChange={e=>setAuthName(e.target.value)} placeholder={isAr?'أدخل الاسم الكامل':'Enter your full name'} /></label>}
+          <label>{isAr?'البريد الإلكتروني':'Email address'}<input type="email" required autoComplete="email" inputMode="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} placeholder={isAr?'name@example.com':'name@example.com'} /></label>
+          <label>{isAr?'كلمة المرور':'Password'}<span className="entry-password"><input type={showPassword?'text':'password'} required minLength={authMode==='signup'?12:undefined} autoComplete={authMode==='signup'?'new-password':'current-password'} value={authPassword} onChange={e=>setAuthPassword(e.target.value)} placeholder={isAr?'أدخل كلمة المرور':'Enter your password'} /><button type="button" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?(isAr?'إخفاء كلمة المرور':'Hide password'):(isAr?'إظهار كلمة المرور':'Show password')}>{showPassword?(isAr?'إخفاء':'Hide'):(isAr?'إظهار':'Show')}</button></span></label>
+          {authMode==='signup' && <small className="entry-hint">{isAr?'12 حرفاً على الأقل، مع حرف إنجليزي كبير وصغير ورقم ورمز خاص.':'At least 12 characters, including uppercase and lowercase letters, a number and a symbol.'}</small>}
+          {authMessage && <div className="entry-message" role="status" aria-live="polite">{authMessage}</div>}
+          <button className="entry-submit" type="submit" disabled={!backendConfigured || authBusy}>{authBusy?(isAr?'جارٍ التنفيذ…':'Please wait…'):(authMode==='signup'?(isAr?'إنشاء الحساب':'Create account'):(isAr?'تسجيل الدخول':'Sign in'))}</button>
+        </form>
+        {authMode==='signin' && <button type="button" className="entry-forgot" onClick={requestPasswordReset} disabled={!backendConfigured || authBusy}>{isAr?'هل نسيت كلمة المرور؟':'Forgot password?'}</button>}
+        <div className="entry-divider"><span>{isAr?'أو':'OR'}</span></div>
+        <button type="button" className="entry-guest" onClick={()=>{setGuestPreview(true);setAuthMessage('')}}>{isAr?'الدخول كزائر — معاينة المنصة':'Continue as guest — preview platform'}</button>
+        <button type="button" className="entry-switch" onClick={()=>{setAuthMode(authMode==='signup'?'signin':'signup');setAuthMessage('');setAuthPassword('')}}>{authMode==='signup'?(isAr?'لديك حساب بالفعل؟ تسجيل الدخول':'Already have an account? Sign in'):(isAr?'مستخدم جديد؟ إنشاء حساب':'New to EGID? Create an account')}</button>
+        <div className="entry-demo-note"><strong>{isAr?'معاينة تجريبية':'Preview mode'}</strong><span>{isAr?'المعاينة لا تنشئ حساباً ولا ترسل نماذج أو تحفظ بيانات مستخدم على الخادم. قد تظهر بيانات عامة منشورة إذا كانت قاعدة البيانات متصلة.':'Preview does not create an account, submit forms or save user data to the server. Publicly available data may be displayed when the database is connected.'}</span></div>
+        {!backendConfigured && <div className="entry-config-note">{isAr?'التسجيل والدخول الحقيقيان غير مفعّلين في هذه النسخة؛ يمكنك استعراض المنصة كزائر.':'Real sign-in is not enabled in this build. You can explore the platform as a guest.'}</div>}
+      </section>
+    </section>
+    <footer className="entry-footer"><span>EGID</span><span>{isAr?'بوابة مصر للتنمية الصناعية':'Egypt Gateway for Industrial Development'}</span><span>{isAr?'نسخة معاينة مستقلة':'Independent preview build'}</span></footer>
+  </main>
 
   return <div className="app-shell">
     <aside className="sidebar">
