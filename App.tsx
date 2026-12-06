@@ -634,7 +634,7 @@ export default function App() {
     <div className="entry-topbar"><span className="entry-edition">{isAr?'بوابة تجريبية مستقلة':'INDEPENDENT PREVIEW'}</span><button type="button" className="entry-lang" onClick={()=>setLang(isAr?'en':'ar')}>{isAr?'English':'العربية'} ⇄</button></div>
     <section className="entry-layout">
       <div className="entry-intro">
-        <div className="entry-brand"><span className="entry-brand-mark">EG</span><div><strong>EGID</strong><span>{isAr?'بوابة مصر للتنمية الصناعية':'Egypt Gateway for Industrial Development'}</span></div></div>
+        <div className="entry-brand"><img className="entry-brand-logo" src={brandLogo} alt={isAr ? "شعار بوابة مصر للتنمية الصناعية" : "EGID emblem"} /><div><strong>EGID</strong><span>{isAr?'بوابة مصر للتنمية الصناعية':'Egypt Gateway for Industrial Development'}</span></div></div>
         <span className="entry-kicker">{isAr?'منظومة متكاملة للاستثمار الصناعي':'AN INTEGRATED INDUSTRIAL INVESTMENT PLATFORM'}</span>
         <h1>{isAr?'من الفرصة إلى التشغيل':'From opportunity to operation'}</h1>
         <p className="entry-tagline">{isAr?'منظومة واحدة تربط الفرص الصناعية والخبراء والخدمات وإدارة المشروع في رحلة متكاملة.':'One platform connecting industrial opportunities, experts, services and project delivery in a unified journey.'}</p>
