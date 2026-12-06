@@ -74,3 +74,19 @@ The following are source-level findings, not claims about the live Supabase cata
 | Rejected/refunded transfer followed by new submission | Allowed, subject to current status model |
 
 These tests require a disposable/non-production Supabase project and at least two ordinary user identities plus a platform-admin identity. No owner-only PostGIS remediation SQL was executed as part of this review.
+
+
+## Critical workflow-integrity finding from migration review
+
+**Finding: direct table writes may bypass the official-reply state machine.** The RPC hardening migration grants `INSERT, UPDATE` on `public.official_replies` to the entire `authenticated` role and creates an UPDATE policy whose `USING` and `WITH CHECK` predicates only require `private.is_platform_admin()`. That policy does not constrain status transitions, reviewer/approver separation, or timestamp consistency beyond table CHECK constraints. Consequently, an authenticated platform admin may be able to update workflow columns directly rather than using the intended create/submit/review/approve/send RPC sequence. This is a source-level authorization concern; it has not been exercised against the live database.
+
+**Required remediation before production:** choose and implement one coherent authorization model, then test it in a disposable Supabase project:
+
+1. Prefer a narrowly scoped server-side command boundary for state transitions, with direct client UPDATE revoked. If using `SECURITY DEFINER`, each function must retain explicit actor authorization, fixed safe `search_path`, fully schema-qualified object references, minimal EXECUTE grants, row locking, and immutable transition checks; obtain security review before adopting it.
+2. If retaining `SECURITY INVOKER`, do not grant broad UPDATE to `authenticated`. Design column privileges and database constraints/triggers so direct writes cannot bypass the state machine; verify each RPC has only the privileges it requires. A broad admin UPDATE RLS policy is not a state machine.
+3. Ensure event rows cannot be forged or altered by ordinary clients; preserve append-only audit semantics.
+4. Add regression tests that attempt direct updates from author, reviewer, approver, and unrelated admins, including direct transition from `draft` to `sent`, spoofed actor IDs, and timestamp manipulation. All bypass attempts must fail.
+
+**Additional migration preflight:** the active-transfer unique index can fail to create if duplicate active rows already exist. Before applying it, run a read-only duplicate grouping query on a non-production clone, resolve duplicate records with an auditable business decision, then apply the index and test concurrent submissions.
+
+This finding is now a release blocker. Do not claim the official-reply workflow is secure solely because the RPC functions were changed to `SECURITY INVOKER`.
