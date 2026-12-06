@@ -48,3 +48,29 @@ The latest observed main-branch runs used commit `4d9052ab`:
 ## Review rule
 
 Implement on a work branch, test, and submit a pull request. Do not merge to `main` until the owner has reviewed the diff and required checks pass.
+
+
+## Additional static database review (work-branch source inspection)
+
+The following are source-level findings, not claims about the live Supabase catalog:
+
+- `001_initial_schema.sql` is explicitly a starter baseline. It enables RLS on `inquiries`, `official_responses`, `restricted_media_records`, and `audit_events`, but does not enable RLS on `organizations`, `user_profiles`, or `platform_modules`. It also states that policies are intentionally not created. Before treating this file as deployable schema, confirm whether these tables are created/secured elsewhere; otherwise add table-specific RLS and least-privilege grants before any real data is inserted.
+- The official-reply migrations evolve message insertion from client-only to a consolidated `messages_scoped_create` policy. The final policy permits the requester for their own service request or a platform admin. Regression tests must exercise both allowed paths and reject a different customer, a mismatched `sender_user_id`, and a missing/foreign request.
+- The RPC hardening migration changes the official-reply functions to `SECURITY INVOKER` and narrows grants. Verify the final effective grants and policies after applying the complete migration sequence; do not validate one migration in isolation.
+- The payment guard adds a partial unique index for one active submitted/under-review transfer per booking. Test concurrent submissions and confirm the application handles the unique-violation response without exposing database details.
+
+### Required non-production test matrix
+
+| Test | Expected result |
+|---|---|
+| Anonymous access to customer-owned rows | Denied |
+| Customer A reads/updates Customer B request or media metadata | Denied |
+| Customer inserts a message for own request with own sender ID | Allowed |
+| Customer inserts for another request or spoofed sender ID | Denied |
+| Platform admin inserts a reply only for an existing request | Allowed |
+| Official reply becomes customer-visible before `sent` | Denied |
+| Non-author performs review; reviewer cannot approve own review | Enforced by workflow transitions |
+| Second active transfer for same booking | Rejected by unique index |
+| Rejected/refunded transfer followed by new submission | Allowed, subject to current status model |
+
+These tests require a disposable/non-production Supabase project and at least two ordinary user identities plus a platform-admin identity. No owner-only PostGIS remediation SQL was executed as part of this review.
