@@ -2,7 +2,9 @@ name: Deploy EGID0 preview to GitHub Pages
 
 on:
   push:
-    branches: ["main"]
+    branches:
+      - main
+      - codex/egid0-controlled-implementation
   workflow_dispatch:
 
 permissions:
@@ -11,36 +13,47 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "egid0-pages"
+  group: egid0-pages
   cancel-in-progress: true
 
 jobs:
   build:
-    name: Build Vite site
+    name: Build EGID0 web application
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - name: Checkout EGID0
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: actions/configure-pages@v5
-      - run: npm install --no-audit --no-fund
-      - run: npm run build
+          cache: npm
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build static web application
+        run: npm run build
         env:
+          # Intentionally use repository-level public vars only. If they are
+          # unset, the frontend stays in disconnected/demo mode; no secrets
+          # or production database credentials are embedded in the build.
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
-      - uses: actions/upload-pages-artifact@v3
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist
 
   deploy:
-    name: Deploy EGID0 preview
+    name: Publish EGID0 preview
     needs: build
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - id: deployment
+      - name: Deploy to GitHub Pages
+        id: deployment
         uses: actions/deploy-pages@v4
