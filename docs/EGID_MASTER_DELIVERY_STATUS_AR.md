@@ -156,3 +156,14 @@
 2. تحديث متغير Actions VITE_SUPABASE_PUBLISHABLE_KEY بالقيمة الحالية من Supabase، والتحقق من VITE_SUPABASE_URL دون كشف القيم.
 3. إعادة نشر Pages بعد تحديث المتغيرات، ثم التأكد من اختفاء 401 من سجلات Supabase وظهور البيانات العامة المصرح بها.
 4. إبقاء PostGIS/RLS ضمن مراجعة مالك قاعدة البيانات؛ لم تُجرَ تغييرات سياسات في هذه الجولة.
+
+
+### 11.4 تحديث نتائج GitHub Actions
+بعد تحديث PR #34 ظهرت عمليات التحقق المرتبطة بالالتزام 5f79107c3e8e5b5e7966caefb0654592d168f73c:
+- Datadog Synthetic tests: مكتمل بنجاح، تشغيل 47708847610.
+- EGID0 CI: قيد التنفيذ وقت آخر فحص، تشغيل 47708847603؛ لم يُعلن نجاح npm test أو npm run build بعد.
+- CodeQL Advanced: وظائف التحليل كانت قيد التنفيذ وقت آخر فحص، تشغيل 47708847693.
+
+روابط المتابعة: https://github.com/ktg2f7f8f5-boop/EGID0/actions/runs/47708847603 وhttps://github.com/ktg2f7f8f5-boop/EGID0/actions/runs/47708847693 وhttps://github.com/ktg2f7f8f5-boop/EGID0/actions/runs/47708847610.
+
+لم يتم نشر Pages من هذا الفرع؛ سير عمل Pages الحالي يعمل عند push إلى main أو تشغيل يدوي، ولا نستخدم PR #34 لتغيير المعاينة العامة قبل اكتمال المراجعة.
