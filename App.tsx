@@ -8,6 +8,8 @@ import RequestMessages from './RequestMessages'
 
 type Section = 'overview'|'sectors'|'experts'|'properties'|'services'|'requests'|'projects'|'bookings'|'dictionary'|'admin'
 const brandLogo = `${import.meta.env.BASE_URL}egid-primary-emblem.jpg`
+const GUEST_PREVIEW_STORAGE_KEY = 'egid0-guest-preview-v1'
+const guestPreviewSections: Section[] = ['overview','sectors','experts','properties','services','requests','projects','bookings','dictionary']
 const nav: {id:Section; icon:string}[] = [
   {id:'overview',icon:'⌂'},{id:'sectors',icon:'▥'},{id:'experts',icon:'✦'},{id:'properties',icon:'▦'},{id:'services',icon:'◈'},
   {id:'requests',icon:'↗'},{id:'projects',icon:'▤'},{id:'bookings',icon:'◷'},{id:'dictionary',icon:'文'},{id:'admin',icon:'⚙'},
@@ -48,7 +50,10 @@ export default function App() {
   const [notice,setNotice] = useState('')
   const [session,setSession] = useState<any>(null)
   const [sessionChecked,setSessionChecked] = useState(!supabase)
-  const [guestPreview,setGuestPreview] = useState(false)
+  const [guestPreview,setGuestPreview] = useState(() => {
+    try { return JSON.parse(window.localStorage.getItem(GUEST_PREVIEW_STORAGE_KEY) || 'null')?.active === true } catch { return false }
+  })
+  const [guestDraftRestored,setGuestDraftRestored] = useState(false)
   const [showPassword,setShowPassword] = useState(false)
   const [authOpen,setAuthOpen] = useState(false)
   const [authMode,setAuthMode] = useState<'signin'|'signup'>('signin')
@@ -139,6 +144,84 @@ export default function App() {
     })
     return () => { live = false }
   },[session])
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(GUEST_PREVIEW_STORAGE_KEY) || 'null')
+      if (saved?.version === 1 && saved.draft && typeof saved.draft === 'object') {
+        const draft = saved.draft
+        if (guestPreviewSections.includes(draft.section)) setSection(draft.section)
+        if (typeof draft.query === 'string') setQuery(draft.query.slice(0, 300))
+        if (typeof draft.serviceType === 'string') setServiceType(draft.serviceType.slice(0, 120))
+        if (typeof draft.requestSubject === 'string') setRequestSubject(draft.requestSubject.slice(0, 160))
+        if (typeof draft.requestDetails === 'string') setRequestDetails(draft.requestDetails.slice(0, 5000))
+        if (typeof draft.projectTitleAr === 'string') setProjectTitleAr(draft.projectTitleAr.slice(0, 180))
+        if (typeof draft.projectTitleEn === 'string') setProjectTitleEn(draft.projectTitleEn.slice(0, 180))
+        if (typeof draft.projectType === 'string') setProjectType(draft.projectType.slice(0, 80))
+        if (typeof draft.projectDescription === 'string') setProjectDescription(draft.projectDescription.slice(0, 5000))
+        if (typeof draft.expertHeadlineAr === 'string') setExpertHeadlineAr(draft.expertHeadlineAr.slice(0, 180))
+        if (typeof draft.expertHeadlineEn === 'string') setExpertHeadlineEn(draft.expertHeadlineEn.slice(0, 180))
+        if (typeof draft.expertBioAr === 'string') setExpertBioAr(draft.expertBioAr.slice(0, 4000))
+        if (typeof draft.expertBioEn === 'string') setExpertBioEn(draft.expertBioEn.slice(0, 4000))
+        if (typeof draft.expertSpecialties === 'string') setExpertSpecialties(draft.expertSpecialties.slice(0, 500))
+        if (typeof draft.expertYears === 'string') setExpertYears(draft.expertYears.slice(0, 3))
+        if (typeof draft.bookingStartsAt === 'string') setBookingStartsAt(draft.bookingStartsAt.slice(0, 40))
+        if (typeof draft.propertyCaseType === 'string') setPropertyCaseType(draft.propertyCaseType.slice(0, 80))
+        if (typeof draft.propertyBudgetMin === 'string') setPropertyBudgetMin(draft.propertyBudgetMin.slice(0, 40))
+        if (typeof draft.propertyBudgetMax === 'string') setPropertyBudgetMax(draft.propertyBudgetMax.slice(0, 40))
+        if (typeof draft.propertyCaseNotes === 'string') setPropertyCaseNotes(draft.propertyCaseNotes.slice(0, 3000))
+      }
+    } catch {
+      try { window.localStorage.removeItem(GUEST_PREVIEW_STORAGE_KEY) } catch { /* storage unavailable */ }
+    } finally {
+      setGuestDraftRestored(true)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (session?.user?.id) {
+      setGuestPreview(false)
+      try { window.localStorage.removeItem(GUEST_PREVIEW_STORAGE_KEY) } catch { /* storage unavailable */ }
+    }
+  }, [session])
+
+  useEffect(() => {
+    if (!guestPreview || !guestDraftRestored || session?.user?.id) return
+    const snapshot = {
+      version: 1,
+      active: true,
+      savedAt: new Date().toISOString(),
+      draft: {
+        section, query, serviceType, requestSubject, requestDetails,
+        projectTitleAr, projectTitleEn, projectType, projectDescription,
+        expertHeadlineAr, expertHeadlineEn, expertBioAr, expertBioEn,
+        expertSpecialties, expertYears, bookingStartsAt,
+        propertyCaseType, propertyBudgetMin, propertyBudgetMax, propertyCaseNotes,
+      },
+    }
+    try {
+      window.localStorage.setItem(GUEST_PREVIEW_STORAGE_KEY, JSON.stringify(snapshot))
+    } catch {
+      setNotice(isAr ? 'تعذر حفظ المعاينة محلياً؛ قد تكون مساحة تخزين المتصفح ممتلئة أو غير متاحة.' : 'Could not save this preview locally. Browser storage may be full or unavailable.')
+    }
+  }, [
+    guestPreview, guestDraftRestored, session, section, query, serviceType,
+    requestSubject, requestDetails, projectTitleAr, projectTitleEn, projectType,
+    projectDescription, expertHeadlineAr, expertHeadlineEn, expertBioAr,
+    expertBioEn, expertSpecialties, expertYears, bookingStartsAt,
+    propertyCaseType, propertyBudgetMin, propertyBudgetMax, propertyCaseNotes, isAr,
+  ])
+
+  function clearGuestPreviewData() {
+    try { window.localStorage.removeItem(GUEST_PREVIEW_STORAGE_KEY) } catch { /* storage unavailable */ }
+    setSection('overview'); setSectionHistory([]); setQuery('')
+    setServiceType('general'); setRequestSubject(''); setRequestDetails('')
+    setProjectTitleAr(''); setProjectTitleEn(''); setProjectType('general'); setProjectDescription('')
+    setExpertHeadlineAr(''); setExpertHeadlineEn(''); setExpertBioAr(''); setExpertBioEn('')
+    setExpertSpecialties(''); setExpertYears(''); setBookingStartsAt('')
+    setPropertyCaseType('buy'); setPropertyBudgetMin(''); setPropertyBudgetMax(''); setPropertyCaseNotes('')
+    setNotice(isAr ? 'تم مسح بيانات المعاينة المحلية.' : 'Local preview data has been cleared.')
+  }
 
   useEffect(() => {
     document.documentElement.lang = lang
@@ -399,6 +482,7 @@ export default function App() {
   }
 
   async function submitExpertProfile(event:FormEvent<HTMLFormElement>) {
+    if (guestPreview || !session?.user?.id) { setNotice(isAr ? 'لا يمكن إرسال طلب خبير من وضع المعاينة. تم الاحتفاظ بالمدخلات محلياً.' : 'This action is disabled in guest preview. Your draft remains stored locally.'); return }
     event.preventDefault()
     if (!supabase || !session?.user?.id) return
     const years=expertYears.trim()===''?null:Number(expertYears)
@@ -428,6 +512,7 @@ export default function App() {
   }
 
   async function submitProject(event:FormEvent<HTMLFormElement>) {
+    if (guestPreview || !session?.user?.id) { setNotice(isAr ? 'لا يمكن إرسال مشروع من وضع المعاينة. تم الاحتفاظ بالمدخلات محلياً.' : 'This action is disabled in guest preview. Your draft remains stored locally.'); return }
     event.preventDefault()
     if (!supabase || !session?.user?.id) return
     setProjectBusy(true)
@@ -450,6 +535,7 @@ export default function App() {
   }
 
   async function submitPayment(event:FormEvent<HTMLFormElement>) {
+    if (guestPreview || !session?.user?.id) { setNotice(isAr ? 'لا يمكن إرسال بيانات تحويل من وضع المعاينة. تم الاحتفاظ بالمدخلات محلياً.' : 'This action is disabled in guest preview. Your draft remains stored locally.'); return }
     event.preventDefault()
     if (!supabase || !session?.user?.id || !paymentBooking) return
     const amount=Number(paymentBooking.session_amount)
@@ -506,6 +592,7 @@ export default function App() {
   }
 
   async function submitBooking(event:FormEvent<HTMLFormElement>) {
+    if (guestPreview || !session?.user?.id) { setNotice(isAr ? 'لا يمكن إنشاء حجز من وضع المعاينة. تم الاحتفاظ بالمدخلات محلياً.' : 'This action is disabled in guest preview. Your draft remains stored locally.'); return }
     event.preventDefault()
     if (!supabase || !session?.user?.id) return
     const selectedDate=new Date(bookingStartsAt)
@@ -541,6 +628,7 @@ export default function App() {
   }
 
   async function submitBrokerageCase(event:FormEvent<HTMLFormElement>) {
+    if (guestPreview || !session?.user?.id) { setNotice(isAr ? 'لا يمكن إرسال طلب وساطة من وضع المعاينة. تم الاحتفاظ بالمدخلات محلياً.' : 'This action is disabled in guest preview. Your draft remains stored locally.'); return }
     event.preventDefault()
     if(!supabase || !session?.user?.id)return
     const min=propertyBudgetMin.trim()===''?null:Number(propertyBudgetMin)
@@ -602,6 +690,7 @@ export default function App() {
   }
 
   async function submitRequest(event:FormEvent<HTMLFormElement>) {
+    if (guestPreview || !session?.user?.id) { setNotice(isAr ? 'لا يمكن إرسال طلب خدمة من وضع المعاينة. تم الاحتفاظ بالمدخلات محلياً.' : 'This action is disabled in guest preview. Your draft remains stored locally.'); return }
     event.preventDefault()
     if (!supabase || !session?.user?.id) return
     setRequestBusy(true)
@@ -681,7 +770,7 @@ export default function App() {
     <main className="main-area">
       <header className="topbar">
         <div className="crumb">{section!=='overview'&&<button className="back-button" onClick={goBack} aria-label={isAr?'رجوع':'Back'}>{isAr?'→':'←'}</button>}EGID <span>/</span> {t[section]}</div>
-        <div className="top-actions"><span className="demo-chip">● {t.demo}</span><button className="lang-button" onClick={()=>setLang(isAr?'en':'ar')}>{isAr?'EN':'عربي'} <span>⇄</span></button><button className="print-button" onClick={()=>window.print()}>{isAr?"طباعة / PDF":"Print / PDF"}</button><button className="avatar" aria-label={isAr?'الحساب':'Account'} onClick={()=>{if(session) void supabase?.auth.signOut(); else {setAuthMode('signin');setAuthOpen(true)}}}>{session?'✓':'G'}</button></div>
+        <div className="top-actions">{guestPreview && <><span className="guest-preview-chip">{isAr?'معاينة زائر • حفظ محلي':'GUEST PREVIEW • LOCAL SAVE'}</span><button className="guest-clear-button" onClick={clearGuestPreviewData}>{isAr?'مسح بيانات المعاينة':'Clear preview data'}</button><button className="guest-exit-button" onClick={()=>{setGuestPreview(false);try{window.localStorage.removeItem(GUEST_PREVIEW_STORAGE_KEY)}catch{/* storage unavailable */}}}>{isAr?'إنهاء المعاينة':'Exit preview'}</button></>}<span className="demo-chip">● {t.demo}</span><button className="lang-button" onClick={()=>setLang(isAr?'en':'ar')}>{isAr?'EN':'عربي'} <span>⇄</span></button><button className="print-button" onClick={()=>window.print()}>{isAr?"طباعة / PDF":"Print / PDF"}</button><button className="avatar" aria-label={isAr?'الحساب':'Account'} onClick={()=>{if(session) void supabase?.auth.signOut(); else {setAuthMode('signin');setAuthOpen(true)}}}>{session?'✓':'G'}</button></div>
       </header>
 
       <section className="print-sheet" aria-hidden="true">
@@ -700,6 +789,7 @@ export default function App() {
         {section==='admin' && adminAccess && <div><h2>لوحة الإدارة / Administration</h2><p>طلبات الخدمات / Requests: {adminRequests.length} • المشروعات / Projects: {adminProjects.length} • الحجوزات / Bookings: {adminBookings.length} • الخبراء / Experts: {adminExperts.length}</p></div>}
         <footer className="print-footer">EGID0 • نسخة بناء واختبار مستقلة / Independent build &amp; test edition • {new Date().toISOString()}</footer>
       </section>
+      {guestPreview && <div className="guest-preview-notice" role="status">{isAr?'وضع المعاينة: تُحفظ مسودات التجربة في هذا المتصفح فقط. لا تُرسل الطلبات ولا تُنشأ حجوزات أو حسابات.':'Preview mode: experiment drafts are saved only in this browser. Requests, bookings and accounts are not submitted or created.'}</div>}
       <div className="page-wrap">
         {section==='sectors' && <>
           <div className="section-heading"><div><span className="eyebrow">SECTOR MAP • DEMO DATA</span><h2>{isAr?'خريطة القطاعات وسلاسل القيمة':'Sector & Value-chain Map'}</h2><p className="muted-note">{isAr?'العلاقات التالية نماذج استكشافية وليست توصيات استثمارية أو فرصاً مؤكدة.':'These are exploratory examples, not investment recommendations or confirmed opportunities.'}</p></div><span className="demo-chip">{isAr?'بيانات تجريبية':'Demo dataset'}</span></div>
