@@ -132,3 +132,22 @@ The project owner has directed that EGID0 work use free plans only. Apply these 
 - The first two attempts exposed test-harness assumptions about SQL capitalization; the contract test was corrected to normalize SQL before assertions. The migration itself was not applied to production.
 - A later commit removes the optional Datadog workflow. CI evidence for that exact final commit is still pending; do not represent the current PR head as independently green until its run completes.
 - No paid plan, paid compute, Supabase development branch, production SQL change, or EGID1 modification was performed.
+
+
+## spatial_ref_sys remediation — execution blocked by database ownership
+
+The approved read-only client policy is now versioned in `supabase/migrations/20261206000200_spatial_ref_sys_read_only_rls.sql`.
+
+The attempted application through both the SQL execution and migration interfaces was rejected by PostgreSQL with:
+
+`ERROR: 42501: must be owner of table spatial_ref_sys`
+
+No change to the live table was made by those attempts. The migration is committed to this development branch but is **not applied** to the production database. It requires an authorized database-owner connection or a Supabase-supported migration execution context with ownership of the PostGIS catalog table. Do not attempt to work around this by changing ownership or weakening database protections.
+
+After an authorized application, verify:
+- `relrowsecurity = true` for `public.spatial_ref_sys`;
+- `anon` and `authenticated` have SELECT only (no INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, or TRIGGER);
+- the `spatial_ref_sys_read_only` SELECT policy exists for `anon, authenticated`;
+- basic PostGIS SRID lookup and geometry transformation calls used by the app still work.
+
+The three SECURITY DEFINER `st_estimatedextent` overloads and the PostGIS extension schema placement remain separate findings. No function privileges or extension schema were changed.
