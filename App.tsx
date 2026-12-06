@@ -7,6 +7,7 @@ import AdminVoiceInbox from './AdminVoiceInbox'
 import RequestMessages from './RequestMessages'
 
 type Section = 'overview'|'sectors'|'experts'|'properties'|'services'|'requests'|'projects'|'bookings'|'dictionary'|'admin'
+const brandLogo = `${import.meta.env.BASE_URL}egid-primary-emblem.jpg`
 const nav: {id:Section; icon:string}[] = [
   {id:'overview',icon:'⌂'},{id:'sectors',icon:'▥'},{id:'experts',icon:'✦'},{id:'properties',icon:'▦'},{id:'services',icon:'◈'},
   {id:'requests',icon:'↗'},{id:'projects',icon:'▤'},{id:'bookings',icon:'◷'},{id:'dictionary',icon:'文'},{id:'admin',icon:'⚙'},
@@ -669,7 +670,7 @@ export default function App() {
 
   return <div className="app-shell">
     <aside className="sidebar">
-      <div className="brand-lockup"><div className="brand-mark">EG</div><div><strong>EGID</strong><small>{t.subtitle}</small></div></div>
+      <div className="brand-lockup"><img className="brand-logo" src={brandLogo} alt={isAr ? "شعار بوابة مصر للتنمية الصناعية" : "EGID logo"} /><div><strong>EGID</strong><small>{t.subtitle}</small></div></div>
       <div className="nav-caption">{isAr?'مساحة العمل':'WORKSPACE'}</div>
       <nav>{nav.filter(item => item.id !== 'admin' || adminAccess).map(item => <button key={item.id} className={`nav-item ${section===item.id?'selected':''}`} onClick={()=>go(item.id)}>
         <span className="nav-icon">{item.icon}</span><span>{t[item.id]}</span>{item.id==='admin'&&<span className="lock">⌑</span>}
@@ -684,7 +685,7 @@ export default function App() {
       </header>
 
       <section className="print-sheet" aria-hidden="true">
-        <header className="print-brand"><strong>EGID</strong><span>بوابة مصر للتنمية الصناعية والتجارية | Egypt Gateway for Industrial &amp; Commercial Development</span></header>
+        <header className="print-brand"><img className="print-logo" src={brandLogo} alt="EGID" /><span>بوابة مصر للتنمية الصناعية | Egypt Gateway for Industrial Development</span></header>
         <h1>{copy.ar[section]} / {copy.en[section]}</h1>
         <p className="print-meta">وسيط الخبراء — Experts Broker • {new Date().toLocaleDateString('en-GB')}</p>
         {section==='overview' && <div><h2>نظرة عامة / Overview</h2><p>منصة واحدة لإدارة الخبرة والفرص والخدمات الصناعية والتجارية / One platform for industrial and commercial expertise, opportunities and services.</p><p>البيانات التجريبية / Demo data • {properties.length} عقارات / properties • {catalogServices.length} خدمات / services • {publicExperts.length} خبراء / experts • {translationCount} مدخل ترجمة / translation entries</p></div>}
@@ -708,7 +709,7 @@ export default function App() {
         {section==='overview' && <>
           <section className="hero">
             <div className="hero-copy"><span className="eyebrow">EGYPT GATEWAY • INDUSTRY & COMMERCE</span><h1>{t.welcome}</h1><p>{t.welcomeSub}</p><div className="hero-actions"><button className="primary" onClick={()=>go('services')}>{t.services} <span>←</span></button><button className="secondary" onClick={()=>go('properties')}>{t.properties}</button></div></div>
-            <div className="hero-emblem"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="emblem-core"><strong>EGID</strong><small>TRUST • EXPERTISE • GROWTH</small></div></div>
+            <div className="hero-emblem"><img className="hero-logo" src={brandLogo} alt={isAr ? "شعار بوابة مصر للتنمية الصناعية" : "Egypt Gateway for Industrial Development emblem"} /></div>
           </section>
           <div className="metrics-grid">
             <Metric icon="▦" label={t.activeProperties} value={String(properties.length).padStart(2,'0')} tone="blue"/>
