@@ -1,46 +1,64 @@
-name: Deploy EGID0 preview to GitHub Pages
+# EGID0 — بوابة مصر للتنمية الصناعية
 
-on:
-  push:
-    branches: ["main"]
-  workflow_dispatch:
+> مساحة تطوير ومعاينة تجريبية لمنظومة إدارة الاستثمار الصناعي. هذا المستودع غير معتمد للإطلاق العام أو لمعالجة بيانات عملاء حقيقية.
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+## الحالة الحالية
 
-concurrency:
-  group: "egid0-pages"
-  cancel-in-progress: true
+- **المسار الإنتاجي للتطوير:** EGID0.
+- **الفرع المرجعي المحفوظ:** `main` — لا تُدفع إليه تغييرات أثناء إعداد المعاينة المعزولة.
+- **فرع مراجعة البوابة 0:** `audit/phase0-baseline-2026-12-06`.
+- **التقنيات:** React 19، TypeScript، Vite 7، Supabase JS.
+- **أمر البناء:** `npm run build`.
+- **الاختبارات:** `npm test`.
+- **اللغة الافتراضية:** العربية RTL، مع دعم الإنجليزية LTR.
 
-jobs:
-  build:
-    name: Build Vite site
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      - uses: actions/configure-pages@v5
-      - run: npm install --no-audit --no-fund
-      - run: npm run build
-        env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: ./dist
+## تشغيل محلي
 
-  deploy:
-    name: Deploy EGID0 preview
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+يتطلب Node.js 22 أو إصداراً متوافقاً مع Vite 7.
+
+```bash
+npm install
+npm run dev
+```
+
+لبناء النسخة:
+
+```bash
+npm run build
+npm test
+```
+
+لا تضف مفاتيح أو أسراراً إلى ملفات المصدر. عند عدم ضبط متغيرات Supabase العامة، تعمل الواجهة في وضع العرض التجريبي وفق البيانات الموجودة في `data.ts`. لا تستخدم بيانات العرض التجريبي باعتبارها عروضاً أو خبراء أو أصولاً حقيقية.
+
+## بنية التطبيق
+
+- `App.tsx`: واجهة التطبيق ومسارات الأقسام.
+- `main.tsx`: نقطة تشغيل React.
+- `data.ts`: أنواع البيانات ومحتوى العرض التجريبي.
+- `supabase.ts`: تهيئة عميل Supabase العام.
+- `styles.css`: التنسيقات والاستجابة للشاشات.
+- `tests/`: اختبارات العقود والسياسات المحلية.
+- `supabase/`: ملفات مخطط قاعدة البيانات والترحيلات، عند وجودها.
+
+## ضوابط النشر
+
+1. لا تدفع تغييرات إلى `main` قبل موافقة مراجعة مستقلة؛ نشر GitHub Pages الحالي مرتبط بهذا الفرع.
+2. لا تستخدم GitHub Pages الحالي كوجهة لمعاينة ثانية؛ يجب أن تكون المعاينة على مشروع/بيئة مستقلة لا تستبدل الموقع المنشور.
+3. لا تضع مفاتيح Supabase السرية أو `service_role` أو بيانات العملاء في الواجهة أو المستودع.
+4. لا تُفعّل بيانات حقيقية قبل التحقق من RLS والصلاحيات وتهيئة مالك المنصة ومعالجة ملاحظات PostGIS.
+5. البيانات التجريبية يجب أن تحمل وسم «تجريبي» في كل واجهة تعرضها.
+
+## الوثائق الحاكمة
+
+- `PROJECT_CHARTER.md`
+- `IMPLEMENTATION-BASELINE.md`
+- `DOMAIN_REQUIREMENTS.md`
+- `MODULES.md`
+- `SECURITY_BASELINE.md`
+- `ACCEPTANCE_CRITERIA.md`
+- `CURRENT_READINESS_2026-12-03.md`
+- `reports/PHASE0_BASELINE_2026-12-06.md`
+
+## ملاحظة أمنية
+
+هذا README توثيق تشغيلي، وليس شهادة أمنية. اجتياز البناء أو الاختبارات المحلية لا يثبت سلامة إعدادات قاعدة البيانات أو صلاحيات المستخدمين أو جاهزية الإنتاج.
