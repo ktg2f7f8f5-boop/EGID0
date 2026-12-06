@@ -1,6 +1,13 @@
 name: Python Package using Conda
 
-on: [push]
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_legacy_python_workflow:
+        description: 'Run the legacy root-level Conda workflow manually'
+        required: true
+        type: boolean
+        default: false
 
 jobs:
   build-linux:
