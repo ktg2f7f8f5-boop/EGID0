@@ -67,3 +67,46 @@ A regression contract test was added to `tests/security-contracts.test.mjs` to c
 - The corrective migration and regression test were committed afterward. No CI run for the latest branch head was visible at the time of this note; therefore the new test is not yet reported as executed.
 - The migration has not been applied to a connected Supabase project in this workflow. Its runtime effect, existing deployed policy state, and live RLS behavior remain to be verified before production use.
 - Local execution was unavailable because the execution environment could not resolve GitHub's host. Do not treat static inspection as a substitute for running the migration against a disposable Supabase test project.
+
+## Live Supabase read-only audit — 2026-12-06
+
+Project: `EGID0` (`pijmlbzwbwldsqdsgrsx`), status observed as `ACTIVE_HEALTHY`, PostgreSQL 17.12.0.002. No production database changes were made during this audit.
+
+### Migration and policy state
+
+- The connected database migration history currently ends at `20261203214209`.
+- The repository contains later source migrations `20261203220000_...` and `20261203225000_...`, which are not present in the connected database migration history.
+- The live `public.messages` INSERT policy observed in `pg_policies` is `messages_client_create`, restricted to the authenticated sender who owns the linked service request. The live read policy is separately scoped to sender, request owner, or platform admin.
+- Therefore the corrective message-policy migration added to this branch is a source-history safeguard for the later repository migrations; it is not a repair of a currently observed live admin INSERT policy.
+
+### Critical and warning findings from Supabase security checks
+
+1. **Critical — `public.spatial_ref_sys` has RLS disabled.** The live table grants broad privileges to `anon` and `authenticated`; no RLS policy was returned for it. The table contains spatial reference metadata. Do not enable RLS without a deliberate read policy, because that can break legitimate SRID lookups.
+2. **Warning — three public PostGIS `st_estimatedextent` overloads are SECURITY DEFINER and executable by both `anon` and `authenticated`.** Their signatures are `(text,text)`, `(text,text,text)`, and `(text,text,text,boolean)`. Confirm whether any client workflow depends on these RPCs before revoking execution or moving the extension functions.
+3. **Warning — PostGIS is installed in the exposed `public` schema.** Moving an extension is a coordinated migration and must account for dependent objects and application SQL; do not move it as an isolated quick fix.
+
+### Candidate least-privilege treatment for spatial_ref_sys (not applied)
+
+If the application only needs public read access to SRID metadata, review this candidate with a database owner before applying:
+
+```sql
+REVOKE ALL ON TABLE public.spatial_ref_sys FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.spatial_ref_sys TO anon, authenticated;
+ALTER TABLE public.spatial_ref_sys ENABLE ROW LEVEL SECURITY;
+CREATE POLICY spatial_ref_sys_read_only
+ON public.spatial_ref_sys
+FOR SELECT
+TO anon, authenticated
+USING (true);
+```
+
+This preserves read-only metadata access while preventing client-side writes. It is a proposal only; validate PostGIS behavior and the exact required access model in a disposable database before production.
+
+### Performance observations
+
+- Four foreign keys on the official-reply tables were reported without covering indexes.
+- Forty-six indexes were reported unused at audit time. Because this is an early-stage database with low observed row counts, do not remove them based only on this snapshot; collect representative workload statistics first.
+
+### Verification limits
+
+The live database was inspected read-only. No SQL migration, RLS policy, grant, extension move, or function privilege change was applied. The source migration and regression test added to this branch still need a CI run on the latest branch head and a disposable-database migration test. The production database must remain unchanged until the proposed spatial metadata policy and PostGIS RPC impact are approved.
