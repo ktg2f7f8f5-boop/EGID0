@@ -37,7 +37,7 @@ This update is based on read-only inspection of the live EGID0 Supabase project 
 - Public schema inventory: 34 tables; 33 have RLS enabled. The only RLS-disabled table is public.spatial_ref_sys.
 - Data counts: 3 industrial properties, 2 projects, 2 investment opportunities, 22 dictionary terms, 42 translation entries, 6 service catalog entries, and 5 audit-log rows.
 - Auth bootstrap remains pending: auth.users, profiles, user_roles, and platform_ownership each contain 0 rows. No platform owner account is configured.
-- The public Pages preview renders, but it identifies itself as an independent demo and does not indicate an active Supabase connection. Real signup, sign-in, and server persistence are therefore not verified on the deployed preview.
+- The public Pages preview renders and identifies itself as an independent demo. A fresh selector check found the conditional `.entry-config-note` warning absent, which is consistent with the Vite Supabase URL and publishable-key variables being present in the deployed build. The guest-preview disclaimer applies only to guest mode. However, no signup/sign-in was attempted and successful Auth or server-side persistence remains unverified.
 
 ### Confirmed live security findings
 1. CRITICAL — public.spatial_ref_sys is exposed without RLS. The live privilege check confirmed anon and authenticated both have SELECT and INSERT privileges. Do not attempt to fix this by blindly enabling RLS on the extension-owned table. Follow the controlled PostGIS relocation path and verify with Supabase Support guidance before any production change.
