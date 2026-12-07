@@ -2,9 +2,9 @@ name: EGID0 CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, audit/initial-baseline]
   pull_request:
-    branches: [main]
+    branches: [main, audit/initial-baseline]
   workflow_dispatch:
 
 permissions:
