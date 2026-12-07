@@ -312,7 +312,7 @@ test('full platform demo sandbox uses synthetic local-only fixtures and has vali
     assert.match(script, new RegExp(portal+':\\['), portal+' portal exists');
   }
   assert.match(script, /localStorage\.setItem\(KEY/);
-  assert.match(script, /DEMO SANDBOX — LOCAL ONLY/);
+  assert.match(html, /DEMO SANDBOX — LOCAL ONLY/);
   assert.doesNotMatch(script, /createClient\s*\(|\.from\(['"][a-z_]+['"]\)|fetch\s*\(/, 'sandbox must not call backend APIs');
   assert.match(html, /لا تُرسل إلى Supabase/);
 });
