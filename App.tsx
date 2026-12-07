@@ -684,9 +684,19 @@ export default function App() {
 
   async function adminQualifyBrokerageCase(item:any) {
     if(!supabase || !adminAccess || item.status!=='new')return
-    const {error}=await supabase.from('brokerage_cases').update({status:'qualified'}).eq('id',item.id)
+    // Compare-and-set: only the first administrator may qualify a still-new case.
+    const {data,error}=await supabase.from('brokerage_cases')
+      .update({status:'qualified'})
+      .eq('id',item.id)
+      .eq('status','new')
+      .select('id,status')
+      .maybeSingle()
     if(error){setNotice(isAr?'تعذر تحديث ملف الوساطة.':'Could not update the brokerage case.');return}
-    setAdminBrokerageCases(rows=>rows.map(row=>row.id===item.id?{...row,status:'qualified'}:row))
+    if(!data){
+      setNotice(isAr?'تغيرت حالة ملف الوساطة بالفعل أو لم يعد متاحًا. حدّث لوحة الإدارة.':'This case has already changed or is no longer available. Refresh the admin dashboard.')
+      return
+    }
+    setAdminBrokerageCases(rows=>rows.map(row=>row.id===data.id?{...row,status:data.status}:row))
     setNotice(isAr?'تم تأهيل طلب الوساطة للمتابعة.':'Brokerage case qualified for follow-up.')
   }
 
