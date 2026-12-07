@@ -150,3 +150,13 @@ Recommendation: add idempotent server-side cleanup/reconciliation and test uploa
 - A regression test now asserts that these two unapplied variants remain outside the active migration directory and that the archived copies retain the admin-policy signatures that caused the drift.
 - Release-gate documentation now describes the quarantine. No Supabase writes, hosting changes, DNS changes, deployment, merge, or `main`/EGID1 changes occurred.
 - Next: validate the new regression test in a non-cancelled workflow run, then continue the industrial brokerage MVP and isolated identity-based test plan.
+
+
+## CI verification after migration quarantine
+
+- Latest verified branch commit at test time: `9a7182bcd21e937050ae110f10f7a867e140f27f`.
+- GitHub Actions run: `47729485033` — completed successfully.
+- Job: `146335338952` — completed successfully.
+- `npm test`: 28 passed, 0 failed.
+- `npm run build`: passed; TypeScript project build and Vite production bundle completed (`vite build` reported `built in 1.18s`).
+- This remains source-contract and frontend build evidence only. No live RLS multi-identity test, Supabase mutation, production deployment, or hosting/domain activation occurred.
