@@ -198,3 +198,31 @@ test('admin brokerage workspace reads all existing lifecycle records and audit h
   assert.ok(app.includes('Platform audit log'));
   assert.ok(app.includes('سجل تدقيق الوساطة والمنصة'));
 });
+
+
+test('admin can schedule a viewing with server-side admin identity and validated future time', async () => {
+  const app = await read('../App.tsx');
+  const start = app.indexOf('async function adminScheduleBrokerageViewing');
+  const end = app.indexOf('async function adminUpdateBrokerageViewing', start);
+  assert.ok(start >= 0 && end > start, 'viewing scheduler exists');
+  const handler = app.slice(start, end);
+  assert.match(handler, /adminAccess/);
+  assert.match(handler, /session\.user\.id/);
+  assert.match(handler, /parsedDate\.getTime\(\)<=Date\.now\(\)/);
+  assert.match(handler, /from\('brokerage_viewings'\)\.insert/);
+  assert.match(handler, /created_by:session\.user\.id/);
+});
+test('admin viewing and offer decisions use status compare-and-set guards', async () => {
+  const app = await read('../App.tsx');
+  for (const fn of ['adminUpdateBrokerageViewing','adminReviewBrokerageOffer']) {
+    const start = app.indexOf('async function ' + fn);
+    assert.ok(start >= 0, fn + ' exists');
+    const next = app.indexOf('\n  async function ', start + 10);
+    const handler = app.slice(start, next > start ? next : app.length);
+    assert.match(handler, /\.eq\('status',item\.status\)/);
+    assert.match(handler, /\.maybeSingle\(\)/);
+    assert.match(handler, /if\(!data\)/);
+  }
+  assert.match(app, /adminReviewBrokerageOffer\(item,'accepted'\)/);
+  assert.match(app, /adminUpdateBrokerageViewing\(item,'completed'\)/);
+});
