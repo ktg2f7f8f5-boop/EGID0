@@ -56,13 +56,15 @@ The following migrations are recorded as applied in the live EGID0 Supabase proj
 
 | Version | Migration |
 |---|---|
+| `20261203203610` | Active booking-transfer uniqueness guard and temporary admin message INSERT policy |
+| `20261203204114` | Consolidated client-owner-only message INSERT policy; drops the temporary admin message policy |
 | `20261203214102` | Official reply approval gate v2 |
 | `20261203214208` | Request message and official-reply Realtime publication |
 | `20261203214209` | Official-reply SECURITY INVOKER and admin-only RLS hardening |
 
 The repository filenames use these exact applied versions to prevent migration-history drift. The Realtime publication includes `messages` and `official_replies`; voice records remain outside this request-thread publication.
 
-The schema and policies were verified after application. However, the project currently has zero Auth users, so cross-account authorization and actual reply transitions have not been exercised with distinct client, author, reviewer, and approver accounts. Complete those tests in an isolated EGID0 test project before production use.
+The two original migration files were restored to `audit/initial-baseline` from the read-only reference branch `fix/egid0-message-insert-approval-boundary`, with their original contents preserved. The later branch files `20261203220000` and `20261203225000` are not in the live applied ledger and contain overlapping message-policy logic; `20261203225000` would reintroduce an admin insert path through a combined policy. Treat both later files as unresolved branch drift: do not apply or replay them until an explicit migration review determines whether they should be removed or replaced. The schema and policies were verified after application. However, the project currently has zero Auth users, so cross-account authorization and actual reply transitions have not been exercised with distinct client, author, reviewer, and approver accounts. Complete those tests in an isolated EGID0 test project before production use.
 
 ## Outstanding platform security findings
 
