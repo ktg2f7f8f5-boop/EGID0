@@ -16,13 +16,15 @@ Branch: `feature/brokerage-case-assignment-20261207`
 - Uses the existing `brokerage_cases.assigned_to` column; no migration or schema change was added.
 - No live Supabase write, user/role creation, secrets, seed data, or real customer data was used.
 - EGID1 was not accessed or modified.
-- The operation depends on the existing database RLS policy for `brokerage_cases` to enforce admin-only updates. This must be verified against the current live policy catalog before production use; UI gating is not a substitute for RLS.
-- The repository's tracked `supabase/migrations` directory does not contain the brokerage table definitions/policies, while the app reads and writes the brokerage tables. Reconcile migration history before any future schema work.
+- Read-only inspection of the live policy catalog confirmed `brokerage_cases_admin_update` applies to `authenticated` and requires `private.is_platform_admin()` in both `USING` and `WITH CHECK`. `user_roles_admin_only` and `platform_ownership_admin_only` are likewise restricted to `private.is_platform_admin()`. UI gating is therefore backed by the currently observed RLS policy, not relied on alone.
+- Read-only schema inspection confirmed `brokerage_cases.assigned_to` is nullable UUID with a foreign key to `auth.users(id)`, and RLS is enabled on `brokerage_cases`, `user_roles`, and `platform_ownership`.
+- The live project reports 24 applied migrations, while the tracked `supabase/migrations` directory currently contains only 7 SQL files and does not contain the core brokerage schema/policy migrations. Reconcile the complete migration history before any future schema work.
 
 ## Validation
 - Added a static security-contract test for UUID validation, explicit admin/owner target verification, fail-closed lookup errors, and compare-and-set behavior.
 - CI/typecheck/build results are pending the pull request workflow; do not treat this branch as released until all required checks pass.
-- A real two-admin RLS end-to-end test remains outstanding.
+- The live schema currently reports zero rows in `brokerage_cases`, `user_roles`, and `platform_ownership`; there is no real admin identity or case to use for an authenticated end-to-end assignment test. A real two-admin RLS end-to-end test remains outstanding.
+- The current Supabase Security Advisor output still reports a critical RLS-disabled `public.spatial_ref_sys` table. This remains a separate production security blocker and was not modified.
 
 ## Remaining limitations
 - Assignment is by UUID entry, not a directory of admin display names; this avoids exposing account directory data before its read policies are verified.
