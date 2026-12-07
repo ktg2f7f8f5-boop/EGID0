@@ -16,7 +16,7 @@ test('theme preference is persisted and applied at document root', () => {
   assert.match(styles, /data-theme="dark"/)
 })
 test('glossary supports Arabic and English search', () => {
-  assert.match(component, /glossary\.filter/)
+  assert.match(component, /terms\.filter/)
   assert.match(component, /Industrial brokerage/)
   assert.match(component, /الوساطة الصناعية/)
 })
