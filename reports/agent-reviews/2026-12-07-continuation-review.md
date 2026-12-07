@@ -140,3 +140,13 @@ Recommendation: add idempotent server-side cleanup/reconciliation and test uploa
 - No live Supabase mutation was made.
 - No secrets or real customer data were added.
 - The previously verified CI run `47728849208` passed 26/26 tests and the TypeScript/Vite build on its recorded earlier commit. Push-triggered runs for the latest branch commits were observed as cancelled during rapid sequential commits; no successful CI result is claimed for the newly updated test file until a non-cancelled run completes.
+
+
+## Execution addendum — 2026-12-07
+
+- The branch-scoped execution plan was added at `reports/ai/2026-12-07-active-execution-plan.md`. It explicitly keeps development moving while final hosting and domain selection are deferred.
+- GitHub Actions run `47729170255` completed successfully on commit `209620773367ccc11f085542a83b2cbeab8fc7b2`; job `146334321497` succeeded. The workflow completed the frontend/security test step and TypeScript/Vite build step. This does not constitute live multi-account RLS verification.
+- The two unapplied migration variants were copied byte-for-byte to `docs/archive/unapplied-migration-drift/` and removed from the active `supabase/migrations/` directory. The original contents are retained for audit; neither file was applied to Supabase.
+- A regression test now asserts that these two unapplied variants remain outside the active migration directory and that the archived copies retain the admin-policy signatures that caused the drift.
+- Release-gate documentation now describes the quarantine. No Supabase writes, hosting changes, DNS changes, deployment, merge, or `main`/EGID1 changes occurred.
+- Next: validate the new regression test in a non-cancelled workflow run, then continue the industrial brokerage MVP and isolated identity-based test plan.
