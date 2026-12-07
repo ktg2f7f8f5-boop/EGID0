@@ -192,5 +192,5 @@ test('unapplied migration drift is preserved outside the active Supabase migrati
   const combinedPolicy = await read('../docs/archive/unapplied-migration-drift/20261203225000_egid0_consolidate_message_insert_policy_v1.sql');
   assert.match(legacyAdmin, /CREATE POLICY messages_admin_reply_create/i);
   assert.match(combinedPolicy, /CREATE POLICY messages_scoped_create/i);
-  assert.match(combinedPolicy, /private\\.is_platform_admin\\(\\)/i);
+  assert.ok(combinedPolicy.includes('private.is_platform_admin()'));
 });
