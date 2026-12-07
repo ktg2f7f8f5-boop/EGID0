@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import vm from 'node:vm';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
@@ -296,4 +297,22 @@ test('brokerage mandate creation is draft-only and verifies active client and pr
   assert.match(app, /adminCreateBrokerageMandate\}/);
   assert.match(app, /mandateDraft\.property_id/);
   assert.match(app, /Creating draft/);
+});
+
+
+test('full platform demo sandbox uses synthetic local-only fixtures and has valid script syntax', async () => {
+  const html = await read('../public/preview/full-platform-demo.html');
+  const script = html.split('<script>')[1]?.split('</script>')[0];
+  assert.ok(script, 'demo sandbox script exists');
+  assert.doesNotThrow(() => new vm.Script(script), 'demo sandbox JavaScript parses');
+  for (const collection of ['properties','cases','mandates','viewings','offers','deals','projects','services','requests','experts','bookings','finance','dictionary','audit']) {
+    assert.match(script, new RegExp('\\b'+collection+':\\s*\\['), collection+' fixture collection exists');
+  }
+  for (const portal of ['admin','client','expert','provider']) {
+    assert.match(script, new RegExp(portal+':\\['), portal+' portal exists');
+  }
+  assert.match(script, /localStorage\.setItem\(KEY/);
+  assert.match(html, /DEMO SANDBOX — LOCAL ONLY/);
+  assert.doesNotMatch(script, /createClient\s*\(|\.from\(['"][a-z_]+['"]\)|fetch\s*\(/, 'sandbox must not call backend APIs');
+  assert.match(html, /لا تُرسل إلى Supabase/);
 });
