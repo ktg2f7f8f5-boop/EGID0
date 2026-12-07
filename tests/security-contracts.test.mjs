@@ -332,4 +332,6 @@ test('global UI foundation supports persisted bilingual dark/light themes and re
   assert.ok(ui.includes('No placeholder phone numbers'));
   assert.ok(css.includes(':root[data-theme="dark"]'));
   assert.ok(css.includes('safe-area-inset-bottom') && css.includes('prefers-reduced-motion'));
+  assert.ok(css.includes('.app-shell') && css.includes('.sidebar') && css.includes('.hero'));
+  assert.ok(css.includes('.property-grid') && css.includes('.modal-backdrop') && css.includes('@media(max-width:760px)'));
 });
