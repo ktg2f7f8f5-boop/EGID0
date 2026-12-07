@@ -16,7 +16,7 @@ The earlier concern about a live admin direct-message bypass is **not confirmed*
 
 A repository-to-live migration drift remains: live history includes `20261203203610` and `20261203204114`, but those exact migration files were not found on the inspected branch. The branch includes `20261203220000`, which is not recorded as applied live. This must be reconciled before further migration work.
 
-No application source or SQL migration was changed. No live Supabase setting, user, role, storage policy, secret, or production resource was changed. No test/build command was executed in this session; no test/build pass is claimed.
+No application source or SQL migration was changed. No live Supabase setting, user, role, storage policy, secret, or production resource was changed. GitHub Actions CI for this report commit completed successfully (run `47728849208`, job `146333297884`). Its `npm test` step passed all 26 tests (0 failed), and `npm run build` completed TypeScript checking plus Vite production build successfully. These are repository-level checks, not authenticated multi-account RLS tests.
 
 ## Files inspected
 
@@ -107,7 +107,7 @@ Recommendation: add idempotent server-side cleanup/reconciliation and test uploa
 - Live policy metadata matches the intended split between client inbound messages and admin-managed official replies.
 - The live active-payment partial unique index exists.
 - Voice recording uses a private bucket name, UID-prefixed object paths, audio-only MIME allowlist, and client-side duration/size limits. Server-side storage/RLS behavior still needs identity-based tests.
-- CI includes `npm test` and `npm run build`; neither command was executed in this session.
+- CI includes `npm test` and `npm run build`. On report commit `caa3515d26dbeda0713a585e55ff91f0f05e717e`, GitHub Actions run `47728849208` completed successfully: 26/26 tests passed, TypeScript check passed, and Vite build completed. This CI run does not exercise live multi-account RLS.
 
 ## Deferred by owner instruction
 
@@ -122,8 +122,9 @@ Recommendation: add idempotent server-side cleanup/reconciliation and test uploa
 2. Align contract tests and release documentation with the canonical migration set.
 3. Add isolated, synthetic-account integration tests for RLS, official-reply transitions, payment idempotency, and voice access.
 4. Add voice orphan cleanup/retention controls.
-5. Run `npm test` and `npm run build` in a reproducible checkout; record exact output and exit codes.
-6. Review the final diff and prepare only a branch-scoped commit. No merge or deployment.
+5. Extend tests to validate the authoritative live migration lineage without inventing or replaying missing SQL.
+6. Run the existing and expanded test suite in CI; record exact outputs. The current 26-test suite and build already pass on this report commit.
+7. Review the final diff and prepare only a branch-scoped commit. No merge or deployment.
 
 ## Integrity statement
 
