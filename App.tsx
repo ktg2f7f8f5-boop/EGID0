@@ -59,6 +59,7 @@ export default function App() {
   const [session,setSession] = useState<any>(null)
   const [sessionChecked,setSessionChecked] = useState(!supabase)
   const [guestPreview,setGuestPreview] = useState(() => {
+    if (!backendConfigured) return true
     try { return JSON.parse(window.localStorage.getItem(GUEST_PREVIEW_STORAGE_KEY) || 'null')?.active === true } catch { return false }
   })
   const [guestDraftRestored,setGuestDraftRestored] = useState(false)
