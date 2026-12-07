@@ -8,12 +8,12 @@ test('canonical applied message migrations preserve payment guard and client-onl
   const initial = await read('../supabase/migrations/20261203203610_egid0_official_replies_and_active_payment_guard_v1.sql');
   const consolidate = await read('../supabase/migrations/20261203204114_egid0_consolidate_message_insert_policy_v1.sql');
   assert.match(initial, /CREATE UNIQUE INDEX IF NOT EXISTS payments_one_active_booking_transfer/i);
-  assert.match(initial, /status IN \\('submitted', 'under_review'\\)/i);
+  assert.match(initial, /status IN \('submitted', 'under_review'\)/i);
   assert.match(initial, /CREATE POLICY messages_admin_reply_create/i);
   assert.match(consolidate, /DROP POLICY IF EXISTS messages_admin_reply_create/i);
   assert.match(consolidate, /CREATE POLICY messages_client_create/i);
-  assert.match(consolidate, /sr.requester_user_id = \\(SELECT auth.uid\\(\\)\\)/i);
-  assert.doesNotMatch(consolidate, /private\\.is_platform_admin\\(\\)/i);
+  assert.match(consolidate, /sr.requester_user_id = \(SELECT auth.uid\(\)\)/i);
+  assert.doesNotMatch(consolidate, /private\.is_platform_admin\(\)/i);
 });
 
 test('only the request owner may insert inbound messages; official replies use a separate workflow', async () => {
@@ -27,31 +27,31 @@ test('only the request owner may insert inbound messages; official replies use a
 
 test('request messaging is text-only, request-scoped, and uses authenticated identity', async () => {
   const component = await read('../RequestMessages.tsx');
-  assert.match(component, /from\\('messages'\\)/);
+  assert.match(component, /from\('messages'\)/);
   assert.match(component, /service_request_id: requestId/);
   assert.match(component, /sender_user_id: userId/);
-  assert.match(component, /maxLength=\\{5000\\}/);
+  assert.match(component, /maxLength=\{5000\}/);
   assert.ok(component.includes('Client messages are text-only'));
   assert.ok(component.includes('official_replies'));
   assert.ok(component.includes('Edit draft'));
   assert.ok(component.includes('update_official_reply'));
   assert.ok(component.includes("reply.status === 'sent'"));
   const app = await read('../App.tsx');
-  assert.match(app, /<RequestMessages requestId=\\{item\\.id\\} userId=\\{session\\.user\\.id\\} lang=\\{lang\\}\\/>/);
-  assert.match(app, /adminMode\\/>/);
+  assert.match(app, /<RequestMessages requestId=\{item\.id\} userId=\{session\.user\.id\} lang=\{lang\}\/>/);
+  assert.match(app, /adminMode\/>/);
 });
 
 test('booking payment guard allows history but blocks concurrent active transfers', async () => {
   const sql = await read('../supabase/migrations/20261203203610_egid0_official_replies_and_active_payment_guard_v1.sql');
   assert.match(sql, /CREATE UNIQUE INDEX IF NOT EXISTS payments_one_active_booking_transfer/i);
-  assert.match(sql, /status IN \\('submitted', 'under_review'\\)/i);
+  assert.match(sql, /status IN \('submitted', 'under_review'\)/i);
   assert.match(sql, /WHERE booking_id IS NOT NULL/i);
 });
 
 test('admin navigation remains hidden unless authorization has succeeded', async () => {
   const app = await read('../App.tsx');
-  assert.match(app, /nav\\.filter\\(item => item\\.id !== 'admin' \\|\\| adminAccess\\)/);
-  assert.match(app, /setAdminAccess\\(!hasLookupError && Boolean\\(ownership\\.data \\|\\| role\\.data\\)\\)/);
+  assert.match(app, /nav\.filter\(item => item\.id !== 'admin' \|\| adminAccess\)/);
+  assert.match(app, /setAdminAccess\(!hasLookupError && Boolean\(ownership\.data \|\| role\.data\)\)/);
 });
 
 test('voice transcription is visibly pending until reviewed', async () => {
@@ -63,8 +63,8 @@ test('voice transcription is visibly pending until reviewed', async () => {
 test('voice recording remains private and uses authenticated user folder paths', async () => {
   const recorder = await read('../VoiceNoteRecorder.tsx');
   assert.match(recorder, /egid-voice-evidence/);
-  assert.match(recorder, /userId \\+ '\\//);
-  assert.match(recorder, /audio\\//);
+  assert.match(recorder, /userId \+ '\//);
+  assert.match(recorder, /audio\//);
 });
 
 test('official platform replies require author, reviewer, approver and send transitions', async () => {
