@@ -18,9 +18,9 @@ All checks on the publication PR head `46364cde17ff2fcf548883f18c145cccb8380a62`
 - synthetic tests: success (Datadog execution itself was skipped because prerequisites are not configured)
 
 ## Post-merge deployment
-The merge triggered the existing main-branch CI and GitHub Pages workflows. At the time of this checkpoint, both were still running. Do not claim the new pages are live until the Pages deployment job completes successfully and the URLs are verified.
+The merge triggered the existing main-branch CI and GitHub Pages workflows. After merge, both main CI and GitHub Pages completed successfully. Pages deployment run #47791721344 reported success for merge commit `550ec40bdc1513bbe5d860f4f484b795952342e5` and set the environment URL to `https://ktg2f7f8f5-boop.github.io/EGID0/`. The published files were re-fetched from `main` and confirmed present.
 
-Expected preview URLs after successful Pages deployment:
+Published preview URLs (the Pages deployment completed successfully):
 - `https://ktg2f7f8f5-boop.github.io/EGID0/preview/`
 - `https://ktg2f7f8f5-boop.github.io/EGID0/preview/realistic-simulation.html`
 
