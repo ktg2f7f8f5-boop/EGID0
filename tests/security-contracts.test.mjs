@@ -194,3 +194,17 @@ test('unapplied migration drift is preserved outside the active Supabase migrati
   assert.match(combinedPolicy, /CREATE POLICY messages_scoped_create/i);
   assert.ok(combinedPolicy.includes('private.is_platform_admin()'));
 });
+
+test('brokerage qualification uses a compare-and-set update to prevent stale concurrent actions', async () => {
+  const app = await read('../App.tsx');
+  const start = app.indexOf('async function adminQualifyBrokerageCase');
+  const end = app.indexOf('\n  async function submitRequest', start);
+  assert.ok(start >= 0 && end > start, 'brokerage qualification handler exists');
+  const handler = app.slice(start, end);
+  assert.match(handler, /\.eq\('id',item\.id\)/);
+  assert.match(handler, /\.eq\('status','new'\)/);
+  assert.match(handler, /\.select\('id,status'\)/);
+  assert.match(handler, /\.maybeSingle\(\)/);
+  assert.match(handler, /if\(!data\)/);
+  assert.match(handler, /already changed|تغيرت حالة ملف الوساطة/);
+});
