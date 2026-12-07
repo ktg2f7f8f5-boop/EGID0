@@ -4,6 +4,8 @@ Use this page as the entry point for project decisions, architecture, and operat
 
 ## Current project references
 
+- [الوثيقة المرجعية الشاملة للمنتج والتشغيل](EGID0_MASTER_PRODUCT_AND_OPERATING_SPEC_AR.md) — النطاق الكامل، وحدات المنصة، الأدوار، دورة الوساطة، الحوكمة، الأمن، الواجهات، القبول وخطة التنفيذ.
+
 - [README](../README.md) — setup, test workflows, configuration, and security boundaries.
 - [Project charter](../PROJECT_CHARTER.md) — purpose, scope, sectors, and operating principles.
 - [Implementation baseline](../IMPLEMENTATION-BASELINE.md) — initial operating model, industrial-property lifecycle, roles, and bilingual requirements.
