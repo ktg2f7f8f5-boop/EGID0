@@ -4,6 +4,8 @@ import { evaluatePasswordPolicy } from './password-policy.mjs'
 import { copy, demoProperties, experts, services, sectorIntelligence, type Lang, type Property } from './data'
 import VoiceNoteRecorder from './VoiceNoteRecorder'
 import AdminVoiceInbox from './AdminVoiceInbox'
+import UiFoundation from './UiFoundation'
+import './ui-foundation.css'
 import RequestMessages from './RequestMessages'
 
 type Section = 'overview'|'sectors'|'experts'|'properties'|'services'|'requests'|'projects'|'bookings'|'dictionary'|'admin'
@@ -1263,6 +1265,7 @@ export default function App() {
           </form>
         </section>
       </div>}
+      <UiFoundation lang={lang} onLanguageChange={setLang} />
       <footer className="footer">{t.footer}<span>AR / EN • RTL / LTR</span></footer>
     </main>
   </div>
