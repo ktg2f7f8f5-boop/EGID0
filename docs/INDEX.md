@@ -21,6 +21,8 @@ Use this page as the entry point for project decisions, architecture, and operat
 - [Role, platform and agent separation](ROLE_PLATFORM_AGENT_SEPARATION.md) — portal boundaries, human roles, machine identities, least privilege, and separation-of-duties controls.
 - [Current engineering audit](ENGINEERING_AUDIT_2026-12-03.md) — latest verified repository, Supabase, and readiness state.
 
+- [مراجعة جاهزية دورة الوساطة الصناعية](../reports/ai/2026-12-07-brokerage-workflow-readiness.md) — مخطط الجداول، RLS، سجل التدقيق، الفجوات والخطوات التالية.
+
 ## Historical records
 
 - [Initial security review snapshot](archive/SECURITY_REVIEW_HISTORICAL_2026-12-03.md) — retained for audit history; superseded by the current engineering audit.
