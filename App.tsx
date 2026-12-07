@@ -1265,7 +1265,7 @@ export default function App() {
           </form>
         </section>
       </div>}
-      <UiFoundation lang={lang} onLanguageChange={setLang} />
+      <UiFoundation lang={lang} onLanguageChange={setLang} dictionaryRows={dictionaryRows} />
       <footer className="footer">{t.footer}<span>AR / EN • RTL / LTR</span></footer>
     </main>
   </div>
