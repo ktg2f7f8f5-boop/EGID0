@@ -31,3 +31,8 @@ Use this page as the entry point for project decisions, architecture, and operat
 - Do not duplicate documentation names with case-only differences; this breaks checkouts on case-insensitive filesystems.
 - Record database migration versions exactly as they appear in the live migration history.
 - Separate verified implementation, pending work, and production release blockers.
+
+
+## New product reference
+
+- [الوثيقة المرجعية الشاملة للمنتج والتشغيل](EGID0_MASTER_PRODUCT_AND_OPERATING_SPEC_AR.md)
