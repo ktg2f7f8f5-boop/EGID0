@@ -62,7 +62,7 @@ export default function UiFoundation({lang,onLanguageChange,dictionaryRows=[]}:P
   },[])
   const activeContacts = contacts.filter(item => Boolean(item.href))
   return <div className="egid-ui-foundation" dir={ar?'rtl':'ltr'}>
-    {panel && <div className="egid-ui-panel" role="dialog" aria-modal="false" aria-label={panel==='dictionary'?(ar?'قاموس المصطلحات':'Terminology dictionary'):(ar?'قنوات التواصل':'Contact channels')}>
+    {panel && <div id={panel==='dictionary'?'egid-glossary-panel':undefined} className="egid-ui-panel" role="dialog" aria-modal="false" aria-label={panel==='dictionary'?(ar?'قاموس المصطلحات':'Terminology dictionary'):(ar?'قنوات التواصل':'Contact channels')}>
       <div className="egid-ui-panel-head"><strong>{panel==='dictionary'?(ar?'قاموس EGID الصناعي':'EGID industrial glossary'):(ar?'قنوات التواصل الرسمية':'Official contact channels')}</strong><button type="button" onClick={()=>setPanel(null)} aria-label={ar?'إغلاق':'Close'}>×</button></div>
       {panel==='dictionary' ? <>
         <input className="egid-ui-search" value={term} onChange={e=>setTerm(e.target.value)} placeholder={ar?'ابحث بالعربية أو الإنجليزية…':'Search Arabic or English…'} aria-label={ar?'البحث في القاموس':'Search glossary'} />
