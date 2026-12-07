@@ -186,3 +186,15 @@ test('brokerage qualification uses a compare-and-set update to prevent stale con
   assert.match(handler, /if\(!data\)/);
   assert.match(handler, /already changed|تغيرت حالة ملف الوساطة/);
 });
+
+test('admin brokerage workspace reads all existing lifecycle records and audit history', async () => {
+  const app = await read('../App.tsx');
+  for (const table of ['brokerage_mandates','brokerage_viewings','brokerage_offers','brokerage_deals','brokerage_commissions','audit_logs']) {
+    assert.ok(app.includes("from('" + table + "')"), table + ' is loaded for the admin workspace');
+  }
+  for (const state of ['adminBrokerageMandates','adminBrokerageViewings','adminBrokerageOffers','adminBrokerageDeals','adminBrokerageCommissions','adminAuditLogs']) {
+    assert.ok(app.includes('set' + state[0].toUpperCase() + state.slice(1)), state + ' state is populated');
+  }
+  assert.ok(app.includes('Platform audit log'));
+  assert.ok(app.includes('سجل تدقيق الوساطة والمنصة'));
+});
