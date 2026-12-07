@@ -1,126 +1,134 @@
-# EGID0 — Continued repository review
+# EGID0 — Continued repository and live-state review
 
 - Date: 2026-12-07 (UTC)
 - Repository: `ktg2f7f8f5-boop/EGID0`
 - Branch inspected: `audit/initial-baseline`
-- Base HEAD SHA: not exposed by the available GitHub read operation; file/blob SHAs are recorded in the review context.
-- Scope: documentation and source review only. PostGIS/GIS implementation is deferred by the project owner's current instruction.
+- Branch HEAD SHA: not exposed by the available branch/file read operations.
+- Report commit: `5b89e110fd6949eeece0b721877d0b16ffdee155` (this report's initial commit; current revision will have a new SHA).
+- Scope: EGID0 only. PostGIS/GIS implementation is deferred by the owner's current instruction.
 - EGID1: not accessed.
 
 ## Summary
 
-The review continued against the authorized EGID0 branch. No application source, SQL migration, Supabase setting, user, role, storage policy, secret, or production resource was changed. No test or build command was executed in this session; therefore no test/build pass is claimed.
+A read-only review was performed against the authorized branch and the live EGID0 Supabase project. The live project reports `ACTIVE_HEALTHY`. The live migration history and selected RLS policies were queried without making database changes.
 
-The application has a distinct official-reply workflow in `RequestMessages.tsx` backed by `official_replies` and RPC transitions. This is not a wholly missing feature. However, the migration inventory and a legacy direct-message policy need reconciliation before the approval gate can be considered fully verified.
+The earlier concern about a live admin direct-message bypass is **not confirmed**: the live `messages` table has only the client-owned INSERT policy, and no `messages_admin_reply_create` policy. The legacy `20261203220000` migration file exists on the inspected branch but is not in the live migration history. The separate `official_replies` approval workflow is present in the live policy set.
+
+A repository-to-live migration drift remains: live history includes `20261203203610` and `20261203204114`, but those exact migration files were not found on the inspected branch. The branch includes `20261203220000`, which is not recorded as applied live. This must be reconciled before further migration work.
+
+No application source or SQL migration was changed. No live Supabase setting, user, role, storage policy, secret, or production resource was changed. No test/build command was executed in this session; no test/build pass is claimed.
 
 ## Files inspected
 
-- `AGENTS.md`
-- `AI_WORK_PROTOCOL.md`
-- `CLAUDE_HANDOFF.md`
-- `CODEX_EXECUTION_PLAN.md`
-- `SECURITY_BASELINE.md`
-- `README.md`
-- `PROJECT_CHARTER.md`
-- `IMPLEMENTATION-BASELINE.md`
-- `DOMAIN_REQUIREMENTS.md`
-- `MODULES.md`
-- `DECISIONS.md`
-- `ACCEPTANCE_CRITERIA.md`
-- `CURRENT_READINESS_2026-12-03.md`
-- `docs/PROJECT_STRUCTURE_AND_RELEASE_GATES.md`
-- `POSTGIS_OWNER_REMEDIATION.md`
-- `package.json`
-- `.github/workflows/ci.yml`
-- `.github/workflows/pages.yml`
-- `App.tsx`
-- `RequestMessages.tsx`
-- `VoiceNoteRecorder.tsx`
-- `AdminVoiceInbox.tsx`
-- `supabase.ts`
+- `AGENTS.md`, `AI_WORK_PROTOCOL.md`, `CLAUDE_HANDOFF.md`, `CODEX_EXECUTION_PLAN.md`
+- `SECURITY_BASELINE.md`, `README.md`, `PROJECT_CHARTER.md`, `IMPLEMENTATION-BASELINE.md`
+- `DOMAIN_REQUIREMENTS.md`, `MODULES.md`, `DECISIONS.md`, `ACCEPTANCE_CRITERIA.md`
+- `CURRENT_READINESS_2026-12-03.md`, `docs/PROJECT_STRUCTURE_AND_RELEASE_GATES.md`, `POSTGIS_OWNER_REMEDIATION.md`
+- `package.json`, `.github/workflows/ci.yml`, `.github/workflows/pages.yml`
+- `App.tsx`, `RequestMessages.tsx`, `VoiceNoteRecorder.tsx`, `AdminVoiceInbox.tsx`, `supabase.ts`
 - `tests/security-contracts.test.mjs`
 - `supabase/migrations/20261203214102_egid0_official_reply_approval_gate_v2.sql`
 - `supabase/migrations/20261203214208_egid0_request_realtime_publication_v1.sql`
 - `supabase/migrations/20261203214209_egid0_official_reply_rpc_invoker_hardening_v1.sql`
 - `supabase/migrations/20261203220000_egid0_official_replies_and_active_payment_guard_v1.sql`
 
+## Live Supabase checks (read-only)
+
+Project: `pijmlbzwbwldsqdsgrsx` / EGID0.
+
+The live migration history includes, among others:
+- `20261203203610` — `egid0_official_replies_and_active_payment_guard_v1`
+- `20261203204114` — `egid0_consolidate_message_insert_policy_v1`
+- `20261203214102` — `egid0_official_reply_approval_gate_v2`
+- `20261203214208` — `egid0_request_realtime_publication_v1`
+- `20261203214209` — `egid0_official_reply_rpc_invoker_hardening_v1`
+
+The later branch file migration `20261203220000` was **not** in the returned live migration list.
+
+Live RLS policy query for `messages`, `official_replies`, `official_reply_events`, and `payments` showed:
+- `messages_client_create`: authenticated client inserts require `sender_user_id = auth.uid()` and ownership of the linked service request.
+- No `messages_admin_reply_create` policy was present.
+- `official_replies_admin_insert` and `official_replies_admin_update` are admin-gated.
+- Client visibility of official replies is limited to rows with `status = 'sent'` and the requester's ownership.
+- `official_reply_events` insert/read policies are admin-gated.
+
+A read-only index query confirmed the live partial unique index:
+`payments_one_active_booking_transfer` on `public.payments(booking_id)`, limited to non-null booking IDs in `submitted` or `under_review` states.
+
+No SQL writes, migrations, policy changes, or other Supabase mutations were performed.
+
 ## Findings
 
-### Medium — migration inventory and payment-guard history are inconsistent
+### Medium — repository migration drift; reconcile before migration work
 
 Evidence:
-- `docs/PROJECT_STRUCTURE_AND_RELEASE_GATES.md` lists applied versions `20261203214102`, `20261203214208`, and `20261203214209`.
-- `CURRENT_READINESS_2026-12-03.md` contains a follow-up note naming `20261203203610` as applied.
-- `tests/security-contracts.test.mjs` reads `20261203220000_egid0_official_replies_and_active_payment_guard_v1.sql` for the active-payment unique index.
-- The inspected branch contains the `20261203220000` file, while the referenced `20261203203610` file was not found at that path on this branch.
+- The live migration history contains `20261203203610` and `20261203204114`.
+- Those exact migration files were not found at the corresponding paths on `audit/initial-baseline`.
+- The inspected branch contains `20261203220000_egid0_official_replies_and_active_payment_guard_v1.sql`, but that version was not present in the live migration history.
+- `tests/security-contracts.test.mjs` reads the branch's `20261203220000` file for the payment unique index.
+- `docs/PROJECT_STRUCTURE_AND_RELEASE_GATES.md` lists only a subset of the live applied migration history.
 
-Impact: the repository's migration narrative does not provide one unambiguous, verified applied-state record. A source-level test that reads a migration file does not prove that migration is present in the live database.
+Impact: tests and documentation on this branch are not aligned with the live applied migration ledger. A source-string test against an unapplied migration file does not verify the live schema.
 
-Recommendation: inspect Supabase migration history read-only, reconcile the exact applied versions against the branch, then update the documentation and tests to one canonical history. Do not replay migrations or mutate the live database during this step.
+Recommendation: reconcile the branch with the authoritative migration files and live migration ledger using a reviewed, branch-only change. Update tests to assert the actual canonical migration files. Do not replay or reapply any live migration.
 
-### High — possible bypass of the separate official-reply approval workflow
+### Not confirmed — legacy direct-message bypass
 
-Evidence:
-- `20261203214102_egid0_official_reply_approval_gate_v2.sql` creates a separate `official_replies` workflow and a client-only insert policy for inbound `messages`.
-- `20261203214209_egid0_official_reply_rpc_invoker_hardening_v1.sql` constrains official-reply writes through admin-only RLS policies and SECURITY INVOKER RPCs.
-- `20261203220000_egid0_official_replies_and_active_payment_guard_v1.sql` creates `messages_admin_reply_create`, allowing an authenticated platform admin to insert directly into `public.messages`.
-- `RequestMessages.tsx` uses `official_replies` RPCs for the admin reply flow; its ordinary `messages` insert is the client inbound path.
+The branch's `20261203220000` file defines `messages_admin_reply_create`, but the live policy query returned no such policy and the live migration list did not include that migration. Therefore, this is a stale/unused branch artifact in the current evidence, not a confirmed live bypass. Do not remove or alter a live policy based on this file alone; reconcile the branch migration history first.
 
-Impact: if the `20261203220000` policy is applied, an admin with direct API access may insert a message outside the author/reviewer/approver/sender state machine. The client thread also renders non-own messages as “Client”, so such a row may be misattributed in the UI. This is a potential workflow bypass, not a confirmed live exploit; live migration state was not checked.
-
-Recommendation: verify whether this policy exists in live `pg_policies` and establish whether any admin workflow still depends on it. If present and unnecessary, prepare a reviewed migration to remove the direct admin INSERT route and keep official outbound communication exclusively in `official_replies`. Do not alter production from this audit.
-
-### Medium — current contract tests do not replace runtime authorization tests
+### Medium — contract tests do not replace runtime authorization tests
 
 Evidence:
 - `tests/security-contracts.test.mjs` primarily asserts source text and SQL definitions.
-- `CURRENT_READINESS_2026-12-03.md` records zero Auth users and says distinct-account workflows were not exercised.
-- The CI workflow runs `npm test` and `npm run build`; those checks do not by themselves prove cross-account RLS behavior.
+- `CURRENT_READINESS_2026-12-03.md` records zero Auth users at the time of that audit and says distinct-account workflows were not exercised.
+- CI runs `npm test` and `npm run build`; these checks alone do not prove cross-account RLS behavior.
+- The current live policy query is metadata inspection, not a two-account access test.
 
-Impact: source contracts can catch accidental removal of expected patterns but cannot prove that Postgres policies, RPC permissions, storage access, Realtime subscriptions, or UI transitions behave correctly for distinct identities.
+Impact: source contracts catch regressions in expected patterns but do not prove that RLS, RPC permissions, storage access, Realtime, or workflow transitions behave correctly for distinct identities.
 
-Recommendation: create an isolated EGID0 test environment with synthetic client, author, reviewer, approver, and unrelated-user accounts. Add positive and negative database/API tests for ownership isolation, official reply transitions, payment duplication, and voice access.
+Recommendation: use an isolated EGID0 test environment with synthetic client, author, reviewer, approver, and unrelated-user accounts. Add positive and negative integration tests for ownership isolation, reply transitions, payment duplication, and voice access.
 
 ### Low — voice upload cleanup can leave an orphaned object
 
 Evidence:
 - `VoiceNoteRecorder.tsx` uploads the audio object, then inserts its `voice_records` row. If row insertion fails, it attempts object removal but does not inspect the removal result.
-- The readiness notes state that retention automation and orphan cleanup are not complete.
+- Readiness notes state that retention automation and orphan cleanup are not complete.
 
-Impact: a failed cleanup could leave an unreferenced private object consuming storage. This does not make the object public, but it creates a lifecycle/retention gap.
+Impact: failed cleanup could leave an unreferenced private object. This is a lifecycle/retention gap, not evidence of public exposure.
 
-Recommendation: add an idempotent server-side cleanup/reconciliation process and test upload-success/row-failure/object-delete-failure cases before production voice use.
+Recommendation: add idempotent server-side cleanup/reconciliation and test upload-success/row-failure/object-delete-failure cases before production voice use.
 
-## Confirmed positive controls in inspected source
+## Confirmed positive controls
 
 - Browser Supabase client reads only `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`; no service-role key is referenced in `supabase.ts`.
 - Client message UI is text-only and request-scoped.
-- Official replies are separately represented and filtered to `sent` for the client view.
-- Official-reply RPC hardening changes the functions to SECURITY INVOKER, pins `search_path` to `pg_catalog`, and uses admin-only table policies.
-- Voice recording uses a private bucket name, UID-prefixed object paths, audio-only MIME allowlist, and client-side duration/size limits. Server-side storage/RLS enforcement still requires live verification.
-- CI includes `npm test` and `npm run build`; this review did not execute either command.
+- Official replies are separately represented and filtered to `sent` for client visibility.
+- Official-reply RPC hardening changes functions to SECURITY INVOKER, pins `search_path` to `pg_catalog`, and uses admin-only table policies.
+- Live policy metadata matches the intended split between client inbound messages and admin-managed official replies.
+- The live active-payment partial unique index exists.
+- Voice recording uses a private bucket name, UID-prefixed object paths, audio-only MIME allowlist, and client-side duration/size limits. Server-side storage/RLS behavior still needs identity-based tests.
+- CI includes `npm test` and `npm run build`; neither command was executed in this session.
 
 ## Deferred by owner instruction
 
 - Do not delete, disable, relocate, or modify PostGIS.
 - Do not spend implementation time on `spatial_ref_sys`, `ST_EstimatedExtent`, GIS maps, or spatial analytics in this phase.
 - Use structured text location fields (governorate, city, industrial zone, plot) for current industrial brokerage workflows.
-- Keep PostGIS findings documented as deferred; do not treat them as remediated.
+- Keep PostGIS findings documented as deferred; do not claim them remediated.
 
 ## Next execution order
 
-1. Read-only verification of live migration history and the `messages_admin_reply_create` policy.
-2. Reconcile migration documentation and the active-payment guard test with the verified applied state.
-3. Remove the possible direct-message bypass only through a reviewed, branch-only change after confirming the intended design and test coverage.
-4. Add integration/RLS tests using synthetic accounts in an isolated environment.
-5. Verify voice storage policies and implement orphan cleanup/retention controls.
-6. Run `npm test` and `npm run build` in a reproducible checkout; record exact output and exit codes.
-7. Re-review the diff and prepare a branch-only commit. No merge or deployment.
+1. Reconcile migration files on `audit/initial-baseline` with the live migration ledger; do not replay anything.
+2. Align contract tests and release documentation with the canonical migration set.
+3. Add isolated, synthetic-account integration tests for RLS, official-reply transitions, payment idempotency, and voice access.
+4. Add voice orphan cleanup/retention controls.
+5. Run `npm test` and `npm run build` in a reproducible checkout; record exact output and exit codes.
+6. Review the final diff and prepare only a branch-scoped commit. No merge or deployment.
 
 ## Integrity statement
 
 - EGID1 was not accessed or modified.
 - No `main` branch changes were made.
-- No Supabase live mutation was made.
+- No live Supabase mutation was made.
 - No secrets or real customer data were added.
 - No tests/builds are claimed as passed.
