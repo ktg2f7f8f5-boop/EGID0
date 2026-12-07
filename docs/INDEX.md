@@ -23,6 +23,8 @@ Use this page as the entry point for project decisions, architecture, and operat
 
 - [مراجعة جاهزية دورة الوساطة الصناعية](../reports/ai/2026-12-07-brokerage-workflow-readiness.md) — مخطط الجداول، RLS، سجل التدقيق، الفجوات والخطوات التالية.
 
+- [التنفيذ التشغيلي لدورة الوساطة](../reports/ai/2026-12-07-brokerage-workflow-readiness.md) — المعاينات والعروض والصفقات والعمولات ونتائج الاختبارات وحدود التحقق.
+
 ## Historical records
 
 - [Initial security review snapshot](archive/SECURITY_REVIEW_HISTORICAL_2026-12-03.md) — retained for audit history; superseded by the current engineering audit.
