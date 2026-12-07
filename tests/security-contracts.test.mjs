@@ -302,7 +302,7 @@ test('brokerage mandate creation is draft-only and verifies active client and pr
 
 test('full platform demo sandbox uses synthetic local-only fixtures and has valid script syntax', async () => {
   const html = await read('../public/preview/full-platform-demo.html');
-  const script = html.match(/<script>([\\s\\S]*?)<\\/script>/)?.[1];
+  const script = html.split('<script>')[1]?.split('</script>')[0];
   assert.ok(script, 'demo sandbox script exists');
   assert.doesNotThrow(() => new vm.Script(script), 'demo sandbox JavaScript parses');
   for (const collection of ['properties','cases','mandates','viewings','offers','deals','projects','services','requests','experts','bookings','finance','dictionary','audit']) {
