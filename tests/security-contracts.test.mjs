@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
@@ -182,4 +182,15 @@ test('official reply writes are constrained by admin-only RLS and table grants',
   assert.ok(sql.includes('set search_path = pg_catalog'));
   assert.ok(sql.includes('grant insert, update on public.official_replies to authenticated'));
   assert.ok(sql.includes('grant insert on public.official_reply_events to authenticated'));
+});
+
+
+test('unapplied migration drift is preserved outside the active Supabase migration directory', async () => {
+  const active = await readdir(new URL('../supabase/migrations/', import.meta.url));
+  assert.equal(active.some(name => /^202612032(20000|25000)_/.test(name)), false);
+  const legacyAdmin = await read('../docs/archive/unapplied-migration-drift/20261203220000_egid0_official_replies_and_active_payment_guard_v1.sql');
+  const combinedPolicy = await read('../docs/archive/unapplied-migration-drift/20261203225000_egid0_consolidate_message_insert_policy_v1.sql');
+  assert.match(legacyAdmin, /CREATE POLICY messages_admin_reply_create/i);
+  assert.match(combinedPolicy, /CREATE POLICY messages_scoped_create/i);
+  assert.match(combinedPolicy, /private\\.is_platform_admin\\(\\)/i);
 });
