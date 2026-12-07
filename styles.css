@@ -412,3 +412,11 @@ button,a,input,select,textarea{accent-color:var(--egid-gold)}
 .guest-exit-button{border-color:#46515a;color:#c6cfce}
 .guest-clear-button:hover,.guest-exit-button:hover{border-color:#c9a96b;background:#222a30}
 @media(max-width:720px){.guest-preview-notice{margin:10px 12px 0;font-size:10px}.top-actions{gap:6px;flex-wrap:wrap;justify-content:flex-end}.guest-preview-chip{font-size:8px;min-height:27px;padding:5px 7px}.guest-clear-button,.guest-exit-button{min-height:30px;padding:5px 7px;font-size:8px}}
+
+/* Brokerage admin actions */
+.row-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.inline-admin-form{display:grid;grid-template-columns:minmax(170px,1fr) minmax(170px,1fr) auto;align-items:end;gap:8px;width:100%;margin-top:10px;padding-top:10px;border-top:1px solid #edf1f3}
+.inline-admin-form label{display:grid;gap:5px;color:#526b7a;font-size:10px;font-weight:700}
+.inline-admin-form input{width:100%;min-width:0;border:1px solid #dfe7eb;border-radius:8px;padding:9px 10px;background:#fff;color:#203f52;font:500 11px system-ui}
+.inline-admin-form .outline-button{white-space:nowrap;background:#f1f5f6;color:#28485a}
+@media(max-width:720px){.request-row{flex-wrap:wrap;align-items:flex-start}.row-actions{justify-content:flex-start}.inline-admin-form{grid-template-columns:1fr}.inline-admin-form .outline-button{width:100%}}
