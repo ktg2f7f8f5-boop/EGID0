@@ -3,7 +3,7 @@
 - Date: 2026-12-07 (UTC)
 - Repository: `ktg2f7f8f5-boop/EGID0`
 - Branch inspected: `audit/initial-baseline`
-- Branch HEAD SHA: not exposed by the available branch/file read operations.
+- Branch HEAD SHA at this report revision: to be confirmed after the report commit.
 - Report commit: `5b89e110fd6949eeece0b721877d0b16ffdee155` (this report's initial commit; current revision will have a new SHA).
 - Scope: EGID0 only. PostGIS/GIS implementation is deferred by the owner's current instruction.
 - EGID1: not accessed.
@@ -14,9 +14,9 @@ A read-only review was performed against the authorized branch and the live EGID
 
 The earlier concern about a live admin direct-message bypass is **not confirmed**: the live `messages` table has only the client-owned INSERT policy, and no `messages_admin_reply_create` policy. The legacy `20261203220000` migration file exists on the inspected branch but is not in the live migration history. The separate `official_replies` approval workflow is present in the live policy set.
 
-A repository-to-live migration drift remains: live history includes `20261203203610` and `20261203204114`, but those exact migration files were not found on the inspected branch. The branch includes `20261203220000`, which is not recorded as applied live. This must be reconciled before further migration work.
+The original migration files for live versions `20261203203610` and `20261203204114` were recovered byte-for-byte from the read-only reference branch `fix/egid0-message-insert-approval-boundary` and restored to `audit/initial-baseline`. Their source blobs were `35a78d09baf099f8ff5361bd54fd6aba284f7c2f` and `f01a432e8cbcb27e1338ffbdf9c760e6a642086e`. The restored sequence documents that the temporary admin message INSERT policy is dropped by the next applied migration, leaving client-owner-only inbound messages. The branch also contains later, unapplied migrations `20261203220000` and `20261203225000`; these overlap with the restored versions, and `20261203225000` introduces a combined client/admin message INSERT policy. These later files remain quarantined as unresolved branch drift and must not be applied.
 
-No application source or SQL migration was changed. No live Supabase setting, user, role, storage policy, secret, or production resource was changed. GitHub Actions CI for this report commit completed successfully (run `47728849208`, job `146333297884`). Its `npm test` step passed all 26 tests (0 failed), and `npm run build` completed TypeScript checking plus Vite production build successfully. These are repository-level checks, not authenticated multi-account RLS tests.
+No application runtime code or live database schema was changed. Two authoritative, already-applied migration source files were restored to the audit branch without altering their SQL contents. The security contract test was updated to assert the canonical migration sequence and payment index source. Release documentation was updated to list the two earlier applied migrations and explicitly flag the later duplicate/unapplied files. No live Supabase setting, user, role, storage policy, secret, or production resource was changed. GitHub Actions CI for this report commit completed successfully (run `47728849208`, job `146333297884`). Its `npm test` step passed all 26 tests (0 failed), and `npm run build` completed TypeScript checking plus Vite production build successfully. These are repository-level checks, not authenticated multi-account RLS tests.
 
 ## Files inspected
 
@@ -30,7 +30,10 @@ No application source or SQL migration was changed. No live Supabase setting, us
 - `supabase/migrations/20261203214102_egid0_official_reply_approval_gate_v2.sql`
 - `supabase/migrations/20261203214208_egid0_request_realtime_publication_v1.sql`
 - `supabase/migrations/20261203214209_egid0_official_reply_rpc_invoker_hardening_v1.sql`
+- `supabase/migrations/20261203203610_egid0_official_replies_and_active_payment_guard_v1.sql` (restored from reference branch)
+- `supabase/migrations/20261203204114_egid0_consolidate_message_insert_policy_v1.sql` (restored from reference branch)
 - `supabase/migrations/20261203220000_egid0_official_replies_and_active_payment_guard_v1.sql`
+- `supabase/migrations/20261203225000_egid0_consolidate_message_insert_policy_v1.sql`
 
 ## Live Supabase checks (read-only)
 
@@ -70,9 +73,13 @@ Evidence:
 
 Impact: tests and documentation on this branch are not aligned with the live applied migration ledger. A source-string test against an unapplied migration file does not verify the live schema.
 
-Recommendation: reconcile the branch with the authoritative migration files and live migration ledger using a reviewed, branch-only change. Update tests to assert the actual canonical migration files. Do not replay or reapply any live migration.
+Status: the two missing original files are now restored on `audit/initial-baseline`; `tests/security-contracts.test.mjs` now checks the original payment-guard migration and the owner-only consolidation sequence. `docs/PROJECT_STRUCTURE_AND_RELEASE_GATES.md` now records all five live-applied versions observed in the audit. Remaining action: review and remove or supersede the two unapplied later duplicate migration files only after their provenance and intended role are established. Do not replay or reapply any live migration.
 
-### Not confirmed — legacy direct-message bypass
+### Unresolved branch artifact — later combined message policy
+
+The unapplied `20261203225000` migration creates `messages_scoped_create` and explicitly allows `private.is_platform_admin()` alongside request ownership. This differs from the live policy state and the restored applied migration `20261203204114`. It is not evidence of a live bypass, but it is a release-blocking branch artifact until reconciled. The earlier `20261203220000` also reintroduces a standalone admin INSERT policy. Neither later migration was applied to Supabase during this work.
+
+## Not confirmed — legacy direct-message bypass
 
 The branch's `20261203220000` file defines `messages_admin_reply_create`, but the live policy query returned no such policy and the live migration list did not include that migration. Therefore, this is a stale/unused branch artifact in the current evidence, not a confirmed live bypass. Do not remove or alter a live policy based on this file alone; reconcile the branch migration history first.
 
@@ -118,8 +125,8 @@ Recommendation: add idempotent server-side cleanup/reconciliation and test uploa
 
 ## Next execution order
 
-1. Reconcile migration files on `audit/initial-baseline` with the live migration ledger; do not replay anything.
-2. Align contract tests and release documentation with the canonical migration set.
+1. Review provenance and disposition of unapplied duplicate migrations `20261203220000` and `20261203225000`; do not replay anything.
+2. Run the updated security contract suite and build on the latest audit branch commit.
 3. Add isolated, synthetic-account integration tests for RLS, official-reply transitions, payment idempotency, and voice access.
 4. Add voice orphan cleanup/retention controls.
 5. Extend tests to validate the authoritative live migration lineage without inventing or replaying missing SQL.
@@ -132,4 +139,4 @@ Recommendation: add idempotent server-side cleanup/reconciliation and test uploa
 - No `main` branch changes were made.
 - No live Supabase mutation was made.
 - No secrets or real customer data were added.
-- No tests/builds are claimed as passed.
+- The previously verified CI run `47728849208` passed 26/26 tests and the TypeScript/Vite build on its recorded earlier commit. Push-triggered runs for the latest branch commits were observed as cancelled during rapid sequential commits; no successful CI result is claimed for the newly updated test file until a non-cancelled run completes.
