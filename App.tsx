@@ -109,6 +109,8 @@ export default function App() {
   const [adminPayments,setAdminPayments] = useState<any[]>([])
   const [bookingAmountDrafts,setBookingAmountDrafts] = useState<Record<string,string>>({})
   const [adminAssigneeDrafts,setAdminAssigneeDrafts] = useState<Record<string,string>>({})
+  const [mandateSaving,setMandateSaving] = useState(false)
+  const [mandateDraft,setMandateDraft] = useState({property_id:'',client_user_id:'',mandate_type:'sale',exclusivity:'non_exclusive',commission_basis:'separate_agreement',commission_value:'',start_date:'',end_date:''})
   const [adminExperts,setAdminExperts] = useState<any[]>([])
   const t = copy[lang]
   const isAr = lang === 'ar'
@@ -716,6 +718,65 @@ export default function App() {
     setNotice(isAr?'تم تأهيل طلب الوساطة للمتابعة.':'Brokerage case qualified for follow-up.')
   }
 
+  async function adminCreateBrokerageMandate(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if(!supabase || !adminAccess || !session?.user?.id || mandateSaving)return
+    const clientUserId=mandateDraft.client_user_id.trim()
+    const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+    if(!uuidPattern.test(clientUserId)){
+      setNotice(isAr?'أدخل معرّف عميل صحيحًا بصيغة UUID.':'Enter a valid client UUID.')
+      return
+    }
+    const property=adminProperties.find(row=>row.id===mandateDraft.property_id)
+    if(!property || property.verification_status!=='verified'){
+      setNotice(isAr?'لا يمكن إعداد تكليف إلا لعقار تم اعتماد التحقق منه.':'A draft mandate requires a property with verified status.')
+      return
+    }
+    if(mandateDraft.start_date && mandateDraft.end_date && mandateDraft.end_date<mandateDraft.start_date){
+      setNotice(isAr?'تاريخ الانتهاء لا يجوز أن يسبق تاريخ البداية.':'The end date cannot precede the start date.')
+      return
+    }
+    let commissionValue:number|null=null
+    if(mandateDraft.commission_basis==='percentage'){
+      commissionValue=Number(mandateDraft.commission_value)
+      if(!Number.isFinite(commissionValue)||commissionValue<=0||commissionValue>100){
+        setNotice(isAr?'أدخل نسبة عمولة أكبر من صفر ولا تتجاوز 100%.':'Enter a commission percentage greater than 0 and no more than 100%.')
+        return
+      }
+    }
+    setMandateSaving(true)
+    try{
+      const [profile,clientRole]=await Promise.all([
+        supabase.from('profiles').select('id').eq('id',clientUserId).eq('account_status','active').maybeSingle(),
+        supabase.from('user_roles').select('user_id').eq('user_id',clientUserId).eq('role','client').limit(1).maybeSingle(),
+      ])
+      if(profile.error || clientRole.error)throw new Error('client_lookup_failed')
+      if(!profile.data || !clientRole.data){
+        setNotice(isAr?'يجب أن يكون العميل حسابًا نشطًا وله دور عميل معتمد.':'The client must have an active account and an explicit client role.')
+        return
+      }
+      const {data,error}=await supabase.from('brokerage_mandates').insert({
+        property_id:property.id,
+        client_user_id:clientUserId,
+        mandate_type:mandateDraft.mandate_type,
+        exclusivity:mandateDraft.exclusivity,
+        commission_basis:mandateDraft.commission_basis,
+        commission_value:commissionValue,
+        start_date:mandateDraft.start_date||null,
+        end_date:mandateDraft.end_date||null,
+        status:'draft',
+      }).select('id,property_id,client_user_id,mandate_type,exclusivity,commission_basis,commission_value,start_date,end_date,status,created_at').single()
+      if(error)throw error
+      setAdminBrokerageMandates(rows=>[data,...rows])
+      setMandateDraft(current=>({...current,client_user_id:'',commission_value:'',start_date:'',end_date:''}))
+      setNotice(isAr?'تم إنشاء مسودة التكليف. لا تصبح سارية قبل مراجعة المستندات واعتمادها.':'Mandate draft created. It is not active until its documents are reviewed and approved.')
+    }catch{
+      setNotice(isAr?'تعذر إنشاء مسودة التكليف. راجع صلاحيات الحساب والبيانات.':'Could not create the mandate draft. Check account permissions and input data.')
+    }finally{
+      setMandateSaving(false)
+    }
+  }
+
   async function adminAssignBrokerageCase(event:FormEvent<HTMLFormElement>,item:any) {
     event.preventDefault()
     if(!supabase || !adminAccess || !session?.user?.id)return
@@ -1050,7 +1111,21 @@ export default function App() {
             <section className="admin-section"><h2>{isAr?'طلبات انضمام الخبراء':'Expert applications'}</h2>{adminExperts.map(item=><article className="request-row" key={item.id}><div><strong>{item.headline_ar||item.headline_en}</strong><small>{item.experience_years||0} {isAr?'سنة خبرة':'years'} • {item.approval_status}</small></div>{item.approval_status!=='approved'&&<div className="admin-actions"><button className="outline-button" onClick={()=>adminUpdate('expert_profiles',item.id,{approval_status:'approved',public_visible:true})}>{isAr?'اعتماد':'Approve'}</button><button className="outline-button" onClick={()=>adminUpdate('expert_profiles',item.id,{approval_status:'rejected',public_visible:false})}>{isAr?'رفض':'Reject'}</button></div>}</article>)}{!adminExperts.length&&<p className="empty-state">{isAr?'لا توجد طلبات خبراء.':'No expert applications.'}</p>}</section>
             <section className="admin-section"><div className="request-toolbar"><h2>{isAr?'سجل العقارات الصناعية':'Industrial property inventory'}</h2><button className="primary" onClick={()=>openPropertyEditor()}>{isAr?'إضافة عقار':'Add property'}</button></div>{adminProperties.map(item=><article className="request-row property-admin-row" key={item.id}><div><strong>{item.title_ar} {item.reference_code&&`• ${item.reference_code}`}</strong><small>{item.city||'—'} • {item.industrial_zone||'—'} • {item.verification_status} / {item.listing_status} • {item.license_status||'under_review'}</small></div><button className="outline-button" onClick={()=>openPropertyEditor(item)}>{isAr?'تعديل ومراجعة':'Edit & review'}</button></article>)}{!adminProperties.length&&<p className="empty-state">{isAr?'لا توجد سجلات عقارية بعد.':'No property records yet.'}</p>}</section>
             <section className="admin-section"><h2>{isAr?'ملفات الوساطة العقارية':'Industrial brokerage cases'}</h2>{adminBrokerageCases.map(item=><article className="request-row" key={item.id}><div><strong>{item.requirements?.property_title_ar||item.requirements?.property_reference||(isAr?'طلب وساطة عام':'General brokerage request')}</strong><small>{item.request_type} • {item.status} • {new Date(item.created_at).toLocaleDateString(isAr?'ar-EG':'en-US')}</small></div>{item.status==='new'&&<button className="outline-button" onClick={()=>void adminQualifyBrokerageCase(item)}>{isAr?'تأهيل للمتابعة':'Qualify for follow-up'}</button>}<form className="inline-admin-form" onSubmit={event=>void adminAssignBrokerageCase(event,item)}><label>{isAr?'معرّف المسؤول (UUID)':'Administrator user ID (UUID)'}<input type="text" required maxLength={36} pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbBcCdDeEfF][0-9a-fA-F]{3}-[0-9a-fA-F]{12}" value={adminAssigneeDrafts[item.id]??item.assigned_to??''} onChange={event=>setAdminAssigneeDrafts(rows=>({...rows,[item.id]:event.target.value}))} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"/></label><button className="outline-button" type="submit">{item.assigned_to?(isAr?'تحديث الإسناد':'Update assignment'):(isAr?'إسناد للمسؤول':'Assign administrator')}</button></form>{!['won','lost','cancelled'].includes(item.status)&&<form className="inline-admin-form" onSubmit={event=>void adminScheduleBrokerageViewing(event,item.id)}><label>{isAr?'موعد المعاينة':'Viewing date & time'}<input type="datetime-local" name="scheduled_at" required /></label><label>{isAr?'ملاحظات الموقع':'Location notes'}<input type="text" name="location_notes" maxLength={500} placeholder={isAr?'تعليمات أو نقطة مقابلة':'Meeting point or instructions'} /></label><button className="outline-button" type="submit">{isAr?'جدولة معاينة':'Schedule viewing'}</button></form>}</article>)}{!adminBrokerageCases.length&&<p className="empty-state">{isAr?'لا توجد ملفات وساطة.':'No brokerage cases.'}</p>}</section>
-            <section className="admin-section"><h2>{isAr?'تكليفات الوساطة':'Brokerage mandates'}</h2>{adminBrokerageMandates.length?adminBrokerageMandates.map(item=><article className="request-row" key={item.id}><div><strong>{item.mandate_type} • {item.exclusivity}</strong><small>{item.commission_basis}{item.commission_value!==null?' • '+item.commission_value:''} • {item.status} • {item.property_id.slice(0,8)}</small></div></article>):<p className="empty-state">{isAr?'لا توجد تكليفات وساطة مسجلة.':'No brokerage mandates recorded.'}</p>}</section>
+            <section className="admin-section"><div className="request-toolbar"><h2>{isAr?'تكليفات الوساطة':'Brokerage mandates'}</h2></div>
+              <form className="inline-admin-form mandate-create-form" onSubmit={adminCreateBrokerageMandate}>
+                <label>{isAr?'العقار المعتمد':'Verified property'}<select required value={mandateDraft.property_id} onChange={event=>setMandateDraft(d=>({...d,property_id:event.target.value}))}><option value="">{isAr?'اختر عقارًا':'Select a property'}</option>{adminProperties.filter(row=>row.verification_status==='verified').map(row=><option key={row.id} value={row.id}>{row.title_ar} {row.reference_code?'• '+row.reference_code:''}</option>)}</select></label>
+                <label>{isAr?'معرّف حساب العميل (UUID)':'Client account ID (UUID)'}<input required maxLength={36} pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbBcCdDeEfF][0-9a-fA-F]{3}-[0-9a-fA-F]{12}" value={mandateDraft.client_user_id} onChange={event=>setMandateDraft(d=>({...d,client_user_id:event.target.value}))} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"/></label>
+                <label>{isAr?'نوع التكليف':'Mandate type'}<select value={mandateDraft.mandate_type} onChange={event=>setMandateDraft(d=>({...d,mandate_type:event.target.value}))}><option value="sale">{isAr?'بيع':'Sale'}</option><option value="lease">{isAr?'تأجير':'Lease'}</option><option value="purchase">{isAr?'شراء':'Purchase'}</option><option value="rental">{isAr?'استئجار':'Rental'}</option></select></label>
+                <label>{isAr?'الحصرية':'Exclusivity'}<select value={mandateDraft.exclusivity} onChange={event=>setMandateDraft(d=>({...d,exclusivity:event.target.value}))}><option value="non_exclusive">{isAr?'غير حصري':'Non-exclusive'}</option><option value="exclusive">{isAr?'حصري':'Exclusive'}</option></select></label>
+                <label>{isAr?'أساس العمولة':'Commission basis'}<select value={mandateDraft.commission_basis} onChange={event=>setMandateDraft(d=>({...d,commission_basis:event.target.value,commission_value:''}))}><option value="separate_agreement">{isAr?'اتفاق منفصل':'Separate agreement'}</option><option value="percentage">{isAr?'نسبة مئوية':'Percentage'}</option></select></label>
+                {mandateDraft.commission_basis==='percentage'&&<label>{isAr?'نسبة العمولة %':'Commission percentage %'}<input type="number" min="0.01" max="100" step="0.01" required value={mandateDraft.commission_value} onChange={event=>setMandateDraft(d=>({...d,commission_value:event.target.value}))}/></label>}
+                <label>{isAr?'بداية التكليف':'Mandate start date'}<input type="date" value={mandateDraft.start_date} onChange={event=>setMandateDraft(d=>({...d,start_date:event.target.value}))}/></label>
+                <label>{isAr?'نهاية التكليف':'Mandate end date'}<input type="date" min={mandateDraft.start_date||undefined} value={mandateDraft.end_date} onChange={event=>setMandateDraft(d=>({...d,end_date:event.target.value}))}/></label>
+                <button className="outline-button" type="submit" disabled={mandateSaving||!adminProperties.some(row=>row.verification_status==='verified')}>{mandateSaving?(isAr?'جارٍ إنشاء المسودة…':'Creating draft…'):(isAr?'إنشاء مسودة تكليف':'Create mandate draft')}</button>
+              </form>
+              <p className="form-footnote">{isAr?'تنشأ المسودة فقط. لا تتحول إلى تكليف سارٍ ولا تُستخدم للنشر قبل مراجعة مستندات الملكية والتفويض والتوقيعات واعتماد الإدارة.':'This creates a draft only. It cannot become active or be used for publication until ownership, authority, signatures and management approval are reviewed.'}</p>
+              {adminBrokerageMandates.length?adminBrokerageMandates.map(item=><article className="request-row" key={item.id}><div><strong>{item.mandate_type} • {item.exclusivity}</strong><small>{item.commission_basis}{item.commission_value!==null?' • '+item.commission_value+'%':''} • {item.status} • {item.property_id.slice(0,8)} • {item.client_user_id.slice(0,8)}</small></div></article>):<p className="empty-state">{isAr?'لا توجد تكليفات وساطة مسجلة.':'No brokerage mandates recorded.'}</p>}
+            </section>
             <section className="admin-section"><h2>{isAr?'معاينات العقارات':'Property viewings'}</h2>{adminBrokerageViewings.length?adminBrokerageViewings.map(item=><article className="request-row" key={item.id}><div><strong>{new Date(item.scheduled_at).toLocaleString(isAr?'ar-EG':'en-US')}</strong><small>{item.status} • {item.case_id.slice(0,8)}{item.location_notes?' • '+item.location_notes:''}</small></div>{item.status==='scheduled'&&<div className="row-actions"><button className="outline-button" onClick={()=>void adminUpdateBrokerageViewing(item,'completed')}>{isAr?'تمت المعاينة':'Completed'}</button><button className="outline-button" onClick={()=>void adminUpdateBrokerageViewing(item,'cancelled')}>{isAr?'إلغاء':'Cancel'}</button><button className="outline-button" onClick={()=>void adminUpdateBrokerageViewing(item,'no_show')}>{isAr?'لم يحضر':'No-show'}</button></div>}</article>):<p className="empty-state">{isAr?'لا توجد معاينات مسجلة.':'No property viewings recorded.'}</p>}</section>
             <section className="admin-section"><h2>{isAr?'عروض العملاء':'Client offers'}</h2>{adminBrokerageOffers.length?adminBrokerageOffers.map(item=><article className="request-row" key={item.id}><div><strong>{Number(item.amount).toLocaleString(isAr?'ar-EG':'en-US')} {item.currency}</strong><small>{item.status} • {item.case_id.slice(0,8)}{item.terms_ar?' • '+item.terms_ar:item.terms_en?' • '+item.terms_en:''}</small></div>{(item.status==='submitted'||item.status==='countered')&&<div className="row-actions">{item.status==='submitted'&&<button className="outline-button" onClick={()=>void adminReviewBrokerageOffer(item,'countered')}>{isAr?'عرض مقابل':'Counter'}</button>}<button className="outline-button" onClick={()=>void adminReviewBrokerageOffer(item,'accepted')}>{isAr?'قبول':'Accept'}</button><button className="outline-button" onClick={()=>void adminReviewBrokerageOffer(item,'rejected')}>{isAr?'رفض':'Reject'}</button></div>}{item.status==='accepted'&&!adminBrokerageDeals.some(row=>row.case_id===item.case_id)&&<form className="inline-admin-form deal-create-form" onSubmit={event=>void adminCreateBrokerageDeal(event,item)}><label>{isAr?'قيمة الاتفاق':'Agreed amount'}<input type="number" name="agreed_amount" min="0" step="0.01" required /></label><label>{isAr?'العملة':'Currency'}<select name="currency" defaultValue={item.currency||'EGP'}><option value="EGP">EGP</option><option value="USD">USD</option><option value="EUR">EUR</option></select></label><label>{isAr?'مرجع الاتفاق':'Agreement reference'}<input name="agreement_reference" maxLength={120} /></label><button className="outline-button" type="submit">{isAr?'إنشاء سجل الصفقة':'Create deal record'}</button></form>}</article>):<p className="empty-state">{isAr?'لا توجد عروض مسجلة.':'No offers recorded.'}</p>}</section>
             <section className="admin-section"><h2>{isAr?'الصفقات':'Deals'}</h2>{adminBrokerageDeals.length?adminBrokerageDeals.map(item=><article className="request-row" key={item.id}><div><strong>{Number(item.agreed_amount).toLocaleString(isAr?'ar-EG':'en-US')} {item.currency}</strong><small>{item.status} • {item.case_id.slice(0,8)} • {item.agreement_reference||'—'}</small></div>{item.status==='pending'&&<div className="row-actions"><button className="outline-button" onClick={()=>void adminUpdateBrokerageDeal(item,'completed')}>{isAr?'إتمام الصفقة':'Complete deal'}</button><button className="outline-button" onClick={()=>void adminUpdateBrokerageDeal(item,'cancelled')}>{isAr?'إلغاء':'Cancel'}</button><button className="outline-button" onClick={()=>void adminUpdateBrokerageDeal(item,'disputed')}>{isAr?'متنازع عليها':'Dispute'}</button></div>}{item.status==='completed'&&<form className="inline-admin-form deal-create-form" onSubmit={event=>void adminCreateBrokerageCommission(event,item)}><label>{isAr?'قيمة العمولة':'Commission amount'}<input type="number" name="commission_amount" min="0.01" step="0.01" required /></label><label>{isAr?'العملة':'Currency'}<select name="currency" defaultValue={item.currency||'EGP'}><option value="EGP">EGP</option><option value="USD">USD</option><option value="EUR">EUR</option></select></label><label>{isAr?'تاريخ الاستحقاق':'Due date'}<input type="date" name="due_date" /></label><button className="outline-button" type="submit">{isAr?'تسجيل العمولة':'Record commission'}</button></form>}</article>):<p className="empty-state">{isAr?'لا توجد صفقات مسجلة.':'No deals recorded.'}</p>}</section>
