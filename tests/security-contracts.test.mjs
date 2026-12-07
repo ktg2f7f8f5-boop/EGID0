@@ -226,3 +226,29 @@ test('admin viewing and offer decisions use status compare-and-set guards', asyn
   assert.match(app, /adminReviewBrokerageOffer\(item,'accepted'\)/);
   assert.match(app, /adminUpdateBrokerageViewing\(item,'completed'\)/);
 });
+
+
+test('admin deal creation is tied to an accepted offer and validates the unique case deal', async () => {
+  const app = await read('../App.tsx');
+  const start = app.indexOf('async function adminCreateBrokerageDeal');
+  const end = app.indexOf('async function adminUpdateBrokerageDeal',start);
+  assert.ok(start >= 0 && end > start);
+  const handler = app.slice(start,end);
+  assert.match(handler,/offer\.status!=='accepted'/);
+  assert.match(handler,/adminBrokerageDeals\.some\(row=>row\.case_id===offer\.case_id\)/);
+  assert.match(handler,/from\('brokerage_deals'\)\.insert/);
+  assert.match(handler,/agreed_amount:agreedAmount/);
+});
+test('deal completion and commission updates use conditional status transitions', async () => {
+  const app = await read('../App.tsx');
+  for (const fn of ['adminUpdateBrokerageDeal','adminUpdateBrokerageCommission']) {
+    const start = app.indexOf('async function '+fn);
+    const next = app.indexOf('\n  async function ',start+10);
+    const handler = app.slice(start,next>start?next:app.length);
+    assert.match(handler,/\.eq\('status',item\.status\)/);
+    assert.match(handler,/\.maybeSingle\(\)/);
+    assert.match(handler,/if\(!data\)/);
+  }
+  assert.match(app,/adminCreateBrokerageCommission\(event,item\)/);
+  assert.match(app,/adminUpdateBrokerageDeal\(item,'completed'\)/);
+});

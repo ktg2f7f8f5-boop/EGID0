@@ -420,3 +420,7 @@ button,a,input,select,textarea{accent-color:var(--egid-gold)}
 .inline-admin-form input{width:100%;min-width:0;border:1px solid #dfe7eb;border-radius:8px;padding:9px 10px;background:#fff;color:#203f52;font:500 11px system-ui}
 .inline-admin-form .outline-button{white-space:nowrap;background:#f1f5f6;color:#28485a}
 @media(max-width:720px){.request-row{flex-wrap:wrap;align-items:flex-start}.row-actions{justify-content:flex-start}.inline-admin-form{grid-template-columns:1fr}.inline-admin-form .outline-button{width:100%}}
+
+.deal-create-form{grid-template-columns:repeat(3,minmax(130px,1fr)) auto}
+.inline-admin-form select{width:100%;min-width:0;border:1px solid #dfe7eb;border-radius:8px;padding:9px 10px;background:#fff;color:#203f52;font:500 11px system-ui}
+@media(max-width:720px){.deal-create-form{grid-template-columns:1fr}}
