@@ -274,3 +274,26 @@ test('brokerage case assignment validates target admin and uses compare-and-set'
   assert.match(app, /adminAssigneeDrafts\[item\.id\]/);
   assert.match(app, /adminAssignBrokerageCase\(event,item\)/);
 });
+
+
+test('brokerage mandate creation is draft-only and verifies active client and property', async () => {
+  const app = await read('../App.tsx');
+  const start = app.indexOf('async function adminCreateBrokerageMandate');
+  const end = app.indexOf('async function adminAssignBrokerageCase', start);
+  assert.ok(start >= 0 && end > start, 'mandate creation handler exists');
+  const handler = app.slice(start, end);
+  assert.match(handler, /adminAccess/);
+  assert.match(handler, /uuidPattern\.test\(clientUserId\)/);
+  assert.match(handler, /verification_status!=='verified'/);
+  assert.match(handler, /from\('profiles'\)/);
+  assert.match(handler, /account_status','active'/);
+  assert.match(handler, /from\('user_roles'\)/);
+  assert.match(handler, /eq\('role','client'\)/);
+  assert.match(handler, /commissionValue>100/);
+  assert.match(handler, /end_date<mandateDraft\.start_date/);
+  assert.match(handler, /status:'draft'/);
+  assert.doesNotMatch(handler, /status:'active'/);
+  assert.match(app, /adminCreateBrokerageMandate\}/);
+  assert.match(app, /mandateDraft\.property_id/);
+  assert.match(app, /Creating draft/);
+});
