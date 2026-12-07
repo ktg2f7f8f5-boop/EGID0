@@ -108,18 +108,19 @@ export default function App() {
 
   useEffect(() => {
     if (!supabase) { setSessionChecked(true); return }
+    const authClient = supabase
     let active = true
 
     // A persisted browser session is not, by itself, proof of identity.
     // Ask Supabase Auth to validate the user before unlocking authenticated UI.
-    void supabase.auth.getUser().then(async ({data,error}) => {
+    void authClient.auth.getUser().then(async ({data,error}) => {
       if (!active) return
       if (error || !data.user) {
         setSession(null)
         setSessionChecked(true)
         return
       }
-      const {data:sessionData,error:sessionError} = await supabase.auth.getSession()
+      const {data:sessionData,error:sessionError} = await authClient.auth.getSession()
       if (!active) return
       setSession(sessionError ? null : sessionData.session)
       setSessionChecked(true)
@@ -130,7 +131,7 @@ export default function App() {
       }
     })
 
-    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,nextSession) => {
+    const {data:{subscription}} = authClient.auth.onAuthStateChange((_event,nextSession) => {
       setSession(nextSession)
       setSessionChecked(true)
     })
