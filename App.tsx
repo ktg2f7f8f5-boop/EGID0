@@ -767,6 +767,87 @@ export default function App() {
     setNotice(isAr?'تم تحديث حالة العرض.':'Offer status updated.')
   }
 
+  async function adminCreateBrokerageDeal(event:FormEvent<HTMLFormElement>,offer:any) {
+    event.preventDefault()
+    if(!supabase || !adminAccess || offer.status!=='accepted' || adminBrokerageDeals.some(row=>row.case_id===offer.case_id))return
+    const form=event.currentTarget
+    const values=new FormData(form)
+    const agreedAmount=Number(values.get('agreed_amount'))
+    const currency=String(values.get('currency')||'EGP')
+    const agreementReference=String(values.get('agreement_reference')||'').trim()
+    if(!Number.isFinite(agreedAmount)||agreedAmount<0||!['EGP','USD','EUR'].includes(currency)){
+      setNotice(isAr?'أدخل قيمة صحيحة للعملة والاتفاق.':'Enter a valid deal amount and currency.')
+      return
+    }
+    const submit=form.querySelector('button[type="submit"]') as HTMLButtonElement|null
+    if(submit)submit.disabled=true
+    try{
+      const {data,error}=await supabase.from('brokerage_deals').insert({
+        case_id:offer.case_id,agreed_amount:agreedAmount,currency,
+        agreement_reference:agreementReference||null,status:'pending'
+      }).select('id,case_id,agreed_amount,currency,closed_at,agreement_reference,status,created_at').single()
+      if(error)throw error
+      setAdminBrokerageDeals(rows=>[data,...rows])
+      form.reset()
+      setNotice(isAr?'تم إنشاء سجل الصفقة بحالة قيد الإتمام.':'Deal record created as pending completion.')
+    }catch{
+      setNotice(isAr?'تعذر إنشاء الصفقة. قد توجد صفقة مسجلة لهذا الملف بالفعل.':'Could not create the deal. A deal may already exist for this case.')
+    }finally{if(submit)submit.disabled=false}
+  }
+
+  async function adminUpdateBrokerageDeal(item:any,nextStatus:string) {
+    const allowed:Record<string,string[]>={pending:['completed','cancelled','disputed'],disputed:['completed','cancelled']}
+    if(!supabase || !adminAccess || !allowed[item.status]?.includes(nextStatus))return
+    const patch:any={status:nextStatus}
+    if(nextStatus==='completed')patch.closed_at=new Date().toISOString()
+    const {data,error}=await supabase.from('brokerage_deals').update(patch)
+      .eq('id',item.id).eq('status',item.status)
+      .select('id,status,closed_at').maybeSingle()
+    if(error){setNotice(isAr?'تعذر تحديث حالة الصفقة.':'Could not update deal status.');return}
+    if(!data){setNotice(isAr?'تغيرت حالة الصفقة بالفعل. حدّث لوحة الإدارة.':'Deal status changed elsewhere. Refresh the admin dashboard.');return}
+    setAdminBrokerageDeals(rows=>rows.map(row=>row.id===data.id?{...row,...data}:row))
+    setNotice(isAr?'تم تحديث حالة الصفقة.':'Deal status updated.')
+  }
+
+  async function adminCreateBrokerageCommission(event:FormEvent<HTMLFormElement>,deal:any) {
+    event.preventDefault()
+    if(!supabase || !adminAccess || deal.status!=='completed')return
+    const form=event.currentTarget
+    const values=new FormData(form)
+    const amount=Number(values.get('commission_amount'))
+    const currency=String(values.get('currency')||deal.currency||'EGP')
+    const dueDate=String(values.get('due_date')||'')
+    if(!Number.isFinite(amount)||amount<=0||!['EGP','USD','EUR'].includes(currency)){
+      setNotice(isAr?'أدخل عمولة موجبة وعملة صحيحة.':'Enter a positive commission amount and valid currency.')
+      return
+    }
+    const submit=form.querySelector('button[type="submit"]') as HTMLButtonElement|null
+    if(submit)submit.disabled=true
+    try{
+      const {data,error}=await supabase.from('brokerage_commissions').insert({
+        deal_id:deal.id,commission_amount:amount,currency,due_date:dueDate||null,status:'pending'
+      }).select('id,deal_id,commission_amount,currency,due_date,status,created_at').single()
+      if(error)throw error
+      setAdminBrokerageCommissions(rows=>[data,...rows])
+      form.reset()
+      setNotice(isAr?'تم تسجيل استحقاق العمولة.':'Commission receivable recorded.')
+    }catch{
+      setNotice(isAr?'تعذر تسجيل العمولة. راجع الصلاحيات والبيانات.':'Could not record the commission. Review permissions and details.')
+    }finally{if(submit)submit.disabled=false}
+  }
+
+  async function adminUpdateBrokerageCommission(item:any,nextStatus:string) {
+    const allowed:Record<string,string[]>={pending:['invoiced','paid','waived','disputed'],invoiced:['paid','waived','disputed'],disputed:['paid','waived']}
+    if(!supabase || !adminAccess || !allowed[item.status]?.includes(nextStatus))return
+    const {data,error}=await supabase.from('brokerage_commissions').update({status:nextStatus})
+      .eq('id',item.id).eq('status',item.status)
+      .select('id,status').maybeSingle()
+    if(error){setNotice(isAr?'تعذر تحديث حالة العمولة.':'Could not update commission status.');return}
+    if(!data){setNotice(isAr?'تغيرت حالة العمولة بالفعل. حدّث لوحة الإدارة.':'Commission status changed elsewhere. Refresh the admin dashboard.');return}
+    setAdminBrokerageCommissions(rows=>rows.map(row=>row.id===data.id?{...row,status:data.status}:row))
+    setNotice(isAr?'تم تحديث حالة العمولة.':'Commission status updated.')
+  }
+
   async function submitRequest(event:FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (guestPreview || !session?.user?.id) { setNotice(isAr ? 'لا يمكن إرسال طلب خدمة من وضع المعاينة. تم الاحتفاظ بالمدخلات محلياً.' : 'This action is disabled in guest preview. Your draft remains stored locally.'); return }
@@ -932,9 +1013,9 @@ export default function App() {
             <section className="admin-section"><h2>{isAr?'ملفات الوساطة العقارية':'Industrial brokerage cases'}</h2>{adminBrokerageCases.map(item=><article className="request-row" key={item.id}><div><strong>{item.requirements?.property_title_ar||item.requirements?.property_reference||(isAr?'طلب وساطة عام':'General brokerage request')}</strong><small>{item.request_type} • {item.status} • {new Date(item.created_at).toLocaleDateString(isAr?'ar-EG':'en-US')}</small></div>{item.status==='new'&&<button className="outline-button" onClick={()=>void adminQualifyBrokerageCase(item)}>{isAr?'تأهيل للمتابعة':'Qualify for follow-up'}</button>}{!['won','lost','cancelled'].includes(item.status)&&<form className="inline-admin-form" onSubmit={event=>void adminScheduleBrokerageViewing(event,item.id)}><label>{isAr?'موعد المعاينة':'Viewing date & time'}<input type="datetime-local" name="scheduled_at" required /></label><label>{isAr?'ملاحظات الموقع':'Location notes'}<input type="text" name="location_notes" maxLength={500} placeholder={isAr?'تعليمات أو نقطة مقابلة':'Meeting point or instructions'} /></label><button className="outline-button" type="submit">{isAr?'جدولة معاينة':'Schedule viewing'}</button></form>}</article>)}{!adminBrokerageCases.length&&<p className="empty-state">{isAr?'لا توجد ملفات وساطة.':'No brokerage cases.'}</p>}</section>
             <section className="admin-section"><h2>{isAr?'تكليفات الوساطة':'Brokerage mandates'}</h2>{adminBrokerageMandates.length?adminBrokerageMandates.map(item=><article className="request-row" key={item.id}><div><strong>{item.mandate_type} • {item.exclusivity}</strong><small>{item.commission_basis}{item.commission_value!==null?' • '+item.commission_value:''} • {item.status} • {item.property_id.slice(0,8)}</small></div></article>):<p className="empty-state">{isAr?'لا توجد تكليفات وساطة مسجلة.':'No brokerage mandates recorded.'}</p>}</section>
             <section className="admin-section"><h2>{isAr?'معاينات العقارات':'Property viewings'}</h2>{adminBrokerageViewings.length?adminBrokerageViewings.map(item=><article className="request-row" key={item.id}><div><strong>{new Date(item.scheduled_at).toLocaleString(isAr?'ar-EG':'en-US')}</strong><small>{item.status} • {item.case_id.slice(0,8)}{item.location_notes?' • '+item.location_notes:''}</small></div>{item.status==='scheduled'&&<div className="row-actions"><button className="outline-button" onClick={()=>void adminUpdateBrokerageViewing(item,'completed')}>{isAr?'تمت المعاينة':'Completed'}</button><button className="outline-button" onClick={()=>void adminUpdateBrokerageViewing(item,'cancelled')}>{isAr?'إلغاء':'Cancel'}</button><button className="outline-button" onClick={()=>void adminUpdateBrokerageViewing(item,'no_show')}>{isAr?'لم يحضر':'No-show'}</button></div>}</article>):<p className="empty-state">{isAr?'لا توجد معاينات مسجلة.':'No property viewings recorded.'}</p>}</section>
-            <section className="admin-section"><h2>{isAr?'عروض العملاء':'Client offers'}</h2>{adminBrokerageOffers.length?adminBrokerageOffers.map(item=><article className="request-row" key={item.id}><div><strong>{Number(item.amount).toLocaleString(isAr?'ar-EG':'en-US')} {item.currency}</strong><small>{item.status} • {item.case_id.slice(0,8)}{item.terms_ar?' • '+item.terms_ar:item.terms_en?' • '+item.terms_en:''}</small></div>{(item.status==='submitted'||item.status==='countered')&&<div className="row-actions">{item.status==='submitted'&&<button className="outline-button" onClick={()=>void adminReviewBrokerageOffer(item,'countered')}>{isAr?'عرض مقابل':'Counter'}</button>}<button className="outline-button" onClick={()=>void adminReviewBrokerageOffer(item,'accepted')}>{isAr?'قبول':'Accept'}</button><button className="outline-button" onClick={()=>void adminReviewBrokerageOffer(item,'rejected')}>{isAr?'رفض':'Reject'}</button></div>}</article>):<p className="empty-state">{isAr?'لا توجد عروض مسجلة.':'No offers recorded.'}</p>}</section>
-            <section className="admin-section"><h2>{isAr?'الصفقات':'Deals'}</h2>{adminBrokerageDeals.length?adminBrokerageDeals.map(item=><article className="request-row" key={item.id}><div><strong>{Number(item.agreed_amount).toLocaleString(isAr?'ar-EG':'en-US')} {item.currency}</strong><small>{item.status} • {item.case_id.slice(0,8)} • {item.agreement_reference||'—'}</small></div></article>):<p className="empty-state">{isAr?'لا توجد صفقات مسجلة.':'No deals recorded.'}</p>}</section>
-            <section className="admin-section"><h2>{isAr?'العمولات':'Commissions'}</h2>{adminBrokerageCommissions.length?adminBrokerageCommissions.map(item=><article className="request-row" key={item.id}><div><strong>{Number(item.commission_amount).toLocaleString(isAr?'ar-EG':'en-US')} {item.currency}</strong><small>{item.status} • {item.due_date||'—'} • {item.deal_id.slice(0,8)}</small></div></article>):<p className="empty-state">{isAr?'لا توجد عمولات مسجلة.':'No commissions recorded.'}</p>}</section>
+            <section className="admin-section"><h2>{isAr?'عروض العملاء':'Client offers'}</h2>{adminBrokerageOffers.length?adminBrokerageOffers.map(item=><article className="request-row" key={item.id}><div><strong>{Number(item.amount).toLocaleString(isAr?'ar-EG':'en-US')} {item.currency}</strong><small>{item.status} • {item.case_id.slice(0,8)}{item.terms_ar?' • '+item.terms_ar:item.terms_en?' • '+item.terms_en:''}</small></div>{(item.status==='submitted'||item.status==='countered')&&<div className="row-actions">{item.status==='submitted'&&<button className="outline-button" onClick={()=>void adminReviewBrokerageOffer(item,'countered')}>{isAr?'عرض مقابل':'Counter'}</button>}<button className="outline-button" onClick={()=>void adminReviewBrokerageOffer(item,'accepted')}>{isAr?'قبول':'Accept'}</button><button className="outline-button" onClick={()=>void adminReviewBrokerageOffer(item,'rejected')}>{isAr?'رفض':'Reject'}</button></div>}{item.status==='accepted'&&!adminBrokerageDeals.some(row=>row.case_id===item.case_id)&&<form className="inline-admin-form deal-create-form" onSubmit={event=>void adminCreateBrokerageDeal(event,item)}><label>{isAr?'قيمة الاتفاق':'Agreed amount'}<input type="number" name="agreed_amount" min="0" step="0.01" required /></label><label>{isAr?'العملة':'Currency'}<select name="currency" defaultValue={item.currency||'EGP'}><option value="EGP">EGP</option><option value="USD">USD</option><option value="EUR">EUR</option></select></label><label>{isAr?'مرجع الاتفاق':'Agreement reference'}<input name="agreement_reference" maxLength={120} /></label><button className="outline-button" type="submit">{isAr?'إنشاء سجل الصفقة':'Create deal record'}</button></form>}</article>):<p className="empty-state">{isAr?'لا توجد عروض مسجلة.':'No offers recorded.'}</p>}</section>
+            <section className="admin-section"><h2>{isAr?'الصفقات':'Deals'}</h2>{adminBrokerageDeals.length?adminBrokerageDeals.map(item=><article className="request-row" key={item.id}><div><strong>{Number(item.agreed_amount).toLocaleString(isAr?'ar-EG':'en-US')} {item.currency}</strong><small>{item.status} • {item.case_id.slice(0,8)} • {item.agreement_reference||'—'}</small></div>{item.status==='pending'&&<div className="row-actions"><button className="outline-button" onClick={()=>void adminUpdateBrokerageDeal(item,'completed')}>{isAr?'إتمام الصفقة':'Complete deal'}</button><button className="outline-button" onClick={()=>void adminUpdateBrokerageDeal(item,'cancelled')}>{isAr?'إلغاء':'Cancel'}</button><button className="outline-button" onClick={()=>void adminUpdateBrokerageDeal(item,'disputed')}>{isAr?'متنازع عليها':'Dispute'}</button></div>}{item.status==='completed'&&<form className="inline-admin-form deal-create-form" onSubmit={event=>void adminCreateBrokerageCommission(event,item)}><label>{isAr?'قيمة العمولة':'Commission amount'}<input type="number" name="commission_amount" min="0.01" step="0.01" required /></label><label>{isAr?'العملة':'Currency'}<select name="currency" defaultValue={item.currency||'EGP'}><option value="EGP">EGP</option><option value="USD">USD</option><option value="EUR">EUR</option></select></label><label>{isAr?'تاريخ الاستحقاق':'Due date'}<input type="date" name="due_date" /></label><button className="outline-button" type="submit">{isAr?'تسجيل العمولة':'Record commission'}</button></form>}</article>):<p className="empty-state">{isAr?'لا توجد صفقات مسجلة.':'No deals recorded.'}</p>}</section>
+            <section className="admin-section"><h2>{isAr?'العمولات':'Commissions'}</h2>{adminBrokerageCommissions.length?adminBrokerageCommissions.map(item=><article className="request-row" key={item.id}><div><strong>{Number(item.commission_amount).toLocaleString(isAr?'ar-EG':'en-US')} {item.currency}</strong><small>{item.status} • {item.due_date||'—'} • {item.deal_id.slice(0,8)}</small></div>{(item.status==='pending'||item.status==='invoiced'||item.status==='disputed')&&<div className="row-actions">{item.status==='pending'&&<button className="outline-button" onClick={()=>void adminUpdateBrokerageCommission(item,'invoiced')}>{isAr?'إصدار فاتورة':'Invoice'}</button>}<button className="outline-button" onClick={()=>void adminUpdateBrokerageCommission(item,'paid')}>{isAr?'تم السداد':'Mark paid'}</button><button className="outline-button" onClick={()=>void adminUpdateBrokerageCommission(item,'waived')}>{isAr?'إعفاء':'Waive'}</button>{item.status!=='disputed'&&<button className="outline-button" onClick={()=>void adminUpdateBrokerageCommission(item,'disputed')}>{isAr?'اعتراض':'Dispute'}</button>}</div>}</article>):<p className="empty-state">{isAr?'لا توجد عمولات مسجلة.':'No commissions recorded.'}</p>}</section>
             <section className="admin-section"><h2>{isAr?'سجل تدقيق الوساطة والمنصة':'Platform audit log'}</h2>{adminAuditLogs.length?adminAuditLogs.map(item=><article className="request-row" key={item.id}><div><strong>{item.action} • {item.table_name}</strong><small>{item.record_id||'—'} • {new Date(item.occurred_at).toLocaleString(isAr?'ar-EG':'en-US')}</small></div></article>):<p className="empty-state">{isAr?'لا توجد أحداث تدقيق ظاهرة.':'No audit events available.'}</p>}</section>
             <section className="admin-section"><h2>{isAr?'الحجوزات والتحويلات':'Bookings and transfers'}</h2>{adminBookings.map(item=><article className="admin-booking-card" key={item.id}><div className="request-row"><div><strong>{item.starts_at?new Date(item.starts_at).toLocaleString(isAr?'ar-EG':'en-US'):(isAr?'موعد غير محدد':'Time not set')}</strong><small>{item.payment_status} • {item.booking_status} • {item.session_amount??'—'} {item.currency||'EGP'}</small></div><span className="state waiting">{item.booking_status==='confirmed'?(isAr?'مؤكد':'Confirmed'):(isAr?'بانتظار الإجراء':'Action required')}</span></div>{item.booking_status!=='confirmed' && <div className="admin-actions"><input type="number" min="0.01" step="0.01" disabled={adminPayments.some(payment=>payment.booking_id===item.id && payment.status!=='rejected')} placeholder={isAr?'قيمة الجلسة بالجنيه':'Session amount (EGP)'} value={bookingAmountDrafts[item.id]??(item.session_amount?String(item.session_amount):'')} onChange={e=>setBookingAmountDrafts(current=>({...current,[item.id]:e.target.value}))}/><button className="outline-button" disabled={adminPayments.some(payment=>payment.booking_id===item.id && payment.status!=='rejected')} onClick={()=>void adminSetBookingAmount(item.id)}>{isAr?'حفظ القيمة':'Save amount'}</button>{adminPayments.some(payment=>payment.booking_id===item.id && payment.status==='verified')&&<button className="primary" onClick={()=>void adminConfirmBooking(item)}>{isAr?'تأكيد الحجز بعد التحقق':'Confirm booking after verification'}</button>}</div>}</article>)}{!adminBookings.length&&<p className="empty-state">{isAr?'لا توجد حجوزات.':'No bookings.'}</p>}</section>
             <section className="admin-section"><h2>{isAr?'مراجعة التحويلات البنكية':'Bank transfer review'}</h2>{adminPayments.map(payment=><article className="request-row" key={payment.id}><div><strong>{payment.amount} {payment.currency} • {payment.reference_text||'—'}</strong><small>{payment.status} • Booking {payment.booking_id?.slice(0,8)||'—'} • {new Date(payment.created_at).toLocaleString(isAr?'ar-EG':'en-US')}</small></div>{payment.status==='submitted'&&<div className="admin-actions"><button className="outline-button" onClick={()=>void adminReviewPayment(payment,'verified')}>{isAr?'اعتماد التحويل':'Verify transfer'}</button><button className="outline-button" onClick={()=>void adminReviewPayment(payment,'rejected')}>{isAr?'رفض':'Reject'}</button></div>}</article>)}{!adminPayments.length&&<p className="empty-state">{isAr?'لا توجد تحويلات مقدمة.':'No transfer submissions.'}</p>}</section>
