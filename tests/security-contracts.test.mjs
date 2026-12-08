@@ -45,7 +45,7 @@ test('admin navigation remains hidden unless authorization has succeeded', async
 
 test('voice transcription is visibly pending until reviewed', async () => {
   const inbox = await read('../AdminVoiceInbox.tsx');
-  assert.match(inbox, /Machine transcript — awaiting admin review/);
+  assert.match(inbox, /Transcript draft — awaiting admin review/);
   assert.match(inbox, /review_status === 'reviewed'/);
 });
 
