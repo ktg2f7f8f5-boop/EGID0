@@ -15,8 +15,8 @@ export default function App(){
  const [loading,setLoading]=useState(true);
  const [globalSearch,setGlobalSearch]=useState("");
  const [searchOpen,setSearchOpen]=useState(false);
- const searchResults=navigation.filter(item=>(item.workspace==="public"||item.workspace===workspace)&&((t(item.labelKey as MessageKey)+" "+t(item.descriptionKey as MessageKey)).toLowerCase().includes(globalSearch.toLowerCase())));
  const t=(key:MessageKey)=>messages[locale][key];
+ const searchResults=navigation.filter(item=>(item.workspace==="public"||item.workspace===workspace)&&((t(item.labelKey as MessageKey)+" "+t(item.descriptionKey as MessageKey)).toLowerCase().includes(globalSearch.toLowerCase())));
  const rtl=locale==="ar";
  useEffect(()=>{let active=true;mockAdapter.getSnapshot().then(result=>{if(active)setData(result)}).catch(()=>{if(active)setData(null)}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[]);
  const items=useMemo(()=>navigation.filter(item=>item.workspace==="public"||item.workspace===workspace),[workspace]);
