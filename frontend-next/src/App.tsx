@@ -29,7 +29,15 @@ export default function App(){
   ["الأدوار وعزل الصلاحيات","Roles and permission isolation","عميل مالك عمليات مالية مقدم خدمة مدير نظام","platformMap"],
   ["التواصل والبريد وواتساب","Contact email WhatsApp","الهاتف موعد مناسب قناة الإرسال","clientHub"],
   ["سلة العمل ومراجعة الطلب","Work basket and request review","إضافة تعديل حذف تأكيد","clientHub"],
-  ["خريطة المنصة الكاملة","Complete platform map","الشاشات الوحدات المسارات محتوى المنظومة","platformMap"]
+  ["خريطة المنصة الكاملة","Complete platform map","الشاشات الوحدات المسارات محتوى المنظومة","platformMap"],
+  ["ملف العميل والشركة","Client company profile","بيانات ممثل الشركة التواصل","profile"],
+  ["الحجوزات والمعاينات","Bookings and viewings","المواعيد تعديل تأكيد إلغاء","bookings"],
+  ["المفضلة والمقارنة","Favorites and comparison","حفظ عقار مقارنة المساحة المنطقة","favorites"],
+  ["التراخيص والامتثال","Licensing and compliance","تأسيس بناء تشغيل سجل صناعي","licensing"],
+  ["الخدمات التخصصية","Specialist services","موارد بشرية توريد مالية لوجستيات خبراء","specialists"],
+  ["إدارة علاقات العملاء","CRM","عملاء متابعة تكليفات","crm"],
+  ["المراجعة والاعتماد","Review and approvals","رد رسمي مسودة مراجعة اعتماد","approvals"],
+  ["التقارير والمؤشرات","Reports and KPIs","مؤشرات أداء تقارير","reports"]
  ];
  const searchResults=[...navigation.filter(item=>(item.workspace==="public"||item.workspace===workspace)&&((t(item.labelKey as MessageKey)+" "+t(item.descriptionKey as MessageKey)).toLowerCase().includes(globalSearch.toLowerCase()))).map(item=>({id:item.id,title:t(item.labelKey as MessageKey),description:t(item.descriptionKey as MessageKey)})),...searchCatalog.filter(row=>row.join(" ").toLowerCase().includes(globalSearch.toLowerCase())).map(row=>({id:row[3] as PageId,title:rtl?row[0]:row[1],description:row[2]}))].filter((item,index,all)=>all.findIndex(x=>x.id===item.id&&x.title===item.title)===index);
  useEffect(()=>{let active=true;mockAdapter.getSnapshot().then(result=>{if(active)setData(result)}).catch(()=>{if(active)setData(null)}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[]);
