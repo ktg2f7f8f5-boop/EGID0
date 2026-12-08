@@ -4,6 +4,7 @@ import { mockAdapter } from "./data/mock-adapter";
 import type { DashboardSnapshot } from "./domain/contracts";
 import { messages, type Locale, type MessageKey } from "./localization/messages";
 import WorkspacePage from "./pages/WorkspacePage";
+import ClientHubPage from "./pages/ClientHubPage";
 import "./design-system/tokens.css";
 
 export default function App(){
@@ -13,6 +14,8 @@ export default function App(){
  const [data,setData]=useState<DashboardSnapshot|null>(null);
  const [loading,setLoading]=useState(true);
  const [globalSearch,setGlobalSearch]=useState("");
+ const [searchOpen,setSearchOpen]=useState(false);
+ const searchResults=navigation.filter(item=>(item.workspace==="public"||item.workspace===workspace)&&((t(item.labelKey as MessageKey)+" "+t(item.descriptionKey as MessageKey)).toLowerCase().includes(globalSearch.toLowerCase())));
  const t=(key:MessageKey)=>messages[locale][key];
  const rtl=locale==="ar";
  useEffect(()=>{let active=true;mockAdapter.getSnapshot().then(result=>{if(active)setData(result)}).catch(()=>{if(active)setData(null)}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[]);
@@ -21,11 +24,11 @@ export default function App(){
  function navigate(next:PageId){setPage(next);const item=navigation.find(x=>x.id===next);if(item&&item.workspace!=="public")setWorkspace(item.workspace);}
  return <div className="app-shell" dir={rtl?"rtl":"ltr"} lang={locale}>
   <div className="demo-ribbon"><span>●</span> {t("demo")} <span className="ribbon-note">{t("demoNotice")}</span></div>
-  <header className="topbar"><a className="brand" href="#home" onClick={e=>{e.preventDefault();changeWorkspace("public")}}><span className="brand-mark">E</span><span><strong>EGID</strong><small>{t("brand")}</small></span></a><div className="header-tools"><label className="global-search"><span>⌕</span><input value={globalSearch} onChange={e=>setGlobalSearch(e.target.value)} placeholder={t("search")} aria-label={t("search")}/></label><button className="icon-button" aria-label={t("notifications")}>♧</button><button className="language-button" onClick={()=>setLocale(rtl?"en":"ar")}>{t("language")}</button></div></header>
+  <header className="topbar"><a className="brand" href="#home" onClick={e=>{e.preventDefault();changeWorkspace("public")}}><span className="brand-mark">E</span><span><strong>EGID</strong><small>{t("brand")}</small></span></a><div className="header-tools"><div className="search-wrap"><label className="global-search"><span>⌕</span><input value={globalSearch} onFocus={()=>setSearchOpen(true)} onChange={e=>{setGlobalSearch(e.target.value);setSearchOpen(true)}} onKeyDown={e=>{if(e.key==="Escape")setSearchOpen(false);if(e.key==="Enter"&&searchResults[0]){navigate(searchResults[0].id);setSearchOpen(false);setGlobalSearch("")}}} placeholder={t("search")} aria-label={t("search")}/></label>{searchOpen&&globalSearch&&<div className="search-results">{searchResults.map(item=><button key={item.id} onClick={()=>{navigate(item.id);setSearchOpen(false);setGlobalSearch("")}}><strong>{t(item.labelKey as MessageKey)}</strong><small>{t(item.descriptionKey as MessageKey)}</small></button>)}{!searchResults.length&&<span>{rtl?"لا توجد نتائج":"No results"}</span>}</div>}</div><button className="icon-button basket-shortcut" onClick={()=>navigate("clientHub")} aria-label={rtl?"سلة العمل":"Work basket"}>▣<b>2</b></button><button className="icon-button" aria-label={t("notifications")}>♧</button><button className="language-button" onClick={()=>setLocale(rtl?"en":"ar")}>{t("language")}</button></div></header>
   <div className="workspace-switcher"><div className="workspace-label">{t("workspace")}</div>{workspaces.map(w=><button key={w.id} className={workspace===w.id?"workspace-tab selected":"workspace-tab"} onClick={()=>changeWorkspace(w.id)}>{t(w.labelKey as MessageKey)}</button>)}</div>
   <div className="app-body"><aside className="sidebar"><div className="sidebar-caption">{t("workspace")}</div>{items.map(item=><button key={item.id} className={page===item.id?"side-link current":"side-link"} onClick={()=>navigate(item.id)}><span className="side-dot"/>{t(item.labelKey as MessageKey)}</button>)}<div className="sidebar-bottom"><span className="demo-avatar">D</span><div><strong>{rtl?"مستخدم تجريبي":"Demo user"}</strong><small>{rtl?"حساب معاينة":"Preview account"}</small></div></div></aside>
    <main className="main-content"><div className="breadcrumbs"><span>EGID</span><span>/</span><span>{t(workspaces.find(w=>w.id===workspace)!.labelKey as MessageKey)}</span><span>/</span><strong>{t(navigation.find(n=>n.id===page)!.labelKey as MessageKey)}</strong></div>
-    {loading?<div className="loading-panel"><span className="spinner"/>{rtl?"جارٍ تحميل البيانات التجريبية…":"Loading synthetic data…"}</div>:data?<WorkspacePage page={page} locale={locale} t={t} data={data} onNavigate={navigate}/>:<div className="error-panel"><strong>{rtl?"تعذر تحميل بيانات المعاينة":"Preview data could not be loaded"}</strong><button onClick={()=>location.reload()}>{rtl?"إعادة المحاولة":"Retry"}</button></div>}
+    {page==="clientHub"?<ClientHubPage locale={locale}/>:loading?<div className="loading-panel"><span className="spinner"/>{rtl?"جارٍ تحميل البيانات التجريبية…":"Loading synthetic data…"}</div>:data?<WorkspacePage page={page} locale={locale} t={t} data={data} onNavigate={navigate}/>:<div className="error-panel"><strong>{rtl?"تعذر تحميل بيانات المعاينة":"Preview data could not be loaded"}</strong><button onClick={()=>location.reload()}>{rtl?"إعادة المحاولة":"Retry"}</button></div>}
     <footer className="content-footer"><span>EGID · FRONTEND PREVIEW</span><span>{t("footer")}</span></footer>
    </main></div>
  </div>
