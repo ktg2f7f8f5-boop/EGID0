@@ -1,144 +1,32 @@
-import { useMemo, useState } from "react";
-import type { Locale } from "./mock-data";
-import { demoProperties } from "./mock-data";
+import { useEffect, useMemo, useState } from "react";
+import { navigation, workspaces, workspaceHome, type PageId, type Workspace } from "./app/navigation";
+import { mockAdapter } from "./data/mock-adapter";
+import type { DashboardSnapshot } from "./domain/contracts";
+import { messages, type Locale, type MessageKey } from "./localization/messages";
+import WorkspacePage from "./pages/WorkspacePage";
+import "./design-system/tokens.css";
 
-type Section = "overview" | "properties" | "brokerage" | "projects" | "services" | "admin";
-
-const copy = {
-  ar: {
-    brand: "بوابة مصر للتنمية الصناعية",
-    subtitle: "منصة مؤسسية لإدارة رحلة الاستثمار الصناعي",
-    demo: "بيئة تجريبية — بيانات اصطناعية",
-    overview: "الرئيسية",
-    properties: "العقارات الصناعية",
-    brokerage: "طلبات الوساطة",
-    projects: "ملف المشروع",
-    services: "الخدمات",
-    admin: "الإدارة",
-    explore: "استكشف الفرص الصناعية",
-    intro: "من نقطة اتصال واحدة، ننسق رحلة المستثمر من اختيار الأصل الصناعي إلى متابعة الخدمات والمراحل التالية.",
-    listings: "عروض تجريبية",
-    requests: "طلبات الوساطة",
-    projectsCount: "ملفات المشروعات",
-    servicesCount: "قطاعات وخدمات",
-    featured: "نماذج من العقارات",
-    viewAll: "عرض الكل",
-    sale: "للبيع",
-    lease: "للإيجار",
-    area: "المساحة",
-    zone: "المنطقة",
-    demoTag: "نموذج تجريبي",
-    language: "English",
-    portal: "مساحة العرض",
-    footer: "جميع البيانات المعروضة هنا اصطناعية لأغراض التصميم والاختبار فقط."
-  },
-  en: {
-    brand: "Egypt Industrial Development Gateway",
-    subtitle: "An integrated platform for the industrial investment journey",
-    demo: "DEMO ENVIRONMENT — SYNTHETIC DATA",
-    overview: "Overview",
-    properties: "Industrial properties",
-    brokerage: "Brokerage requests",
-    projects: "Project file",
-    services: "Services",
-    admin: "Administration",
-    explore: "Explore industrial opportunities",
-    intro: "One coordinated entry point for industrial investors, from property discovery to project services and next steps.",
-    listings: "Demo listings",
-    requests: "Brokerage requests",
-    projectsCount: "Project files",
-    servicesCount: "Service sectors",
-    featured: "Property examples",
-    viewAll: "View all",
-    sale: "For sale",
-    lease: "For lease",
-    area: "Area",
-    zone: "Zone",
-    demoTag: "DEMO RECORD",
-    language: "العربية",
-    portal: "Preview portal",
-    footer: "All records shown here are synthetic and provided for interface design and testing only."
-  }
-} as const;
-
-const nav: Section[] = ["overview", "properties", "brokerage", "projects", "services", "admin"];
-
-export default function App() {
-  const [locale, setLocale] = useState<Locale>("ar");
-  const [section, setSection] = useState<Section>("overview");
-  const t = copy[locale];
-  const rtl = locale === "ar";
-  const properties = useMemo(() => demoProperties, []);
-
-  return (
-    <div className="app-shell" dir={rtl ? "rtl" : "ltr"} lang={locale}>
-      <div className="demo-ribbon">{t.demo}</div>
-      <header className="topbar">
-        <a className="brand" href="#home" onClick={() => setSection("overview")}>
-          <span className="brand-mark">E</span>
-          <span><strong>EGID</strong><small>{t.brand}</small></span>
-        </a>
-        <div className="top-actions">
-          <span className="portal-label">{t.portal}</span>
-          <button className="language-button" onClick={() => setLocale(rtl ? "en" : "ar")}>{t.language}</button>
-        </div>
-      </header>
-
-      <nav className="main-nav" aria-label={rtl ? "التنقل الرئيسي" : "Main navigation"}>
-        {nav.map((item) => (
-          <button key={item} className={section === item ? "nav-item active" : "nav-item"} onClick={() => setSection(item)}>
-            {t[item]}
-          </button>
-        ))}
-      </nav>
-
-      <main id="home">
-        <section className="hero">
-          <div className="hero-copy">
-            <span className="eyebrow">EGYPT INDUSTRIAL DEVELOPMENT GATEWAY</span>
-            <h1>{section === "overview" ? t.explore : t[section]}</h1>
-            <p>{t.intro}</p>
-            <div className="hero-actions">
-              <button className="primary-button" onClick={() => setSection("properties")}>{t.properties}</button>
-              <button className="secondary-button" onClick={() => setSection("brokerage")}>{t.brokerage}</button>
-            </div>
-          </div>
-          <div className="hero-visual" aria-hidden="true">
-            <div className="visual-grid"></div>
-            <div className="factory-shape"><span></span><span></span><span></span></div>
-            <div className="visual-caption">INDUSTRIAL INVESTMENT / EGYPT</div>
-          </div>
-        </section>
-
-        <section className="stats-grid" aria-label={rtl ? "مؤشرات توضيحية" : "Illustrative metrics"}>
-          <article className="stat-card"><span>{t.listings}</span><strong>02</strong><small>{t.demoTag}</small></article>
-          <article className="stat-card"><span>{t.requests}</span><strong>—</strong><small>{t.demoTag}</small></article>
-          <article className="stat-card"><span>{t.projectsCount}</span><strong>—</strong><small>{t.demoTag}</small></article>
-          <article className="stat-card"><span>{t.servicesCount}</span><strong>11</strong><small>{t.demoTag}</small></article>
-        </section>
-
-        <section className="content-section">
-          <div className="section-heading">
-            <div><span className="eyebrow">CURATED INDUSTRIAL ASSETS</span><h2>{t.featured}</h2></div>
-            <button className="text-button" onClick={() => setSection("properties")}>{t.viewAll} ←</button>
-          </div>
-          <div className="property-grid">
-            {properties.map((property) => (
-              <article className="property-card" key={property.id}>
-                <div className="property-art"><span className="demo-chip">{t.demoTag}</span><div className="warehouse-icon">▥</div></div>
-                <div className="property-body">
-                  <div className="property-meta"><span>{rtl ? property.type : property.typeEn}</span><span>{property.transaction === "sale" ? t.sale : t.lease}</span></div>
-                  <h3>{rtl ? property.title : property.titleEn}</h3>
-                  <p>{t.zone}: {rtl ? property.zone : property.zoneEn}</p>
-                  <strong>{t.area}: {property.areaM2.toLocaleString(locale)} m²</strong>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-      </main>
-
-      <footer className="footer"><strong>EGID</strong><span>{t.footer}</span></footer>
-    </div>
-  );
+export default function App(){
+ const [locale,setLocale]=useState<Locale>("ar");
+ const [workspace,setWorkspace]=useState<Workspace>("public");
+ const [page,setPage]=useState<PageId>("overview");
+ const [data,setData]=useState<DashboardSnapshot|null>(null);
+ const [loading,setLoading]=useState(true);
+ const [globalSearch,setGlobalSearch]=useState("");
+ const t=(key:MessageKey)=>messages[locale][key];
+ const rtl=locale==="ar";
+ useEffect(()=>{let active=true;mockAdapter.getSnapshot().then(result=>{if(active)setData(result)}).catch(()=>{if(active)setData(null)}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[]);
+ const items=useMemo(()=>navigation.filter(item=>item.workspace==="public"||item.workspace===workspace),[workspace]);
+ function changeWorkspace(next:Workspace){setWorkspace(next);setPage(workspaceHome[next]);}
+ function navigate(next:PageId){setPage(next);const item=navigation.find(x=>x.id===next);if(item&&item.workspace!=="public")setWorkspace(item.workspace);}
+ return <div className="app-shell" dir={rtl?"rtl":"ltr"} lang={locale}>
+  <div className="demo-ribbon"><span>●</span> {t("demo")} <span className="ribbon-note">{t("demoNotice")}</span></div>
+  <header className="topbar"><a className="brand" href="#home" onClick={e=>{e.preventDefault();changeWorkspace("public")}}><span className="brand-mark">E</span><span><strong>EGID</strong><small>{t("brand")}</small></span></a><div className="header-tools"><label className="global-search"><span>⌕</span><input value={globalSearch} onChange={e=>setGlobalSearch(e.target.value)} placeholder={t("search")} aria-label={t("search")}/></label><button className="icon-button" aria-label={t("notifications")}>♧</button><button className="language-button" onClick={()=>setLocale(rtl?"en":"ar")}>{t("language")}</button></div></header>
+  <div className="workspace-switcher"><div className="workspace-label">{t("workspace")}</div>{workspaces.map(w=><button key={w.id} className={workspace===w.id?"workspace-tab selected":"workspace-tab"} onClick={()=>changeWorkspace(w.id)}>{t(w.labelKey as MessageKey)}</button>)}</div>
+  <div className="app-body"><aside className="sidebar"><div className="sidebar-caption">{t("workspace")}</div>{items.map(item=><button key={item.id} className={page===item.id?"side-link current":"side-link"} onClick={()=>navigate(item.id)}><span className="side-dot"/>{t(item.labelKey as MessageKey)}</button>)}<div className="sidebar-bottom"><span className="demo-avatar">D</span><div><strong>{rtl?"مستخدم تجريبي":"Demo user"}</strong><small>{rtl?"حساب معاينة":"Preview account"}</small></div></div></aside>
+   <main className="main-content"><div className="breadcrumbs"><span>EGID</span><span>/</span><span>{t(workspaces.find(w=>w.id===workspace)!.labelKey as MessageKey)}</span><span>/</span><strong>{t(navigation.find(n=>n.id===page)!.labelKey as MessageKey)}</strong></div>
+    {loading?<div className="loading-panel"><span className="spinner"/>{rtl?"جارٍ تحميل البيانات التجريبية…":"Loading synthetic data…"}</div>:data?<WorkspacePage page={page} locale={locale} t={t} data={data} onNavigate={navigate}/>:<div className="error-panel"><strong>{rtl?"تعذر تحميل بيانات المعاينة":"Preview data could not be loaded"}</strong><button onClick={()=>location.reload()}>{rtl?"إعادة المحاولة":"Retry"}</button></div>}
+    <footer className="content-footer"><span>EGID · FRONTEND PREVIEW</span><span>{t("footer")}</span></footer>
+   </main></div>
+ </div>
 }
