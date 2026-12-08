@@ -13,7 +13,7 @@ const projectStages=["الفكرة والأرض","التأسيس","التخصي�
 export default function WorkspacePage({page,locale,t,data,onNavigate}:Props){
  const [query,setQuery]=useState(""); const [selectedProperty,setSelectedProperty]=useState<string|null>(null); const ar=locale==="ar";
  const properties=useMemo(()=>data.properties.filter(x=>(x.title[locale]+" "+x.id).toLowerCase().includes(query.toLowerCase())),[data,locale,query]);
- const titleKey:Record<PageId,MessageKey>={overview:"overview",properties:"properties",brokerage:"brokerage",dealRoom:"dealRoom",serviceRequest:"serviceRequest",request:"newRequest",projects:"projects",services:"services",owner:"owner",operations:"operations",admin:"admin"};
+ const titleKey:Record<PageId,MessageKey>={overview:"overview",clientHub:"clientHub",platformMap:"platformMap",properties:"properties",brokerage:"brokerage",dealRoom:"dealRoom",serviceRequest:"serviceRequest",request:"newRequest",projects:"projects",services:"services",owner:"owner",operations:"operations",admin:"admin"};
  const descKey:Record<PageId,MessageKey>={overview:"overviewDesc",properties:"propertyDesc",brokerage:"brokerageDesc",dealRoom:"dealRoomDesc",serviceRequest:"serviceRequestDesc",request:"brokerageDesc",projects:"projectsDesc",services:"servicesDesc",owner:"ownerDesc",operations:"operationsDesc",admin:"adminDesc"};
  const title=t(titleKey[page]);
  if(page==="request") return <RequestForm locale={locale}/>;
