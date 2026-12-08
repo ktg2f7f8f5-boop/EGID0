@@ -1,6 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
-
-:root{font-family:"Cairo","Manrope",sans-serif;color:#173047;background:#f3f6f8;font-synthesis:none;text-rendering:optimizeLegibility}
+:root{font-family:Tahoma,Arial,sans-serif;color:#173047;background:#f3f6f8;font-synthesis:none;text-rendering:optimizeLegibility}
 *{box-sizing:border-box}
 body{margin:0;min-width:320px}
 button,a{font:inherit}
@@ -9,8 +7,8 @@ button{cursor:pointer}
 .demo-ribbon{background:#f5e7bd;color:#70551b;text-align:center;padding:7px 16px;font-size:11px;font-weight:800;letter-spacing:.08em}
 .topbar{height:82px;background:#fff;border-bottom:1px solid #e4ebef;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(18px,5vw,76px)}
 .brand{display:flex;align-items:center;gap:12px;color:#15334a;text-decoration:none}
-.brand-mark{width:42px;height:42px;border-radius:12px;background:#173c54;color:#e5bd6b;display:grid;place-items:center;font:800 24px Manrope}
-.brand strong{display:block;font:800 20px Manrope;letter-spacing:.12em}
+.brand-mark{width:42px;height:42px;border-radius:12px;background:#173c54;color:#e5bd6b;display:grid;place-items:center;font:800 24px Arial}
+.brand strong{display:block;font:800 20px Arial;letter-spacing:.12em}
 .brand small{display:block;color:#6b7f8d;font-size:11px}
 .top-actions{display:flex;align-items:center;gap:18px}
 .portal-label{color:#6c7e8a;font-size:12px}
@@ -21,7 +19,7 @@ button{cursor:pointer}
 main{max-width:1320px;margin:auto;padding:38px clamp(18px,4vw,56px) 72px}
 .hero{min-height:340px;background:#102d42;border-radius:18px;overflow:hidden;display:grid;grid-template-columns:1.1fr .9fr;color:#fff}
 .hero-copy{padding:clamp(28px,5vw,64px);align-self:center}
-.eyebrow{font:700 10px Manrope,sans-serif;letter-spacing:.16em;color:#c69f58}
+.eyebrow{font:700 10px Arial,sans-serif;letter-spacing:.16em;color:#c69f58}
 h1{font-size:clamp(28px,4vw,46px);line-height:1.25;margin:14px 0}
 .hero-copy p{max-width:560px;color:#c7d3da;line-height:1.9;font-size:14px}
 .hero-actions{display:flex;gap:10px;margin-top:26px;flex-wrap:wrap}
@@ -33,11 +31,11 @@ h1{font-size:clamp(28px,4vw,46px);line-height:1.25;margin:14px 0}
 .factory-shape:before{content:"";position:absolute;top:-32px;left:-2px;width:55%;height:32px;background:#d2ad68;clip-path:polygon(0 100%,18% 0,100% 0,100% 100%)}
 .factory-shape span{flex:1;height:70%;border:1px solid #d2ad68;background:#d2ad6818}
 .factory-shape span:nth-child(2){height:100%}
-.visual-caption{position:absolute;bottom:10%;left:18%;font:700 9px Manrope;letter-spacing:.18em;color:#a9bdc9}
+.visual-caption{position:absolute;bottom:10%;left:18%;font:700 9px Arial;letter-spacing:.18em;color:#a9bdc9}
 .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0 48px}
 .stat-card{background:#fff;border:1px solid #e4ebef;border-radius:12px;padding:18px 20px;display:grid;gap:6px}
 .stat-card span{font-size:12px;color:#637986}
-.stat-card strong{font:800 28px Manrope;color:#173c54}
+.stat-card strong{font:800 28px Arial;color:#173c54}
 .stat-card small{font-size:10px;color:#ad8745}
 .content-section{margin-top:24px}
 .section-heading{display:flex;align-items:end;justify-content:space-between;margin-bottom:18px}
@@ -54,5 +52,5 @@ h1{font-size:clamp(28px,4vw,46px);line-height:1.25;margin:14px 0}
 .property-body p{color:#6d7f8a;font-size:12px}
 .property-body>strong{font-size:12px;color:#173c54}
 .footer{border-top:1px solid #e2e9ed;background:#fff;padding:22px clamp(18px,5vw,76px);display:flex;justify-content:space-between;gap:18px;color:#71828c;font-size:11px}
-.footer strong{font:800 16px Manrope;color:#173c54}
+.footer strong{font:800 16px Arial;color:#173c54}
 @media(max-width:760px){.hero{grid-template-columns:1fr}.hero-visual{min-height:190px}.stats-grid{grid-template-columns:repeat(2,1fr)}.property-grid{grid-template-columns:1fr}.topbar{height:70px}.portal-label{display:none}.main-nav{padding-inline:12px}.nav-item{padding:13px 10px;font-size:12px}.footer{flex-direction:column}}
