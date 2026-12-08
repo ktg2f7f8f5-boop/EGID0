@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Button, DemoTag, Panel, SectionTitle } from "../components/Primitives";
-import type { Locale, MessageKey } from "../localization/messages";
+import type { Locale } from "../localization/messages";
 
-type Props = { locale: Locale; t: (key: MessageKey) => string };
+type Props = { locale: Locale };
 type RequestValues = {
   assetType: string; transaction: string; sector: string; governorate: string;
   city: string; areaMin: string; areaMax: string; height: string;
@@ -12,7 +12,7 @@ const initial: RequestValues = {
   assetType: "", transaction: "", sector: "", governorate: "", city: "",
   areaMin: "", areaMax: "", height: "", power: "", budget: "", purpose: "", notes: ""
 };
-export default function RequestForm({ locale, t }: Props) {
+export default function RequestForm({ locale }: Props) {
   const ar = locale === "ar";
   const [values, setValues] = useState<RequestValues>(initial);
   const [errors, setErrors] = useState<string[]>([]);
