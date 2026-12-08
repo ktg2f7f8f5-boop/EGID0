@@ -3,15 +3,17 @@ import type { DashboardSnapshot } from "../domain/contracts";
 import type { Locale, MessageKey } from "../localization/messages";
 import { Button, DemoTag, EmptyState, Panel, SectionTitle } from "../components/Primitives";
 import type { PageId } from "../app/navigation";
+import RequestForm from "./RequestForm";
 type Props={page:PageId;locale:Locale;t:(key:MessageKey)=>string;data:DashboardSnapshot;onNavigate:(page:PageId)=>void};
 const stages=["استقبال الطلب","تأهيل المستثمر","مطابقة العقارات","المعاينة","التفاوض","العرض الرسمي","التعاقد","العمولة","إغلاق الصفقة","ربط المشروع"];
 const projectStages=["الفكرة والأرض","التأسيس","التخصيص","الجدوى والتصميم","رخصة البناء","الإنشاءات","المعدات والسجل المؤقت","رخصة التشغيل","السجل الدائم","التوظيف والتشغيل التجريبي","الإنتاج والجودة","التسويق والتصدير","التوسع"];
 export default function WorkspacePage({page,locale,t,data,onNavigate}:Props){
  const [query,setQuery]=useState(""); const ar=locale==="ar";
  const properties=useMemo(()=>data.properties.filter(x=>(x.title[locale]+" "+x.id).toLowerCase().includes(query.toLowerCase())),[data,locale,query]);
- const titleKey:Record<PageId,MessageKey>={overview:"overview",properties:"properties",brokerage:"brokerage",projects:"projects",services:"services",owner:"owner",operations:"operations",admin:"admin"};
- const descKey:Record<PageId,MessageKey>={overview:"overviewDesc",properties:"propertyDesc",brokerage:"brokerageDesc",projects:"projectsDesc",services:"servicesDesc",owner:"ownerDesc",operations:"operationsDesc",admin:"adminDesc"};
+ const titleKey:Record<PageId,MessageKey>={overview:"overview",properties:"properties",brokerage:"brokerage",request:"newRequest",projects:"projects",services:"services",owner:"owner",operations:"operations",admin:"admin"};
+ const descKey:Record<PageId,MessageKey>={overview:"overviewDesc",properties:"propertyDesc",brokerage:"brokerageDesc",request:"brokerageDesc",projects:"projectsDesc",services:"servicesDesc",owner:"ownerDesc",operations:"operationsDesc",admin:"adminDesc"};
  const title=t(titleKey[page]);
+ if(page==="request") return <RequestForm locale={locale} t={t}/>;
  return <div className="page-stack">
   <SectionTitle eyebrow="EGID / WORKSPACE" title={title} description={t(descKey[page])}/>
   {page==="overview"&&<><div className="metric-grid">{[[t("listings"),String(data.properties.length).padStart(2,"0")],[t("activeRequests"),String(data.cases.filter(x=>x.status!=="completed").length).padStart(2,"0")],[t("projectFiles"),String(data.projects.length).padStart(2,"0")],[t("serviceAreas"),String(data.services.length).padStart(2,"0")]].map(([label,value])=><Panel key={label}><span className="metric-label">{label}</span><strong className="metric-value">{value}</strong><DemoTag/></Panel>)}</div><Panel><SectionTitle eyebrow="GET STARTED" title={t("quickActions")}/><div className="action-row"><Button onClick={()=>onNavigate("brokerage")}>{t("newRequest")}</Button><Button variant="secondary" onClick={()=>onNavigate("properties")}>{t("viewProperties")}</Button><Button variant="secondary" onClick={()=>onNavigate("projects")}>{t("openProjects")}</Button></div></Panel><Panel><SectionTitle eyebrow="CURATED ASSETS" title={t("featured")}/><PropertyGrid items={data.properties.slice(0,2)} locale={locale} t={t}/></Panel></>}
