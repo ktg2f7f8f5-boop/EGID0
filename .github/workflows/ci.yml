@@ -2,7 +2,7 @@ name: EGID0 CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "continuation/**"]
   pull_request:
     branches: [main]
   workflow_dispatch:
