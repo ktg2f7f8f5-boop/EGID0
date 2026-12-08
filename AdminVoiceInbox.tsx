@@ -108,7 +108,7 @@ export default function AdminVoiceInbox({ lang }: { lang: 'ar' | 'en' }) {
           <div className="voice-inbox-meta">
             <strong>{ar ? 'طلب خدمة' : 'Service request'} · {record.service_request_id?.slice(0, 8) || '—'}</strong>
             <small>{new Date(record.created_at).toLocaleString(ar ? 'ar-EG' : 'en-US')} · {record.duration_seconds || '—'} {ar ? 'ثانية' : 'sec'} · {record.mime_type}</small>
-            <span className={`state ${transcript?.review_status === 'reviewed' ? 'good' : 'waiting'}`}>{transcript?.review_status === 'reviewed' ? (ar ? 'تمت مراجعة النص واعتماده' : 'Transcript reviewed and approved') : transcript ? (ar ? 'تفريغ آلي — بانتظار مراجعة الإدارة' : 'Machine transcript — awaiting admin review') : (ar ? 'بانتظار التفريغ' : 'Awaiting transcription')}</span>
+            <span className={`state ${transcript?.review_status === 'reviewed' ? 'good' : 'waiting'}`}>{transcript?.review_status === 'reviewed' ? (ar ? 'تمت مراجعة النص واعتماده' : 'Transcript reviewed and approved') : transcript ? (ar ? 'تفريغ آلي — بانتظار مراجعة الإدارة' : 'Transcript draft — awaiting admin review') : (ar ? 'بانتظار التفريغ' : 'Awaiting transcription')}</span>
           </div>
           <button type="button" className="outline-button" onClick={() => void openRecord(record)}>{ar ? 'فتح التسجيل والمراجعة' : 'Open and review'}</button>
         </article>
