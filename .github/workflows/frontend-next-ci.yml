@@ -1,0 +1,39 @@
+name: EGID0 Frontend Next CI
+
+on:
+  push:
+    branches: [rebuild/frontend-first]
+    paths:
+      - "frontend-next/**"
+      - ".github/workflows/frontend-next-ci.yml"
+  pull_request:
+    branches: [rebuild/frontend-first]
+    paths:
+      - "frontend-next/**"
+      - ".github/workflows/frontend-next-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: egid0-frontend-next-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend-next
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend-next/package.json
+      - name: Install frontend dependencies
+        run: npm install --no-audit --no-fund
+      - name: Type-check and build frontend
+        run: npm run build
