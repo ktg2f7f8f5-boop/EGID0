@@ -28,8 +28,10 @@ No UI palette, layout, component, or CSS visual changes were made in this phase.
 1. Created `continuation/2026-12-08` from current `main`, so work starts from the latest integrated product baseline without rewriting either branch.
 2. Preserved the prior audit branch and all its commits for later selective review. It is 54 commits ahead and 90 behind current main, so bulk merging is not safe.
 3. Updated only `.github/workflows/ci.yml` so push validation also runs for `continuation/**` branches. Existing main triggers and the Pages deployment workflow remain unchanged.
-4. Confirmed current main CI, CodeQL Advanced, Datadog Synthetic tests, and GitHub Pages preview runs for main SHA `c287637f3669d10f26e740592e0f783753627b35` were completed successfully (run IDs: 47827787918, 47827787706, 47827787683, 47827787896 respectively).
-5. Started CI for continuation commit `977e3b25e3b1a2a4cc9f6b6114750d6ecd784133`: run ID `48135038776`, run #352. At report preparation, dependency installation was still in progress; tests/build had not yet reported results.
+4. Corrected the voice inbox status copy from “Machine transcript” to “Transcript draft” because the inspected workflow is manual/reviewed and no external transcription provider is connected. Updated the matching regression assertion. This is a wording-accuracy fix only; no layout, palette, or interaction behavior changed.
+5. Confirmed current main CI, CodeQL Advanced, Datadog Synthetic tests, and GitHub Pages preview runs for main SHA `c287637f3669d10f26e740592e0f783753627b35` were completed successfully (run IDs: 47827787918, 47827787706, 47827787683, 47827787896 respectively).
+6. CI for the workflow-trigger commit `977e3b25e3b1a2a4cc9f6b6114750d6ecd784133` completed successfully, run ID `48135038776`, run #352 (tests, TypeScript/Vite build, and delivery packaging all passed).
+7. CI for final code/test commit `10190cc3500478040b854397d105be1fb6114d81` was queued as run ID `48135188750`, run #355. Its final result must be checked before treating the latest code change as validated.
 
 ## Files inspected on the clean continuation baseline
 
