@@ -2,7 +2,7 @@ export type Locale = "ar" | "en";
 export const messages = {
   ar: {
     brand:"بوابة مصر للتنمية الصناعية", tagline:"منصة مؤسسية لإدارة رحلة الاستثمار الصناعي", demo:"بيئة تجريبية — بيانات اصطناعية",
-    overview:"نظرة عامة", properties:"العقارات الصناعية", brokerage:"الوساطة العقارية", dealRoom:"غرفة الصفقة", serviceRequest:"طلب خدمة", projects:"المشروعات", services:"الخدمات", owner:"مساحة المالك", operations:"العمليات", admin:"الإدارة",
+    overview:"نظرة عامة", clientHub:"مساحة العمل", properties:"العقارات الصناعية", brokerage:"الوساطة العقارية", dealRoom:"غرفة الصفقة", serviceRequest:"طلب خدمة", projects:"المشروعات", services:"الخدمات", owner:"مساحة المالك", operations:"العمليات", admin:"الإدارة",
     public:"الرئيسية", workspace:"مساحة العمل", search:"ابحث في المنصة", notifications:"التنبيهات", help:"المساعدة", language:"English",
     welcome:"إدارة رحلة الاستثمار الصناعي من نقطة اتصال واحدة", intro:"استكشف الأصول الصناعية وتابع طلبات الوساطة والمشروعات والخدمات ضمن مسارات عمل منسقة.",
     listings:"أصول تجريبية", activeRequests:"طلبات قيد المتابعة", projectFiles:"ملفات المشروعات", serviceAreas:"مجالات الخدمات",
@@ -14,12 +14,12 @@ export const messages = {
     emptyTitle:"لا توجد سجلات في هذا العرض", emptyText:"هذه مساحة تجريبية؛ ستظهر السجلات عند إضافة بيانات اصطناعية للاختبار.",
     demoNotice:"هذه الواجهة للمعاينة والاختبار فقط. لا تُرسل طلبات أو رسائل أو مدفوعات حقيقية.",
     publicSite:"الموقع العام", clientSpace:"العميل / المستثمر", ownerSpace:"المالك / المفوض", operationsSpace:"فريق العمليات", adminSpace:"الإدارة",
-    overviewDesc:"مؤشرات ومسارات العمل التجريبية", propertyDesc:"استعراض الأصول الصناعية التي اجتازت التحقق — بيانات توضيحية", brokerageDesc:"متابعة دورة الوساطة من الاستقبال إلى إغلاق الصفقة", dealRoomDesc:"متابعة المعاينات والتفاوض والعروض والاعتمادات بصورة تجريبية", serviceRequestDesc:"تقديم طلب تجريبي لخدمة مساندة ضمن رحلة الاستثمار الصناعي", projectsDesc:"متابعة مراحل رحلة المشروع الصناعي", servicesDesc:"مجالات الدعم والخدمات المساندة", ownerDesc:"تقديم الأصل للمراجعة ومتابعة حالة التحقق دون نشر ذاتي", operationsDesc:"طوابير العمل والتكليفات والمراجعات", adminDesc:"عرض تجريبي للوحدات والإعدادات وسجل الأنشطة",
+    overviewDesc:"مؤشرات ومسارات العمل التجريبية", clientHubDesc:"طلباتك ومشروعاتك وحجوزاتك وسلة العمل", propertyDesc:"استعراض الأصول الصناعية التي اجتازت التحقق — بيانات توضيحية", brokerageDesc:"متابعة دورة الوساطة من الاستقبال إلى إغلاق الصفقة", dealRoomDesc:"متابعة المعاينات والتفاوض والعروض والاعتمادات بصورة تجريبية", serviceRequestDesc:"تقديم طلب تجريبي لخدمة مساندة ضمن رحلة الاستثمار الصناعي", projectsDesc:"متابعة مراحل رحلة المشروع الصناعي", servicesDesc:"مجالات الدعم والخدمات المساندة", ownerDesc:"تقديم الأصل للمراجعة ومتابعة حالة التحقق دون نشر ذاتي", operationsDesc:"طوابير العمل والتكليفات والمراجعات", adminDesc:"عرض تجريبي للوحدات والإعدادات وسجل الأنشطة",
     filter:"تصفية", viewDetails:"عرض التفاصيل", noPermission:"هذه المساحة للعرض التجريبي فقط", footer:"جميع البيانات اصطناعية. لا توجد عمليات خلفية أو معاملات حقيقية متصلة."
   },
   en: {
     brand:"Egypt Industrial Development Gateway", tagline:"An integrated industrial investment journey platform", demo:"DEMO ENVIRONMENT — SYNTHETIC DATA",
-    overview:"Overview", properties:"Industrial properties", brokerage:"Brokerage", dealRoom:"Deal room", serviceRequest:"Service request", projects:"Projects", services:"Services", owner:"Owner desk", operations:"Operations", admin:"Administration",
+    overview:"Overview", clientHub:"My workspace", properties:"Industrial properties", brokerage:"Brokerage", dealRoom:"Deal room", serviceRequest:"Service request", projects:"Projects", services:"Services", owner:"Owner desk", operations:"Operations", admin:"Administration",
     public:"Home", workspace:"Workspace", search:"Search the platform", notifications:"Notifications", help:"Help", language:"العربية",
     welcome:"Coordinate the industrial investment journey from one place", intro:"Explore industrial assets and follow brokerage requests, projects and supporting services through coordinated workflows.",
     listings:"Demo assets", activeRequests:"Requests in progress", projectFiles:"Project files", serviceAreas:"Service areas",
@@ -31,7 +31,7 @@ export const messages = {
     emptyTitle:"No records in this view", emptyText:"This is a demo workspace. Synthetic records will appear here as test fixtures are added.",
     demoNotice:"Preview and testing only. No real requests, messages or payments are submitted.",
     publicSite:"Public site", clientSpace:"Client / Investor", ownerSpace:"Owner / Representative", operationsSpace:"Operations team", adminSpace:"Administration",
-    overviewDesc:"Synthetic indicators and workflow summaries", propertyDesc:"Browse industrial assets marked as verified demo records", brokerageDesc:"Follow brokerage from intake through deal closure", dealRoomDesc:"Demo workspace for viewings, negotiation, offers and approvals", serviceRequestDesc:"Submit a demo request for a supporting industrial investment service", projectsDesc:"Track the industrial project lifecycle", servicesDesc:"Supporting service areas", ownerDesc:"Submit an asset for review and follow verification; no self-publishing", operationsDesc:"Work queues, assignments and reviews", adminDesc:"Demo view of modules, settings and activity log",
+    overviewDesc:"Synthetic indicators and workflow summaries", clientHubDesc:"Requests, projects, bookings and work basket", propertyDesc:"Browse industrial assets marked as verified demo records", brokerageDesc:"Follow brokerage from intake through deal closure", dealRoomDesc:"Demo workspace for viewings, negotiation, offers and approvals", serviceRequestDesc:"Submit a demo request for a supporting industrial investment service", projectsDesc:"Track the industrial project lifecycle", servicesDesc:"Supporting service areas", ownerDesc:"Submit an asset for review and follow verification; no self-publishing", operationsDesc:"Work queues, assignments and reviews", adminDesc:"Demo view of modules, settings and activity log",
     filter:"Filter", viewDetails:"View details", noPermission:"Demo-only workspace", footer:"All records are synthetic. No live backend or real transactions are connected."
   }
 } as const;
