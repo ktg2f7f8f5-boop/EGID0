@@ -70,3 +70,10 @@
 
 ### قرار المرحلة
 الواجهة توسعت إلى نموذج تنقل وتجربة متعددة الوحدات، لكنها لا تزال **نسخة معاينة هندسية غير معتمدة**. لا تبدأ قاعدة البيانات قبل استكمال QA وإغلاق الفجوات والحصول على اعتماد صريح.
+
+### تحديث التحقق — 8 ديسمبر 2026
+- Commit: `5c264c83e4423b86cffcf9496302344fad58f06d`
+- GitHub Actions Run: [48019696444](https://github.com/ktg2f7f8f5-boop/EGID0/actions/runs/48019696444)
+- النتيجة: `completed / success`.
+- الخطوتان Install frontend dependencies وType-check and build frontend نجحتا.
+- نطاق النجاح: تثبيت الحزم وفحص TypeScript وبناء Vite. لا يشمل E2E أو browser automation أو visual regression أو accessibility audit.
