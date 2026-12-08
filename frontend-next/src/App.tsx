@@ -16,6 +16,7 @@ export default function App(){
  const [globalSearch,setGlobalSearch]=useState("");
  const [searchOpen,setSearchOpen]=useState(false);
  const t=(key:MessageKey)=>messages[locale][key];
+ const rtl=locale==="ar";
  const searchCatalog=[
   ["العقارات الصناعية","Industrial properties","الأصول المعتمدة التحقق المساحة المنطقة البيع الإيجار","properties"],
   ["طلباتي ومشاريعي وحجوزاتي","My requests projects bookings","سلة العمل الاستفسارات المواعيد التواصل","clientHub"],
@@ -31,7 +32,6 @@ export default function App(){
   ["خريطة المنصة الكاملة","Complete platform map","الشاشات الوحدات المسارات محتوى المنظومة","platformMap"]
  ];
  const searchResults=[...navigation.filter(item=>(item.workspace==="public"||item.workspace===workspace)&&((t(item.labelKey as MessageKey)+" "+t(item.descriptionKey as MessageKey)).toLowerCase().includes(globalSearch.toLowerCase()))).map(item=>({id:item.id,title:t(item.labelKey as MessageKey),description:t(item.descriptionKey as MessageKey)})),...searchCatalog.filter(row=>row.join(" ").toLowerCase().includes(globalSearch.toLowerCase())).map(row=>({id:row[3] as PageId,title:rtl?row[0]:row[1],description:row[2]}))].filter((item,index,all)=>all.findIndex(x=>x.id===item.id&&x.title===item.title)===index);
- const rtl=locale==="ar";
  useEffect(()=>{let active=true;mockAdapter.getSnapshot().then(result=>{if(active)setData(result)}).catch(()=>{if(active)setData(null)}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[]);
  const items=useMemo(()=>navigation.filter(item=>item.workspace==="public"||item.workspace===workspace),[workspace]);
  function changeWorkspace(next:Workspace){setWorkspace(next);setPage(workspaceHome[next]);}
