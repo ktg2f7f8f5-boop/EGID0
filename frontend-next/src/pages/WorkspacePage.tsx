@@ -7,6 +7,7 @@ import RequestForm from "./RequestForm";
 import OwnerAssetForm from "./OwnerAssetForm";
 import DealRoomPage from "./DealRoomPage";
 import ServiceRequestPage from "./ServiceRequestPage";
+import PlatformMapPage from "./PlatformMapPage";
 type Props={page:PageId;locale:Locale;t:(key:MessageKey)=>string;data:DashboardSnapshot;onNavigate:(page:PageId)=>void};
 const stages=["استقبال الطلب","تأهيل المستثمر","مطابقة العقارات","المعاينة","التفاوض","العرض الرسمي","التعاقد","العمولة","إغلاق الصفقة","ربط المشروع"];
 const projectStages=["الفكرة والأرض","التأسيس","التخصيص","الجدوى والتصميم","رخصة البناء","الإنشاءات","المعدات والسجل المؤقت","رخصة التشغيل","السجل الدائم","التوظيف والتشغيل التجريبي","الإنتاج والجودة","التسويق والتصدير","التوسع"];
@@ -16,6 +17,8 @@ export default function WorkspacePage({page,locale,t,data,onNavigate}:Props){
  const titleKey:Record<PageId,MessageKey>={overview:"overview",clientHub:"clientHub",platformMap:"platformMap",properties:"properties",brokerage:"brokerage",dealRoom:"dealRoom",serviceRequest:"serviceRequest",request:"newRequest",projects:"projects",services:"services",owner:"owner",operations:"operations",admin:"admin"};
  const descKey:Record<PageId,MessageKey>={overview:"overviewDesc",properties:"propertyDesc",brokerage:"brokerageDesc",dealRoom:"dealRoomDesc",serviceRequest:"serviceRequestDesc",request:"brokerageDesc",projects:"projectsDesc",services:"servicesDesc",owner:"ownerDesc",operations:"operationsDesc",admin:"adminDesc"};
  const title=t(titleKey[page]);
+ if(page==="platformMap") return <PlatformMapPage locale={locale}/>;
+ if(page==="clientHub") return <div className="page-stack"><SectionTitle eyebrow="CLIENT WORKSPACE" title={t("clientHub")} description={t("clientHubDesc")}/></div>;
  if(page==="request") return <RequestForm locale={locale}/>;
  if(page==="dealRoom") return <DealRoomPage locale={locale}/>;
  if(page==="serviceRequest") return <ServiceRequestPage locale={locale}/>;
