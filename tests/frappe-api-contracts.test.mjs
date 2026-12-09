@@ -54,8 +54,8 @@ test('Frappe property types are normalized to the React catalogue keys', async (
   const doctype = JSON.parse(await read('../frappe_app/egid_core/doctype/industrial_property/industrial_property.json'))
   assert.ok(app.includes("property_type: item.property_type.trim().toLowerCase().replace(/\\s+/g, '_')"))
   const propertyType = doctype.fields.find((field) => field.fieldname === 'property_type')
-  assert.ok(propertyType.options.includes('\\n'))
-  assert.ok(!propertyType.options.includes('\\\\n'))
+  assert.ok(propertyType.options.includes('\n'))
+  assert.ok(!propertyType.options.includes('\\n'))
 })
 
 test('customer Service Request access is read-only and owner-or-membership scoped', async () => {
