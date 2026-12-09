@@ -1345,9 +1345,9 @@ function isGoogleMapsUrl(value?:string|null) {
   } catch { return false }
 }
 function MapLinkActions({url,lang,onCopy}:{url?:string|null;lang:Lang;onCopy:()=>void}) {
+  const [copied,setCopied]=useState(false)
   if(!isGoogleMapsUrl(url))return null
   const ar=lang==='ar'
-  const [copied,setCopied]=useState(false)
   async function copyLink(){
     try { await navigator.clipboard.writeText(url!); setCopied(true); onCopy() }
     catch { /* Clipboard access may be unavailable in an insecure or restricted browser context. */ }
