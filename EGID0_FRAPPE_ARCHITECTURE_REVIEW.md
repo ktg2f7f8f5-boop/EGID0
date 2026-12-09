@@ -80,3 +80,17 @@ Avoid dual-writes. Before production, define one authoritative owner for each bu
 - PostGIS introduction and spatial capabilities: https://postgis.net/docs/postgis_introduction.html
 - PostGIS spatial indexes and index-aware predicates: https://postgis.net/documentation/faq/spatial-indexes/
 
+## Runtime findings and remediation — 2026-12-09
+
+The first post-remediation compatibility matrix reached Bench initialization, MariaDB-backed site creation, app installation, and the real Frappe test runner on both matrix entries. The general CI workflow passed its Python/DocType validation, security/workflow contract tests, package assembly, type-check/build, and artifact upload steps.
+
+The real Frappe test run then exposed two additional implementation defects:
+
+- Customer users had no DocType-level read grant on Service Request. The record-level `has_permission` hook correctly restricted ownership, but Frappe denied all reads before the owner check could grant access. The DocType now grants Website User read only; the existing record-level hook and query condition continue to restrict customers to their own records. Website User has no write, create, or delete permission.
+- The customer API inserted Audit Event directly with `ignore_permissions=True`, bypassing the intended trusted-write context helper. The API now calls `record_audit_event()`, which scopes and restores the internal audit-write flag.
+
+Commits for these fixes:
+- `d0e5f0fc8fe7bfe1f3c6a3483501e83fdf03073d` — use the trusted audit-event helper.
+- `0ac102ae40a0126dbb0713ff698f9a6e5709831c` — grant Website User read-only DocType access so ownership hooks can decide each record.
+
+**Validation status:** the new fixes are committed to the feature branch. The compatibility matrix must be rerun against the latest branch head before Frappe 15/16 support can be claimed. No merge, deployment, or EGID1 change is authorized or performed.
