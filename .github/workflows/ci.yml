@@ -30,6 +30,24 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Validate Frappe Python and DocType definitions
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path('frappe_app/egid_core')
+          python_files = list(root.rglob('*.py'))
+          json_files = list(root.rglob('*.json'))
+          for path in python_files:
+              compile(path.read_text(encoding='utf-8'), str(path), 'exec')
+          for path in json_files:
+              data = json.loads(path.read_text(encoding='utf-8'))
+              if data.get('doctype') == 'DocType':
+                  names = [field.get('fieldname') for field in data.get('fields', [])]
+                  if len(names) != len(set(names)):
+                      raise SystemExit(f'Duplicate fieldname in {path}')
+          print(f'Validated {len(python_files)} Python files and {len(json_files)} JSON files.')
+          PY
       - name: Run security and workflow contract tests
         run: npm test
       - name: Type-check and build
