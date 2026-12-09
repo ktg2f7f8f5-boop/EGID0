@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: egid0-frappe-compat-${{ github.ref }}-${{ matrix.frappe_major }}
+  group: egid0-frappe-compat-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
