@@ -57,7 +57,7 @@ def _membership_condition(user, organization_field):
     safe_user = frappe.db.escape(user)
     return (
         f"{organization_field} in ("
-        "select organization from \`tabOrganization Member\` "
+        "select organization from `tabOrganization Member` "
         f"where user = {safe_user} and is_active = 1)"
     )
 
@@ -109,6 +109,8 @@ def service_request_has_permission(doc, user=None, permission_type=None, ptype=N
     if permission_type in {"write", "create"}:
         return "EGID Operations" in roles
     return False
+
+
 def industrial_project_query(user=None):
     user = user or frappe.session.user
     roles = _roles(user)
