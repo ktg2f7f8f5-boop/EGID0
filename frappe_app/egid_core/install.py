@@ -36,6 +36,7 @@ def _ensure_existing_customer_roles():
 
 def after_install():
     ensure_roles()
+    _ensure_existing_customer_roles()
 
 
 def after_migrate():
