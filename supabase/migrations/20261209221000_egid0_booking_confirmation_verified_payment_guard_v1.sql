@@ -78,3 +78,37 @@ before update of status, booking_id
 on public.payments
 for each row
 execute function private.prevent_verified_payment_revocation_for_confirmed_booking();
+
+
+create or replace function private.prevent_verified_payment_deletion_for_confirmed_booking()
+returns trigger
+language plpgsql
+security invoker
+set search_path = pg_catalog
+as $$
+begin
+  if old.booking_id is not null
+     and old.status = 'verified'
+     and exists (
+       select 1
+         from public.bookings b
+        where b.id = old.booking_id
+          and b.booking_status = 'confirmed'
+     )
+  then
+    raise exception 'confirmed_booking_requires_verified_payment'
+      using errcode = '23514';
+  end if;
+
+  return old;
+end;
+$$;
+
+revoke all on function private.prevent_verified_payment_deletion_for_confirmed_booking() from public, anon, authenticated;
+
+drop trigger if exists payments_preserve_confirmed_booking_verification_on_delete on public.payments;
+create trigger payments_preserve_confirmed_booking_verification_on_delete
+before delete
+on public.payments
+for each row
+execute function private.prevent_verified_payment_deletion_for_confirmed_booking();
