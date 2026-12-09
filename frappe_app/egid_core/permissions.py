@@ -69,7 +69,7 @@ def service_request_has_permission(doc, user=None, permission_type=None):
             bool(user) and user != "Guest" and doc.owner == user
         )
     if permission_type in {"write", "create"}:
-        return bool(roles & {"EGID Operations", "EGID Finance"})
+        return "EGID Operations" in roles
     return False
 
 
