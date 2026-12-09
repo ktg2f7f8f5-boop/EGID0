@@ -178,16 +178,18 @@ def project_phase_query(user=None):
     return industrial_project_query(user)
 
 
-def project_phase_has_permission(doc, user=None, permission_type=None):
-    return industrial_project_has_permission(doc, user, permission_type)
+def project_phase_has_permission(doc, user=None, permission_type=None, ptype=None):
+    permission_type = ptype if ptype is not None else permission_type
+    return industrial_project_has_permission(doc, user, permission_type, ptype=ptype)
 
 
 def project_task_query(user=None):
     return industrial_project_query(user)
 
 
-def project_task_has_permission(doc, user=None, permission_type=None):
-    return industrial_project_has_permission(doc, user, permission_type)
+def project_task_has_permission(doc, user=None, permission_type=None, ptype=None):
+    permission_type = ptype if ptype is not None else permission_type
+    return industrial_project_has_permission(doc, user, permission_type, ptype=ptype)
 
 
 
