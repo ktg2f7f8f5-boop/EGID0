@@ -473,3 +473,23 @@ button,a,input,select,textarea{accent-color:var(--egid-gold)}
 .admin-queue-tools input,.admin-queue-tools select{width:100%;min-width:0;min-height:39px;padding:9px 11px;border:1px solid #d6e0e5;border-radius:8px;background:#fff;color:#203f52;font:500 12px system-ui}
 .admin-queue-result-note{margin:0 0 14px;color:#71818a;font-size:10px;line-height:1.7}
 @media(max-width:720px){.admin-queue-tools{grid-template-columns:1fr;padding:10px}.admin-queue-tools .outline-button{width:100%}}
+
+
+/* EGID visitor journey: clear, touch-first stages */
+.journey-section{margin:26px 0 30px}
+.journey-section .section-heading{margin-bottom:12px}
+.journey-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.journey-card{position:relative;display:flex;min-width:0;min-height:190px;flex-direction:column;align-items:flex-start;gap:9px;padding:17px;border:1px solid #e0e6e9;border-radius:16px;background:linear-gradient(155deg,#fff,#f6f8f8);color:#183246;text-align:start;cursor:pointer;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.journey-card:hover{transform:translateY(-2px);border-color:#c9a96b;box-shadow:0 12px 30px #102b3f12}
+.journey-step{position:absolute;inset-inline-end:14px;top:13px;color:#a18a60;font-size:11px;font-weight:900;letter-spacing:.08em}
+.journey-icon{display:grid;width:38px;height:38px;place-items:center;border-radius:12px;background:#e9efed;color:#17675f;font-size:20px}
+.journey-card strong{font-size:14px;line-height:1.5}
+.journey-card p{margin:0;color:#71818a;font-size:11px;line-height:1.8}
+.journey-link{margin-top:auto;color:#17675f;font-size:10px;font-weight:800}
+:root[data-theme="dark"] .journey-card{border-color:#304754;background:linear-gradient(155deg,#172b38,#132530);color:#e8f0f4}
+:root[data-theme="dark"] .journey-card p{color:#a9bac4}
+:root[data-theme="dark"] .journey-icon{background:#254d4b;color:#b9e5dc}
+:root[data-theme="dark"] .journey-link{color:#b9e5dc}
+@media(max-width:900px){.journey-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.journey-grid{gap:8px}.journey-card{min-height:176px;padding:13px;border-radius:13px}.journey-card strong{font-size:12px}.journey-card p{font-size:10px}.journey-step{inset-inline-end:11px;top:10px}}
+@media(prefers-reduced-motion:reduce){.journey-card{transition:none}.journey-card:hover{transform:none}}
