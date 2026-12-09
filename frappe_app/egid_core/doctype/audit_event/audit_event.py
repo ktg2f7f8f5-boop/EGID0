@@ -11,7 +11,10 @@ class AuditEvent(Document):
             frappe.throw(_("Audit events can only be created by trusted server-side code."))
 
     def before_save(self):
-        frappe.throw(_("Audit events are append-only and cannot be modified."))
+        # Frappe also invokes before_save during insert; allow first persistence
+        # and reject only subsequent updates.
+        if not self.is_new():
+            frappe.throw(_("Audit events are append-only and cannot be modified."))
 
     def on_trash(self):
         frappe.throw(_("Audit events are append-only and cannot be deleted."))
