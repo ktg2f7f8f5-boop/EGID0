@@ -424,3 +424,44 @@ button,a,input,select,textarea{accent-color:var(--egid-gold)}
 .deal-create-form{grid-template-columns:repeat(3,minmax(130px,1fr)) auto}
 .inline-admin-form select{width:100%;min-width:0;border:1px solid #dfe7eb;border-radius:8px;padding:9px 10px;background:#fff;color:#203f52;font:500 11px system-ui}
 @media(max-width:720px){.deal-create-form{grid-template-columns:1fr}}
+
+
+/* EGID iPhone application shell — five primary tabs plus a focused app launcher. */
+.mobile-tabbar,.mobile-more-panel{display:none}
+@media(max-width:720px){
+  .sidebar{display:none!important}
+  .app-shell{display:block;min-height:100dvh;padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+  .main-area{width:100%;min-height:100dvh}
+  .topbar{position:sticky;top:0;z-index:25;min-height:calc(58px + env(safe-area-inset-top,0px));height:auto;padding:calc(7px + env(safe-area-inset-top,0px)) 12px 7px;gap:8px}
+  .crumb{font-size:11px;white-space:nowrap}
+  .top-actions{gap:5px;max-width:72%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .top-actions::-webkit-scrollbar{display:none}
+  .top-actions .guest-clear-button,.top-actions .guest-exit-button{font-size:8px;padding:5px 7px;min-height:34px}
+  .top-actions .print-button{display:none}
+  .page-wrap{padding:15px 13px calc(24px + env(safe-area-inset-bottom,0px))}
+  .mobile-tabbar{
+    position:fixed;inset:auto 0 0;z-index:70;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
+    padding:7px 5px calc(7px + env(safe-area-inset-bottom,0px));
+    background:#11171cf2;border-top:1px solid #c9a96b44;
+    box-shadow:0 -10px 34px #0006;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)
+  }
+  .mobile-tab{min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    border:0;border-radius:10px;background:transparent;color:#aab5b6;font:700 9px system-ui,sans-serif;padding:4px 2px;white-space:nowrap}
+  .mobile-tab-icon{font-size:17px;line-height:1;color:#d2b77f;letter-spacing:0}
+  .mobile-tab.selected{background:#c9a96b19;color:#f4ead5}
+  .mobile-tab.selected .mobile-tab-icon{color:#f0d49b}
+  .mobile-more-panel{
+    position:fixed;inset:auto 10px calc(72px + env(safe-area-inset-bottom,0px));z-index:69;display:block;
+    padding:14px;border:1px solid #4a4437;border-radius:18px;background:#171e24f7;
+    box-shadow:0 22px 70px #0009;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)
+  }
+  .mobile-more-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;color:#f0e8d7;font-size:12px}
+  .mobile-more-heading button{width:30px;height:30px;border:1px solid #46515a;border-radius:9px;background:#242d34;color:#e6d4b0;font-size:19px}
+  .mobile-more-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .mobile-more-item{display:flex;align-items:center;gap:10px;min-height:46px;padding:9px 11px;border:1px solid #34414a;border-radius:11px;background:#202830;color:#e5e8e4;text-align:start;font:700 10px system-ui,sans-serif}
+  .mobile-more-item span{width:22px;text-align:center;color:#d8bb80;font-size:16px}
+  .mobile-more-item.selected{border-color:#c9a96b;background:#c9a96b18}
+  .notice{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .dialog{max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+}
+@media(min-width:721px){.mobile-tabbar,.mobile-more-panel{display:none!important}}
