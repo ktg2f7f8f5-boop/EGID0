@@ -37,6 +37,13 @@
       "reqd": 1
     },
     {
+      "fieldname": "organization_ref",
+      "label": "Organization Record",
+      "fieldtype": "Link",
+      "options": "Organization",
+      "description": "Canonical organization link; legacy free-text organization is retained for migration compatibility."
+    },
+    {
       "fieldname": "organization",
       "label": "Organization",
       "fieldtype": "Data"
