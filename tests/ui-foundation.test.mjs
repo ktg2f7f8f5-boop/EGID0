@@ -57,5 +57,7 @@ test('admin queues expose shared search and status filters for service requests 
   assert.ok(app.includes('const [adminQueueStatus,setAdminQueueStatus]'))
   assert.match(app, /filteredAdminRequests = useMemo/)
   assert.match(app, /filteredAdminProjects = useMemo/)
+  assert.match(app, /adminQueueStatuses = useMemo/)
+  assert.match(app, /adminQueueStatuses\.map\(status/)
   assert.ok(app.includes("setAdminQueueStatus('all')"))
 })
