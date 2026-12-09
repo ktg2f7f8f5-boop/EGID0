@@ -37,3 +37,16 @@ test('guest preview preserves clearly labelled demo properties when the live cat
   assert.ok(app.includes('setProperties(guestPreview ? demoProperties : [])'))
   assert.ok(app.includes('data?.length ? data : guestPreview ? demoProperties : []'))
 })
+
+
+test('service request CTA opens the request form directly in the workspace', () => {
+  assert.match(app, /section==='requests'[\\s\\S]*?onClick=\\{\\(\\)=>setRequestOpen\\(true\\)\\}/)
+  assert.match(app, /{requestOpen && <div className="modal-backdrop"/)
+})
+
+test('admin record updates use compare-and-set status guards', () => {
+  assert.match(app, /\.eq\(statusColumn,expectedStatus\)\.select\('id'\)\.maybeSingle\(\)/)
+  assert.match(app, /if\(!data\)\{setNotice\(isAr\?'تغيرت الحالة بالفعل/)
+  assert.match(app, /adminUpdate\('service_requests',item\.id,item\.status,/)
+  assert.match(app, /adminUpdate\('projects',item\.id,item\.status,/)
+})
