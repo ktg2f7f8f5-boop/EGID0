@@ -655,7 +655,7 @@ export default function App() {
         </>}
         {section==='overview' && <>
           <section className="hero">
-            <div className="hero-copy"><span className="eyebrow">EGYPT GATEWAY • INDUSTRY & COMMERCE</span><h1>{t.welcome}</h1><p>{t.welcomeSub}</p><div className="hero-actions"><button className="primary" onClick={()=>go('services')}>{t.services} <span>←</span></button><button className="secondary" onClick={()=>go('properties')}>{t.properties}</button></div></div>
+            <div className="hero-copy"><span className="eyebrow">EGYPT GATEWAY • INDUSTRY & COMMERCE</span><h1>{t.welcome}</h1><p>{t.welcomeSub}</p><div className="hero-actions"><button className="primary" onClick={()=>go('services')}>{t.services} <span>←</span></button><button className="secondary" onClick={()=>go('properties')}>{t.properties}</button><button className="secondary" onClick={()=>window.open(`${import.meta.env.BASE_URL}preview/egid-unified-ui-v4-phase-2.html`,'_blank','noopener,noreferrer')} aria-label={isAr?'فتح معاينة الواجهة الموسعة':'Open extended UI preview'}>{isAr?'معاينة الواجهة الموسعة':'Extended UI preview'}</button></div></div>
             <div className="hero-emblem"><img className="hero-logo" src={brandLogo} alt={isAr ? "شعار بوابة مصر للتنمية الصناعية" : "Egypt Gate for Industrial Development emblem"} /></div>
           </section>
           <div className="metrics-grid">
