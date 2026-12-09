@@ -1,0 +1,122 @@
+{
+  "doctype": "DocType",
+  "name": "Project Phase",
+  "module": "EGID Core",
+  "custom": 0,
+  "is_submittable": 0,
+  "track_changes": 1,
+  "autoname": "format:EG-PHASE-{####}",
+  "title_field": "phase_title",
+  "search_fields": "phase_title,project",
+  "fields": [
+    {
+      "fieldname": "phase_title",
+      "label": "Phase Title",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "project",
+      "label": "Industrial Project",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "in_list_view": 1,
+      "options": "Industrial Project"
+    },
+    {
+      "fieldname": "sequence",
+      "label": "Sequence",
+      "fieldtype": "Int",
+      "reqd": 1
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "reqd": 1,
+      "in_list_view": 1,
+      "options": "Not Started\\nIn Progress\\nBlocked\\nCompleted\\nDeferred",
+      "default": "Not Started"
+    },
+    {
+      "fieldname": "progress_percent",
+      "label": "Progress %",
+      "fieldtype": "Percent",
+      "reqd": 1
+    },
+    {
+      "fieldname": "start_date",
+      "label": "Start Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "end_date",
+      "label": "End Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "responsible_party",
+      "label": "Responsible Party",
+      "fieldtype": "Select",
+      "reqd": 1,
+      "options": "EGID\\nClient Internal Team\\nExternal Party\\nDeferred / Not Required",
+      "default": "EGID"
+    },
+    {
+      "fieldname": "owner",
+      "label": "Assigned Owner",
+      "fieldtype": "Link",
+      "options": "User"
+    },
+    {
+      "fieldname": "budget",
+      "label": "Phase Budget",
+      "fieldtype": "Currency"
+    },
+    {
+      "fieldname": "completion_notes",
+      "label": "Completion Notes",
+      "fieldtype": "Small Text"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    },
+    {
+      "role": "EGID Operations",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 0
+    },
+    {
+      "role": "EGID Brokerage",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0
+    },
+    {
+      "role": "EGID Finance",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0
+    },
+    {
+      "role": "EGID Expert Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 0
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC"
+}
