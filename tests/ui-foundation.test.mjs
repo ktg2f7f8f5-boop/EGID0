@@ -30,3 +30,10 @@ test('mobile safe-area and reduced-motion support are included', () => {
   assert.match(styles, /safe-area-inset-bottom/)
   assert.match(styles, /prefers-reduced-motion/)
 })
+
+
+test('guest preview preserves clearly labelled demo properties when the live catalogue is empty or unavailable', () => {
+  assert.ok(app.includes('useState<Property[]>(demoProperties)'))
+  assert.ok(app.includes('setProperties(guestPreview ? demoProperties : [])'))
+  assert.ok(app.includes('data?.length ? data : guestPreview ? demoProperties : []'))
+})
