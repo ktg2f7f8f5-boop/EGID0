@@ -50,6 +50,15 @@ jobs:
           PY
       - name: Run security and workflow contract tests
         run: npm test
+      - name: Assemble standalone Frappe app for Bench installation
+        run: python3 scripts/package_frappe_app.py
+      - name: Upload standalone Frappe app package
+        uses: actions/upload-artifact@v4
+        with:
+          name: egid-core-frappe-app
+          path: frappe_app_dist/
+          if-no-files-found: error
+          retention-days: 30
       - name: Type-check and build
         run: npm run build
       - name: Archive production build for controlled deployment
