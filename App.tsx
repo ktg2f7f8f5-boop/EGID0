@@ -1138,6 +1138,17 @@ export default function App() {
             <Metric icon="✦" label={t.expertsCount} value={String(publicExperts.length).padStart(2,"0")} tone="green"/>
             <Metric icon="文" label={t.translations} value={String(translationCount)} tone="violet"/>
           </div>
+          <section className="journey-section" aria-labelledby="journey-title">
+            <div className="section-heading"><div><span className="eyebrow">ONE CONNECTED WORKFLOW</span><h2 id="journey-title">{isAr?'رحلة المشروع الصناعي':'The industrial project journey'}</h2><p className="muted-note">{isAr?'من أول فكرة حتى التشغيل والتوسع، بخطوات واضحة وفريق واحد يدير المسار.':'From the first idea to operation and expansion, with clear stages managed through one platform.'}</p></div></div>
+            <div className="journey-grid">
+              {[
+                {step:'01',icon:'⌕',ar:'اكتشف الفرصة',en:'Discover the opportunity',descAr:'استكشف القطاعات والعقارات والخدمات المعتمدة.',descEn:'Explore reviewed sectors, industrial assets and services.',target:'sectors' as Section},
+                {step:'02',icon:'◈',ar:'جهّز مشروعك',en:'Prepare your project',descAr:'ابدأ بالجدوى والتراخيص والهندسة والتمويل.',descEn:'Start with feasibility, licensing, engineering and finance.',target:'services' as Section},
+                {step:'03',icon:'⇄',ar:'أدر التنفيذ',en:'Manage delivery',descAr:'تابع الطلبات والمهام والمراحل من ملف موحد.',descEn:'Track requests, tasks and milestones in one project file.',target:'projects' as Section},
+                {step:'04',icon:'↗',ar:'شغّل وتوسّع',en:'Operate and expand',descAr:'انتقل إلى التشغيل والتسويق والتوسع بثقة.',descEn:'Move into operations, marketing and expansion.',target:'requests' as Section},
+              ].map(item=><button type="button" className="journey-card" key={item.step} onClick={()=>go(item.target)}><span className="journey-step">{item.step}</span><span className="journey-icon">{item.icon}</span><strong>{isAr?item.ar:item.en}</strong><p>{isAr?item.descAr:item.descEn}</p><span className="journey-link">{isAr?'استكشف المسار':'Explore stage'} ←</span></button>)}
+            </div>
+          </section>
           <div className="section-heading"><div><span className="eyebrow">DISCOVER EGID</span><h2>{t.quickAccess}</h2></div></div>
           <div className="quick-grid">{(['experts','properties','services','projects'] as Section[]).map((id,i)=><button className="quick-card" key={id} onClick={()=>go(id)}><span className="quick-icon">{['✦','▦','◈','▤'][i]}</span><strong>{t[id]}</strong><span className="quick-arrow">↗</span></button>)}</div>
           <div className="section-heading"><div><span className="eyebrow">INDUSTRIAL ASSETS</span><h2>{t.recent}</h2></div><button className="text-button" onClick={()=>go('properties')}>{t.viewAll} ←</button></div>
