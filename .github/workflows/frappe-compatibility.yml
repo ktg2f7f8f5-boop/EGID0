@@ -88,6 +88,10 @@ jobs:
             --db-root-password root \
             --admin-password admin \
             --no-mariadb-socket
+      - name: Register the locally copied app with Bench
+        working-directory: egid-bench
+        run: |
+          printf '%s\n' egid_core >> sites/apps.txt
       - name: Install EGID Core and run real Frappe tests
         working-directory: egid-bench
         run: |
