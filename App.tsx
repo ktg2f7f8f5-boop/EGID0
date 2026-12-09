@@ -1072,7 +1072,7 @@ export default function App() {
     <aside className="sidebar">
       <div className="brand-lockup"><img className="brand-logo" src={brandLogo} alt={isAr ? "شعار بوابة مصر للتنمية الصناعية" : "EGID logo"} /><div><strong>EGID</strong><small>{t.subtitle}</small></div></div>
       <div className="nav-caption">{isAr?'مساحة العمل':'WORKSPACE'}</div>
-      <nav>{nav.filter(item => item.id !== 'admin' || adminAccess).map(item => <button key={item.id} className={`nav-item ${section===item.id?'selected':''}`} onClick={()=>go(item.id)}>
+      <nav>{nav.filter(item => item.id !== 'admin' || adminAccess).map(item => <button key={item.id} aria-label={t[item.id]} title={t[item.id]} className={`nav-item ${section===item.id?'selected':''}`} onClick={()=>go(item.id)}>
         <span className="nav-icon">{item.icon}</span><span>{t[item.id]}</span>{item.id==='admin'&&<span className="lock">⌑</span>}
       </button>)}</nav>
       <div className="sidebar-foot"><span className="status-dot"/>{backendState==='connected'?t.backendOn:backendState==='error'?'تعذر الاتصال — وضع العرض':t.backendOff}</div>
@@ -1081,7 +1081,7 @@ export default function App() {
     <nav className="mobile-tabbar" aria-label={isAr?'التنقل الرئيسي':'Primary navigation'}>
       {mobilePrimaryIds.map(id => {
         const item = nav.find(entry => entry.id === id)!
-        return <button key={id} type="button" className={`mobile-tab ${section===id?'selected':''}`} onClick={()=>go(id)}>
+        return <button key={id} type="button" aria-label={t[id]} title={t[id]} className={`mobile-tab ${section===id?'selected':''}`} onClick={()=>go(id)}>
           <span className="mobile-tab-icon">{item.icon}</span><span>{t[id]}</span>
         </button>
       })}
