@@ -309,10 +309,9 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
         self.assertFalse(set(allowed[get_public_catalogue]) - {"GET", "QUERY"})
 
 
-    def test_create_api_rate_limits_post_attempts_per_client_ip(self):
-        # Exercise Frappe's real Redis-backed limiter in an HTTP-like request
-        # context. A random reserved test IP prevents cache state leaking
-        # between test runs or parallel workers.
+    def test_create_api_rate_limits_authenticated_customers_independently(self):
+        # Guests must be rejected before touching a quota. Authenticated
+        # customers sharing one IP receive independent per-user quotas.
         suffix = int(frappe.generate_hash(length=8), 16)
         request_ip = f"198.18.{(suffix >> 8) & 255}.{suffix & 255}"
         original_user = frappe.session.user
@@ -328,20 +327,35 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
             frappe.local.form_dict = frappe._dict(
                 cmd="egid_core.api.create_service_request"
             )
-            frappe.set_user("Guest")
 
+            frappe.set_user("Guest")
             for _ in range(10):
                 with self.assertRaises(frappe.PermissionError):
                     create_service_request(
-                        subject="Rate-limit integration probe",
+                        subject="Guest must not consume customer quota",
                         request_type="Other",
                     )
 
-            with self.assertRaises(frappe.RateLimitExceededError):
+            frappe.set_user(self.customer_one)
+            for index in range(10):
                 create_service_request(
-                    subject="Rate-limit integration probe",
+                    subject=f"Customer one rate-limit probe {index}",
                     request_type="Other",
                 )
+
+            with self.assertRaises(frappe.RateLimitExceededError):
+                create_service_request(
+                    subject="Customer one exceeds own quota",
+                    request_type="Other",
+                )
+
+            # A second authenticated customer behind the same IP is not
+            # blocked by the first customer's exhausted quota.
+            frappe.set_user(self.customer_two)
+            create_service_request(
+                subject="Customer two independent quota",
+                request_type="Other",
+            )
         finally:
             frappe.set_user(original_user)
             for key, value in original_context.items():
