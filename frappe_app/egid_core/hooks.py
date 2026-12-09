@@ -10,3 +10,16 @@ app_license = "MIT"
 # DocType permission rules; hiding UI controls is never an authorization boundary.
 
 after_install = "egid_core.install.after_install"
+
+# Record-level authorization: server-side enforcement, not UI-only controls.
+permission_query_conditions = {
+    "Industrial Property": "egid_core.permissions.industrial_property_query",
+    "Service Request": "egid_core.permissions.service_request_query",
+    "Audit Event": "egid_core.permissions.audit_event_query",
+}
+
+has_permission = {
+    "Industrial Property": "egid_core.permissions.industrial_property_has_permission",
+    "Service Request": "egid_core.permissions.service_request_has_permission",
+    "Audit Event": "egid_core.permissions.audit_event_has_permission",
+}
