@@ -177,3 +177,22 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
         other_doc = frappe.get_doc("Service Request", self.request_two.name)
         with self.assertRaises(frappe.PermissionError):
             other_doc.check_permission("read")
+
+
+    def test_create_api_denies_authenticated_user_without_customer_role(self):
+        frappe.set_user(self.customer_one)
+        with patch("frappe.get_roles", return_value=[]):
+            with self.assertRaises(frappe.PermissionError):
+                create_service_request(
+                    subject="Unauthorized request",
+                    request_type="Other",
+                    details="Should not be accepted",
+                )
+
+    def test_create_api_denies_guest(self):
+        frappe.set_user("Guest")
+        with self.assertRaises(frappe.PermissionError):
+            create_service_request(
+                subject="Guest request",
+                request_type="Other",
+            )
