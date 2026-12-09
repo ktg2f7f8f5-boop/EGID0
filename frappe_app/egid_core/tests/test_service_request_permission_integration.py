@@ -6,7 +6,7 @@ They exercise the real ORM permission hooks, not only the permission functions.
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-from egid_core.api import get_my_service_requests
+from egid_core.api import create_service_request, get_my_service_requests
 
 
 class TestServiceRequestPermissionIntegration(FrappeTestCase):
@@ -73,6 +73,20 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
         self.assertFalse(other_doc.has_permission("read", user=self.customer_one))
         self.assertFalse(own_doc.has_permission("write", user=self.customer_one))
         self.assertFalse(own_doc.has_permission("delete", user=self.customer_one))
+
+    def test_create_api_binds_new_request_to_authenticated_customer(self):
+        frappe.set_user(self.customer_one)
+
+        result = create_service_request(
+            subject="Request created through the customer API",
+            request_type="Other",
+            details="Synthetic integration-test details",
+        )
+        created = frappe.get_doc("Service Request", result["name"])
+
+        self.assertEqual(created.owner, self.customer_one)
+        self.assertEqual(created.status, "New")
+        self.assertTrue(result["correlation_id"])
 
     def test_customer_api_returns_only_the_current_customers_requests(self):
         frappe.set_user(self.customer_one)
