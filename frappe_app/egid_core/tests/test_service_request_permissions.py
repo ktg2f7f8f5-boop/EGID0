@@ -88,18 +88,26 @@ class TestServiceRequestPermissions(FrappeTestCase):
                 service_request_has_permission(guest_request, "Guest", "read")
             )
 
-    def test_internal_roles_retain_read_access(self):
+    def test_non_operations_internal_roles_cannot_enumerate_customer_requests(self):
         request = frappe._dict(owner="customer.one@example.invalid")
 
-        for role in INTERNAL_ROLES:
+        for role in INTERNAL_ROLES - {"EGID Operations"}:
             with self.subTest(role=role):
                 with patch("frappe.get_roles", return_value=[role]):
-                    self.assertEqual(service_request_query("staff@example.invalid"), "")
-                    self.assertTrue(
+                    self.assertEqual(service_request_query("staff@example.invalid"), "1=0")
+                    self.assertFalse(
                         service_request_has_permission(
                             request, "staff@example.invalid", "read"
                         )
                     )
+
+    def test_operations_role_retains_global_request_read_access(self):
+        request = frappe._dict(owner="customer.one@example.invalid")
+        with patch("frappe.get_roles", return_value=["EGID Operations"]):
+            self.assertEqual(service_request_query("ops@example.invalid"), "")
+            self.assertTrue(
+                service_request_has_permission(request, "ops@example.invalid", "read")
+            )
 
     def test_system_manager_retains_full_read_access(self):
         request = frappe._dict(owner="customer.one@example.invalid")
