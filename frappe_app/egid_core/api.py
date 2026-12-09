@@ -51,6 +51,8 @@ def create_service_request(subject, request_type, details=None):
     user = frappe.session.user
     if not user or user == "Guest":
         frappe.throw(_("Please sign in before submitting a request."), frappe.PermissionError)
+    if "EGID Customer" not in frappe.get_roles(user):
+        frappe.throw(_("Only an EGID customer account may submit portal requests."), frappe.PermissionError)
 
     subject = (subject or "").strip()
     request_type = (request_type or "").strip()
