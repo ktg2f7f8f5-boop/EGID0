@@ -473,3 +473,6 @@ button,a,input,select,textarea{accent-color:var(--egid-gold)}
 .admin-queue-tools input,.admin-queue-tools select{width:100%;min-width:0;min-height:39px;padding:9px 11px;border:1px solid #d6e0e5;border-radius:8px;background:#fff;color:#203f52;font:500 12px system-ui}
 .admin-queue-result-note{margin:0 0 14px;color:#71818a;font-size:10px;line-height:1.7}
 @media(max-width:720px){.admin-queue-tools{grid-template-columns:1fr;padding:10px}.admin-queue-tools .outline-button{width:100%}}
+
+.map-link-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid #edf1f3}.map-link-actions a,.map-link-actions button{display:inline-flex;align-items:center;gap:6px;border:1px solid #dfe7eb;border-radius:8px;background:#f8fafb;color:#35566b;padding:8px 10px;text-decoration:none;font:700 10px system-ui,sans-serif;cursor:pointer}.map-link-actions a{background:#eef4f7;border-color:#d8e4e9}.map-link-actions a:hover,.map-link-actions button:hover{border-color:#c7a96e;color:#8d6d3e}.request-row .map-link-actions{margin-top:8px;padding-top:8px}
+@media(max-width:720px){.map-link-actions a,.map-link-actions button{flex:1;justify-content:center;min-height:38px}}
