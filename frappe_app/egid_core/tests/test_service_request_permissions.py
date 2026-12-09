@@ -93,7 +93,9 @@ class TestServiceRequestPermissions(FrappeTestCase):
         for role in INTERNAL_ROLES - {"EGID Operations"}:
             with self.subTest(role=role):
                 with patch("frappe.get_roles", return_value=[role]):
-                    self.assertEqual(service_request_query("staff@example.invalid"), "1=0")
+                    condition = service_request_query("staff@example.invalid")
+                    self.assertIn("tabOrganization Member", condition)
+                    self.assertIn("staff@example.invalid", condition)
                     self.assertFalse(
                         service_request_has_permission(
                             request, "staff@example.invalid", "read"
