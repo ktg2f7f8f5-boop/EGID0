@@ -223,3 +223,35 @@ test('standalone unified UI preview is demo-only and cannot grant local admin or
   assert.ok(preview.includes("rRole = 'investor'"));
   assert.ok(app.includes('preview/egid-unified-ui-v4-phase-2.html'));
 });
+
+
+test('official replies are writable only through admin-checked workflow RPCs', async () => {
+  const sql = await read('../supabase/migrations/20261209220000_egid0_official_reply_rpc_only_writes_v1.sql');
+  const component = await read('../RequestMessages.tsx');
+  assert.match(sql, /revoke all on table public\.official_replies from public, anon, authenticated/i);
+  assert.match(sql, /revoke all on table public\.official_reply_events from public, anon, authenticated/i);
+  assert.match(sql, /grant select on table public\.official_replies to authenticated/i);
+  assert.match(sql, /grant select on table public\.official_reply_events to authenticated/i);
+  assert.match(sql, /drop policy if exists official_replies_admin_insert/i);
+  assert.match(sql, /drop policy if exists official_replies_admin_update/i);
+  assert.match(sql, /drop policy if exists official_reply_events_admin_insert/i);
+  const functions = {
+    create_official_reply: 'uuid, text, text',
+    update_official_reply: 'uuid, text',
+    submit_official_reply: 'uuid',
+    review_official_reply: 'uuid, text',
+    approve_official_reply: 'uuid',
+    send_official_reply: 'uuid',
+    reject_official_reply: 'uuid, text',
+    withdraw_official_reply: 'uuid, text',
+  };
+  for (const [name, signature] of Object.entries(functions)) {
+    assert.ok(sql.includes(`alter function public.${name}(${signature}) security definer;`), name + ' uses controlled SECURITY DEFINER');
+    assert.ok(sql.includes(`alter function public.${name}(${signature}) set search_path = pg_catalog;`), name + ' pins search_path');
+    assert.ok(sql.includes(`grant execute on function public.${name}(${signature}) to authenticated;`), name + ' is callable by authenticated users');
+    assert.ok(component.includes(name), name + ' is invoked through the UI workflow');
+  }
+  assert.doesNotMatch(sql, /grant (insert|update|all) on table public\.official_replies to authenticated/i);
+  assert.doesNotMatch(sql, /grant (insert|update|all) on table public\.official_reply_events to authenticated/i);
+  assert.doesNotMatch(component, /from\('official_replies'\)\.(insert|update|upsert)\(/);
+});
