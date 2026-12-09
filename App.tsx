@@ -43,7 +43,7 @@ export default function App() {
   const [propertyEditorOpen,setPropertyEditorOpen] = useState(false)
   const [propertySaving,setPropertySaving] = useState(false)
   const [editingPropertyId,setEditingPropertyId] = useState<string|null>(null)
-  const [propertyDraft,setPropertyDraft] = useState({reference_code:'',title_ar:'',title_en:'',property_type:'factory',transaction_type:'sale',governorate:'',city:'',industrial_zone:'',address_text:'',land_area_sqm:'',built_area_sqm:'',asking_price:'',currency:'EGP',description_ar:'',description_en:'',verification_status:'pending',listing_status:'draft',license_status:'under_review',license_expiry_date:''})
+  const [propertyDraft,setPropertyDraft] = useState({reference_code:'',title_ar:'',title_en:'',property_type:'factory',transaction_type:'sale',governorate:'',city:'',industrial_zone:'',address_text:'',google_maps_url:'',land_area_sqm:'',built_area_sqm:'',asking_price:'',currency:'EGP',description_ar:'',description_en:'',verification_status:'pending',listing_status:'draft',license_status:'under_review',license_expiry_date:''})
   const [propertyCaseOpen,setPropertyCaseOpen] = useState(false)
   const [selectedProperty,setSelectedProperty] = useState<Property|null>(null)
   const [propertyCaseType,setPropertyCaseType] = useState('buy')
@@ -94,6 +94,7 @@ export default function App() {
   const [projectTitleEn,setProjectTitleEn] = useState('')
   const [projectType,setProjectType] = useState('general')
   const [projectDescription,setProjectDescription] = useState('')
+  const [projectGoogleMapsUrl,setProjectGoogleMapsUrl] = useState('')
   const [projectBusy,setProjectBusy] = useState(false)
   const [bookingOpen,setBookingOpen] = useState(false)
   const [bookingStartsAt,setBookingStartsAt] = useState('')
@@ -194,6 +195,7 @@ export default function App() {
         if (typeof draft.projectTitleEn === 'string') setProjectTitleEn(draft.projectTitleEn.slice(0, 180))
         if (typeof draft.projectType === 'string') setProjectType(draft.projectType.slice(0, 80))
         if (typeof draft.projectDescription === 'string') setProjectDescription(draft.projectDescription.slice(0, 5000))
+        if (typeof draft.projectGoogleMapsUrl === 'string') setProjectGoogleMapsUrl(draft.projectGoogleMapsUrl.slice(0, 2048))
         if (typeof draft.expertHeadlineAr === 'string') setExpertHeadlineAr(draft.expertHeadlineAr.slice(0, 180))
         if (typeof draft.expertHeadlineEn === 'string') setExpertHeadlineEn(draft.expertHeadlineEn.slice(0, 180))
         if (typeof draft.expertBioAr === 'string') setExpertBioAr(draft.expertBioAr.slice(0, 4000))
@@ -228,7 +230,7 @@ export default function App() {
       savedAt: new Date().toISOString(),
       draft: {
         section, query, serviceType, requestSubject, requestDetails,
-        projectTitleAr, projectTitleEn, projectType, projectDescription,
+        projectTitleAr, projectTitleEn, projectType, projectDescription, projectGoogleMapsUrl,
         expertHeadlineAr, expertHeadlineEn, expertBioAr, expertBioEn,
         expertSpecialties, expertYears, bookingStartsAt,
         propertyCaseType, propertyBudgetMin, propertyBudgetMax, propertyCaseNotes,
@@ -307,7 +309,7 @@ export default function App() {
     async function loadPublicData() {
       if (!supabase) return
       const {data,error} = await supabase.from('industrial_properties')
-        .select('id,reference_code,title_ar,title_en,property_type,transaction_type,governorate,city,industrial_zone,land_area_sqm,built_area_sqm,asking_price,currency,verification_status,listing_status,license_status,license_expiry_date')
+        .select('id,reference_code,title_ar,title_en,property_type,transaction_type,governorate,city,industrial_zone,google_maps_url,land_area_sqm,built_area_sqm,asking_price,currency,verification_status,listing_status,license_status,license_expiry_date')
         .eq('listing_status','active').eq('verification_status','verified').limit(20)
       if (!live) return
       if (error) { setProperties(guestPreview ? demoProperties : []); setBackendState('error'); return }
@@ -371,7 +373,7 @@ export default function App() {
     }
     if (section === 'projects') {
       setMyProjects([])
-      void supabase.from('projects').select('id,project_code,title_ar,title_en,project_type,status,created_at')
+      void supabase.from('projects').select('id,project_code,title_ar,title_en,project_type,status,google_maps_url,created_at')
         .eq('client_user_id',session.user.id).order('created_at',{ascending:false}).limit(50)
         .then(({data,error})=>{if(live && !error && data)setMyProjects(data)})
     }
@@ -398,7 +400,7 @@ export default function App() {
     setAdminRequests([]);setAdminProjects([]);setAdminBookings([]);setAdminPayments([]);setAdminExperts([]);setAdminBrokerageCases([]);setAdminProperties([]);setAdminBrokerageMandates([]);setAdminBrokerageViewings([]);setAdminBrokerageOffers([]);setAdminBrokerageDeals([]);setAdminBrokerageCommissions([]);setAdminAuditLogs([])
     void Promise.all([
       supabase.from('service_requests').select('id,subject,service_type,status,created_at').order('created_at',{ascending:false}).limit(30),
-      supabase.from('projects').select('id,project_code,title_ar,title_en,status,created_at').order('created_at',{ascending:false}).limit(30),
+      supabase.from('projects').select('id,project_code,title_ar,title_en,status,google_maps_url,created_at').order('created_at',{ascending:false}).limit(30),
       supabase.from('bookings').select('id,client_user_id,starts_at,duration_minutes,session_amount,currency,booking_status,payment_status,created_at').order('created_at',{ascending:false}).limit(30),
       supabase.from('payments').select('id,booking_id,payer_user_id,amount,currency,reference_text,status,created_at').order('created_at',{ascending:false}).limit(50),
       supabase.from('expert_profiles').select('id,headline_ar,headline_en,approval_status,public_visible,experience_years').order('created_at',{ascending:false}).limit(30),
@@ -409,7 +411,7 @@ export default function App() {
       supabase.from('brokerage_deals').select('id,case_id,agreed_amount,currency,closed_at,agreement_reference,status,created_at').order('created_at',{ascending:false}).limit(50),
       supabase.from('brokerage_commissions').select('id,deal_id,commission_amount,currency,due_date,status,created_at').order('created_at',{ascending:false}).limit(50),
       supabase.from('audit_logs').select('id,actor_user_id,action,table_name,record_id,occurred_at').order('occurred_at',{ascending:false}).limit(50),
-      supabase.from('industrial_properties').select('id,reference_code,title_ar,title_en,property_type,transaction_type,governorate,city,industrial_zone,address_text,land_area_sqm,built_area_sqm,asking_price,currency,description_ar,description_en,verification_status,listing_status,license_status,license_expiry_date,created_at').order('created_at',{ascending:false}).limit(100),
+      supabase.from('industrial_properties').select('id,reference_code,title_ar,title_en,property_type,transaction_type,governorate,city,industrial_zone,address_text,google_maps_url,land_area_sqm,built_area_sqm,asking_price,currency,description_ar,description_en,verification_status,listing_status,license_status,license_expiry_date,created_at').order('created_at',{ascending:false}).limit(100),
     ]).then(([requests,projects,bookings,payments,expertRows,brokerageCases,mandates,viewings,offers,deals,commissions,auditLogs,propertyRows]) => {
       if (!live) return
       const failed = [requests,projects,bookings,payments,expertRows,brokerageCases,mandates,viewings,offers,deals,commissions,auditLogs,propertyRows].some(result => result.error)
@@ -573,6 +575,7 @@ export default function App() {
     event.preventDefault()
     if (guestPreview || !session?.user?.id) { setNotice(isAr ? 'لا يمكن إرسال مشروع من وضع المعاينة. تم الاحتفاظ بالمدخلات محلياً.' : 'This action is disabled in guest preview. Your draft remains stored locally.'); return }
     if (!supabase || !session?.user?.id) return
+    if(projectGoogleMapsUrl.trim() && !isGoogleMapsUrl(projectGoogleMapsUrl)){setNotice(isAr?'رابط خرائط Google غير صالح. استخدم رابط HTTPS مباشرًا من Google Maps.':'Invalid Google Maps link. Use a direct HTTPS link from Google Maps.');return}
     setProjectBusy(true)
     try {
       const {data,error}=await supabase.from('projects').insert({
@@ -580,12 +583,13 @@ export default function App() {
         title_ar:projectTitleAr.trim(),
         title_en:projectTitleEn.trim() || null,
         project_type:projectType,
+        google_maps_url:projectGoogleMapsUrl.trim() || null,
         status:'submitted',
         metadata:{description:projectDescription.trim(),submitted_language:lang},
-      }).select('id,project_code,title_ar,title_en,project_type,status,created_at').single()
+      }).select('id,project_code,title_ar,title_en,project_type,status,google_maps_url,created_at').single()
       if(error) throw error
       if(data)setMyProjects(current=>[data,...current])
-      setProjectOpen(false);setProjectTitleAr('');setProjectTitleEn('');setProjectDescription('')
+      setProjectOpen(false);setProjectTitleAr('');setProjectTitleEn('');setProjectDescription('');setProjectGoogleMapsUrl('')
       setNotice(isAr?'تم تسجيل ملف المشروع وإرساله للمراجعة.':'Project file submitted for review.')
     } catch {
       setNotice(isAr?'تعذر إنشاء ملف المشروع. تحقق من الاتصال وصلاحيات الحساب.':'Could not create the project file. Check connection and permissions.')
@@ -714,7 +718,7 @@ export default function App() {
 
   function openPropertyEditor(item:any=null) {
     setEditingPropertyId(item?.id||null)
-    setPropertyDraft({reference_code:item?.reference_code||'',title_ar:item?.title_ar||'',title_en:item?.title_en||'',property_type:item?.property_type||'factory',transaction_type:item?.transaction_type||'sale',governorate:item?.governorate||'',city:item?.city||'',industrial_zone:item?.industrial_zone||'',address_text:item?.address_text||'',land_area_sqm:item?.land_area_sqm==null?'':String(item.land_area_sqm),built_area_sqm:item?.built_area_sqm==null?'':String(item.built_area_sqm),asking_price:item?.asking_price==null?'':String(item.asking_price),currency:item?.currency||'EGP',description_ar:item?.description_ar||'',description_en:item?.description_en||'',verification_status:item?.verification_status||'pending',listing_status:item?.listing_status||'draft',license_status:item?.license_status||'under_review',license_expiry_date:item?.license_expiry_date||''})
+    setPropertyDraft({reference_code:item?.reference_code||'',title_ar:item?.title_ar||'',title_en:item?.title_en||'',property_type:item?.property_type||'factory',transaction_type:item?.transaction_type||'sale',governorate:item?.governorate||'',city:item?.city||'',industrial_zone:item?.industrial_zone||'',address_text:item?.address_text||'',google_maps_url:item?.google_maps_url||'',land_area_sqm:item?.land_area_sqm==null?'':String(item.land_area_sqm),built_area_sqm:item?.built_area_sqm==null?'':String(item.built_area_sqm),asking_price:item?.asking_price==null?'':String(item.asking_price),currency:item?.currency||'EGP',description_ar:item?.description_ar||'',description_en:item?.description_en||'',verification_status:item?.verification_status||'pending',listing_status:item?.listing_status||'draft',license_status:item?.license_status||'under_review',license_expiry_date:item?.license_expiry_date||''})
     setPropertyEditorOpen(true)
   }
 
@@ -725,12 +729,13 @@ export default function App() {
     const built=propertyDraft.built_area_sqm.trim()===''?null:Number(propertyDraft.built_area_sqm)
     const price=propertyDraft.asking_price.trim()===''?null:Number(propertyDraft.asking_price)
     if((land!==null&&(!Number.isFinite(land)||land<=0))||(built!==null&&(!Number.isFinite(built)||built<0))||(price!==null&&(!Number.isFinite(price)||price<0))){setNotice(isAr?'راجع المساحات والقيمة؛ يجب أن تكون أرقامًا صحيحة غير سالبة.':'Check areas and price; values must be valid non-negative numbers.');return}
+    if(propertyDraft.google_maps_url.trim() && !isGoogleMapsUrl(propertyDraft.google_maps_url)){setNotice(isAr?'رابط خرائط Google غير صالح. استخدم رابط HTTPS مباشرًا من Google Maps.':'Invalid Google Maps link. Use a direct HTTPS link from Google Maps.');return}
     if(propertyDraft.listing_status==='active' && propertyDraft.verification_status!=='verified'){setNotice(isAr?'لا يمكن نشر العقار قبل اعتماد التحقق.':'A listing cannot be published before verification is approved.');return}
     setPropertySaving(true)
-    const payload={reference_code:propertyDraft.reference_code.trim()||null,title_ar:propertyDraft.title_ar.trim(),title_en:propertyDraft.title_en.trim()||null,property_type:propertyDraft.property_type,transaction_type:propertyDraft.transaction_type,governorate:propertyDraft.governorate.trim()||null,city:propertyDraft.city.trim()||null,industrial_zone:propertyDraft.industrial_zone.trim()||null,address_text:propertyDraft.address_text.trim()||null,land_area_sqm:land,built_area_sqm:built,asking_price:price,currency:propertyDraft.currency,description_ar:propertyDraft.description_ar.trim()||null,description_en:propertyDraft.description_en.trim()||null,verification_status:propertyDraft.verification_status,listing_status:propertyDraft.listing_status,license_status:propertyDraft.license_status,license_expiry_date:propertyDraft.license_expiry_date||null,updated_at:new Date().toISOString()}
+    const payload={reference_code:propertyDraft.reference_code.trim()||null,title_ar:propertyDraft.title_ar.trim(),title_en:propertyDraft.title_en.trim()||null,property_type:propertyDraft.property_type,transaction_type:propertyDraft.transaction_type,governorate:propertyDraft.governorate.trim()||null,city:propertyDraft.city.trim()||null,industrial_zone:propertyDraft.industrial_zone.trim()||null,address_text:propertyDraft.address_text.trim()||null,google_maps_url:propertyDraft.google_maps_url.trim()||null,land_area_sqm:land,built_area_sqm:built,asking_price:price,currency:propertyDraft.currency,description_ar:propertyDraft.description_ar.trim()||null,description_en:propertyDraft.description_en.trim()||null,verification_status:propertyDraft.verification_status,listing_status:propertyDraft.listing_status,license_status:propertyDraft.license_status,license_expiry_date:propertyDraft.license_expiry_date||null,updated_at:new Date().toISOString()}
     try{
       const query=editingPropertyId?supabase.from('industrial_properties').update(payload).eq('id',editingPropertyId):supabase.from('industrial_properties').insert({...payload,created_by:session.user.id})
-      const {data,error}=await query.select('id,reference_code,title_ar,title_en,property_type,transaction_type,governorate,city,industrial_zone,address_text,land_area_sqm,built_area_sqm,asking_price,currency,description_ar,description_en,verification_status,listing_status,license_status,license_expiry_date,created_at').single()
+      const {data,error}=await query.select('id,reference_code,title_ar,title_en,property_type,transaction_type,governorate,city,industrial_zone,address_text,google_maps_url,land_area_sqm,built_area_sqm,asking_price,currency,description_ar,description_en,verification_status,listing_status,license_status,license_expiry_date,created_at').single()
       if(error)throw error
       setAdminProperties(rows=>editingPropertyId?rows.map(row=>row.id===editingPropertyId?data:row):[data,...rows])
       setProperties(rows=>{const next=rows.filter(row=>row.id!==data.id && row.reference_code!==data.reference_code);return data.listing_status==='active'&&data.verification_status==='verified'?[data,...next]:next})
@@ -1101,7 +1106,7 @@ export default function App() {
         {section==='experts' && <div><h2>الخبراء / Experts</h2>{publicExperts.map(item=><article className="print-row" key={item.id}><strong>{item.ar} / {item.en}</strong><p>{item.specialtyAr} / {item.specialtyEn}</p><small>{item.years} سنة خبرة / years of experience</small></article>)}</div>}
         {section==='properties' && <div><h2>العقارات الصناعية / Industrial Properties</h2>{filteredProperties.map(item=><article className="print-row" key={item.reference_code}><strong>{item.title_ar} / {item.title_en}</strong><p>{item.city} • {item.industrial_zone} / {item.governorate}</p><small>{item.land_area_sqm} م² / sqm • {item.asking_price} {item.currency} • {item.reference_code} • Licence: {item.license_status||'under_review'}</small></article>)}</div>}
         {section==='requests' && <div><h2>طلبات الخدمات / Service Requests</h2>{myRequests.map(item=><article className="print-row" key={item.id}><strong>{item.subject}</strong><p>{item.service_type} • {item.status}</p><small>{new Date(item.created_at).toLocaleString('en-GB')}</small></article>)}</div>}
-        {section==='projects' && <div><h2>ملفات المشروعات / Project Files</h2>{myProjects.map(item=><article className="print-row" key={item.id}><strong>{item.title_ar} / {item.title_en||'—'}</strong><p>{item.project_type} • {item.status}</p><small>{item.project_code||item.id}</small></article>)}</div>}
+        {section==='projects' && <div><h2>ملفات المشروعات / Project Files</h2>{myProjects.map(item=><article className="print-row" key={item.id}><strong>{item.title_ar} / {item.title_en||'—'}</strong><p>{item.project_type} • {item.status}</p><small>{item.project_code||item.id}</small><MapLinkActions url={item.google_maps_url} lang={lang} onCopy={()=>setNotice(isAr?'تم نسخ رابط الموقع.':'Location link copied.')}/></article>)}</div>}
         {section==='bookings' && <div><h2>الحجوزات / Bookings</h2>{myBookings.map(item=><article className="print-row" key={item.id}><strong>{item.starts_at?new Date(item.starts_at).toLocaleString('en-GB'):'موعد غير محدد / To be arranged'}</strong><p>{item.duration_minutes} دقيقة / minutes • {item.booking_status} • {item.payment_status} • {item.session_amount??'—'} {item.currency||'EGP'}</p>{myPayments.filter(p=>p.booking_id===item.id).map(p=><small key={p.id}>Transfer: {p.status} • {p.amount} {p.currency} • {p.reference_text}</small>)}</article>)}</div>}
         {section==='dictionary' && <div><h2>القاموس والترجمة / Dictionary &amp; Translation</h2>{filteredDictionary.map(item=><article className="print-row" key={item.id}><strong>{item.term_ar} / {item.term_en}</strong><p>{item.definition_ar||''} / {item.definition_en||''}</p><small>{item.domain}</small></article>)}</div>}
         {section==='admin' && adminAccess && <div><h2>لوحة الإدارة / Administration</h2><p>طلبات الخدمات / Requests: {adminRequests.length} • المشروعات / Projects: {adminProjects.length} • الحجوزات / Bookings: {adminBookings.length} • الخبراء / Experts: {adminExperts.length}</p></div>}
@@ -1209,6 +1214,7 @@ export default function App() {
             <div className="form-grid"><label>{isAr?'المحافظة':'Governorate'}<input maxLength={100} value={propertyDraft.governorate} onChange={e=>setPropertyDraft(d=>({...d,governorate:e.target.value}))}/></label><label>{isAr?'المدينة':'City'}<input maxLength={100} value={propertyDraft.city} onChange={e=>setPropertyDraft(d=>({...d,city:e.target.value}))}/></label></div>
             <label>{isAr?'المنطقة الصناعية':'Industrial zone'}<input maxLength={160} value={propertyDraft.industrial_zone} onChange={e=>setPropertyDraft(d=>({...d,industrial_zone:e.target.value}))}/></label>
             <label>{isAr?'العنوان النصي':'Address notes'}<input maxLength={300} value={propertyDraft.address_text} onChange={e=>setPropertyDraft(d=>({...d,address_text:e.target.value}))}/></label>
+            <label>{isAr?'رابط الموقع على خرائط Google (اختياري)':'Google Maps location link (optional)'}<input type="url" inputMode="url" maxLength={2048} placeholder="https://maps.app.goo.gl/..." value={propertyDraft.google_maps_url} onChange={e=>setPropertyDraft(d=>({...d,google_maps_url:e.target.value}))}/></label>
             <div className="form-grid"><label>{isAr?'مساحة الأرض م²':'Land area m²'}<input type="number" min="0.01" step="0.01" value={propertyDraft.land_area_sqm} onChange={e=>setPropertyDraft(d=>({...d,land_area_sqm:e.target.value}))}/></label><label>{isAr?'المساحة المبنية م²':'Built area m²'}<input type="number" min="0" step="0.01" value={propertyDraft.built_area_sqm} onChange={e=>setPropertyDraft(d=>({...d,built_area_sqm:e.target.value}))}/></label></div>
             <div className="form-grid"><label>{isAr?'القيمة الاسترشادية':'Indicative price'}<input type="number" min="0" step="0.01" value={propertyDraft.asking_price} onChange={e=>setPropertyDraft(d=>({...d,asking_price:e.target.value}))}/></label><label>{isAr?'العملة':'Currency'}<select value={propertyDraft.currency} onChange={e=>setPropertyDraft(d=>({...d,currency:e.target.value}))}><option value="EGP">EGP</option><option value="USD">USD</option><option value="EUR">EUR</option></select></label></div>
             <label>{isAr?'الوصف بالعربية':'Description (Arabic)'}<textarea rows={3} maxLength={4000} value={propertyDraft.description_ar} onChange={e=>setPropertyDraft(d=>({...d,description_ar:e.target.value}))}/></label>
@@ -1260,6 +1266,7 @@ export default function App() {
             <label>{isAr?'اسم المشروع بالعربية':'Project title (Arabic)'}<input required maxLength={180} value={projectTitleAr} onChange={e=>setProjectTitleAr(e.target.value)}/></label>
             <label>{isAr?'اسم المشروع بالإنجليزية (اختياري)':'Project title (English, optional)'}<input maxLength={180} value={projectTitleEn} onChange={e=>setProjectTitleEn(e.target.value)}/></label>
             <label>{isAr?'تصنيف المشروع':'Project type'}<select value={projectType} onChange={e=>setProjectType(e.target.value)}><option value="general">{isAr?'عام':'General'}</option><option value="industrial">{isAr?'صناعي':'Industrial'}</option><option value="commercial">{isAr?'تجاري':'Commercial'}</option><option value="investment">{isAr?'استثماري':'Investment'}</option></select></label>
+            <label>{isAr?'رابط الموقع على خرائط Google (اختياري)':'Google Maps location link (optional)'}<input type="url" inputMode="url" maxLength={2048} placeholder="https://maps.app.goo.gl/..." value={projectGoogleMapsUrl} onChange={e=>setProjectGoogleMapsUrl(e.target.value)}/></label>
             <label>{isAr?'نبذة واحتياجات المشروع':'Project overview and needs'}<textarea rows={4} maxLength={5000} value={projectDescription} onChange={e=>setProjectDescription(e.target.value)}/></label>
             <p className="form-footnote">{isAr?'لا ترفق مستندات أو صورًا في هذه المرحلة.':'Do not attach documents or images at this stage.'}</p>
             <button className="primary dialog-submit" type="submit" disabled={projectBusy}>{projectBusy?(isAr?'جارٍ الحفظ…':'Saving…'):(isAr?'إرسال للمراجعة':'Submit for review')}</button>
@@ -1328,11 +1335,29 @@ export default function App() {
   </div>
 }
 
+function isGoogleMapsUrl(value?:string|null) {
+  if(!value)return false
+  try {
+    const url=new URL(value)
+    if(url.protocol!=='https:')return false
+    const host=url.hostname.toLowerCase()
+    return host==='maps.app.goo.gl'||(host==='goo.gl'&&url.pathname.startsWith('/maps'))||host==='maps.google.com'||((host==='google.com'||host==='www.google.com')&&url.pathname.startsWith('/maps'))
+  } catch { return false }
+}
+function MapLinkActions({url,lang,onCopy}:{url?:string|null;lang:Lang;onCopy:()=>void}) {
+  if(!isGoogleMapsUrl(url))return null
+  const ar=lang==='ar'
+  async function copyLink(){
+    try { await navigator.clipboard.writeText(url!); onCopy() }
+    catch { /* Clipboard access may be unavailable in an insecure or restricted browser context. */ }
+  }
+  return <div className="map-link-actions"><a href={url!} target="_blank" rel="noopener noreferrer">⌖ {ar?'فتح الموقع على خرائط Google':'Open in Google Maps'}</a><button type="button" onClick={()=>void copyLink()}>▢ {ar?'نسخ الرابط':'Copy link'}</button></div>
+}
 function Metric({icon,label,value,tone}:{icon:string;label:string;value:string;tone:string}) { return <article className="metric-card"><div className={`metric-icon ${tone}`}>{icon}</div><div><span>{label}</span><strong>{value}</strong></div></article> }
 function PageTitle({eyebrow,title,subtitle,children}:{eyebrow:string;title:string;subtitle:string;children:ReactNode}) { return <><div className="page-title"><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{subtitle}</p></div>{children}</> }
 function PropertyGrid({items,lang,onRequest}:{items:Property[];lang:Lang;onRequest:(property:Property)=>void}) {
   const ar=lang==='ar'
   if (!items.length) return <div className="empty-state">{copy[lang].noResults}</div>
-  return <div className="property-grid">{items.map(p=><article className="property-card" key={p.reference_code}><div className={`property-visual ${p.property_type}`}><span className="property-type">{p.property_type.replace('_',' ')}</span><div className="building-art"><i/><i/><i/><i/><b/></div><span className="ref-code">{p.reference_code}</span></div><div className="property-content"><div className="property-title-row"><h3>{ar?p.title_ar:p.title_en}</h3><span className={`state ${p.verification_status==='verified'?'good':'waiting'}`}>{p.verification_status==='verified'?copy[lang].verified:copy[lang].pending}</span></div><p className="property-location">⌖ {p.city} • {p.industrial_zone}</p><div className="property-stats"><span>{copy[lang].area}<b>{Number(p.land_area_sqm).toLocaleString()} m²</b></span><span>{copy[lang].built}<b>{Number(p.built_area_sqm).toLocaleString()} m²</b></span></div><div className="property-bottom"><strong>{Number(p.asking_price).toLocaleString()} {p.currency}</strong><button onClick={()=>onRequest(p)}>{copy[lang].details} ←</button></div></div></article>)}</div>
+  return <div className="property-grid">{items.map(p=><article className="property-card" key={p.reference_code}><div className={`property-visual ${p.property_type}`}><span className="property-type">{p.property_type.replace('_',' ')}</span><div className="building-art"><i/><i/><i/><i/><b/></div><span className="ref-code">{p.reference_code}</span></div><div className="property-content"><div className="property-title-row"><h3>{ar?p.title_ar:p.title_en}</h3><span className={`state ${p.verification_status==='verified'?'good':'waiting'}`}>{p.verification_status==='verified'?copy[lang].verified:copy[lang].pending}</span></div><p className="property-location">⌖ {p.city} • {p.industrial_zone}</p><div className="property-stats"><span>{copy[lang].area}<b>{Number(p.land_area_sqm).toLocaleString()} m²</b></span><span>{copy[lang].built}<b>{Number(p.built_area_sqm).toLocaleString()} m²</b></span></div><div className="property-bottom"><strong>{Number(p.asking_price).toLocaleString()} {p.currency}</strong><button onClick={()=>onRequest(p)}>{copy[lang].details} ←</button></div><MapLinkActions url={p.google_maps_url} lang={lang} onCopy={()=>{}}/></div></article>)}</div>
 }
 function EmptyPanel({title,text,onClick,action}:{title:string;text:string;onClick:()=>void;action:string}) { return <div className="empty-panel"><div className="empty-symbol">◌</div><span className="eyebrow">EGID WORKFLOW</span><h1>{title}</h1><p>{text}</p><button className="primary" onClick={onClick}>{action} ←</button></div> }
