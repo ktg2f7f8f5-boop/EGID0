@@ -20,7 +20,7 @@
       "fieldname": "request_type",
       "label": "Request Type",
       "fieldtype": "Select",
-      "options": "Property Search\\nBrokerage Mandate\\nFeasibility\\nLicensing\\nEngineering\\nFinance\\nExpert Consultation\\nOther",
+      "options": "Property Search\nBrokerage Mandate\nFeasibility\nLicensing\nEngineering\nFinance\nExpert Consultation\nOther",
       "reqd": 1,
       "in_list_view": 1
     },
@@ -45,7 +45,7 @@
       "fieldname": "status",
       "label": "Status",
       "fieldtype": "Select",
-      "options": "New\\nUnder Review\\nQualified\\nAssigned\\nIn Progress\\nWaiting for Client\\nCompleted\\nClosed\\nRejected",
+      "options": "New\nUnder Review\nQualified\nAssigned\nIn Progress\nWaiting for Client\nCompleted\nClosed\nRejected",
       "default": "New",
       "reqd": 1,
       "in_list_view": 1
@@ -54,7 +54,7 @@
       "fieldname": "responsible_party",
       "label": "Responsible Party",
       "fieldtype": "Select",
-      "options": "EGID\\nClient Internal Team\\nExternal Party\\nDeferred / Not Required",
+      "options": "EGID\nClient Internal Team\nExternal Party\nDeferred / Not Required",
       "default": "EGID"
     },
     {
@@ -102,15 +102,15 @@
     {
       "role": "EGID Brokerage",
       "read": 1,
-      "write": 1,
-      "create": 1,
+      "write":  0,
+      "create":  0,
       "delete": 0
     },
     {
       "role": "EGID Finance",
       "read": 1,
-      "write": 1,
-      "create": 0,
+      "write":  0,
+      "create":  0,
       "delete": 0
     }
   ],
