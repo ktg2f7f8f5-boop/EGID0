@@ -1,5 +1,9 @@
 -- Enforce the booking/payment release gate at the database boundary.
 -- Admin UI checks are useful feedback, but must not be the only guard.
+--
+-- The booking-side FOR SHARE lock serializes confirmation against payment
+-- status changes. This companion trigger prevents a verified payment from
+-- being downgraded or detached after its booking has been confirmed.
 
 create or replace function private.enforce_booking_confirmation_requires_verified_payment()
 returns trigger
@@ -38,3 +42,39 @@ before update of booking_status, payment_status
 on public.bookings
 for each row
 execute function private.enforce_booking_confirmation_requires_verified_payment();
+
+create or replace function private.prevent_verified_payment_revocation_for_confirmed_booking()
+returns trigger
+language plpgsql
+security invoker
+set search_path = pg_catalog
+as $$
+begin
+  if old.booking_id is not null
+     and exists (
+       select 1
+         from public.bookings b
+        where b.id = old.booking_id
+          and b.booking_status = 'confirmed'
+     )
+     and (
+       new.status is distinct from 'verified'
+       or new.booking_id is distinct from old.booking_id
+     )
+  then
+    raise exception 'confirmed_booking_requires_verified_payment'
+      using errcode = '23514';
+  end if;
+
+  return new;
+end;
+$$;
+
+revoke all on function private.prevent_verified_payment_revocation_for_confirmed_booking() from public, anon, authenticated;
+
+drop trigger if exists payments_preserve_confirmed_booking_verification on public.payments;
+create trigger payments_preserve_confirmed_booking_verification
+before update of status, booking_id
+on public.payments
+for each row
+execute function private.prevent_verified_payment_revocation_for_confirmed_booking();
