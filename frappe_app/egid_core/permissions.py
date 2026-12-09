@@ -272,3 +272,26 @@ def project_task_has_permission(doc, user=None, permission_type=None, ptype=None
     )
 
 
+
+def audit_event_query(user=None):
+    roles = _roles(user)
+    return "" if _is_platform_operator(roles) else "1=0"
+
+
+def audit_event_has_permission(doc, user=None, permission_type=None, ptype=None):
+    permission_type = ptype if ptype is not None else permission_type
+    roles = _roles(user)
+    if permission_type == "read":
+        return _is_platform_operator(roles)
+    return False
+
+
+def assign_egid_customer_role(doc, method=None):
+    """Give newly-created portal users the least-privilege customer role."""
+    if doc.user_type != "Website User":
+        return
+    if not frappe.db.exists("Role", "EGID Customer"):
+        return
+    assigned = {row.role for row in doc.get("roles", [])}
+    if "EGID Customer" not in assigned:
+        doc.add_roles("EGID Customer")
