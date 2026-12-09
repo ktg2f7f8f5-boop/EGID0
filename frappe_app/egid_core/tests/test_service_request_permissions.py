@@ -58,10 +58,11 @@ class TestServiceRequestPermissions(FrappeTestCase):
         with patch("frappe.get_roles", return_value=["EGID Customer"]):
             condition = service_request_query(customer)
 
-        self.assertEqual(
-            condition,
+        self.assertIn(
             f"`tabService Request`.owner = {frappe.db.escape(customer)}",
+            condition,
         )
+        self.assertIn("tabOrganization Member", condition)
 
     def test_customer_identity_is_escaped_in_query_condition(self):
         # A malicious-looking identity must remain a quoted value, not SQL.
@@ -70,14 +71,12 @@ class TestServiceRequestPermissions(FrappeTestCase):
         with patch("frappe.get_roles", return_value=["EGID Customer"]):
             condition = service_request_query(user)
 
-        self.assertEqual(
-            condition,
+        self.assertIn(
             f"`tabService Request`.owner = {frappe.db.escape(user)}",
-        )
-        self.assertNotEqual(
             condition,
-            f"`tabService Request`.owner = '{user}'",
         )
+        self.assertIn("tabOrganization Member", condition)
+        self.assertNotIn(f"= '{user}'", condition)
 
     def test_guest_cannot_list_or_read_customer_requests(self):
         guest_request = frappe._dict(owner="customer.one@example.invalid")
