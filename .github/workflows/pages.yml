@@ -2,7 +2,7 @@ name: Deploy EGID0 preview to GitHub Pages
 
 on:
   push:
-    branches: ["main"]
+    branches: ["feature/google-maps-links-project-factory-warehouse"]
   workflow_dispatch:
 
 permissions:
