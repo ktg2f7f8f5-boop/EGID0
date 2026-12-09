@@ -1,0 +1,45 @@
+# EGID Core on Frappe — Implementation Track
+
+**Branch:** `codex/egid-core-frappe-mariadb`  
+**Status:** Foundation scaffold committed; not yet installed or runtime-tested.
+
+## Why this branch exists
+This is an isolated implementation experiment within EGID0. It does not replace the current React/Vite + Supabase application, alter the default branch, or touch EGID1. Keep all Frappe work under `frappe_app/` until a reviewed migration strategy exists.
+
+## Accepted architecture
+- Backend application: Frappe Framework custom app `egid_core`.
+- Database: MariaDB managed by Frappe.
+- Frontend: retain React + TypeScript + Vite as the independent PWA; connect to Frappe through a separately designed authenticated API adapter.
+- UX: hybrid, iPhone-first, complete portals, Arabic/English RTL/LTR, dark/light themes.
+- No GIS/PostGIS in phase one.
+- No open marketplace: EGID verifies property records and approves publication.
+- Demo fixtures must be synthetic and segregated from production.
+
+## Included in this foundation
+- Packaged Frappe app skeleton.
+- Initial roles created without granting System Manager.
+- Industrial Property DocType with EGID verification gate before publication.
+- Service Request DocType with lifecycle, responsibility selector and closure validation.
+- Audit Event DocType intended for server-generated audit records.
+- Separate implementation documentation.
+
+## Important security limitations
+The current DocType role permissions are a starting point, not a complete production authorization design. Before real data:
+1. Add record-level permission query conditions and document permission hooks.
+2. Restrict publication transitions to the designated reviewer/operations role.
+3. Enforce append-only audit writes through server-side methods and deny client-side mutation.
+4. Add ownership/organization scoping and negative authorization tests.
+5. Add input validation, rate limiting and operational logging for public intake.
+6. Define privacy notice, retention and backup/restore procedures.
+
+## Next engineering sequence
+1. Install the app on a disposable Frappe Bench + MariaDB site.
+2. Run Frappe DocType validation/migrations and automated tests.
+3. Add organization, user profile, expert/provider, transaction, commission and project DocTypes.
+4. Build the React PWA theme, navigation, i18n and responsive shell.
+5. Add a least-privilege API adapter and integration tests.
+6. Add bilingual print/export and full admin operations.
+7. Run security and iPhone/browser acceptance tests.
+
+## Not claimed
+No Frappe Bench or MariaDB server is provisioned by this GitHub branch. No installation, database migration, browser QA, production deployment or Pages preview of the Frappe backend has been performed. Existing EGID0 CI/Pages workflows are not modified and do not install this app.
