@@ -196,3 +196,49 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
                 subject="Guest request",
                 request_type="Other",
             )
+
+
+    def test_organization_membership_scopes_organization_and_project_records(self):
+        frappe.set_user("Administrator")
+        org_one = frappe.get_doc({
+            "doctype": "Organization",
+            "organization_name": "EGID Integration Org One",
+            "organization_type": "Company",
+        }).insert(ignore_permissions=True)
+        org_two = frappe.get_doc({
+            "doctype": "Organization",
+            "organization_name": "EGID Integration Org Two",
+            "organization_type": "Company",
+        }).insert(ignore_permissions=True)
+
+        project_one = frappe.get_doc({
+            "doctype": "Industrial Project",
+            "project_title": "Member-visible project",
+            "client_name": "Synthetic client one",
+            "industry": "Manufacturing",
+            "city": "Test City",
+            "organization": org_one.name,
+        }).insert(ignore_permissions=True)
+        project_two = frappe.get_doc({
+            "doctype": "Industrial Project",
+            "project_title": "Other organization project",
+            "client_name": "Synthetic client two",
+            "industry": "Manufacturing",
+            "city": "Test City",
+            "organization": org_two.name,
+        }).insert(ignore_permissions=True)
+        frappe.get_doc({
+            "doctype": "Organization Member",
+            "user": self.customer_one,
+            "organization": org_one.name,
+            "is_active": 1,
+        }).insert(ignore_permissions=True)
+
+        frappe.set_user(self.customer_one)
+        visible_orgs = frappe.get_list("Organization", pluck="name")
+        visible_projects = frappe.get_list("Industrial Project", pluck="name")
+
+        self.assertEqual(set(visible_orgs), {org_one.name})
+        self.assertEqual(set(visible_projects), {project_one.name})
+        self.assertTrue(project_one.has_permission("read", user=self.customer_one))
+        self.assertFalse(project_two.has_permission("read", user=self.customer_one))
