@@ -65,7 +65,7 @@ export default function App() {
   const [propertyBudgetMax,setPropertyBudgetMax] = useState('')
   const [propertyCaseNotes,setPropertyCaseNotes] = useState('')
   const [propertyCaseBusy,setPropertyCaseBusy] = useState(false)
-  const [publicExperts,setPublicExperts] = useState<any[]>(experts)
+  const [publicExperts,setPublicExperts] = useState<any[]>([])
   const [catalogServices,setCatalogServices] = useState<any[]>(services)
   const [dictionaryRows,setDictionaryRows] = useState<any[]>([])
   const [translationCount,setTranslationCount] = useState(backendConfigured ? 0 : 42)
@@ -311,16 +311,22 @@ export default function App() {
           })))
           setBackendState('connected')
         } catch {
-          if (live) setBackendState('error')
+          if (live) {
+            setPublicExperts(guestPreview ? experts : [])
+            setBackendState('error')
+          }
         }
         return
       }
-      if (!supabase) return
+      if (!supabase) {
+        if (live) setPublicExperts(guestPreview ? experts : [])
+        return
+      }
       const {data,error}=await supabase.from('expert_profiles')
         .select('id,headline_ar,headline_en,biography_ar,biography_en,specialties,experience_years,approval_status,public_visible')
         .eq('approval_status','approved').eq('public_visible',true).limit(50)
       if (!live) return
-      if (error) { setPublicExperts(experts); setBackendState('error'); return }
+      if (error) { setPublicExperts(guestPreview ? experts : []); setBackendState('error'); return }
       setPublicExperts(data?.length ? data.map(item=>({
         id:item.id,
         ar:item.headline_ar||item.biography_ar||'خبير معتمد',
@@ -329,7 +335,7 @@ export default function App() {
         specialtyEn:Array.isArray(item.specialties)?item.specialties.join(', '):'',
         years:item.experience_years||0,
         status:'approved',
-      })) : experts)
+      })) : guestPreview ? experts : [])
     }
     void loadPublicExperts()
     return ()=>{live=false}
