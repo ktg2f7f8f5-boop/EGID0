@@ -7,8 +7,8 @@ const read = (path) => readFile(new URL(path, import.meta.url), 'utf8')
 test('Frappe public catalogue exposes only approved and published records with explicit fields', async () => {
   const api = await read('../frappe_app/egid_core/api.py')
   assert.ok(api.includes('@frappe.whitelist(allow_guest=True, methods=["GET"])'))
-  assert.ok(api.includes('@frappe.whitelist(methods=["POST"])\ndef create_service_request'))
-  assert.ok(api.includes('@frappe.whitelist(methods=["GET"])\ndef get_my_service_requests'))
+  assert.ok(api.includes('@frappe.whitelist(methods=["POST"])\\ndef create_service_request'))
+  assert.ok(api.includes('@frappe.whitelist(methods=["GET"])\\ndef get_my_service_requests'))
   assert.ok(api.includes('def get_public_catalogue'))
   assert.ok(api.includes('"publication_status": "Published"'))
   assert.ok(api.includes('"ownership_status": "Owner Verified"'))
@@ -38,7 +38,7 @@ test('Frappe customer request API derives ownership from authenticated session a
   assert.ok(!api.includes('owner=owner'))
 })
 
-test('Frappe portal browser adapter is opt-in and sends session credentials plus CSRF token', async () => {
+test('Frappe portal adapter uses GET for reads and POST for writes', async () => {
   const client = await read('../frappe-client.ts')
   assert.ok(client.includes('VITE_FRAPPE_BASE_URL'))
   assert.ok(client.includes("credentials: 'include'"))
@@ -48,16 +48,22 @@ test('Frappe portal browser adapter is opt-in and sends session credentials plus
   assert.ok(client.includes('get_my_service_requests'))
   assert.ok(client.includes('frappeConfigured'))
   assert.ok(client.includes('correlation_id: string'))
+  assert.ok(client.includes("getPublicCatalogue: () => call<FrappeCatalogue>('get_public_catalogue', {}, 'GET')"))
+  assert.ok(client.includes("call<FrappeServiceRequest>('create_service_request', input, 'POST')"))
+  assert.ok(client.includes("{ limit }, 'GET')"))
+  assert.ok(client.includes('method: httpMethod'))
+  assert.ok(client.includes('url.searchParams.set(key, String(value))'))
+  assert.ok(client.includes('options.body = JSON.stringify(args)'))
   assert.ok(!client.includes('owner: string'))
 })
 
 test('Frappe property types are normalized to the React catalogue keys', async () => {
   const app = await read('../App.tsx')
   const doctype = JSON.parse(await read('../frappe_app/egid_core/doctype/industrial_property/industrial_property.json'))
-  assert.ok(app.includes("property_type: item.property_type.trim().toLowerCase().replace(/\\s+/g, '_')"))
+  assert.ok(app.includes("property_type: item.property_type.trim().toLowerCase().replace(/\\\\s+/g, '_')"))
   const propertyType = doctype.fields.find((field) => field.fieldname === 'property_type')
-  assert.ok(propertyType.options.includes('\n'))
-  assert.ok(!propertyType.options.includes('\\n'))
+  assert.ok(propertyType.options.includes('\\n'))
+  assert.ok(!propertyType.options.includes('\\\\n'))
 })
 
 test('customer Service Request access is read-only and owner-or-membership scoped', async () => {
