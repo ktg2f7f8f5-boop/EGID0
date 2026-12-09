@@ -1107,7 +1107,7 @@ export default function App() {
       <section className="print-sheet" aria-hidden="true">
         <header className="print-brand"><img className="print-logo" src={brandLogo} alt="EGID" /><span>بوابة مصر للتنمية الصناعية | Egypt Gateway for Industrial Development</span></header>
         <h1>{copy.ar[section]} / {copy.en[section]}</h1>
-        <p className="print-meta">وسيط الخبراء — Experts Broker • {new Date().toLocaleDateString('en-GB')}</p>
+        <p className="print-meta">المنظومة الموحدة — Unified Platform • {new Date().toLocaleDateString('en-GB')}</p>
         {section==='overview' && <div><h2>نظرة عامة / Overview</h2><p>منصة واحدة لإدارة الخبرة والفرص والخدمات الصناعية والتجارية / One platform for industrial and commercial expertise, opportunities and services.</p><p>البيانات التجريبية / Demo data • {properties.length} عقارات / properties • {catalogServices.length} خدمات / services • {publicExperts.length} خبراء / experts • {translationCount} مدخل ترجمة / translation entries</p></div>}
         {section==='sectors' && <div><h2>القطاعات والصناعات المكملة / Sectors & Complementary Industries</h2>{sectorIntelligence.map(item=><article className="print-row" key={item.id}><strong>{item.ar} / {item.en}</strong><p>{item.summaryAr} / {item.summaryEn}</p><small>{item.complements.map(x=>`${x.ar} / ${x.en}`).join(' • ')}</small><p>{item.signalAr} / {item.signalEn}</p></article>)}</div>}
         {section==='services' && <div><h2>الخدمات / Services</h2>{catalogServices.map(item=><article className="print-row" key={item.key}><strong>{item.ar} / {item.en}</strong><p>{item.descriptionAr||''} / {item.descriptionEn||''}</p></article>)}</div>}
@@ -1118,7 +1118,7 @@ export default function App() {
         {section==='bookings' && <div><h2>الحجوزات / Bookings</h2>{myBookings.map(item=><article className="print-row" key={item.id}><strong>{item.starts_at?new Date(item.starts_at).toLocaleString('en-GB'):'موعد غير محدد / To be arranged'}</strong><p>{item.duration_minutes} دقيقة / minutes • {item.booking_status} • {item.payment_status} • {item.session_amount??'—'} {item.currency||'EGP'}</p>{myPayments.filter(p=>p.booking_id===item.id).map(p=><small key={p.id}>Transfer: {p.status} • {p.amount} {p.currency} • {p.reference_text}</small>)}</article>)}</div>}
         {section==='dictionary' && <div><h2>القاموس والترجمة / Dictionary &amp; Translation</h2>{filteredDictionary.map(item=><article className="print-row" key={item.id}><strong>{item.term_ar} / {item.term_en}</strong><p>{item.definition_ar||''} / {item.definition_en||''}</p><small>{item.domain}</small></article>)}</div>}
         {section==='admin' && adminAccess && <div><h2>لوحة الإدارة / Administration</h2><p>طلبات الخدمات / Requests: {adminRequests.length} • المشروعات / Projects: {adminProjects.length} • الحجوزات / Bookings: {adminBookings.length} • الخبراء / Experts: {adminExperts.length}</p></div>}
-        <footer className="print-footer">EGID0 • نسخة بناء واختبار مستقلة / Independent build &amp; test edition • {new Date().toISOString()}</footer>
+        <footer className="print-footer">EGID • نسخة معاينة مستقلة / Independent preview edition • {new Date().toISOString()}</footer>
       </section>
       {guestPreview && <div className="guest-preview-notice" role="status">{isAr?'وضع المعاينة: تُحفظ مسودات التجربة في هذا المتصفح فقط. لا تُرسل الطلبات ولا تُنشأ حجوزات أو حسابات.':'Preview mode: experiment drafts are saved only in this browser. Requests, bookings and accounts are not submitted or created.'}</div>}
       <div className="page-wrap">
