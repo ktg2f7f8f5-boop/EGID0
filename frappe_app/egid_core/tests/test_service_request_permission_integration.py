@@ -97,3 +97,13 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
             {row.name for row in rows},
             {self.request_one.name},
         )
+
+    def test_frappe_permission_check_denies_cross_customer_document_read(self):
+        frappe.set_user(self.customer_one)
+
+        own_doc = frappe.get_doc("Service Request", self.request_one.name)
+        own_doc.check_permission("read")
+
+        other_doc = frappe.get_doc("Service Request", self.request_two.name)
+        with self.assertRaises(frappe.PermissionError):
+            other_doc.check_permission("read")
