@@ -208,3 +208,15 @@ test('brokerage qualification uses a compare-and-set update to prevent stale con
   assert.match(handler, /if\(!data\)/);
   assert.match(handler, /already changed|تغيرت حالة ملف الوساطة/);
 });
+
+test('standalone unified UI preview is demo-only and cannot grant local admin or call AI providers directly', async () => {
+  const preview = await read('../public/preview/egid-unified-ui-v4-phase-2.html');
+  const app = await read('../App.tsx');
+  assert.ok(preview.includes('egid-preview-safety-banner'));
+  assert.ok(preview.includes('لوحة الإدارة غير متاحة في المعاينة المحلية'));
+  assert.doesNotMatch(preview, /OWNER_EMAIL_HASH|OWNER_PASS_HASH|generativelanguage\\.googleapis\\.com|api\\.openai\\.com/);
+  assert.match(preview, /function syncToCloudApi\\(\\)[\\s\\S]*?return Promise\\.resolve\\(null\\)/);
+  assert.match(preview, /const chosenRole = 'investor'/);
+  assert.match(preview, /const rRole = 'investor'/);
+  assert.ok(app.includes('preview/egid-unified-ui-v4-phase-2.html'));
+});
