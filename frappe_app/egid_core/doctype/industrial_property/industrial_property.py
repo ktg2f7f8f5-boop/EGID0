@@ -13,3 +13,8 @@ class IndustrialProperty(Document):
 
         if self.publication_status == "Published" and not self.verified_on:
             frappe.throw(_("Verification date is required before publication."))
+
+        if self.publication_status == "Published":
+            allowed = {"System Manager", "EGID Property Reviewer"}
+            if not (allowed & set(frappe.get_roles())):
+                frappe.throw(_("Only an EGID Property Reviewer may publish a property."))
