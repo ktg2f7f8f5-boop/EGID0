@@ -16,7 +16,7 @@ class TestServiceRequestPermissions(FrappeTestCase):
         own_request = frappe._dict(owner=customer)
         another_request = frappe._dict(owner="customer.two@example.invalid")
 
-        with patch("frappe.get_roles", return_value=[]):
+        with patch("frappe.get_roles", return_value=["EGID Customer"]):
             self.assertTrue(
                 service_request_has_permission(own_request, customer, "read")
             )
@@ -28,7 +28,7 @@ class TestServiceRequestPermissions(FrappeTestCase):
         customer = "customer.one@example.invalid"
         own_request = frappe._dict(owner=customer)
 
-        with patch("frappe.get_roles", return_value=[]):
+        with patch("frappe.get_roles", return_value=["EGID Customer"]):
             self.assertTrue(
                 service_request_has_permission(
                     own_request, user=customer, ptype="read"
@@ -44,7 +44,7 @@ class TestServiceRequestPermissions(FrappeTestCase):
         customer = "customer.one@example.invalid"
         own_request = frappe._dict(owner=customer)
 
-        with patch("frappe.get_roles", return_value=[]):
+        with patch("frappe.get_roles", return_value=["EGID Customer"]):
             self.assertFalse(
                 service_request_has_permission(own_request, customer, "write")
             )
@@ -55,7 +55,7 @@ class TestServiceRequestPermissions(FrappeTestCase):
     def test_customer_list_query_is_scoped_to_session_user(self):
         customer = "customer.one@example.invalid"
 
-        with patch("frappe.get_roles", return_value=[]):
+        with patch("frappe.get_roles", return_value=["EGID Customer"]):
             condition = service_request_query(customer)
 
         self.assertEqual(
@@ -67,7 +67,7 @@ class TestServiceRequestPermissions(FrappeTestCase):
         # A malicious-looking identity must remain a quoted value, not SQL.
         user = "customer' OR 1=1 --@example.invalid"
 
-        with patch("frappe.get_roles", return_value=[]):
+        with patch("frappe.get_roles", return_value=["EGID Customer"]):
             condition = service_request_query(user)
 
         self.assertEqual(
@@ -82,7 +82,7 @@ class TestServiceRequestPermissions(FrappeTestCase):
     def test_guest_cannot_list_or_read_customer_requests(self):
         guest_request = frappe._dict(owner="customer.one@example.invalid")
 
-        with patch("frappe.get_roles", return_value=[]):
+        with patch("frappe.get_roles", return_value=["EGID Customer"]):
             self.assertEqual(service_request_query("Guest"), "1=0")
             self.assertFalse(
                 service_request_has_permission(guest_request, "Guest", "read")
