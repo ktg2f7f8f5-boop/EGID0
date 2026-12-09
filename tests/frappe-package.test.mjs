@@ -53,12 +53,12 @@ test('Frappe Select DocType options use real newline separators', async () => {
     for (const field of doc.fields || []) {
       if (field.fieldtype !== 'Select' || typeof field.options !== 'string') continue
       assert.equal(
-        field.options.includes('\\\\n'),
+        field.options.includes('\\n'),
         false,
-        `${file}: ${field.fieldname} contains a literal backslash-n instead of line separators`,
+        \`\${file}: \${field.fieldname} contains a literal backslash-n instead of line separators\`,
       )
-      if (field.options.includes('\\n')) {
-        selectFields.push(`${doc.name}.${field.fieldname}`)
+      if (field.options.includes('\n')) {
+        selectFields.push(\`\${doc.name}.\${field.fieldname}\`)
       }
     }
   }
