@@ -34,3 +34,11 @@ has_permission = {
     "Project Phase": "egid_core.permissions.project_phase_has_permission",
     "Project Task": "egid_core.permissions.project_task_has_permission",
 }
+
+
+# Portal users receive a dedicated least-privilege role at account creation.
+doc_events = {
+    "User": {
+        "after_insert": "egid_core.permissions.assign_egid_customer_role",
+    }
+}
