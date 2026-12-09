@@ -55,6 +55,18 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
         self.assertIn("EGID Customer", frappe.get_roles(self.customer_one))
         self.assertNotIn("EGID Operations", frappe.get_roles(self.customer_one))
 
+        permissions = frappe.get_all(
+            "DocPerm",
+            filters={"parent": "Service Request", "role": "EGID Customer"},
+            fields=["read", "write", "create", "delete", "if_owner"],
+        )
+        self.assertTrue(permissions)
+        self.assertEqual(permissions[0].read, 1)
+        self.assertEqual(permissions[0].if_owner, 1)
+        self.assertEqual(permissions[0].write, 0)
+        self.assertEqual(permissions[0].create, 0)
+        self.assertEqual(permissions[0].delete, 0)
+
     def test_get_list_returns_only_the_current_customers_requests(self):
         frappe.set_user(self.customer_one)
 
