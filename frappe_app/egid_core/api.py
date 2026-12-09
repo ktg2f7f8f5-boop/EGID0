@@ -5,6 +5,7 @@ bound to the authenticated Frappe session; the browser never supplies an owner.
 """
 import frappe
 from frappe import _
+from frappe.rate_limiter import rate_limit
 from frappe.utils import cint, now_datetime
 from uuid import uuid4
 
@@ -46,6 +47,10 @@ def get_public_catalogue():
 
 
 @frappe.whitelist(methods=["POST"])
+# Shared Frappe 15/16 contract: IP-based counters work on both supported versions.
+# The deployment must configure trusted proxies correctly; users behind one NAT
+# share the same quota and the limit should be tuned using observed 429 responses.
+@rate_limit(limit=10, seconds=600, methods=["POST"], ip_based=True)
 def create_service_request(subject, request_type, details=None):
     """Create a request owned by the logged-in user, never by caller-supplied identity."""
     user = frappe.session.user
