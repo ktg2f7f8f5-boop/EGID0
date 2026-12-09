@@ -100,7 +100,7 @@
       "delete": 0
     },
     {
-      "role": "Website User",
+      "role": "EGID Customer",
       "read": 1,
       "write": 0,
       "create": 0,
