@@ -16,10 +16,12 @@ permission_query_conditions = {
     "Industrial Property": "egid_core.permissions.industrial_property_query",
     "Service Request": "egid_core.permissions.service_request_query",
     "Audit Event": "egid_core.permissions.audit_event_query",
+    "Industrial Project": "egid_core.permissions.industrial_project_query",
 }
 
 has_permission = {
     "Industrial Property": "egid_core.permissions.industrial_property_has_permission",
     "Service Request": "egid_core.permissions.service_request_has_permission",
     "Audit Event": "egid_core.permissions.audit_event_has_permission",
+    "Industrial Project": "egid_core.permissions.industrial_project_has_permission",
 }
