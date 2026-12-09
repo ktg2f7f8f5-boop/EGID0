@@ -27,6 +27,8 @@ export default function App() {
   })
   const [section,setSection] = useState<Section>('overview')
   const [sectionHistory,setSectionHistory] = useState<Section[]>([])
+  const [mobileMoreOpen,setMobileMoreOpen] = useState(false)
+  const mobilePrimaryIds: Section[] = ['overview','properties','projects','services','requests']
   const [query,setQuery] = useState('')
   const [properties,setProperties] = useState<Property[]>(backendConfigured ? [] : demoProperties)
   const [myBrokerageCases,setMyBrokerageCases] = useState<any[]>([])
@@ -59,8 +61,9 @@ export default function App() {
   const [session,setSession] = useState<any>(null)
   const [sessionChecked,setSessionChecked] = useState(!supabase)
   const [guestPreview,setGuestPreview] = useState(() => {
-    if (!backendConfigured) return true
-    try { return JSON.parse(window.localStorage.getItem(GUEST_PREVIEW_STORAGE_KEY) || 'null')?.active === true } catch { return false }
+    // Open the independent preview in its read-only guest workspace by default.
+    // Users can still sign in from the account control.
+    try { return JSON.parse(window.localStorage.getItem(GUEST_PREVIEW_STORAGE_KEY) || 'null')?.active !== false } catch { return true }
   })
   const [guestDraftRestored,setGuestDraftRestored] = useState(false)
   const [showPassword,setShowPassword] = useState(false)
@@ -121,14 +124,32 @@ export default function App() {
   useEffect(() => {
     if (!supabase) { setSessionChecked(true); return }
     let active = true
+    // Never leave the preview trapped behind an unresolved auth/network request.
+    const authFallback = window.setTimeout(() => {
+      if (active) setSessionChecked(true)
+    }, 8000)
     void supabase.auth.getSession().then(({data}) => {
-      if (active) { setSession(data.session); setSessionChecked(true) }
-    }).catch(() => { if (active) setSessionChecked(true) })
+      if (active) {
+        window.clearTimeout(authFallback)
+        setSession(data.session)
+        setSessionChecked(true)
+      }
+    }).catch(() => {
+      if (active) {
+        window.clearTimeout(authFallback)
+        setSessionChecked(true)
+      }
+    })
     const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,nextSession) => {
+      window.clearTimeout(authFallback)
       setSession(nextSession)
       setSessionChecked(true)
     })
-    return () => { active = false; subscription.unsubscribe() }
+    return () => {
+      active = false
+      window.clearTimeout(authFallback)
+      subscription.unsubscribe()
+    }
   },[])
 
   useEffect(() => {
@@ -416,7 +437,7 @@ export default function App() {
     return text.includes(query.toLowerCase())
   }),[properties,query])
 
-  function go(id:Section) { if(id!==section)setSectionHistory(history=>[...history,section]); setSection(id); setQuery(''); setNotice('') }
+  function go(id:Section) { if(id!==section)setSectionHistory(history=>[...history,section]); setSection(id); setQuery(''); setNotice(''); setMobileMoreOpen(false) }
   function goBack() { const previous=sectionHistory[sectionHistory.length-1]||'overview'; setSectionHistory(history=>history.slice(0,-1)); setSection(previous); setQuery(''); setNotice('') }
   function closeAuth() {
     setAuthOpen(false);setContinueAfterAuth(false);setContinueToPropertyCase(false)
@@ -1028,6 +1049,26 @@ export default function App() {
       </button>)}</nav>
       <div className="sidebar-foot"><span className="status-dot"/>{backendState==='connected'?t.backendOn:backendState==='error'?'تعذر الاتصال — وضع العرض':t.backendOff}</div>
     </aside>
+
+    <nav className="mobile-tabbar" aria-label={isAr?'التنقل الرئيسي':'Primary navigation'}>
+      {mobilePrimaryIds.map(id => {
+        const item = nav.find(entry => entry.id === id)!
+        return <button key={id} type="button" className={`mobile-tab ${section===id?'selected':''}`} onClick={()=>go(id)}>
+          <span className="mobile-tab-icon">{item.icon}</span><span>{t[id]}</span>
+        </button>
+      })}
+      <button type="button" className={`mobile-tab ${mobileMoreOpen || !mobilePrimaryIds.includes(section)?'selected':''}`} onClick={()=>setMobileMoreOpen(open=>!open)} aria-expanded={mobileMoreOpen}>
+        <span className="mobile-tab-icon">•••</span><span>{isAr?'المزيد':'More'}</span>
+      </button>
+    </nav>
+    {mobileMoreOpen && <div className="mobile-more-panel" role="menu">
+      <div className="mobile-more-heading"><strong>{isAr?'كل تطبيقات EGID':'All EGID apps'}</strong><button type="button" onClick={()=>setMobileMoreOpen(false)} aria-label={isAr?'إغلاق':'Close'}>×</button></div>
+      <div className="mobile-more-grid">
+        {nav.filter(item => !mobilePrimaryIds.includes(item.id) && (item.id !== 'admin' || adminAccess)).map(item=><button type="button" role="menuitem" key={item.id} className={`mobile-more-item ${section===item.id?'selected':''}`} onClick={()=>go(item.id)}>
+          <span>{item.icon}</span>{t[item.id]}
+        </button>)}
+      </div>
+    </div>}
 
     <main className="main-area">
       <header className="topbar">
