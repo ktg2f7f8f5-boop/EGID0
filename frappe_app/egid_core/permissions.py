@@ -61,7 +61,7 @@ def service_request_has_permission(doc, user=None, permission_type=None):
     if permission_type == "read":
         return bool(roles & INTERNAL_ROLES)
     if permission_type in {"write", "create"}:
-        return bool(roles & {"EGID Operations", "EGID Brokerage"})
+        return bool(roles & {"EGID Operations", "EGID Finance"})
     return False
 
 
@@ -115,7 +115,7 @@ def organization_has_permission(doc, user=None, permission_type=None):
 
 def investor_profile_query(user=None):
     roles = _roles(user)
-    return "" if ("System Manager" in roles or roles & {"EGID Operations", "EGID Brokerage"}) else "1=0"
+    return "" if ("System Manager" in roles or roles & {"EGID Operations", "EGID Finance"}) else "1=0"
 
 
 def investor_profile_has_permission(doc, user=None, permission_type=None):
