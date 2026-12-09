@@ -7,6 +7,7 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 
 from egid_core.api import create_service_request, get_my_service_requests
+from egid_core.install import after_migrate
 
 
 class TestServiceRequestPermissionIntegration(FrappeTestCase):
@@ -66,6 +67,20 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
         self.assertEqual(permissions[0].write, 0)
         self.assertEqual(permissions[0].create, 0)
         self.assertEqual(permissions[0].delete, 0)
+
+    def test_after_migrate_backfills_existing_website_users(self):
+        user_doc = frappe.get_doc("User", self.customer_one)
+        user_doc.set(
+            "roles",
+            [row for row in user_doc.roles if row.role != "EGID Customer"],
+        )
+        user_doc.save(ignore_permissions=True)
+
+        self.assertNotIn("EGID Customer", frappe.get_roles(self.customer_one))
+
+        after_migrate()
+
+        self.assertIn("EGID Customer", frappe.get_roles(self.customer_one))
 
     def test_get_list_returns_only_the_current_customers_requests(self):
         frappe.set_user(self.customer_one)
