@@ -1,0 +1,46 @@
+import frappe
+from frappe.tests.utils import FrappeTestCase
+from egid_core.permissions import industrial_property_has_permission, service_request_has_permission, audit_event_has_permission
+
+
+class TestEGIDPermissions(FrappeTestCase):
+    def test_brokerage_cannot_edit_property(self):
+        doc = frappe._dict(publication_status="Published")
+        original = frappe.get_roles
+        try:
+            frappe.get_roles = lambda user=None: ["EGID Brokerage"]
+            self.assertFalse(industrial_property_has_permission(doc, "broker@example.invalid", "write"))
+        finally:
+            frappe.get_roles = original
+
+    def test_brokerage_reads_only_published_property(self):
+        doc = frappe._dict(publication_status="Draft")
+        original = frappe.get_roles
+        try:
+            frappe.get_roles = lambda user=None: ["EGID Brokerage"]
+            self.assertFalse(industrial_property_has_permission(doc, "broker@example.invalid", "read"))
+            doc.publication_status = "Published"
+            self.assertTrue(industrial_property_has_permission(doc, "broker@example.invalid", "read"))
+        finally:
+            frappe.get_roles = original
+
+    def test_finance_is_read_only_for_requests(self):
+        doc = frappe._dict()
+        original = frappe.get_roles
+        try:
+            frappe.get_roles = lambda user=None: ["EGID Finance"]
+            self.assertTrue(service_request_has_permission(doc, "finance@example.invalid", "read"))
+            self.assertFalse(service_request_has_permission(doc, "finance@example.invalid", "write"))
+        finally:
+            frappe.get_roles = original
+
+    def test_audit_events_are_read_only(self):
+        doc = frappe._dict()
+        original = frappe.get_roles
+        try:
+            frappe.get_roles = lambda user=None: ["EGID Operations"]
+            self.assertTrue(audit_event_has_permission(doc, "ops@example.invalid", "read"))
+            self.assertFalse(audit_event_has_permission(doc, "ops@example.invalid", "write"))
+            self.assertFalse(audit_event_has_permission(doc, "ops@example.invalid", "delete"))
+        finally:
+            frappe.get_roles = original
