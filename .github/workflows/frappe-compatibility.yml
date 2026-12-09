@@ -91,7 +91,16 @@ jobs:
       - name: Register the locally copied app with Bench
         working-directory: egid-bench
         run: |
-          printf '%s\n' egid_core >> sites/apps.txt
+          python - <<'PY'
+          from pathlib import Path
+          apps_file = Path("sites/apps.txt")
+          apps = [line.strip() for line in apps_file.read_text().splitlines() if line.strip()]
+          if "egid_core" not in apps:
+              with apps_file.open("a") as handle:
+                  if apps_file.stat().st_size and not apps_file.read_bytes().endswith(b"\n"):
+                      handle.write("\n")
+                  handle.write("egid_core\n")
+          PY
       - name: Install EGID Core and run real Frappe tests
         working-directory: egid-bench
         run: |
