@@ -29,7 +29,10 @@ def industrial_property_query(user=None):
     return "1=0"
 
 
-def industrial_property_has_permission(doc, user=None, permission_type=None):
+def industrial_property_has_permission(doc, user=None, permission_type=None, ptype=None):
+    # Frappe invokes permission hooks with the keyword `ptype`; retain
+    # positional compatibility for the unit-level policy tests.
+    permission_type = ptype if ptype is not None else permission_type
     user = user or frappe.session.user
     roles = _roles(user)
     if "System Manager" in roles:
@@ -59,7 +62,10 @@ def service_request_query(user=None):
     return f"`tabService Request`.owner = {frappe.db.escape(user)}"
 
 
-def service_request_has_permission(doc, user=None, permission_type=None):
+def service_request_has_permission(doc, user=None, permission_type=None, ptype=None):
+    # Frappe invokes permission hooks with the keyword `ptype`; retain
+    # positional compatibility for the unit-level policy tests.
+    permission_type = ptype if ptype is not None else permission_type
     user = user or frappe.session.user
     roles = _roles(user)
     if "System Manager" in roles:
@@ -80,7 +86,10 @@ def audit_event_query(user=None):
     return "1=0"
 
 
-def audit_event_has_permission(doc, user=None, permission_type=None):
+def audit_event_has_permission(doc, user=None, permission_type=None, ptype=None):
+    # Frappe invokes permission hooks with the keyword `ptype`; retain
+    # positional compatibility for the unit-level policy tests.
+    permission_type = ptype if ptype is not None else permission_type
     roles = _roles(user)
     if permission_type == "read":
         return bool(roles & {"System Manager", "EGID Operations"})
@@ -94,7 +103,10 @@ def industrial_project_query(user=None):
     return "1=0"
 
 
-def industrial_project_has_permission(doc, user=None, permission_type=None):
+def industrial_project_has_permission(doc, user=None, permission_type=None, ptype=None):
+    # Frappe invokes permission hooks with the keyword `ptype`; retain
+    # positional compatibility for the unit-level policy tests.
+    permission_type = ptype if ptype is not None else permission_type
     roles = _roles(user)
     if "System Manager" in roles:
         return True
@@ -110,7 +122,10 @@ def organization_query(user=None):
     return "" if ("System Manager" in roles or roles & INTERNAL_ROLES) else "1=0"
 
 
-def organization_has_permission(doc, user=None, permission_type=None):
+def organization_has_permission(doc, user=None, permission_type=None, ptype=None):
+    # Frappe invokes permission hooks with the keyword `ptype`; retain
+    # positional compatibility for the unit-level policy tests.
+    permission_type = ptype if ptype is not None else permission_type
     roles = _roles(user)
     if "System Manager" in roles:
         return True
@@ -126,7 +141,10 @@ def investor_profile_query(user=None):
     return "" if ("System Manager" in roles or roles & {"EGID Operations", "EGID Finance"}) else "1=0"
 
 
-def investor_profile_has_permission(doc, user=None, permission_type=None):
+def investor_profile_has_permission(doc, user=None, permission_type=None, ptype=None):
+    # Frappe invokes permission hooks with the keyword `ptype`; retain
+    # positional compatibility for the unit-level policy tests.
+    permission_type = ptype if ptype is not None else permission_type
     roles = _roles(user)
     if "System Manager" in roles:
         return True
@@ -142,7 +160,10 @@ def expert_provider_query(user=None):
     return "" if ("System Manager" in roles or roles & {"EGID Operations", "EGID Expert Manager"}) else "1=0"
 
 
-def expert_provider_has_permission(doc, user=None, permission_type=None):
+def expert_provider_has_permission(doc, user=None, permission_type=None, ptype=None):
+    # Frappe invokes permission hooks with the keyword `ptype`; retain
+    # positional compatibility for the unit-level policy tests.
+    permission_type = ptype if ptype is not None else permission_type
     roles = _roles(user)
     if "System Manager" in roles:
         return True
