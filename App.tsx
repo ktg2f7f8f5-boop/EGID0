@@ -64,8 +64,8 @@ export default function App() {
   const [propertyBudgetMax,setPropertyBudgetMax] = useState('')
   const [propertyCaseNotes,setPropertyCaseNotes] = useState('')
   const [propertyCaseBusy,setPropertyCaseBusy] = useState(false)
-  const [publicExperts,setPublicExperts] = useState<any[]>(backendConfigured ? [] : experts)
-  const [catalogServices,setCatalogServices] = useState<any[]>(backendConfigured ? [] : services)
+  const [publicExperts,setPublicExperts] = useState<any[]>(experts)
+  const [catalogServices,setCatalogServices] = useState<any[]>(services)
   const [dictionaryRows,setDictionaryRows] = useState<any[]>([])
   const [translationCount,setTranslationCount] = useState(backendConfigured ? 0 : 42)
   const [dictionaryQuery,setDictionaryQuery] = useState('')
@@ -286,8 +286,8 @@ export default function App() {
     void supabase?.from('service_catalog').select('service_key,title_ar,title_en,service_group,description_ar,description_en').eq('active',true).order('service_group').limit(100)
       .then(({data,error})=>{
         if(!live)return
-        if(error){setCatalogServices([]);setBackendState('error');return}
-        setCatalogServices((data||[]).map(item=>({key:item.service_key,ar:item.title_ar,en:item.title_en,group:item.service_group,descriptionAr:item.description_ar,descriptionEn:item.description_en})))
+        if(error){setCatalogServices(services);setBackendState('error');return}
+        setCatalogServices(data?.length ? data.map(item=>({key:item.service_key,ar:item.title_ar,en:item.title_en,group:item.service_group,descriptionAr:item.description_ar,descriptionEn:item.description_en})) : services)
       })
     return ()=>{live=false}
   },[])
@@ -300,8 +300,8 @@ export default function App() {
         .select('id,headline_ar,headline_en,biography_ar,biography_en,specialties,experience_years,approval_status,public_visible')
         .eq('approval_status','approved').eq('public_visible',true).limit(50)
       if (!live) return
-      if (error) { setPublicExperts([]); setBackendState('error'); return }
-      setPublicExperts((data||[]).map(item=>({
+      if (error) { setPublicExperts(experts); setBackendState('error'); return }
+      setPublicExperts(data?.length ? data.map(item=>({
         id:item.id,
         ar:item.headline_ar||item.biography_ar||'خبير معتمد',
         en:item.headline_en||item.headline_ar||'Approved expert',
@@ -309,7 +309,7 @@ export default function App() {
         specialtyEn:Array.isArray(item.specialties)?item.specialties.join(', '):'',
         years:item.experience_years||0,
         status:'approved',
-      })))
+      })) : experts)
     }
     void loadPublicExperts()
     return ()=>{live=false}
