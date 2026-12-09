@@ -6,7 +6,9 @@ const read = (path) => readFile(new URL(path, import.meta.url), 'utf8')
 
 test('Frappe public catalogue exposes only approved and published records with explicit fields', async () => {
   const api = await read('../frappe_app/egid_core/api.py')
-  assert.ok(api.includes('@frappe.whitelist(allow_guest=True)'))
+  assert.ok(api.includes('@frappe.whitelist(allow_guest=True, methods=["GET"])'))
+  assert.ok(api.includes('@frappe.whitelist(methods=["POST"])\ndef create_service_request'))
+  assert.ok(api.includes('@frappe.whitelist(methods=["GET"])\ndef get_my_service_requests'))
   assert.ok(api.includes('def get_public_catalogue'))
   assert.ok(api.includes('"publication_status": "Published"'))
   assert.ok(api.includes('"ownership_status": "Owner Verified"'))
