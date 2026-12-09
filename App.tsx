@@ -25,8 +25,21 @@ export default function App() {
       return 'ar'
     }
   })
-  const [section,setSection] = useState<Section>('overview')
+  const [section,setSection] = useState<Section>(() => {
+    try {
+      const prefs = JSON.parse(window.localStorage.getItem('egid0-navigation-prefs') || 'null')
+      const last = window.localStorage.getItem('egid0-last-section') as Section | null
+      return prefs?.rememberLastPage && last && guestPreviewSections.includes(last) ? last : 'overview'
+    } catch { return 'overview' }
+  })
   const [sectionHistory,setSectionHistory] = useState<Section[]>([])
+  useEffect(() => {
+    try {
+      const prefs = JSON.parse(window.localStorage.getItem('egid0-navigation-prefs') || 'null')
+      if (prefs?.rememberLastPage && guestPreviewSections.includes(section)) window.localStorage.setItem('egid0-last-section',section)
+    } catch { /* local navigation preference is optional */ }
+  },[section])
+
   const [mobileMoreOpen,setMobileMoreOpen] = useState(false)
   const mobilePrimaryIds: Section[] = ['overview','properties','projects','services','requests']
   const [query,setQuery] = useState('')
