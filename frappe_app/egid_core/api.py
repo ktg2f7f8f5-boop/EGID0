@@ -8,6 +8,8 @@ from frappe import _
 from frappe.utils import cint, now_datetime
 from uuid import uuid4
 
+from egid_core.doctype.audit_event.audit_event import record_audit_event
+
 
 PUBLIC_PROPERTY_FIELDS = [
     "name", "property_title", "property_type", "city", "industrial_zone",
@@ -80,16 +82,15 @@ def create_service_request(subject, request_type, details=None):
 
     # Keep a server-side audit trail for customer-originated submissions.
     correlation_id = str(uuid4())
-    frappe.get_doc({
-        "doctype": "Audit Event",
-        "event_time": now_datetime(),
-        "actor": user,
-        "action": "Service Request Created",
-        "reference_doctype": "Service Request",
-        "reference_name": doc.name,
-        "summary": "Customer portal submission",
-        "correlation_id": correlation_id,
-    }).insert(ignore_permissions=True)
+    record_audit_event(
+        event_time=now_datetime(),
+        actor=user,
+        action="Service Request Created",
+        reference_doctype="Service Request",
+        reference_name=doc.name,
+        summary="Customer portal submission",
+        correlation_id=correlation_id,
+    )
     return {"name": doc.name, "status": doc.status, "correlation_id": correlation_id}
 
 
