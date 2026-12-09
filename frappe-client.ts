@@ -45,7 +45,7 @@ declare global {
   }
 }
 
-const configuredBaseUrl = (import.meta.env.VITE_FRAPPE_BASE_URL || '').trim().replace(/\\/+$/, '')
+const configuredBaseUrl = (import.meta.env.VITE_FRAPPE_BASE_URL || '').trim().replace(/\/+$/, '')
 
 export const frappeConfigured = configuredBaseUrl.length > 0
 
@@ -56,7 +56,7 @@ export const frappeCatalogueEnabled =
 
 function endpoint(method: string): string {
   if (!frappeConfigured) throw new Error('EGID Core is not configured. Set VITE_FRAPPE_BASE_URL after the Frappe site passes acceptance tests.')
-  return `${configuredBaseUrl}/api/method/egid_core.api.${method}`
+  return configuredBaseUrl + '/api/method/egid_core.api.' + method
 }
 
 async function call<T>(
@@ -85,7 +85,7 @@ async function call<T>(
   const response = await fetch(url.toString(), options)
   const payload = await response.json().catch(() => ({})) as FrappeEnvelope<T>
   if (!response.ok || payload.exc) {
-    throw new Error(payload._server_messages || `EGID Core request failed (${response.status}).`)
+    throw new Error(payload._server_messages || 'EGID Core request failed (' + response.status + ').')
   }
   if (!('message' in payload)) throw new Error('EGID Core returned an invalid response.')
   return payload.message as T
