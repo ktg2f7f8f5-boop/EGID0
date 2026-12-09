@@ -119,3 +119,35 @@ class TestServiceRequestPermissions(FrappeTestCase):
                     request, "admin@example.invalid", "read"
                 )
             )
+
+
+    def test_internal_staff_requires_matching_organization_membership(self):
+        request = frappe._dict(owner="customer@example.invalid", organization_ref="EG-ORG-0001")
+        with patch("frappe.get_roles", return_value=["EGID Finance"]), patch(
+            "egid_core.permissions._has_organization_membership", return_value=False
+        ):
+            self.assertFalse(
+                service_request_has_permission(request, "finance@example.invalid", "read")
+            )
+        with patch("frappe.get_roles", return_value=["EGID Finance"]), patch(
+            "egid_core.permissions._has_organization_membership", return_value=True
+        ):
+            self.assertTrue(
+                service_request_has_permission(request, "finance@example.invalid", "read")
+            )
+
+    def test_internal_staff_list_query_uses_organization_membership(self):
+        with patch("frappe.get_roles", return_value=["EGID Finance"]):
+            condition = service_request_query("finance@example.invalid")
+        self.assertIn("organization_ref", condition)
+        self.assertIn("tabOrganization Member", condition)
+        self.assertIn("finance@example.invalid", condition)
+
+    def test_customer_membership_does_not_replace_owner_scope_for_unlinked_requests(self):
+        request = frappe._dict(owner="other@example.invalid", organization_ref=None)
+        with patch("frappe.get_roles", return_value=["EGID Customer"]), patch(
+            "egid_core.permissions._has_organization_membership", return_value=False
+        ):
+            self.assertFalse(
+                service_request_has_permission(request, "customer@example.invalid", "read")
+            )
