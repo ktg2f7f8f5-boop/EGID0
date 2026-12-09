@@ -35,7 +35,7 @@ export const experts = [
 
 export const copy = {
   ar: {
-    brand:'بوابة مصر للتنمية الصناعية', subtitle:'وسيط الخبراء — Experts Broker', tagline:'خبرة موثوقة، قرار أفضل • وساطة وإدارة متكاملة',
+    brand:'بوابة مصر للتنمية الصناعية', subtitle:'المنظومة الموحدة — Unified Platform', tagline:'من الفرصة إلى التشغيل — منظومة واحدة',
     overview:'نظرة عامة', sectors:'القطاعات وسلاسل القيمة', experts:'الخبراء المعتمدون', properties:'العقارات الصناعية', services:'الخدمات', requests:'طلبات الخدمات', projects:'ملفات المشروعات', bookings:'الحجوزات', dictionary:'القاموس والترجمة', admin:'إدارة المنصة',
     welcome:'منصة واحدة لإدارة الخبرة والفرص والخدمات الصناعية والتجارية', welcomeSub:'استكشف الخدمات والخبراء والعقارات الصناعية، وتابع طلباتك من مكان واحد.',
     demo:'بيانات تجريبية للاختبار', backendOn:'قاعدة EGID0 متصلة', backendOff:'وضع العرض التجريبي — لم تُضف مفاتيح الربط بعد',
@@ -44,10 +44,10 @@ export const copy = {
     loginGate:'يتطلب تقديم الطلب تسجيل الدخول. التصفح متاح للزوار.', adminGate:'لوحة الإدارة محمية، وسيتم تفعيلها بعد تسجيل حساب المالك وتثبيت صلاحياته.',
     verified:'تمت المراجعة', pending:'قيد المراجعة', draft:'مسودة', sale:'للبيع', lease:'للإيجار', both:'بيع أو إيجار',
     area:'المساحة', built:'المباني', price:'القيمة الاسترشادية', location:'الموقع', category:'التصنيف', status:'الحالة', years:'سنة خبرة',
-    search:'ابحث في المنصة…', noResults:'لا توجد نتائج مطابقة.', footer:'EGID0 • نسخة بناء واختبار مستقلة', ownerPending:'لم يتم إنشاء حساب مالك المنصة بعد',
+    search:'ابحث في المنصة…', noResults:'لا توجد نتائج مطابقة.', footer:'EGID • نسخة معاينة مستقلة', ownerPending:'لم يتم إنشاء حساب مالك المنصة بعد',
   },
   en: {
-    brand:'Egypt Gateway for Industrial Development', subtitle:'Experts Broker', tagline:'Trusted Expertise, Better Decisions • Integrated Brokerage & Management',
+    brand:'Egypt Gateway for Industrial Development', subtitle:'Unified Industrial Platform', tagline:'From Opportunity to Operation • One Unified Platform',
     overview:'Overview', sectors:'Sectors & Value Chains', experts:'Approved Experts', properties:'Industrial Real Estate', services:'Services', requests:'Service Requests', projects:'Project Files', bookings:'Bookings', dictionary:'Dictionary & Translation', admin:'Platform Admin',
     welcome:'One platform for industrial and commercial expertise, opportunities and services', welcomeSub:'Explore experts, services and industrial properties, and manage requests in one place.',
     demo:'Demo data for testing', backendOn:'EGID0 database connected', backendOff:'Demo mode — backend keys not configured',
@@ -56,7 +56,7 @@ export const copy = {
     loginGate:'Sign in is required to submit a request. Guest browsing is available.', adminGate:'The admin portal is protected and will be enabled after the owner account and permissions are established.',
     verified:'Verified', pending:'Under review', draft:'Draft', sale:'For sale', lease:'For lease', both:'Sale or lease',
     area:'Land area', built:'Built area', price:'Indicative value', location:'Location', category:'Category', status:'Status', years:'years experience',
-    search:'Search the platform…', noResults:'No matching results.', footer:'EGID0 • Independent build & test edition', ownerPending:'Platform owner account has not been created yet',
+    search:'Search the platform…', noResults:'No matching results.', footer:'EGID • Independent preview edition', ownerPending:'Platform owner account has not been created yet',
   }
 } as const
 
