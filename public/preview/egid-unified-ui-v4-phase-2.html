@@ -1194,6 +1194,7 @@
   </style>
 </head>
 <body>
+<aside id="egid-preview-safety-banner" role="note" style="margin:0;padding:9px 16px;background:#3b2d12;color:#fff2cf;border-bottom:1px solid #8c6a2b;text-align:center;font:600 12px/1.6 system-ui,sans-serif;">نسخة معاينة تجريبية فقط — لا تمثل تسجيل الدخول أو صلاحيات الإدارة أو حفظ البيانات حماية إنتاجية، ولا تتم مزامنة بياناتها مع حساب التطبيق.</aside>
 
   <!-- ========== WELCOME / AUTH ========== -->
   <div id="screen-auth" class="screen active">
@@ -3399,6 +3400,11 @@
         const parsed = JSON.parse(r);
         const def = createDefaultState();
         const restored = { ...def, ...parsed, siteTexts: { ...def.siteTexts, ...(parsed.siteTexts || {}) } };
+        // Do not restore sensitive/demo workflow records as if they were server data.
+        restored.poaMandates = def.poaMandates;
+        restored.slotBookings = def.slotBookings;
+        restored.expertRequests = def.expertRequests;
+        restored.cloudConfig = def.cloudConfig;
         // Owner privileges are session-only: never restore an authenticated admin session from localStorage.
         restored.ownerUnlocked = false;
         restored.inlineOwnerEdit = false;
@@ -3413,9 +3419,13 @@
     try {
       // Persist application data, but never persist the owner-authenticated state or inline edit privilege.
       const persisted = { ...state, ownerUnlocked: false, inlineOwnerEdit: false };
+      persisted.poaMandates = [];
+      persisted.slotBookings = [];
+      persisted.expertRequests = [];
+      persisted.cloudConfig = { ...(state.cloudConfig || {}), apiUrl: '' };
       if (persisted.user && persisted.user.role === 'admin') persisted.user = { ...persisted.user, role: 'investor' };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
-      if (typeof EGID_VAULT !== "undefined") EGID_VAULT.seal({ user: persisted.user, poa: state.poaMandates, bookings: state.slotBookings, reqs: state.expertRequests, cloud: state.cloudConfig });
+      // Sensitive records are not persisted or represented as securely encrypted in this local preview.
     } catch (e) {}
   }
   function logAudit(action) {
@@ -4016,19 +4026,13 @@
     `);
   }
   async function sha256Hex(s){ const d=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
-const OWNER_EMAIL_HASH='a8b7d726a9aa7c92725d45607c8ba443c6ff7c0134e12f48824cef9e8e7d039a';
-const OWNER_PASS_HASH='503df37910e760c1416c90a8717f2282d42afe3f478e3288160416c39f28b88d';
 async function verifyOwnerPin() {
-  const email = val('owner-email').trim().toLowerCase(), pass = val('owner-pin');
-  let ok = false;
-  try {
-    ok = (await sha256Hex('egid-owner-email-v2:' + email)) === OWNER_EMAIL_HASH && (await sha256Hex('egid-owner-pass-v2:' + pass)) === OWNER_PASS_HASH;
-  } catch (_) { ok = false; }
-  if (!ok) { toast('بيانات المالك غير صحيحة · Invalid owner credentials'); return; }
-  state.user = { name: 'EGID Owner', email: email, role: 'admin' };
-  state.ownerUnlocked = true; closeModal(); logAudit('تسجيل دخول المالك بنجاح وتفعيل لوحة التحكم الشاملة'); saveState(); enterApp('admin');
+  state.ownerUnlocked = false;
+  state.inlineOwnerEdit = false;
+  toast('لوحة الإدارة غير متاحة في المعاينة المحلية. سجّل الدخول من تطبيق EGID المتصل للتحقق من صلاحياتك.', 'danger');
 }
-  const EGID_AUTH_GUARD = { fails: 0, lockedUntil: 0 };
+
+const EGID_AUTH_GUARD = { fails: 0, lockedUntil: 0 };
   function isPhoneIdentifier(v) { return /^\+?[0-9\s\-]{10,15}$/.test(String(v || '').trim()); }
   function isEmailIdentifier(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || '').trim()); }
 
@@ -4037,7 +4041,7 @@ async function verifyOwnerPin() {
       toast('تم تفعيل قفل مؤقت داخل هذه الجلسة التجريبية — انتظر دقيقة', 'danger');
       return;
     }
-    const ident = val('login-email'), pass = val('login-pass'), chosenRole = val('login-role') || 'investor';
+    const ident = val('login-email'), pass = val('login-pass'), chosenRole = 'investor';
     document.getElementById('login-err').style.display = 'none';
     const isPhone = isPhoneIdentifier(ident), isEmail = isEmailIdentifier(ident);
     if ((!isPhone && !isEmail) || pass.length < 4) {
@@ -4058,7 +4062,7 @@ async function verifyOwnerPin() {
     enterApp(chosenRole);
   }
   function submitRegister() {
-    const name = val('reg-name'), email = val('reg-email'), phone = val('reg-phone'), pass = val('reg-pass'), rRole = val('reg-role') || 'investor';
+    const name = val('reg-name'), email = val('reg-email'), phone = val('reg-phone'), pass = val('reg-pass'), rRole = 'investor';
     document.getElementById('reg-err').style.display = 'none';
     if (!name || (!isEmailIdentifier(email) && !isPhoneIdentifier(phone)) || pass.length < 8) {
       document.getElementById('reg-err').style.display = 'block';
@@ -4229,17 +4233,9 @@ async function verifyOwnerPin() {
     const p = getActiveProject();
     const assets = (state.assets || []).map(a => ({ a, m: computeMatch(a) })).sort((x, y) => y.m.score - x.m.score);
     const best = assets[0];
-    const hasProxy = !!(state.cloudConfig && state.cloudConfig.apiUrl);
-    const hasSessKey = !!sessionStorage.getItem('egid_gemini_session_key');
     const activeProv = state.aiProvider || 'gemini';
-    const hasGptKey = !!sessionStorage.getItem('egid_gpt_session_key');
-    const modeBadge = hasProxy
-      ? `<span class="tag tag-ok">✨ متصل عبر الخادم (${activeProv === 'gpt' ? 'OpenAI GPT' : 'Google Gemini'})</span>`
-      : ((activeProv === 'gpt' && hasGptKey) || (activeProv === 'gemini' && hasSessKey)
-        ? `<span class="tag tag-ok">✨ متصل مباشر (${activeProv === 'gpt' ? 'GPT-4o-mini' : 'Gemini 2.5 Flash'})</span>`
-        : '<span class="tag tag-info">🤖 محرك EGID الحي + جاهز لـ Gemini / GPT</span>');
-
-    openModal(state.lang === 'en' ? '🤖 EGID Live Gemini Advisor' : '🤖 مستشار EGID التفاعلي الحي (Gemini)', `
+    const modeBadge = '<span class="tag tag-info">🤖 محرك محلي تجريبي — لا يوجد اتصال خارجي</span>';
+    openModal(state.lang === 'en' ? '🤖 EGID Demo Advisor' : '🤖 مستشار EGID التجريبي', `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
         ${modeBadge}
         <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
@@ -4247,20 +4243,12 @@ async function verifyOwnerPin() {
             <option value="gemini" ${activeProv === 'gemini' ? 'selected' : ''}>✨ Google Gemini</option>
             <option value="gpt" ${activeProv === 'gpt' ? 'selected' : ''}>🧠 OpenAI GPT</option>
           </select>
-          <button class="btn-sm" onclick="document.getElementById('ai-key-box').classList.toggle('hidden')">🔑 مفاتيح API</button>
           <button class="btn-sm" onclick="clearAiChatHistory()">🗑 مسح</button>
         </div>
       </div>
-      <div id="ai-key-box" class="card" style="background:var(--bg-soft);padding:10px;margin-bottom:8px;">
-        <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:6px;">أدخل مفتاح Gemini API للتجربة الحية المباشرة من المتصفح (يحفظ في <code>sessionStorage</code> للجلسة فقط)، أو فعّل رابط الخادم في لوحة المالك.</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
-          <input type="password" id="ai-session-key" placeholder="Gemini Key (AIza...)" value="${esc(sessionStorage.getItem('egid_gemini_session_key') || '')}" style="padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-primary);" />
-          <input type="password" id="ai-gpt-key" placeholder="OpenAI GPT Key (sk-...)" value="${esc(sessionStorage.getItem('egid_gpt_session_key') || '')}" style="padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-primary);" />
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="btn-sm primary" onclick="saveGeminiSessionKey()">💾 حفظ وتفعيل للجلسة</button>
-          <button class="btn-sm ok" onclick="testLiveAiConnection()">🧪 اختبار اتصال المساعد الآن</button>
-        </div>
+      <div class="card" style="background:var(--bg-soft);padding:10px;margin-bottom:8px;font-size:11.5px;color:var(--text-muted);">
+        هذا المستشار يستخدم بيانات تجريبية محلية فقط. لا تُدخل بيانات عملاء أو مفاتيح API هنا. الاتصال بمزود ذكاء اصطناعي يتطلب تطبيق EGID المتصل ومصادقة خادمية.
+        <button class="btn-sm ok" style="margin-top:8px;" onclick="testLiveAiConnection()">🧪 فحص جاهزية الاتصال الآمن</button>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;font-size:11px;">
         <span class="tag tag-run">📁 ${esc(p ? p.name : 'مشروع جديد')} (${p ? p.currentStageNum : 1}/13)</span>
@@ -4274,7 +4262,7 @@ async function verifyOwnerPin() {
         <button class="stage-chip" onclick="askAiAdvisor('احسب لي تقدير التكلفة والمرافق وحوافز قانون 72')">الجدوى والمرافق</button>
       </div>
       <form style="display:flex;gap:8px;" onsubmit="event.preventDefault();askAiAdvisor();">
-        <input id="ai-prompt-input" placeholder="اكتب سؤالك أو متابعتك لمستشار Gemini..." style="flex:1;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--bg-soft);color:var(--text-primary);font-family:inherit;" />
+        <input id="ai-prompt-input" placeholder="اكتب سؤالك لمستشار EGID التجريبي..." style="flex:1;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--bg-soft);color:var(--text-primary);font-family:inherit;" />
         <button type="submit" class="btn-sm primary">إرسال ✨</button>
       </form>
     `);
@@ -4287,10 +4275,9 @@ async function verifyOwnerPin() {
     openAiAdvisorModal();
   }
   function saveGeminiSessionKey() {
-    const k = val('ai-session-key'), gk = val('ai-gpt-key');
-    if (k) sessionStorage.setItem('egid_gemini_session_key', k); else sessionStorage.removeItem('egid_gemini_session_key');
-    if (gk) sessionStorage.setItem('egid_gpt_session_key', gk); else sessionStorage.removeItem('egid_gpt_session_key');
-    toast((k || gk) ? '✓ تم حفظ مفاتيح الذكاء الاصطناعي للجلسة الحالية' : 'تم مسح مفاتيح الجلسة', 'ok');
+    sessionStorage.removeItem('egid_gemini_session_key');
+    sessionStorage.removeItem('egid_gpt_session_key');
+    toast('لا تُحفظ مفاتيح API في المعاينة المحلية. استخدم اتصال الخادم الموثّق في التطبيق الفعلي.', 'danger');
     openAiAdvisorModal();
   }
 
@@ -4336,108 +4323,18 @@ async function verifyOwnerPin() {
     if (!q) return;
     if (inp) inp.value = '';
     trackEvent('ai_query', 'advisor', q);
-
     state.aiChatHistory = state.aiChatHistory || [];
     state.aiChatHistory.push({ role: 'user', text: q, when: nowLabel() });
     renderAiChatThread();
-
     const box = document.getElementById('ai-chat-thread');
     const typingEl = document.createElement('div');
     typingEl.className = 'room-msg';
     typingEl.id = 'ai-typing-indicator';
-    typingEl.innerHTML = '<strong style="color:var(--accent);">✨ Gemini يحلل البيانات الحية لمشروعك...</strong>';
+    typingEl.textContent = '✨ يجري إعداد رد تجريبي محلي...';
     if (box) { box.appendChild(typingEl); box.scrollTop = box.scrollHeight; }
-
-    const ctx = getLiveEgidContextSummary();
-    const recentHist = state.aiChatHistory.slice(-8).map(m => ({
-      role: m.role === 'user' ? 'user' : 'model',
-      parts: [{ text: m.text }]
-    }));
-
-    let ans = '';
-    let sourceLbl = 'مستشار EGID التفاعلي الحي';
-
-    // 1) Try secure backend /api/gemini with full multi-turn history
-    const apiBase = (state.cloudConfig && state.cloudConfig.apiUrl || '').trim().replace(/\/$/, '');
-    if (apiBase) {
-      try {
-        const res = await fetch(apiBase + '/api/gemini', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prompt: q, context: ctx, history: recentHist, lang: state.lang })
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.reply) { ans = data.reply; sourceLbl = 'Google Gemini (مباشر عبر الخادم)'; }
-        }
-      } catch (e) {}
-    }
-
-    // 2) Try session-only Gemini key with multi-turn contents
-    const sessKey = sessionStorage.getItem('egid_gemini_session_key') || '';
-    if (!ans && sessKey) {
-      try {
-        const sysPrompt = 'أنت مستشار EGID الصناعي الذكي في مصر (بوابة مصر للتنمية الصناعية). أجب بشكل عملي ومباشر ومبني على بيانات المشروع النشط التالية: ' + ctx;
-        const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(sessKey)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: sysPrompt }] },
-            contents: recentHist
-          })
-        });
-        if (gRes.ok) {
-          const gData = await gRes.json();
-          const txt = gData?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (txt) { ans = txt; sourceLbl = 'Google Gemini 2.5 Flash Live'; }
-        }
-      } catch (e) {}
-    }
-
-    // 2b) Try OpenAI GPT (via server /api/ai or session GPT key)
-    const gptKey = sessionStorage.getItem('egid_gpt_session_key') || '';
-    if (!ans && state.aiProvider === 'gpt') {
-      if (apiBase) {
-        try {
-          const rGpt = await fetch(apiBase + '/api/ai', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ provider: 'gpt', prompt: q, context: ctx, history: state.aiChatHistory.slice(-8), lang: state.lang })
-          });
-          if (rGpt.ok) {
-            const dGpt = await rGpt.json();
-            if (dGpt && dGpt.reply) { ans = dGpt.reply; sourceLbl = 'OpenAI GPT (عبر الخادم الآمن)'; }
-          }
-        } catch (e) {}
-      }
-      if (!ans && gptKey) {
-        try {
-          const oRes = await fetch('https://api.openai.com/v1/chat/completions', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + gptKey },
-            body: JSON.stringify({
-              model: 'gpt-4o-mini',
-              messages: [
-                { role: 'system', content: 'أنت مستشار EGID الصناعي الذكي في مصر (بوابة مصر للتنمية الصناعية). أجب بدقة وعملية بناءً على: ' + ctx },
-                ...state.aiChatHistory.slice(-8).map(m => ({ role: m.role === 'model' ? 'assistant' : 'user', content: m.text }))
-              ]
-            })
-          });
-          if (oRes.ok) {
-            const oData = await oRes.json();
-            const oTxt = oData?.choices?.[0]?.message?.content;
-            if (oTxt) { ans = oTxt; sourceLbl = 'OpenAI GPT-4o-mini Live'; }
-          }
-        } catch (e) {}
-      }
-    }
-
-    // 3) Context-aware Live Local Engine
-    if (!ans) {
-      await new Promise(r => setTimeout(r, 240));
-      ans = buildLiveContextLocalReply(q);
-    }
-
+    await new Promise(resolve => setTimeout(resolve, 120));
+    const ans = buildLiveContextLocalReply(q);
+    const sourceLbl = 'محرك EGID المحلي التجريبي — دون اتصال خارجي';
     const actionsHtml = detectAiActionButtons(q, ans);
     state.aiChatHistory.push({ role: 'model', text: ans, source: sourceLbl, actionsHtml, when: nowLabel() });
     if (state.aiChatHistory.length > 24) state.aiChatHistory = state.aiChatHistory.slice(-24);
@@ -6608,16 +6505,10 @@ state.cloudConfig = state.cloudConfig || {
   slaHours: 24
 };
 
-function syncToCloudApi(endpoint, payload) {
-  try {
-    const base = (state.cloudConfig && state.cloudConfig.apiUrl || '').trim().replace(/\/$/, '');
-    if (!base) return Promise.resolve(null);
-    return fetch(base + endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload || {})
-    }).then(r => r.ok ? r.json() : null).catch(() => null);
-  } catch (e) { return Promise.resolve(null); }
+function syncToCloudApi() {
+  // The standalone preview has no authenticated backend session. Never transmit
+  // local demo state to a configurable endpoint.
+  return Promise.resolve(null);
 }
 
 function saveCloudBridgeConfig() {
@@ -7530,44 +7421,9 @@ function dispatchWorkspaceToAdmin() {
 }
 
 async function testLiveAiConnection() {
-  const prov = state.aiProvider || 'gemini';
-  const apiBase = (state.cloudConfig && state.cloudConfig.apiUrl || '').trim().replace(/\/$/, '');
-  const gKey = val('ai-session-key') || sessionStorage.getItem('egid_gemini_session_key') || '';
-  const oKey = val('ai-gpt-key') || sessionStorage.getItem('egid_gpt_session_key') || '';
-  if (gKey) sessionStorage.setItem('egid_gemini_session_key', gKey);
-  if (oKey) sessionStorage.setItem('egid_gpt_session_key', oKey);
-
-  if (apiBase) {
-    try {
-      const r = await fetch(apiBase + '/api/ai/status');
-      if (r.ok) {
-        const d = await r.json();
-        toast(`✓ الخادم متصل (Gemini: ${d.geminiConfigured ? 'مفعّل' : 'غير مضبوط'} | GPT: ${d.openaiConfigured ? 'مفعّل' : 'غير مضبوط'})`, 'ok');
-        return;
-      }
-    } catch (e) {}
-  }
-  if (prov === 'gemini' && gKey) {
-    try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(gKey)}`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'قل مرحباً باختصار' }] }] })
-      });
-      if (res.ok) { toast('✓ تم التحقق: مفتاح Google Gemini يعمل بنجاح!', 'ok'); return; }
-      toast('⚠️ مفتاح Gemini غير صالح أو منتهي الصلاحية', 'danger'); return;
-    } catch (e) { toast('تعذر الوصول لخادم Gemini من المتصفح', 'danger'); return; }
-  }
-  if (prov === 'gpt' && oKey) {
-    try {
-      const res = await fetch('https://api.openai.com/v1/chat/completions', {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + oKey },
-        body: JSON.stringify({ model: 'gpt-4o-mini', messages: [{ role: 'user', content: 'Say hi briefly' }], max_tokens: 15 })
-      });
-      if (res.ok) { toast('✓ تم التحقق: مفتاح OpenAI GPT يعمل بنجاح!', 'ok'); return; }
-      toast('⚠️ مفتاح OpenAI GPT غير صالح أو الرصيد غير كافٍ', 'danger'); return;
-    } catch (e) { toast('تعذر الوصول لخادم OpenAI من المتصفح', 'danger'); return; }
-  }
-  toast('أدخل مفتاح Gemini أو GPT أولاً للاختبار المباشر، أو يعمل المحرك الذكي المحلي تلقائياً بدون مفتاح.');
+  sessionStorage.removeItem('egid_gemini_session_key');
+  sessionStorage.removeItem('egid_gpt_session_key');
+  toast('الاتصال الخارجي متوقف في المعاينة. فعّله فقط من تطبيق EGID بعد ربط خادم موثّق ومصادقة المستخدم.', 'danger');
 }
 
 // === Auto-register ALL Dynamic Stages, Services, Assets, Rooms & Schedules into EGID_SORTED_DICT ===
