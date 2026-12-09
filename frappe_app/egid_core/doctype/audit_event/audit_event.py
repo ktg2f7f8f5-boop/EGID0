@@ -1,6 +1,23 @@
+import frappe
+from frappe import _
 from frappe.model.document import Document
 
 
 class AuditEvent(Document):
     """Append-only business audit record; writes should be server initiated."""
-    pass
+
+    def before_insert(self):
+        if not getattr(frappe.flags, "egid_audit_write_context", False):
+            frappe.throw(_("Audit events can only be created by trusted server-side code."))
+
+
+def record_audit_event(**values):
+    """Create an audit event from trusted server-side application code only."""
+    previous = getattr(frappe.flags, "egid_audit_write_context", False)
+    frappe.flags.egid_audit_write_context = True
+    try:
+        doc = frappe.get_doc({"doctype": "Audit Event", **values})
+        doc.insert(ignore_permissions=True)
+        return doc
+    finally:
+        frappe.flags.egid_audit_write_context = previous
