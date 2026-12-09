@@ -167,3 +167,15 @@ def project_task_query(user=None):
 
 def project_task_has_permission(doc, user=None, permission_type=None):
     return industrial_project_has_permission(doc, user, permission_type)
+
+
+
+def assign_egid_customer_role(doc, method=None):
+    """Give newly-created portal users the scoped EGID customer role."""
+    if doc.user_type != "Website User":
+        return
+    if not frappe.db.exists("Role", "EGID Customer"):
+        return
+    assigned = {row.role for row in doc.get("roles", [])}
+    if "EGID Customer" not in assigned:
+        doc.add_roles("EGID Customer")
