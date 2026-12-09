@@ -140,16 +140,17 @@ test('browser configuration exposes only the Supabase publishable key', async ()
   }
 });
 
-test('visitor catalogues retain labelled demo fallbacks when the live backend is empty or unavailable', async () => {
+test('expert demo fixtures are restricted to guest preview and never replace live catalogue results', async () => {
   const app = await read('../App.tsx');
   assert.ok(app.includes('useState<Property[]>(demoProperties)'));
   assert.ok(app.includes('setProperties(guestPreview ? demoProperties : [])'));
   assert.ok(app.includes('data?.length ? data : guestPreview ? demoProperties : []'));
-  assert.ok(app.includes('useState<any[]>(experts)'));
+  assert.ok(app.includes('useState<any[]>([])'));
   assert.ok(app.includes('useState<any[]>(services)'));
-  assert.ok(app.includes('setPublicExperts(experts)'));
+  assert.ok(app.includes('setPublicExperts(guestPreview ? experts : [])'));
+  assert.ok(app.includes('data?.length ? data.map'));
+  assert.ok(app.includes(': guestPreview ? experts : []'));
   assert.ok(app.includes('setCatalogServices(services)'));
-  assert.ok(app.includes('setPublicExperts(data?.length ? data.map'));
   assert.ok(app.includes('setCatalogServices(data?.length ? data.map'));
 });
 
