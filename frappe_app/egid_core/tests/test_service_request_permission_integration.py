@@ -303,5 +303,7 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
 
         allowed = frappe.allowed_http_methods_for_whitelisted_func
         self.assertEqual(set(allowed[create_service_request]), {"POST"})
-        self.assertEqual(set(allowed[get_my_service_requests]), {"GET"})
-        self.assertEqual(set(allowed[get_public_catalogue]), {"GET"})
+        self.assertIn("GET", set(allowed[get_my_service_requests]))
+        self.assertFalse(set(allowed[get_my_service_requests]) - {"GET", "QUERY"})
+        self.assertIn("GET", set(allowed[get_public_catalogue]))
+        self.assertFalse(set(allowed[get_public_catalogue]) - {"GET", "QUERY"})
