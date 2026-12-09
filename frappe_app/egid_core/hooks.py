@@ -8,6 +8,7 @@ app_license = "MIT"
 # Business permissions must be enforced server-side through Frappe roles and
 # DocType permission rules; hiding UI controls is never an authorization boundary.
 
+before_install = "egid_core.install.ensure_roles"
 after_install = "egid_core.install.after_install"
 
 # Record-level authorization: server-side enforcement, not UI-only controls.
