@@ -53,9 +53,9 @@ test('admin record updates use compare-and-set status guards', () => {
 
 
 test('admin queues expose shared search and status filters for service requests and projects', () => {
-  assert.match(app, /const \\[adminQueueQuery,setAdminQueueQuery\\]/)
-  assert.match(app, /const \\[adminQueueStatus,setAdminQueueStatus\\]/)
+  assert.ok(app.includes('const [adminQueueQuery,setAdminQueueQuery]'))
+  assert.ok(app.includes('const [adminQueueStatus,setAdminQueueStatus]'))
   assert.match(app, /filteredAdminRequests = useMemo/)
   assert.match(app, /filteredAdminProjects = useMemo/)
-  assert.match(app, /setAdminQueueStatus\\('all'\\)/)
+  assert.ok(app.includes("setAdminQueueStatus('all')"))
 })
