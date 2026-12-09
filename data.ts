@@ -2,7 +2,7 @@ export type Lang = 'ar' | 'en'
 export type Property = {
   id?: string; reference_code: string; title_ar: string; title_en: string; property_type: string;
   transaction_type: string; governorate: string; city: string; industrial_zone: string;
-  land_area_sqm: number; built_area_sqm: number; asking_price: number; currency: string;
+  land_area_sqm: number; built_area_sqm: number; asking_price: number | null; currency: string;
   verification_status: string; listing_status: string; license_status?: string; license_expiry_date?: string | null
 }
 
