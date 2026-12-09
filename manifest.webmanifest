@@ -1,0 +1,21 @@
+{
+  "name": "EGID — بوابة مصر للتنمية الصناعية",
+  "short_name": "EGID",
+  "description": "من الفرصة إلى التشغيل — منظومة واحدة",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0c0f12",
+  "theme_color": "#11171c",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "./egid-primary-emblem.jpg",
+      "sizes": "any",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
