@@ -2,7 +2,7 @@ name: EGID0 CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'codex/egid-core-frappe-mariadb']
   pull_request:
     branches: [main]
   workflow_dispatch:
