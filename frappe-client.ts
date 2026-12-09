@@ -48,6 +48,11 @@ const configuredBaseUrl = (import.meta.env.VITE_FRAPPE_BASE_URL || '').trim().re
 
 export const frappeConfigured = configuredBaseUrl.length > 0
 
+// Public catalogue reads can be moved independently; customer writes remain on
+// the currently authenticated backend until identity federation is implemented.
+export const frappeCatalogueEnabled =
+  frappeConfigured && import.meta.env.VITE_EGID_CATALOGUE_BACKEND === 'frappe'
+
 function endpoint(method: string): string {
   if (!frappeConfigured) throw new Error('EGID Core is not configured. Set VITE_FRAPPE_BASE_URL after the Frappe site passes acceptance tests.')
   return `${configuredBaseUrl}/api/method/egid_core.api.${method}`
