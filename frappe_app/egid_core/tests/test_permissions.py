@@ -29,7 +29,7 @@ class TestEGIDPermissions(FrappeTestCase):
         original = frappe.get_roles
         try:
             frappe.get_roles = lambda user=None: ["EGID Finance"]
-            self.assertTrue(service_request_has_permission(doc, "finance@example.invalid", "read"))
+            self.assertFalse(service_request_has_permission(doc, "finance@example.invalid", "read"))
             self.assertFalse(service_request_has_permission(doc, "finance@example.invalid", "write"))
         finally:
             frappe.get_roles = original
