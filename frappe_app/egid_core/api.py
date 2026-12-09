@@ -5,7 +5,8 @@ bound to the authenticated Frappe session; the browser never supplies an owner.
 """
 import frappe
 from frappe import _
-from frappe.utils import cint
+from frappe.utils import cint, now_datetime
+from uuid import uuid4
 
 
 PUBLIC_PROPERTY_FIELDS = [
@@ -76,7 +77,20 @@ def create_service_request(subject, request_type, details=None):
     doc.insert(ignore_permissions=True)
     if details:
         doc.add_comment("Comment", text=details)
-    return {"name": doc.name, "status": doc.status, "owner": doc.owner}
+
+    # Keep a server-side audit trail for customer-originated submissions.
+    correlation_id = str(uuid4())
+    frappe.get_doc({
+        "doctype": "Audit Event",
+        "event_time": now_datetime(),
+        "actor": user,
+        "action": "Service Request Created",
+        "reference_doctype": "Service Request",
+        "reference_name": doc.name,
+        "summary": "Customer portal submission",
+        "correlation_id": correlation_id,
+    }).insert(ignore_permissions=True)
+    return {"name": doc.name, "status": doc.status, "correlation_id": correlation_id}
 
 
 @frappe.whitelist()
