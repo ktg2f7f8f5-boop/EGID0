@@ -317,3 +317,22 @@ test('full platform demo sandbox uses synthetic local-only fixtures and has vali
   assert.doesNotMatch(script, /createClient\s*\(|\.from\(['"][a-z_]+['"]\)|fetch\s*\(/, 'sandbox must not call backend APIs');
   assert.match(html, /لا تُرسل إلى Supabase/);
 });
+
+test('global UI foundation supports persisted bilingual dark/light themes and real glossary rows', async () => {
+  const ui = await read('../UiFoundation.tsx');
+  const app = await read('../App.tsx');
+  const css = await read('../ui-foundation.css');
+  assert.ok(app.includes('dictionaryRows={dictionaryRows}'));
+  assert.ok(ui.includes('dictionaryRows?: DictionaryRow[]'));
+  assert.ok(ui.includes('row.term_en') && ui.includes('row.term_ar'));
+  assert.ok(ui.includes('row.definition_en') && ui.includes('row.definition_ar'));
+  assert.ok(ui.includes('egid0-theme') && ui.includes('prefers-color-scheme: dark'));
+  assert.ok(ui.includes("onLanguageChange(ar?'en':'ar')"));
+  assert.ok(ui.includes('VITE_EGID_WHATSAPP_URL') && ui.includes('VITE_EGID_LINKEDIN_URL'));
+  assert.ok(ui.includes('VITE_EGID_CONTACT_EMAIL') && ui.includes('noopener noreferrer'));
+  assert.ok(ui.includes('No placeholder phone numbers'));
+  assert.ok(css.includes(':root[data-theme="dark"]'));
+  assert.ok(css.includes('safe-area-inset-bottom') && css.includes('prefers-reduced-motion'));
+  assert.ok(css.includes('.app-shell') && css.includes('.sidebar') && css.includes('.hero'));
+  assert.ok(css.includes('.property-grid') && css.includes('.modal-backdrop') && css.includes('@media(max-width:760px)'));
+});

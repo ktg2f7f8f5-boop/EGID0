@@ -8,7 +8,7 @@ const styles = readFileSync(new URL('../ui-foundation.css', import.meta.url), 'u
 
 test('UI foundation is mounted in the main application and receives the live language state', () => {
   assert.match(app, /import UiFoundation from '\.\/UiFoundation'/)
-  assert.match(app, /<UiFoundation lang=\{lang\} onLanguageChange=\{setLang\} \/>/)
+  assert.match(app, /<UiFoundation lang=\{lang\} onLanguageChange=\{setLang\} dictionaryRows=\{dictionaryRows\} \/>/)
 })
 test('theme preference is persisted and applied at document root', () => {
   assert.match(component, /egid0-theme/)
@@ -16,7 +16,7 @@ test('theme preference is persisted and applied at document root', () => {
   assert.match(styles, /data-theme="dark"/)
 })
 test('glossary supports Arabic and English search', () => {
-  assert.match(component, /glossary\.filter/)
+  assert.match(component, /terms\.filter/)
   assert.match(component, /Industrial brokerage/)
   assert.match(component, /الوساطة الصناعية/)
 })
