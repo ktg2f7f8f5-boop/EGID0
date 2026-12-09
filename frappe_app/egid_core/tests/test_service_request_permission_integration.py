@@ -10,6 +10,7 @@ from frappe.tests.utils import FrappeTestCase
 
 from egid_core.api import create_service_request, get_my_service_requests
 from egid_core.install import after_migrate
+from frappe.client import get as get_document
 
 
 class TestServiceRequestPermissionIntegration(FrappeTestCase):
@@ -234,6 +235,29 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
             "city": "Test City",
             "organization": org_two.name,
         }).insert(ignore_permissions=True)
+        investor_two = frappe.get_doc({
+            "doctype": "Investor Profile",
+            "investor_name": "Synthetic investor two",
+            "organization": org_two.name,
+            "investor_type": "Company",
+        }).insert(ignore_permissions=True)
+        phase_two = frappe.get_doc({
+            "doctype": "Project Phase",
+            "phase_title": "Other organization phase",
+            "project": project_two.name,
+            "sequence": 1,
+            "status": "Not Started",
+            "progress_percent": 0,
+            "responsible_party": "EGID",
+        }).insert(ignore_permissions=True)
+        task_two = frappe.get_doc({
+            "doctype": "Project Task",
+            "task_title": "Other organization task",
+            "project": project_two.name,
+            "status": "Open",
+            "priority": "Normal",
+            "responsible_party": "EGID",
+        }).insert(ignore_permissions=True)
         frappe.get_doc({
             "doctype": "Organization Member",
             "user": self.customer_one,
@@ -247,5 +271,37 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
 
         self.assertEqual(set(visible_orgs), {org_one.name})
         self.assertEqual(set(visible_projects), {project_one.name})
-        self.assertTrue(project_one.has_permission("read", user=self.customer_one))
-        self.assertFalse(project_two.has_permission("read", user=self.customer_one))
+
+        # Re-fetch records after switching to the customer. The objects created
+        # with insert(ignore_permissions=True) carry an ignore_permissions flag;
+        # using those objects would bypass the permission hook and invalidate
+        # this direct-document authorization test.
+        protected_records = [
+            ("Organization", org_two.name),
+            ("Industrial Project", project_two.name),
+            ("Investor Profile", investor_two.name),
+            ("Project Phase", phase_two.name),
+            ("Project Task", task_two.name),
+        ]
+        for doctype, name in protected_records:
+            fresh_doc = frappe.get_doc(doctype, name)
+            self.assertFalse(
+                fresh_doc.has_permission("read", user=self.customer_one),
+                f"{self.customer_one} unexpectedly has direct read permission for {doctype} {name}",
+            )
+            with self.assertRaises(frappe.PermissionError):
+                get_document(doctype, name)
+
+        self.assertTrue(
+            frappe.get_doc("Industrial Project", project_one.name).has_permission(
+                "read", user=self.customer_one
+            )
+        )
+
+    def test_whitelisted_api_methods_follow_read_write_semantics(self):
+        from egid_core.api import get_public_catalogue
+
+        allowed = frappe.allowed_http_methods_for_whitelisted_func
+        self.assertEqual(set(allowed[create_service_request]), {"POST"})
+        self.assertEqual(set(allowed[get_my_service_requests]), {"GET"})
+        self.assertEqual(set(allowed[get_public_catalogue]), {"GET"})
