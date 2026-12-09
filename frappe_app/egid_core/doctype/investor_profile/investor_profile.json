@@ -27,7 +27,7 @@
       "label": "Investor Type",
       "fieldtype": "Select",
       "reqd": 1,
-      "options": "Individual\\nCompany\\nInstitutional\\nForeign Investor",
+      "options": "Individual\nCompany\nInstitutional\nForeign Investor",
       "default": "Individual"
     },
     {
@@ -61,7 +61,7 @@
       "label": "Funding Readiness",
       "fieldtype": "Select",
       "in_list_view": 1,
-      "options": "Not Assessed\\nSelf Funded\\nFinancing Required\\nProof Pending\\nVerified",
+      "options": "Not Assessed\nSelf Funded\nFinancing Required\nProof Pending\nVerified",
       "default": "Not Assessed"
     },
     {
@@ -69,7 +69,7 @@
       "label": "Confidentiality",
       "fieldtype": "Select",
       "reqd": 1,
-      "options": "Standard\\nConfidential\\nHighly Confidential",
+      "options": "Standard\nConfidential\nHighly Confidential",
       "default": "Standard"
     },
     {
