@@ -32,7 +32,7 @@
 :root[data-theme="dark"] .egid-ui-unconfigured{background:#403827;color:#f1dba9}
 .egid-ui-note{display:block;margin-top:10px;color:var(--egid-ui-muted);font-size:10px;line-height:1.7}
 :focus-visible{outline:3px solid #c8a66a;outline-offset:2px}
-@media(max-width:620px){.egid-ui-foundation{inset-inline:8px;bottom:max(8px,env(safe-area-inset-bottom))}.egid-ui-dock{justify-content:space-around;gap:2px;padding:5px}.egid-ui-action{flex:1;justify-content:center;flex-direction:column;gap:2px;padding:7px 3px;font-size:9px}.egid-ui-action:first-letter{font-size:15px}.egid-ui-panel{inset-inline:0;width:auto;bottom:calc(100% + 8px)}.egid-ui-contacts{grid-template-columns:1fr 1fr}}
+@media(max-width:720px){.egid-ui-foundation{inset-inline-end:8px;inset-inline-start:auto;top:calc(68px + env(safe-area-inset-top));bottom:auto}.egid-ui-dock{justify-content:space-around;gap:2px;padding:5px}.egid-ui-action{flex:1;justify-content:center;flex-direction:column;gap:2px;padding:7px 3px;font-size:9px}.egid-ui-action:first-letter{font-size:15px}.egid-ui-panel{inset-inline:0;width:min(360px,calc(100vw - 16px));top:calc(100% + 8px);bottom:auto}.egid-ui-contacts{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){.egid-ui-foundation *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 @media print{.egid-ui-foundation{display:none!important}}
 
