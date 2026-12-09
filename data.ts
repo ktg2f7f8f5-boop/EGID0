@@ -13,12 +13,18 @@ export const demoProperties: Property[] = [
 ]
 
 export const services = [
-  {key:'industrial_licensing',ar:'التراخيص الصناعية',en:'Industrial Licensing',group:'Compliance'},
-  {key:'production_lines',ar:'خطوط الإنتاج والتجهيز',en:'Production Lines & Setup',group:'Industrial'},
-  {key:'import_export',ar:'الاستيراد والتصدير',en:'Import & Export',group:'Trade'},
-  {key:'feasibility',ar:'دراسات الجدوى',en:'Feasibility Studies',group:'Investment'},
-  {key:'industrial_real_estate',ar:'الوساطة العقارية الصناعية',en:'Industrial Real Estate Brokerage',group:'Real Estate'},
-  {key:'expert_consultation',ar:'استشارات الخبراء',en:'Expert Consultation',group:'Advisory'},
+  {key:'industrial_real_estate',ar:'الوساطة العقارية الصناعية',en:'Industrial Real Estate Brokerage',group:'Real Estate',descriptionAr:'تحديد الاحتياج ومراجعة العقارات الصناعية والتنسيق للمعاينة والتفاوض من خلال فريق EGID.',descriptionEn:'Define requirements, review industrial properties, and coordinate viewings and negotiations through EGID.'},
+  {key:'feasibility',ar:'دراسات الجدوى والاستشارات',en:'Feasibility & Advisory',group:'Investment',descriptionAr:'دراسات أولية للسوق والتكلفة والتشغيل والجدوى الفنية والاقتصادية.',descriptionEn:'Initial market, cost, operating, technical and economic feasibility studies.'},
+  {key:'industrial_licensing',ar:'التراخيص والموافقات الصناعية',en:'Industrial Licensing & Approvals',group:'Compliance',descriptionAr:'تنظيم متطلبات التأسيس والتراخيص والموافقات ومتابعة حالة كل إجراء.',descriptionEn:'Structure establishment, licensing and approval requirements and track each action.'},
+  {key:'engineering_design',ar:'الهندسة والتصميم والإنشاء',en:'Engineering, Design & Construction',group:'Engineering',descriptionAr:'تنسيق التصميمات الهندسية والأعمال المدنية والمرافق ومتابعة التنفيذ.',descriptionEn:'Coordinate engineering design, civil works, utilities and project delivery.'},
+  {key:'production_lines',ar:'خطوط الإنتاج والتجهيز',en:'Production Lines & Factory Setup',group:'Industrial',descriptionAr:'تحديد احتياجات خطوط الإنتاج والمعدات والتركيب والتشغيل التجريبي.',descriptionEn:'Scope production lines, equipment, installation and commissioning.'},
+  {key:'finance',ar:'التمويل والاستثمار',en:'Finance & Investment',group:'Finance',descriptionAr:'تنظيم المتطلبات التمويلية وربط المشروع بالجهات المناسبة بعد مراجعة الاحتياج.',descriptionEn:'Structure funding requirements and coordinate suitable financing pathways.'},
+  {key:'legal_accounting_tax',ar:'الخدمات القانونية والمحاسبية والضريبية',en:'Legal, Accounting & Tax',group:'Professional',descriptionAr:'تنسيق الدعم القانوني والمحاسبي والضريبي مع مقدمي خدمات معتمدين.',descriptionEn:'Coordinate legal, accounting and tax support through vetted providers.'},
+  {key:'procurement',ar:'المشتريات والتوريد',en:'Procurement & Sourcing',group:'Supply Chain',descriptionAr:'تجميع احتياجات المشروع ومراجعة عروض الموردين ومتابعة التوريد.',descriptionEn:'Consolidate project requirements, review supplier offers and track sourcing.'},
+  {key:'human_resources',ar:'العمالة والموارد البشرية',en:'Workforce & Human Resources',group:'Operations',descriptionAr:'تحديد احتياجات العمالة والتخصصات وخطط التوظيف والتشغيل.',descriptionEn:'Define workforce needs, skills, recruitment and operating plans.'},
+  {key:'logistics',ar:'النقل واللوجستيات والتخزين',en:'Transport, Logistics & Warehousing',group:'Logistics',descriptionAr:'تنسيق النقل والتخزين والمناولة والخدمات اللوجستية للمشروع.',descriptionEn:'Coordinate transport, storage, handling and project logistics.'},
+  {key:'marketing_distribution',ar:'التسويق والمبيعات والتوزيع',en:'Marketing, Sales & Distribution',group:'Growth',descriptionAr:'دعم قنوات البيع والتوزيع والتسويق المحلي وتطوير العملاء.',descriptionEn:'Support sales channels, distribution, local marketing and customer development.'},
+  {key:'import_export',ar:'الاستيراد والتصدير والتجارة الدولية',en:'Import, Export & International Trade',group:'Trade',descriptionAr:'تنسيق متطلبات التجارة الدولية وسلاسل الإمداد وإجراءات الاستيراد والتصدير.',descriptionEn:'Coordinate international trade, supply-chain and import/export requirements.'},
 ]
 
 export const experts = [
