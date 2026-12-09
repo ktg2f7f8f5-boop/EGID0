@@ -48,18 +48,26 @@ def industrial_property_has_permission(doc, user=None, permission_type=None):
 
 
 def service_request_query(user=None):
+    user = user or frappe.session.user
     roles = _roles(user)
     if "System Manager" in roles or roles & INTERNAL_ROLES:
         return ""
-    return "1=0"
+    # Customers may list only their own requests. Escape the session identity
+    # before embedding it in the permission query condition.
+    if not user or user == "Guest":
+        return "1=0"
+    return f"`tabService Request`.owner = {frappe.db.escape(user)}"
 
 
 def service_request_has_permission(doc, user=None, permission_type=None):
+    user = user or frappe.session.user
     roles = _roles(user)
     if "System Manager" in roles:
         return True
     if permission_type == "read":
-        return bool(roles & INTERNAL_ROLES)
+        return bool(roles & INTERNAL_ROLES) or (
+            bool(user) and user != "Guest" and doc.owner == user
+        )
     if permission_type in {"write", "create"}:
         return bool(roles & {"EGID Operations", "EGID Finance"})
     return False
