@@ -84,3 +84,14 @@ class TestServiceRequestPermissions(FrappeTestCase):
                             request, "staff@example.invalid", "read"
                         )
                     )
+
+    def test_system_manager_retains_full_read_access(self):
+        request = frappe._dict(owner="customer.one@example.invalid")
+
+        with patch("frappe.get_roles", return_value=["System Manager"]):
+            self.assertEqual(service_request_query("admin@example.invalid"), "")
+            self.assertTrue(
+                service_request_has_permission(
+                    request, "admin@example.invalid", "read"
+                )
+            )
