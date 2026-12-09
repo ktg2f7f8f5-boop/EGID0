@@ -23,6 +23,11 @@ This is an isolated implementation experiment within EGID0. It does not replace 
 - Audit Event DocType restricted to trusted server-side inserts and read-only access.
 - Server-side record permission hooks for properties, service requests, audit events and industrial projects.
 - Industrial Project DocType with lifecycle, budget and operational-date guards.
+- Organization and Investor Profile records with identity and investment-range validation.
+- Expert Provider records with EGID approval gates.
+- Project Phase and Project Task records with progress, schedule and closure guards.
+- Role-based record-level hooks for the new organization, investor, provider and delivery records.
+- Additional regression tests for profile and project delivery rules.
 - Regression tests for role access, audit insertion and project lifecycle validation.
 - Separate implementation documentation.
 
@@ -38,7 +43,7 @@ The current DocType role permissions are a starting point, not a complete produc
 ## Next engineering sequence
 1. Install the app on a disposable Frappe Bench + MariaDB site.
 2. Run Frappe DocType validation/migrations and automated tests.
-3. Complete organization, investor profile, expert/provider, project phases, tasks, transactions, negotiations, agreements and commissions.
+3. Add transaction, negotiation, agreement, consultation, communication, notification and commission records.
 4. Complete record ownership/organization scoping; current hooks are role-based and not yet tenant-isolated.
 5. Build the React PWA theme, navigation, i18n and responsive shell.
 6. Add a least-privilege API adapter and integration tests.
