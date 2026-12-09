@@ -83,3 +83,10 @@ Latest workflow runs created for that exact head:
 - EGID0 Frappe compatibility run #75 — pending at the time of this addendum.
 
 No results from those latest runs are claimed here. The PR remains draft and must stay unmerged until both jobs complete successfully and independent review is complete.
+
+
+### Latest CI update — head `35805b78d5325b98cf97bc235596bd0d158019c4`
+
+- **EGID0 CI run #507** (`48413669179`) completed successfully. The recorded steps passed: Frappe Python/DocType JSON validation, Node security/workflow contract tests (including the new Select-option regression test), standalone Frappe package assembly, TypeScript/Vite production build, and delivery artifact packaging.
+- **Frappe compatibility run #75** (`48413669272`) was still in progress in both matrix jobs at the time of this update. Neither Frappe 15 nor Frappe 16 runtime acceptance is claimed yet.
+- Independent Codex review was requested for this exact head and was still running.
