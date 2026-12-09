@@ -119,9 +119,10 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
 
         self.assertNotIn("EGID Customer", frappe.get_roles(self.customer_one))
 
-        frappe.set_user("Administrator")
-        after_migrate()
+        # Run the migration hook as the existing website user: the hook must
+        # not rely on an interactive Administrator session to backfill roles.
         frappe.set_user(self.customer_one)
+        after_migrate()
 
         self.assertIn("EGID Customer", frappe.get_roles(self.customer_one))
 
