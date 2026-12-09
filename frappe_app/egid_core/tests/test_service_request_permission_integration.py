@@ -3,6 +3,8 @@
 These tests require a disposable Frappe site with the EGID Core app installed.
 They exercise the real ORM permission hooks, not only the permission functions.
 """
+from unittest.mock import patch
+
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
@@ -117,7 +119,9 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
 
         self.assertNotIn("EGID Customer", frappe.get_roles(self.customer_one))
 
+        frappe.set_user("Administrator")
         after_migrate()
+        frappe.set_user(self.customer_one)
 
         self.assertIn("EGID Customer", frappe.get_roles(self.customer_one))
 
@@ -203,11 +207,13 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
         org_one = frappe.get_doc({
             "doctype": "Organization",
             "organization_name": "EGID Integration Org One",
+            "legal_name": "EGID Integration Org One Ltd.",
             "organization_type": "Company",
         }).insert(ignore_permissions=True)
         org_two = frappe.get_doc({
             "doctype": "Organization",
             "organization_name": "EGID Integration Org Two",
+            "legal_name": "EGID Integration Org Two Ltd.",
             "organization_type": "Company",
         }).insert(ignore_permissions=True)
 
