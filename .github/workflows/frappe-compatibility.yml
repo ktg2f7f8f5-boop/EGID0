@@ -104,6 +104,11 @@ jobs:
       - name: Install EGID Core and run real Frappe tests
         working-directory: egid-bench
         run: |
+          ./env/bin/python - <<'PY'
+          import importlib
+          module = importlib.import_module("egid_core.egid_core")
+          print(f"Resolved Frappe module: {module.__name__} ({module.__file__})")
+          PY
           bench --site egid0-test.local install-app egid_core
           bench --site egid0-test.local run-tests --app egid_core
       - name: Report tested framework and database versions
