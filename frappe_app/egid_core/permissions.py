@@ -123,7 +123,7 @@ def investor_profile_has_permission(doc, user=None, permission_type=None):
     if "System Manager" in roles:
         return True
     if permission_type == "read":
-        return bool(roles & {"EGID Operations", "EGID Brokerage"})
+        return bool(roles & {"EGID Operations", "EGID Finance"})
     if permission_type in {"write", "create"}:
         return "EGID Operations" in roles
     return False
