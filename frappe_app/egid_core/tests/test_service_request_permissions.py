@@ -24,6 +24,22 @@ class TestServiceRequestPermissions(FrappeTestCase):
                 service_request_has_permission(another_request, customer, "read")
             )
 
+    def test_frappe_ptype_keyword_is_honored_by_permission_hook(self):
+        customer = "customer.one@example.invalid"
+        own_request = frappe._dict(owner=customer)
+
+        with patch("frappe.get_roles", return_value=[]):
+            self.assertTrue(
+                service_request_has_permission(
+                    own_request, user=customer, ptype="read"
+                )
+            )
+            self.assertFalse(
+                service_request_has_permission(
+                    own_request, user=customer, ptype="write"
+                )
+            )
+
     def test_customer_cannot_write_or_delete_requests(self):
         customer = "customer.one@example.invalid"
         own_request = frappe._dict(owner=customer)
