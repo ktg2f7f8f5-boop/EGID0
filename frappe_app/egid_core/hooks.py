@@ -17,6 +17,11 @@ permission_query_conditions = {
     "Service Request": "egid_core.permissions.service_request_query",
     "Audit Event": "egid_core.permissions.audit_event_query",
     "Industrial Project": "egid_core.permissions.industrial_project_query",
+    "Organization": "egid_core.permissions.organization_query",
+    "Investor Profile": "egid_core.permissions.investor_profile_query",
+    "Expert Provider": "egid_core.permissions.expert_provider_query",
+    "Project Phase": "egid_core.permissions.project_phase_query",
+    "Project Task": "egid_core.permissions.project_task_query",
 }
 
 has_permission = {
@@ -24,4 +29,9 @@ has_permission = {
     "Service Request": "egid_core.permissions.service_request_has_permission",
     "Audit Event": "egid_core.permissions.audit_event_has_permission",
     "Industrial Project": "egid_core.permissions.industrial_project_has_permission",
+    "Organization": "egid_core.permissions.organization_has_permission",
+    "Investor Profile": "egid_core.permissions.investor_profile_has_permission",
+    "Expert Provider": "egid_core.permissions.expert_provider_has_permission",
+    "Project Phase": "egid_core.permissions.project_phase_has_permission",
+    "Project Task": "egid_core.permissions.project_task_has_permission",
 }
