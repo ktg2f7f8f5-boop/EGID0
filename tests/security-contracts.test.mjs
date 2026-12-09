@@ -270,3 +270,14 @@ test('booking confirmation requires a verified payment at the database boundary'
   assert.match(sql, /create trigger bookings_require_verified_payment_before_confirmation/i);
   assert.match(app, /hasVerifiedTransfer=adminPayments\.some\(payment=>payment\.booking_id===booking\.id && payment\.status==='verified'\)/);
 });
+
+
+test('confirmed bookings retain their verified payment and payment cannot be detached', async () => {
+  const sql = await read('../supabase/migrations/20261209221000_egid0_booking_confirmation_verified_payment_guard_v1.sql');
+  assert.match(sql, /create or replace function private\.prevent_verified_payment_revocation_for_confirmed_booking\(\)/i);
+  assert.match(sql, /from public\.bookings b[\s\S]*b\.id = old\.booking_id[\s\S]*b\.booking_status = 'confirmed'/i);
+  assert.match(sql, /new\.status is distinct from 'verified'/i);
+  assert.match(sql, /new\.booking_id is distinct from old\.booking_id/i);
+  assert.match(sql, /create trigger payments_preserve_confirmed_booking_verification/i);
+  assert.match(sql, /before update of status, booking_id[\s\S]*on public\.payments/i);
+});
