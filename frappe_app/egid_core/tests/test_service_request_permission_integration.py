@@ -68,6 +68,17 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
         self.assertEqual(permissions[0].create, 0)
         self.assertEqual(permissions[0].delete, 0)
 
+        website_permissions = frappe.get_all(
+            "DocPerm",
+            filters={"parent": "Service Request", "role": "Website User"},
+            fields=["read", "write", "create", "delete"],
+        )
+        self.assertTrue(website_permissions)
+        self.assertEqual(website_permissions[0].read, 1)
+        self.assertEqual(website_permissions[0].write, 0)
+        self.assertEqual(website_permissions[0].create, 0)
+        self.assertEqual(website_permissions[0].delete, 0)
+
     def test_internal_notes_are_restricted_to_internal_staff(self):
         internal_notes = frappe.get_meta("Service Request").get_field("internal_notes")
         self.assertEqual(internal_notes.permlevel, 1)
