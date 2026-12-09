@@ -31,7 +31,12 @@ def _ensure_existing_customer_roles():
         user_doc = frappe.get_doc("User", user)
         assigned = {row.role for row in user_doc.get("roles", [])}
         if "EGID Customer" not in assigned:
-            user_doc.add_roles("EGID Customer")
+            # Migration hooks may run without an interactive Administrator
+            # session. Update the role child table with explicit system-level
+            # permission rather than calling add_roles(), which performs a
+            # permission-checked save against the current session user.
+            user_doc.append("roles", {"role": "EGID Customer"})
+            user_doc.save(ignore_permissions=True)
 
 
 def after_install():
