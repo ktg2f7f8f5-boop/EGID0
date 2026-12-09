@@ -1,0 +1,84 @@
+"""Runtime integration coverage for customer-owned service requests.
+
+These tests require a disposable Frappe site with the EGID Core app installed.
+They exercise the real ORM permission hooks, not only the permission functions.
+"""
+import frappe
+from frappe.tests.utils import FrappeTestCase
+
+from egid_core.api import get_my_service_requests
+
+
+class TestServiceRequestPermissionIntegration(FrappeTestCase):
+    def setUp(self):
+        super().setUp()
+        suffix = frappe.generate_hash(length=10)
+        self.customer_one = f"egid-customer-one-{suffix}@example.invalid"
+        self.customer_two = f"egid-customer-two-{suffix}@example.invalid"
+
+        self._create_website_user(self.customer_one)
+        self._create_website_user(self.customer_two)
+
+        self.request_one = self._create_request(
+            self.customer_one, "Customer one private request"
+        )
+        self.request_two = self._create_request(
+            self.customer_two, "Customer two private request"
+        )
+
+    def tearDown(self):
+        frappe.set_user("Administrator")
+        super().tearDown()
+
+    def _create_website_user(self, email):
+        frappe.get_doc({
+            "doctype": "User",
+            "email": email,
+            "first_name": "EGID Integration Test",
+            "enabled": 1,
+            "user_type": "Website User",
+        }).insert(ignore_permissions=True)
+
+    def _create_request(self, owner, subject):
+        frappe.set_user(owner)
+        return frappe.get_doc({
+            "doctype": "Service Request",
+            "subject": subject,
+            "request_type": "Other",
+            "requester_name": "EGID Integration Test",
+            "requester_contact": owner,
+            "status": "New",
+        }).insert(ignore_permissions=True)
+
+    def test_get_list_returns_only_the_current_customers_requests(self):
+        frappe.set_user(self.customer_one)
+
+        rows = frappe.get_list(
+            "Service Request",
+            fields=["name"],
+            order_by="name asc",
+        )
+
+        self.assertEqual(
+            {row.name for row in rows},
+            {self.request_one.name},
+        )
+
+    def test_direct_document_read_is_denied_for_another_customer(self):
+        own_doc = frappe.get_doc("Service Request", self.request_one.name)
+        other_doc = frappe.get_doc("Service Request", self.request_two.name)
+
+        self.assertTrue(own_doc.has_permission("read", user=self.customer_one))
+        self.assertFalse(other_doc.has_permission("read", user=self.customer_one))
+        self.assertFalse(own_doc.has_permission("write", user=self.customer_one))
+        self.assertFalse(own_doc.has_permission("delete", user=self.customer_one))
+
+    def test_customer_api_returns_only_the_current_customers_requests(self):
+        frappe.set_user(self.customer_one)
+
+        rows = get_my_service_requests(limit=30)
+
+        self.assertEqual(
+            {row.name for row in rows},
+            {self.request_one.name},
+        )
