@@ -67,3 +67,12 @@ This is an engineering status record, not a security certification or penetratio
 - CI and Pages runs for the newest test changes have not yet completed. Do not report the new test suite as passing until the latest commit's run is green.
 - Supabase Security Advisor still reports critical RLS-disabled `public.spatial_ref_sys`, three exposed SECURITY DEFINER `ST_EstimatedExtent` overloads, and PostGIS in `public`. These owner-controlled findings remain a production launch blocker.
 - No Auth users or real booking/payment/voice records exist yet; two-account end-to-end RLS tests remain pending. EGID1 was not modified.
+
+
+## Follow-up engineering work — 2026-12-09
+
+- Corrected the guest-preview industrial-property catalogue fallback in the frontend. The app now starts with synthetic demo properties and preserves them for guest preview when the Supabase catalogue is empty or temporarily unavailable.
+- A successful non-empty Supabase catalogue still takes precedence; authenticated/non-guest flows do not silently substitute demo records when live data is empty or unavailable.
+- The fallback is presentation-only and does not write demo records to Supabase. Demo property records remain explicitly identified as test data in the interface.
+- Added a regression test for the guest fallback. CI/build status must be checked against the resulting commit before release.
+- This change does not alter database policies, production data, EGID1, or the separately approved Frappe Core plan.
