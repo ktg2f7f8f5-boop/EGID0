@@ -33,12 +33,11 @@ This is an isolated implementation experiment within EGID0. It does not replace 
 
 ## Important security limitations
 The current DocType role permissions are a starting point, not a complete production authorization design. Before real data:
-1. Add record-level permission query conditions and document permission hooks.
-2. Restrict publication transitions to the designated reviewer/operations role.
-3. Enforce append-only audit writes through server-side methods and deny client-side mutation.
-4. Add ownership/organization scoping and negative authorization tests.
-5. Add input validation, rate limiting and operational logging for public intake.
-6. Define privacy notice, retention and backup/restore procedures.
+1. Complete ownership/organization scoping; current rules are role-based and do not yet isolate each client's records.
+2. Add negative authorization tests against a live Frappe site and verify all REST endpoints.
+3. Add rate limiting and operational logging for public intake.
+4. Define privacy notice, retention and backup/restore procedures.
+5. Review append-only audit behavior and privileged System Manager exceptions before production.
 
 ## Next engineering sequence
 1. Install the app on a disposable Frappe Bench + MariaDB site.
