@@ -255,3 +255,18 @@ test('official replies are writable only through admin-checked workflow RPCs', a
   assert.doesNotMatch(sql, /grant (insert|update|all) on table public\.official_reply_events to authenticated/i);
   assert.doesNotMatch(component, /from\('official_replies'\)\.(insert|update|upsert)\(/);
 });
+
+
+test('booking confirmation requires a verified payment at the database boundary', async () => {
+  const sql = await read('../supabase/migrations/20261209221000_egid0_booking_confirmation_verified_payment_guard_v1.sql');
+  const app = await read('../App.tsx');
+  assert.match(sql, /create or replace function private\.enforce_booking_confirmation_requires_verified_payment\(\)/i);
+  assert.match(sql, /security invoker/i);
+  assert.match(sql, /set search_path = pg_catalog/i);
+  assert.match(sql, /new\.booking_status = 'confirmed'/i);
+  assert.match(sql, /new\.payment_status is distinct from 'verified'/i);
+  assert.match(sql, /from public\.payments p[\s\S]*p\.booking_id = new\.id[\s\S]*p\.status = 'verified'[\s\S]*for share/i);
+  assert.match(sql, /raise exception 'booking_requires_verified_payment'/i);
+  assert.match(sql, /create trigger bookings_require_verified_payment_before_confirmation/i);
+  assert.match(app, /hasVerifiedTransfer=adminPayments\.some\(payment=>payment\.booking_id===booking\.id && payment\.status==='verified'\)/);
+});
