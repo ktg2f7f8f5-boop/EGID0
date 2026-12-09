@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, 'codex/egid-core-frappe-mariadb']
   pull_request:
-    branches: [main]
+    branches: [main, 'codex/egid-core-frappe-mariadb']
   workflow_dispatch:
 
 permissions:
