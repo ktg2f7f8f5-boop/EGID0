@@ -37,6 +37,7 @@ export type FrappeServiceRequest = {
 }
 
 type FrappeEnvelope<T> = { message?: T; exc?: string; _server_messages?: string }
+type FrappeHttpMethod = 'GET' | 'POST'
 
 declare global {
   interface Window {
@@ -44,7 +45,7 @@ declare global {
   }
 }
 
-const configuredBaseUrl = (import.meta.env.VITE_FRAPPE_BASE_URL || '').trim().replace(/\/+$/, '')
+const configuredBaseUrl = (import.meta.env.VITE_FRAPPE_BASE_URL || '').trim().replace(/\\/+$/, '')
 
 export const frappeConfigured = configuredBaseUrl.length > 0
 
@@ -58,15 +59,30 @@ function endpoint(method: string): string {
   return `${configuredBaseUrl}/api/method/egid_core.api.${method}`
 }
 
-async function call<T>(method: string, args: Record<string, string | number | undefined> = {}): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json', 'Content-Type': 'application/json' }
+async function call<T>(
+  method: string,
+  args: Record<string, string | number | undefined> = {},
+  httpMethod: FrappeHttpMethod = 'POST',
+): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json' }
+  if (httpMethod === 'POST') headers['Content-Type'] = 'application/json'
   if (typeof window !== 'undefined' && window.csrf_token) headers['X-Frappe-CSRF-Token'] = window.csrf_token
-  const response = await fetch(endpoint(method), {
-    method: 'POST',
+
+  const url = new URL(endpoint(method))
+  const options: RequestInit = {
+    method: httpMethod,
     credentials: 'include',
     headers,
-    body: JSON.stringify(args),
-  })
+  }
+  if (httpMethod === 'GET') {
+    for (const [key, value] of Object.entries(args)) {
+      if (value !== undefined) url.searchParams.set(key, String(value))
+    }
+  } else {
+    options.body = JSON.stringify(args)
+  }
+
+  const response = await fetch(url.toString(), options)
   const payload = await response.json().catch(() => ({})) as FrappeEnvelope<T>
   if (!response.ok || payload.exc) {
     throw new Error(payload._server_messages || `EGID Core request failed (${response.status}).`)
@@ -76,9 +92,9 @@ async function call<T>(method: string, args: Record<string, string | number | un
 }
 
 export const frappePortal = {
-  getPublicCatalogue: () => call<FrappeCatalogue>('get_public_catalogue'),
+  getPublicCatalogue: () => call<FrappeCatalogue>('get_public_catalogue', {}, 'GET'),
   createServiceRequest: (input: { subject: string; request_type: string; details?: string }) =>
-    call<FrappeServiceRequest>('create_service_request', input),
+    call<FrappeServiceRequest>('create_service_request', input, 'POST'),
   getMyServiceRequests: (limit = 30) =>
-    call<Array<{ name: string; subject: string; request_type: string; status: string; creation: string; modified: string }>>('get_my_service_requests', { limit }),
+    call<Array<{ name: string; subject: string; request_type: string; status: string; creation: string; modified: string }>>('get_my_service_requests', { limit }, 'GET'),
 }
