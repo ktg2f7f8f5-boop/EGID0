@@ -33,7 +33,7 @@ export type FrappeCatalogue = {
 export type FrappeServiceRequest = {
   name: string
   status: string
-  owner: string
+  correlation_id: string
 }
 
 type FrappeEnvelope<T> = { message?: T; exc?: string; _server_messages?: string }
