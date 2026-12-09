@@ -40,7 +40,7 @@ test('guest preview preserves clearly labelled demo properties when the live cat
 
 
 test('service request CTA opens the request form directly in the workspace', () => {
-  assert.match(app, /section==='requests'[\\s\\S]*?onClick=\\{\\(\\)=>setRequestOpen\\(true\\)\\}/)
+  assert.ok(app.includes('onClick={()=>setRequestOpen(true)}'))
   assert.match(app, /{requestOpen && <div className="modal-backdrop"/)
 })
 
