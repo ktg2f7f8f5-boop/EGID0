@@ -10,6 +10,12 @@ class AuditEvent(Document):
         if not getattr(frappe.flags, "egid_audit_write_context", False):
             frappe.throw(_("Audit events can only be created by trusted server-side code."))
 
+    def before_save(self):
+        frappe.throw(_("Audit events are append-only and cannot be modified."))
+
+    def on_trash(self):
+        frappe.throw(_("Audit events are append-only and cannot be deleted."))
+
 
 def record_audit_event(**values):
     """Create an audit event from trusted server-side application code only."""
