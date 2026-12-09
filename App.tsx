@@ -30,7 +30,7 @@ export default function App() {
   const [mobileMoreOpen,setMobileMoreOpen] = useState(false)
   const mobilePrimaryIds: Section[] = ['overview','properties','projects','services','requests']
   const [query,setQuery] = useState('')
-  const [properties,setProperties] = useState<Property[]>(backendConfigured ? [] : demoProperties)
+  const [properties,setProperties] = useState<Property[]>(demoProperties)
   const [myBrokerageCases,setMyBrokerageCases] = useState<any[]>([])
   const [adminBrokerageCases,setAdminBrokerageCases] = useState<any[]>([])
   const [adminBrokerageMandates,setAdminBrokerageMandates] = useState<any[]>([])
@@ -308,13 +308,13 @@ export default function App() {
         .select('id,reference_code,title_ar,title_en,property_type,transaction_type,governorate,city,industrial_zone,land_area_sqm,built_area_sqm,asking_price,currency,verification_status,listing_status,license_status,license_expiry_date')
         .eq('listing_status','active').eq('verification_status','verified').limit(20)
       if (!live) return
-      if (error) { setProperties([]); setBackendState('error'); return }
-      setProperties((data||[]) as Property[])
+      if (error) { setProperties(guestPreview ? demoProperties : []); setBackendState('error'); return }
+      setProperties((data?.length ? data : guestPreview ? demoProperties : []) as Property[])
       setBackendState('connected')
     }
     void loadPublicData()
     return () => { live = false }
-  },[])
+  },[guestPreview])
 
   useEffect(() => {
     if (!supabase || section !== 'dictionary') return
