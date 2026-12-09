@@ -59,3 +59,27 @@ This is a read-only cross-review of the Frappe implementation and its stacked te
 - No production Supabase schema, policy, storage, user, role, secret, or data mutation performed.
 - No secrets or real customer data added.
 - No merge or deployment performed.
+
+
+## Addendum — Select option defect and rerun (2026-12-09 UTC)
+
+A later Frappe 15 runtime run (#67, earlier PR #58 head) completed the app installation and ran 37 tests. Thirty-six passed; one integration test errored when inserting the synthetic Organization fixtures. The exact failure was a Select validation error on `Organization.organization_type = "Company"`. Inspection of the parsed DocType JSON showed that multiple Select `options` values contained literal backslash-n characters rather than actual newline separators.
+
+The same malformed encoding was found in six DocType JSON files and corrected on the isolated PR #58 branch:
+- `expert_provider/expert_provider.json`
+- `industrial_property/industrial_property.json`
+- `investor_profile/investor_profile.json`
+- `organization/organization.json`
+- `project_phase/project_phase.json`
+- `project_task/project_task.json`
+
+Regression coverage was added to `tests/frappe-package.test.mjs` to inspect parsed DocType JSON and reject literal backslash-n sequences in Select options. The existing property-type contract test in `tests/frappe-api-contracts.test.mjs` was changed to parse the JSON and validate the actual option value, rather than asserting an escaped source substring.
+
+A full CI run on the immediately preceding head then exposed that stale source-string assertion (53/54 Node tests passed); that assertion was corrected. The general CI workflow pull-request filter was also extended to include the stacked Frappe feature base branch.
+
+Latest observed PR #58 head: `35805b78d5325b98cf97bc235596bd0d158019c4`.
+Latest workflow runs created for that exact head:
+- EGID0 CI run #507 — pending at the time of this addendum.
+- EGID0 Frappe compatibility run #75 — pending at the time of this addendum.
+
+No results from those latest runs are claimed here. The PR remains draft and must stay unmerged until both jobs complete successfully and independent review is complete.
