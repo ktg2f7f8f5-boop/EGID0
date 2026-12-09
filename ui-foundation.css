@@ -52,3 +52,6 @@
 :root[data-nav-labels="false"] .sidebar .lock{display:none}
 :root[data-reduce-motion="true"] *,:root[data-reduce-motion="true"] *::before,:root[data-reduce-motion="true"] *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 @media(max-width:720px){:root[data-nav-labels="false"] .sidebar .nav-item{font-size:0;padding-inline:13px}:root[data-nav-labels="false"] .sidebar .nav-icon{font-size:16px}}
+
+.egid-ui-dock{max-width:calc(100vw - 16px)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
