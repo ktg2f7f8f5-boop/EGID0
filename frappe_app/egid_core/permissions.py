@@ -1,0 +1,79 @@
+"""Server-side permission rules for EGID business records.
+
+These hooks are defense in depth alongside DocType role permissions.
+"""
+import frappe
+
+
+INTERNAL_ROLES = {
+    "EGID Operations",
+    "EGID Brokerage",
+    "EGID Property Reviewer",
+    "EGID Finance",
+    "EGID Expert Manager",
+}
+
+
+def _roles(user=None):
+    user = user or frappe.session.user
+    return set(frappe.get_roles(user))
+
+
+def industrial_property_query(user=None):
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if "System Manager" in roles or roles & {"EGID Operations", "EGID Property Reviewer"}:
+        return ""
+    if "EGID Brokerage" in roles:
+        return "(`tabIndustrial Property`.publication_status = 'Published')"
+    return "1=0"
+
+
+def industrial_property_has_permission(doc, user=None, permission_type=None):
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if "System Manager" in roles:
+        return True
+    if permission_type == "read":
+        if roles & {"EGID Operations", "EGID Property Reviewer"}:
+            return True
+        if "EGID Brokerage" in roles:
+            return doc.publication_status == "Published"
+        return False
+    if permission_type in {"write", "create"}:
+        return bool(roles & {"EGID Operations", "EGID Property Reviewer"})
+    if permission_type == "delete":
+        return False
+    return False
+
+
+def service_request_query(user=None):
+    roles = _roles(user)
+    if "System Manager" in roles or roles & INTERNAL_ROLES:
+        return ""
+    return "1=0"
+
+
+def service_request_has_permission(doc, user=None, permission_type=None):
+    roles = _roles(user)
+    if "System Manager" in roles:
+        return True
+    if permission_type == "read":
+        return bool(roles & INTERNAL_ROLES)
+    if permission_type in {"write", "create"}:
+        return bool(roles & {"EGID Operations", "EGID Brokerage"})
+    return False
+
+
+def audit_event_query(user=None):
+    roles = _roles(user)
+    if "System Manager" in roles or "EGID Operations" in roles:
+        return ""
+    return "1=0"
+
+
+def audit_event_has_permission(doc, user=None, permission_type=None):
+    roles = _roles(user)
+    if permission_type == "read":
+        return bool(roles & {"System Manager", "EGID Operations"})
+    return False
