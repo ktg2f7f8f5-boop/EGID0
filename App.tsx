@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode, type FormEvent } from 'react'
 import { backendConfigured, supabase } from './supabase'
+import { frappeCatalogueEnabled, frappePortal } from './frappe-client'
 import { evaluatePasswordPolicy } from './password-policy.mjs'
 import { copy, demoProperties, experts, services, sectorIntelligence, type Lang, type Property } from './data'
 import VoiceNoteRecorder from './VoiceNoteRecorder'
@@ -295,6 +296,25 @@ export default function App() {
   useEffect(() => {
     let live = true
     async function loadPublicExperts() {
+      if (frappeCatalogueEnabled) {
+        try {
+          const catalogue = await frappePortal.getPublicCatalogue()
+          if (!live) return
+          setPublicExperts(catalogue.experts.map(item => ({
+            id: item.name,
+            ar: item.provider_name,
+            en: item.provider_name,
+            specialtyAr: item.specialties || item.service_category || '',
+            specialtyEn: item.specialties || item.service_category || '',
+            years: 0,
+            status: 'approved',
+          })))
+          setBackendState('connected')
+        } catch {
+          if (live) setBackendState('error')
+        }
+        return
+      }
       if (!supabase) return
       const {data,error}=await supabase.from('expert_profiles')
         .select('id,headline_ar,headline_en,biography_ar,biography_en,specialties,experience_years,approval_status,public_visible')
@@ -318,6 +338,35 @@ export default function App() {
   useEffect(() => {
     let live = true
     async function loadPublicData() {
+      if (frappeCatalogueEnabled) {
+        try {
+          const catalogue = await frappePortal.getPublicCatalogue()
+          if (!live) return
+          setProperties(catalogue.properties.map(item => ({
+            id: item.name,
+            reference_code: item.name,
+            title_ar: item.property_title,
+            title_en: item.property_title,
+            property_type: item.property_type,
+            transaction_type: 'both',
+            governorate: '',
+            city: item.city,
+            industrial_zone: item.industrial_zone || '',
+            land_area_sqm: Number(item.area_sqm) || 0,
+            built_area_sqm: Number(item.built_up_area_sqm) || 0,
+            asking_price: 0,
+            currency: 'EGP',
+            verification_status: 'verified',
+            listing_status: 'active',
+          })))
+          setBackendState('connected')
+        } catch {
+          if (!live) return
+          setProperties(guestPreview ? demoProperties : [])
+          setBackendState('error')
+        }
+        return
+      }
       if (!supabase) return
       const {data,error} = await supabase.from('industrial_properties')
         .select('id,reference_code,title_ar,title_en,property_type,transaction_type,governorate,city,industrial_zone,land_area_sqm,built_area_sqm,asking_price,currency,verification_status,listing_status,license_status,license_expiry_date')
