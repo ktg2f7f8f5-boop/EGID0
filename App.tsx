@@ -1153,7 +1153,7 @@ export default function App() {
         {section==='projects' && <PageTitle eyebrow="PROJECT WORKSPACE" title={t.projects} subtitle={isAr?'ملفات مشروعاتك وطلباتك الاستثمارية، مع مراجعة وإسناد من إدارة EGID.':'Your project and investment files, reviewed and coordinated by EGID.'}>
           {!session && !guestPreview ? <EmptyPanel title={t.projects} text={isAr?'سجّل الدخول لإنشاء ملف مشروع ومتابعة حالته.':'Sign in to create a project file and track its status.'} onClick={()=>requestLogin()} action={t.signIn}/> : <>
             <div className="request-toolbar"><span>{isAr?'ملفاتك':'Your project files'}</span><button className="primary" onClick={()=>setProjectOpen(true)}>{isAr?'إنشاء ملف مشروع':'Create project file'}</button></div>
-            {myProjects.length ? <div className="request-list">{myProjects.map(item=><article className="request-row" key={item.id}><div><strong>{isAr?item.title_ar:(item.title_en||item.title_ar)}</strong><small>{item.project_code||item.project_type} • {new Date(item.created_at).toLocaleDateString(isAr?'ar-EG':'en-US')}</small></div><span className="state waiting">{item.status==='submitted'?(isAr?'مرسل للمراجعة':'Submitted'):item.status}</span></article>)}</div> : <div className="empty-state">{isAr?'لا توجد ملفات مشروعات حتى الآن.':'No project files yet.'}</div>}
+            {myProjects.length ? <div className="request-list">{myProjects.map(item=><article className="request-row" key={item.id}><div><strong>{isAr?item.title_ar:(item.title_en||item.title_ar)}</strong><small>{item.project_code||item.project_type} • {new Date(item.created_at).toLocaleDateString(isAr?'ar-EG':'en-US')}</small><MapLinkActions url={item.google_maps_url} lang={lang} onCopy={()=>setNotice(isAr?'تم نسخ رابط الموقع.':'Location link copied.')}/></div><span className="state waiting">{item.status==='submitted'?(isAr?'مرسل للمراجعة':'Submitted'):item.status}</span></article>)}</div> : <div className="empty-state">{isAr?'لا توجد ملفات مشروعات حتى الآن.':'No project files yet.'}</div>}
           </>}
         </PageTitle>}
         {section==='bookings' && <PageTitle eyebrow="CONSULTATION BOOKINGS" title={t.bookings} subtitle={isAr?'مدة الاستشارة 60 دقيقة. لا يتأكد الموعد إلا بعد مراجعة الإدارة للتحويل البنكي.':'Consultations are 60 minutes. A booking is confirmed only after management verifies the bank transfer.'}>
@@ -1347,11 +1347,12 @@ function isGoogleMapsUrl(value?:string|null) {
 function MapLinkActions({url,lang,onCopy}:{url?:string|null;lang:Lang;onCopy:()=>void}) {
   if(!isGoogleMapsUrl(url))return null
   const ar=lang==='ar'
+  const [copied,setCopied]=useState(false)
   async function copyLink(){
-    try { await navigator.clipboard.writeText(url!); onCopy() }
+    try { await navigator.clipboard.writeText(url!); setCopied(true); onCopy() }
     catch { /* Clipboard access may be unavailable in an insecure or restricted browser context. */ }
   }
-  return <div className="map-link-actions"><a href={url!} target="_blank" rel="noopener noreferrer">⌖ {ar?'فتح الموقع على خرائط Google':'Open in Google Maps'}</a><button type="button" onClick={()=>void copyLink()}>▢ {ar?'نسخ الرابط':'Copy link'}</button></div>
+  return <div className="map-link-actions"><a href={url!} target="_blank" rel="noopener noreferrer">⌖ {ar?'فتح الموقع على خرائط Google':'Open in Google Maps'}</a><button type="button" onClick={()=>void copyLink()}>▢ {copied?(ar?'تم النسخ':'Copied'):(ar?'نسخ الرابط':'Copy link')}</button></div>
 }
 function Metric({icon,label,value,tone}:{icon:string;label:string;value:string;tone:string}) { return <article className="metric-card"><div className={`metric-icon ${tone}`}>{icon}</div><div><span>{label}</span><strong>{value}</strong></div></article> }
 function PageTitle({eyebrow,title,subtitle,children}:{eyebrow:string;title:string;subtitle:string;children:ReactNode}) { return <><div className="page-title"><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{subtitle}</p></div>{children}</> }
