@@ -20,7 +20,10 @@ This is an isolated implementation experiment within EGID0. It does not replace 
 - Initial roles created without granting System Manager.
 - Industrial Property DocType with EGID verification gate before publication.
 - Service Request DocType with lifecycle, responsibility selector and closure validation.
-- Audit Event DocType intended for server-generated audit records.
+- Audit Event DocType restricted to trusted server-side inserts and read-only access.
+- Server-side record permission hooks for properties, service requests, audit events and industrial projects.
+- Industrial Project DocType with lifecycle, budget and operational-date guards.
+- Regression tests for role access, audit insertion and project lifecycle validation.
 - Separate implementation documentation.
 
 ## Important security limitations
@@ -35,11 +38,12 @@ The current DocType role permissions are a starting point, not a complete produc
 ## Next engineering sequence
 1. Install the app on a disposable Frappe Bench + MariaDB site.
 2. Run Frappe DocType validation/migrations and automated tests.
-3. Add organization, user profile, expert/provider, transaction, commission and project DocTypes.
-4. Build the React PWA theme, navigation, i18n and responsive shell.
-5. Add a least-privilege API adapter and integration tests.
-6. Add bilingual print/export and full admin operations.
-7. Run security and iPhone/browser acceptance tests.
+3. Complete organization, investor profile, expert/provider, project phases, tasks, transactions, negotiations, agreements and commissions.
+4. Complete record ownership/organization scoping; current hooks are role-based and not yet tenant-isolated.
+5. Build the React PWA theme, navigation, i18n and responsive shell.
+6. Add a least-privilege API adapter and integration tests.
+7. Add bilingual print/export and full admin operations.
+8. Run security and iPhone/browser acceptance tests.
 
 ## Not claimed
 No Frappe Bench or MariaDB server is provisioned by this GitHub branch. No installation, database migration, browser QA, production deployment or Pages preview of the Frappe backend has been performed. Existing EGID0 CI/Pages workflows are not modified and do not install this app.
