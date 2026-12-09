@@ -493,3 +493,29 @@ button,a,input,select,textarea{accent-color:var(--egid-gold)}
 @media(max-width:900px){.journey-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.journey-grid{gap:8px}.journey-card{min-height:176px;padding:13px;border-radius:13px}.journey-card strong{font-size:12px}.journey-card p{font-size:10px}.journey-step{inset-inline-end:11px;top:10px}}
 @media(prefers-reduced-motion:reduce){.journey-card{transition:none}.journey-card:hover{transform:none}}
+
+
+/* Guest workspace examples: explicitly illustrative, never mixed with live records */
+.demo-workflow-panel,.demo-project-list{margin-top:16px;padding:18px;border:1px solid #e1e8eb;border-radius:15px;background:#fff}
+.demo-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px;color:#183246;font-size:13px}
+.demo-label{padding:5px 9px;border:1px solid #eadfc9;border-radius:20px;background:#faf5eb;color:#927444;font-size:9px;font-weight:900;letter-spacing:.06em}
+.workflow-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.workflow-step{display:flex;min-width:0;flex-direction:column;gap:8px;padding:12px;border:1px solid #e6ecef;border-radius:11px;background:#f8fafb}
+.workflow-step b{display:grid;width:27px;height:27px;place-items:center;border-radius:9px;background:#e9eef1;color:#71818a;font-size:10px}
+.workflow-step span{font-size:10px;font-weight:750;line-height:1.6;color:#526a77}
+.workflow-step.complete{border-color:#cfe4d8;background:#f3faf6}
+.workflow-step.complete b{background:#dcefe3;color:#347553}
+.workflow-step.active{border-color:#d9c69f;background:#fcf8ef}
+.workflow-step.active b{background:#ead9b5;color:#775d2e}
+.demo-workflow-panel>p,.demo-project-list>p{margin:13px 0 0;color:#7b8b94;font-size:10px;line-height:1.8}
+.demo-project-row{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid #edf0f2}
+.demo-project-icon{display:grid;flex:0 0 36px;height:36px;place-items:center;border-radius:11px;background:#edf2f3;color:#426273;font-size:11px;font-weight:900}
+.demo-project-row>div{display:grid;min-width:0;flex:1;gap:4px}
+.demo-project-row strong{font-size:11px;color:#183246}
+.demo-project-row small{font-size:10px;color:#788992;line-height:1.6}
+:root[data-theme="dark"] .demo-workflow-panel,:root[data-theme="dark"] .demo-project-list{border-color:#304754;background:#172b38}
+:root[data-theme="dark"] .demo-panel-heading,:root[data-theme="dark"] .demo-project-row strong{color:#e8f0f4}
+:root[data-theme="dark"] .workflow-step{border-color:#304754;background:#1c3442}
+:root[data-theme="dark"] .workflow-step span,:root[data-theme="dark"] .demo-workflow-panel>p,:root[data-theme="dark"] .demo-project-list>p,:root[data-theme="dark"] .demo-project-row small{color:#a9bac4}
+:root[data-theme="dark"] .demo-project-row{border-color:#304754}
+@media(max-width:620px){.demo-workflow-panel,.demo-project-list{padding:13px}.workflow-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.demo-project-row{align-items:flex-start;flex-wrap:wrap}.demo-project-row .state{margin-inline-start:48px}}
