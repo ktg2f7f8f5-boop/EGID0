@@ -25,7 +25,7 @@ REQUEST_TYPES = {
 }
 
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist(allow_guest=True, methods=["GET"])
 def get_public_catalogue():
     """Return a minimal, EGID-approved public catalogue; never expose internal notes."""
     properties = frappe.get_all(
@@ -45,7 +45,7 @@ def get_public_catalogue():
     return {"properties": properties, "experts": experts}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def create_service_request(subject, request_type, details=None):
     """Create a request owned by the logged-in user, never by caller-supplied identity."""
     user = frappe.session.user
@@ -96,7 +96,7 @@ def create_service_request(subject, request_type, details=None):
     return {"name": doc.name, "status": doc.status, "correlation_id": correlation_id}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET"])
 def get_my_service_requests(limit=30):
     """Return only records whose built-in Frappe owner is the current user."""
     user = frappe.session.user
