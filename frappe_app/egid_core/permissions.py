@@ -95,3 +95,67 @@ def industrial_project_has_permission(doc, user=None, permission_type=None):
     if permission_type in {"write", "create"}:
         return "EGID Operations" in roles
     return False
+
+
+def organization_query(user=None):
+    roles = _roles(user)
+    return "" if ("System Manager" in roles or roles & INTERNAL_ROLES) else "1=0"
+
+
+def organization_has_permission(doc, user=None, permission_type=None):
+    roles = _roles(user)
+    if "System Manager" in roles:
+        return True
+    if permission_type == "read":
+        return bool(roles & INTERNAL_ROLES)
+    if permission_type in {"write", "create"}:
+        return "EGID Operations" in roles
+    return False
+
+
+def investor_profile_query(user=None):
+    roles = _roles(user)
+    return "" if ("System Manager" in roles or roles & {"EGID Operations", "EGID Brokerage"}) else "1=0"
+
+
+def investor_profile_has_permission(doc, user=None, permission_type=None):
+    roles = _roles(user)
+    if "System Manager" in roles:
+        return True
+    if permission_type == "read":
+        return bool(roles & {"EGID Operations", "EGID Brokerage"})
+    if permission_type in {"write", "create"}:
+        return "EGID Operations" in roles
+    return False
+
+
+def expert_provider_query(user=None):
+    roles = _roles(user)
+    return "" if ("System Manager" in roles or roles & {"EGID Operations", "EGID Expert Manager"}) else "1=0"
+
+
+def expert_provider_has_permission(doc, user=None, permission_type=None):
+    roles = _roles(user)
+    if "System Manager" in roles:
+        return True
+    if permission_type == "read":
+        return bool(roles & {"EGID Operations", "EGID Expert Manager"})
+    if permission_type in {"write", "create"}:
+        return bool(roles & {"EGID Operations", "EGID Expert Manager"})
+    return False
+
+
+def project_phase_query(user=None):
+    return industrial_project_query(user)
+
+
+def project_phase_has_permission(doc, user=None, permission_type=None):
+    return industrial_project_has_permission(doc, user, permission_type)
+
+
+def project_task_query(user=None):
+    return industrial_project_query(user)
+
+
+def project_task_has_permission(doc, user=None, permission_type=None):
+    return industrial_project_has_permission(doc, user, permission_type)
