@@ -50,112 +50,138 @@ def industrial_property_has_permission(doc, user=None, permission_type=None, pty
     return False
 
 
+def _membership_condition(user, organization_field):
+    """SQL predicate for records owned by an explicitly linked organization."""
+    if not user or user == "Guest":
+        return "1=0"
+    safe_user = frappe.db.escape(user)
+    return (
+        f"{organization_field} in ("
+        "select organization from \`tabOrganization Member\` "
+        f"where user = {safe_user} and is_active = 1)"
+    )
+
+
+def _has_organization_membership(user, organization):
+    if not user or user == "Guest" or not organization:
+        return False
+    return bool(frappe.db.exists("Organization Member", {
+        "user": user,
+        "organization": organization,
+        "is_active": 1,
+    }))
+
+
+def _is_platform_operator(roles):
+    return "System Manager" in roles or "EGID Operations" in roles
+
+
 def service_request_query(user=None):
     user = user or frappe.session.user
     roles = _roles(user)
-    # Only explicitly trusted platform operations may enumerate every
-    # customer's requests. Other internal roles need an organization/assignment
-    # relation before they can be granted record-level access.
-    if "System Manager" in roles or "EGID Operations" in roles:
+    if _is_platform_operator(roles):
         return ""
-    # Customers may list only their own requests. Escape the session identity
-    # before embedding it in the permission query condition.
-    if not user or user == "Guest" or "EGID Customer" not in roles:
+    if not user or user == "Guest":
         return "1=0"
-    return f"`tabService Request`.owner = {frappe.db.escape(user)}"
+    if "EGID Customer" in roles:
+        owner_clause = f"`tabService Request`.owner = {frappe.db.escape(user)}"
+        return f"({owner_clause} or {_membership_condition(user, '`tabService Request`.organization_ref')})"
+    if roles & INTERNAL_ROLES:
+        return _membership_condition(user, "`tabService Request`.organization_ref")
+    return "1=0"
 
 
 def service_request_has_permission(doc, user=None, permission_type=None, ptype=None):
-    # Frappe invokes permission hooks with the keyword `ptype`; retain
-    # positional compatibility for the unit-level policy tests.
     permission_type = ptype if ptype is not None else permission_type
     user = user or frappe.session.user
     roles = _roles(user)
     if "System Manager" in roles:
         return True
     if permission_type == "read":
-        return ("EGID Operations" in roles) or (
-            "EGID Customer" in roles
-            and bool(user)
-            and user != "Guest"
-            and doc.owner == user
+        if "EGID Operations" in roles:
+            return True
+        if "EGID Customer" in roles and user and user != "Guest" and doc.owner == user:
+            return True
+        return bool(
+            roles & INTERNAL_ROLES
+            and _has_organization_membership(user, getattr(doc, "organization_ref", None))
+        )
+    if permission_type in {"write", "create"}:
+        return "EGID Operations" in roles
+    return False
+def industrial_project_query(user=None):
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if _is_platform_operator(roles):
+        return ""
+    if not roles & (INTERNAL_ROLES | {"EGID Customer"}):
+        return "1=0"
+    return _membership_condition(user, "`tabIndustrial Project`.organization")
+
+
+def industrial_project_has_permission(doc, user=None, permission_type=None, ptype=None):
+    permission_type = ptype if ptype is not None else permission_type
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if "System Manager" in roles:
+        return True
+    if permission_type == "read":
+        return bool(
+            roles & (INTERNAL_ROLES | {"EGID Customer"})
+            and ("EGID Operations" in roles or _has_organization_membership(user, getattr(doc, "organization", None)))
         )
     if permission_type in {"write", "create"}:
         return "EGID Operations" in roles
     return False
 
 
-def audit_event_query(user=None):
-    roles = _roles(user)
-    if "System Manager" in roles or "EGID Operations" in roles:
-        return ""
-    return "1=0"
-
-
-def audit_event_has_permission(doc, user=None, permission_type=None, ptype=None):
-    # Frappe invokes permission hooks with the keyword `ptype`; retain
-    # positional compatibility for the unit-level policy tests.
-    permission_type = ptype if ptype is not None else permission_type
-    roles = _roles(user)
-    if permission_type == "read":
-        return bool(roles & {"System Manager", "EGID Operations"})
-    return False
-
-
-def industrial_project_query(user=None):
-    roles = _roles(user)
-    if "System Manager" in roles or roles & INTERNAL_ROLES:
-        return ""
-    return "1=0"
-
-
-def industrial_project_has_permission(doc, user=None, permission_type=None, ptype=None):
-    # Frappe invokes permission hooks with the keyword `ptype`; retain
-    # positional compatibility for the unit-level policy tests.
-    permission_type = ptype if ptype is not None else permission_type
-    roles = _roles(user)
-    if "System Manager" in roles:
-        return True
-    if permission_type == "read":
-        return bool(roles & INTERNAL_ROLES)
-    if permission_type in {"write", "create"}:
-        return "EGID Operations" in roles
-    return False
-
-
 def organization_query(user=None):
+    user = user or frappe.session.user
     roles = _roles(user)
-    return "" if ("System Manager" in roles or roles & INTERNAL_ROLES) else "1=0"
+    if _is_platform_operator(roles):
+        return ""
+    if not roles & (INTERNAL_ROLES | {"EGID Customer"}):
+        return "1=0"
+    return _membership_condition(user, "`tabOrganization`.name")
 
 
 def organization_has_permission(doc, user=None, permission_type=None, ptype=None):
-    # Frappe invokes permission hooks with the keyword `ptype`; retain
-    # positional compatibility for the unit-level policy tests.
     permission_type = ptype if ptype is not None else permission_type
+    user = user or frappe.session.user
     roles = _roles(user)
     if "System Manager" in roles:
         return True
     if permission_type == "read":
-        return bool(roles & INTERNAL_ROLES)
+        return bool(
+            roles & (INTERNAL_ROLES | {"EGID Customer"})
+            and ("EGID Operations" in roles or _has_organization_membership(user, doc.name))
+        )
     if permission_type in {"write", "create"}:
         return "EGID Operations" in roles
     return False
 
 
 def investor_profile_query(user=None):
+    user = user or frappe.session.user
     roles = _roles(user)
-    return "" if ("System Manager" in roles or roles & {"EGID Operations", "EGID Finance"}) else "1=0"
+    if _is_platform_operator(roles):
+        return ""
+    if not roles & (INTERNAL_ROLES | {"EGID Customer"}):
+        return "1=0"
+    return _membership_condition(user, "`tabInvestor Profile`.organization")
 
 
 def investor_profile_has_permission(doc, user=None, permission_type=None, ptype=None):
-    # Frappe invokes permission hooks with the keyword `ptype`; retain
-    # positional compatibility for the unit-level policy tests.
     permission_type = ptype if ptype is not None else permission_type
+    user = user or frappe.session.user
     roles = _roles(user)
     if "System Manager" in roles:
         return True
     if permission_type == "read":
-        return bool(roles & {"EGID Operations", "EGID Finance"})
+        return bool(
+            roles & (INTERNAL_ROLES | {"EGID Customer"})
+            and ("EGID Operations" in roles or _has_organization_membership(user, getattr(doc, "organization", None)))
+        )
     if permission_type in {"write", "create"}:
         return "EGID Operations" in roles
     return False
@@ -163,12 +189,10 @@ def investor_profile_has_permission(doc, user=None, permission_type=None, ptype=
 
 def expert_provider_query(user=None):
     roles = _roles(user)
-    return "" if ("System Manager" in roles or roles & {"EGID Operations", "EGID Expert Manager"}) else "1=0"
+    return "" if (("System Manager" in roles) or ("EGID Operations" in roles or "EGID Expert Manager" in roles)) else "1=0"
 
 
 def expert_provider_has_permission(doc, user=None, permission_type=None, ptype=None):
-    # Frappe invokes permission hooks with the keyword `ptype`; retain
-    # positional compatibility for the unit-level policy tests.
     permission_type = ptype if ptype is not None else permission_type
     roles = _roles(user)
     if "System Manager" in roles:
@@ -180,31 +204,54 @@ def expert_provider_has_permission(doc, user=None, permission_type=None, ptype=N
     return False
 
 
+def _project_child_query(user, child_table):
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if _is_platform_operator(roles):
+        return ""
+    if not roles & (INTERNAL_ROLES | {"EGID Customer"}):
+        return "1=0"
+    safe_user = frappe.db.escape(user)
+    return (
+        f"`{child_table}`.project in ("
+        "select project.name from `tabIndustrial Project` project "
+        "inner join `tabOrganization Member` member "
+        "on member.organization = project.organization "
+        f"where member.user = {safe_user} and member.is_active = 1)"
+    )
+
+
 def project_phase_query(user=None):
-    return industrial_project_query(user)
+    return _project_child_query(user, "tabProject Phase")
 
 
 def project_phase_has_permission(doc, user=None, permission_type=None, ptype=None):
     permission_type = ptype if ptype is not None else permission_type
-    return industrial_project_has_permission(doc, user, permission_type, ptype=ptype)
+    if permission_type != "read":
+        return permission_type in {"write", "create"} and "EGID Operations" in _roles(user)
+    project_org = frappe.db.get_value("Industrial Project", doc.project, "organization")
+    roles = _roles(user)
+    return bool(
+        "System Manager" in roles
+        or "EGID Operations" in roles
+        or (roles & (INTERNAL_ROLES | {"EGID Customer"}) and _has_organization_membership(user, project_org))
+    )
 
 
 def project_task_query(user=None):
-    return industrial_project_query(user)
+    return _project_child_query(user, "tabProject Task")
 
 
 def project_task_has_permission(doc, user=None, permission_type=None, ptype=None):
     permission_type = ptype if ptype is not None else permission_type
-    return industrial_project_has_permission(doc, user, permission_type, ptype=ptype)
+    if permission_type != "read":
+        return permission_type in {"write", "create"} and "EGID Operations" in _roles(user)
+    project_org = frappe.db.get_value("Industrial Project", doc.project, "organization")
+    roles = _roles(user)
+    return bool(
+        "System Manager" in roles
+        or "EGID Operations" in roles
+        or (roles & (INTERNAL_ROLES | {"EGID Customer"}) and _has_organization_membership(user, project_org))
+    )
 
 
-
-def assign_egid_customer_role(doc, method=None):
-    """Give newly-created portal users the scoped EGID customer role."""
-    if doc.user_type != "Website User":
-        return
-    if not frappe.db.exists("Role", "EGID Customer"):
-        return
-    assigned = {row.role for row in doc.get("roles", [])}
-    if "EGID Customer" not in assigned:
-        doc.add_roles("EGID Customer")
