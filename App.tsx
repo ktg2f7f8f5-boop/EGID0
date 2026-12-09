@@ -244,7 +244,7 @@ export default function App() {
   }, [
     guestPreview, guestDraftRestored, session, section, query, serviceType,
     requestSubject, requestDetails, projectTitleAr, projectTitleEn, projectType,
-    projectDescription, expertHeadlineAr, expertHeadlineEn, expertBioAr,
+    projectDescription, projectGoogleMapsUrl, expertHeadlineAr, expertHeadlineEn, expertBioAr,
     expertBioEn, expertSpecialties, expertYears, bookingStartsAt,
     propertyCaseType, propertyBudgetMin, propertyBudgetMax, propertyCaseNotes, isAr,
   ])
