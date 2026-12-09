@@ -347,7 +347,7 @@ export default function App() {
             reference_code: item.name,
             title_ar: item.property_title,
             title_en: item.property_title,
-            property_type: item.property_type,
+            property_type: item.property_type.trim().toLowerCase().replace(/\s+/g, '_'),
             transaction_type: 'both',
             governorate: '',
             city: item.city,
