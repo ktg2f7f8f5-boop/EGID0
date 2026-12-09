@@ -37,6 +37,7 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
             "first_name": "EGID Integration Test",
             "enabled": 1,
             "user_type": "Website User",
+            "send_welcome_email": 0,
         }).insert(ignore_permissions=True)
 
     def _create_request(self, owner, subject):
