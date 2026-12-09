@@ -124,14 +124,32 @@ export default function App() {
   useEffect(() => {
     if (!supabase) { setSessionChecked(true); return }
     let active = true
+    // Never leave the preview trapped behind an unresolved auth/network request.
+    const authFallback = window.setTimeout(() => {
+      if (active) setSessionChecked(true)
+    }, 8000)
     void supabase.auth.getSession().then(({data}) => {
-      if (active) { setSession(data.session); setSessionChecked(true) }
-    }).catch(() => { if (active) setSessionChecked(true) })
+      if (active) {
+        window.clearTimeout(authFallback)
+        setSession(data.session)
+        setSessionChecked(true)
+      }
+    }).catch(() => {
+      if (active) {
+        window.clearTimeout(authFallback)
+        setSessionChecked(true)
+      }
+    })
     const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,nextSession) => {
+      window.clearTimeout(authFallback)
       setSession(nextSession)
       setSessionChecked(true)
     })
-    return () => { active = false; subscription.unsubscribe() }
+    return () => {
+      active = false
+      window.clearTimeout(authFallback)
+      subscription.unsubscribe()
+    }
   },[])
 
   useEffect(() => {
