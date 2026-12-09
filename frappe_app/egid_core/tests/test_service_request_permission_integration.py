@@ -51,6 +51,10 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
             "status": "New",
         }).insert(ignore_permissions=True)
 
+    def test_website_customer_receives_the_scoped_egid_role(self):
+        self.assertIn("EGID Customer", frappe.get_roles(self.customer_one))
+        self.assertNotIn("EGID Operations", frappe.get_roles(self.customer_one))
+
     def test_get_list_returns_only_the_current_customers_requests(self):
         frappe.set_user(self.customer_one)
 
