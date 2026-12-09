@@ -307,3 +307,48 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
         self.assertFalse(set(allowed[get_my_service_requests]) - {"GET", "QUERY"})
         self.assertIn("GET", set(allowed[get_public_catalogue]))
         self.assertFalse(set(allowed[get_public_catalogue]) - {"GET", "QUERY"})
+
+
+    def test_create_api_rate_limits_post_attempts_per_client_ip(self):
+        # Exercise Frappe's real Redis-backed limiter in an HTTP-like request
+        # context. A random reserved test IP prevents cache state leaking
+        # between test runs or parallel workers.
+        suffix = int(frappe.generate_hash(length=8), 16)
+        request_ip = f"198.18.{(suffix >> 8) & 255}.{suffix & 255}"
+        original_user = frappe.session.user
+        original_context = {
+            "request": getattr(frappe.local, "request", None),
+            "request_ip": getattr(frappe.local, "request_ip", None),
+            "form_dict": getattr(frappe.local, "form_dict", None),
+        }
+
+        try:
+            frappe.local.request = frappe._dict(method="POST")
+            frappe.local.request_ip = request_ip
+            frappe.local.form_dict = frappe._dict(
+                cmd="egid_core.api.create_service_request"
+            )
+            frappe.set_user("Guest")
+
+            for _ in range(10):
+                with self.assertRaises(frappe.PermissionError):
+                    create_service_request(
+                        subject="Rate-limit integration probe",
+                        request_type="Other",
+                    )
+
+            with self.assertRaises(frappe.RateLimitExceededError):
+                create_service_request(
+                    subject="Rate-limit integration probe",
+                    request_type="Other",
+                )
+        finally:
+            frappe.set_user(original_user)
+            for key, value in original_context.items():
+                if value is None:
+                    try:
+                        delattr(frappe.local, key)
+                    except AttributeError:
+                        pass
+                else:
+                    setattr(frappe.local, key, value)
