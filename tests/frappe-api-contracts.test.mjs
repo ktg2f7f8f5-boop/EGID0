@@ -44,3 +44,10 @@ test('Frappe portal browser adapter is opt-in and sends session credentials plus
   assert.ok(client.includes('correlation_id: string'))
   assert.ok(!client.includes('owner: string'))
 })
+
+test('Frappe property types are normalized to the React catalogue keys', async () => {
+  const app = await read('../App.tsx')
+  const doctype = await read('../frappe_app/egid_core/doctype/industrial_property/industrial_property.json')
+  assert.ok(app.includes("property_type: item.property_type.trim().toLowerCase().replace(/\\s+/g, '_')"))
+  assert.ok(doctype.includes('Factory\\\\nWarehouse\\\\nIndustrial Land\\\\nWorkshop'))
+})
