@@ -465,3 +465,11 @@ button,a,input,select,textarea{accent-color:var(--egid-gold)}
   .dialog{max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
 }
 @media(min-width:721px){.mobile-tabbar,.mobile-more-panel{display:none!important}}
+
+
+/* Admin queue search and status controls */
+.admin-queue-tools{display:grid;grid-template-columns:minmax(220px,1fr) minmax(150px,.42fr) auto;align-items:end;gap:10px;margin:14px 0 6px;padding:13px;border:1px solid #dce4e8;border-radius:12px;background:#f7f9fa}
+.admin-queue-tools label{display:grid;gap:6px;color:#536b78;font-size:10px;font-weight:800}
+.admin-queue-tools input,.admin-queue-tools select{width:100%;min-width:0;min-height:39px;padding:9px 11px;border:1px solid #d6e0e5;border-radius:8px;background:#fff;color:#203f52;font:500 12px system-ui}
+.admin-queue-result-note{margin:0 0 14px;color:#71818a;font-size:10px;line-height:1.7}
+@media(max-width:720px){.admin-queue-tools{grid-template-columns:1fr;padding:10px}.admin-queue-tools .outline-button{width:100%}}
