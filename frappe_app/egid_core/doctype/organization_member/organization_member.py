@@ -1,17 +1,19 @@
 import frappe
 from frappe import _
+from frappe.model.document import Document
 
 
-def validate(doc, method=None):
-    if not doc.user or not doc.organization:
-        frappe.throw(_("A user and organization are required."))
-    duplicate = frappe.db.exists(
-        "Organization Member",
-        {
-            "user": doc.user,
-            "organization": doc.organization,
-            "name": ["!=", doc.name],
-        },
-    )
-    if duplicate:
-        frappe.throw(_("This user already has a membership for the selected organization."))
+class OrganizationMember(Document):
+    def validate(self):
+        if not self.user or not self.organization:
+            frappe.throw(_("A user and organization are required."))
+        duplicate = frappe.db.exists(
+            "Organization Member",
+            {
+                "user": self.user,
+                "organization": self.organization,
+                "name": ["!=", self.name],
+            },
+        )
+        if duplicate:
+            frappe.throw(_("This user already has a membership for the selected organization."))
