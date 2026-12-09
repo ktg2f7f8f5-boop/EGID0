@@ -5,7 +5,6 @@ setup(
     version="0.1.0",
     description="EGID Core — integrated industrial lifecycle platform",
     author="EGID",
-    author_email="engineering@egid.example",
     packages=find_packages(),
     include_package_data=True,
     zip_safe=False,
