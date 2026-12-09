@@ -57,7 +57,7 @@ def service_request_query(user=None):
         return ""
     # Customers may list only their own requests. Escape the session identity
     # before embedding it in the permission query condition.
-    if not user or user == "Guest":
+    if not user or user == "Guest" or "EGID Customer" not in roles:
         return "1=0"
     return f"`tabService Request`.owner = {frappe.db.escape(user)}"
 
@@ -72,7 +72,10 @@ def service_request_has_permission(doc, user=None, permission_type=None, ptype=N
         return True
     if permission_type == "read":
         return bool(roles & INTERNAL_ROLES) or (
-            bool(user) and user != "Guest" and doc.owner == user
+            "EGID Customer" in roles
+            and bool(user)
+            and user != "Guest"
+            and doc.owner == user
         )
     if permission_type in {"write", "create"}:
         return "EGID Operations" in roles
