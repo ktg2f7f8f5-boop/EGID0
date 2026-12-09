@@ -77,3 +77,21 @@ def audit_event_has_permission(doc, user=None, permission_type=None):
     if permission_type == "read":
         return bool(roles & {"System Manager", "EGID Operations"})
     return False
+
+
+def industrial_project_query(user=None):
+    roles = _roles(user)
+    if "System Manager" in roles or roles & INTERNAL_ROLES:
+        return ""
+    return "1=0"
+
+
+def industrial_project_has_permission(doc, user=None, permission_type=None):
+    roles = _roles(user)
+    if "System Manager" in roles:
+        return True
+    if permission_type == "read":
+        return bool(roles & INTERNAL_ROLES)
+    if permission_type in {"write", "create"}:
+        return "EGID Operations" in roles
+    return False
