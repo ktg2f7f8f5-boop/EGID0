@@ -103,7 +103,7 @@ def service_request_has_permission(doc, user=None, permission_type=None, ptype=N
         if "EGID Customer" in roles and user and user != "Guest" and doc.owner == user:
             return True
         return bool(
-            roles & INTERNAL_ROLES
+            roles & (INTERNAL_ROLES | {"EGID Customer"})
             and _has_organization_membership(user, getattr(doc, "organization_ref", None))
         )
     if permission_type in {"write", "create"}:
@@ -161,6 +161,21 @@ def organization_has_permission(doc, user=None, permission_type=None, ptype=None
     if permission_type in {"write", "create"}:
         return "EGID Operations" in roles
     return False
+
+
+def organization_member_query(user=None):
+    roles = _roles(user)
+    return "" if _is_platform_operator(roles) else "1=0"
+
+
+def organization_member_has_permission(doc, user=None, permission_type=None, ptype=None):
+    permission_type = ptype if ptype is not None else permission_type
+    roles = _roles(user)
+    if "System Manager" in roles:
+        return True
+    if "EGID Operations" not in roles:
+        return False
+    return permission_type in {"read", "write", "create"}
 
 
 def investor_profile_query(user=None):
