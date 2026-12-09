@@ -16,6 +16,11 @@ This is an isolated implementation experiment within EGID0. It does not replace 
 - Demo fixtures must be synthetic and segregated from production.
 
 ## Included in this foundation
+- Visitor UX and navigation specification with public/customer/operations information architecture, lifecycle journeys, quality budgets and acceptance matrix (`docs/EGID_VISITOR_UX_NAVIGATION_SPEC.md`).
+- Device-local navigation preferences in the React UI foundation: compact density, visible labels, safe last-page restore, reduced motion and restore defaults.
+- Safe visitor last-section persistence restricted to public preview sections.
+- Accessible labels/tooltips on desktop and iPhone primary navigation controls.
+- iPhone floating UI tools repositioned above the fixed tab bar to prevent overlap.
 - Packaged Frappe app skeleton.
 - Initial roles created without granting System Manager.
 - Industrial Property DocType with EGID verification gate before publication.
@@ -40,14 +45,14 @@ The current DocType role permissions are a starting point, not a complete produc
 5. Review append-only audit behavior and privileged System Manager exceptions before production.
 
 ## Next engineering sequence
-1. Install the app on a disposable Frappe Bench + MariaDB site.
-2. Run Frappe DocType validation/migrations and automated tests.
-3. Add transaction, negotiation, agreement, consultation, communication, notification and commission records.
+1. Finish the React visitor shell and navigation behavior; verify the existing landing, guest preview and conversion-to-auth journeys.
+2. Run static/build checks and browser QA at iPhone, tablet and desktop breakpoints; fix accessibility and safe-area defects.
+3. Add transaction, negotiation, agreement, consultation, communication, notification, service catalog and commission records.
 4. Complete record ownership/organization scoping; current hooks are role-based and not yet tenant-isolated.
-5. Build the React PWA theme, navigation, i18n and responsive shell.
-6. Add a least-privilege API adapter and integration tests.
+5. Provision a disposable Frappe Bench + MariaDB site; install the app and validate DocTypes/migrations.
+6. Add a least-privilege typed React API adapter and integration tests; do not call arbitrary DocType endpoints from UI.
 7. Add bilingual print/export and full admin operations.
-8. Run security and iPhone/browser acceptance tests.
+8. Run security, accessibility, performance and iPhone/browser acceptance tests before considering release.
 
 ## Not claimed
 No Frappe Bench or MariaDB server is provisioned by this GitHub branch. No installation, database migration, browser QA, production deployment or Pages preview of the Frappe backend has been performed. Existing EGID0 CI/Pages workflows are not modified and do not install this app.
