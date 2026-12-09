@@ -140,15 +140,17 @@ test('browser configuration exposes only the Supabase publishable key', async ()
   }
 });
 
-test('connected backend keeps live expert/service data isolated while guest property preview has a labelled fallback', async () => {
+test('visitor catalogues retain labelled demo fallbacks when the live backend is empty or unavailable', async () => {
   const app = await read('../App.tsx');
   assert.ok(app.includes('useState<Property[]>(demoProperties)'));
   assert.ok(app.includes('setProperties(guestPreview ? demoProperties : [])'));
   assert.ok(app.includes('data?.length ? data : guestPreview ? demoProperties : []'));
-  assert.ok(app.includes('useState<any[]>(backendConfigured ? [] : experts)'));
-  assert.ok(app.includes('useState<any[]>(backendConfigured ? [] : services)'));
-  assert.ok(app.includes('setPublicExperts((data||[])'));
-  assert.ok(app.includes('setCatalogServices((data||[])'));
+  assert.ok(app.includes('useState<any[]>(experts)'));
+  assert.ok(app.includes('useState<any[]>(services)'));
+  assert.ok(app.includes('setPublicExperts(experts)'));
+  assert.ok(app.includes('setCatalogServices(services)'));
+  assert.ok(app.includes('setPublicExperts(data?.length ? data.map'));
+  assert.ok(app.includes('setCatalogServices(data?.length ? data.map'));
 });
 
 test('switching request threads clears the previous request content and draft', async () => {
