@@ -33,7 +33,7 @@ test('mobile safe-area and reduced-motion support are included', () => {
 
 
 test('guest preview preserves clearly labelled demo properties when the live catalogue is empty or unavailable', () => {
-  assert.match(app, /useState<Property\\[\\] >?\\(demoProperties\\)/)
-  assert.match(app, /setProperties\\(guestPreview \\? demoProperties : \\[\\]\\)/)
-  assert.match(app, /data\\?\\.length \\? data : guestPreview \\? demoProperties : \\[\\]/)
+  assert.ok(app.includes('useState<Property[]>(demoProperties)'))
+  assert.ok(app.includes('setProperties(guestPreview ? demoProperties : [])'))
+  assert.ok(app.includes('data?.length ? data : guestPreview ? demoProperties : []'))
 })
