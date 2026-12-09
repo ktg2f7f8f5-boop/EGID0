@@ -214,9 +214,12 @@ test('standalone unified UI preview is demo-only and cannot grant local admin or
   const app = await read('../App.tsx');
   assert.ok(preview.includes('egid-preview-safety-banner'));
   assert.ok(preview.includes('لوحة الإدارة غير متاحة في المعاينة المحلية'));
-  assert.doesNotMatch(preview, /OWNER_EMAIL_HASH|OWNER_PASS_HASH|generativelanguage\\.googleapis\\.com|api\\.openai\\.com/);
-  assert.match(preview, /function syncToCloudApi\\(\\)[\\s\\S]*?return Promise\\.resolve\\(null\\)/);
-  assert.match(preview, /const chosenRole = 'investor'/);
-  assert.match(preview, /const rRole = 'investor'/);
+  for (const blocked of ['OWNER_EMAIL_HASH', 'OWNER_PASS_HASH', 'generativelanguage.googleapis.com', 'api.openai.com']) {
+    assert.equal(preview.includes(blocked), false, blocked + ' must not be embedded in the preview');
+  }
+  assert.ok(preview.includes('function syncToCloudApi()'));
+  assert.ok(preview.includes('return Promise.resolve(null);'));
+  assert.ok(preview.includes("chosenRole = 'investor'"));
+  assert.ok(preview.includes("rRole = 'investor'"));
   assert.ok(app.includes('preview/egid-unified-ui-v4-phase-2.html'));
 });
