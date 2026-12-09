@@ -10,6 +10,7 @@ app_license = "MIT"
 
 before_install = "egid_core.install.ensure_roles"
 after_install = "egid_core.install.after_install"
+after_migrate = "egid_core.install.after_migrate"
 
 # Record-level authorization: server-side enforcement, not UI-only controls.
 permission_query_conditions = {
