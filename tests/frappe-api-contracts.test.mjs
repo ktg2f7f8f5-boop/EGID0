@@ -59,7 +59,7 @@ test('Frappe property types are normalized to the React catalogue keys', async (
 test('customer Service Request access is read-only at DocType level and owner-scoped at record level', async () => {
   const doctype = await read('../frappe_app/egid_core/doctype/service_request/service_request.json')
   const permissions = JSON.parse(doctype).permissions
-  const websiteUser = permissions.find((permission) => permission.role === 'Website User')
+  const websiteUser = permissions.find((permission) => permission.role === 'EGID Customer')
   assert.ok(websiteUser)
   assert.equal(websiteUser.read, 1)
   assert.equal(websiteUser.write, 0)
@@ -68,4 +68,7 @@ test('customer Service Request access is read-only at DocType level and owner-sc
   const hooks = await read('../frappe_app/egid_core/permissions.py')
   assert.ok(hooks.includes('doc.owner == user'))
   assert.ok(hooks.includes('owner ='))
+  assert.ok(hooks.includes('assign_egid_customer_role'))
+  const install = await read('../frappe_app/egid_core/install.py')
+  assert.ok(install.includes('"EGID Customer"'))
 })
