@@ -53,7 +53,10 @@ def industrial_property_has_permission(doc, user=None, permission_type=None, pty
 def service_request_query(user=None):
     user = user or frappe.session.user
     roles = _roles(user)
-    if "System Manager" in roles or roles & INTERNAL_ROLES:
+    # Only explicitly trusted platform operations may enumerate every
+    # customer's requests. Other internal roles need an organization/assignment
+    # relation before they can be granted record-level access.
+    if "System Manager" in roles or "EGID Operations" in roles:
         return ""
     # Customers may list only their own requests. Escape the session identity
     # before embedding it in the permission query condition.
@@ -71,7 +74,7 @@ def service_request_has_permission(doc, user=None, permission_type=None, ptype=N
     if "System Manager" in roles:
         return True
     if permission_type == "read":
-        return bool(roles & INTERNAL_ROLES) or (
+        return ("EGID Operations" in roles) or (
             "EGID Customer" in roles
             and bool(user)
             and user != "Guest"
