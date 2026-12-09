@@ -101,6 +101,19 @@ jobs:
                       handle.write("\n")
                   handle.write("egid_core\n")
           PY
+      - name: Start Bench services required by Frappe tests
+        working-directory: egid-bench
+        run: |
+          nohup bench start > /tmp/egid-bench-services.log 2>&1 &
+          echo $! > /tmp/egid-bench-services.pid
+          for attempt in $(seq 1 60); do
+            if redis-cli -p 13000 ping 2>/dev/null | grep -q PONG; then
+              echo "Frappe Redis cache is ready."
+              break
+            fi
+            sleep 2
+          done
+          redis-cli -p 13000 ping | grep -q PONG
       - name: Install EGID Core and run real Frappe tests
         working-directory: egid-bench
         run: |
