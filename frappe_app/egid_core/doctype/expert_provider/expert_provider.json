@@ -27,7 +27,7 @@
       "label": "Provider Type",
       "fieldtype": "Select",
       "reqd": 1,
-      "options": "Individual Expert\\nConsulting Office\\nEngineering Firm\\nLegal Office\\nAccounting Office\\nContractor\\nSupplier",
+      "options": "Individual Expert\nConsulting Office\nEngineering Firm\nLegal Office\nAccounting Office\nContractor\nSupplier",
       "default": "Individual Expert"
     },
     {
@@ -36,7 +36,7 @@
       "fieldtype": "Select",
       "reqd": 1,
       "in_list_view": 1,
-      "options": "Feasibility\\nLicensing\\nEngineering\\nConstruction\\nProduction Lines\\nLegal\\nAccounting & Tax\\nFinance\\nProcurement\\nLogistics\\nMarketing & Export\\nOperations",
+      "options": "Feasibility\nLicensing\nEngineering\nConstruction\nProduction Lines\nLegal\nAccounting & Tax\nFinance\nProcurement\nLogistics\nMarketing & Export\nOperations",
       "default": "Feasibility"
     },
     {
@@ -65,7 +65,7 @@
       "fieldtype": "Select",
       "reqd": 1,
       "in_list_view": 1,
-      "options": "Applied\\nUnder Review\\nApproved\\nSuspended\\nRejected",
+      "options": "Applied\nUnder Review\nApproved\nSuspended\nRejected",
       "default": "Applied"
     },
     {
