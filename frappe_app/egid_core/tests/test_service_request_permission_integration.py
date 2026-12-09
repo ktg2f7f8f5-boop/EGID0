@@ -63,7 +63,7 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
         )
         self.assertTrue(permissions)
         self.assertEqual(permissions[0].read, 1)
-        self.assertEqual(permissions[0].if_owner, 1)
+        self.assertFalse(permissions[0].if_owner)
         self.assertEqual(permissions[0].write, 0)
         self.assertEqual(permissions[0].create, 0)
         self.assertEqual(permissions[0].delete, 0)
