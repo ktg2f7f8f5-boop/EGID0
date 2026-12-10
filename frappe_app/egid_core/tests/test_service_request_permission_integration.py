@@ -4,6 +4,7 @@ These tests require a disposable Frappe site with the EGID Core app installed.
 They exercise the real ORM permission hooks, not only the permission functions.
 """
 from unittest.mock import patch
+from datetime import timedelta
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
@@ -13,6 +14,13 @@ from egid_core.api import (
     _enforce_customer_service_request_rate_limit,
     create_service_request,
     get_my_service_requests,
+    create_consultation_booking,
+    get_my_consultation_bookings,
+    get_my_payment_references,
+    set_consultation_booking_amount,
+    submit_payment_reference,
+    review_payment_reference,
+    confirm_consultation_booking,
 )
 from egid_core.install import after_migrate
 from frappe.client import get as get_document
@@ -541,3 +549,151 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
                         pass
                 else:
                     setattr(frappe.local, key, value)
+
+
+    def _create_booking_staff(self, role):
+        suffix = frappe.generate_hash(length=8)
+        email = f"egid-{role.lower().replace(' ', '-')}-{suffix}@example.invalid"
+        user = frappe.get_doc({
+            "doctype": "User",
+            "email": email,
+            "first_name": "EGID Booking Staff",
+            "enabled": 1,
+            "user_type": "System User",
+            "send_welcome_email": 0,
+        }).insert(ignore_permissions=True)
+        user.add_roles(role)
+        return email
+
+    def _create_booking(self, owner):
+        from frappe.utils import now_datetime
+
+        frappe.set_user(owner)
+        return create_consultation_booking(
+            starts_at=now_datetime() + timedelta(days=1),
+        )
+
+    def test_consultation_booking_is_bound_to_authenticated_customer_and_scoped(self):
+        first = self._create_booking(self.customer_one)
+        second = self._create_booking(self.customer_two)
+        self.assertNotEqual(first["name"], second["name"])
+
+        frappe.set_user(self.customer_one)
+        rows = get_my_consultation_bookings()
+        self.assertEqual({row.name for row in rows}, {first["name"]})
+        own = frappe.get_doc("Consultation Booking", first["name"])
+        other = frappe.get_doc("Consultation Booking", second["name"])
+        self.assertTrue(own.has_permission("read", user=self.customer_one))
+        self.assertFalse(other.has_permission("read", user=self.customer_one))
+        with self.assertRaises(frappe.PermissionError):
+            get_document("Consultation Booking", second["name"])
+
+    def test_consultation_booking_requires_a_future_start_time(self):
+        from frappe.utils import now_datetime
+
+        frappe.set_user(self.customer_one)
+        with self.assertRaises(frappe.ValidationError):
+            create_consultation_booking(starts_at=now_datetime() - timedelta(minutes=1))
+
+    def test_customer_cannot_set_session_amount_or_review_payment(self):
+        booking = self._create_booking(self.customer_one)
+        frappe.set_user(self.customer_one)
+        with self.assertRaises(frappe.PermissionError):
+            set_consultation_booking_amount(booking=booking["name"], amount=500, currency="EGP")
+        with self.assertRaises(frappe.PermissionError):
+            review_payment_reference(payment_reference="missing", status="Verified")
+
+    def test_payment_reference_requires_server_set_booking_amount(self):
+        booking = self._create_booking(self.customer_one)
+        frappe.set_user(self.customer_one)
+        with self.assertRaises(frappe.ValidationError):
+            submit_payment_reference(booking=booking["name"], reference_text="BANK-REF-001")
+
+    def test_payment_reference_copies_server_amount_and_blocks_duplicate_active_submission(self):
+        booking = self._create_booking(self.customer_one)
+        operations = self._create_booking_staff("EGID Operations")
+        frappe.set_user(operations)
+        set_consultation_booking_amount(booking=booking["name"], amount=725, currency="EGP")
+
+        frappe.set_user(self.customer_one)
+        payment = submit_payment_reference(booking=booking["name"], reference_text="BANK-REF-725")
+        self.assertEqual(payment["amount"], 725)
+        self.assertEqual(payment["currency"], "EGP")
+        self.assertEqual(payment["status"], "Submitted")
+        self.assertEqual({row.name for row in get_my_payment_references()}, {payment["name"]})
+
+        with self.assertRaises(frappe.ValidationError):
+            submit_payment_reference(booking=booking["name"], reference_text="BANK-REF-726")
+
+    def test_payment_reference_is_owner_scoped(self):
+        booking_one = self._create_booking(self.customer_one)
+        booking_two = self._create_booking(self.customer_two)
+        operations = self._create_booking_staff("EGID Operations")
+        frappe.set_user(operations)
+        set_consultation_booking_amount(booking=booking_one["name"], amount=400, currency="EGP")
+        set_consultation_booking_amount(booking=booking_two["name"], amount=500, currency="EGP")
+
+        frappe.set_user(self.customer_one)
+        payment_one = submit_payment_reference(booking=booking_one["name"], reference_text="OWNER-ONE-REF")
+        frappe.set_user(self.customer_two)
+        payment_two = submit_payment_reference(booking=booking_two["name"], reference_text="OWNER-TWO-REF")
+        self.assertNotEqual(payment_one["name"], payment_two["name"])
+
+        frappe.set_user(self.customer_one)
+        visible = get_my_payment_references()
+        self.assertEqual({row.name for row in visible}, {payment_one["name"]})
+        own = frappe.get_doc("Payment Reference", payment_one["name"])
+        other = frappe.get_doc("Payment Reference", payment_two["name"])
+        self.assertTrue(own.has_permission("read", user=self.customer_one))
+        self.assertFalse(other.has_permission("read", user=self.customer_one))
+        with self.assertRaises(frappe.PermissionError):
+            get_document("Payment Reference", payment_two["name"])
+
+    def test_finance_verification_does_not_confirm_booking_and_operations_confirms_separately(self):
+        booking = self._create_booking(self.customer_one)
+        operations = self._create_booking_staff("EGID Operations")
+        finance = self._create_booking_staff("EGID Finance")
+
+        frappe.set_user(operations)
+        set_consultation_booking_amount(booking=booking["name"], amount=950, currency="EGP")
+        frappe.set_user(self.customer_one)
+        payment = submit_payment_reference(booking=booking["name"], reference_text="FINANCE-VERIFY-950")
+
+        frappe.set_user(finance)
+        reviewed = review_payment_reference(payment_reference=payment["name"], status="Verified", review_notes="Synthetic verification")
+        self.assertEqual(reviewed["status"], "Verified")
+        still_pending = frappe.get_doc("Consultation Booking", booking["name"])
+        self.assertEqual(still_pending.booking_status, "Requested")
+        self.assertEqual(still_pending.payment_status, "Awaiting Transfer")
+        with self.assertRaises(frappe.PermissionError):
+            confirm_consultation_booking(booking=booking["name"])
+
+        frappe.set_user(operations)
+        confirmed = confirm_consultation_booking(booking=booking["name"])
+        self.assertEqual(confirmed["booking_status"], "Confirmed")
+        self.assertEqual(confirmed["payment_status"], "Verified")
+
+    def test_unverified_payment_cannot_confirm_booking(self):
+        booking = self._create_booking(self.customer_one)
+        operations = self._create_booking_staff("EGID Operations")
+        frappe.set_user(operations)
+        set_consultation_booking_amount(booking=booking["name"], amount=300, currency="EGP")
+        with self.assertRaises(frappe.ValidationError):
+            confirm_consultation_booking(booking=booking["name"])
+
+    def test_booking_and_payment_api_methods_are_restricted_to_expected_http_verbs(self):
+        from egid_core.api import (
+            create_consultation_booking as create_booking_api,
+            get_my_consultation_bookings as get_bookings_api,
+            get_my_payment_references as get_payments_api,
+            submit_payment_reference as submit_payment_api,
+            review_payment_reference as review_payment_api,
+            confirm_consultation_booking as confirm_booking_api,
+        )
+        allowed = frappe.allowed_http_methods_for_whitelisted_func
+        self.assertEqual(set(allowed[create_booking_api]), {"POST"})
+        self.assertIn("GET", set(allowed[get_bookings_api]))
+        self.assertIn("GET", set(allowed[get_payments_api]))
+        self.assertEqual(set(allowed[submit_payment_api]), {"POST"})
+        self.assertEqual(set(allowed[review_payment_api]), {"POST"})
+        self.assertEqual(set(allowed[confirm_booking_api]), {"POST"})
