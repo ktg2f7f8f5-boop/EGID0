@@ -34,6 +34,15 @@ class TestEGIDPermissions(FrappeTestCase):
         finally:
             frappe.get_roles = original
 
+    def test_expert_manager_is_read_only_outside_expert_provider_records(self):
+        # The role is authorized to manage Expert Provider records only.
+        # DocType grants must not contradict the server-side permission hooks.
+        for doctype in ("Organization", "Investor Profile", "Project Phase", "Project Task"):
+            permissions = frappe.get_meta(doctype).permissions
+            grants = [row for row in permissions if row.role == "EGID Expert Manager" and row.permlevel == 0]
+            self.assertTrue(grants, doctype + " must define an explicit Expert Manager grant")
+            self.assertTrue(all(not row.write and not row.create and not row.delete for row in grants), doctype)
+
     def test_audit_events_are_read_only(self):
         doc = frappe._dict()
         original = frappe.get_roles
