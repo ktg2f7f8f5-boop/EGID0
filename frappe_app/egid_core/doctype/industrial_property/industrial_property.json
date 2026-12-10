@@ -1,0 +1,123 @@
+{
+  "doctype": "DocType",
+  "name": "Industrial Property",
+  "module": "EGID Core",
+  "custom": 0,
+  "is_submittable": 0,
+  "track_changes": 1,
+  "autoname": "format:EG-PROP-{####}",
+  "title_field": "property_title",
+  "search_fields": "property_title,city,industrial_zone",
+  "fields": [
+    {
+      "fieldname": "property_title",
+      "label": "Property Title",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "property_type",
+      "label": "Property Type",
+      "fieldtype": "Select",
+      "options": "Factory\nWarehouse\nIndustrial Land\nWorkshop",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "city",
+      "label": "City",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "industrial_zone",
+      "label": "Industrial Zone",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "area_sqm",
+      "label": "Area (sqm)",
+      "fieldtype": "Float",
+      "reqd": 1
+    },
+    {
+      "fieldname": "built_up_area_sqm",
+      "label": "Built-up Area (sqm)",
+      "fieldtype": "Float"
+    },
+    {
+      "fieldname": "ownership_status",
+      "label": "Ownership Status",
+      "fieldtype": "Select",
+      "options": "Owner Verified\nUnder Verification\nRepresentative Authorization Pending",
+      "default": "Under Verification"
+    },
+    {
+      "fieldname": "publication_status",
+      "label": "Publication Status",
+      "fieldtype": "Select",
+      "options": "Draft\nUnder Review\nApproved\nPublished\nPaused\nRejected",
+      "default": "Draft",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "verified_by",
+      "label": "Verified By",
+      "fieldtype": "Link",
+      "options": "User"
+    },
+    {
+      "fieldname": "verified_on",
+      "label": "Verified On",
+      "fieldtype": "Datetime"
+    },
+    {
+      "fieldname": "utilities_notes",
+      "label": "Utilities Notes",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "internal_notes",
+      "label": "Internal Notes",
+      "fieldtype": "Small Text"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "submit": 0,
+      "cancel": 0,
+      "amend": 0
+    },
+    {
+      "role": "EGID Operations",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 0
+    },
+    {
+      "role": "EGID Property Reviewer",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 0
+    },
+    {
+      "role": "EGID Brokerage",
+      "read": 1,
+      "write": 1,
+      "create": 0,
+      "delete": 0
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC"
+}
