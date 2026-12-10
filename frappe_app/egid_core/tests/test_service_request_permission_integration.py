@@ -697,3 +697,43 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
         self.assertEqual(set(allowed[submit_payment_api]), {"POST"})
         self.assertEqual(set(allowed[review_payment_api]), {"POST"})
         self.assertEqual(set(allowed[confirm_booking_api]), {"POST"})
+
+
+    def test_booking_controller_blocks_direct_confirmation_without_verified_payment(self):
+        booking = self._create_booking(self.customer_one)
+        frappe.set_user("Administrator")
+        doc = frappe.get_doc("Consultation Booking", booking["name"])
+        doc.booking_status = "Confirmed"
+        doc.payment_status = "Verified"
+        with self.assertRaises(frappe.ValidationError):
+            doc.save(ignore_permissions=True)
+
+    def test_booking_controller_blocks_verified_payment_status_before_confirmation(self):
+        booking = self._create_booking(self.customer_one)
+        frappe.set_user("Administrator")
+        doc = frappe.get_doc("Consultation Booking", booking["name"])
+        doc.payment_status = "Verified"
+        with self.assertRaises(frappe.ValidationError):
+            doc.save(ignore_permissions=True)
+
+    def test_payment_reference_controller_blocks_duplicate_active_records(self):
+        booking = self._create_booking(self.customer_one)
+        operations = self._create_booking_staff("EGID Operations")
+        frappe.set_user(operations)
+        set_consultation_booking_amount(booking=booking["name"], amount=650, currency="EGP")
+        frappe.set_user(self.customer_one)
+        first = submit_payment_reference(booking=booking["name"], reference_text="DUPLICATE-REF-650")
+        frappe.set_user("Administrator")
+        duplicate = frappe.get_doc({
+            "doctype": "Payment Reference",
+            "booking": booking["name"],
+            "payer_user": self.customer_one,
+            "amount": 650,
+            "currency": "EGP",
+            "payment_method": "Bank Transfer",
+            "reference_text": "DUPLICATE-REF-650-SECOND",
+            "status": "Submitted",
+        })
+        with self.assertRaises(frappe.ValidationError):
+            duplicate.insert(ignore_permissions=True)
+        self.assertTrue(frappe.db.exists("Payment Reference", first["name"]))
