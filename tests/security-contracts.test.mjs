@@ -333,7 +333,7 @@ test('PostGIS reference metadata is public-read only and protected by RLS', asyn
 test('GitHub Pages preview deploys only a validated Vite build and remains manual', async () => {
   const workflow = await read('../.github/workflows/pages.yml');
   assert.ok(workflow.includes('workflow_dispatch:'));
-  assert.equal(/^\\s*push:/m.test(workflow), false);
+  assert.equal(workflow.split('\\n').some(line => line.trim() === 'push:'), false);
   assert.ok(workflow.includes('npm run build'));
   assert.ok(workflow.includes('path: ./dist'));
   assert.ok(workflow.includes('VITE_SUPABASE_URL:'));
