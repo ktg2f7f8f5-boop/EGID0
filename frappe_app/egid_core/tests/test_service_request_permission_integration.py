@@ -349,13 +349,20 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
                     request_type="Other",
                 )
 
-            # A second authenticated customer behind the same IP is not
-            # blocked by the first customer's exhausted quota.
+            # A second authenticated customer behind the same IP receives
+            # its own complete quota, independent of customer one's counter.
             frappe.set_user(self.customer_two)
-            create_service_request(
-                subject="Customer two independent quota",
-                request_type="Other",
-            )
+            for index in range(10):
+                create_service_request(
+                    subject=f"Customer two rate-limit probe {index}",
+                    request_type="Other",
+                )
+
+            with self.assertRaises(frappe.RateLimitExceededError):
+                create_service_request(
+                    subject="Customer two exceeds own quota",
+                    request_type="Other",
+                )
         finally:
             frappe.set_user(original_user)
             for key, value in original_context.items():
