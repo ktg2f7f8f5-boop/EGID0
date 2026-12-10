@@ -311,6 +311,8 @@ def consultation_booking_has_permission(doc, user=None, permission_type=None, pt
     permission_type = ptype if ptype is not None else permission_type
     user = user or frappe.session.user
     roles = _roles(user)
+    if "System Manager" in roles:
+        return True
     if permission_type == "read":
         return bool(
             _is_platform_operator(roles)
@@ -336,6 +338,8 @@ def payment_reference_has_permission(doc, user=None, permission_type=None, ptype
     permission_type = ptype if ptype is not None else permission_type
     user = user or frappe.session.user
     roles = _roles(user)
+    if "System Manager" in roles:
+        return True
     if permission_type == "read":
         return bool(
             _is_platform_operator(roles)
