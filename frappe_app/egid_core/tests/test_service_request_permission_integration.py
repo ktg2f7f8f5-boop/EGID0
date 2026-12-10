@@ -49,16 +49,75 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
             "send_welcome_email": 0,
         }).insert(ignore_permissions=True)
 
-    def _create_request(self, owner, subject):
+    def _create_request(self, owner, subject, organization=None):
         frappe.set_user(owner)
-        return frappe.get_doc({
+        values = {
             "doctype": "Service Request",
             "subject": subject,
             "request_type": "Other",
             "requester_name": "EGID Integration Test",
             "requester_contact": owner,
             "status": "New",
+        }
+        if organization:
+            values["organization_ref"] = organization
+        return frappe.get_doc(values).insert(ignore_permissions=True)
+
+    def test_internal_staff_list_and_document_reads_are_organization_scoped(self):
+        frappe.set_user("Administrator")
+        suffix = frappe.generate_hash(length=8)
+        org_one = frappe.get_doc({
+            "doctype": "Organization",
+            "organization_name": f"Staff Scope Org One {suffix}",
+            "legal_name": f"Staff Scope Org One {suffix} Ltd.",
+            "organization_type": "Company",
         }).insert(ignore_permissions=True)
+        org_two = frappe.get_doc({
+            "doctype": "Organization",
+            "organization_name": f"Staff Scope Org Two {suffix}",
+            "legal_name": f"Staff Scope Org Two {suffix} Ltd.",
+            "organization_type": "Company",
+        }).insert(ignore_permissions=True)
+
+        staff_email = f"egid-finance-{suffix}@example.invalid"
+        staff = frappe.get_doc({
+            "doctype": "User",
+            "email": staff_email,
+            "first_name": "EGID Finance Scope Test",
+            "enabled": 1,
+            "user_type": "System User",
+            "send_welcome_email": 0,
+        }).insert(ignore_permissions=True)
+        staff.add_roles("EGID Finance")
+
+        frappe.get_doc({
+            "doctype": "Organization Member",
+            "user": staff_email,
+            "organization": org_one.name,
+            "is_active": 1,
+        }).insert(ignore_permissions=True)
+
+        request_one = self._create_request(
+            self.customer_one, f"Finance visible request {suffix}", org_one.name
+        )
+        request_two = self._create_request(
+            self.customer_two, f"Finance hidden request {suffix}", org_two.name
+        )
+
+        frappe.set_user(staff_email)
+        visible = frappe.get_list(
+            "Service Request",
+            filters={"name": ["in", [request_one.name, request_two.name]]},
+            pluck="name",
+        )
+        self.assertEqual(set(visible), {request_one.name})
+
+        own_org_doc = frappe.get_doc("Service Request", request_one.name)
+        other_org_doc = frappe.get_doc("Service Request", request_two.name)
+        self.assertTrue(own_org_doc.has_permission("read", user=staff_email))
+        self.assertFalse(other_org_doc.has_permission("read", user=staff_email))
+        with self.assertRaises(frappe.PermissionError):
+            get_document("Service Request", request_two.name)
 
     def test_website_customer_receives_the_scoped_egid_role(self):
         self.assertIn("EGID Customer", frappe.get_roles(self.customer_one))
