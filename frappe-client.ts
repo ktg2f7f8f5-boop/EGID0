@@ -46,7 +46,7 @@ declare global {
   }
 }
 
-const configuredBaseUrl = (import.meta.env.VITE_FRAPPE_BASE_URL || '').trim().replace(/\\/+$/, '')
+const configuredBaseUrl = (import.meta.env.VITE_FRAPPE_BASE_URL || '').trim().replace(/\/+$/, '')
 
 export const frappeConfigured = configuredBaseUrl.length > 0
 
