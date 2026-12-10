@@ -248,6 +248,8 @@ def create_consultation_booking(starts_at, duration_minutes=60, organization_ref
         "name": doc.name,
         "starts_at": doc.starts_at,
         "duration_minutes": doc.duration_minutes,
+        "session_amount": doc.session_amount,
+        "currency": doc.currency,
         "booking_status": doc.booking_status,
         "payment_status": doc.payment_status,
         "organization": doc.organization,
