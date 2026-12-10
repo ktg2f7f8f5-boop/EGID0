@@ -36,7 +36,7 @@
       "fieldtype": "Select",
       "reqd": 1,
       "in_list_view": 1,
-      "options": "Not Started\\nIn Progress\\nBlocked\\nCompleted\\nDeferred",
+      "options": "Not Started\nIn Progress\nBlocked\nCompleted\nDeferred",
       "default": "Not Started"
     },
     {
@@ -60,7 +60,7 @@
       "label": "Responsible Party",
       "fieldtype": "Select",
       "reqd": 1,
-      "options": "EGID\\nClient Internal Team\\nExternal Party\\nDeferred / Not Required",
+      "options": "EGID\nClient Internal Team\nExternal Party\nDeferred / Not Required",
       "default": "EGID"
     },
     {

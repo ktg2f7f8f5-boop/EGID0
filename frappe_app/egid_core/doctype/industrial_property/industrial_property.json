@@ -20,7 +20,7 @@
       "fieldname": "property_type",
       "label": "Property Type",
       "fieldtype": "Select",
-      "options": "Factory\\nWarehouse\\nIndustrial Land\\nWorkshop",
+      "options": "Factory\nWarehouse\nIndustrial Land\nWorkshop",
       "reqd": 1,
       "in_list_view": 1
     },
@@ -51,14 +51,14 @@
       "fieldname": "ownership_status",
       "label": "Ownership Status",
       "fieldtype": "Select",
-      "options": "Owner Verified\\nUnder Verification\\nRepresentative Authorization Pending",
+      "options": "Owner Verified\nUnder Verification\nRepresentative Authorization Pending",
       "default": "Under Verification"
     },
     {
       "fieldname": "publication_status",
       "label": "Publication Status",
       "fieldtype": "Select",
-      "options": "Draft\\nUnder Review\\nApproved\\nPublished\\nPaused\\nRejected",
+      "options": "Draft\nUnder Review\nApproved\nPublished\nPaused\nRejected",
       "default": "Draft",
       "reqd": 1,
       "in_list_view": 1
