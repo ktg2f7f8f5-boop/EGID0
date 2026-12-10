@@ -3,9 +3,10 @@
 Public methods expose only EGID-approved catalogue records. Customer writes are
 bound to the authenticated Frappe session; the browser never supplies an owner.
 """
+import hashlib
+
 import frappe
 from frappe import _
-from frappe.rate_limiter import rate_limit
 from frappe.utils import cint, now_datetime
 from uuid import uuid4
 
@@ -20,6 +21,9 @@ PUBLIC_EXPERT_FIELDS = [
     "name", "provider_name", "provider_type", "service_category",
     "specialties", "city", "approval_status",
 ]
+SERVICE_REQUEST_RATE_LIMIT = 10
+SERVICE_REQUEST_RATE_WINDOW_SECONDS = 600
+
 REQUEST_TYPES = {
     "Property Search", "Brokerage Mandate", "Feasibility", "Licensing",
     "Engineering", "Finance", "Expert Consultation", "Other",
@@ -46,11 +50,26 @@ def get_public_catalogue():
     return {"properties": properties, "experts": experts}
 
 
+def _enforce_customer_service_request_rate_limit(user):
+    """Apply a per-authenticated-user quota using the shared site Redis cache.
+
+    Redis INCR is atomic across workers. The key is derived only from the
+    authenticated Frappe session, never from browser-supplied identity data.
+    """
+    user_key = hashlib.sha256(user.encode("utf-8")).hexdigest()
+    cache_key = f"egid:service-request:create:{user_key}"
+    cache = frappe.cache()
+    request_count = cache.incr(cache_key)
+    if request_count == 1:
+        cache.expire(cache_key, SERVICE_REQUEST_RATE_WINDOW_SECONDS)
+    if request_count > SERVICE_REQUEST_RATE_LIMIT:
+        frappe.throw(
+            _("Too many service requests. Please try again later."),
+            frappe.RateLimitExceededError,
+        )
+
+
 @frappe.whitelist(methods=["POST"])
-# Shared Frappe 15/16 contract: IP-based counters work on both supported versions.
-# The deployment must configure trusted proxies correctly; users behind one NAT
-# share the same quota and the limit should be tuned using observed 429 responses.
-@rate_limit(limit=10, seconds=600, methods=["POST"], ip_based=True)
 def create_service_request(subject, request_type, details=None):
     """Create a request owned by the logged-in user, never by caller-supplied identity."""
     user = frappe.session.user
@@ -58,6 +77,10 @@ def create_service_request(subject, request_type, details=None):
         frappe.throw(_("Please sign in before submitting a request."), frappe.PermissionError)
     if "EGID Customer" not in frappe.get_roles(user):
         frappe.throw(_("Only an EGID customer account may submit portal requests."), frappe.PermissionError)
+
+    # Authenticate and authorize before consuming a quota. Customer quotas are
+    # independent even when several customers share a public IP address.
+    _enforce_customer_service_request_rate_limit(user)
 
     subject = (subject or "").strip()
     request_type = (request_type or "").strip()
