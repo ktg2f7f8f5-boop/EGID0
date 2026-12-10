@@ -7,7 +7,7 @@ import hashlib
 
 import frappe
 from frappe import _
-from frappe.utils import cint, now_datetime
+from frappe.utils import cint, get_datetime, now_datetime, flt
 from uuid import uuid4
 
 from egid_core.doctype.audit_event.audit_event import record_audit_event
@@ -187,3 +187,237 @@ def get_my_service_requests(limit=30):
         limit_page_length=safe_limit,
     )
     return rows
+
+
+BOOKING_CURRENCIES = {"EGP", "USD", "EUR"}
+
+
+def _require_customer_session():
+    user = frappe.session.user
+    if not user or user == "Guest" or "EGID Customer" not in frappe.get_roles(user):
+        frappe.throw(_("An authenticated EGID customer account is required."), frappe.PermissionError)
+    return user
+
+
+def _require_booking_operations(allow_finance=False):
+    user = frappe.session.user
+    roles = set(frappe.get_roles(user))
+    allowed = {"System Manager", "EGID Operations"}
+    if allow_finance:
+        allowed.add("EGID Finance")
+    if not roles & allowed:
+        frappe.throw(_("You are not authorized to manage consultation bookings or payment references."), frappe.PermissionError)
+    return user
+
+
+@frappe.whitelist(methods=["POST"])
+def create_consultation_booking(starts_at, duration_minutes=60, organization_ref=None):
+    """Create a future booking request for the authenticated customer."""
+    user = _require_customer_session()
+    try:
+        starts = get_datetime(starts_at)
+    except Exception:
+        frappe.throw(_("A valid consultation start date and time is required."))
+    if not starts or starts <= now_datetime():
+        frappe.throw(_("The consultation start time must be in the future."))
+    duration = cint(duration_minutes) or 60
+    if duration < 15 or duration > 240:
+        frappe.throw(_("Consultation duration must be between 15 and 240 minutes."))
+    organization = _resolve_customer_organization(user, organization_ref)
+    doc = frappe.get_doc({
+        "doctype": "Consultation Booking",
+        "client_user": user,
+        "organization": organization,
+        "starts_at": starts,
+        "duration_minutes": duration,
+        "session_amount": 0,
+        "currency": "EGP",
+        "booking_status": "Requested",
+        "payment_status": "Awaiting Transfer",
+    })
+    doc.insert(ignore_permissions=True)
+    record_audit_event(
+        event_time=now_datetime(),
+        actor=user,
+        action="Consultation Booking Created",
+        reference_doctype="Consultation Booking",
+        reference_name=doc.name,
+        summary="Customer portal booking request",
+    )
+    return {
+        "name": doc.name,
+        "starts_at": doc.starts_at,
+        "duration_minutes": doc.duration_minutes,
+        "booking_status": doc.booking_status,
+        "payment_status": doc.payment_status,
+        "organization": doc.organization,
+    }
+
+
+@frappe.whitelist(methods=["GET"])
+def get_my_consultation_bookings(limit=30):
+    user = _require_customer_session()
+    safe_limit = max(1, min(cint(limit) or 30, 50))
+    return frappe.get_all(
+        "Consultation Booking",
+        filters={"client_user": user},
+        fields=[
+            "name", "starts_at", "duration_minutes", "session_amount",
+            "currency", "booking_status", "payment_status", "creation",
+        ],
+        order_by="starts_at desc",
+        limit_page_length=safe_limit,
+    )
+
+
+@frappe.whitelist(methods=["GET"])
+def get_my_payment_references(limit=30):
+    user = _require_customer_session()
+    safe_limit = max(1, min(cint(limit) or 30, 50))
+    return frappe.get_all(
+        "Payment Reference",
+        filters={"payer_user": user},
+        fields=["name", "booking", "amount", "currency", "reference_text", "status", "creation"],
+        order_by="creation desc",
+        limit_page_length=safe_limit,
+    )
+
+
+@frappe.whitelist(methods=["POST"])
+def set_consultation_booking_amount(booking, amount, currency="EGP"):
+    user = _require_booking_operations()
+    amount = flt(amount)
+    currency = (currency or "EGP").strip().upper()
+    if amount <= 0:
+        frappe.throw(_("Session amount must be greater than zero."))
+    if currency not in BOOKING_CURRENCIES:
+        frappe.throw(_("Unsupported booking currency."))
+    doc = frappe.get_doc("Consultation Booking", booking)
+    if doc.booking_status != "Requested" or doc.payment_status != "Awaiting Transfer":
+        frappe.throw(_("The session amount can only be set for a pending booking awaiting transfer."))
+    doc.session_amount = amount
+    doc.currency = currency
+    doc.save(ignore_permissions=True)
+    record_audit_event(
+        event_time=now_datetime(),
+        actor=user,
+        action="Consultation Booking Amount Set",
+        reference_doctype="Consultation Booking",
+        reference_name=doc.name,
+        summary=f"Session amount set in {currency}",
+    )
+    return {"name": doc.name, "session_amount": doc.session_amount, "currency": doc.currency}
+
+
+@frappe.whitelist(methods=["POST"])
+def submit_payment_reference(booking, reference_text):
+    """Submit a transfer reference; amount and payer are derived server-side."""
+    user = _require_customer_session()
+    booking_name = (booking or "").strip()
+    reference_text = (reference_text or "").strip()
+    if not booking_name:
+        frappe.throw(_("A consultation booking is required."))
+    if not reference_text or len(reference_text) > 160:
+        frappe.throw(_("A transfer reference of 1 to 160 characters is required."))
+
+    # Serialize submissions for a booking so two concurrent requests cannot
+    # create duplicate active references for the same booking.
+    frappe.db.sql(
+        "select name from `tabConsultation Booking` where name = %s for update",
+        booking_name,
+    )
+    booking_doc = frappe.get_doc("Consultation Booking", booking_name)
+    if booking_doc.client_user != user:
+        frappe.throw(_("You cannot submit a payment reference for another customer's booking."), frappe.PermissionError)
+    if booking_doc.booking_status != "Requested" or booking_doc.payment_status != "Awaiting Transfer":
+        frappe.throw(_("This booking is not awaiting a transfer reference."))
+    if flt(booking_doc.session_amount) <= 0:
+        frappe.throw(_("The session amount must be set by EGID Operations before submitting a transfer reference."))
+    existing = frappe.db.exists("Payment Reference", {
+        "booking": booking_name,
+        "status": ["in", ["Submitted", "Verified"]],
+    })
+    if existing:
+        frappe.throw(_("An active payment reference already exists for this booking."))
+
+    payment = frappe.get_doc({
+        "doctype": "Payment Reference",
+        "booking": booking_name,
+        "payer_user": user,
+        "amount": booking_doc.session_amount,
+        "currency": booking_doc.currency,
+        "payment_method": "Bank Transfer",
+        "reference_text": reference_text,
+        "status": "Submitted",
+    })
+    payment.insert(ignore_permissions=True)
+    record_audit_event(
+        event_time=now_datetime(),
+        actor=user,
+        action="Payment Reference Submitted",
+        reference_doctype="Payment Reference",
+        reference_name=payment.name,
+        summary=f"Transfer reference submitted for {booking_name}",
+    )
+    return {
+        "name": payment.name,
+        "booking": payment.booking,
+        "amount": payment.amount,
+        "currency": payment.currency,
+        "reference_text": payment.reference_text,
+        "status": payment.status,
+    }
+
+
+@frappe.whitelist(methods=["POST"])
+def review_payment_reference(payment_reference, status, review_notes=None):
+    user = _require_booking_operations(allow_finance=True)
+    status = (status or "").strip().title()
+    if status not in {"Verified", "Rejected"}:
+        frappe.throw(_("Payment review status must be Verified or Rejected."))
+    doc = frappe.get_doc("Payment Reference", payment_reference)
+    if doc.status != "Submitted":
+        frappe.throw(_("Only a submitted payment reference may be reviewed."))
+    doc.status = status
+    doc.review_notes = (review_notes or "").strip()
+    if status == "Verified":
+        doc.verified_by = user
+        doc.verified_at = now_datetime()
+    doc.save(ignore_permissions=True)
+    record_audit_event(
+        event_time=now_datetime(),
+        actor=user,
+        action=f"Payment Reference {status}",
+        reference_doctype="Payment Reference",
+        reference_name=doc.name,
+        summary=f"Payment reference {status.lower()} for {doc.booking}",
+    )
+    # Deliberately do not confirm the booking here. Verification and booking
+    # confirmation are separate audited operations.
+    return {"name": doc.name, "status": doc.status, "verified_by": doc.verified_by, "verified_at": doc.verified_at}
+
+
+@frappe.whitelist(methods=["POST"])
+def confirm_consultation_booking(booking):
+    user = _require_booking_operations()
+    doc = frappe.get_doc("Consultation Booking", booking)
+    if doc.booking_status != "Requested":
+        frappe.throw(_("Only a requested booking may be confirmed."))
+    verified_payment = frappe.db.exists("Payment Reference", {
+        "booking": doc.name,
+        "status": "Verified",
+    })
+    if not verified_payment:
+        frappe.throw(_("A verified payment reference is required before confirming the booking."))
+    doc.booking_status = "Confirmed"
+    doc.payment_status = "Verified"
+    doc.save(ignore_permissions=True)
+    record_audit_event(
+        event_time=now_datetime(),
+        actor=user,
+        action="Consultation Booking Confirmed",
+        reference_doctype="Consultation Booking",
+        reference_name=doc.name,
+        summary="Booking confirmed after payment verification",
+    )
+    return {"name": doc.name, "booking_status": doc.booking_status, "payment_status": doc.payment_status}
