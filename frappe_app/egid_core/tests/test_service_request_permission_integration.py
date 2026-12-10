@@ -5,6 +5,7 @@ They exercise the real ORM permission hooks, not only the permission functions.
 """
 from unittest.mock import patch
 from datetime import timedelta
+import hashlib
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
@@ -44,6 +45,13 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
         )
 
     def tearDown(self):
+        # The service-request quota uses shared Redis state. Each integration
+        # test gets fresh synthetic users, and their keys must be removed so
+        # Frappe 15/16 test ordering cannot leak a prior test's quota.
+        cache = frappe.cache()
+        for user in (self.customer_one, self.customer_two):
+            user_key = hashlib.sha256(user.encode("utf-8")).hexdigest()
+            cache.delete(cache.make_key(f"egid:service-request:create:{user_key}"))
         frappe.set_user("Administrator")
         super().tearDown()
 
