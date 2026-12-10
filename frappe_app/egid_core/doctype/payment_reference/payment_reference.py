@@ -14,6 +14,15 @@ class PaymentReference(frappe.model.document.Document):
             frappe.throw(_("The booking amount must be set before a transfer reference is submitted."))
         if flt(self.amount) != flt(booking.session_amount) or self.currency != booking.currency:
             frappe.throw(_("Payment amount and currency must match the server-set booking amount."))
+        if self.is_new():
+            if booking.booking_status != "Requested" or booking.payment_status != "Awaiting Transfer":
+                frappe.throw(_("A transfer reference can only be submitted for a requested booking awaiting transfer."))
+            existing = frappe.db.exists("Payment Reference", {
+                "booking": self.booking,
+                "status": ["in", ["Submitted", "Verified"]],
+            })
+            if existing:
+                frappe.throw(_("An active payment reference already exists for this booking."))
         if not (self.reference_text or "").strip() or len(self.reference_text.strip()) > 160:
             frappe.throw(_("A transfer reference of 1 to 160 characters is required."))
         if self.status not in {"Submitted", "Verified", "Rejected"}:
