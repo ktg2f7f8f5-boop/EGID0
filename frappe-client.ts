@@ -37,6 +37,25 @@ export type FrappeServiceRequest = {
   correlation_id: string
 }
 
+export type FrappeConsultationBooking = {
+  name: string
+  starts_at: string
+  duration_minutes: number
+  session_amount: number
+  currency: 'EGP' | 'USD' | 'EUR'
+  booking_status: 'Requested' | 'Confirmed' | 'Cancelled' | 'Completed'
+  payment_status: 'Awaiting Transfer' | 'Verified' | 'Rejected'
+}
+
+export type FrappePaymentReference = {
+  name: string
+  booking: string
+  amount: number
+  currency: 'EGP' | 'USD' | 'EUR'
+  reference_text: string
+  status: 'Submitted' | 'Verified' | 'Rejected'
+}
+
 type FrappeEnvelope<T> = { message?: T; exc?: string; _server_messages?: string }
 type FrappeHttpMethod = 'GET' | 'POST'
 
@@ -102,4 +121,18 @@ export const frappePortal = {
   }) => call<FrappeServiceRequest>('create_service_request', input, 'POST'),
   getMyServiceRequests: (limit = 30) =>
     call<Array<{ name: string; subject: string; request_type: string; status: string; creation: string; modified: string }>>('get_my_service_requests', { limit }, 'GET'),
+  createConsultationBooking: (input: { starts_at: string; duration_minutes?: number; organization_ref?: string }) =>
+    call<FrappeConsultationBooking>('create_consultation_booking', input, 'POST'),
+  getMyConsultationBookings: (limit = 30) =>
+    call<FrappeConsultationBooking[]>('get_my_consultation_bookings', { limit }, 'GET'),
+  getMyPaymentReferences: (limit = 30) =>
+    call<FrappePaymentReference[]>('get_my_payment_references', { limit }, 'GET'),
+  submitPaymentReference: (input: { booking: string; reference_text: string }) =>
+    call<FrappePaymentReference>('submit_payment_reference', input, 'POST'),
+  setConsultationBookingAmount: (input: { booking: string; amount: number; currency?: 'EGP' | 'USD' | 'EUR' }) =>
+    call<{ name: string; session_amount: number; currency: string }>('set_consultation_booking_amount', input, 'POST'),
+  reviewPaymentReference: (input: { payment_reference: string; status: 'Verified' | 'Rejected'; review_notes?: string }) =>
+    call<{ name: string; status: string; verified_by?: string; verified_at?: string }>('review_payment_reference', input, 'POST'),
+  confirmConsultationBooking: (input: { booking: string }) =>
+    call<{ name: string; booking_status: string; payment_status: string }>('confirm_consultation_booking', input, 'POST'),
 }
