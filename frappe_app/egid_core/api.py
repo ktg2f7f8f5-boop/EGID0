@@ -57,8 +57,11 @@ def _enforce_customer_service_request_rate_limit(user):
     authenticated Frappe session, never from browser-supplied identity data.
     """
     user_key = hashlib.sha256(user.encode("utf-8")).hexdigest()
-    cache_key = f"egid:service-request:create:{user_key}"
     cache = frappe.cache()
+    # RedisWrapper.incr/expire operate on raw Redis keys in Frappe 15/16;
+    # apply the site prefix explicitly so identical usernames on different
+    # sites sharing one Redis instance never share a customer quota.
+    cache_key = cache.make_key(f"egid:service-request:create:{user_key}")
     request_count = cache.incr(cache_key)
     if request_count == 1:
         cache.expire(cache_key, SERVICE_REQUEST_RATE_WINDOW_SECONDS)
