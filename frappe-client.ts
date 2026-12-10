@@ -132,7 +132,7 @@ export const frappePortal = {
   setConsultationBookingAmount: (input: { booking: string; amount: number; currency?: 'EGP' | 'USD' | 'EUR' }) =>
     call<{ name: string; session_amount: number; currency: string }>('set_consultation_booking_amount', input, 'POST'),
   reviewPaymentReference: (input: { payment_reference: string; status: 'Verified' | 'Rejected'; review_notes?: string }) =>
-    call<{ name: string; status: string; verified_by?: string; verified_at?: string }>('review_payment_reference', input, 'POST'),
+    call<{ name: string; status: string; verified_by?: string | null; verified_at?: string | null }>('review_payment_reference', input, 'POST'),
   confirmConsultationBooking: (input: { booking: string }) =>
     call<{ name: string; booking_status: string; payment_status: string }>('confirm_consultation_booking', input, 'POST'),
 }
