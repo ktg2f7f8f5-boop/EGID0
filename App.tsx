@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode, type FormEvent } from 'react'
 import { backendConfigured, supabase } from './supabase'
+import { frappeCatalogueEnabled, frappePortal } from './frappe-client'
 import { evaluatePasswordPolicy } from './password-policy.mjs'
 import { copy, demoProperties, experts, services, sectorIntelligence, type Lang, type Property } from './data'
 import VoiceNoteRecorder from './VoiceNoteRecorder'
@@ -25,8 +26,21 @@ export default function App() {
       return 'ar'
     }
   })
-  const [section,setSection] = useState<Section>('overview')
+  const [section,setSection] = useState<Section>(() => {
+    try {
+      const prefs = JSON.parse(window.localStorage.getItem('egid0-navigation-prefs') || 'null')
+      const last = window.localStorage.getItem('egid0-last-section') as Section | null
+      return prefs?.rememberLastPage && last && guestPreviewSections.includes(last) ? last : 'overview'
+    } catch { return 'overview' }
+  })
   const [sectionHistory,setSectionHistory] = useState<Section[]>([])
+  useEffect(() => {
+    try {
+      const prefs = JSON.parse(window.localStorage.getItem('egid0-navigation-prefs') || 'null')
+      if (prefs?.rememberLastPage && guestPreviewSections.includes(section)) window.localStorage.setItem('egid0-last-section',section)
+    } catch { /* local navigation preference is optional */ }
+  },[section])
+
   const [mobileMoreOpen,setMobileMoreOpen] = useState(false)
   const mobilePrimaryIds: Section[] = ['overview','properties','projects','services','requests']
   const [query,setQuery] = useState('')
@@ -51,8 +65,8 @@ export default function App() {
   const [propertyBudgetMax,setPropertyBudgetMax] = useState('')
   const [propertyCaseNotes,setPropertyCaseNotes] = useState('')
   const [propertyCaseBusy,setPropertyCaseBusy] = useState(false)
-  const [publicExperts,setPublicExperts] = useState<any[]>(backendConfigured ? [] : experts)
-  const [catalogServices,setCatalogServices] = useState<any[]>(backendConfigured ? [] : services)
+  const [publicExperts,setPublicExperts] = useState<any[]>([])
+  const [catalogServices,setCatalogServices] = useState<any[]>(services)
   const [dictionaryRows,setDictionaryRows] = useState<any[]>([])
   const [translationCount,setTranslationCount] = useState(backendConfigured ? 0 : 42)
   const [dictionaryQuery,setDictionaryQuery] = useState('')
@@ -275,22 +289,50 @@ export default function App() {
     void supabase?.from('service_catalog').select('service_key,title_ar,title_en,service_group,description_ar,description_en').eq('active',true).order('service_group').limit(100)
       .then(({data,error})=>{
         if(!live)return
-        if(error){setCatalogServices([]);setBackendState('error');return}
-        setCatalogServices((data||[]).map(item=>({key:item.service_key,ar:item.title_ar,en:item.title_en,group:item.service_group,descriptionAr:item.description_ar,descriptionEn:item.description_en})))
+        if(error){setCatalogServices(services);setBackendState('error');return}
+        setCatalogServices(data?.length ? data.map(item=>({key:item.service_key,ar:item.title_ar,en:item.title_en,group:item.service_group,descriptionAr:item.description_ar,descriptionEn:item.description_en})) : services)
       })
     return ()=>{live=false}
   },[])
 
   useEffect(() => {
     let live = true
+    // Synthetic experts are allowed only in a true local preview with no
+    // configured backend. Never mix fixtures into a live backend catalogue.
+    const allowDemoExperts = guestPreview && !backendConfigured && !frappeCatalogueEnabled
     async function loadPublicExperts() {
-      if (!supabase) return
+      if (frappeCatalogueEnabled) {
+        try {
+          const catalogue = await frappePortal.getPublicCatalogue()
+          if (!live) return
+          setPublicExperts(catalogue.experts.map(item => ({
+            id: item.name,
+            ar: item.provider_name,
+            en: item.provider_name,
+            specialtyAr: item.specialties || item.service_category || '',
+            specialtyEn: item.specialties || item.service_category || '',
+            years: 0,
+            status: 'approved',
+          })))
+          setBackendState('connected')
+        } catch {
+          if (live) {
+            setPublicExperts(allowDemoExperts ? experts : [])
+            setBackendState('error')
+          }
+        }
+        return
+      }
+      if (!supabase) {
+        if (live) setPublicExperts(guestPreview ? experts : [])
+        return
+      }
       const {data,error}=await supabase.from('expert_profiles')
         .select('id,headline_ar,headline_en,biography_ar,biography_en,specialties,experience_years,approval_status,public_visible')
         .eq('approval_status','approved').eq('public_visible',true).limit(50)
       if (!live) return
-      if (error) { setPublicExperts([]); setBackendState('error'); return }
-      setPublicExperts((data||[]).map(item=>({
+      if (error) { setPublicExperts(guestPreview ? experts : []); setBackendState('error'); return }
+      setPublicExperts(data?.length ? data.map(item=>({
         id:item.id,
         ar:item.headline_ar||item.biography_ar||'خبير معتمد',
         en:item.headline_en||item.headline_ar||'Approved expert',
@@ -298,15 +340,44 @@ export default function App() {
         specialtyEn:Array.isArray(item.specialties)?item.specialties.join(', '):'',
         years:item.experience_years||0,
         status:'approved',
-      })))
+      })) : guestPreview ? experts : [])
     }
     void loadPublicExperts()
     return ()=>{live=false}
-  },[])
+  },[guestPreview])
 
   useEffect(() => {
     let live = true
     async function loadPublicData() {
+      if (frappeCatalogueEnabled) {
+        try {
+          const catalogue = await frappePortal.getPublicCatalogue()
+          if (!live) return
+          setProperties(catalogue.properties.map(item => ({
+            id: item.name,
+            reference_code: item.name,
+            title_ar: item.property_title,
+            title_en: item.property_title,
+            property_type: item.property_type.trim().toLowerCase().replace(/\s+/g, '_'),
+            transaction_type: 'both',
+            governorate: '',
+            city: item.city,
+            industrial_zone: item.industrial_zone || '',
+            land_area_sqm: Number(item.area_sqm) || 0,
+            built_area_sqm: Number(item.built_up_area_sqm) || 0,
+            asking_price: null,
+            currency: 'EGP',
+            verification_status: 'verified',
+            listing_status: 'active',
+          })))
+          setBackendState('connected')
+        } catch {
+          if (!live) return
+          setProperties(guestPreview ? demoProperties : [])
+          setBackendState('error')
+        }
+        return
+      }
       if (!supabase) return
       const {data,error} = await supabase.from('industrial_properties')
         .select('id,reference_code,title_ar,title_en,property_type,transaction_type,governorate,city,industrial_zone,google_maps_url,land_area_sqm,built_area_sqm,asking_price,currency,verification_status,listing_status,license_status,license_expiry_date')
@@ -1064,7 +1135,7 @@ export default function App() {
     <aside className="sidebar">
       <div className="brand-lockup"><img className="brand-logo" src={brandLogo} alt={isAr ? "شعار بوابة مصر للتنمية الصناعية" : "EGID logo"} /><div><strong>EGID</strong><small>{t.subtitle}</small></div></div>
       <div className="nav-caption">{isAr?'مساحة العمل':'WORKSPACE'}</div>
-      <nav>{nav.filter(item => item.id !== 'admin' || adminAccess).map(item => <button key={item.id} className={`nav-item ${section===item.id?'selected':''}`} onClick={()=>go(item.id)}>
+      <nav>{nav.filter(item => item.id !== 'admin' || adminAccess).map(item => <button key={item.id} aria-label={t[item.id]} title={t[item.id]} className={`nav-item ${section===item.id?'selected':''}`} onClick={()=>go(item.id)}>
         <span className="nav-icon">{item.icon}</span><span>{t[item.id]}</span>{item.id==='admin'&&<span className="lock">⌑</span>}
       </button>)}</nav>
       <div className="sidebar-foot"><span className="status-dot"/>{backendState==='connected'?t.backendOn:backendState==='error'?'تعذر الاتصال — وضع العرض':t.backendOff}</div>
@@ -1073,7 +1144,7 @@ export default function App() {
     <nav className="mobile-tabbar" aria-label={isAr?'التنقل الرئيسي':'Primary navigation'}>
       {mobilePrimaryIds.map(id => {
         const item = nav.find(entry => entry.id === id)!
-        return <button key={id} type="button" className={`mobile-tab ${section===id?'selected':''}`} onClick={()=>go(id)}>
+        return <button key={id} type="button" aria-label={t[id]} title={t[id]} className={`mobile-tab ${section===id?'selected':''}`} onClick={()=>go(id)}>
           <span className="mobile-tab-icon">{item.icon}</span><span>{t[id]}</span>
         </button>
       })}
@@ -1099,18 +1170,18 @@ export default function App() {
       <section className="print-sheet" aria-hidden="true">
         <header className="print-brand"><img className="print-logo" src={brandLogo} alt="EGID" /><span>بوابة مصر للتنمية الصناعية | Egypt Gateway for Industrial Development</span></header>
         <h1>{copy.ar[section]} / {copy.en[section]}</h1>
-        <p className="print-meta">وسيط الخبراء — Experts Broker • {new Date().toLocaleDateString('en-GB')}</p>
+        <p className="print-meta">المنظومة الموحدة — Unified Platform • {new Date().toLocaleDateString('en-GB')}</p>
         {section==='overview' && <div><h2>نظرة عامة / Overview</h2><p>منصة واحدة لإدارة الخبرة والفرص والخدمات الصناعية والتجارية / One platform for industrial and commercial expertise, opportunities and services.</p><p>البيانات التجريبية / Demo data • {properties.length} عقارات / properties • {catalogServices.length} خدمات / services • {publicExperts.length} خبراء / experts • {translationCount} مدخل ترجمة / translation entries</p></div>}
         {section==='sectors' && <div><h2>القطاعات والصناعات المكملة / Sectors & Complementary Industries</h2>{sectorIntelligence.map(item=><article className="print-row" key={item.id}><strong>{item.ar} / {item.en}</strong><p>{item.summaryAr} / {item.summaryEn}</p><small>{item.complements.map(x=>`${x.ar} / ${x.en}`).join(' • ')}</small><p>{item.signalAr} / {item.signalEn}</p></article>)}</div>}
         {section==='services' && <div><h2>الخدمات / Services</h2>{catalogServices.map(item=><article className="print-row" key={item.key}><strong>{item.ar} / {item.en}</strong><p>{item.descriptionAr||''} / {item.descriptionEn||''}</p></article>)}</div>}
         {section==='experts' && <div><h2>الخبراء / Experts</h2>{publicExperts.map(item=><article className="print-row" key={item.id}><strong>{item.ar} / {item.en}</strong><p>{item.specialtyAr} / {item.specialtyEn}</p><small>{item.years} سنة خبرة / years of experience</small></article>)}</div>}
-        {section==='properties' && <div><h2>العقارات الصناعية / Industrial Properties</h2>{filteredProperties.map(item=><article className="print-row" key={item.reference_code}><strong>{item.title_ar} / {item.title_en}</strong><p>{item.city} • {item.industrial_zone} / {item.governorate}</p><small>{item.land_area_sqm} م² / sqm • {item.asking_price} {item.currency} • {item.reference_code} • Licence: {item.license_status||'under_review'}</small></article>)}</div>}
+        {section==='properties' && <div><h2>العقارات الصناعية / Industrial Properties</h2>{filteredProperties.map(item=><article className="print-row" key={item.reference_code}><strong>{item.title_ar} / {item.title_en}</strong><p>{item.city} • {item.industrial_zone} / {item.governorate}</p><small>{item.land_area_sqm} م² / sqm • {item.asking_price == null ? (isAr?'السعر عند الطلب':'Price on request') : `${Number(item.asking_price).toLocaleString()} ${item.currency}`} • {item.reference_code} • Licence: {item.license_status||'under_review'}</small></article>)}</div>}
         {section==='requests' && <div><h2>طلبات الخدمات / Service Requests</h2>{myRequests.map(item=><article className="print-row" key={item.id}><strong>{item.subject}</strong><p>{item.service_type} • {item.status}</p><small>{new Date(item.created_at).toLocaleString('en-GB')}</small></article>)}</div>}
         {section==='projects' && <div><h2>ملفات المشروعات / Project Files</h2>{myProjects.map(item=><article className="print-row" key={item.id}><strong>{item.title_ar} / {item.title_en||'—'}</strong><p>{item.project_type} • {item.status}</p><small>{item.project_code||item.id}</small><MapLinkActions url={item.google_maps_url} lang={lang} onCopy={()=>setNotice(isAr?'تم نسخ رابط الموقع.':'Location link copied.')}/></article>)}</div>}
         {section==='bookings' && <div><h2>الحجوزات / Bookings</h2>{myBookings.map(item=><article className="print-row" key={item.id}><strong>{item.starts_at?new Date(item.starts_at).toLocaleString('en-GB'):'موعد غير محدد / To be arranged'}</strong><p>{item.duration_minutes} دقيقة / minutes • {item.booking_status} • {item.payment_status} • {item.session_amount??'—'} {item.currency||'EGP'}</p>{myPayments.filter(p=>p.booking_id===item.id).map(p=><small key={p.id}>Transfer: {p.status} • {p.amount} {p.currency} • {p.reference_text}</small>)}</article>)}</div>}
         {section==='dictionary' && <div><h2>القاموس والترجمة / Dictionary &amp; Translation</h2>{filteredDictionary.map(item=><article className="print-row" key={item.id}><strong>{item.term_ar} / {item.term_en}</strong><p>{item.definition_ar||''} / {item.definition_en||''}</p><small>{item.domain}</small></article>)}</div>}
         {section==='admin' && adminAccess && <div><h2>لوحة الإدارة / Administration</h2><p>طلبات الخدمات / Requests: {adminRequests.length} • المشروعات / Projects: {adminProjects.length} • الحجوزات / Bookings: {adminBookings.length} • الخبراء / Experts: {adminExperts.length}</p></div>}
-        <footer className="print-footer">EGID0 • نسخة بناء واختبار مستقلة / Independent build &amp; test edition • {new Date().toISOString()}</footer>
+        <footer className="print-footer">EGID • نسخة معاينة مستقلة / Independent preview edition • {new Date().toISOString()}</footer>
       </section>
       {guestPreview && <div className="guest-preview-notice" role="status">{isAr?'وضع المعاينة: تُحفظ مسودات التجربة في هذا المتصفح فقط. لا تُرسل الطلبات ولا تُنشأ حجوزات أو حسابات.':'Preview mode: experiment drafts are saved only in this browser. Requests, bookings and accounts are not submitted or created.'}</div>}
       <div className="page-wrap">
@@ -1130,6 +1201,17 @@ export default function App() {
             <Metric icon="✦" label={t.expertsCount} value={String(publicExperts.length).padStart(2,"0")} tone="green"/>
             <Metric icon="文" label={t.translations} value={String(translationCount)} tone="violet"/>
           </div>
+          <section className="journey-section" aria-labelledby="journey-title">
+            <div className="section-heading"><div><span className="eyebrow">ONE CONNECTED WORKFLOW</span><h2 id="journey-title">{isAr?'رحلة المشروع الصناعي':'The industrial project journey'}</h2><p className="muted-note">{isAr?'من أول فكرة حتى التشغيل والتوسع، بخطوات واضحة وفريق واحد يدير المسار.':'From the first idea to operation and expansion, with clear stages managed through one platform.'}</p></div></div>
+            <div className="journey-grid">
+              {[
+                {step:'01',icon:'⌕',ar:'اكتشف الفرصة',en:'Discover the opportunity',descAr:'استكشف القطاعات والعقارات والخدمات المعتمدة.',descEn:'Explore reviewed sectors, industrial assets and services.',target:'sectors' as Section},
+                {step:'02',icon:'◈',ar:'جهّز مشروعك',en:'Prepare your project',descAr:'ابدأ بالجدوى والتراخيص والهندسة والتمويل.',descEn:'Start with feasibility, licensing, engineering and finance.',target:'services' as Section},
+                {step:'03',icon:'⇄',ar:'أدر التنفيذ',en:'Manage delivery',descAr:'تابع الطلبات والمهام والمراحل من ملف موحد.',descEn:'Track requests, tasks and milestones in one project file.',target:'projects' as Section},
+                {step:'04',icon:'↗',ar:'شغّل وتوسّع',en:'Operate and expand',descAr:'انتقل إلى التشغيل والتسويق والتوسع بثقة.',descEn:'Move into operations, marketing and expansion.',target:'requests' as Section},
+              ].map(item=><button type="button" className="journey-card" key={item.step} onClick={()=>go(item.target)}><span className="journey-step">{item.step}</span><span className="journey-icon">{item.icon}</span><strong>{isAr?item.ar:item.en}</strong><p>{isAr?item.descAr:item.descEn}</p><span className="journey-link">{isAr?'استكشف المسار':'Explore stage'} ←</span></button>)}
+            </div>
+          </section>
           <div className="section-heading"><div><span className="eyebrow">DISCOVER EGID</span><h2>{t.quickAccess}</h2></div></div>
           <div className="quick-grid">{(['experts','properties','services','projects'] as Section[]).map((id,i)=><button className="quick-card" key={id} onClick={()=>go(id)}><span className="quick-icon">{['✦','▦','◈','▤'][i]}</span><strong>{t[id]}</strong><span className="quick-arrow">↗</span></button>)}</div>
           <div className="section-heading"><div><span className="eyebrow">INDUSTRIAL ASSETS</span><h2>{t.recent}</h2></div><button className="text-button" onClick={()=>go('properties')}>{t.viewAll} ←</button></div>
@@ -1147,13 +1229,13 @@ export default function App() {
           {!session && !guestPreview ? <EmptyPanel title={t.requests} text={isAr?'سجّل الدخول لمتابعة طلباتك أو تقديم طلب جديد.':'Sign in to track your requests or submit a new one.'} onClick={()=>requestLogin()} action={t.signIn}/> : <>
             <div className="request-toolbar"><span>{isAr?'طلباتك الأخيرة':'Your recent requests'}</span><button className="primary" onClick={()=>setRequestOpen(true)}>{isAr?'طلب خدمة جديد':'New service request'}</button></div>
             {myRequests.length ? <div className="request-list">{myRequests.map(item=><div className="request-item" key={item.id}><article className="request-row"><div><strong>{item.subject}</strong><small>{item.service_type} • {new Date(item.created_at).toLocaleDateString(isAr?'ar-EG':'en-US')}</small></div><span className="state waiting">{item.status==='submitted'?(isAr?'تم الاستلام':'Submitted'):item.status==='under_review'?(isAr?'قيد المراجعة':'Under review'):item.status}</span></article><VoiceNoteRecorder requestId={item.id} userId={session.user.id} lang={lang}/>
-              <RequestMessages requestId={item.id} userId={session.user.id} lang={lang}/></div>)}</div> : <div className="empty-state">{isAr?'لا توجد طلبات حتى الآن. ابدأ بطلب خدمة جديد.':'No requests yet. Submit your first service request.'}</div>}
+              <RequestMessages requestId={item.id} userId={session.user.id} lang={lang}/></div>)}</div> : guestPreview ? <section className="demo-workflow-panel"><div className="demo-panel-heading"><strong>{isAr?'مثال توضيحي لمسار الطلب':'Illustrative request workflow'}</strong><span className="demo-label">{isAr?'بيانات تجريبية':'DEMO'}</span></div><div className="workflow-steps"><div className="workflow-step complete"><b>01</b><span>{isAr?'استلام الطلب':'Request received'}</span></div><div className="workflow-step active"><b>02</b><span>{isAr?'مراجعة EGID':'EGID review'}</span></div><div className="workflow-step"><b>03</b><span>{isAr?'تحديد المسؤول':'Assignment'}</span></div><div className="workflow-step"><b>04</b><span>{isAr?'التنفيذ والمتابعة':'Delivery & tracking'}</span></div></div><p>{isAr?'هذا نموذج لشرح الحالات فقط، وليس طلباً حقيقياً أو سجلاً محفوظاً.':'This is a status-flow example only, not a real request or saved record.'}</p></section> : <div className="empty-state">{isAr?'لا توجد طلبات حتى الآن. ابدأ بطلب خدمة جديد.':'No requests yet. Submit your first service request.'}</div>}
           </>}
         </PageTitle>}
         {section==='projects' && <PageTitle eyebrow="PROJECT WORKSPACE" title={t.projects} subtitle={isAr?'ملفات مشروعاتك وطلباتك الاستثمارية، مع مراجعة وإسناد من إدارة EGID.':'Your project and investment files, reviewed and coordinated by EGID.'}>
           {!session && !guestPreview ? <EmptyPanel title={t.projects} text={isAr?'سجّل الدخول لإنشاء ملف مشروع ومتابعة حالته.':'Sign in to create a project file and track its status.'} onClick={()=>requestLogin()} action={t.signIn}/> : <>
             <div className="request-toolbar"><span>{isAr?'ملفاتك':'Your project files'}</span><button className="primary" onClick={()=>setProjectOpen(true)}>{isAr?'إنشاء ملف مشروع':'Create project file'}</button></div>
-            {myProjects.length ? <div className="request-list">{myProjects.map(item=><article className="request-row" key={item.id}><div><strong>{isAr?item.title_ar:(item.title_en||item.title_ar)}</strong><small>{item.project_code||item.project_type} • {new Date(item.created_at).toLocaleDateString(isAr?'ar-EG':'en-US')}</small><MapLinkActions url={item.google_maps_url} lang={lang} onCopy={()=>setNotice(isAr?'تم نسخ رابط الموقع.':'Location link copied.')}/></div><span className="state waiting">{item.status==='submitted'?(isAr?'مرسل للمراجعة':'Submitted'):item.status}</span></article>)}</div> : <div className="empty-state">{isAr?'لا توجد ملفات مشروعات حتى الآن.':'No project files yet.'}</div>}
+            {myProjects.length ? <div className="request-list">{myProjects.map(item=><article className="request-row" key={item.id}><div><strong>{isAr?item.title_ar:(item.title_en||item.title_ar)}</strong><small>{item.project_code||item.project_type} • {new Date(item.created_at).toLocaleDateString(isAr?'ar-EG':'en-US')}</small><MapLinkActions url={item.google_maps_url} lang={lang} onCopy={()=>setNotice(isAr?'تم نسخ رابط الموقع.':'Location link copied.')}/></div><span className="state waiting">{item.status==='submitted'?(isAr?'مرسل للمراجعة':'Submitted'):item.status}</span></article>)}</div> : guestPreview ? <section className="demo-project-list"><div className="demo-panel-heading"><strong>{isAr?'أمثلة توضيحية لملفات المشروعات':'Illustrative project files'}</strong><span className="demo-label">{isAr?'غير حقيقية':'SAMPLE'}</span></div><article className="demo-project-row"><span className="demo-project-icon">01</span><div><strong>{isAr?'إنشاء مصنع للصناعات الغذائية':'Food manufacturing facility'}</strong><small>{isAr?'مثال: دراسة جدوى وتجهيز وترخيص':'Example: feasibility, setup and licensing'}</small></div><span className="state waiting">{isAr?'تصور أولي':'Concept'}</span></article><article className="demo-project-row"><span className="demo-project-icon">02</span><div><strong>{isAr?'توسعة منشأة صناعية قائمة':'Existing factory expansion'}</strong><small>{isAr?'مثال: خطوط إنتاج ومرافق وتشغيل':'Example: production lines, utilities and operations'}</small></div><span className="state waiting">{isAr?'قيد التخطيط':'Planning'}</span></article><p>{isAr?'هذه أمثلة لعرض شكل مساحة العمل فقط. لا تمثل عملاء أو مشروعات فعلية.':'These samples illustrate the workspace only; they do not represent real clients or projects.'}</p></section> : <div className="empty-state">{isAr?'لا توجد ملفات مشروعات حتى الآن.':'No project files yet.'}</div>}
           </>}
         </PageTitle>}
         {section==='bookings' && <PageTitle eyebrow="CONSULTATION BOOKINGS" title={t.bookings} subtitle={isAr?'مدة الاستشارة 60 دقيقة. لا يتأكد الموعد إلا بعد مراجعة الإدارة للتحويل البنكي.':'Consultations are 60 minutes. A booking is confirmed only after management verifies the bank transfer.'}>
@@ -1359,6 +1441,6 @@ function PageTitle({eyebrow,title,subtitle,children}:{eyebrow:string;title:strin
 function PropertyGrid({items,lang,onRequest}:{items:Property[];lang:Lang;onRequest:(property:Property)=>void}) {
   const ar=lang==='ar'
   if (!items.length) return <div className="empty-state">{copy[lang].noResults}</div>
-  return <div className="property-grid">{items.map(p=><article className="property-card" key={p.reference_code}><div className={`property-visual ${p.property_type}`}><span className="property-type">{p.property_type.replace('_',' ')}</span><div className="building-art"><i/><i/><i/><i/><b/></div><span className="ref-code">{p.reference_code}</span></div><div className="property-content"><div className="property-title-row"><h3>{ar?p.title_ar:p.title_en}</h3><span className={`state ${p.verification_status==='verified'?'good':'waiting'}`}>{p.verification_status==='verified'?copy[lang].verified:copy[lang].pending}</span></div><p className="property-location">⌖ {p.city} • {p.industrial_zone}</p><div className="property-stats"><span>{copy[lang].area}<b>{Number(p.land_area_sqm).toLocaleString()} m²</b></span><span>{copy[lang].built}<b>{Number(p.built_area_sqm).toLocaleString()} m²</b></span></div><div className="property-bottom"><strong>{Number(p.asking_price).toLocaleString()} {p.currency}</strong><button onClick={()=>onRequest(p)}>{copy[lang].details} ←</button></div><MapLinkActions url={p.google_maps_url} lang={lang} onCopy={()=>{}}/></div></article>)}</div>
+  return <div className="property-grid">{items.map(p=><article className="property-card" key={p.reference_code}><div className={`property-visual ${p.property_type}`}><span className="property-type">{p.property_type.replace('_',' ')}</span><div className="building-art"><i/><i/><i/><i/><b/></div><span className="ref-code">{p.reference_code}</span></div><div className="property-content"><div className="property-title-row"><h3>{ar?p.title_ar:p.title_en}</h3><span className={`state ${p.verification_status==='verified'?'good':'waiting'}`}>{p.verification_status==='verified'?copy[lang].verified:copy[lang].pending}</span></div><p className="property-location">⌖ {p.city} • {p.industrial_zone}</p><div className="property-stats"><span>{copy[lang].area}<b>{Number(p.land_area_sqm).toLocaleString()} m²</b></span><span>{copy[lang].built}<b>{Number(p.built_area_sqm).toLocaleString()} m²</b></span></div><div className="property-bottom"><strong>{p.asking_price == null ? (ar?'السعر عند الطلب':'Price on request') : `${Number(p.asking_price).toLocaleString()} ${p.currency}`}</strong><button onClick={()=>onRequest(p)}>{copy[lang].details} ←</button></div><MapLinkActions url={p.google_maps_url} lang={lang} onCopy={()=>{}}/></div></article>)}</div>
 }
 function EmptyPanel({title,text,onClick,action}:{title:string;text:string;onClick:()=>void;action:string}) { return <div className="empty-panel"><div className="empty-symbol">◌</div><span className="eyebrow">EGID WORKFLOW</span><h1>{title}</h1><p>{text}</p><button className="primary" onClick={onClick}>{action} ←</button></div> }
