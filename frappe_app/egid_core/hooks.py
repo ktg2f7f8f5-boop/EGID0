@@ -24,6 +24,8 @@ permission_query_conditions = {
     "Expert Provider": "egid_core.permissions.expert_provider_query",
     "Project Phase": "egid_core.permissions.project_phase_query",
     "Project Task": "egid_core.permissions.project_task_query",
+    "Consultation Booking": "egid_core.permissions.consultation_booking_query",
+    "Payment Reference": "egid_core.permissions.payment_reference_query",
 }
 
 has_permission = {
@@ -37,6 +39,8 @@ has_permission = {
     "Expert Provider": "egid_core.permissions.expert_provider_has_permission",
     "Project Phase": "egid_core.permissions.project_phase_has_permission",
     "Project Task": "egid_core.permissions.project_task_has_permission",
+    "Consultation Booking": "egid_core.permissions.consultation_booking_has_permission",
+    "Payment Reference": "egid_core.permissions.payment_reference_has_permission",
 }
 
 
