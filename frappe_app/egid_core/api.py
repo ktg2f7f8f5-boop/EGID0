@@ -62,9 +62,23 @@ def _enforce_customer_service_request_rate_limit(user):
     # apply the site prefix explicitly so identical usernames on different
     # sites sharing one Redis instance never share a customer quota.
     cache_key = cache.make_key(f"egid:service-request:create:{user_key}")
-    request_count = cache.incr(cache_key)
-    if request_count == 1:
-        cache.expire(cache_key, SERVICE_REQUEST_RATE_WINDOW_SECONDS)
+    # Keep INCR and the first TTL assignment in one Redis-side operation.
+    # The TTL check also repairs a counter left without expiry by an older
+    # implementation or an interrupted request, without extending a healthy
+    # fixed window on every subsequent request.
+    request_count = cache.eval(
+        """
+        local count = redis.call('INCR', KEYS[1])
+        local ttl = redis.call('TTL', KEYS[1])
+        if ttl < 0 then
+            redis.call('EXPIRE', KEYS[1], ARGV[1])
+        end
+        return count
+        """,
+        1,
+        cache_key,
+        SERVICE_REQUEST_RATE_WINDOW_SECONDS,
+    )
     if request_count > SERVICE_REQUEST_RATE_LIMIT:
         frappe.throw(
             _("Too many service requests. Please try again later."),
