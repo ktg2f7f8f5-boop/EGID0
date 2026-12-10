@@ -1,6 +1,7 @@
 name: Deploy EGID0 preview to GitHub Pages
 
 on:
+  # Deliberately manual: merging code must not publish a preview automatically.
   workflow_dispatch:
 
 permissions:
@@ -14,7 +15,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build Vite site
+    name: Build and validate Vite site
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -23,8 +24,24 @@ jobs:
         with:
           node-version: 22
       - uses: actions/configure-pages@v5
-      - run: npm install --no-audit --no-fund
-      - run: npm run build
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build Vite application
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      - name: Verify deployable build output
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s dist/index.html
+          if grep -q 'main\\.tsx' dist/index.html; then
+            echo "Refusing to deploy source TypeScript instead of the Vite bundle."
+            exit 1
+          fi
+          grep -Eq 'assets/[^"]+\\.js' dist/index.html
+          echo "Validated compiled Vite entry point in dist/index.html."
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist
