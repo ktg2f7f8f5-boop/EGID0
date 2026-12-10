@@ -295,3 +295,53 @@ def assign_egid_customer_role(doc, method=None):
     assigned = {row.role for row in doc.get("roles", [])}
     if "EGID Customer" not in assigned:
         doc.add_roles("EGID Customer")
+
+
+def consultation_booking_query(user=None):
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if _is_platform_operator(roles) or "EGID Finance" in roles:
+        return ""
+    if "EGID Customer" in roles and user and user != "Guest":
+        return f"`tabConsultation Booking`.client_user = {frappe.db.escape(user)}"
+    return "1=0"
+
+
+def consultation_booking_has_permission(doc, user=None, permission_type=None, ptype=None):
+    permission_type = ptype if ptype is not None else permission_type
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if permission_type == "read":
+        return bool(
+            _is_platform_operator(roles)
+            or "EGID Finance" in roles
+            or ("EGID Customer" in roles and doc.client_user == user)
+        )
+    if permission_type in {"write", "create"}:
+        return "EGID Operations" in roles
+    return False
+
+
+def payment_reference_query(user=None):
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if _is_platform_operator(roles) or "EGID Finance" in roles:
+        return ""
+    if "EGID Customer" in roles and user and user != "Guest":
+        return f"`tabPayment Reference`.payer_user = {frappe.db.escape(user)}"
+    return "1=0"
+
+
+def payment_reference_has_permission(doc, user=None, permission_type=None, ptype=None):
+    permission_type = ptype if ptype is not None else permission_type
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if permission_type == "read":
+        return bool(
+            _is_platform_operator(roles)
+            or "EGID Finance" in roles
+            or ("EGID Customer" in roles and doc.payer_user == user)
+        )
+    if permission_type in {"write", "create"}:
+        return bool(roles & {"EGID Operations", "EGID Finance"})
+    return False
