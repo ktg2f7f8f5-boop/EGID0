@@ -50,6 +50,32 @@ def get_public_catalogue():
     return {"properties": properties, "experts": experts}
 
 
+def _resolve_customer_organization(user, requested_organization=None):
+    """Resolve a customer request organization from active server-side memberships."""
+    memberships = frappe.get_all(
+        "Organization Member",
+        filters={"user": user, "is_active": 1},
+        pluck="organization",
+        limit_page_length=100,
+    )
+    organizations = sorted({name for name in memberships if name})
+
+    if requested_organization:
+        if requested_organization not in organizations:
+            frappe.throw(
+                _("You are not an active member of the selected organization."),
+                frappe.PermissionError,
+            )
+        return requested_organization
+
+    if len(organizations) > 1:
+        frappe.throw(
+            _("Select the organization for this request."),
+            frappe.ValidationError,
+        )
+    return organizations[0] if organizations else None
+
+
 def _enforce_customer_service_request_rate_limit(user):
     """Apply a per-authenticated-user quota using the shared site Redis cache.
 
