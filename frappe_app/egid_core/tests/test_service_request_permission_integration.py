@@ -49,6 +49,22 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
             "send_welcome_email": 0,
         }).insert(ignore_permissions=True)
 
+    def _create_organization(self, label):
+        return frappe.get_doc({
+            "doctype": "Organization",
+            "organization_name": f"EGID Routing {label}",
+            "legal_name": f"EGID Routing {label} Ltd.",
+            "organization_type": "Company",
+        }).insert(ignore_permissions=True)
+
+    def _add_membership(self, user, organization):
+        return frappe.get_doc({
+            "doctype": "Organization Member",
+            "user": user,
+            "organization": organization,
+            "is_active": 1,
+        }).insert(ignore_permissions=True)
+
     def _create_request(self, owner, subject, organization=None):
         frappe.set_user(owner)
         values = {
@@ -227,6 +243,63 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
         self.assertEqual(created.owner, self.customer_one)
         self.assertEqual(created.status, "New")
         self.assertTrue(result["correlation_id"])
+
+    def test_create_api_leaves_request_unlinked_without_active_membership(self):
+        frappe.set_user(self.customer_one)
+        result = create_service_request(
+            subject="Unlinked customer request",
+            request_type="Other",
+        )
+        created = frappe.get_doc("Service Request", result["name"])
+        self.assertFalse(created.organization_ref)
+        self.assertIsNone(result["organization_ref"])
+
+    def test_create_api_auto_links_the_only_active_membership(self):
+        organization = self._create_organization("Single Membership")
+        self._add_membership(self.customer_one, organization.name)
+        frappe.set_user(self.customer_one)
+
+        result = create_service_request(
+            subject="Automatically linked request",
+            request_type="Other",
+        )
+        created = frappe.get_doc("Service Request", result["name"])
+        self.assertEqual(created.organization_ref, organization.name)
+        self.assertEqual(result["organization_ref"], organization.name)
+
+    def test_create_api_requires_selection_for_multiple_active_memberships(self):
+        first = self._create_organization("Multiple One")
+        second = self._create_organization("Multiple Two")
+        self._add_membership(self.customer_one, first.name)
+        self._add_membership(self.customer_one, second.name)
+        frappe.set_user(self.customer_one)
+
+        with self.assertRaises(frappe.ValidationError):
+            create_service_request(
+                subject="Ambiguous organization request",
+                request_type="Other",
+            )
+
+        result = create_service_request(
+            subject="Selected organization request",
+            request_type="Other",
+            organization_ref=second.name,
+        )
+        created = frappe.get_doc("Service Request", result["name"])
+        self.assertEqual(created.organization_ref, second.name)
+
+    def test_create_api_rejects_organization_without_active_membership(self):
+        own_organization = self._create_organization("Authorized")
+        other_organization = self._create_organization("Unauthorized")
+        self._add_membership(self.customer_one, own_organization.name)
+        frappe.set_user(self.customer_one)
+
+        with self.assertRaises(frappe.PermissionError):
+            create_service_request(
+                subject="Forged organization selection",
+                request_type="Other",
+                organization_ref=other_organization.name,
+            )
 
     def test_customer_api_returns_only_the_current_customers_requests(self):
         frappe.set_user(self.customer_one)
