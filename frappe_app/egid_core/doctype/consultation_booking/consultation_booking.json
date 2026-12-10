@@ -116,6 +116,22 @@
       "create": 0,
       "delete": 0,
       "if_owner": 0
+    },
+    {
+      "role": "EGID Operations",
+      "permlevel": 1,
+      "read": 1,
+      "write": 1,
+      "create": 0,
+      "delete": 0
+    },
+    {
+      "role": "EGID Finance",
+      "permlevel": 1,
+      "read": 1,
+      "write": 1,
+      "create": 0,
+      "delete": 0
     }
   ]
 }
