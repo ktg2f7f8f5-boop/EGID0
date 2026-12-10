@@ -317,3 +317,23 @@ test('full platform demo sandbox uses synthetic local-only fixtures and has vali
   assert.doesNotMatch(script, /createClient\s*\(|\.from\(['"][a-z_]+['"]\)|fetch\s*\(/, 'sandbox must not call backend APIs');
   assert.match(html, /لا تُرسل إلى Supabase/);
 });
+
+test('PostGIS reference metadata is public-read only and protected by RLS', async () => {
+  const migration = await read('../supabase/migrations/20261210120000_spatial_ref_sys_readonly_rls.sql');
+  assert.match(migration, /ALTER TABLE public\\.spatial_ref_sys ENABLE ROW LEVEL SECURITY/i);
+  assert.match(migration, /REVOKE ALL PRIVILEGES ON TABLE public\\.spatial_ref_sys FROM anon, authenticated/i);
+  assert.match(migration, /GRANT SELECT ON TABLE public\\.spatial_ref_sys TO anon, authenticated/i);
+  assert.match(migration, /FOR SELECT\\s+TO public\\s+USING \\(true\\)/i);
+  assert.doesNotMatch(migration, /FOR (?:INSERT|UPDATE|DELETE|ALL)/i);
+});
+
+test('GitHub Pages preview deploys only a validated Vite build and remains manual', async () => {
+  const workflow = await read('../.github/workflows/pages.yml');
+  assert.match(workflow, /workflow_dispatch:/);
+  assert.doesNotMatch(workflow, /^\\s*push:/m);
+  assert.match(workflow, /npm run build/);
+  assert.match(workflow, /path: \.\\/dist/);
+  assert.match(workflow, /VITE_SUPABASE_URL: \\?\\$\\{\\{ vars\\.VITE_SUPABASE_URL \\}\\}/);
+  assert.match(workflow, /VITE_SUPABASE_PUBLISHABLE_KEY:/);
+  assert.match(workflow, /Refusing to deploy source TypeScript/);
+});
