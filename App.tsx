@@ -295,6 +295,9 @@ export default function App() {
 
   useEffect(() => {
     let live = true
+    // Synthetic experts are allowed only in a true local preview with no
+    // configured backend. Never mix fixtures into a live backend catalogue.
+    const allowDemoExperts = guestPreview && !backendConfigured && !frappeCatalogueEnabled
     async function loadPublicExperts() {
       if (frappeCatalogueEnabled) {
         try {
@@ -312,7 +315,7 @@ export default function App() {
           setBackendState('connected')
         } catch {
           if (live) {
-            setPublicExperts(guestPreview ? experts : [])
+            setPublicExperts(allowDemoExperts ? experts : [])
             setBackendState('error')
           }
         }
@@ -339,7 +342,7 @@ export default function App() {
     }
     void loadPublicExperts()
     return ()=>{live=false}
-  },[])
+  },[guestPreview])
 
   useEffect(() => {
     let live = true
