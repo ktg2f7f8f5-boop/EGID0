@@ -1,0 +1,157 @@
+{
+  "doctype": "DocType",
+  "name": "Industrial Project",
+  "module": "EGID Core",
+  "custom": 0,
+  "is_submittable": 0,
+  "track_changes": 1,
+  "autoname": "format:EG-PROJ-{####}",
+  "title_field": "project_title",
+  "search_fields": "project_title,client_name,city,industry",
+  "fields": [
+    {
+      "fieldname": "project_title",
+      "label": "Project Title",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "client_name",
+      "label": "Client / Investor",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "organization",
+      "label": "Organization",
+      "fieldtype": "Link",
+      "options": "Organization",
+      "in_list_view": 1,
+      "description": "Required for organization-scoped visibility; legacy projects remain unassigned until reviewed."
+    },
+    {
+      "fieldname": "industry",
+      "label": "Industrial Sector",
+      "fieldtype": "Data",
+      "reqd": 1
+    },
+    {
+      "fieldname": "city",
+      "label": "City",
+      "fieldtype": "Data",
+      "reqd": 1
+    },
+    {
+      "fieldname": "industrial_zone",
+      "label": "Industrial Zone",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "lifecycle_status",
+      "label": "Lifecycle Status",
+      "fieldtype": "Select",
+      "options": "Opportunity\nFeasibility\nLicensing\nDesign\nConstruction\nInstallation\nCommissioning\nOperational\nExpansion\nPaused\nCancelled",
+      "default": "Opportunity",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "start_date",
+      "label": "Planned Start Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "target_date",
+      "label": "Target Operational Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "actual_start_date",
+      "label": "Actual Operational Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "estimated_budget",
+      "label": "Estimated Budget",
+      "fieldtype": "Currency"
+    },
+    {
+      "fieldname": "currency",
+      "label": "Currency",
+      "fieldtype": "Link",
+      "options": "Currency"
+    },
+    {
+      "fieldname": "project_manager",
+      "label": "Project Manager",
+      "fieldtype": "Link",
+      "options": "User"
+    },
+    {
+      "fieldname": "internal_summary",
+      "label": "Internal Summary",
+      "fieldtype": "Small Text",
+      "permlevel": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    },
+    {
+      "role": "EGID Operations",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 0
+    },
+    {
+      "role": "EGID Brokerage",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0
+    },
+    {
+      "role": "EGID Finance",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0
+    },
+    {
+      "role": "EGID Expert Manager",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0
+    },
+    {
+      "role": "EGID Customer",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0
+    },
+    {
+      "role": "System Manager",
+      "permlevel": 1,
+      "read": 1,
+      "write": 1
+    },
+    {
+      "role": "EGID Operations",
+      "permlevel": 1,
+      "read": 1,
+      "write": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC"
+}
