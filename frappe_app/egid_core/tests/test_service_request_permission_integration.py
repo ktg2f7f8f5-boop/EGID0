@@ -49,6 +49,22 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
             "send_welcome_email": 0,
         }).insert(ignore_permissions=True)
 
+    def _create_organization(self, label):
+        return frappe.get_doc({
+            "doctype": "Organization",
+            "organization_name": f"EGID Routing {label}",
+            "legal_name": f"EGID Routing {label} Ltd.",
+            "organization_type": "Company",
+        }).insert(ignore_permissions=True)
+
+    def _add_membership(self, user, organization):
+        return frappe.get_doc({
+            "doctype": "Organization Member",
+            "user": user,
+            "organization": organization,
+            "is_active": 1,
+        }).insert(ignore_permissions=True)
+
     def _create_request(self, owner, subject, organization=None):
         frappe.set_user(owner)
         values = {
