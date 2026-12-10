@@ -15,13 +15,16 @@ class ConsultationBooking(frappe.model.document.Document):
             frappe.throw(_("Session amount cannot be negative."))
         if self.currency not in {"EGP", "USD", "EUR"}:
             frappe.throw(_("Unsupported booking currency."))
+        verified = frappe.db.exists("Payment Reference", {
+            "booking": self.name,
+            "status": "Verified",
+        })
         if self.booking_status == "Confirmed":
-            verified = frappe.db.exists("Payment Reference", {
-                "booking": self.name,
-                "status": "Verified",
-            })
-            if not verified:
+            if self.payment_status != "Verified" or not verified:
                 frappe.throw(_("A booking can only be confirmed after a payment reference is verified."))
+        if self.payment_status == "Verified" and self.booking_status == "Requested":
+            frappe.throw(_("Payment verification and booking confirmation must be completed as separate audited actions."))
+
         if not self.is_new():
             previous = self.get_doc_before_save()
             if previous and previous.booking_status != self.booking_status:
