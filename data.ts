@@ -2,7 +2,7 @@ export type Lang = 'ar' | 'en'
 export type Property = {
   id?: string; reference_code: string; title_ar: string; title_en: string; property_type: string;
   transaction_type: string; governorate: string; city: string; industrial_zone: string; google_maps_url?: string | null;
-  land_area_sqm: number; built_area_sqm: number; asking_price: number; currency: string;
+  land_area_sqm: number; built_area_sqm: number; asking_price: number | null; currency: string;
   verification_status: string; listing_status: string; license_status?: string; license_expiry_date?: string | null
 }
 
@@ -13,12 +13,18 @@ export const demoProperties: Property[] = [
 ]
 
 export const services = [
-  {key:'industrial_licensing',ar:'التراخيص الصناعية',en:'Industrial Licensing',group:'Compliance'},
-  {key:'production_lines',ar:'خطوط الإنتاج والتجهيز',en:'Production Lines & Setup',group:'Industrial'},
-  {key:'import_export',ar:'الاستيراد والتصدير',en:'Import & Export',group:'Trade'},
-  {key:'feasibility',ar:'دراسات الجدوى',en:'Feasibility Studies',group:'Investment'},
-  {key:'industrial_real_estate',ar:'الوساطة العقارية الصناعية',en:'Industrial Real Estate Brokerage',group:'Real Estate'},
-  {key:'expert_consultation',ar:'استشارات الخبراء',en:'Expert Consultation',group:'Advisory'},
+  {key:'industrial_real_estate',ar:'الوساطة العقارية الصناعية',en:'Industrial Real Estate Brokerage',group:'Real Estate',descriptionAr:'تحديد الاحتياج ومراجعة العقارات الصناعية والتنسيق للمعاينة والتفاوض من خلال فريق EGID.',descriptionEn:'Define requirements, review industrial properties, and coordinate viewings and negotiations through EGID.'},
+  {key:'feasibility',ar:'دراسات الجدوى والاستشارات',en:'Feasibility & Advisory',group:'Investment',descriptionAr:'دراسات أولية للسوق والتكلفة والتشغيل والجدوى الفنية والاقتصادية.',descriptionEn:'Initial market, cost, operating, technical and economic feasibility studies.'},
+  {key:'industrial_licensing',ar:'التراخيص والموافقات الصناعية',en:'Industrial Licensing & Approvals',group:'Compliance',descriptionAr:'تنظيم متطلبات التأسيس والتراخيص والموافقات ومتابعة حالة كل إجراء.',descriptionEn:'Structure establishment, licensing and approval requirements and track each action.'},
+  {key:'engineering_design',ar:'الهندسة والتصميم والإنشاء',en:'Engineering, Design & Construction',group:'Engineering',descriptionAr:'تنسيق التصميمات الهندسية والأعمال المدنية والمرافق ومتابعة التنفيذ.',descriptionEn:'Coordinate engineering design, civil works, utilities and project delivery.'},
+  {key:'production_lines',ar:'خطوط الإنتاج والتجهيز',en:'Production Lines & Factory Setup',group:'Industrial',descriptionAr:'تحديد احتياجات خطوط الإنتاج والمعدات والتركيب والتشغيل التجريبي.',descriptionEn:'Scope production lines, equipment, installation and commissioning.'},
+  {key:'finance',ar:'التمويل والاستثمار',en:'Finance & Investment',group:'Finance',descriptionAr:'تنظيم المتطلبات التمويلية وربط المشروع بالجهات المناسبة بعد مراجعة الاحتياج.',descriptionEn:'Structure funding requirements and coordinate suitable financing pathways.'},
+  {key:'legal_accounting_tax',ar:'الخدمات القانونية والمحاسبية والضريبية',en:'Legal, Accounting & Tax',group:'Professional',descriptionAr:'تنسيق الدعم القانوني والمحاسبي والضريبي مع مقدمي خدمات معتمدين.',descriptionEn:'Coordinate legal, accounting and tax support through vetted providers.'},
+  {key:'procurement',ar:'المشتريات والتوريد',en:'Procurement & Sourcing',group:'Supply Chain',descriptionAr:'تجميع احتياجات المشروع ومراجعة عروض الموردين ومتابعة التوريد.',descriptionEn:'Consolidate project requirements, review supplier offers and track sourcing.'},
+  {key:'human_resources',ar:'العمالة والموارد البشرية',en:'Workforce & Human Resources',group:'Operations',descriptionAr:'تحديد احتياجات العمالة والتخصصات وخطط التوظيف والتشغيل.',descriptionEn:'Define workforce needs, skills, recruitment and operating plans.'},
+  {key:'logistics',ar:'النقل واللوجستيات والتخزين',en:'Transport, Logistics & Warehousing',group:'Logistics',descriptionAr:'تنسيق النقل والتخزين والمناولة والخدمات اللوجستية للمشروع.',descriptionEn:'Coordinate transport, storage, handling and project logistics.'},
+  {key:'marketing_distribution',ar:'التسويق والمبيعات والتوزيع',en:'Marketing, Sales & Distribution',group:'Growth',descriptionAr:'دعم قنوات البيع والتوزيع والتسويق المحلي وتطوير العملاء.',descriptionEn:'Support sales channels, distribution, local marketing and customer development.'},
+  {key:'import_export',ar:'الاستيراد والتصدير والتجارة الدولية',en:'Import, Export & International Trade',group:'Trade',descriptionAr:'تنسيق متطلبات التجارة الدولية وسلاسل الإمداد وإجراءات الاستيراد والتصدير.',descriptionEn:'Coordinate international trade, supply-chain and import/export requirements.'},
 ]
 
 export const experts = [
@@ -29,7 +35,7 @@ export const experts = [
 
 export const copy = {
   ar: {
-    brand:'بوابة مصر للتنمية الصناعية', subtitle:'وسيط الخبراء — Experts Broker', tagline:'خبرة موثوقة، قرار أفضل • وساطة وإدارة متكاملة',
+    brand:'بوابة مصر للتنمية الصناعية', subtitle:'المنظومة الموحدة — Unified Platform', tagline:'من الفرصة إلى التشغيل — منظومة واحدة',
     overview:'نظرة عامة', sectors:'القطاعات وسلاسل القيمة', experts:'الخبراء المعتمدون', properties:'العقارات الصناعية', services:'الخدمات', requests:'طلبات الخدمات', projects:'ملفات المشروعات', bookings:'الحجوزات', dictionary:'القاموس والترجمة', admin:'إدارة المنصة',
     welcome:'منصة واحدة لإدارة الخبرة والفرص والخدمات الصناعية والتجارية', welcomeSub:'استكشف الخدمات والخبراء والعقارات الصناعية، وتابع طلباتك من مكان واحد.',
     demo:'بيانات تجريبية للاختبار', backendOn:'قاعدة EGID0 متصلة', backendOff:'وضع العرض التجريبي — لم تُضف مفاتيح الربط بعد',
@@ -38,10 +44,10 @@ export const copy = {
     loginGate:'يتطلب تقديم الطلب تسجيل الدخول. التصفح متاح للزوار.', adminGate:'لوحة الإدارة محمية، وسيتم تفعيلها بعد تسجيل حساب المالك وتثبيت صلاحياته.',
     verified:'تمت المراجعة', pending:'قيد المراجعة', draft:'مسودة', sale:'للبيع', lease:'للإيجار', both:'بيع أو إيجار',
     area:'المساحة', built:'المباني', price:'القيمة الاسترشادية', location:'الموقع', category:'التصنيف', status:'الحالة', years:'سنة خبرة',
-    search:'ابحث في المنصة…', noResults:'لا توجد نتائج مطابقة.', footer:'EGID0 • نسخة بناء واختبار مستقلة', ownerPending:'لم يتم إنشاء حساب مالك المنصة بعد',
+    search:'ابحث في المنصة…', noResults:'لا توجد نتائج مطابقة.', footer:'EGID • نسخة معاينة مستقلة', ownerPending:'لم يتم إنشاء حساب مالك المنصة بعد',
   },
   en: {
-    brand:'Egypt Gateway for Industrial Development', subtitle:'Experts Broker', tagline:'Trusted Expertise, Better Decisions • Integrated Brokerage & Management',
+    brand:'Egypt Gateway for Industrial Development', subtitle:'Unified Industrial Platform', tagline:'From Opportunity to Operation • One Unified Platform',
     overview:'Overview', sectors:'Sectors & Value Chains', experts:'Approved Experts', properties:'Industrial Real Estate', services:'Services', requests:'Service Requests', projects:'Project Files', bookings:'Bookings', dictionary:'Dictionary & Translation', admin:'Platform Admin',
     welcome:'One platform for industrial and commercial expertise, opportunities and services', welcomeSub:'Explore experts, services and industrial properties, and manage requests in one place.',
     demo:'Demo data for testing', backendOn:'EGID0 database connected', backendOff:'Demo mode — backend keys not configured',
@@ -50,7 +56,7 @@ export const copy = {
     loginGate:'Sign in is required to submit a request. Guest browsing is available.', adminGate:'The admin portal is protected and will be enabled after the owner account and permissions are established.',
     verified:'Verified', pending:'Under review', draft:'Draft', sale:'For sale', lease:'For lease', both:'Sale or lease',
     area:'Land area', built:'Built area', price:'Indicative value', location:'Location', category:'Category', status:'Status', years:'years experience',
-    search:'Search the platform…', noResults:'No matching results.', footer:'EGID0 • Independent build & test edition', ownerPending:'Platform owner account has not been created yet',
+    search:'Search the platform…', noResults:'No matching results.', footer:'EGID • Independent preview edition', ownerPending:'Platform owner account has not been created yet',
   }
 } as const
 
