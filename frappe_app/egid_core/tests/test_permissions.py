@@ -53,3 +53,27 @@ class TestEGIDPermissions(FrappeTestCase):
             self.assertFalse(audit_event_has_permission(doc, "ops@example.invalid", "delete"))
         finally:
             frappe.get_roles = original
+
+
+    def test_booking_and_payment_internal_notes_are_restricted_to_staff(self):
+        for doctype, fieldname in (
+            ("Consultation Booking", "internal_notes"),
+            ("Payment Reference", "review_notes"),
+        ):
+            field = frappe.get_meta(doctype).get_field(fieldname)
+            self.assertEqual(field.permlevel, 1)
+            customer_grants = frappe.get_all(
+                "DocPerm",
+                filters={"parent": doctype, "role": "EGID Customer", "permlevel": 1},
+                fields=["read", "write"],
+            )
+            self.assertFalse(customer_grants)
+            for role in ("EGID Operations", "EGID Finance"):
+                grants = frappe.get_all(
+                    "DocPerm",
+                    filters={"parent": doctype, "role": role, "permlevel": 1},
+                    fields=["read", "write"],
+                )
+                self.assertTrue(grants, f"{role} must have explicit level-1 access to {doctype}")
+                self.assertEqual(grants[0].read, 1)
+                self.assertEqual(grants[0].write, 1)
