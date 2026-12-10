@@ -36,11 +36,11 @@ jobs:
         run: |
           set -euo pipefail
           test -s dist/index.html
-          if grep -q 'main\\.tsx' dist/index.html; then
+          if grep -q 'main\.tsx' dist/index.html; then
             echo "Refusing to deploy source TypeScript instead of the Vite bundle."
             exit 1
           fi
-          grep -Eq 'assets/[^"]+\\.js' dist/index.html
+          grep -Eq 'assets/[^"]+\.js' dist/index.html
           echo "Validated compiled Vite entry point in dist/index.html."
       - uses: actions/upload-pages-artifact@v3
         with:
