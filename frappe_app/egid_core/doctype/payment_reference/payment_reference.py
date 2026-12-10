@@ -1,0 +1,32 @@
+import frappe
+from frappe import _
+from frappe.utils import flt, now_datetime
+
+
+class PaymentReference(frappe.model.document.Document):
+    def validate(self):
+        if not self.booking:
+            frappe.throw(_("A consultation booking is required."))
+        booking = frappe.get_doc("Consultation Booking", self.booking)
+        if self.payer_user != booking.client_user:
+            frappe.throw(_("The payer must be the owner of the consultation booking."))
+        if flt(booking.session_amount) <= 0:
+            frappe.throw(_("The booking amount must be set before a transfer reference is submitted."))
+        if flt(self.amount) != flt(booking.session_amount) or self.currency != booking.currency:
+            frappe.throw(_("Payment amount and currency must match the server-set booking amount."))
+        if not (self.reference_text or "").strip() or len(self.reference_text.strip()) > 160:
+            frappe.throw(_("A transfer reference of 1 to 160 characters is required."))
+        if self.status not in {"Submitted", "Verified", "Rejected"}:
+            frappe.throw(_("Unsupported payment reference status."))
+        if not self.is_new():
+            previous = self.get_doc_before_save()
+            if previous and previous.status != self.status:
+                allowed = previous.status == "Submitted" and self.status in {"Verified", "Rejected"}
+                roles = set(frappe.get_roles(frappe.session.user))
+                if not allowed or not roles & {"System Manager", "EGID Operations", "EGID Finance"}:
+                    frappe.throw(_("Only authorized finance or operations staff may review a submitted payment reference."), frappe.PermissionError)
+        if self.status == "Verified":
+            if not self.verified_by:
+                self.verified_by = frappe.session.user
+            if not self.verified_at:
+                self.verified_at = now_datetime()
