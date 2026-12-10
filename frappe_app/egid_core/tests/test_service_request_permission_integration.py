@@ -1,0 +1,470 @@
+"""Runtime integration coverage for customer-owned service requests.
+
+These tests require a disposable Frappe site with the EGID Core app installed.
+They exercise the real ORM permission hooks, not only the permission functions.
+"""
+from unittest.mock import patch
+
+import frappe
+from frappe.tests.utils import FrappeTestCase
+
+from egid_core.api import (
+    SERVICE_REQUEST_RATE_WINDOW_SECONDS,
+    _enforce_customer_service_request_rate_limit,
+    create_service_request,
+    get_my_service_requests,
+)
+from egid_core.install import after_migrate
+from frappe.client import get as get_document
+
+
+class TestServiceRequestPermissionIntegration(FrappeTestCase):
+    def setUp(self):
+        super().setUp()
+        suffix = frappe.generate_hash(length=10)
+        self.customer_one = f"egid-customer-one-{suffix}@example.invalid"
+        self.customer_two = f"egid-customer-two-{suffix}@example.invalid"
+
+        self._create_website_user(self.customer_one)
+        self._create_website_user(self.customer_two)
+
+        self.request_one = self._create_request(
+            self.customer_one, "Customer one private request"
+        )
+        self.request_two = self._create_request(
+            self.customer_two, "Customer two private request"
+        )
+
+    def tearDown(self):
+        frappe.set_user("Administrator")
+        super().tearDown()
+
+    def _create_website_user(self, email):
+        frappe.get_doc({
+            "doctype": "User",
+            "email": email,
+            "first_name": "EGID Integration Test",
+            "enabled": 1,
+            "user_type": "Website User",
+            "send_welcome_email": 0,
+        }).insert(ignore_permissions=True)
+
+    def _create_request(self, owner, subject, organization=None):
+        frappe.set_user(owner)
+        values = {
+            "doctype": "Service Request",
+            "subject": subject,
+            "request_type": "Other",
+            "requester_name": "EGID Integration Test",
+            "requester_contact": owner,
+            "status": "New",
+        }
+        if organization:
+            values["organization_ref"] = organization
+        return frappe.get_doc(values).insert(ignore_permissions=True)
+
+    def test_internal_staff_list_and_document_reads_are_organization_scoped(self):
+        frappe.set_user("Administrator")
+        suffix = frappe.generate_hash(length=8)
+        org_one = frappe.get_doc({
+            "doctype": "Organization",
+            "organization_name": f"Staff Scope Org One {suffix}",
+            "legal_name": f"Staff Scope Org One {suffix} Ltd.",
+            "organization_type": "Company",
+        }).insert(ignore_permissions=True)
+        org_two = frappe.get_doc({
+            "doctype": "Organization",
+            "organization_name": f"Staff Scope Org Two {suffix}",
+            "legal_name": f"Staff Scope Org Two {suffix} Ltd.",
+            "organization_type": "Company",
+        }).insert(ignore_permissions=True)
+
+        staff_email = f"egid-finance-{suffix}@example.invalid"
+        staff = frappe.get_doc({
+            "doctype": "User",
+            "email": staff_email,
+            "first_name": "EGID Finance Scope Test",
+            "enabled": 1,
+            "user_type": "System User",
+            "send_welcome_email": 0,
+        }).insert(ignore_permissions=True)
+        staff.add_roles("EGID Finance")
+
+        frappe.get_doc({
+            "doctype": "Organization Member",
+            "user": staff_email,
+            "organization": org_one.name,
+            "is_active": 1,
+        }).insert(ignore_permissions=True)
+
+        request_one = self._create_request(
+            self.customer_one, f"Finance visible request {suffix}", org_one.name
+        )
+        request_two = self._create_request(
+            self.customer_two, f"Finance hidden request {suffix}", org_two.name
+        )
+
+        frappe.set_user(staff_email)
+        visible = frappe.get_list(
+            "Service Request",
+            filters={"name": ["in", [request_one.name, request_two.name]]},
+            pluck="name",
+        )
+        self.assertEqual(set(visible), {request_one.name})
+
+        own_org_doc = frappe.get_doc("Service Request", request_one.name)
+        other_org_doc = frappe.get_doc("Service Request", request_two.name)
+        self.assertTrue(own_org_doc.has_permission("read", user=staff_email))
+        self.assertFalse(other_org_doc.has_permission("read", user=staff_email))
+        with self.assertRaises(frappe.PermissionError):
+            get_document("Service Request", request_two.name)
+
+    def test_website_customer_receives_the_scoped_egid_role(self):
+        self.assertIn("EGID Customer", frappe.get_roles(self.customer_one))
+        self.assertNotIn("EGID Operations", frappe.get_roles(self.customer_one))
+
+        permissions = frappe.get_all(
+            "DocPerm",
+            filters={"parent": "Service Request", "role": "EGID Customer"},
+            fields=["read", "write", "create", "delete", "if_owner"],
+        )
+        self.assertTrue(permissions)
+        self.assertEqual(permissions[0].read, 1)
+        self.assertFalse(permissions[0].if_owner)
+        self.assertEqual(permissions[0].write, 0)
+        self.assertEqual(permissions[0].create, 0)
+        self.assertEqual(permissions[0].delete, 0)
+
+        website_permissions = frappe.get_all(
+            "DocPerm",
+            filters={"parent": "Service Request", "role": "Website User"},
+            fields=["read", "write", "create", "delete"],
+        )
+        self.assertTrue(website_permissions)
+        self.assertEqual(website_permissions[0].read, 1)
+        self.assertEqual(website_permissions[0].write, 0)
+        self.assertEqual(website_permissions[0].create, 0)
+        self.assertEqual(website_permissions[0].delete, 0)
+
+    def test_internal_notes_are_restricted_to_internal_staff(self):
+        internal_notes = frappe.get_meta("Service Request").get_field("internal_notes")
+        self.assertEqual(internal_notes.permlevel, 1)
+
+        customer_level_permissions = frappe.get_all(
+            "DocPerm",
+            filters={
+                "parent": "Service Request",
+                "role": "EGID Customer",
+                "permlevel": 1,
+            },
+            fields=["read", "write"],
+        )
+        self.assertFalse(customer_level_permissions)
+
+        operations_permissions = frappe.get_all(
+            "DocPerm",
+            filters={
+                "parent": "Service Request",
+                "role": "EGID Operations",
+                "permlevel": 1,
+            },
+            fields=["read", "write"],
+        )
+        self.assertTrue(operations_permissions)
+        self.assertEqual(operations_permissions[0].read, 1)
+        self.assertEqual(operations_permissions[0].write, 1)
+
+    def test_after_migrate_backfills_existing_website_users(self):
+        user_doc = frappe.get_doc("User", self.customer_one)
+        user_doc.set(
+            "roles",
+            [row for row in user_doc.roles if row.role != "EGID Customer"],
+        )
+        user_doc.save(ignore_permissions=True)
+
+        self.assertNotIn("EGID Customer", frappe.get_roles(self.customer_one))
+
+        # Run the migration hook as the existing website user: the hook must
+        # not rely on an interactive Administrator session to backfill roles.
+        frappe.set_user(self.customer_one)
+        after_migrate()
+
+        self.assertIn("EGID Customer", frappe.get_roles(self.customer_one))
+
+    def test_get_list_returns_only_the_current_customers_requests(self):
+        frappe.set_user(self.customer_one)
+
+        rows = frappe.get_list(
+            "Service Request",
+            fields=["name"],
+            order_by="name asc",
+        )
+
+        self.assertEqual(
+            {row.name for row in rows},
+            {self.request_one.name},
+        )
+
+    def test_direct_document_read_is_denied_for_another_customer(self):
+        own_doc = frappe.get_doc("Service Request", self.request_one.name)
+        other_doc = frappe.get_doc("Service Request", self.request_two.name)
+
+        self.assertTrue(own_doc.has_permission("read", user=self.customer_one))
+        self.assertFalse(other_doc.has_permission("read", user=self.customer_one))
+        self.assertFalse(own_doc.has_permission("write", user=self.customer_one))
+        self.assertFalse(own_doc.has_permission("delete", user=self.customer_one))
+
+    def test_create_api_binds_new_request_to_authenticated_customer(self):
+        frappe.set_user(self.customer_one)
+
+        result = create_service_request(
+            subject="Request created through the customer API",
+            request_type="Other",
+            details="Synthetic integration-test details",
+        )
+        created = frappe.get_doc("Service Request", result["name"])
+
+        self.assertEqual(created.owner, self.customer_one)
+        self.assertEqual(created.status, "New")
+        self.assertTrue(result["correlation_id"])
+
+    def test_customer_api_returns_only_the_current_customers_requests(self):
+        frappe.set_user(self.customer_one)
+
+        rows = get_my_service_requests(limit=30)
+
+        self.assertEqual(
+            {row.name for row in rows},
+            {self.request_one.name},
+        )
+
+    def test_frappe_permission_check_denies_cross_customer_document_read(self):
+        frappe.set_user(self.customer_one)
+
+        own_doc = frappe.get_doc("Service Request", self.request_one.name)
+        own_doc.check_permission("read")
+
+        other_doc = frappe.get_doc("Service Request", self.request_two.name)
+        with self.assertRaises(frappe.PermissionError):
+            other_doc.check_permission("read")
+
+
+    def test_create_api_denies_authenticated_user_without_customer_role(self):
+        frappe.set_user(self.customer_one)
+        with patch("frappe.get_roles", return_value=[]):
+            with self.assertRaises(frappe.PermissionError):
+                create_service_request(
+                    subject="Unauthorized request",
+                    request_type="Other",
+                    details="Should not be accepted",
+                )
+
+    def test_create_api_denies_guest(self):
+        frappe.set_user("Guest")
+        with self.assertRaises(frappe.PermissionError):
+            create_service_request(
+                subject="Guest request",
+                request_type="Other",
+            )
+
+
+    def test_organization_membership_scopes_organization_and_project_records(self):
+        frappe.set_user("Administrator")
+        org_one = frappe.get_doc({
+            "doctype": "Organization",
+            "organization_name": "EGID Integration Org One",
+            "legal_name": "EGID Integration Org One Ltd.",
+            "organization_type": "Company",
+        }).insert(ignore_permissions=True)
+        org_two = frappe.get_doc({
+            "doctype": "Organization",
+            "organization_name": "EGID Integration Org Two",
+            "legal_name": "EGID Integration Org Two Ltd.",
+            "organization_type": "Company",
+        }).insert(ignore_permissions=True)
+
+        project_one = frappe.get_doc({
+            "doctype": "Industrial Project",
+            "project_title": "Member-visible project",
+            "client_name": "Synthetic client one",
+            "industry": "Manufacturing",
+            "city": "Test City",
+            "organization": org_one.name,
+        }).insert(ignore_permissions=True)
+        project_two = frappe.get_doc({
+            "doctype": "Industrial Project",
+            "project_title": "Other organization project",
+            "client_name": "Synthetic client two",
+            "industry": "Manufacturing",
+            "city": "Test City",
+            "organization": org_two.name,
+        }).insert(ignore_permissions=True)
+        investor_two = frappe.get_doc({
+            "doctype": "Investor Profile",
+            "investor_name": "Synthetic investor two",
+            "organization": org_two.name,
+            "investor_type": "Company",
+        }).insert(ignore_permissions=True)
+        phase_two = frappe.get_doc({
+            "doctype": "Project Phase",
+            "phase_title": "Other organization phase",
+            "project": project_two.name,
+            "sequence": 1,
+            "status": "Not Started",
+            "progress_percent": 0,
+            "responsible_party": "EGID",
+        }).insert(ignore_permissions=True)
+        task_two = frappe.get_doc({
+            "doctype": "Project Task",
+            "task_title": "Other organization task",
+            "project": project_two.name,
+            "status": "Open",
+            "priority": "Normal",
+            "responsible_party": "EGID",
+        }).insert(ignore_permissions=True)
+        frappe.get_doc({
+            "doctype": "Organization Member",
+            "user": self.customer_one,
+            "organization": org_one.name,
+            "is_active": 1,
+        }).insert(ignore_permissions=True)
+
+        frappe.set_user(self.customer_one)
+        visible_orgs = frappe.get_list("Organization", pluck="name")
+        visible_projects = frappe.get_list("Industrial Project", pluck="name")
+
+        self.assertEqual(set(visible_orgs), {org_one.name})
+        self.assertEqual(set(visible_projects), {project_one.name})
+
+        # Re-fetch records after switching to the customer. The objects created
+        # with insert(ignore_permissions=True) carry an ignore_permissions flag;
+        # using those objects would bypass the permission hook and invalidate
+        # this direct-document authorization test.
+        protected_records = [
+            ("Organization", org_two.name),
+            ("Industrial Project", project_two.name),
+            ("Investor Profile", investor_two.name),
+            ("Project Phase", phase_two.name),
+            ("Project Task", task_two.name),
+        ]
+        for doctype, name in protected_records:
+            fresh_doc = frappe.get_doc(doctype, name)
+            self.assertFalse(
+                fresh_doc.has_permission("read", user=self.customer_one),
+                f"{self.customer_one} unexpectedly has direct read permission for {doctype} {name}",
+            )
+            with self.assertRaises(frappe.PermissionError):
+                get_document(doctype, name)
+
+        self.assertTrue(
+            frappe.get_doc("Industrial Project", project_one.name).has_permission(
+                "read", user=self.customer_one
+            )
+        )
+
+    def test_whitelisted_api_methods_follow_read_write_semantics(self):
+        from egid_core.api import get_public_catalogue
+
+        allowed = frappe.allowed_http_methods_for_whitelisted_func
+        self.assertEqual(set(allowed[create_service_request]), {"POST"})
+        self.assertIn("GET", set(allowed[get_my_service_requests]))
+        self.assertFalse(set(allowed[get_my_service_requests]) - {"GET", "QUERY"})
+        self.assertIn("GET", set(allowed[get_public_catalogue]))
+        self.assertFalse(set(allowed[get_public_catalogue]) - {"GET", "QUERY"})
+
+
+    def test_customer_rate_limit_ttl_is_atomic_and_repairs_missing_expiry(self):
+        import hashlib
+
+        cache = frappe.cache()
+        user_key = hashlib.sha256(self.customer_one.encode("utf-8")).hexdigest()
+        cache_key = cache.make_key(f"egid:service-request:create:{user_key}")
+
+        try:
+            cache.delete(cache_key)
+
+            # First hit creates the counter and its fixed-window expiry in
+            # the same Redis-side script.
+            _enforce_customer_service_request_rate_limit(self.customer_one)
+            self.assertGreater(cache.ttl(cache_key), 0)
+
+            # A legacy/interrupted counter without TTL is repaired atomically
+            # on the next hit rather than remaining permanent.
+            cache.persist(cache_key)
+            self.assertEqual(cache.ttl(cache_key), -1)
+            _enforce_customer_service_request_rate_limit(self.customer_one)
+            self.assertGreater(cache.ttl(cache_key), 0)
+
+            # The raw key must be transformed through Frappe's site prefix.
+            self.assertIn(frappe.conf.db_name.encode(), cache_key)
+            self.assertGreaterEqual(
+                cache.ttl(cache_key),
+                SERVICE_REQUEST_RATE_WINDOW_SECONDS - 5,
+            )
+        finally:
+            cache.delete(cache_key)
+
+    def test_create_api_rate_limits_authenticated_customers_independently(self):
+        # Guests must be rejected before touching a quota. Authenticated
+        # customers sharing one IP receive independent per-user quotas.
+        suffix = int(frappe.generate_hash(length=8), 16)
+        request_ip = f"198.18.{(suffix >> 8) & 255}.{suffix & 255}"
+        original_user = frappe.session.user
+        original_context = {
+            "request": getattr(frappe.local, "request", None),
+            "request_ip": getattr(frappe.local, "request_ip", None),
+            "form_dict": getattr(frappe.local, "form_dict", None),
+        }
+
+        try:
+            frappe.local.request = frappe._dict(method="POST")
+            frappe.local.request_ip = request_ip
+            frappe.local.form_dict = frappe._dict(
+                cmd="egid_core.api.create_service_request"
+            )
+
+            frappe.set_user("Guest")
+            for _ in range(10):
+                with self.assertRaises(frappe.PermissionError):
+                    create_service_request(
+                        subject="Guest must not consume customer quota",
+                        request_type="Other",
+                    )
+
+            frappe.set_user(self.customer_one)
+            for index in range(10):
+                create_service_request(
+                    subject=f"Customer one rate-limit probe {index}",
+                    request_type="Other",
+                )
+
+            with self.assertRaises(frappe.RateLimitExceededError):
+                create_service_request(
+                    subject="Customer one exceeds own quota",
+                    request_type="Other",
+                )
+
+            # A second authenticated customer behind the same IP receives
+            # its own complete quota, independent of customer one's counter.
+            frappe.set_user(self.customer_two)
+            for index in range(10):
+                create_service_request(
+                    subject=f"Customer two rate-limit probe {index}",
+                    request_type="Other",
+                )
+
+            with self.assertRaises(frappe.RateLimitExceededError):
+                create_service_request(
+                    subject="Customer two exceeds own quota",
+                    request_type="Other",
+                )
+        finally:
+            frappe.set_user(original_user)
+            for key, value in original_context.items():
+                if value is None:
+                    try:
+                        delattr(frappe.local, key)
+                    except AttributeError:
+                        pass
+                else:
+                    setattr(frappe.local, key, value)
