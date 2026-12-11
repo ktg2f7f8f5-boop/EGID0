@@ -59,6 +59,7 @@
     return Object.freeze({
       getContext: () => request("egid_core.api.v1.bootstrap.get_context"),
       listPublishedAssets: (filters) => request("egid_core.api.v1.assets.list_published", filters || {}),
+      submitIndustrialAsset: (input) => request("egid_core.api.v1.assets.submit_asset", input, "POST"),
       submitAssetInquiry: (input) => request("egid_core.api.v1.assets.submit_inquiry", input, "POST"),
       reviewAsset: (input) => request("egid_core.api.v1.assets.review_asset", input, "POST"),
       publishAsset: (input) => request("egid_core.api.v1.assets.publish_asset", input, "POST")
