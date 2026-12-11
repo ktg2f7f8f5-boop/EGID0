@@ -41,7 +41,8 @@ The administrator must provision the secret through the server's approved secret
 - A short per-user cooldown reduces accidental rapid submissions.
 - Requests use `store: false`; this endpoint does not create a persistent EGID chat transcript.
 - The server does not return raw upstream error bodies or credentials.
-- Users are warned not to enter passwords, payment data, or confidential secrets.
+- The UI discloses that messages are processed by the OpenAI API to generate replies; users are warned not to enter passwords, payment data, or confidential secrets.
+- The assistant sends the current route key, page heading, and language only; it does not transmit the entire page DOM or underlying customer record.
 - Assistant answers are informational and must not be represented as verified legal, tax, financial, engineering, or regulatory determinations.
 
 ## Activation gate
