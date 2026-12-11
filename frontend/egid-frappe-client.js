@@ -1,7 +1,7 @@
 /* EGID Frappe API client — same-origin session integration.
  * Do not put API keys, passwords, owner codes or session tokens in this file.
- * This module is intentionally not loaded by the legacy prototype until the
- * frontend extraction milestone configures the same-origin deployment route.
+ * It is safe to load in the static preview: no requests are sent until a
+ * same-origin Frappe base path is explicitly configured.
  */
 (function (global) {
   "use strict";
@@ -25,7 +25,8 @@
       throw new TypeError("Frappe basePath must be a same-origin path without query or fragment");
     }
     const base = baseUrl.pathname.replace(/\/+$/, "");
-    const timeoutMs = Math.max(1000, Number(config.timeoutMs || 15000));
+    const requestedTimeout = Number(config.timeoutMs || 15000);
+    const timeoutMs = Number.isFinite(requestedTimeout) ? Math.min(Math.max(requestedTimeout, 1000), 60000) : 15000;
 
     async function request(methodPath, args, httpMethod) {
       const controller = new AbortController();
