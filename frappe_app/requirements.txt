@@ -1,0 +1,1 @@
+# Keep runtime dependencies minimal; Frappe provides the application runtime.
