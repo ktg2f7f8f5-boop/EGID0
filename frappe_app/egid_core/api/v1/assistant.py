@@ -17,7 +17,7 @@ from .assistant_knowledge import get_assistant_knowledge
 MAX_MESSAGE_CHARS = 4000
 MAX_HISTORY_ITEMS = 8
 MAX_HISTORY_CHARS = 8000
-ALLOWED_PAGE_ROUTES = {"home", "opps", "asset", "addAsset", "services", "project", "workspace", "consult", "lic", "admin", "experts"}
+ALLOWED_PAGE_ROUTES = {"home", "opps", "asset", "addAsset", "services", "project", "workspace", "consult", "lic", "admin", "experts", "export", "comms", "settings", "finance", "brokerage", "requests"}
 OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses"
 
 EGID_ASSISTANT_INSTRUCTIONS = """You are the official EGID personal assistant.
