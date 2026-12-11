@@ -1,0 +1,67 @@
+/* EGID Frappe API client — same-origin session integration.
+ * Do not put API keys, passwords, owner codes or session tokens in this file.
+ * This module is intentionally not loaded by the legacy prototype until the
+ * frontend extraction milestone configures the same-origin deployment route.
+ */
+(function (global) {
+  "use strict";
+
+  function readCookie(name) {
+    const prefix = name + "=";
+    const entry = document.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith(prefix));
+    return entry ? decodeURIComponent(entry.slice(prefix.length)) : "";
+  }
+
+  function createClient(options) {
+    const config = options || {};
+    const base = (config.basePath || "").replace(/\/$/, "");
+    const timeoutMs = Math.max(1000, Number(config.timeoutMs || 15000));
+
+    async function request(methodPath, args, httpMethod) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), timeoutMs);
+      const method = httpMethod || "GET";
+      const url = new URL(base + "/api/method/" + methodPath, global.location.origin);
+      const headers = { Accept: "application/json" };
+      const init = {
+        method,
+        headers,
+        credentials: "same-origin",
+        signal: controller.signal
+      };
+
+      if (method === "GET" && args) {
+        Object.entries(args).forEach(([key, value]) => {
+          if (value !== undefined && value !== null && value !== "") url.searchParams.set(key, String(value));
+        });
+      } else if (method !== "GET") {
+        headers["Content-Type"] = "application/json";
+        const csrf = readCookie("csrf_token");
+        if (csrf) headers["X-Frappe-CSRF-Token"] = csrf;
+        init.body = JSON.stringify(args || {});
+      }
+
+      try {
+        const response = await fetch(url.toString(), init);
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const error = new Error(payload.exception || payload.message || "EGID service request failed");
+          error.status = response.status;
+          error.payload = payload;
+          throw error;
+        }
+        return payload.message !== undefined ? payload.message : payload;
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+
+    return Object.freeze({
+      getContext: () => request("egid_core.api.v1.bootstrap.get_context"),
+      listPublishedAssets: (filters) => request("egid_core.api.v1.assets.list_published", filters || {}),
+      submitAssetInquiry: (input) => request("egid_core.api.v1.assets.submit_inquiry", input, "POST")
+    });
+  }
+
+  global.EGIDFrappeClient = Object.freeze({ create: createClient });
+})(window);
