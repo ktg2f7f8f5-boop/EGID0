@@ -162,3 +162,15 @@ test("Frappe client exposes role-gated review and inquiry workflow endpoints", a
   assert.equal(calls[2].init.method, "POST");
   assert.equal(calls[2].init.credentials, "same-origin");
 });
+
+const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+
+test("EGID shell loads the Frappe adapter and shows truthful backend readiness states", () => {
+  assert.match(html, /<script src="frontend\/egid-frappe-client\.js"><\/script>/);
+  assert.match(html, /id="egidBackendStatus"/);
+  assert.match(html, /data-state="unconfigured"/);
+  assert.match(html, /window\.EGID_API_BASE/);
+  assert.match(html, /result\.status === "available" && result\.database === "available"/);
+  assert.match(html, /setState\("offline"\)/);
+  assert.match(html, /setInterval\(check, 60000\)/);
+});
