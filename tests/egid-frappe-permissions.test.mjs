@@ -205,7 +205,7 @@ test("public catalogue is guest-readable, bounded and excludes private workflow 
   assert.match(list, /start = max\(cint\(start\), 0\)/);
   assert.match(list, /page_length = min\(max\(cint\(page_length\), 1\), 50\)/);
   const fields = list.slice(list.indexOf("fields=["), list.indexOf("],", list.indexOf("fields=[")));
-  for (const field of ["name", "asset_title", "asset_type", "city", "area_sqm", "transaction_type", "location_address", "google_maps_url"]) {
+  for (const field of ["name", "asset_title", "asset_type", "city", "area_sqm", "transaction_type", "description", "location_address", "google_maps_url"]) {
     assert.match(fields, new RegExp("\"" + field + "\""));
   }
   for (const privateField of ["internal_notes", "submitted_by", "reviewed_by", "reviewed_on", "published_on"]) {
