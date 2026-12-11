@@ -70,7 +70,7 @@
     const page = document.querySelector("#main .page:last-child");
     const heading = page && page.querySelector("h1, h2, h3");
     return {
-      route: current && typeof current.view === "string" ? current.view : "",
+      route: typeof window.EGID_CURRENT_ROUTE === "string" ? window.EGID_CURRENT_ROUTE : "",
       title: heading ? heading.textContent.trim().slice(0, 120) : "",
       language: isAr() ? "ar" : "en"
     };
@@ -134,6 +134,16 @@
       input.disabled = false;
       input.focus();
     }
+  }
+
+  if (typeof window.render === "function" && !window.render.__egidAssistantWrapped) {
+    const previousRender = window.render;
+    const trackedRender = function (name, arg, push) {
+      if (typeof name === "string") window.EGID_CURRENT_ROUTE = name;
+      return previousRender(name, arg, push);
+    };
+    trackedRender.__egidAssistantWrapped = true;
+    window.render = trackedRender;
   }
 
   window.sendAiMessage = sendMessage;
