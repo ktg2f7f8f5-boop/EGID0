@@ -32,6 +32,16 @@ def _validate_maps_url(value):
     validate_google_maps_url(value)
 
 
+def _save_asset_workflow(doc):
+    """Temporarily authorize server-side lifecycle field changes for this request."""
+    previous = getattr(frappe.flags, "egid_asset_workflow_action", False)
+    frappe.flags.egid_asset_workflow_action = True
+    try:
+        doc.save(ignore_permissions=True)
+    finally:
+        frappe.flags.egid_asset_workflow_action = previous
+
+
 @frappe.whitelist(allow_guest=True)
 def list_published(start=0, page_length=20, city=None, asset_type=None):
     """Return only the public, verified asset projection; never expose internal notes."""
@@ -174,7 +184,7 @@ def review_asset(asset, decision, notes=None):
     doc.reviewed_on = frappe.utils.now_datetime()
     if notes:
         doc.internal_notes = notes
-    doc.save(ignore_permissions=True)
+    _save_asset_workflow(doc)
     doc.add_comment("Edit", _("EGID verification decision: {0} by {1}.").format(
         decision, frappe.session.user))
     return {"name": doc.name, "verification_status": doc.verification_status}
@@ -283,7 +293,7 @@ def publish_asset(asset):
         return {"name": doc.name, "publication_status": "Published", "changed": False}
     doc.publication_status = "Published"
     doc.published_on = frappe.utils.now_datetime()
-    doc.save(ignore_permissions=True)
+    _save_asset_workflow(doc)
     doc.add_comment("Edit", _("EGID asset published by {0}.").format(frappe.session.user))
     return {"name": doc.name, "publication_status": doc.publication_status, "changed": True}
 
@@ -298,7 +308,7 @@ def pause_asset_publication(asset, reason=None):
     if doc.publication_status != "Published":
         return {"name": doc.name, "publication_status": doc.publication_status, "changed": False}
     doc.publication_status = "Unpublished"
-    doc.save(ignore_permissions=True)
+    _save_asset_workflow(doc)
     detail = _("EGID publication paused by {0}.").format(frappe.session.user)
     if reason:
         detail = "{0} {1}".format(detail, reason)
