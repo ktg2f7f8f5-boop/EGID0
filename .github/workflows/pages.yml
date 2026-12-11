@@ -1,6 +1,9 @@
 name: Deploy EGID0 preview to GitHub Pages
 
 on:
+  push:
+    branches:
+      - EGID-UNIFIED-FRAPPE-CORE
   workflow_dispatch:
 
 permissions:
