@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const endpoint = await readFile(new URL("../frappe_app/egid_core/api/v1/assistant.py", import.meta.url), "utf8");
+const client = await readFile(new URL("../frontend/egid-frappe-client.js", import.meta.url), "utf8");
+const ui = await readFile(new URL("../frontend/egid-gpt-assistant.js", import.meta.url), "utf8");
+const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+
+test("GPT assistant endpoint is POST-only and rejects guest sessions", () => {
+  assert.match(endpoint, /@frappe\.whitelist\(methods=\["POST"\]\)/);
+  assert.match(endpoint, /frappe\.session\.user == "Guest"/);
+  assert.match(endpoint, /authentication_required/);
+});
+
+test("OpenAI credentials are read only from server-side configuration", () => {
+  assert.match(endpoint, /frappe\.conf\.get\("openai_api_key"\)/);
+  assert.match(endpoint, /os\.environ\.get\("OPENAI_API_KEY"\)/);
+  assert.doesNotMatch(client, /OPENAI_API_KEY|Bearer\s+[A-Za-z0-9_-]{20,}/);
+  assert.doesNotMatch(ui, /OPENAI_API_KEY|api\.openai\.com/);
+});
+
+test("assistant uses the Responses API with bounded context and no API-side conversation storage", () => {
+  assert.match(endpoint, /https:\/\/api\.openai\.com\/v1\/responses/);
+  assert.match(endpoint, /MAX_MESSAGE_CHARS = 4000/);
+  assert.match(endpoint, /MAX_HISTORY_ITEMS = 8/);
+  assert.match(endpoint, /"store": False/);
+  assert.match(endpoint, /timeout=\(5, 35\)/);
+});
+
+test("assistant prompt limits EGID claims and prevents unauthorized transaction claims", () => {
+  assert.match(endpoint, /Never invent EGID listings/);
+  assert.match(endpoint, /Do not claim to create requests/);
+  assert.match(endpoint, /Do not request passwords, API keys/);
+});
+
+test("frontend sends requests through authenticated same-origin Frappe client", () => {
+  assert.match(client, /askAssistant: \(input\) => request\("egid_core\.api\.v1\.assistant\.ask", input, "POST"\)/);
+  assert.match(ui, /api\.getContext\(\)/);
+  assert.match(ui, /context\.authenticated/);
+  assert.match(ui, /api\.askAssistant\(\{ message, history: previous \}\)/);
+});
+
+test("GPT UI is loaded after the base EGID page and does not present a fake local answer as GPT", () => {
+  assert.match(html, /frontend\/egid-gpt-assistant\.js/);
+  assert.match(ui, /Preview only/);
+  assert.match(ui, /GPT is unavailable in preview/);
+  assert.doesNotMatch(ui, /Local Engine|Gemini API/);
+});
+
+test("assistant renders user and model content as text, not injected HTML", () => {
+  assert.match(ui, /bubble\.textContent = escapeText\(text\)/);
+  assert.doesNotMatch(ui, /insertAdjacentHTML/);
+});
