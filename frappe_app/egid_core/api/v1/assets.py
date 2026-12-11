@@ -1,6 +1,28 @@
 import frappe
 from frappe import _
 from frappe.utils import cint
+from frappe.utils import strip_html
+
+
+MAX_TITLE_LENGTH = 140
+MAX_CITY_LENGTH = 100
+MAX_TEXT_LENGTH = 4000
+MAX_CONTACT_LENGTH = 160
+
+
+def _clean_text(value, field_label, max_length=MAX_TEXT_LENGTH, required=False):
+    """Normalize user text and enforce server-side bounds before persistence."""
+    if value is None:
+        value = ""
+    if not isinstance(value, str):
+        frappe.throw(_("%(field)s must be text.", {"field": field_label}))
+    value = strip_html(value).strip()
+    if required and not value:
+        frappe.throw(_("%(field)s is required.", {"field": field_label}))
+    if len(value) > max_length:
+        frappe.throw(_("%(field)s must not exceed %(limit)s characters.",
+                       {"field": field_label, "limit": max_length}))
+    return value or None
 
 
 def _validate_maps_url(value):
@@ -20,9 +42,9 @@ def list_published(start=0, page_length=20, city=None, asset_type=None):
         "publication_status": "Published",
     }
     if city:
-        filters["city"] = city
+        filters["city"] = _clean_text(city, _("City"), MAX_CITY_LENGTH)
     if asset_type:
-        filters["asset_type"] = asset_type
+        filters["asset_type"] = _clean_text(asset_type, _("Asset type"), 64)
 
     rows = frappe.get_all(
         "EGID Industrial Asset",
@@ -47,8 +69,16 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
     """Authenticated client submission. New assets are always unpublished and pending review."""
     if frappe.session.user == "Guest":
         frappe.throw(_("Please sign in before submitting an industrial opportunity."), frappe.PermissionError)
-    if not asset_title or not asset_type or not city:
-        frappe.throw(_("Asset title, asset type and city are required."))
+
+    asset_title = _clean_text(asset_title, _("Asset title"), MAX_TITLE_LENGTH, required=True)
+    city = _clean_text(city, _("City"), MAX_CITY_LENGTH, required=True)
+    asset_type = _clean_text(asset_type, _("Asset type"), 64, required=True)
+    governorate = _clean_text(governorate, _("Governorate"), 100)
+    industrial_zone = _clean_text(industrial_zone, _("Industrial zone"), 160)
+    description = _clean_text(description, _("Description"))
+    location_address = _clean_text(location_address, _("Manual location"), 1000)
+    google_maps_url = _clean_text(google_maps_url, _("Google Maps link"), 2048)
+    transaction_type = _clean_text(transaction_type, _("Transaction type"), 32)
 
     asset_type_map = {
         "مصنع": "Factory", "مخزن": "Warehouse", "ورشة": "Workshop",
@@ -60,27 +90,29 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
     transaction_type = transaction_type_map.get(transaction_type, transaction_type)
     if asset_type not in ("Industrial Land", "Factory", "Warehouse", "Workshop", "Full Project", "Opportunity"):
         frappe.throw(_("Unsupported industrial asset type."))
+    if transaction_type and transaction_type not in ("Sale", "Lease", "Investment"):
+        frappe.throw(_("Unsupported transaction type."))
 
     try:
         area_value = float(area_sqm) if area_sqm not in (None, "") else None
     except (TypeError, ValueError):
         frappe.throw(_("Area must be a valid number."))
-    if area_value is not None and area_value <= 0:
-        frappe.throw(_("Area must be greater than zero."))
+    if area_value is not None and (area_value <= 0 or area_value > 100000000):
+        frappe.throw(_("Area must be greater than zero and within the supported range."))
 
     _validate_maps_url(google_maps_url)
     doc = frappe.get_doc({
         "doctype": "EGID Industrial Asset",
-        "asset_title": asset_title.strip(),
+        "asset_title": asset_title,
         "asset_type": asset_type,
-        "city": city.strip(),
+        "city": city,
         "area_sqm": area_value,
         "transaction_type": transaction_type,
         "governorate": governorate,
         "industrial_zone": industrial_zone,
         "description": description,
         "location_address": location_address,
-        "google_maps_url": google_maps_url.strip() if google_maps_url else None,
+        "google_maps_url": google_maps_url,
         "submitted_by": frappe.session.user,
         "verification_status": "Pending Review",
         "publication_status": "Unpublished",
@@ -95,8 +127,13 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
 def submit_inquiry(asset, subject, contact_name, contact_phone, contact_email=None, message=None):
     if frappe.session.user == "Guest":
         frappe.throw(_("Please sign in before submitting an inquiry."), frappe.PermissionError)
-    if not asset or not subject or not contact_name or not contact_phone:
-        frappe.throw(_("Asset, subject, contact name and phone are required."))
+
+    asset = _clean_text(asset, _("Asset"), 140, required=True)
+    subject = _clean_text(subject, _("Subject"), 180, required=True)
+    contact_name = _clean_text(contact_name, _("Contact name"), MAX_CONTACT_LENGTH, required=True)
+    contact_phone = _clean_text(contact_phone, _("Contact phone"), 40, required=True)
+    contact_email = _clean_text(contact_email, _("Contact email"), 254)
+    message = _clean_text(message, _("Message"), MAX_TEXT_LENGTH)
 
     asset_doc = frappe.get_doc("EGID Industrial Asset", asset)
     if asset_doc.verification_status != "Verified" or asset_doc.publication_status != "Published":
@@ -121,6 +158,9 @@ def review_asset(asset, decision, notes=None):
     """Record a verification decision; publication remains a separate privileged action."""
     if not (frappe.has_role("System Manager") or frappe.has_role("EGID Verification Officer")):
         frappe.throw(_("You are not authorized to review industrial assets."), frappe.PermissionError)
+    asset = _clean_text(asset, _("Asset"), 140, required=True)
+    decision = _clean_text(decision, _("Decision"), 24, required=True)
+    notes = _clean_text(notes, _("Internal notes"), MAX_TEXT_LENGTH)
     if decision not in ("Verified", "Rejected"):
         frappe.throw(_("Decision must be Verified or Rejected."))
 
@@ -141,6 +181,7 @@ def publish_asset(asset):
     """Publish only a verified asset after a separate reviewer decision."""
     if not (frappe.has_role("System Manager") or frappe.has_role("EGID Verification Officer")):
         frappe.throw(_("You are not authorized to publish industrial assets."), frappe.PermissionError)
+    asset = _clean_text(asset, _("Asset"), 140, required=True)
 
     doc = frappe.get_doc("EGID Industrial Asset", asset)
     if doc.verification_status != "Verified" or not doc.reviewed_by:
