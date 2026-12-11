@@ -76,3 +76,9 @@ test("assistant frontend provides contextual page prompts and does not transmit 
   assert.match(ui, /page_context: getPageContext\(\)/);
   assert.doesNotMatch(ui, /page\.textContent/);
 });
+
+test("server page context ignores user-controlled headings and accepts only allowlisted routes", () => {
+  assert.match(endpoint, /route = route if isinstance\(route, str\) and route in ALLOWED_PAGE_ROUTES else ""/);
+  assert.match(endpoint, /return \{"route": route, "title": "", "language": language\}/);
+  assert.doesNotMatch(endpoint, /CURRENT EGID PAGE TITLE/);
+});
