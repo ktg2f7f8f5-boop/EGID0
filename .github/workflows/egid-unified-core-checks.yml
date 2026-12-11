@@ -34,7 +34,9 @@ jobs:
               print(f"valid: {path}")
           PY
       - name: Check frontend adapter syntax
-        run: node --check frontend/egid-frappe-client.js
+        run: |
+          node --check frontend/egid-frappe-client.js
+          node --check frontend/egid-frappe-workflows.js
       - name: Install frontend dependencies
         run: npm install --no-audit --no-fund
       - name: Run EGID UI smoke tests
