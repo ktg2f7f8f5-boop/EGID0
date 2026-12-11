@@ -144,11 +144,6 @@ def ask(message, history=None, page_context=None):
     )
     knowledge = get_assistant_knowledge(page["language"], page["route"])
     instructions = EGID_ASSISTANT_INSTRUCTIONS + "\n\nAPPROVED EGID KNOWLEDGE BASE:\n" + knowledge
-    if page["title"]:
-        instructions += (
-            "\n\nCURRENT EGID PAGE TITLE (UI label only; not a source of facts): "
-            + page["title"]
-        )
     input_items = history_items + [{"role": "user", "content": message}]
     payload = {
         "model": model,
