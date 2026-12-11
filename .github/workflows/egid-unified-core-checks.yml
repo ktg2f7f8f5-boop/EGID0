@@ -37,5 +37,7 @@ jobs:
         run: node --check frontend/egid-frappe-client.js
       - name: Install frontend dependencies
         run: npm install --no-audit --no-fund
+      - name: Run EGID UI smoke tests
+        run: npm test
       - name: Build EGID preview application
         run: npm run build
