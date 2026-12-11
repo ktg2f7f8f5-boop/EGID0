@@ -104,7 +104,7 @@
     const rows = Array.isArray(response && response.items) ? response.items : [];
     window.EGID_REMOTE_ASSETS = rows.map(mapAsset);
     window.EGID_REMOTE_ASSETS_LOADED = true;
-    const current = typeof window.hist !== "undefined" && window.hist[window.hi];
+    const current = typeof hist !== "undefined" && hist[hi];
     if (current && current.view === "opps" && typeof window.rerender === "function") window.rerender();
     return window.EGID_REMOTE_ASSETS;
   }
@@ -267,6 +267,11 @@
       await submitAsset(saveAsset); return;
     }
     const inquiryOpen = target.closest("[data-egid-inquiry]");
+    if (inquiryOpen && !configured()) {
+      event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
+      notify(tr("إرسال الاستفسارات الرسمي سيتاح بعد ربط خادم EGID. هذه معاينة فقط.","Official inquiries will be enabled when the EGID server is connected. This is a preview only."));
+      return;
+    }
     if (inquiryOpen && configured()) {
       event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
       openInquiry(inquiryOpen.getAttribute("data-egid-inquiry")); return;
