@@ -51,3 +51,10 @@ test("service-worker shell only precaches existing root-relative files", async (
     await readFile(new URL("../" + path.replace(/^\.\//, ""), import.meta.url));
   }
 });
+
+
+test("owner console clearly identifies local preview mode and non-production actions", () => {
+  assert.match(html, /وضع المعاينة — ليس اعتماداً إنتاجياً/);
+  assert.match(html, /إجراءات الاعتماد والرفض والتعديلات لا تُعد قرارات فعلية/);
+  assert.match(html, /تسجيل الدخول هنا يفتح لوحة معاينة محلية فقط/);
+});

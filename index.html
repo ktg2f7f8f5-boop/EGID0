@@ -1177,6 +1177,10 @@ function view(name, arg) {
     if (state.role !== 'admin') return { h: `<div class="lock">${t('locked')}</div>` };
     return { h: `
       <div class="hdr">🛡️ ${isAr?'لوحة تحكم المالك وطابور الاعتماد المؤقت':'Owner Console & Provisional Queue'}</div>
+      <div class="card" role="status" aria-live="polite" style="margin:10px 0;border:1px solid var(--gold);background:var(--card2)">
+        <strong style="color:var(--gold)">⚠️ ${isAr?'وضع المعاينة — ليس اعتماداً إنتاجياً':'Preview mode — not production authorization'}</strong>
+        <p style="font-size:12px;line-height:1.7;margin:6px 0 0">${isAr?'هذه اللوحة تعمل حالياً ببيانات ومحاكاة محلية على هذا المتصفح. إجراءات الاعتماد والرفض والتعديلات لا تُعد قرارات فعلية ولا تنشر عروضاً حقيقية. لا تُدخل بيانات عملاء أو مستندات سرية أو معلومات مالية. لن تُفعّل الصلاحيات الحقيقية إلا بعد ربط خادم موثّق واختبار صلاحياته.':'This console currently uses local demo state in this browser. Approvals, rejections and edits are simulations, not real decisions or publication. Do not enter customer data, confidential documents or financial information. Real privileges require a verified server and tested authorization.'}</p>
+      </div>
       ${(state.provisional || []).map((p, i) => `<div class="card">
         <h3>${esc(p.summary)}</h3>
         <p>${esc(p.by)} · ${esc(p.status)}</p>
@@ -2968,8 +2972,8 @@ ${sheets}
 
   window.openOwnerGate = function() {
     const isAr = LANG === 'ar';
-    showSheet(isAr ? '🔒 بوابة المالك المعزولة (SHA-256)' : '🔒 Isolated Owner Gate (SHA-256)', `
-      <p class="note">${isAr ? 'مسار سيادي معزول تماماً عن المستخدمين والموظفين — التحقق يتم عبر بصمة SHA-256.' : 'Sovereign path isolated from users & staff — verified via SHA-256 digest.'}</p>
+    showSheet(isAr ? '🔒 بوابة المالك — معاينة تجريبية' : '🔒 Owner Gate — Preview Mode', `
+      <p class="note">${isAr ? 'تسجيل الدخول هنا يفتح لوحة معاينة محلية فقط؛ ولا يمثل مصادقة إنتاجية أو حماية لبيانات حقيقية.' : 'Sign-in here opens a local preview console only; it is not production authentication or protection for real data.'}</p>
       <input id="own-email" type="email" autocomplete="username" placeholder="${isAr ? 'بريد المالك (owner@egid.eg)' : 'Owner Email (owner@egid.eg)'}" />
       <input id="own-pw" type="password" autocomplete="current-password" placeholder="${isAr ? 'كلمة مرور المالك' : 'Owner Password'}" />
       <button class="btn" onclick="verifyOwnerPin()">🛡️ ${isAr ? 'دخول المالك وفتح لوحة التحكم' : 'Sign In & Unlock Owner Console'}</button>
