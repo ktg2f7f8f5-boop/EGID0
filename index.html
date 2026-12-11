@@ -34,6 +34,13 @@ body{
 button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .app{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden}
 
+/* EGID backend readiness indicator */
+.egid-backend-status{display:inline-flex;align-items:center;gap:6px;max-width:150px;padding:4px 8px;border:1px solid var(--line);border-radius:999px;background:var(--card2);font-size:10px;font-weight:800;white-space:nowrap}
+.egid-backend-status::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ter);flex:0 0 auto}
+.egid-backend-status[data-state="online"]::before{background:var(--ok-bright)}
+.egid-backend-status[data-state="offline"]::before{background:var(--red)}
+.egid-backend-status[data-state="checking"]::before{background:var(--gold)}
+@media(max-width:390px){.egid-backend-status{max-width:94px;overflow:hidden;text-overflow:ellipsis;padding:4px 6px}}
 /* ===== Ultra-Clean Top Header ===== */
 .topbar{
   background:var(--hdr); border-bottom:1px solid var(--line);
@@ -617,6 +624,7 @@ html[data-theme="light"] .tab.on{ color:#8F6D34; font-weight:800; }
     <button class="ib" id="searchBtn" aria-label="بحث" title="بحث شامل">⌕</button>
     <button class="ib" id="cartBtn" aria-label="السلة" title="مساحة العمل">🛒<span class="n" id="cartN" hidden>0</span></button>
     <button class="ib" id="glossBtn" aria-label="القاموس" title="القاموس">📖</button>
+    <span id="egidBackendStatus" class="egid-backend-status" data-state="unconfigured" role="status" aria-live="polite" title="حالة الاتصال الخلفي">غير مهيأ</span>
     <button class="ib" id="aiBtn" aria-label="المساعد" title="المساعد الذكي">✦</button>
     <button class="pill" id="langBtn" style="height:28px;padding:0 8px;font-size:11px;">EN</button>
     <button class="ib" id="printExportBtn" aria-label="طباعة وتصدير" title="طباعة وتصدير">🖨️</button>
@@ -635,6 +643,7 @@ html[data-theme="light"] .tab.on{ color:#8F6D34; font-weight:800; }
 <aside class="drawer" id="drawer"></aside>
 <div class="sheet" id="sheet"><div class="grab"></div><div id="sheetBody"></div></div>
 
+<script src="frontend/egid-frappe-client.js"></script>
 <script>window.EGID_API_BASE = window.EGID_API_BASE || '';
 
 
@@ -3414,7 +3423,43 @@ ${sheets}
         </div>
       </div>
       <scr` + `ipt>window.onload=function(){setTimeout(function(){window.print();},220);};</scr` + `ipt>
-      </body></html>`;
+      
+<script>
+/* EGID live backend status: never infer connectivity from the static Pages shell. */
+(function () {
+  const badge = document.getElementById("egidBackendStatus");
+  if (!badge) return;
+  const labels = {
+    ar: { unconfigured: "الخلفية غير مهيأة", checking: "جارٍ الفحص", online: "الخلفية متصلة", offline: "الخلفية غير متاحة" },
+    en: { unconfigured: "Backend not configured", checking: "Checking backend", online: "Backend online", offline: "Backend unavailable" }
+  };
+  function setState(state) {
+    const lang = document.documentElement.lang === "en" ? "en" : "ar";
+    badge.dataset.state = state;
+    badge.textContent = labels[lang][state];
+    badge.title = labels[lang][state];
+  }
+  async function check() {
+    const basePath = String(window.EGID_API_BASE || "").trim();
+    if (!basePath || !window.EGIDFrappeClient) {
+      setState("unconfigured");
+      return;
+    }
+    setState("checking");
+    try {
+      const client = window.EGIDFrappeClient.create({ basePath, timeoutMs: 5000 });
+      const result = await client.getHealth();
+      setState(result && result.status === "available" && result.database === "available" ? "online" : "offline");
+    } catch (_error) {
+      setState("offline");
+    }
+  }
+  check();
+  window.setInterval(check, 60000);
+  window.addEventListener("egid:backend-config-changed", check);
+})();
+</script>
+</body></html>`;
 
     const w = window.open('', '_blank', 'width=900,height=1100');
     if (w) {
