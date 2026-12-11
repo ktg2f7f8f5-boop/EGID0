@@ -71,7 +71,7 @@ def list_published(start=0, page_length=20, city=None, asset_type=None):
         filters=filters,
         fields=[
             "name", "asset_title", "asset_type", "governorate", "city",
-            "industrial_zone", "area_sqm", "transaction_type",
+            "industrial_zone", "area_sqm", "transaction_type", "description",
             "location_address", "google_maps_url",
             "verification_status", "publication_status", "modified",
         ],
