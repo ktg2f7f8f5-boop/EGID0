@@ -821,7 +821,7 @@ function logAudit(action) {
   if (state.audit.length > 60) state.audit.length = 60;
   saveState();
 }
-const allAssets = () => [...DATA.assets, ...(state.customAssets || [])];
+const allAssets = () => window.EGID_API_BASE ? [...(window.EGID_REMOTE_ASSETS || [])] : [...DATA.assets, ...(state.customAssets || [])];
 
 const L = {
   ar: { home:'الرئيسية', opps:'الفرص', services:'الخدمات', acc:'حسابي', consult:'الاستشارات', lic:'التراخيص', more:'المزيد', projects:'مشروعي', deal:'الصفقة', workspace:'مساحة العمل', search:'بحث', cart:'السلة', gloss:'القاموس', ai:'المساعد الذكي', settings:'الإعدادات', rooms:'القاعات', fin:'المالية', supply:'التوريد', comms:'التواصل', hr:'الموارد البشرية', export:'التصدير والطباعة', admin:'لوحة المالك', opp:'تفاصيل الأصل', svc:'الخدمة', stage:'المرحلة', calc:'حاسبة الجدوى', lang:'EN', theme:'المظهر', light:'فاتح', dark:'داكن', gov:'المحافظة', city:'المدينة', sector:'القطاع', area:'المساحة', price:'السعر', license:'الترخيص', fees:'القواعد التجارية والعمولات', locked:'🔒 هذا القسم مخصص لصلاحيات المالك فقط', disc:'بيانات استرشادية آمنة — بوابة مصر للتنمية الصناعية (EGID).' },
@@ -1025,6 +1025,7 @@ function view(name, arg) {
        ${a.locationUrl ? `<a class="btn sec" data-map-link href="${esc(a.locationUrl)}" target="_blank" rel="noopener noreferrer">📍 ${isAr?'فتح الموقع على خرائط Google':'Open in Google Maps'}</a><button class="btn sec" data-map-copy="${esc(a.locationUrl)}">📋 ${isAr?'نسخ رابط الموقع':'Copy Location Link'}</button>` : '' }
       <button class="btn" data-add="${esc(a.id)}">🧰 ${isAr?'إضافة لمساحة العمل وطلب معاينة':'Add to Workspace & Inspect'}</button>
       <button class="btn sec" data-createdeal="${esc(a.id)}">🤝 ${isAr?'بدء صفقة وساطة على هذا الأصل':'Start Deal Room for This Asset'}</button>
+      <button class="btn sec" data-egid-inquiry="${esc(a.id)}">✉️ ${isAr?'إرسال استفسار رسمي إلى EGID':'Send an Official Inquiry to EGID'}</button>
       <button class="btn sec" data-cmp="${esc(a.id)}">${inCmp?(isAr?'✓ في المقارنة (إزالة)':'✓ In Compare (Remove)'):(isAr?'⚖️ إضافة للمقارنة':'⚖️ Add to Compare')}</button>` };
   }
 
@@ -3429,6 +3430,7 @@ ${sheets}
       </div>
       <scr` + `ipt>window.onload=function(){setTimeout(function(){window.print();},220);};</scr` + `ipt>
       
+<script src="frontend/egid-frappe-workflows.js"></script>
 </body></html>`;
 
     const w = window.open('', '_blank', 'width=900,height=1100');
