@@ -41,13 +41,22 @@
       } else if (method !== "GET") {
         headers["Content-Type"] = "application/json";
         const csrf = readCookie("csrf_token");
-        if (csrf) headers["X-Frappe-CSRF-Token"] = csrf;
+        if (!csrf) {
+          clearTimeout(timeout);
+          throw new Error("Missing Frappe CSRF token; write request was blocked");
+        }
+        headers["X-Frappe-CSRF-Token"] = csrf;
         init.body = JSON.stringify(args || {});
       }
 
       try {
         const response = await fetch(url.toString(), init);
-        const payload = await response.json().catch(() => ({}));
+        let payload;
+        try {
+          payload = await response.json();
+        } catch (_parseError) {
+          throw new Error("EGID service returned a non-JSON response");
+        }
         if (!response.ok) {
           const error = new Error(payload.exception || payload.message || "EGID service request failed");
           error.status = response.status;
