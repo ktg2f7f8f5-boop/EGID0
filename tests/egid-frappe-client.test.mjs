@@ -56,6 +56,19 @@ test("Frappe client exposes a dedicated backend readiness check", async () => {
   assert.ok(requestUrl.endsWith("/api/method/egid_core.api.v1.health.get_health"));
 });
 
+test("Frappe health check preserves backend-unavailable HTTP status", async () => {
+  const client = loadClient(async () => ({
+    ok: false,
+    status: 503,
+    json: async () => ({ message: { service: "egid-core", status: "unavailable", database: "unavailable" } })
+  }));
+  await assert.rejects(client.getHealth(), (error) => {
+    assert.equal(error.status, 503);
+    assert.equal(error.payload.message.status, "unavailable");
+    return true;
+  });
+});
+
 test("Frappe client uses same-origin credentials and unwraps Frappe message", async () => {
   let request;
   const client = loadClient(async (url, init) => {
