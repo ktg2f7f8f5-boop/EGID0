@@ -2,7 +2,7 @@
 
 Audit date: 2026-12-12  
 Branch reviewed: `EGID-UNIFIED-FRAPPE-CORE`  
-Reviewed branch head: `fb6bab42ab837c12daf4719f5565faf43f9bdf20`  
+Reviewed branch head: `6b9600e434c17cd284e534aea9503833e238b735`  
 Repository: `ktg2f7f8f5-boop/EGID0`
 
 ## Scope and protection
@@ -15,9 +15,9 @@ Repository: `ktg2f7f8f5-boop/EGID0`
 
 ## Verified delivery signals
 
-- GitHub Actions run `48886173864` for the reviewed commit completed successfully: EGID Unified Core static checks.
-- GitHub Pages deployment run `48886172038` for the same commit completed successfully.
-- The prior CI output recorded 52 passing tests and no failures.
+- GitHub Actions run `48901985316` for the reviewed commit completed successfully: EGID Unified Core static checks.
+- GitHub Pages deployment run `48901984289` for the same commit completed successfully.
+- The current CI output records 109 passing tests and no failures.
 - This confirms CI and the Pages deployment job, not visual browser QA, authenticated user journeys, or production readiness.
 
 ## Critical architecture finding — two frontend entry points
@@ -81,3 +81,13 @@ Do not change the repository to Private until the public website has a verified 
 5. Re-run CI and browser QA; then decide on public release and repository privacy.
 
 This is a scoped engineering audit, not a penetration test, visual QA certification, or production-readiness approval.
+
+
+## Follow-up performed after the audit snapshot
+
+- Removed browser-shipped owner email/password SHA-256 verifiers from the public standalone preview.
+- Replaced the credential prompt with an explicit local admin-preview action and a warning that it is not production authentication.
+- Updated the preview smoke test to assert that owner hashes and password comparisons are absent.
+- Corrected the GPT assistant deployment notes: page context contains only the allowlisted route key and language, not a page heading.
+- Latest static checks: 109/109 tests passed.
+- Latest GitHub Pages build and deployment completed successfully for the reviewed head.
