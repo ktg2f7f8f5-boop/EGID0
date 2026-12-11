@@ -2662,16 +2662,16 @@ ${sheets}
         </div>
       </div>
       <div class="card">
-        <h3>📈 ${isAr ? 'تقرير الزوار والنقرات وتتبع الحركة (مباشر)' : 'Live Visitor, Clicks & Movement Report'}</h3>
+        <h3>📈 ${isAr ? 'تحليلات الجلسة والنقرات والتنقل' : 'Session, Click & Navigation Analytics'}</h3>
         <div class="kpi3" style="margin-top:8px">
-          <div class="kpi-pill"><span>${isAr?'المشاهدات':'Views'}</span><b>${telem.totalViews}</b></div>
+          <div class="kpi-pill"><span>${isAr?'مشاهدات الجلسة':'Session views'}</span><b>${telem.totalViews}</b></div>
           <div class="kpi-pill"><span>${isAr?'النقرات':'Clicks'}</span><b>${telem.totalClicks}</b></div>
           <div class="kpi-pill"><span>${isAr?'الشاشات':'Pages'}</span><b>${Object.keys(telem.pageCounts).length}</b></div>
         </div>
         <p style="font-size:12px"><b>${isAr?'مسار الحركة الأخير:':'Recent Path:'}</b> ${esc(recentPath || curView)}</p>
         ${topClicks.length ? `<div class="tbl-wrap"><table class="v9-tbl"><thead><tr><th>${isAr?'العنصر / الزر':'Element'}</th><th>${isAr?'النقرات':'Clicks'}</th></tr></thead><tbody>${topClicks.map(([k,v])=>`<tr><td>${esc(k)}</td><td><b>${v}</b></td></tr>`).join('')}</tbody></table></div>` : ''}
         <div class="v9-row" style="margin-top:8px">
-          <button class="btn" onclick="exportEgidVisitorCsv()">📥 ${isAr ? 'تصدير تقرير الزوار (CSV)' : 'Export Visitor CSV'}</button>
+          <button class="btn" onclick="exportEgidVisitorCsv()">📥 ${isAr ? 'تصدير تقرير الجلسة (CSV)' : 'Export Session CSV'}</button>
           <button class="btn sec" onclick="exportEgidExcel('Analytics')">📊 ${isAr ? 'تصدير التحليلات (Excel)' : 'Export Analytics (Excel)'}</button>
         </div>
       </div>
