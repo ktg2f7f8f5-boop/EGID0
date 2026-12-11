@@ -111,3 +111,25 @@ test("pause and publication operations are idempotent", () => {
   assert.match(publish, /if doc\.publication_status == "Published"[\s\S]*?"changed": False/);
   assert.match(pause, /if doc\.publication_status != "Published"[\s\S]*?"changed": False/);
 });
+
+
+test("DocType controller blocks direct Desk bypass of verification and publication workflow", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const controller = await readFile(new URL("../frappe_app/egid_core/egid_core/doctype/egid_industrial_asset/egid_industrial_asset.py", import.meta.url), "utf8");
+  assert.match(controller, /workflow_fields = \([\s\S]*?"verification_status"[\s\S]*?"publication_status"/);
+  assert.match(controller, /self\.is_new\(\)/);
+  assert.match(controller, /self\.get_doc_before_save\(\)/);
+  assert.match(controller, /egid_asset_workflow_action/);
+  assert.match(controller, /can only be changed through EGID workflow actions/);
+  assert.match(controller, /New assets cannot be pre-reviewed or pre-published/);
+});
+
+test("only the review, publish and pause endpoints use the guarded workflow save", () => {
+  assert.match(api, /def _save_asset_workflow\(doc\):[\s\S]*?frappe\.flags\.egid_asset_workflow_action = True[\s\S]*?finally:[\s\S]*?frappe\.flags\.egid_asset_workflow_action = previous/);
+  const review = api.slice(api.indexOf("def review_asset"), api.indexOf("def _require_any_role"));
+  const publish = api.slice(api.indexOf("def publish_asset"), api.indexOf("def pause_asset_publication"));
+  const pause = api.slice(api.indexOf("def pause_asset_publication"));
+  assert.match(review, /_save_asset_workflow\(doc\)/);
+  assert.match(publish, /_save_asset_workflow\(doc\)/);
+  assert.match(pause, /_save_asset_workflow\(doc\)/);
+});
