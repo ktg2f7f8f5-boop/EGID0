@@ -13,8 +13,9 @@ test("EGID prototype keeps Arabic RTL and mobile viewport foundations", () => {
 
 test("EGID prototype includes both theme tokens and location actions", () => {
   assert.match(html, /data-theme="light"/i);
-  assert.match(html, /locationForm/);
-  assert.match(html, /mapActions/);
+  assert.match(html, /id="na-location-address"/);
+  assert.match(html, /id="na-location-url"/);
+  assert.match(html, /data-map-copy/);
   assert.match(html, /Location not provided|الموقع غير متاح|لم يتم تحديد الموقع/i);
 });
 
