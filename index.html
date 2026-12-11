@@ -980,7 +980,7 @@ function view(name, arg) {
     return { h: `
       <input class="srch-inline" id="oppsSearch" placeholder="${isAr?'🔍 ابحث في الفرص الصناعية والمدن والقطاعات...':'🔍 Search opportunities, cities & sectors...'}"/>
       <div class="chips">${['all','مصنع','مخزن','أرض','جمالون','خرساني'].map(c => `<span class="chip ${filter===c?'on':''}" data-filter="${c}">${c==='all'?(isAr?'الكل':'All'):c}</span>`).join('')}</div>
-      <div class="group">${list.map(a => `<div class="cell" data-go="opp" data-arg="${esc(a.id)}"><div style="flex:1"><div>${esc(isAr?a.name:(a.nameEn||a.name))}</div><div class="s">${esc(isAr?a.city:(a.cityEn||a.city))} · ${esc(a.area)} · ${esc(a.struct||'')} · ${esc(a.price)} · <span class="v9-tag">${a.verificationStage||14}/14</span></div></div><span class="chev">›</span></div>`).join('')}</div>
+      <div class="group">${list.map(a => `<div class="cell" data-go="opp" data-arg="${esc(a.id)}"><div style="flex:1"><div>${esc(isAr?a.name:(a.nameEn||a.name))}</div><div class="s">${esc(isAr?a.city:(a.cityEn||a.city))} · ${esc(a.area)} · ${esc(a.struct||'')} · ${esc(a.price)} · <span class="v9-tag">${a.verificationStage||14}/14</span></div>${a.locationUrl ? `<div class="s">📍 ${esc(a.locationAddress|| (isAr?'رابط الموقع متاح':'Location link available'))}</div><div style="display:flex;gap:6px;margin-top:6px"><a class="v13-act-btn gold" data-map-link href="${esc(a.locationUrl)}" target="_blank" rel="noopener noreferrer">📍 ${isAr?'فتح الموقع':'Open Location'}</a><button class="v13-act-btn" data-map-copy="${esc(a.locationUrl)}">${isAr?'نسخ الرابط':'Copy Link'}</button></div>` : `<div class="s">${isAr?'الموقع غير مضاف':'Location not provided'}</div>`}</div><span class="chev">›</span></div>`).join('')}</div>
       ${cmp.length >= 2 ? `<div class="card"><h3>⚖️ ${isAr?'مقارنة الأصول المحددة':'Selected Assets Comparison'}</h3><table class="v9-tbl"><thead><tr><th>${isAr?'الأصل':'Asset'}</th><th>${isAr?'المساحة':'Area'}</th><th>${isAr?'السعر':'Price'}</th></tr></thead><tbody>${cmp.map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(x.area)}</td><td>${esc(x.price)}</td></tr>`).join('')}</tbody></table></div>`:''}
       <button class="btn sec" id="btn-submit-asset">➕ ${isAr?'تقديم أصل صناعي جديد (14 مرحلة اعتماد)':'Submit Industrial Asset (14-Stage)'}</button>
       <p class="note">${t('disc')}</p>` };
@@ -1000,6 +1000,8 @@ function view(name, arg) {
       <div class="group">
         <div class="cell"><span>${t('gov')}</span><span class="val">${esc(isAr?a.gov:(a.govEn||a.gov))}</span></div>
         <div class="cell"><span>${t('city')}</span><span class="val">${esc(isAr?a.city:(a.cityEn||a.city))}</span></div>
+        <div class="cell"><span>${isAr?'العنوان / وصف الموقع':'Manual Location'}</span><span class="val">${esc(a.locationAddress|| (isAr?'غير مضاف':'Not provided'))}</span></div>
+        <div class="cell"><span>${isAr?'رابط خرائط Google':'Google Maps Link'}</span><span class="val">${a.locationUrl ? (isAr?'متاح':'Available') : (isAr?'غير مضاف':'Not provided')}</span></div>
         <div class="cell"><span>${t('sector')}</span><span class="val">${esc(isAr?a.sector:(a.sectorEn||a.sector))}</span></div>
         <div class="cell"><span>${t('area')}</span><span class="val">${esc(a.area)}</span></div>
         <div class="cell"><span>${isAr?'القدرة الكهربائية':'Power'}</span><span class="val">${esc(a.power)}</span></div>
@@ -1008,6 +1010,7 @@ function view(name, arg) {
         <div class="cell"><span>${t('license')}</span><span class="val">${esc(isAr?a.license:(a.licenseEn||a.license))}</span></div>
       </div>
       <p class="note" style="font-size:13.5px;color:var(--text);margin:0 4px 10px;">${esc(isAr?a.desc:(a.descEn||a.desc))}</p>
+       ${a.locationUrl ? `<a class="btn sec" data-map-link href="${esc(a.locationUrl)}" target="_blank" rel="noopener noreferrer">📍 ${isAr?'فتح الموقع على خرائط Google':'Open in Google Maps'}</a><button class="btn sec" data-map-copy="${esc(a.locationUrl)}">📋 ${isAr?'نسخ رابط الموقع':'Copy Location Link'}</button>` : '' }
       <button class="btn" data-add="${esc(a.id)}">🧰 ${isAr?'إضافة لمساحة العمل وطلب معاينة':'Add to Workspace & Inspect'}</button>
       <button class="btn sec" data-createdeal="${esc(a.id)}">🤝 ${isAr?'بدء صفقة وساطة على هذا الأصل':'Start Deal Room for This Asset'}</button>
       <button class="btn sec" data-cmp="${esc(a.id)}">${inCmp?(isAr?'✓ في المقارنة (إزالة)':'✓ In Compare (Remove)'):(isAr?'⚖️ إضافة للمقارنة':'⚖️ Add to Compare')}</button>` };
@@ -1925,9 +1928,28 @@ function toggleRoleSubmit(rk, val) {
 }
 
 // Upgrade New Asset & New Deal modals to capture Coordinates + Google Maps Pin + all categories
+function isValidGoogleMapsUrl(value) {
+  try {
+    const u = new URL(value);
+    const host = (u.hostname || '').toLowerCase();
+    return u.protocol === 'https:' && !u.username && !u.password &&
+      (['maps.google.com','maps.app.goo.gl','goo.gl'].includes(host) ||
+       (['google.com','www.google.com'].includes(host) && u.pathname.startsWith('/maps')));
+  } catch (_) { return false; }
+}
 const _origOnClick = onClick;
 onClick = function(e) {
   const isAr = LANG === 'ar';
+  const mapLink = e.target.closest('[data-map-link]');
+  if (mapLink) { e.preventDefault(); e.stopPropagation(); window.open(mapLink.href, '_blank', 'noopener,noreferrer'); return; }
+  const mapCopy = e.target.closest('[data-map-copy]');
+  if (mapCopy) {
+    e.preventDefault(); e.stopPropagation();
+    const link = mapCopy.getAttribute('data-map-copy') || '';
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(()=>toastM(isAr?'تم نسخ رابط الموقع':'Location link copied')).catch(()=>toastM(isAr?'تعذر النسخ؛ انسخ الرابط يدويًا':'Copy unavailable; copy manually'));
+    else toastM(isAr?'النسخ غير مدعوم في هذا المتصفح':'Clipboard is unavailable');
+    return;
+  }
   if (e.target.closest('#btn-submit-asset')) {
     requireAuth('إضافة أصل أو فرصة صناعية جديدة', () => {
       showSheet(isAr?'إضافة أصل / مشروع / فرصة جديدة':'Add New Asset / Project / Opportunity', `
@@ -1935,6 +1957,8 @@ onClick = function(e) {
         <select id="na-op"><option value="بيع">${isAr?'بيع':'Sale'}</option><option value="إيجار">${isAr?'إيجار':'Lease'}</option><option value="شراكة">${isAr?'شراكة / تصنيع للغير':'Partnership / Toll Mfg'}</option></select>
         <input id="na-name" placeholder="${isAr?'اسم الأصل أو المشروع':'Asset or Project Name'}"/>
         <input id="na-city" value="العاشر من رمضان" placeholder="${isAr?'المدينة الصناعية':'Industrial City'}"/>
+        <input id="na-location-address" placeholder="${isAr?'العنوان أو وصف الموقع يدويًا (اختياري)':'Manual address / location directions (optional)'}"/>
+        <input id="na-location-url" type="url" inputmode="url" placeholder="${isAr?'رابط مشاركة الموقع على خرائط Google (اختياري)':'Google Maps share link (optional)'}"/>
         <input id="na-area" type="number" value="1200" placeholder="${isAr?'المساحة م²':'Area m²'}"/>
         <input id="na-price" value="12,500,000 ج.م" placeholder="${isAr?'السعر':'Price'}"/>
         <button class="btn" id="btn-save-new-asset-v10">📤 ${isAr?'إرسال للمراجعة (طابور 14 مرحلة)':'Submit to 14-Stage Queue'}</button>
@@ -1949,8 +1973,11 @@ onClick = function(e) {
     const ct = document.getElementById('na-city')?.value || 'العاشر من رمضان';
     const ar = Number(document.getElementById('na-area')?.value || 1200);
     const pr = document.getElementById('na-price')?.value || '12,500,000 ج.م';
+    const locationAddress = document.getElementById('na-location-address')?.value.trim() || '';
+    const locationUrl = document.getElementById('na-location-url')?.value.trim() || '';
+    if (locationUrl && !isValidGoogleMapsUrl(locationUrl)) { toastM(isAr?'أدخل رابط مشاركة صحيحًا من خرائط Google':'Enter a valid Google Maps share URL'); return; }
     const id = 'AST-' + String(Date.now()).slice(-3);
-    (state.customAssets = state.customAssets || []).push({ id, name: nm, nameEn: nm, gov: 'الشرقية', govEn: 'Al-Sharqia', city: ct, cityEn: ct, sector: 'صناعي', sectorEn: 'Industrial', license: 'قيد التحقق', licenseEn: 'Under Verification', readiness: 'مرحلة 1/14', readinessEn: 'Stage 1/14', type: tp, typeEn: tp, op, opEn: op, struct: 'خرساني', structEn: 'Concrete', area: ar+' م²', areaNum: ar, power: '250 ك.ف.أ', powerNum: 250, price: pr, verificationStage: 1, desc: 'أصل مقدم بانتظار اعتماد المراحل 1–14.', descEn: 'Submitted asset awaiting 14-stage approval.' });
+    (state.customAssets = state.customAssets || []).push({ id, name: nm, nameEn: nm, gov: 'الشرقية', govEn: 'Al-Sharqia', city: ct, cityEn: ct, locationAddress, locationUrl, sector: 'صناعي', sectorEn: 'Industrial', license: 'قيد التحقق', licenseEn: 'Under Verification', readiness: 'مرحلة 1/14', readinessEn: 'Stage 1/14', type: tp, typeEn: tp, op, opEn: op, struct: 'خرساني', structEn: 'Concrete', area: ar+' م²', areaNum: ar, power: '250 ك.ف.أ', powerNum: 250, price: pr, verificationStage: 1, desc: 'أصل مقدم بانتظار اعتماد المراحل 1–14.', descEn: 'Submitted asset awaiting 14-stage approval.' });
     state.provisional.unshift({ id: 'PRV-' + Date.now(), by: state.role, summary: `اعتماد مبدئي (${tp}): ${nm} (${id})`, status: 'pending_owner' });
     saveState(); logAudit('تقديم أصل/فرصة ' + id); closeAll(); rerender(); playChime();
     toastM('✓ أُرسل الأصل لطابور المراجعة');
