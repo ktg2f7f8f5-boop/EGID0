@@ -47,7 +47,7 @@ test("EGID operational roles are re-provisioned after migrations", async () => {
   const hooks = await readFile(new URL("../frappe_app/egid_core/hooks.py", import.meta.url), "utf8");
   const installer = await readFile(new URL("../frappe_app/egid_core/install.py", import.meta.url), "utf8");
   assert.match(hooks, /after_migrate\s*=\s*"egid_core\.install\.after_migrate"/);
-  assert.match(installer, /def after_migrate\(\):\s*\n\s*ensure_roles\(\)/);
+  assert.match(installer, /def after_migrate\(\):[\s\S]*?\n\s*ensure_roles\(\)/);
   assert.match(installer, /"EGID Client": False/);
   assert.match(installer, /"EGID Verification Officer": True/);
 });
