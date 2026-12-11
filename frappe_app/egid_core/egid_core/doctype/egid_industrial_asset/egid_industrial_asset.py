@@ -16,11 +16,16 @@ ALLOWED_MAP_HOSTS = {
 def validate_google_maps_url(value):
     if not value:
         return
-    parsed = urlparse(value.strip())
+    try:
+        parsed = urlparse(value.strip())
+        port = parsed.port
+    except ValueError:
+        frappe.throw("Enter a valid HTTPS Google Maps share link.")
     host = (parsed.hostname or "").lower()
     is_google_maps = (
         host in ALLOWED_MAP_HOSTS
         and parsed.scheme == "https"
+        and port in (None, 443)
         and not parsed.username
         and not parsed.password
         and (
