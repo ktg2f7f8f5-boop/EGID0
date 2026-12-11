@@ -80,7 +80,7 @@
     const input = document.getElementById("egid-gpt-input");
     const send = document.getElementById("egid-gpt-send");
     const status = document.getElementById("egid-gpt-status");
-    if (!input || !send) return;
+    if (!input || !send || send.disabled) return;
     const message = String(suggestedMessage || input.value || "").trim();
     if (!message) return;
     if (!configured() || !window.EGIDFrappeClient) {
@@ -89,6 +89,7 @@
     }
 
     send.disabled = true;
+    document.querySelectorAll("[data-egid-guide]").forEach(button => { button.disabled = true; });
     input.disabled = true;
     const previous = thread.slice(-8).map(item => ({ role: item.role, content: item.content }));
     thread.push({ role: "user", content: message });
@@ -131,6 +132,7 @@
       if (typeof window.toastM === "function") window.toastM(status ? status.textContent : error.message);
     } finally {
       send.disabled = false;
+      document.querySelectorAll("[data-egid-guide]").forEach(button => { button.disabled = false; });
       input.disabled = false;
       input.focus();
     }
@@ -146,6 +148,7 @@
     window.render = trackedRender;
   }
 
+  window.EGID_CURRENT_ROUTE = window.EGID_CURRENT_ROUTE || "home";
   window.sendAiMessage = sendMessage;
   const button = document.getElementById("aiBtn");
   if (button) button.onclick = openAssistant;
