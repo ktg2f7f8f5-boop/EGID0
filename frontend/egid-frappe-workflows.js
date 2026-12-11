@@ -1,0 +1,374 @@
+/* EGID live Frappe workflow bridge.
+ * Static preview remains local/demo-only when EGID_API_BASE is empty.
+ * When configured, Frappe session + server capabilities are authoritative.
+ */
+(function (window, document) {
+  "use strict";
+
+  const configured = () => Boolean(String(window.EGID_API_BASE || "").trim());
+  const client = () => {
+    if (!configured() || !window.EGIDFrappeClient) throw new Error("Frappe backend is not configured.");
+    return window.EGIDFrappeClient.create({ basePath: String(window.EGID_API_BASE).trim(), timeoutMs: 15000 });
+  };
+  const isArabic = () => (document.documentElement.lang || "ar").toLowerCase().startsWith("ar");
+  const tr = (ar, en) => isArabic() ? ar : en;
+  const esc = (value) => String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+  const notify = (message) => {
+    if (typeof window.toastM === "function") window.toastM(message);
+    else window.alert(message);
+  };
+  const login = () => {
+    const base = String(window.EGID_API_BASE || "").replace(/\/+$/, "");
+    const returnTo = window.location.pathname + window.location.search + window.location.hash;
+    window.location.assign(base + "/login?redirect-to=" + encodeURIComponent(returnTo));
+  };
+
+  let contextPromise = null;
+  let lastContext = null;
+  async function getContext(force) {
+    if (!configured()) return null;
+    if (!contextPromise || force) {
+      contextPromise = client().getContext().then((ctx) => {
+        lastContext = ctx || null;
+        updateAdminEntry(lastContext);
+        return lastContext;
+      }).catch((error) => {
+        contextPromise = null;
+        throw error;
+      });
+    }
+    return contextPromise;
+  }
+
+  function updateAdminEntry(ctx) {
+    let button = document.getElementById("egidFrappeAdminEntry");
+    const allowed = Boolean(ctx && ctx.authenticated &&
+      ctx.capabilities && (ctx.capabilities.review_assets || ctx.capabilities.manage_inquiries));
+    if (!button && document.querySelector(".topbar .tools")) {
+      button = document.createElement("button");
+      button.id = "egidFrappeAdminEntry";
+      button.type = "button";
+      button.className = "ib";
+      button.title = tr("إدارة التشغيل","Operations");
+      button.setAttribute("aria-label", tr("إدارة التشغيل","Operations"));
+      button.textContent = "⚙";
+      document.querySelector(".topbar .tools").appendChild(button);
+      button.addEventListener("click", () => {
+        if (typeof window.go === "function") window.go("admin");
+      });
+    }
+    if (button) button.hidden = !allowed;
+  }
+
+  function mapAsset(row) {
+    const typeAr = {
+      "Industrial Land": "أرض صناعية", Factory: "مصنع", Warehouse: "مخزن",
+      Workshop: "ورشة", "Full Project": "مشروع كامل", Opportunity: "فرصة متاحة"
+    };
+    const typeEn = {
+      "Industrial Land": "Industrial Land", Factory: "Factory", Warehouse: "Warehouse",
+      Workshop: "Workshop", "Full Project": "Full Project", Opportunity: "Opportunity"
+    };
+    const transactionAr = { Sale: "بيع", Lease: "إيجار", Investment: "شراكة / استثمار" };
+    const area = row.area_sqm == null ? "" : Number(row.area_sqm).toLocaleString();
+    const name = row.asset_title || row.name;
+    return {
+      id: row.name, name, nameEn: name,
+      gov: row.governorate || "", govEn: row.governorate || "",
+      city: row.city || "", cityEn: row.city || "",
+      sector: row.industrial_zone || "", sectorEn: row.industrial_zone || "",
+      type: typeAr[row.asset_type] || row.asset_type || "",
+      typeEn: typeEn[row.asset_type] || row.asset_type || "",
+      op: transactionAr[row.transaction_type] || row.transaction_type || "",
+      opEn: row.transaction_type || "",
+      area: area ? area + " م²" : tr("غير محدد","Not provided"),
+      areaNum: row.area_sqm == null ? null : Number(row.area_sqm),
+      price: tr("السعر غير مدرج","Price not listed"),
+      power: tr("غير متاح","Not provided"),
+      struct: tr("غير محدد","Not specified"),
+      license: tr("حالة الترخيص غير متاحة","Licence status unavailable"),
+      desc: row.description || "",
+      descEn: row.description || "",
+      locationAddress: row.location_address || "",
+      locationUrl: row.google_maps_url || "",
+      verificationStage: 14,
+      live: true
+    };
+  }
+
+  async function refreshPublishedAssets() {
+    if (!configured()) return [];
+    const response = await client().listPublishedAssets({ start: 0, page_length: 50 });
+    const rows = Array.isArray(response && response.items) ? response.items : [];
+    window.EGID_REMOTE_ASSETS = rows.map(mapAsset);
+    window.EGID_REMOTE_ASSETS_LOADED = true;
+    const current = typeof window.hist !== "undefined" && window.hist[window.hi];
+    if (current && current.view === "opps" && typeof window.rerender === "function") window.rerender();
+    return window.EGID_REMOTE_ASSETS;
+  }
+
+  async function requireLiveSession(label, callback) {
+    if (!configured()) return false;
+    try {
+      const ctx = await getContext(true);
+      if (!ctx || !ctx.authenticated) {
+        notify(tr("يلزم تسجيل الدخول إلى حساب EGID على الخادم لإتمام هذه العملية. سيتم تحويلك إلى صفحة الدخول.","Sign in to your EGID server account to continue. Redirecting to sign-in."));
+        login();
+        return false;
+      }
+      if (typeof callback === "function") await callback(ctx);
+      return true;
+    } catch (error) {
+      notify(tr("تعذر التحقق من جلسة EGID: ","Could not verify EGID session: ") + (error.message || "Unavailable"));
+      return false;
+    }
+  }
+
+  // Replace the preview's simulated authentication gate only in configured/live mode.
+  if (typeof window.requireAuth === "function") {
+    const previewRequireAuth = window.requireAuth;
+    window.requireAuth = function (label, callback) {
+      if (!configured()) return previewRequireAuth(label, callback);
+      requireLiveSession(label, callback);
+      return false;
+    };
+  }
+
+  async function submitAsset(button) {
+    const form = {
+      asset_title: (document.getElementById("na-name")?.value || "").trim(),
+      asset_type: document.getElementById("na-type")?.value || "مصنع",
+      city: (document.getElementById("na-city")?.value || "").trim(),
+      area_sqm: document.getElementById("na-area")?.value || null,
+      transaction_type: document.getElementById("na-op")?.value || null,
+      location_address: (document.getElementById("na-location-address")?.value || "").trim() || null,
+      google_maps_url: (document.getElementById("na-location-url")?.value || "").trim() || null,
+      description: (document.getElementById("na-description")?.value || "").trim() || null
+    };
+    if (!form.asset_title || !form.city) {
+      notify(tr("أدخل اسم الأصل والمدينة قبل الإرسال.","Enter the asset name and city before submitting."));
+      return;
+    }
+    const area = Number(form.area_sqm);
+    if (form.area_sqm && (!Number.isFinite(area) || area <= 0)) {
+      notify(tr("المساحة يجب أن تكون رقمًا أكبر من صفر.","Area must be a number greater than zero."));
+      return;
+    }
+    if (button) button.disabled = true;
+    try {
+      const ctx = await getContext(true);
+      if (!ctx || !ctx.authenticated) { login(); return; }
+      if (!ctx.capabilities || !ctx.capabilities.submit_asset) {
+        throw new Error(tr("حسابك لا يملك صلاحية تقديم أصل صناعي.","Your account cannot submit industrial assets."));
+      }
+      const result = await client().submitIndustrialAsset(form);
+      if (typeof window.closeAll === "function") window.closeAll();
+      notify(tr("تم استلام الأصل وإرساله للمراجعة. رقم الطلب: ","Asset submitted for review. Reference: ") + result.name);
+      if (typeof window.logAudit === "function") window.logAudit("Live Frappe asset submission " + result.name);
+    } catch (error) {
+      notify(tr("لم يتم إرسال الأصل: ","Asset was not submitted: ") + (error.message || "Request failed"));
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
+  function openInquiry(assetId) {
+    requireLiveSession(tr("إرسال استفسار","Submit inquiry"), () => {
+      const body = `
+        <p class="note">${tr("سيُربط الاستفسار بالأصل المحدد ويصل إلى فريق الوساطة بعد الإرسال.","This inquiry will be linked to the selected asset and routed to EGID brokerage.")}</p>
+        <input id="egid-iq-subject" placeholder="${tr("موضوع الاستفسار","Inquiry subject")}" />
+        <input id="egid-iq-name" placeholder="${tr("الاسم الكامل","Full name")}" />
+        <input id="egid-iq-phone" type="tel" autocomplete="tel" placeholder="${tr("رقم الهاتف","Phone number")}" />
+        <input id="egid-iq-email" type="email" autocomplete="email" placeholder="${tr("البريد الإلكتروني (اختياري)","Email (optional)")}" />
+        <textarea id="egid-iq-message" rows="4" placeholder="${tr("تفاصيل الاستفسار","Inquiry details")}"></textarea>
+        <button class="btn" id="egid-iq-submit" data-asset="${esc(assetId)}">${tr("إرسال الاستفسار رسميًا","Submit official inquiry")}</button>`;
+      if (typeof window.showSheet === "function") window.showSheet(tr("استفسار رسمي إلى EGID","Official EGID Inquiry"), body);
+    });
+  }
+
+  function renderAdminPanel(target, ctx) {
+    if (!target) return;
+    const caps = (ctx && ctx.capabilities) || {};
+    if (!ctx || !ctx.authenticated || (!caps.review_assets && !caps.manage_inquiries)) {
+      target.innerHTML = `<div class="card"><h3>${tr("لوحة التشغيل الخلفية","Backend Operations")}</h3><p>${tr("هذا الحساب لا يملك صلاحيات مراجعة الأصول أو إدارة الاستفسارات.","This account has no asset-review or inquiry-management permissions.")}</p></div>`;
+      return;
+    }
+    target.innerHTML = `<div class="card"><h3>⚙️ ${tr("لوحة تشغيل EGID المرتبطة بالخادم","EGID Live Operations")}</h3><p class="note">${tr("الصلاحيات هنا مأخوذة من جلسة Frappe الفعلية، وليست من دور المعاينة المحلي.","Permissions are derived from the live Frappe session, not the local preview role.")}</p><div id="egid-live-ops-content">${tr("جارٍ تحميل قوائم التشغيل...","Loading operational queues...")}</div></div>`;
+    loadAdminQueues(target.querySelector("#egid-live-ops-content"), caps);
+  }
+
+  async function loadAdminQueues(container, caps) {
+    if (!container) return;
+    const chunks = [];
+    try {
+      if (caps.review_assets) {
+        const [pending, verified] = await Promise.all([
+          client().listReviewQueue({ verification_status: "Pending Review", page_length: 50 }),
+          client().listReviewQueue({ verification_status: "Verified", page_length: 50 })
+        ]);
+        const records = [...(pending.items || []), ...(verified.items || [])];
+        chunks.push(`<h4>${tr("مراجعة واعتماد الفرص","Asset verification & publication")}</h4>`);
+        chunks.push(records.length ? records.map((item) => `
+          <div class="card" style="margin:8px 0">
+            <b>${esc(item.asset_title || item.name)}</b>
+            <p class="note">${esc(item.name)} · ${esc(item.city || "")} · ${esc(item.verification_status)}</p>
+            ${item.verification_status === "Pending Review" ? `
+              <textarea rows="2" id="egid-review-note-${esc(item.name)}" placeholder="${tr("ملاحظات المراجع (داخلية)","Reviewer notes (internal)")}"></textarea>
+              <div class="row">
+                <button class="pill" data-egid-review="Verified" data-id="${esc(item.name)}">${tr("اعتماد التحقق","Verify")}</button>
+                <button class="pill" data-egid-review="Rejected" data-id="${esc(item.name)}">${tr("رفض","Reject")}</button>
+              </div>` : `
+              <button class="btn" data-egid-publish data-id="${esc(item.name)}">${tr("نشر الأصل المعتمد","Publish verified asset")}</button>`}
+          </div>`).join("") : `<p class="note">${tr("لا توجد فرص في طابور المراجعة.","No assets in the review queue.")}</p>`);
+      }
+      if (caps.manage_inquiries) {
+        const response = await client().listInquiries({ page_length: 50 });
+        const items = response.items || [];
+        chunks.push(`<h4>${tr("إدارة استفسارات العملاء وتوزيعها","Customer inquiries & assignment")}</h4>`);
+        chunks.push(items.length ? items.map((item) => `
+          <div class="card" style="margin:8px 0">
+            <b>${esc(item.subject || item.name)}</b>
+            <p class="note">${esc(item.name)} · ${esc(item.asset)} · ${esc(item.contact_name)} · ${esc(item.contact_phone)}</p>
+            <p>${esc(item.message || "")}</p>
+            <select id="egid-iq-status-${esc(item.name)}">
+              ${["New","Under Review","Contacted","Closed"].map((status) => `<option value="${status}" ${status === item.status ? "selected" : ""}>${status}</option>`).join("")}
+            </select>
+            <input id="egid-iq-assignee-${esc(item.name)}" value="${esc(item.assigned_to || "")}" placeholder="${tr("بريد موظف الوساطة المسؤول (اختياري)","Brokerage staff user (optional)")}" />
+            <button class="pill" data-egid-iq-update data-id="${esc(item.name)}">${tr("حفظ الحالة والتوزيع","Save status & assignment")}</button>
+          </div>`).join("") : `<p class="note">${tr("لا توجد استفسارات حاليًا.","No inquiries yet.")}</p>`);
+      }
+      container.innerHTML = chunks.join("");
+    } catch (error) {
+      container.innerHTML = `<p class="note">${tr("تعذر تحميل قوائم التشغيل: ","Could not load operations queues: ")}${esc(error.message || "Unavailable")}</p>`;
+    }
+  }
+
+  async function mountAdmin() {
+    const page = document.querySelector("#main .page:last-child");
+    if (!page) return;
+    page.innerHTML = `<div class="card"><h3>${tr("التحقق من صلاحيات خادم EGID...","Checking EGID server permissions...")}</h3></div>`;
+    try {
+      const ctx = await getContext(true);
+      if (page.isConnected) renderAdminPanel(page, ctx);
+    } catch (error) {
+      if (page.isConnected) page.innerHTML = `<div class="card"><p>${tr("تعذر الاتصال بخادم EGID: ","Could not reach EGID server: ")}${esc(error.message || "Unavailable")}</p></div>`;
+    }
+  }
+
+  // Capture-phase handlers prevent demo writes from being mistaken for live transactions.
+  document.addEventListener("click", async (event) => {
+    const target = event.target && event.target.closest ? event.target : null;
+    if (!target) return;
+    const saveAsset = target.closest("#btn-save-new-asset-v10");
+    if (saveAsset && configured()) {
+      event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
+      await submitAsset(saveAsset); return;
+    }
+    const inquiryOpen = target.closest("[data-egid-inquiry]");
+    if (inquiryOpen && configured()) {
+      event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
+      openInquiry(inquiryOpen.getAttribute("data-egid-inquiry")); return;
+    }
+    const inquirySubmit = target.closest("#egid-iq-submit");
+    if (inquirySubmit && configured()) {
+      event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
+      const id = inquirySubmit.getAttribute("data-asset");
+      const form = {
+        asset: id,
+        subject: (document.getElementById("egid-iq-subject")?.value || "").trim(),
+        contact_name: (document.getElementById("egid-iq-name")?.value || "").trim(),
+        contact_phone: (document.getElementById("egid-iq-phone")?.value || "").trim(),
+        contact_email: (document.getElementById("egid-iq-email")?.value || "").trim() || null,
+        message: (document.getElementById("egid-iq-message")?.value || "").trim() || null
+      };
+      if (!form.subject || !form.contact_name || !form.contact_phone) {
+        notify(tr("أكمل موضوع الاستفسار والاسم ورقم الهاتف.","Complete the subject, name and phone number."));
+        return;
+      }
+      inquirySubmit.disabled = true;
+      try {
+        const ctx = await getContext(true);
+        if (!ctx || !ctx.authenticated || !ctx.capabilities.create_inquiry) { login(); return; }
+        const result = await client().submitAssetInquiry(form);
+        if (typeof window.closeAll === "function") window.closeAll();
+        notify(tr("تم تسجيل الاستفسار رسميًا. الرقم: ","Inquiry registered. Reference: ") + result.name);
+      } catch (error) {
+        notify(tr("تعذر تسجيل الاستفسار: ","Could not submit inquiry: ") + (error.message || "Request failed"));
+      } finally { inquirySubmit.disabled = false; }
+      return;
+    }
+    const review = target.closest("[data-egid-review]");
+    const publish = target.closest("[data-egid-publish]");
+    const updateInquiry = target.closest("[data-egid-iq-update]");
+    if ((review || publish || updateInquiry) && configured()) {
+      event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
+      try {
+        const ctx = await getContext(true);
+        if (!ctx || !ctx.authenticated) { login(); return; }
+        if (review) {
+          if (!ctx.capabilities.review_assets) throw new Error("Review permission required.");
+          const id = review.dataset.id;
+          const notes = document.getElementById("egid-review-note-" + id)?.value || "";
+          await client().reviewAsset({ asset: id, decision: review.dataset.egidReview, notes });
+        } else if (publish) {
+          if (!ctx.capabilities.review_assets) throw new Error("Publish permission required.");
+          await client().publishAsset({ asset: publish.dataset.id });
+        } else {
+          if (!ctx.capabilities.manage_inquiries) throw new Error("Inquiry management permission required.");
+          const id = updateInquiry.dataset.id;
+          const status = document.getElementById("egid-iq-status-" + id)?.value;
+          const assigned_to = document.getElementById("egid-iq-assignee-" + id)?.value.trim() || "";
+          await client().updateInquiry({ inquiry: id, status, assigned_to });
+        }
+        notify(tr("تم حفظ الإجراء على خادم EGID.","The action was saved on the EGID server."));
+        const page = document.querySelector("#main .page:last-child");
+        if (page) renderAdminPanel(page, await getContext(true));
+      } catch (error) {
+        notify(tr("لم يكتمل الإجراء: ","Action failed: ") + (error.message || "Request failed"));
+      }
+    }
+  }, true);
+
+  // Route protected actions through the real Frappe session in live mode.
+  if (typeof window.render === "function") {
+    const originalRender = window.render;
+    window.render = function (name, arg, push) {
+      originalRender(name, arg, push);
+      if (name === "admin" && configured()) mountAdmin();
+    };
+  }
+  if (typeof window.go === "function") {
+    const originalGo = window.go;
+    window.go = function (name, arg, push) {
+      if (name === "admin" && configured()) {
+        window.render("admin", arg, push);
+        if (typeof window.chrome === "function") window.chrome();
+        return;
+      }
+      return originalGo(name, arg, push);
+    };
+  }
+
+  window.EGIDFrappeWorkflows = Object.freeze({
+    getContext,
+    refreshPublishedAssets,
+    submitAsset: (payload) => client().submitIndustrialAsset(payload),
+    submitInquiry: (payload) => client().submitAssetInquiry(payload),
+    reviewAsset: (payload) => client().reviewAsset(payload),
+    publishAsset: (payload) => client().publishAsset(payload),
+    listReviewQueue: (filters) => client().listReviewQueue(filters),
+    listInquiries: (filters) => client().listInquiries(filters),
+    updateInquiry: (payload) => client().updateInquiry(payload)
+  });
+
+  if (configured()) {
+    getContext(false).catch(() => {});
+    refreshPublishedAssets().catch((error) => {
+      window.EGID_REMOTE_ASSETS = [];
+      window.EGID_REMOTE_ASSETS_LOADED = true;
+      console.warn("EGID live catalogue unavailable:", error.message || error);
+    });
+  }
+})(window, document);
