@@ -3,6 +3,13 @@ from frappe import _
 from frappe.utils import cint
 
 
+def _validate_maps_url(value):
+    if not value:
+        return
+    from egid_core.egid_core.doctype.egid_industrial_asset.egid_industrial_asset import validate_google_maps_url
+    validate_google_maps_url(value)
+
+
 @frappe.whitelist(allow_guest=True)
 def list_published(start=0, page_length=20, city=None, asset_type=None):
     """Return only the public, verified asset projection; never expose internal notes."""
@@ -23,6 +30,7 @@ def list_published(start=0, page_length=20, city=None, asset_type=None):
         fields=[
             "name", "asset_title", "asset_type", "governorate", "city",
             "industrial_zone", "area_sqm", "transaction_type",
+            "location_address", "google_maps_url",
             "verification_status", "publication_status", "modified",
         ],
         order_by="modified desc",
@@ -30,6 +38,43 @@ def list_published(start=0, page_length=20, city=None, asset_type=None):
         page_length=page_length,
     )
     return {"items": rows, "start": start, "page_length": page_length}
+
+
+@frappe.whitelist()
+def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=None,
+                 governorate=None, industrial_zone=None, description=None,
+                 location_address=None, google_maps_url=None):
+    """Authenticated client submission. New assets are always unpublished and pending review."""
+    if frappe.session.user == "Guest":
+        frappe.throw(_("Please sign in before submitting an industrial opportunity."), frappe.PermissionError)
+    if not asset_title or not asset_type or not city:
+        frappe.throw(_("Asset title, asset type and city are required."))
+    if asset_type not in ("Industrial Land", "Factory", "Warehouse"):
+        frappe.throw(_("Unsupported industrial asset type."))
+    if area_sqm not in (None, "") and float(area_sqm) <= 0:
+        frappe.throw(_("Area must be greater than zero."))
+
+    _validate_maps_url(google_maps_url)
+    doc = frappe.get_doc({
+        "doctype": "EGID Industrial Asset",
+        "asset_title": asset_title.strip(),
+        "asset_type": asset_type,
+        "city": city.strip(),
+        "area_sqm": float(area_sqm) if area_sqm not in (None, "") else None,
+        "transaction_type": transaction_type,
+        "governorate": governorate,
+        "industrial_zone": industrial_zone,
+        "description": description,
+        "location_address": location_address,
+        "google_maps_url": google_maps_url.strip() if google_maps_url else None,
+        "submitted_by": frappe.session.user,
+        "verification_status": "Pending Review",
+        "publication_status": "Unpublished",
+    })
+    # The API performs authentication and input validation; no client can set reviewer/publication fields.
+    doc.insert(ignore_permissions=True)
+    return {"name": doc.name, "verification_status": doc.verification_status,
+            "publication_status": doc.publication_status}
 
 
 @frappe.whitelist()
