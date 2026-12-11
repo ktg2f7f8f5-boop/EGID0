@@ -29,3 +29,14 @@ test("authenticated customer inquiry endpoint does not require Desk access", () 
   assert.match(inquiry, /asset_doc\.publication_status != "Published"/);
   assert.match(inquiry, /doc\.insert\(ignore_permissions=True\)/);
 });
+
+test("DocType permissions expose operational queues to the right staff roles only", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const asset = JSON.parse(await readFile(new URL("../frappe_app/egid_core/egid_core/doctype/egid_industrial_asset/egid_industrial_asset.json", import.meta.url), "utf8"));
+  const inquiry = JSON.parse(await readFile(new URL("../frappe_app/egid_core/egid_core/doctype/egid_asset_inquiry/egid_asset_inquiry.json", import.meta.url), "utf8"));
+  assert.ok(asset.permissions.some(p => p.role === "EGID Verification Officer" && p.permlevel === 1 && p.read && p.write));
+  assert.ok(asset.permissions.some(p => p.role === "EGID Brokerage Officer" && p.permlevel === 0 && p.read));
+  assert.ok(inquiry.permissions.some(p => p.role === "EGID Brokerage Officer" && p.read && p.write));
+  assert.ok(inquiry.permissions.some(p => p.role === "EGID Read Only Auditor" && p.read && !p.write));
+  assert.ok(!inquiry.permissions.some(p => p.role === "EGID Client" && p.read));
+});

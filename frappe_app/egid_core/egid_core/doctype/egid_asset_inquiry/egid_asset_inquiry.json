@@ -8,20 +8,97 @@
   "autoname": "format:EGID-INQ-{#####}",
   "title_field": "subject",
   "fields": [
-    {"fieldname":"subject","label":"Subject","fieldtype":"Data","reqd":1,"in_list_view":1},
-    {"fieldname":"asset","label":"Industrial Asset","fieldtype":"Link","options":"EGID Industrial Asset","reqd":1,"in_list_view":1},
-    {"fieldname":"contact_name","label":"Contact Name","fieldtype":"Data","reqd":1},
-    {"fieldname":"contact_email","label":"Contact Email","fieldtype":"Data"},
-    {"fieldname":"contact_phone","label":"Contact Phone","fieldtype":"Data","reqd":1},
-    {"fieldname":"message","label":"Message","fieldtype":"Small Text"},
-    {"fieldname":"status","label":"Status","fieldtype":"Select","options":"New\nUnder Review\nContacted\nClosed","default":"New","reqd":1,"in_list_view":1},
-    {"fieldname":"requested_by","label":"Requested By","fieldtype":"Link","options":"User","read_only":1},
-    {"fieldname":"assigned_to","label":"Assigned To","fieldtype":"Link","options":"User"}
+    {
+      "fieldname": "subject",
+      "label": "Subject",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "asset",
+      "label": "Industrial Asset",
+      "fieldtype": "Link",
+      "options": "EGID Industrial Asset",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "contact_name",
+      "label": "Contact Name",
+      "fieldtype": "Data",
+      "reqd": 1
+    },
+    {
+      "fieldname": "contact_email",
+      "label": "Contact Email",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "contact_phone",
+      "label": "Contact Phone",
+      "fieldtype": "Data",
+      "reqd": 1
+    },
+    {
+      "fieldname": "message",
+      "label": "Message",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "options": "New\nUnder Review\nContacted\nClosed",
+      "default": "New",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "requested_by",
+      "label": "Requested By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1
+    },
+    {
+      "fieldname": "assigned_to",
+      "label": "Assigned To",
+      "fieldtype": "Link",
+      "options": "User"
+    }
   ],
   "permissions": [
-    {"role":"System Manager","read":1,"write":1,"create":1,"delete":1,"report":1,"export":1,"share":1},
-    {"role":"EGID Client","create":1}
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1,
+      "export": 1,
+      "share": 1,
+      "permlevel": 0
+    },
+    {
+      "role": "EGID Client",
+      "create": 1,
+      "permlevel": 0
+    },
+    {
+      "role": "EGID Brokerage Officer",
+      "read": 1,
+      "write": 1,
+      "report": 1,
+      "permlevel": 0
+    },
+    {
+      "role": "EGID Read Only Auditor",
+      "read": 1,
+      "report": 1,
+      "permlevel": 0
+    }
   ],
-  "sort_field":"modified",
-  "sort_order":"DESC"
+  "sort_field": "modified",
+  "sort_order": "DESC"
 }

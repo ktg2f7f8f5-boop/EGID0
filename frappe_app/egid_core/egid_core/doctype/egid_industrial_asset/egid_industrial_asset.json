@@ -9,32 +9,173 @@
   "title_field": "asset_title",
   "search_fields": "asset_title,city,industrial_zone",
   "fields": [
-    {"fieldname":"asset_title","label":"Asset Title","fieldtype":"Data","reqd":1,"in_list_view":1},
-    {"fieldname":"asset_type","label":"Asset Type","fieldtype":"Select","options":"Industrial Land\nFactory\nWarehouse\nWorkshop\nFull Project\nOpportunity","reqd":1,"in_list_view":1},
-    {"fieldname":"governorate","label":"Governorate","fieldtype":"Data","in_list_view":1},
-    {"fieldname":"city","label":"City","fieldtype":"Data","in_list_view":1},
-    {"fieldname":"industrial_zone","label":"Industrial Zone","fieldtype":"Data"},
-    {"fieldname":"area_sqm","label":"Area (m²)","fieldtype":"Float"},
-    {"fieldname":"transaction_type","label":"Transaction Type","fieldtype":"Select","options":"Sale\nLease\nInvestment"},
-    {"fieldname":"description","label":"Description","fieldtype":"Text Editor"},
-    {"fieldname":"location_section","label":"Location Access","fieldtype":"Section Break"},
-    {"fieldname":"location_address","label":"Manual Location / Address","fieldtype":"Small Text","description":"Optional written address or location directions."},
-    {"fieldname":"google_maps_url","label":"Google Maps Share Link","fieldtype":"Data","description":"Optional HTTPS Google Maps link. No map/GIS integration is required."},
-    {"fieldname":"submitted_by","label":"Submitted By","fieldtype":"Link","options":"User","read_only":1},
-    {"fieldname":"verification_section","label":"Verification","fieldtype":"Section Break"},
-    {"fieldname":"verification_status","label":"Verification Status","fieldtype":"Select","options":"Draft\nPending Review\nVerified\nRejected","default":"Draft","reqd":1,"in_list_view":1},
-    {"fieldname":"reviewed_by","label":"Reviewed By","fieldtype":"Link","options":"User","read_only":1},
-    {"fieldname":"reviewed_on","label":"Reviewed On","fieldtype":"Datetime","read_only":1},
-    {"fieldname":"publication_status","label":"Publication Status","fieldtype":"Select","options":"Unpublished\nPublished\nPaused\nArchived","default":"Unpublished","reqd":1,"in_list_view":1},
-    {"fieldname":"published_on","label":"Published On","fieldtype":"Datetime","read_only":1},
-    {"fieldname":"internal_notes","label":"Internal Notes","fieldtype":"Small Text","permlevel":1}
+    {
+      "fieldname": "asset_title",
+      "label": "Asset Title",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "asset_type",
+      "label": "Asset Type",
+      "fieldtype": "Select",
+      "options": "Industrial Land\nFactory\nWarehouse\nWorkshop\nFull Project\nOpportunity",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "governorate",
+      "label": "Governorate",
+      "fieldtype": "Data",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "city",
+      "label": "City",
+      "fieldtype": "Data",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "industrial_zone",
+      "label": "Industrial Zone",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "area_sqm",
+      "label": "Area (m²)",
+      "fieldtype": "Float"
+    },
+    {
+      "fieldname": "transaction_type",
+      "label": "Transaction Type",
+      "fieldtype": "Select",
+      "options": "Sale\nLease\nInvestment"
+    },
+    {
+      "fieldname": "description",
+      "label": "Description",
+      "fieldtype": "Text Editor"
+    },
+    {
+      "fieldname": "location_section",
+      "label": "Location Access",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "location_address",
+      "label": "Manual Location / Address",
+      "fieldtype": "Small Text",
+      "description": "Optional written address or location directions."
+    },
+    {
+      "fieldname": "google_maps_url",
+      "label": "Google Maps Share Link",
+      "fieldtype": "Data",
+      "description": "Optional HTTPS Google Maps link. No map/GIS integration is required."
+    },
+    {
+      "fieldname": "submitted_by",
+      "label": "Submitted By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1
+    },
+    {
+      "fieldname": "verification_section",
+      "label": "Verification",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "verification_status",
+      "label": "Verification Status",
+      "fieldtype": "Select",
+      "options": "Draft\nPending Review\nVerified\nRejected",
+      "default": "Draft",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "reviewed_by",
+      "label": "Reviewed By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1
+    },
+    {
+      "fieldname": "reviewed_on",
+      "label": "Reviewed On",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    },
+    {
+      "fieldname": "publication_status",
+      "label": "Publication Status",
+      "fieldtype": "Select",
+      "options": "Unpublished\nPublished\nPaused\nArchived",
+      "default": "Unpublished",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "published_on",
+      "label": "Published On",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    },
+    {
+      "fieldname": "internal_notes",
+      "label": "Internal Notes",
+      "fieldtype": "Small Text",
+      "permlevel": 1
+    }
   ],
   "permissions": [
-    {"role":"System Manager","read":1,"write":1,"create":1,"delete":1,"report":1,"export":1,"share":1},
-    {"role":"EGID Verification Officer","read":1,"write":1,"create":1,"report":1},
-    {"role":"EGID Brokerage Officer","read":1,"report":1}
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1,
+      "export": 1,
+      "share": 1,
+      "permlevel": 0
+    },
+    {
+      "role": "EGID Verification Officer",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "report": 1,
+      "permlevel": 0
+    },
+    {
+      "role": "EGID Brokerage Officer",
+      "read": 1,
+      "report": 1,
+      "permlevel": 0
+    },
+    {
+      "role": "EGID Read Only Auditor",
+      "read": 1,
+      "report": 1,
+      "permlevel": 0
+    },
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "permlevel": 1
+    },
+    {
+      "role": "EGID Verification Officer",
+      "read": 1,
+      "write": 1,
+      "permlevel": 1
+    }
   ],
-  "sort_field":"modified",
-  "sort_order":"DESC",
-  "is_submittable":0
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "is_submittable": 0
 }
