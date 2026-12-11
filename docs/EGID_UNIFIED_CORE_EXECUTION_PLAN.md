@@ -13,6 +13,9 @@
 - Build route registry and page modules without changing the approved visual language.
 - Add automated route smoke tests and interaction tests.
 - Remove fake success notifications and clearly label features not yet backed by the server.
+- Add optional manual location/address and Google Maps share URL to the new-opportunity form.
+- Add Open Location and Copy Link actions to opportunity list/detail cards; show an explicit not-provided state.
+- Keep map embeds, coordinate capture, geocoding, GIS and PostGIS out of this phase.
 
 Acceptance: all existing visible routes render; navigation works; no dead controls; RTL/LTR and theme switching pass; no loading dead-end.
 
@@ -40,6 +43,8 @@ Acceptance: API contract tests and end-to-end journeys pass; no authoritative re
 2. Industrial asset submission by authorized channel.
 3. EGID verification and controlled publication.
 4. Opportunity inquiry and brokerage mandate.
+   - Opportunity submitter may type a location/address and optionally paste a Google Maps share URL.
+   - Server validates HTTPS Google Maps hosts; reviewer-controlled publication remains mandatory.
 5. Visit scheduling and documented inspection.
 6. Offer, negotiation and deal room.
 7. Commission calculation and review.
