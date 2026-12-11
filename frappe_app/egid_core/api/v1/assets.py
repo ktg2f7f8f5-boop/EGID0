@@ -42,6 +42,16 @@ def _save_asset_workflow(doc):
         frappe.flags.egid_asset_workflow_action = previous
 
 
+def _save_inquiry_workflow(doc):
+    """Temporarily authorize server-side inquiry workflow changes for this request."""
+    previous = getattr(frappe.flags, "egid_inquiry_workflow_action", False)
+    frappe.flags.egid_inquiry_workflow_action = True
+    try:
+        doc.save(ignore_permissions=True)
+    finally:
+        frappe.flags.egid_inquiry_workflow_action = previous
+
+
 @frappe.whitelist(allow_guest=True)
 def list_published(start=0, page_length=20, city=None, asset_type=None):
     """Return only the public, verified asset projection; never expose internal notes."""
@@ -272,7 +282,7 @@ def update_inquiry(inquiry, status=None, assigned_to=None):
     if not changes:
         return {"name": doc.name, "status": doc.status, "assigned_to": doc.assigned_to,
                 "changed": False}
-    doc.save(ignore_permissions=True)
+    _save_inquiry_workflow(doc)
     doc.add_comment("Edit", _("EGID inquiry workflow updated by {0}: {1}").format(
         frappe.session.user, ", ".join(changes)))
     return {"name": doc.name, "status": doc.status, "assigned_to": doc.assigned_to,
