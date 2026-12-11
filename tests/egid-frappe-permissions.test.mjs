@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const api = await readFile(new URL("../frappe_app/egid_core/api/v1/assets.py", import.meta.url), "utf8");
+
+test("review queue is server-role-gated and exposes only unpublished review records", () => {
+  assert.match(api, /def list_review_queue\(/);
+  assert.match(api, /_require_any_role\("System Manager", "EGID Verification Officer"\)/);
+  assert.match(api, /"publication_status": "Unpublished"/);
+  assert.match(api, /"verification_status": verification_status/);
+  assert.doesNotMatch(api.slice(api.indexOf("def list_review_queue"), api.indexOf("def list_inquiries")), /internal_notes/);
+});
+
+test("inquiry queue and workflow updates are restricted to brokerage staff or system managers", () => {
+  assert.match(api, /def list_inquiries\(/);
+  assert.match(api, /def update_inquiry\(/);
+  const list = api.slice(api.indexOf("def list_inquiries"), api.indexOf("def update_inquiry"));
+  const update = api.slice(api.indexOf("def update_inquiry"), api.indexOf("def publish_asset"));
+  assert.match(list, /_require_any_role\("System Manager", "EGID Brokerage Officer"\)/);
+  assert.match(update, /_require_any_role\("System Manager", "EGID Brokerage Officer"\)/);
+  assert.match(update, /"New", "Under Review", "Contacted", "Closed"/);
+  assert.match(update, /doc\.add_comment\("Edit"/);
+});
+
+test("public listing remains restricted to verified and published assets", () => {
+  const list = api.slice(api.indexOf("def list_published"), api.indexOf("def submit_asset"));
+  assert.match(list, /"verification_status": "Verified"/);
+  assert.match(list, /"publication_status": "Published"/);
+});
+
+
+test("internal asset notes are protected by field permission level one", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { default: assert } = await import("node:assert/strict");
+  const doctype = JSON.parse(await readFile(new URL("../frappe_app/egid_core/egid_core/doctype/egid_industrial_asset/egid_industrial_asset.json", import.meta.url), "utf8"));
+  const notes = doctype.fields.find((field) => field.fieldname === "internal_notes");
+  assert.equal(notes?.permlevel, 1);
+  assert.ok(doctype.permissions.some((entry) => entry.role === "System Manager" && entry.permlevel === 1 && entry.read === 1 && entry.write === 1));
+  assert.ok(doctype.permissions.some((entry) => entry.role === "EGID Verification Officer" && entry.permlevel === 1 && entry.read === 1 && entry.write === 1));
+  assert.ok(!doctype.permissions.some((entry) => entry.role === "EGID Brokerage Officer" && entry.permlevel === 1));
+  assert.ok(!doctype.permissions.some((entry) => entry.role === "EGID Read Only Auditor" && entry.permlevel === 1));
+});
+
+test("EGID operational roles are re-provisioned after migrations", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const hooks = await readFile(new URL("../frappe_app/egid_core/hooks.py", import.meta.url), "utf8");
+  const installer = await readFile(new URL("../frappe_app/egid_core/install.py", import.meta.url), "utf8");
+  assert.match(hooks, /after_migrate\s*=\s*"egid_core\.install\.after_migrate"/);
+  assert.match(installer, /def after_migrate\(\):\s*\n\s*ensure_roles\(\)/);
+  assert.match(installer, /"EGID Client": False/);
+  assert.match(installer, /"EGID Verification Officer": True/);
+});
