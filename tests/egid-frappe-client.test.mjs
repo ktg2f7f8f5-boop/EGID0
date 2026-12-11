@@ -1,4 +1,3 @@
-  assert.equal(new URL(calls[0].url).searchParams.get("verification_status"), "Pending Review");
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
