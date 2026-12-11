@@ -99,7 +99,7 @@ test("Frappe writes fail closed when the CSRF cookie contains malformed encoding
   };
   vm.runInNewContext(source, context, { filename: "egid-frappe-client.js" });
   const client = window.EGIDFrappeClient.create();
-  await assert.rejects(client.submitIndustrialAsset({ asset_title: "Factory" }), /Missing or invalid Frappe CSRF token/);
+  await assert.rejects(client.submitIndustrialAsset({ asset_title: "Factory" }), /invalid CSRF cookie/);
   assert.equal(fetchCalled, false);
 });
 
