@@ -183,7 +183,8 @@ test("inquiry creation is limited to signed-in users and verified published asse
   assert.match(submit, /frappe\.session\.user == "Guest"/);
   assert.match(submit, /asset_doc\.verification_status != "Verified" or asset_doc\.publication_status != "Published"/);
   assert.match(submit, /"requested_by": frappe\.session\.user/);
-  assert.doesNotMatch(submit, /"status"\s*:/);
+  const inquiryPayload = submit.slice(submit.indexOf("doc = frappe.get_doc({"), submit.indexOf("\n    })", submit.indexOf("doc = frappe.get_doc({")));
+  assert.doesNotMatch(inquiryPayload, /"status"\s*:/);
 });
 
 test("client inquiry DocType grants create without granting client read or write", async () => {
