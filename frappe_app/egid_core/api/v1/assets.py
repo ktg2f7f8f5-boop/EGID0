@@ -149,7 +149,9 @@ def submit_inquiry(asset, subject, contact_name, contact_phone, contact_email=No
         "message": message,
         "requested_by": frappe.session.user,
     })
-    doc.insert()
+    # This authenticated endpoint enforces its own ownership, validation and published-asset checks.
+    # Keep the customer web flow independent from Desk role grants.
+    doc.insert(ignore_permissions=True)
     return {"name": doc.name, "status": doc.status}
 
 

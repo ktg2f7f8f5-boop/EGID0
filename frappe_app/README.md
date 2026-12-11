@@ -1,23 +1,46 @@
-# EGID Core Frappe App (integration scaffold)
+# EGID Core — Frappe application foundation
 
-This is the first backend foundation for the EGID Unified Core branch. It is an independent custom app for Frappe Framework; it is not a fork of Frappe and does not yet represent a production-ready system.
+EGID Core is an independent custom Frappe app. EGID remains the customer-facing product identity; Frappe Desk is the operational back office and authoritative data/workflow layer.
 
-## Install into a bench
+## Current implemented vertical slice
 
-From a compatible Frappe bench, clone this repository or make the repository available locally, then install the Python package from this directory:
+- **EGID Industrial Asset** — industrial land, factories, warehouses, workshops, projects and opportunities; manual location and optional Google Maps share URL; verification and publication are separate.
+- **EGID Asset Inquiry** — authenticated customer inquiry linked only to a verified and published asset.
+- **Review queue** — restricted to System Manager and EGID Verification Officer; only unpublished assets are returned.
+- **Brokerage queue** — restricted to System Manager and EGID Brokerage Officer; inquiry status and assignment updates are audited.
+- **Public catalogue** — returns only verified + published records and a safe field projection.
+- **Context API** — returns authentication, language and role-derived capabilities for the EGID frontend.
+
+## Role model
+
+| Role | Desk access | Intended use |
+|---|---:|---|
+| EGID Client | No | Customer-facing portal identity |
+| EGID Verification Officer | Yes | Verify and publish industrial assets |
+| EGID Brokerage Officer | Yes | Manage customer inquiries |
+| EGID Project Manager | Yes | Future project operations |
+| EGID Consultant | Yes | Future consulting operations |
+| EGID Expert | No | External expert profile / portal |
+| EGID Read Only Auditor | Yes | Read-only audit access (DocType permissions still need final audit) |
+
+Roles are provisioned idempotently at install. Do not grant internal roles to customers.
+
+## Install into a disposable Frappe bench
+
+Confirm the Frappe major version and use a clean test site first:
 
     ./env/bin/pip install -e ./frappe_app
     bench --site <site-name> install-app egid_core
     bench --site <site-name> migrate
 
-The app package is under frappe_app/egid_core. Confirm the Frappe major version and run the test suite on a clean disposable site before using operational data.
+Run Frappe's own test runner against the installed app after adding a site fixture and test records. The repository CI currently validates Python syntax, DocType JSON, frontend adapter syntax, Node contract tests and the Vite preview build; it is not a substitute for a live Frappe integration test.
 
-## Initial vertical slice
-- EGID Industrial Asset: verification and publication state are separate; publication is rejected unless verified and reviewed.
-- EGID Asset Inquiry: authenticated inquiry creation linked only to verified and published assets.
-- API methods: bootstrap context, published asset listing, authenticated inquiry submission.
+## Frontend connection contract
 
-## Important limitations
-- This scaffold is not deployed or connected to the public GitHub Pages preview.
-- Role provisioning, complete DocType permission matrix, rate limiting, notification delivery, full audit policy, document handling and the remaining EGID modules are still to be implemented and tested.
-- Do not use real client data until security, permissions, backups and acceptance tests pass.
+The browser adapter at `frontend/egid-frappe-client.js` uses same-origin Frappe session cookies and the CSRF token for writes. The EGID client must be served from the same origin as Frappe, or through a reverse proxy that exposes the Frappe API under the same origin. GitHub Pages is a static preview and cannot provide this same-origin authenticated backend.
+
+The approved root preview remains independent until a Frappe staging host exists. Do not insert API keys, passwords, session identifiers or customer data into frontend files or local storage.
+
+## Not production-ready yet
+
+No Frappe bench, MariaDB site, reverse proxy, backup policy or live API endpoint has been provisioned by this repository change. The app still needs runtime installation, permission/E2E tests, rate limiting, notifications, file/document controls, and the remaining EGID modules before operational use.
