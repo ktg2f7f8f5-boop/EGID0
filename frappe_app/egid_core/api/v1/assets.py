@@ -55,3 +55,38 @@ def submit_inquiry(asset, subject, contact_name, contact_phone, contact_email=No
     })
     doc.insert()
     return {"name": doc.name, "status": doc.status}
+
+
+@frappe.whitelist()
+def review_asset(asset, decision, notes=None):
+    """Record a verification decision; publication remains a separate privileged action."""
+    if not (frappe.has_role("System Manager") or frappe.has_role("EGID Verification Officer")):
+        frappe.throw(_("You are not authorized to review industrial assets."), frappe.PermissionError)
+    if decision not in ("Verified", "Rejected"):
+        frappe.throw(_("Decision must be Verified or Rejected."))
+
+    doc = frappe.get_doc("EGID Industrial Asset", asset)
+    if doc.publication_status == "Published":
+        frappe.throw(_("Pause publication before changing a published asset review."))
+    doc.verification_status = decision
+    doc.reviewed_by = frappe.session.user
+    doc.reviewed_on = frappe.utils.now_datetime()
+    if notes:
+        doc.internal_notes = notes
+    doc.save(ignore_permissions=True)
+    return {"name": doc.name, "verification_status": doc.verification_status}
+
+
+@frappe.whitelist()
+def publish_asset(asset):
+    """Publish only a verified asset after a separate reviewer decision."""
+    if not (frappe.has_role("System Manager") or frappe.has_role("EGID Verification Officer")):
+        frappe.throw(_("You are not authorized to publish industrial assets."), frappe.PermissionError)
+
+    doc = frappe.get_doc("EGID Industrial Asset", asset)
+    if doc.verification_status != "Verified" or not doc.reviewed_by:
+        frappe.throw(_("Only reviewed and verified assets can be published."))
+    doc.publication_status = "Published"
+    doc.published_on = frappe.utils.now_datetime()
+    doc.save(ignore_permissions=True)
+    return {"name": doc.name, "publication_status": doc.publication_status}
