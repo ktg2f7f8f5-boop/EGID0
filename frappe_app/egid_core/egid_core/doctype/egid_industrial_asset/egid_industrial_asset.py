@@ -39,6 +39,24 @@ class EGIDIndustrialAsset(Document):
 
         validate_google_maps_url(self.google_maps_url)
 
+        workflow_fields = (
+            "verification_status", "reviewed_by", "reviewed_on",
+            "publication_status", "published_on",
+        )
+        if self.is_new():
+            if self.verification_status in ("Verified", "Rejected"):
+                frappe.throw("New assets must pass the EGID review workflow.")
+            if self.publication_status == "Published" or self.reviewed_by or self.reviewed_on or self.published_on:
+                frappe.throw("New assets cannot be pre-reviewed or pre-published.")
+        else:
+            previous = self.get_doc_before_save()
+            if previous and not getattr(frappe.flags, "egid_asset_workflow_action", False):
+                changed = [field for field in workflow_fields if self.get(field) != previous.get(field)]
+                if changed:
+                    frappe.throw(
+                        "Verification and publication fields can only be changed through EGID workflow actions."
+                    )
+
         if self.publication_status == "Published":
             if self.verification_status != "Verified":
                 frappe.throw("Only verified industrial assets can be published.")
