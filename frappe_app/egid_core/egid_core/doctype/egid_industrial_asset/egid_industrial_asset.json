@@ -10,7 +10,7 @@
   "search_fields": "asset_title,city,industrial_zone",
   "fields": [
     {"fieldname":"asset_title","label":"Asset Title","fieldtype":"Data","reqd":1,"in_list_view":1},
-    {"fieldname":"asset_type","label":"Asset Type","fieldtype":"Select","options":"Industrial Land\nFactory\nWarehouse","reqd":1,"in_list_view":1},
+    {"fieldname":"asset_type","label":"Asset Type","fieldtype":"Select","options":"Industrial Land\nFactory\nWarehouse\nWorkshop\nFull Project\nOpportunity","reqd":1,"in_list_view":1},
     {"fieldname":"governorate","label":"Governorate","fieldtype":"Data","in_list_view":1},
     {"fieldname":"city","label":"City","fieldtype":"Data","in_list_view":1},
     {"fieldname":"industrial_zone","label":"Industrial Zone","fieldtype":"Data"},
