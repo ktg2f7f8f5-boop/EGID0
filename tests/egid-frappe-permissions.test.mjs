@@ -53,3 +53,34 @@ test("EGID operational roles are re-provisioned after migrations", async () => {
   assert.match(installer, /"EGID Client": False/);
   assert.match(installer, /"EGID Verification Officer": True/);
 });
+
+
+test("client asset submissions cannot self-verify or self-publish", () => {
+  const submit = api.slice(api.indexOf("def submit_asset"), api.indexOf("def submit_inquiry"));
+  assert.match(submit, /"verification_status": "Pending Review"/);
+  assert.match(submit, /"publication_status": "Unpublished"/);
+  assert.doesNotMatch(submit, /reviewed_by|published_on/);
+});
+
+test("published assets must be paused before a new review decision", () => {
+  const review = api.slice(api.indexOf("def review_asset"), api.indexOf("def _require_any_role"));
+  assert.match(review, /if doc\.publication_status == "Published"/);
+  assert.match(review, /Pause publication before changing a published asset review/);
+  assert.match(review, /decision not in \("Verified", "Rejected"\)/);
+});
+
+test("publication requires a verified asset with a recorded reviewer", () => {
+  const publish = api.slice(api.indexOf("def publish_asset"));
+  assert.match(publish, /doc\.verification_status != "Verified" or not doc\.reviewed_by/);
+  assert.match(publish, /doc\.publication_status = "Published"/);
+  assert.match(publish, /doc\.published_on = frappe\.utils\.now_datetime\(\)/);
+});
+
+test("asset submission validates bounded text, supported types, area and map URL", () => {
+  const submit = api.slice(api.indexOf("def submit_asset"), api.indexOf("def submit_inquiry"));
+  assert.match(submit, /MAX_TITLE_LENGTH/);
+  assert.match(submit, /Unsupported industrial asset type/);
+  assert.match(submit, /Unsupported transaction type/);
+  assert.match(submit, /area_value <= 0 or area_value > 100000000/);
+  assert.match(submit, /_validate_maps_url\(google_maps_url\)/);
+});
