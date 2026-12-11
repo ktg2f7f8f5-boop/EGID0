@@ -65,3 +65,21 @@ test("Frappe client surfaces HTTP failures with status and payload", async () =>
     return true;
   });
 });
+
+
+test("Frappe client exposes role-gated review and inquiry workflow endpoints", async () => {
+  const calls = [];
+  const client = loadClient(async (url, init) => {
+    calls.push({ url: String(url), init });
+    return { ok: true, json: async () => ({ message: { ok: true } }) };
+  });
+  await client.listReviewQueue({ verification_status: "Pending Review", page_length: 10 });
+  await client.listInquiries({ status: "New" });
+  await client.updateInquiry({ inquiry: "EGID-INQ-00001", status: "Under Review" });
+  assert.match(calls[0].url, /assets\.list_review_queue/);
+  assert.match(calls[0].url, /verification_status=Pending%20Review/);
+  assert.match(calls[1].url, /assets\.list_inquiries/);
+  assert.match(calls[2].url, /assets\.update_inquiry/);
+  assert.equal(calls[2].init.method, "POST");
+  assert.equal(calls[2].init.credentials, "same-origin");
+});
