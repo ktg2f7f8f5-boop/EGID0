@@ -44,6 +44,18 @@ test("Frappe client supports a same-origin subpath base", async () => {
   assert.equal(requestUrl, "https://egid.example/frappe/api/method/egid_core.api.v1.bootstrap.get_context");
 });
 
+test("Frappe client exposes a dedicated backend readiness check", async () => {
+  let requestUrl;
+  const client = loadClient(async (url) => {
+    requestUrl = String(url);
+    return { ok: true, json: async () => ({ message: { service: "egid-core", status: "available", database: "available", api_version: "v1" } }) };
+  });
+  const result = await client.getHealth();
+  assert.equal(result.status, "available");
+  assert.equal(result.database, "available");
+  assert.ok(requestUrl.endsWith("/api/method/egid_core.api.v1.health.get_health"));
+});
+
 test("Frappe client uses same-origin credentials and unwraps Frappe message", async () => {
   let request;
   const client = loadClient(async (url, init) => {
