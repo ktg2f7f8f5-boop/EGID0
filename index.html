@@ -653,8 +653,7 @@ html[data-theme="light"] .tab.on{ color:#8F6D34; font-weight:800; }
 /* ===== EGID Official Complete v9: v8 Official iOS Shell + Full Operational Engines, RBAC & Bilingual AR/EN ===== */
 const STORAGE_KEY = 'egid_official_v9_state';
 const DEMO = { email: 'support@demo.egid.eg', phone: '01000000000' };
-const OWNER_HASH = '64b01e9b63d0256d04679e565e3c20d0b9729bcff88adf460f9427d4c19865a8';
-
+// Public demo only: browser-side state is not an authentication boundary.
 const DATA = {
   assets: [
     { id: 'AST-18', name: 'قطعة أرض رقم 18 — شرق الروبيكي (مطورين)', nameEn: 'Plot 18 — East Al-Robiki (Developers)', gov: 'الشرقية', govEn: 'Al-Sharqia', city: 'العاشر من رمضان', cityEn: '10th of Ramadan', sector: 'الصناعات الغذائية', sectorEn: 'Food Industries', license: 'مستند مساحي (جهاز العاشر) — التخصيص قيد التحقق', licenseEn: 'Survey document (10th Authority) — allocation under verification', readiness: 'أرض مرفقة للبناء', readinessEn: 'Serviced Land Ready to Build', type: 'أرض', typeEn: 'Land', op: 'بيع', opEn: 'Sale', struct: 'خرساني', structEn: 'Concrete', area: '2,180.95 م²', areaNum: 2181, power: '300 ك.ف.أ', powerNum: 300, price: '9,850,000 ج.م', priceNum: 9850000, verificationStage: 14, desc: 'قطعة أرض صناعية رقم 18 بشرق الروبيكي بمساحة 2,180.95 م² ونسبة بنائية 65%.', descEn: 'Industrial Plot 18 East Al-Robiki (2,180.95 m²) with 65% buildable ratio.' },
@@ -834,14 +833,7 @@ const hist = []; let hi = -1; let filter = 'all'; const ROOMMSG = {}; const COMM
 let _pendingGuestFn = null, _pendingGuestLbl = '';
 let aiProvider = 'local'; const aiThread = [];
 
-async function verifyOwnerPin() { const pin = document.getElementById('own-pin')?.value || ''; const emailEl = document.getElementById('own-email'); const email = ((emailEl && emailEl.value) || '').trim().toLowerCase(); const base=(window.EGID_API_BASE||'').replace(/\/$/,''); if (base) { let ok=false, tok=''; try { const r = await fetch(base+'/api/owner/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email,password:pin})}); const j = await r.json().catch(()=>({})); ok = r.ok && !!j.ok; tok = j.token||''; } catch(e){ ok=false; } if (ok) { window.__egidOwnerToken = tok; state.role='admin'; saveState(); logAudit('تفعيل المسار السيادي للمالك عبر الخادم'); closeAll(); go('admin'); toastM(LANG==='ar' ? '✓ تم تفعيل المسار السيادي للمالك' : '✓ Owner Sovereign Console Unlocked'); } else { toastM(LANG==='ar' ? '✕ بيانات المالك غير صحيحة' : '✕ Invalid owner credentials'); } return; } if (sha256Hex(pin) === OWNER_HASH) {
-    state.role = 'admin'; saveState(); logAudit('تفعيل المسار السيادي للمالك'); closeAll(); go('admin');
-    toastM(LANG==='ar' ? '✓ تم تفعيل المسار السيادي للمالك' : '✓ Owner Sovereign Console Unlocked');
-    playChime();
-  } else {
-    toastM(LANG==='ar' ? '✕ رمز التحقق غير صحيح' : '✕ Invalid Owner Access Code');
-  }
-}
+function verifyOwnerPin() { window.openPreviewAdminConsole?.(); }
 
 function requireAuth(label, fn) {
   if (state.role && state.role !== 'guest') { fn(); return true; }
@@ -1180,7 +1172,7 @@ function view(name, arg) {
       <div class="hdr">${isAr?'عزل المسارات والصلاحيات':'Path Isolation & Role Access'}</div>
       <div class="group">
         <div class="cell" id="btn-switch-auth"><span>🔐 ${state.role==='guest'?(isAr?'تسجيل الدخول / إنشاء حساب':'Sign In / Register'):(isAr?'تبديل الحساب / الدور':'Switch Account / Role')}</span><span class="chev">›</span></div>
-        <div class="cell" id="btn-owner-login"><span>🛡️ ${isAr?'بوابة المالك المعزولة (SHA-256)':'Isolated Owner Gate (SHA-256)'}</span><span class="chev">›</span></div>
+        <div class="cell" id="btn-owner-login"><span>🛡️ ${isAr?'لوحة الإدارة التجريبية (محلية فقط)':'Demo Admin Console (Local Only)'}</span><span class="chev">›</span></div>
         ${state.role==='admin'?`<div class="cell" data-go="admin"><span style="color:var(--ok);font-weight:800;">🏛️ ${isAr?'فتح لوحة تحكم المالك':'Open Owner Console'}</span><span class="chev">›</span></div>`:''}
         ${state.role!=='guest'?`<div class="cell" id="btn-logout"><span style="color:var(--red);font-weight:700;">🚪 ${isAr?'تسجيل الخروج للزائر':'Sign Out to Guest'}</span></div>`:''}
       </div>` };
@@ -1496,10 +1488,7 @@ function onClick(e) {
   if (e.target.closest('#doPrintReport')) { window.print(); return; }
   if (e.target.closest('#btn-reset-demo')) { localStorage.removeItem(STORAGE_KEY); location.reload(); return; }
   if (e.target.closest('#btn-switch-auth')) { requireAuth('تبديل الحساب', () => {}); return; }
-  if (e.target.closest('#btn-owner-login')) {
-    showSheet(LANG==='ar'?'🔒 بوابة المالك المعزولة':'🔒 Isolated Owner Gate', `<p class="note">${LANG==='ar'?'مسار سيادي معزول عن المستخدمين والموظفين — التحقق يتم عبر بصمة SHA-256.':'Sovereign path isolated from users & staff — verified via SHA-256 digest.'}</p><input id="own-pin" type="password" placeholder="${LANG==='ar'?'أدخل رمز اعتماد المالك':'Enter Owner Access Code'}" /><button class="btn" onclick="verifyOwnerPin()">${LANG==='ar'?'تحقق وفتح لوحة المالك':'Verify & Unlock Owner Console'}</button>`);
-    return;
-  }
+  if (e.target.closest('#btn-owner-login')) { window.openOwnerGate?.(); return; }
   if (e.target.closest('#btn-logout')) { state.role = 'guest'; saveState(); go('home'); toastM('تم الخروج لوضع الزائر'); return; }
   if (e.target.closest('#themeCell')) { toggleTheme(); rerender(); return; }
   if (e.target.closest('#langCell')) { toggleLang(); return; }
@@ -2962,37 +2951,26 @@ ${sheets}
 <script>
 /* ===== EGID Official Complete v15: Live Gemini AI, Owner Email+Password Gate, Strict Role Isolation & Bug Fixes ===== */
 (function(){
-  const OWNER_EMAIL_HASH = '0d12803fc4981ba53689a5c6f3a7bd958bf72bfdc934b54d6bd5bf5f6229bcc7';
-  const OWNER_PASS_HASH = '64b01e9b63d0256d04679e565e3c20d0b9729bcff88adf460f9427d4c19865a8';
-  const GEMINI_SESSION_KEY = 'egid_v15_gemini_key';
+  // No client-side owner credentials or password hashes are shipped in the public preview.
+const GEMINI_SESSION_KEY = 'egid_v15_gemini_key';
 
   // 1) Owner Email + Password Gate (SHA-256 verified, zero plaintext password in code)
-  window.verifyOwnerPin = function() {
-    const em = (document.getElementById('own-email')?.value || '').trim().toLowerCase();
-    const pw = (document.getElementById('own-pw')?.value || document.getElementById('own-pin')?.value || '').trim();
-    const emailOk = !em || sha256Hex(em) === OWNER_EMAIL_HASH;
-    const passOk = sha256Hex(pw) === OWNER_PASS_HASH || sha256Hex(pw) === OWNER_HASH;
-    if (emailOk && passOk) {
-      state.role = 'admin';
-      state.email = em || 'owner@egid.eg';
-      saveState();
-      logAudit('تفعيل المسار السيادي للمالك (' + state.email + ')');
-      closeAll();
-      go('admin');
-      toastM(LANG==='ar' ? '✓ تم دخول المالك وتفعيل الصلاحيات السيادية' : '✓ Owner Sovereign Console Unlocked');
-      playChime();
-    } else {
-      toastM(LANG==='ar' ? '✕ البريد أو كلمة مرور المالك غير صحيحة' : '✕ Invalid Owner Email or Password');
-    }
+  window.openPreviewAdminConsole = function() {
+    state.role = 'admin';
+    saveState();
+    logAudit('فتح لوحة إدارة تجريبية محلية — دون صلاحيات إنتاجية');
+    closeAll();
+    go('admin');
+    toastM(LANG==='ar' ? 'تم فتح لوحة المعاينة المحلية — لا توجد صلاحيات إنتاجية' : 'Local preview console opened — no production privileges');
   };
+
+  window.verifyOwnerPin = function() { window.openPreviewAdminConsole(); };
 
   window.openOwnerGate = function() {
     const isAr = LANG === 'ar';
-    showSheet(isAr ? '🔒 بوابة المالك — معاينة تجريبية' : '🔒 Owner Gate — Preview Mode', `
-      <p class="note">${isAr ? 'تسجيل الدخول هنا يفتح لوحة معاينة محلية فقط؛ ولا يمثل مصادقة إنتاجية أو حماية لبيانات حقيقية.' : 'Sign-in here opens a local preview console only; it is not production authentication or protection for real data.'}</p>
-      <input id="own-email" type="email" autocomplete="username" placeholder="${isAr ? 'بريد المالك (owner@egid.eg)' : 'Owner Email (owner@egid.eg)'}" />
-      <input id="own-pw" type="password" autocomplete="current-password" placeholder="${isAr ? 'كلمة مرور المالك' : 'Owner Password'}" />
-      <button class="btn" onclick="verifyOwnerPin()">🛡️ ${isAr ? 'دخول المالك وفتح لوحة التحكم' : 'Sign In & Unlock Owner Console'}</button>
+    showSheet(isAr ? '🧪 لوحة الإدارة — وضع المعاينة' : '🧪 Admin Console — Preview Mode', `
+      <p class="note">${isAr ? 'هذه معاينة محلية لواجهة الإدارة فقط. لا توجد مصادقة مالك حقيقية، ولا تُحمى بها بيانات أو إجراءات فعلية. ستتطلب صلاحيات الإنتاج تسجيل دخول من الخادم وفحص الصلاحيات على الخادم.' : 'This is a local admin UI preview only. It is not real owner authentication and does not protect real data or actions. Production access requires server-side login and authorization checks.'}</p>
+      <button class="btn" onclick="verifyOwnerPin()">🧪 ${isAr ? 'فتح لوحة الإدارة التجريبية' : 'Open Demo Admin Console'}</button>
     `);
   };
 
