@@ -86,7 +86,8 @@
       publishAsset: (input) => request("egid_core.api.v1.assets.publish_asset", input, "POST"),
       listReviewQueue: (filters) => request("egid_core.api.v1.assets.list_review_queue", filters || {}),
       listInquiries: (filters) => request("egid_core.api.v1.assets.list_inquiries", filters || {}),
-      updateInquiry: (input) => request("egid_core.api.v1.assets.update_inquiry", input, "POST")
+      updateInquiry: (input) => request("egid_core.api.v1.assets.update_inquiry", input, "POST"),
+      askAssistant: (input) => request("egid_core.api.v1.assistant.ask", input, "POST")
     });
   }
 
