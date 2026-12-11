@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const manifest = JSON.parse(await readFile(new URL("../manifest.webmanifest", import.meta.url), "utf8"));
+const serviceWorker = await readFile(new URL("../sw.js", import.meta.url), "utf8");
 
 test("EGID prototype keeps Arabic RTL and mobile viewport foundations", () => {
   assert.match(html, /<html[^>]*lang="ar"/i);
@@ -20,12 +22,32 @@ test("EGID prototype includes both theme tokens and location actions", () => {
 });
 
 test("all inline scripts parse without syntax errors", () => {
-  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
-    .filter((match) => !/\bsrc\s*=/.test(match[1]))
+  const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
+    .filter((match) => !/\\bsrc\\s*=/.test(match[1]))
     .map((match) => match[2].trim())
     .filter(Boolean);
   assert.ok(scripts.length > 0, "expected at least one inline script");
   for (const [index, source] of scripts.entries()) {
     assert.doesNotThrow(() => new Function(source), "inline script " + (index + 1) + " should parse");
+  }
+});
+
+test("PWA manifest icons resolve to files at the published root", async () => {
+  assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 3);
+  for (const icon of manifest.icons) {
+    assert.match(icon.src, /^\\.\\//, "icon paths should be relative to the Pages subpath");
+    await readFile(new URL("../" + icon.src.replace(/^\\.\\//, ""), import.meta.url));
+  }
+});
+
+test("service-worker shell only precaches existing root-relative files", async () => {
+  const match = serviceWorker.match(/const SHELL = \\[([\\s\\S]*?)\\];/);
+  assert.ok(match, "expected a static app-shell cache list");
+  const paths = [...match[1].matchAll(/'([^']+)'/g)].map((entry) => entry[1]);
+  assert.ok(paths.includes("./manifest.webmanifest"));
+  assert.ok(paths.includes("./icon-192.png"));
+  assert.ok(paths.includes("./icon-512.png"));
+  for (const path of paths.filter((value) => value !== "./")) {
+    await readFile(new URL("../" + path.replace(/^\\.\\//, ""), import.meta.url));
   }
 });
