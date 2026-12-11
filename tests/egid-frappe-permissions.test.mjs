@@ -133,3 +133,29 @@ test("only the review, publish and pause endpoints use the guarded workflow save
   assert.match(publish, /_save_asset_workflow\(doc\)/);
   assert.match(pause, /_save_asset_workflow\(doc\)/);
 });
+
+
+test("inquiry DocType binds ownership and initial status to the authenticated submitter", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const controller = await readFile(new URL("../frappe_app/egid_core/egid_core/doctype/egid_asset_inquiry/egid_asset_inquiry.py", import.meta.url), "utf8");
+  assert.match(controller, /if self\.is_new\(\):[\s\S]*?frappe\.session\.user == "Guest"/);
+  assert.match(controller, /self\.requested_by = frappe\.session\.user/);
+  assert.match(controller, /self\.status = "New"/);
+  assert.match(controller, /self\.assigned_to = None/);
+});
+
+test("inquiry ownership and workflow cannot be changed directly through Desk saves", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const controller = await readFile(new URL("../frappe_app/egid_core/egid_core/doctype/egid_asset_inquiry/egid_asset_inquiry.py", import.meta.url), "utf8");
+  assert.match(controller, /protected_fields = \("asset", "requested_by", "status", "assigned_to"\)/);
+  assert.match(controller, /get_doc_before_save\(\)/);
+  assert.match(controller, /egid_inquiry_workflow_action/);
+  assert.match(controller, /can only be changed through EGID workflow actions/);
+});
+
+test("only the brokerage workflow endpoint uses the guarded inquiry save", () => {
+  assert.match(api, /def _save_inquiry_workflow\(doc\):[\s\S]*?frappe\.flags\.egid_inquiry_workflow_action = True[\s\S]*?finally:[\s\S]*?frappe\.flags\.egid_inquiry_workflow_action = previous/);
+  const update = api.slice(api.indexOf("def update_inquiry"), api.indexOf("def publish_asset"));
+  assert.match(update, /_save_inquiry_workflow\(doc\)/);
+  assert.doesNotMatch(update, /doc\.save\(ignore_permissions=True\)/);
+});
