@@ -9,7 +9,13 @@
   function readCookie(name) {
     const prefix = name + "=";
     const entry = document.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith(prefix));
-    return entry ? decodeURIComponent(entry.slice(prefix.length)) : "";
+    if (!entry) return "";
+    try {
+      return decodeURIComponent(entry.slice(prefix.length));
+    } catch (_decodeError) {
+      // A malformed cookie must never be forwarded as a CSRF credential.
+      return "";
+    }
   }
 
   function createClient(options) {
@@ -18,7 +24,7 @@
     if (baseUrl.origin !== global.location.origin || baseUrl.search || baseUrl.hash) {
       throw new TypeError("Frappe basePath must be a same-origin path without query or fragment");
     }
-    const base = baseUrl.pathname.replace(/\/+$/, "");
+    const base = baseUrl.pathname.replace(/\\/+$/, "");
     const timeoutMs = Math.max(1000, Number(config.timeoutMs || 15000));
 
     async function request(methodPath, args, httpMethod) {
@@ -43,7 +49,7 @@
         const csrf = readCookie("csrf_token");
         if (!csrf) {
           clearTimeout(timeout);
-          throw new Error("Missing Frappe CSRF token; write request was blocked");
+          throw new Error("Missing or invalid Frappe CSRF token; write request was blocked");
         }
         headers["X-Frappe-CSRF-Token"] = csrf;
         init.body = JSON.stringify(args || {});
