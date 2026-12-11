@@ -9,7 +9,7 @@ The EGID interface includes a bilingual personal-assistant panel. In live mode i
 
 The assistant is informational. It does not publish industrial assets, create inquiries, change user records, assign work, or perform payments. Those actions remain in the authenticated EGID workflows.
 
-The assistant loads its approved bilingual EGID knowledge from `frappe_app/egid_core/api/v1/assistant_knowledge.py`. The knowledge pack covers EGID identity, managed industrial brokerage, opportunity and inquiry workflows, project lifecycle, service domains, module availability labels, regional focus, map limitations, privacy boundaries, and page-specific guidance. The browser sends only the current route key, visible page heading, and language as context; it does not send the full page DOM or page record contents. The server accepts only allowlisted route keys and uses the route to select relevant guidance.
+The assistant loads its approved bilingual EGID knowledge from `frappe_app/egid_core/api/v1/assistant_knowledge.py`. The knowledge pack covers EGID identity, managed industrial brokerage, opportunity and inquiry workflows, project lifecycle, service domains, module availability labels, regional focus, map limitations, privacy boundaries, and page-specific guidance. The browser sends only the current route key and language as context; it does not send the page heading, full page DOM, or page record contents. The server accepts only allowlisted route keys and uses the route to select relevant guidance.
 
 ## Secure configuration
 
@@ -42,7 +42,7 @@ The administrator must provision the secret through the server's approved secret
 - Requests use `store: false`; this endpoint does not create a persistent EGID chat transcript.
 - The server does not return raw upstream error bodies or credentials.
 - The UI discloses that messages are processed by the OpenAI API to generate replies; users are warned not to enter passwords, payment data, or confidential secrets.
-- The assistant sends the current route key, page heading, and language only; it does not transmit the entire page DOM or underlying customer record.
+- The assistant sends only the current route key and language; it does not transmit page headings, the full page DOM, or underlying customer records.
 - Assistant answers are informational and must not be represented as verified legal, tax, financial, engineering, or regulatory determinations.
 
 ## Activation gate
@@ -60,3 +60,16 @@ Until then, the static GitHub Pages preview explicitly reports that GPT is unava
 ## Operational note
 
 OpenAI API usage is separate from a ChatGPT subscription and may incur API charges according to the API project's billing and limits. Configure budget and usage alerts at the API project level before enabling the assistant for end users.
+
+
+## Public preview owner-console boundary
+
+The published GitHub Pages interface is a public, browser-only preview. Its admin console is a **local UI demonstration**, not owner authentication or authorization. No owner password, password hash, or owner credential is embedded in the page. The preview's demo control may switch the local interface into the admin-preview role so the UI can be reviewed; this state is not trusted by any server and must never protect real records or privileged operations.
+
+Before production:
+- remove the preview-only role switch from the production build;
+- authenticate users through the deployed Frappe session;
+- enforce every admin action and record-level permission on the server;
+- verify the end-to-end workflow against a staging Frappe/MariaDB deployment.
+
+Do not treat the public preview's local admin panel as evidence of a secure owner login.
