@@ -200,7 +200,7 @@ test("client inquiry DocType grants create without granting client read or write
 
 test("public catalogue is guest-readable, bounded and excludes private workflow fields", async () => {
   const bootstrap = await readFile(new URL("../frappe_app/egid_core/api/v1/bootstrap.py", import.meta.url), "utf8");
-  const list = api.slice(api.indexOf("def list_published"), api.indexOf("def submit_asset"));
+  const list = api.slice(api.lastIndexOf("@frappe.whitelist", api.indexOf("def list_published")), api.indexOf("def submit_asset"));
   assert.match(list, /@frappe\.whitelist\(allow_guest=True\)/);
   assert.match(list, /start = max\(cint\(start\), 0\)/);
   assert.match(list, /page_length = min\(max\(cint\(page_length\), 1\), 50\)/);
