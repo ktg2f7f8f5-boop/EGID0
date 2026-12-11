@@ -172,3 +172,26 @@ test("Google Maps links reject nonstandard HTTPS ports and malformed port syntax
   assert.match(controller, /not parsed\.username/);
   assert.match(controller, /not parsed\.password/);
 });
+
+
+test("inquiry creation is limited to signed-in users and verified published assets", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const controller = await readFile(new URL("../frappe_app/egid_core/egid_core/doctype/egid_asset_inquiry/egid_asset_inquiry.py", import.meta.url), "utf8");
+  const submit = api.slice(api.indexOf("def submit_inquiry"), api.indexOf("def review_asset"));
+  assert.match(controller, /asset\.publication_status != "Published" or asset\.verification_status != "Verified"/);
+  assert.match(controller, /frappe\.session\.user == "Guest"/);
+  assert.match(submit, /frappe\.session\.user == "Guest"/);
+  assert.match(submit, /asset_doc\.verification_status != "Verified" or asset_doc\.publication_status != "Published"/);
+  assert.match(submit, /"requested_by": frappe\.session\.user/);
+  assert.doesNotMatch(submit, /"status"\s*:/);
+});
+
+test("client inquiry DocType grants create without granting client read or write", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const doctype = JSON.parse(await readFile(new URL("../frappe_app/egid_core/egid_core/doctype/egid_asset_inquiry/egid_asset_inquiry.json", import.meta.url), "utf8"));
+  const client = doctype.permissions.find((entry) => entry.role === "EGID Client");
+  assert.equal(client?.create, 1);
+  assert.notEqual(client?.read, 1);
+  assert.notEqual(client?.write, 1);
+  assert.notEqual(client?.delete, 1);
+});
