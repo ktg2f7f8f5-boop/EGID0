@@ -196,3 +196,31 @@ test("client inquiry DocType grants create without granting client read or write
   assert.notEqual(client?.write, 1);
   assert.notEqual(client?.delete, 1);
 });
+
+
+test("public catalogue is guest-readable, bounded and excludes private workflow fields", async () => {
+  const bootstrap = await readFile(new URL("../frappe_app/egid_core/api/v1/bootstrap.py", import.meta.url), "utf8");
+  const list = api.slice(api.indexOf("def list_published"), api.indexOf("def submit_asset"));
+  assert.match(list, /@frappe\.whitelist\(allow_guest=True\)/);
+  assert.match(list, /start = max\(cint\(start\), 0\)/);
+  assert.match(list, /page_length = min\(max\(cint\(page_length\), 1\), 50\)/);
+  const fields = list.slice(list.indexOf("fields=["), list.indexOf("],", list.indexOf("fields=[")));
+  for (const field of ["name", "asset_title", "asset_type", "city", "area_sqm", "transaction_type", "location_address", "google_maps_url"]) {
+    assert.match(fields, new RegExp("\"" + field + "\""));
+  }
+  for (const privateField of ["internal_notes", "submitted_by", "reviewed_by", "reviewed_on", "published_on"]) {
+    assert.doesNotMatch(fields, new RegExp("\"" + privateField + "\""));
+  }
+  assert.match(bootstrap, /@frappe\.whitelist\(allow_guest=True\)/);
+});
+
+test("bootstrap exposes guest-safe context and derives privileged capabilities from session roles", async () => {
+  const bootstrap = await readFile(new URL("../frappe_app/egid_core/api/v1/bootstrap.py", import.meta.url), "utf8");
+  assert.match(bootstrap, /authenticated = bool\(user and user != "Guest"\)/);
+  assert.match(bootstrap, /roles = frappe\.get_roles\(user\) if authenticated else \[\]/);
+  assert.match(bootstrap, /"read_published_assets": True/);
+  assert.match(bootstrap, /"submit_asset": authenticated/);
+  assert.match(bootstrap, /"create_inquiry": authenticated/);
+  assert.match(bootstrap, /role_set\.intersection\(\{"System Manager", "EGID Verification Officer"\}\)/);
+  assert.match(bootstrap, /role_set\.intersection\(\{"System Manager", "EGID Brokerage Officer"\}\)/);
+});
