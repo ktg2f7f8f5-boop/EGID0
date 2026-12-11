@@ -9,6 +9,8 @@ The EGID interface includes a bilingual personal-assistant panel. In live mode i
 
 The assistant is informational. It does not publish industrial assets, create inquiries, change user records, assign work, or perform payments. Those actions remain in the authenticated EGID workflows.
 
+The assistant loads its approved bilingual EGID knowledge from `frappe_app/egid_core/api/v1/assistant_knowledge.py`. The knowledge pack covers EGID identity, managed industrial brokerage, opportunity and inquiry workflows, project lifecycle, service domains, module availability labels, regional focus, map limitations, privacy boundaries, and page-specific guidance. The browser sends only the current route key, visible page heading, and language as context; it does not send the full page DOM or page record contents. The server accepts only allowlisted route keys and uses the route to select relevant guidance.
+
 ## Secure configuration
 
 The OpenAI credential must be configured by the authorized EGID server administrator in the Frappe site's private configuration or server environment:
@@ -29,7 +31,7 @@ Example server-side configuration shape (placeholder only):
 }
 ```
 
-The administrator must provision the secret through the server's approved secret-management process. Never send the key to the EGID frontend or store it in this repository.
+The administrator must provision the secret through the server's approved secret-management process. Never send the key to the EGID frontend or store it in this repository. The configured default model is `gpt-6.2-astra`; the model can be overridden server-side with `openai_model` / `OPENAI_MODEL`.
 
 ## Authentication, privacy and limits
 
