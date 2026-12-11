@@ -45,11 +45,12 @@ test("DocType permissions expose operational queues to the right staff roles onl
 const health = await readFile(new URL("../frappe_app/egid_core/api/v1/health.py", import.meta.url), "utf8");
 
 test("health endpoint is guest-accessible and reports readiness only after a database probe", () => {
-  assert.match(health, /@frappe\\.whitelist\\(allow_guest=True\\)\\s+def get_health\\(\\):/);
-  assert.match(health, /frappe\\.db\\.sql\\("SELECT 1"\\)/);
-  assert.match(health, /"status": "available"/);
-  assert.match(health, /"database": "available"/);
-  assert.match(health, /"status": "unavailable"/);
-  assert.match(health, /http_status_code"] = 503/);
-  assert.doesNotMatch(health, /frappe\\.conf|db\\.host|db\\.password|secret/);
+  assert.ok(health.includes("@frappe.whitelist(allow_guest=True)"));
+  assert.ok(health.includes("def get_health():"));
+  assert.ok(health.includes('frappe.db.sql("SELECT 1")'));
+  assert.ok(health.includes('"status": "available"'));
+  assert.ok(health.includes('"database": "available"'));
+  assert.ok(health.includes('"status": "unavailable"'));
+  assert.ok(health.includes('frappe.local.response["http_status_code"] = 503'));
+  assert.ok(!/frappe\\.conf|db\\.host|db\\.password|secret/i.test(health));
 });
