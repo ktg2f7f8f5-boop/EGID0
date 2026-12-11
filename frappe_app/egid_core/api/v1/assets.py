@@ -176,6 +176,91 @@ def review_asset(asset, decision, notes=None):
     return {"name": doc.name, "verification_status": doc.verification_status}
 
 
+
+def _require_any_role(*roles):
+    if not any(frappe.has_role(role) for role in roles):
+        frappe.throw(_("You are not authorized to access this EGID operation."),
+                     frappe.PermissionError)
+
+
+@frappe.whitelist()
+def list_review_queue(start=0, page_length=20, verification_status="Pending Review"):
+    """Reviewer-only queue. Internal notes are deliberately excluded from list projection."""
+    _require_any_role("System Manager", "EGID Verification Officer")
+    start = max(cint(start), 0)
+    page_length = min(max(cint(page_length), 1), 50)
+    allowed = ("Pending Review", "Verified", "Rejected")
+    if verification_status not in allowed:
+        frappe.throw(_("Unsupported verification status."))
+    rows = frappe.get_all(
+        "EGID Industrial Asset",
+        filters={"verification_status": verification_status, "publication_status": "Unpublished"},
+        fields=["name", "asset_title", "asset_type", "governorate", "city",
+                "industrial_zone", "area_sqm", "transaction_type", "submitted_by",
+                "verification_status", "publication_status", "creation", "modified"],
+        order_by="creation asc",
+        start=start,
+        page_length=page_length,
+    )
+    return {"items": rows, "start": start, "page_length": page_length,
+            "verification_status": verification_status}
+
+
+@frappe.whitelist()
+def list_inquiries(start=0, page_length=20, status=None):
+    """Brokerage/manager-only inquiry queue; clients cannot enumerate other customers' inquiries."""
+    _require_any_role("System Manager", "EGID Brokerage Officer")
+    start = max(cint(start), 0)
+    page_length = min(max(cint(page_length), 1), 50)
+    filters = {}
+    if status:
+        status = _clean_text(status, _("Inquiry status"), 32, required=True)
+        if status not in ("New", "Under Review", "Contacted", "Closed"):
+            frappe.throw(_("Unsupported inquiry status."))
+        filters["status"] = status
+    rows = frappe.get_all(
+        "EGID Asset Inquiry",
+        filters=filters,
+        fields=["name", "asset", "subject", "contact_name", "contact_phone",
+                "contact_email", "status", "requested_by", "assigned_to", "creation", "modified"],
+        order_by="creation desc",
+        start=start,
+        page_length=page_length,
+    )
+    return {"items": rows, "start": start, "page_length": page_length}
+
+
+@frappe.whitelist()
+def update_inquiry(inquiry, status=None, assigned_to=None):
+    """Update inquiry workflow only for authorized EGID brokerage staff."""
+    _require_any_role("System Manager", "EGID Brokerage Officer")
+    inquiry = _clean_text(inquiry, _("Inquiry"), 140, required=True)
+    doc = frappe.get_doc("EGID Asset Inquiry", inquiry)
+    changes = []
+    if status is not None:
+        status = _clean_text(status, _("Inquiry status"), 32, required=True)
+        if status not in ("New", "Under Review", "Contacted", "Closed"):
+            frappe.throw(_("Unsupported inquiry status."))
+        if status != doc.status:
+            changes.append("status: %s → %s" % (doc.status, status))
+            doc.status = status
+    if assigned_to is not None:
+        assigned_to = _clean_text(assigned_to, _("Assigned user"), 140)
+        if assigned_to and not frappe.db.get_value("User", assigned_to, "enabled"):
+            frappe.throw(_("The assigned user does not exist or is disabled."))
+        if assigned_to != doc.assigned_to:
+            changes.append("assignment changed")
+            doc.assigned_to = assigned_to
+    if not changes:
+        return {"name": doc.name, "status": doc.status, "assigned_to": doc.assigned_to,
+                "changed": False}
+    doc.save(ignore_permissions=True)
+    doc.add_comment("Edit", _("EGID inquiry workflow updated by {0}: {1}").format(
+        frappe.session.user, ", ".join(changes)))
+    return {"name": doc.name, "status": doc.status, "assigned_to": doc.assigned_to,
+            "changed": True}
+
+
 @frappe.whitelist()
 def publish_asset(asset):
     """Publish only a verified asset after a separate reviewer decision."""
