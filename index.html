@@ -51,7 +51,9 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 .ib{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--text);position:relative;flex-shrink:0;transition:background .18s}
 .ib:hover{background:rgba(201,166,107,0.14);color:var(--gold)}
 .ib .n{position:absolute;top:-2px;inset-inline-end:-2px;min-width:16px;height:16px;border-radius:8px;background:var(--red);color:#fff;font-size:10px;line-height:16px;text-align:center;padding:0 4px;font-weight:800}
-.topbar .tools{display:flex;gap:4px;align-items:center;flex-shrink:0}
+.topbar .tools{display:flex;gap:4px;align-items:center;flex-shrink:0;min-width:0;scrollbar-width:none}
+.topbar .tools::-webkit-scrollbar{display:none}
+@media(max-width:520px){.topbar .row1{min-width:0;gap:4px}.topbar .row1>div:first-child{flex:0 1 auto;min-width:0}.topbar .ttl{max-width:62px;font-size:13px!important}.topbar .tools{flex:0 1 auto;max-width:calc(100vw - 112px);overflow-x:auto;overflow-y:hidden;gap:2px!important;padding:2px 1px}.topbar .tools .ib{width:29px;height:30px;font-size:14px}.topbar .tools .pill{flex:0 0 auto}.egid-backend-status{flex:0 0 27px;width:27px;height:27px;max-width:27px!important;overflow:hidden;text-indent:-999px;padding:0!important;position:relative}.egid-backend-status::before{position:absolute;inset:0;margin:auto;width:8px;height:8px}}
 .pill{height:29px;padding:0 11px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:12px;font-weight:700}
 .pill.sel, .tag.on, .chip.on{background:linear-gradient(135deg,var(--gold),var(--gold2)) !important;color:#0A0A0C !important;border-color:var(--gold) !important;font-weight:800}
 html[dir="ltr"] #back svg{transform:rotate(180deg)}
@@ -624,7 +626,7 @@ html[data-theme="light"] .tab.on{ color:#8F6D34; font-weight:800; }
     <button class="ib" id="searchBtn" aria-label="بحث" title="بحث شامل">⌕</button>
     <button class="ib" id="cartBtn" aria-label="السلة" title="مساحة العمل">🛒<span class="n" id="cartN" hidden>0</span></button>
     <button class="ib" id="glossBtn" aria-label="القاموس" title="القاموس">📖</button>
-    <span id="egidBackendStatus" class="egid-backend-status" data-state="unconfigured" role="status" aria-live="polite" title="حالة الاتصال الخلفي">غير مهيأ</span>
+    <span id="egidBackendStatus" class="egid-backend-status" data-state="unconfigured" role="status" aria-live="polite" aria-label="المعاينة تعمل دون خادم Frappe" title="المعاينة تعمل دون خادم Frappe؛ لم يتم إرسال طلبات إلى خادم خلفي.">الخادم غير مربوط</span>
     <button class="ib" id="aiBtn" aria-label="المساعد" title="المساعد الذكي">✦</button>
     <button class="pill" id="langBtn" style="height:28px;padding:0 8px;font-size:11px;">EN</button>
     <button class="ib" id="printExportBtn" aria-label="طباعة وتصدير" title="طباعة وتصدير">🖨️</button>
@@ -2470,7 +2472,7 @@ rerender();
 <script>
 /* ===== EGID Official Complete v13: Global Print/Export on ALL Pages, Visitor/Click/Movement Telemetry & RC6 Feature Parity ===== */
 (function(){
-  const TELEM_KEY = 'egid_v13_telemetry';
+  const TELEM_KEY = 'egid_v13_session_telemetry';
   const defaultTelem = () => ({
     sessionId: 'SES-' + Math.random().toString(36).slice(2,8).toUpperCase(),
     startedAt: new Date().toISOString(),
@@ -2483,7 +2485,7 @@ rerender();
   });
   let telem = defaultTelem();
   try {
-    const saved = JSON.parse(localStorage.getItem(TELEM_KEY) || 'null');
+    const saved = JSON.parse(sessionStorage.getItem(TELEM_KEY) || 'null');
     if (saved && typeof saved === 'object') telem = Object.assign(defaultTelem(), saved);
   } catch(e) {}
 
@@ -2491,7 +2493,7 @@ rerender();
     try {
       if (telem.journey.length > 120) telem.journey = telem.journey.slice(-120);
       if (telem.events.length > 200) telem.events = telem.events.slice(-200);
-      localStorage.setItem(TELEM_KEY, JSON.stringify(telem));
+      sessionStorage.setItem(TELEM_KEY, JSON.stringify(telem));
     } catch(e) {}
   }
 
@@ -2611,7 +2613,7 @@ rerender();
       buildSheetXml('Assets', assetsRows),
       buildSheetXml('Stages_13', stagesRows),
       buildSheetXml('Finance_VAT', finRows),
-      buildSheetXml('Visitor_Journey', visitorRows),
+      buildSheetXml('Session_Journey', visitorRows),
       buildSheetXml('Click_Analytics', clicksRows)
     ].join('');
 
@@ -2635,8 +2637,8 @@ ${sheets}
       ...Object.entries(telem.clickCounts).map(([k,v]) => `Click,"${k.replace(/"/g,'""')}",${v},,,`),
       ...telem.journey.map(j => `Movement,"${j.view}${j.arg?':'+j.arg:''}",${j.t},${j.role},${j.lang},${j.vp}`)
     ];
-    downloadFile('EGID_v13_Visitor_Clicks_Movement.csv', '\ufeff' + lines.join('\n'), 'text/csv;charset=utf-8');
-    toastM(LANG === 'ar' ? '✓ تم تصدير تقرير الزوار والنقرات (CSV)' : '✓ Visitor & Clicks CSV exported');
+    downloadFile('EGID_Session_Clicks_Movement.csv', '\ufeff' + lines.join('\n'), 'text/csv;charset=utf-8');
+    toastM(LANG === 'ar' ? '✓ تم تصدير تقرير الجلسة والنقرات (CSV)' : '✓ Session & Clicks CSV exported');
   };
 
   window.printCurrentEgidPage = function(){
@@ -2751,8 +2753,10 @@ ${sheets}
 
   // 6. Wrap render() to track page views, inject Print Header, and append Global Print/Export Bar on EVERY page
   const _v12Render = render;
+  let lastTrackedRoute = null;
   render = function(name, arg, push){
-    window.trackEgidEvent('view', name, arg || '');
+    const routeKey = String(name || 'home') + '::' + String(arg || '');
+    if (routeKey !== lastTrackedRoute) { window.trackEgidEvent('view', name, arg || ''); lastTrackedRoute = routeKey; }
     _v12Render(name, arg, push);
     const pg = document.getElementById('main')?.lastElementChild;
     if (!pg) return;
@@ -4983,8 +4987,8 @@ window.egidSetBase = function(which){
   const badge = document.getElementById("egidBackendStatus");
   if (!badge) return;
   const labels = {
-    ar: { unconfigured: "الخلفية غير مهيأة", checking: "جارٍ الفحص", online: "الخلفية متصلة", offline: "الخلفية غير متاحة" },
-    en: { unconfigured: "Backend not configured", checking: "Checking backend", online: "Backend online", offline: "Backend unavailable" }
+    ar: { unconfigured: "الخادم غير مربوط", checking: "جارٍ الفحص", online: "الخلفية متصلة", offline: "الخلفية غير متاحة" },
+    en: { unconfigured: "Preview only", checking: "Checking backend", online: "Backend online", offline: "Backend unavailable" }
   };
   function setState(state) {
     const lang = document.documentElement.lang === "en" ? "en" : "ar";
