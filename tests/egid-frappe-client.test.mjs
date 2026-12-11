@@ -88,6 +88,21 @@ test("Frappe writes fail closed when the CSRF cookie is missing", async () => {
   assert.equal(fetchCalled, false);
 });
 
+test("Frappe writes fail closed when the CSRF cookie contains malformed encoding", async () => {
+  let fetchCalled = false;
+  const window = { location: { origin: "https://egid.example" } };
+  const context = {
+    window,
+    document: { cookie: "sid=test-session; csrf_token=%E0%A4%A" },
+    fetch: async () => { fetchCalled = true; throw new Error("fetch must not run"); },
+    URL, AbortController, setTimeout, clearTimeout, JSON, Object, String, Number, Math, Error
+  };
+  vm.runInNewContext(source, context, { filename: "egid-frappe-client.js" });
+  const client = window.EGIDFrappeClient.create();
+  await assert.rejects(client.submitIndustrialAsset({ asset_title: "Factory" }), /Missing or invalid Frappe CSRF token/);
+  assert.equal(fetchCalled, false);
+});
+
 test("Frappe client rejects successful non-JSON responses instead of treating them as success", async () => {
   const client = loadClient(async () => ({ ok: true, json: async () => { throw new SyntaxError("Unexpected token"); } }));
   await assert.rejects(client.getContext(), /non-JSON response/);
