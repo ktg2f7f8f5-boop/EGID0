@@ -32,3 +32,8 @@ def before_install():
 
 def after_install():
     ensure_roles()
+
+
+def after_migrate():
+    """Restore EGID role definitions after every site migration."""
+    ensure_roles()
