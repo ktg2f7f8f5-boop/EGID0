@@ -2203,6 +2203,7 @@ view = function(name, arg) {
       <p class="note" style="font-size:13.5px;color:var(--text);margin:0 4px 10px;">${esc(isAr ? a.desc : (a.descEn || a.desc))}</p>
       <button class="btn" data-add="${esc(a.id)}">🧰 ${isAr ? 'إضافة لمساحة العمل وطلب معاينة' : 'Add to Workspace & Inspect'}</button>
       <button class="btn sec" data-createdeal="${esc(a.id)}">🤝 ${isAr ? 'بدء صفقة وساطة على هذا الأصل' : 'Start Deal Room for This Asset'}</button>
+      <button class="btn sec" data-egid-inquiry="${esc(a.id)}">✉️ ${isAr ? 'إرسال استفسار رسمي إلى EGID' : 'Send an Official Inquiry to EGID'}</button>
       <button class="btn sec" data-cmp="${esc(a.id)}">${inCmp ? (isAr ? '✓ في المقارنة (إزالة)' : '✓ In Compare (Remove)') : (isAr ? '⚖️ إضافة للمقارنة' : '⚖️ Add to Compare')}</button>` };
   }
 
