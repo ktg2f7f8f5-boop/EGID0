@@ -40,10 +40,11 @@ class EGIDIndustrialAsset(Document):
         validate_google_maps_url(self.google_maps_url)
 
         workflow_fields = (
-            "verification_status", "reviewed_by", "reviewed_on",
+            "submitted_by", "verification_status", "reviewed_by", "reviewed_on",
             "publication_status", "published_on",
         )
         if self.is_new():
+            self.submitted_by = frappe.session.user
             if self.verification_status in ("Verified", "Rejected"):
                 frappe.throw("New assets must pass the EGID review workflow.")
             if self.publication_status == "Published" or self.reviewed_by or self.reviewed_on or self.published_on:
