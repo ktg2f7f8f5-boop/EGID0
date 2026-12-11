@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const endpoint = await readFile(new URL("../frappe_app/egid_core/api/v1/assistant.py", import.meta.url), "utf8");
+const knowledge = await readFile(new URL("../frappe_app/egid_core/api/v1/assistant_knowledge.py", import.meta.url), "utf8");
 const client = await readFile(new URL("../frontend/egid-frappe-client.js", import.meta.url), "utf8");
 const ui = await readFile(new URL("../frontend/egid-gpt-assistant.js", import.meta.url), "utf8");
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
@@ -51,4 +52,26 @@ test("GPT UI is loaded after the base EGID page and does not present a fake loca
 test("assistant renders user and model content as text, not injected HTML", () => {
   assert.match(ui, /bubble\.textContent = escapeText\(text\)/);
   assert.doesNotMatch(ui, /insertAdjacentHTML/);
+});
+
+test("assistant receives curated bilingual EGID knowledge and page-specific guidance", () => {
+  assert.match(endpoint, /from \.assistant_knowledge import get_assistant_knowledge/);
+  assert.match(endpoint, /page = _load_page_context\(page_context\)/);
+  assert.match(endpoint, /get_assistant_knowledge\(page\["language"\], page\["route"\]\)/);
+  assert.match(endpoint, /ALLOWED_PAGE_ROUTES/);
+  assert.match(knowledge, /EGID_KNOWLEDGE_AR/);
+  assert.match(knowledge, /EGID_KNOWLEDGE_EN/);
+  assert.match(knowledge, /PAGE_GUIDANCE/);
+  assert.match(knowledge, /الوساطة العقارية الصناعية/);
+  assert.match(knowledge, /ملف المشروع الموحد/);
+  assert.match(knowledge, /لا تدّع أن كل الوحدات متاحة تشغيليًا/);
+});
+
+test("assistant frontend provides contextual page prompts and does not transmit page contents", () => {
+  assert.match(ui, /Explain this page/);
+  assert.match(ui, /What is my next step/);
+  assert.match(ui, /What information and documents are needed/);
+  assert.match(ui, /EGID_CURRENT_ROUTE/);
+  assert.match(ui, /page_context: getPageContext\(\)/);
+  assert.doesNotMatch(ui, /page\.textContent/);
 });
