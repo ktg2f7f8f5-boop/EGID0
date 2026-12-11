@@ -39,7 +39,8 @@ test("frontend sends requests through authenticated same-origin Frappe client", 
   assert.match(client, /askAssistant: \(input\) => request\("egid_core\.api\.v1\.assistant\.ask", input, "POST"\)/);
   assert.match(ui, /api\.getContext\(\)/);
   assert.match(ui, /context\.authenticated/);
-  assert.match(ui, /api\.askAssistant\(\{ message, history: previous \}\)/);
+  assert.match(ui, /page_context: getPageContext\(\)/);
+  assert.match(ui, /api\.askAssistant\(\{/);
 });
 
 test("GPT UI is loaded after the base EGID page and does not present a fake local answer as GPT", () => {
