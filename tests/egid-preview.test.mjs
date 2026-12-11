@@ -19,12 +19,12 @@ test("EGID prototype includes both theme tokens and location actions", () => {
 });
 
 test("all inline scripts parse without syntax errors", () => {
-  const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
-    .filter((match) => !/\\bsrc\\s*=/.test(match[1]))
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+    .filter((match) => !/\bsrc\s*=/.test(match[1]))
     .map((match) => match[2].trim())
     .filter(Boolean);
   assert.ok(scripts.length > 0, "expected at least one inline script");
   for (const [index, source] of scripts.entries()) {
-    assert.doesNotThrow(() => new Function(source), `inline script ${index + 1} should parse`);
+    assert.doesNotThrow(() => new Function(source), "inline script " + (index + 1) + " should parse");
   }
 });
