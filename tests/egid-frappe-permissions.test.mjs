@@ -21,6 +21,8 @@ test("inquiry queue and workflow updates are restricted to brokerage staff or sy
   assert.match(update, /_require_any_role\("System Manager", "EGID Brokerage Officer"\)/);
   assert.match(update, /"New", "Under Review", "Contacted", "Closed"/);
   assert.match(update, /doc\.add_comment\("Edit"/);
+  assert.match(update, /assignee_roles = set\(frappe\.get_roles\(assigned_to\)\)/);
+  assert.match(update, /assignee_roles\.intersection\(\{"System Manager", "EGID Brokerage Officer"\}\)/);
 });
 
 test("public listing remains restricted to verified and published assets", () => {
