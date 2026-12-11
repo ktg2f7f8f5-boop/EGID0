@@ -26,6 +26,24 @@ function loadClient(fetchImpl) {
   return window.EGIDFrappeClient.create();
 }
 
+test("Frappe client rejects cross-origin base paths before making requests", () => {
+  const window = { location: { origin: "https://egid.example" } };
+  const context = { window, document: { cookie: "" }, URL, AbortController, setTimeout, clearTimeout, fetch: async () => { throw new Error("fetch must not run"); }, JSON, Object, String, Number, Math, Error };
+  vm.runInNewContext(source, context, { filename: "egid-frappe-client.js" });
+  assert.throws(() => window.EGIDFrappeClient.create({ basePath: "https://attacker.example/proxy" }), /same-origin path/);
+  assert.throws(() => window.EGIDFrappeClient.create({ basePath: "//attacker.example/proxy" }), /same-origin path/);
+  assert.throws(() => window.EGIDFrappeClient.create({ basePath: "/frappe?redirect=1" }), /same-origin path/);
+});
+
+test("Frappe client supports a same-origin subpath base", async () => {
+  let requestUrl;
+  const window = { location: { origin: "https://egid.example" } };
+  const context = { window, document: { cookie: "" }, URL, AbortController, setTimeout, clearTimeout, fetch: async (url) => { requestUrl = String(url); return { ok: true, json: async () => ({ message: { authenticated: false } }) }; }, JSON, Object, String, Number, Math, Error };
+  vm.runInNewContext(source, context, { filename: "egid-frappe-client.js" });
+  await window.EGIDFrappeClient.create({ basePath: "/frappe/" }).getContext();
+  assert.equal(requestUrl, "https://egid.example/frappe/api/method/egid_core.api.v1.bootstrap.get_context");
+});
+
 test("Frappe client uses same-origin credentials and unwraps Frappe message", async () => {
   let request;
   const client = loadClient(async (url, init) => {
