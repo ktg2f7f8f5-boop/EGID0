@@ -56,5 +56,9 @@ test("service-worker shell only precaches existing root-relative files", async (
 test("owner console clearly identifies local preview mode and non-production actions", () => {
   assert.match(html, /وضع المعاينة — ليس اعتماداً إنتاجياً/);
   assert.match(html, /إجراءات الاعتماد والرفض والتعديلات لا تُعد قرارات فعلية/);
-  assert.match(html, /تسجيل الدخول هنا يفتح لوحة معاينة محلية فقط/);
+  assert.match(html, /هذه معاينة محلية لواجهة الإدارة فقط/);
+  assert.match(html, /لا توجد مصادقة مالك حقيقية/);
+  assert.match(html, /window\.openPreviewAdminConsole/);
+  assert.doesNotMatch(html, /OWNER_(?:EMAIL_)?(?:PASS_)?HASH\s*=/);
+  assert.doesNotMatch(html, /sha256Hex\(pw\)|sha256Hex\(pin\)/);
 });
