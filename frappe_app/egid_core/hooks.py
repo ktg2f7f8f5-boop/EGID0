@@ -5,5 +5,7 @@ app_description = "Integrated industrial development, brokerage and project oper
 app_email = ""
 app_license = "MIT"
 
+before_install = "egid_core.install.before_install"
+
 # The approved customer experience remains a separate frontend. Frappe Desk is the
 # operational back office and authoritative application layer.
