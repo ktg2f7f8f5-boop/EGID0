@@ -3424,41 +3424,6 @@ ${sheets}
       </div>
       <scr` + `ipt>window.onload=function(){setTimeout(function(){window.print();},220);};</scr` + `ipt>
       
-<script>
-/* EGID live backend status: never infer connectivity from the static Pages shell. */
-(function () {
-  const badge = document.getElementById("egidBackendStatus");
-  if (!badge) return;
-  const labels = {
-    ar: { unconfigured: "الخلفية غير مهيأة", checking: "جارٍ الفحص", online: "الخلفية متصلة", offline: "الخلفية غير متاحة" },
-    en: { unconfigured: "Backend not configured", checking: "Checking backend", online: "Backend online", offline: "Backend unavailable" }
-  };
-  function setState(state) {
-    const lang = document.documentElement.lang === "en" ? "en" : "ar";
-    badge.dataset.state = state;
-    badge.textContent = labels[lang][state];
-    badge.title = labels[lang][state];
-  }
-  async function check() {
-    const basePath = String(window.EGID_API_BASE || "").trim();
-    if (!basePath || !window.EGIDFrappeClient) {
-      setState("unconfigured");
-      return;
-    }
-    setState("checking");
-    try {
-      const client = window.EGIDFrappeClient.create({ basePath, timeoutMs: 5000 });
-      const result = await client.getHealth();
-      setState(result && result.status === "available" && result.database === "available" ? "online" : "offline");
-    } catch (_error) {
-      setState("offline");
-    }
-  }
-  check();
-  window.setInterval(check, 60000);
-  window.addEventListener("egid:backend-config-changed", check);
-})();
-</script>
 </body></html>`;
 
     const w = window.open('', '_blank', 'width=900,height=1100');
@@ -5008,6 +4973,42 @@ window.egidSetBase = function(which){
 `;
   document.head.appendChild(st);
   if (typeof render === 'function' && (typeof hist === 'undefined' || !hist.length || (hist[hi] && hist[hi].view === 'home'))) { try { render('home', null, false); } catch(e){} }
+})();
+</script>
+
+<script>
+/* EGID live backend status: never infer connectivity from the static Pages shell. */
+(function () {
+  const badge = document.getElementById("egidBackendStatus");
+  if (!badge) return;
+  const labels = {
+    ar: { unconfigured: "الخلفية غير مهيأة", checking: "جارٍ الفحص", online: "الخلفية متصلة", offline: "الخلفية غير متاحة" },
+    en: { unconfigured: "Backend not configured", checking: "Checking backend", online: "Backend online", offline: "Backend unavailable" }
+  };
+  function setState(state) {
+    const lang = document.documentElement.lang === "en" ? "en" : "ar";
+    badge.dataset.state = state;
+    badge.textContent = labels[lang][state];
+    badge.title = labels[lang][state];
+  }
+  async function check() {
+    const basePath = String(window.EGID_API_BASE || "").trim();
+    if (!basePath || !window.EGIDFrappeClient) {
+      setState("unconfigured");
+      return;
+    }
+    setState("checking");
+    try {
+      const client = window.EGIDFrappeClient.create({ basePath, timeoutMs: 5000 });
+      const result = await client.getHealth();
+      setState(result && result.status === "available" && result.database === "available" ? "online" : "offline");
+    } catch (_error) {
+      setState("offline");
+    }
+  }
+  check();
+  window.setInterval(check, 60000);
+  window.addEventListener("egid:backend-config-changed", check);
 })();
 </script>
 </body>
