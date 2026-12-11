@@ -43,3 +43,27 @@ The readiness badge is a transport/readiness signal only. It does not imply that
 7. Only then configure `EGID_API_BASE` for the production frontend.
 
 GitHub Pages remains a static preview and must not be treated as the live Frappe host.
+
+## Live workflow bridge (implemented; server deployment still required)
+
+The browser integration now includes `frontend/egid-frappe-workflows.js`, loaded after the base Frappe client.
+
+When `EGID_API_BASE` is empty:
+- The preview retains its local demonstration catalogue and simulated interactions.
+- Official inquiry submission displays a preview-only notice and does not claim to create a server record.
+- No Frappe request is sent.
+
+When a same-origin Frappe base path is configured:
+- The opportunity catalogue is populated from `assets.list_published`; demo assets are not silently mixed into the live catalogue.
+- Asset submission uses the authenticated Frappe session and the server's `submit_asset` capability. New records remain Pending Review and Unpublished.
+- Asset detail pages provide an official inquiry form. Inquiry creation requires a signed-in Frappe session and `create_inquiry` capability, and the server independently verifies that the linked asset is published.
+- A backend operations entry appears only for authenticated sessions with reviewer or brokerage capabilities.
+- Reviewer tools load pending and verified/unpublished assets; verification and publication are separate server actions.
+- Brokerage tools load inquiries and update their status/assignment. Assignees are validated by the server as enabled EGID brokerage staff.
+- The local demo role selector is not treated as a production identity or permission source. If the Frappe session is absent, protected actions redirect to the same-origin Frappe login route.
+
+The integration is covered by `tests/egid-frappe-workflows.test.mjs`; CI syntax-checks both frontend integration scripts. These checks validate the client contract and guarded UI behavior, not a live transaction against a deployed Frappe/MariaDB server.
+
+## Remaining production acceptance tests
+
+A real Frappe/MariaDB deployment is still required to verify login/session persistence, CSRF behavior through the reverse proxy, document creation, reviewer decisions, publication visibility, inquiry routing, and audit history end to end. Do not set `EGID_API_BASE` on the public production frontend until those acceptance tests pass.
