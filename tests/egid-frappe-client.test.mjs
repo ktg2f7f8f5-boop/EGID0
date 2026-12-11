@@ -35,6 +35,23 @@ test("Frappe client rejects cross-origin base paths before making requests", () 
   assert.throws(() => window.EGIDFrappeClient.create({ basePath: "/frappe?redirect=1" }), /same-origin path/);
 });
 
+test("Frappe client clamps invalid and excessive timeout values", async () => {
+  let observedSignal;
+  const window = { location: { origin: "https://egid.example" } };
+  const context = {
+    window, document: { cookie: "" }, URL, AbortController,
+    setTimeout: (fn, ms) => { observedSignal = ms; return 1; },
+    clearTimeout: () => {},
+    fetch: async () => ({ ok: true, json: async () => ({ message: { status: "available" } }) }),
+    JSON, Object, String, Number, Math, Error
+  };
+  vm.runInNewContext(source, context, { filename: "egid-frappe-client.js" });
+  await window.EGIDFrappeClient.create({ timeoutMs: 999999 }).getHealth();
+  assert.equal(observedSignal, 60000);
+  await window.EGIDFrappeClient.create({ timeoutMs: "not-a-number" }).getHealth();
+  assert.equal(observedSignal, 15000);
+});
+
 test("Frappe client supports a same-origin subpath base", async () => {
   let requestUrl;
   const window = { location: { origin: "https://egid.example" } };
