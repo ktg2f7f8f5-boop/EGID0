@@ -76,6 +76,7 @@
     }
 
     return Object.freeze({
+      getHealth: () => request("egid_core.api.v1.health.get_health"),
       getContext: () => request("egid_core.api.v1.bootstrap.get_context"),
       listPublishedAssets: (filters) => request("egid_core.api.v1.assets.list_published", filters || {}),
       submitIndustrialAsset: (input) => request("egid_core.api.v1.assets.submit_asset", input, "POST"),
