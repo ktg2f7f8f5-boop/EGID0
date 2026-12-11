@@ -66,13 +66,11 @@ def _load_page_context(page_context):
         return {"route": "", "title": "", "language": "ar"}
     route = page_context.get("route", "")
     route = route if isinstance(route, str) and route in ALLOWED_PAGE_ROUTES else ""
-    title = page_context.get("title", "")
-    if not isinstance(title, str):
-        title = ""
-    title = strip_html(title).strip()[:120]
+    # Page headings can contain user-controlled text. Route keys are allowlisted
+    # and are the only page-specific context passed to the model.
     language = page_context.get("language", "ar")
     language = "en" if isinstance(language, str) and language.lower().startswith("en") else "ar"
-    return {"route": route, "title": title, "language": language}
+    return {"route": route, "title": "", "language": language}
 
 
 def _load_history(history):
