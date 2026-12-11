@@ -25,7 +25,6 @@
       <div class="note" id="egid-gpt-status" role="status">${status}</div>
       <div id="egid-gpt-chat" style="max-height:48vh;min-height:180px;overflow-y:auto;padding:6px 2px;" aria-live="polite">
         <div class="bub bot">${tr("مرحبًا، أنا مساعد EGID الشخصي. أستطيع مساعدتك في فهم خطوات الاستثمار الصناعي وخدمات المنصة. لا أؤكد بيانات أو إجراءات غير موجودة في سجلات EGID.","Hello. I am your EGID personal assistant. I can help explain the industrial investment journey and platform services. I will not claim records or actions that are not available in EGID.")}</div>
-        ${thread.map(item => `<div class="bub ${item.role === "user" ? "me" : "bot"}">${window.EGIDAssistantEscape ? window.EGIDAssistantEscape(item.content) : ""}</div>`).join("")}
       </div>
       <div class="chat-bar">
         <input id="egid-gpt-input" maxlength="4000" placeholder="${tr("اكتب سؤالك للمساعد...","Ask your assistant...")}" autocomplete="off" />
@@ -44,7 +43,10 @@
       }
     });
     const chat = document.getElementById("egid-gpt-chat");
-    if (chat) chat.scrollTop = chat.scrollHeight;
+    if (chat) {
+      thread.forEach(item => appendBubble(item.role, item.content));
+      chat.scrollTop = chat.scrollHeight;
+    }
     if (input) input.focus();
   }
 
