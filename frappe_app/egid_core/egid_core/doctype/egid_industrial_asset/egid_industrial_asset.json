@@ -1,0 +1,34 @@
+{
+  "doctype": "DocType",
+  "name": "EGID Industrial Asset",
+  "module": "EGID Core",
+  "custom": 0,
+  "istable": 0,
+  "track_changes": 1,
+  "autoname": "format:EGID-AST-{#####}",
+  "title_field": "asset_title",
+  "search_fields": "asset_title,city,industrial_zone",
+  "fields": [
+    {"fieldname":"asset_title","label":"Asset Title","fieldtype":"Data","reqd":1,"in_list_view":1},
+    {"fieldname":"asset_type","label":"Asset Type","fieldtype":"Select","options":"Industrial Land\nFactory\nWarehouse","reqd":1,"in_list_view":1},
+    {"fieldname":"governorate","label":"Governorate","fieldtype":"Data","in_list_view":1},
+    {"fieldname":"city","label":"City","fieldtype":"Data","in_list_view":1},
+    {"fieldname":"industrial_zone","label":"Industrial Zone","fieldtype":"Data"},
+    {"fieldname":"area_sqm","label":"Area (m²)","fieldtype":"Float"},
+    {"fieldname":"transaction_type","label":"Transaction Type","fieldtype":"Select","options":"Sale\nLease\nInvestment"},
+    {"fieldname":"description","label":"Description","fieldtype":"Text Editor"},
+    {"fieldname":"verification_section","label":"Verification","fieldtype":"Section Break"},
+    {"fieldname":"verification_status","label":"Verification Status","fieldtype":"Select","options":"Draft\nPending Review\nVerified\nRejected","default":"Draft","reqd":1,"in_list_view":1},
+    {"fieldname":"reviewed_by","label":"Reviewed By","fieldtype":"Link","options":"User","read_only":1},
+    {"fieldname":"reviewed_on","label":"Reviewed On","fieldtype":"Datetime","read_only":1},
+    {"fieldname":"publication_status","label":"Publication Status","fieldtype":"Select","options":"Unpublished\nPublished\nPaused\nArchived","default":"Unpublished","reqd":1,"in_list_view":1},
+    {"fieldname":"published_on","label":"Published On","fieldtype":"Datetime","read_only":1},
+    {"fieldname":"internal_notes","label":"Internal Notes","fieldtype":"Small Text","permlevel":1}
+  ],
+  "permissions": [
+    {"role":"System Manager","read":1,"write":1,"create":1,"delete":1,"report":1,"export":1,"share":1}
+  ],
+  "sort_field":"modified",
+  "sort_order":"DESC",
+  "is_submittable":0
+}
