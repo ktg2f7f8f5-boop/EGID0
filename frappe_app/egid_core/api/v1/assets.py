@@ -49,9 +49,23 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
         frappe.throw(_("Please sign in before submitting an industrial opportunity."), frappe.PermissionError)
     if not asset_title or not asset_type or not city:
         frappe.throw(_("Asset title, asset type and city are required."))
-    if asset_type not in ("Industrial Land", "Factory", "Warehouse"):
+
+    asset_type_map = {
+        "مصنع": "Factory", "مخزن": "Warehouse", "ورشة": "Workshop",
+        "أرض": "Industrial Land", "أرض صناعية": "Industrial Land",
+        "مشروع كامل": "Full Project", "فرصة متاحة": "Opportunity",
+    }
+    transaction_type_map = {"بيع": "Sale", "إيجار": "Lease", "شراكة": "Investment"}
+    asset_type = asset_type_map.get(asset_type, asset_type)
+    transaction_type = transaction_type_map.get(transaction_type, transaction_type)
+    if asset_type not in ("Industrial Land", "Factory", "Warehouse", "Workshop", "Full Project", "Opportunity"):
         frappe.throw(_("Unsupported industrial asset type."))
-    if area_sqm not in (None, "") and float(area_sqm) <= 0:
+
+    try:
+        area_value = float(area_sqm) if area_sqm not in (None, "") else None
+    except (TypeError, ValueError):
+        frappe.throw(_("Area must be a valid number."))
+    if area_value is not None and area_value <= 0:
         frappe.throw(_("Area must be greater than zero."))
 
     _validate_maps_url(google_maps_url)
@@ -60,7 +74,7 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
         "asset_title": asset_title.strip(),
         "asset_type": asset_type,
         "city": city.strip(),
-        "area_sqm": float(area_sqm) if area_sqm not in (None, "") else None,
+        "area_sqm": area_value,
         "transaction_type": transaction_type,
         "governorate": governorate,
         "industrial_zone": industrial_zone,
