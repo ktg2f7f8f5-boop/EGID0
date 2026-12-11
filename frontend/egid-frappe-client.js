@@ -49,7 +49,7 @@
         const csrf = readCookie("csrf_token");
         if (!csrf) {
           clearTimeout(timeout);
-          throw new Error("Missing or invalid Frappe CSRF token; write request was blocked");
+          throw new Error("Missing Frappe CSRF token or invalid CSRF cookie; write request was blocked");
         }
         headers["X-Frappe-CSRF-Token"] = csrf;
         init.body = JSON.stringify(args || {});
