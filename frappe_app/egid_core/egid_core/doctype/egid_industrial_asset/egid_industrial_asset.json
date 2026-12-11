@@ -17,6 +17,10 @@
     {"fieldname":"area_sqm","label":"Area (m²)","fieldtype":"Float"},
     {"fieldname":"transaction_type","label":"Transaction Type","fieldtype":"Select","options":"Sale\nLease\nInvestment"},
     {"fieldname":"description","label":"Description","fieldtype":"Text Editor"},
+    {"fieldname":"location_section","label":"Location Access","fieldtype":"Section Break"},
+    {"fieldname":"location_address","label":"Manual Location / Address","fieldtype":"Small Text","description":"Optional written address or location directions."},
+    {"fieldname":"google_maps_url","label":"Google Maps Share Link","fieldtype":"Data","description":"Optional HTTPS Google Maps link. No map/GIS integration is required."},
+    {"fieldname":"submitted_by","label":"Submitted By","fieldtype":"Link","options":"User","read_only":1},
     {"fieldname":"verification_section","label":"Verification","fieldtype":"Section Break"},
     {"fieldname":"verification_status","label":"Verification Status","fieldtype":"Select","options":"Draft\nPending Review\nVerified\nRejected","default":"Draft","reqd":1,"in_list_view":1},
     {"fieldname":"reviewed_by","label":"Reviewed By","fieldtype":"Link","options":"User","read_only":1},
@@ -26,7 +30,9 @@
     {"fieldname":"internal_notes","label":"Internal Notes","fieldtype":"Small Text","permlevel":1}
   ],
   "permissions": [
-    {"role":"System Manager","read":1,"write":1,"create":1,"delete":1,"report":1,"export":1,"share":1}
+    {"role":"System Manager","read":1,"write":1,"create":1,"delete":1,"report":1,"export":1,"share":1},
+    {"role":"EGID Verification Officer","read":1,"write":1,"create":1,"report":1},
+    {"role":"EGID Brokerage Officer","read":1,"report":1}
   ],
   "sort_field":"modified",
   "sort_order":"DESC",
