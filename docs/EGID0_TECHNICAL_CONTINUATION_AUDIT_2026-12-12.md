@@ -46,6 +46,18 @@ The Frappe adapter at `frontend/egid-frappe-client.js` is covered by unit tests 
 - The legacy root HTML contains a substantial set of inline scripts and dynamically generated markup. A regex scan of the complete source sees repeated IDs inside script/template strings; a separate scan of static markup outside script blocks found no duplicate static IDs. Do not use a raw source-wide ID count as proof of duplicate live DOM nodes.
 - A Content Security Policy is present in the root HTML. Review its allowed origins whenever external resources or integrations are added; do not weaken it casually.
 
+
+## Additional security finding — legacy client-side owner verifier
+
+The published standalone HTML contains a hard-coded SHA-256 owner verifier and client-side code that can set the local application role to admin when the supplied value matches. The verifier is not a plaintext password, but it is shipped to every visitor and the resulting role is controlled in the browser. It must therefore be treated as a **demo convenience only**, not authentication or authorization. A visitor can inspect or modify client-side state and code.
+
+- Do not place real customer records, confidential offers, internal documents, payment data, or privileged actions behind this client-side gate.
+- Before any real administrative workflow is enabled, remove the local verifier path and require server-side authentication plus server-enforced role/ownership checks for every privileged API and database operation.
+- Do not simply replace the hash with another browser-side hash; that does not fix the trust boundary.
+- Keep the visible demo/admin simulation clearly labeled as non-production until the server-backed path is live and tested.
+
+This finding does not establish that a production secret has been leaked; it establishes that the current browser-side owner gate cannot protect real data or operations.
+
 ## Release blockers before promoting the React/Frappe path
 
 1. Build a complete route and interaction inventory for the React application and compare it against the approved EGID experience.
