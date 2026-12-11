@@ -5,6 +5,7 @@ from frappe.utils import cint
 
 @frappe.whitelist(allow_guest=True)
 def list_published(start=0, page_length=20, city=None, asset_type=None):
+    """Return only the public, verified asset projection; never expose internal notes."""
     start = max(cint(start), 0)
     page_length = min(max(cint(page_length), 1), 50)
     filters = {
@@ -16,7 +17,7 @@ def list_published(start=0, page_length=20, city=None, asset_type=None):
     if asset_type:
         filters["asset_type"] = asset_type
 
-    rows = frappe.get_list(
+    rows = frappe.get_all(
         "EGID Industrial Asset",
         filters=filters,
         fields=[
