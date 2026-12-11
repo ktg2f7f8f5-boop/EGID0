@@ -250,6 +250,10 @@ def update_inquiry(inquiry, status=None, assigned_to=None):
         assigned_to = _clean_text(assigned_to, _("Assigned user"), 140)
         if assigned_to and not frappe.db.get_value("User", assigned_to, "enabled"):
             frappe.throw(_("The assigned user does not exist or is disabled."))
+        if assigned_to:
+            assignee_roles = set(frappe.get_roles(assigned_to))
+            if not assignee_roles.intersection({"System Manager", "EGID Brokerage Officer"}):
+                frappe.throw(_("Inquiries can only be assigned to enabled EGID brokerage staff."))
         if assigned_to != doc.assigned_to:
             changes.append("assignment changed")
             doc.assigned_to = assigned_to
