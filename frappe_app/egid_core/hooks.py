@@ -1,0 +1,9 @@
+app_name = "egid_core"
+app_title = "EGID Core"
+app_publisher = "EGID"
+app_description = "Integrated industrial development, brokerage and project operations"
+app_email = ""
+app_license = "MIT"
+
+# The approved customer experience remains a separate frontend. Frappe Desk is the
+# operational back office and authoritative application layer.
