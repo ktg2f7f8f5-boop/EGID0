@@ -76,6 +76,8 @@ test("Frappe client exposes role-gated review and inquiry workflow endpoints", a
   await client.listReviewQueue({ verification_status: "Pending Review", page_length: 10 });
   await client.listInquiries({ status: "New" });
   await client.updateInquiry({ inquiry: "EGID-INQ-00001", status: "Under Review" });
+  assert.ok(calls[0].url.includes("assets.list_review_queue"));
+  assert.equal(new URL(calls[0].url).searchParams.get("verification_status"), "Pending Review");
   assert.ok(calls[1].url.includes("assets.list_inquiries"));
   assert.ok(calls[2].url.includes("assets.update_inquiry"));
   assert.equal(calls[2].init.method, "POST");
