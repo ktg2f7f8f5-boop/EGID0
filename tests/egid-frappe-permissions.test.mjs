@@ -26,7 +26,7 @@ test("inquiry queue and workflow updates are restricted to brokerage staff or sy
 });
 
 test("public listing remains restricted to verified and published assets", () => {
-  const list = api.slice(api.indexOf("def list_published"), api.indexOf("def submit_asset"));
+  const list = api.slice(api.lastIndexOf("@frappe.whitelist", api.indexOf("def list_published")), api.indexOf("def submit_asset"));
   assert.match(list, /"verification_status": "Verified"/);
   assert.match(list, /"publication_status": "Published"/);
 });
