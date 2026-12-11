@@ -14,7 +14,11 @@
 
   function createClient(options) {
     const config = options || {};
-    const base = (config.basePath || "").replace(/\/$/, "");
+    const baseUrl = new URL(config.basePath || "/", global.location.origin);
+    if (baseUrl.origin !== global.location.origin || baseUrl.search || baseUrl.hash) {
+      throw new TypeError("Frappe basePath must be a same-origin path without query or fragment");
+    }
+    const base = baseUrl.pathname.replace(/\/+$/, "");
     const timeoutMs = Math.max(1000, Number(config.timeoutMs || 15000));
 
     async function request(methodPath, args, httpMethod) {
