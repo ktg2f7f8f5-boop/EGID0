@@ -159,3 +159,16 @@ test("only the brokerage workflow endpoint uses the guarded inquiry save", () =>
   assert.match(update, /_save_inquiry_workflow\(doc\)/);
   assert.doesNotMatch(update, /doc\.save\(ignore_permissions=True\)/);
 });
+
+
+test("Google Maps links reject nonstandard HTTPS ports and malformed port syntax", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const controller = await readFile(new URL("../frappe_app/egid_core/egid_core/doctype/egid_industrial_asset/egid_industrial_asset.py", import.meta.url), "utf8");
+  assert.match(controller, /port = parsed\.port/);
+  assert.match(controller, /except ValueError:/);
+  assert.match(controller, /port in \(None, 443\)/);
+  assert.match(controller, /host in ALLOWED_MAP_HOSTS/);
+  assert.match(controller, /parsed\.scheme == "https"/);
+  assert.match(controller, /not parsed\.username/);
+  assert.match(controller, /not parsed\.password/);
+});
