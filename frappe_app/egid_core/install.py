@@ -13,7 +13,7 @@ EGID_ROLES = {
 
 
 def ensure_roles():
-    """Provision EGID roles with Desk access limited to internal operational roles."""
+    """Idempotently provision EGID roles and enforce their intended Desk access."""
     for role_name, desk_access in EGID_ROLES.items():
         if not frappe.db.exists("Role", role_name):
             frappe.get_doc({
@@ -22,7 +22,6 @@ def ensure_roles():
                 "desk_access": desk_access,
             }).insert(ignore_permissions=True)
         else:
-            # Keep the access model deterministic when the app is installed more than once.
             frappe.db.set_value("Role", role_name, "desk_access", desk_access, update_modified=False)
 
 
