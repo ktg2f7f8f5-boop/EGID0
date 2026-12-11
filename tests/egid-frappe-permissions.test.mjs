@@ -84,3 +84,30 @@ test("asset submission validates bounded text, supported types, area and map URL
   assert.match(submit, /area_value <= 0 or area_value > 100000000/);
   assert.match(submit, /_validate_maps_url\(google_maps_url\)/);
 });
+
+
+test("review, publish and pause actions create audit comments", () => {
+  const review = api.slice(api.indexOf("def review_asset"), api.indexOf("def _require_any_role"));
+  const publish = api.slice(api.indexOf("def publish_asset"), api.indexOf("def pause_asset_publication"));
+  const pause = api.slice(api.indexOf("def pause_asset_publication"));
+  assert.match(review, /doc\.add_comment\("Edit"/);
+  assert.match(publish, /doc\.add_comment\("Edit"/);
+  assert.match(pause, /doc\.add_comment\("Edit"/);
+  assert.match(pause, /doc\.publication_status = "Unpublished"/);
+  assert.match(pause, /_require_any_role\("System Manager", "EGID Verification Officer"\)/);
+});
+
+test("pause preserves verification and publication timestamp history", () => {
+  const pause = api.slice(api.indexOf("def pause_asset_publication"));
+  assert.match(pause, /doc\.publication_status = "Unpublished"/);
+  assert.doesNotMatch(pause, /doc\.verification_status\s*=/);
+  assert.doesNotMatch(pause, /doc\.reviewed_by\s*=/);
+  assert.doesNotMatch(pause, /doc\.published_on\s*=/);
+});
+
+test("pause and publication operations are idempotent", () => {
+  const publish = api.slice(api.indexOf("def publish_asset"), api.indexOf("def pause_asset_publication"));
+  const pause = api.slice(api.indexOf("def pause_asset_publication"));
+  assert.match(publish, /if doc\.publication_status == "Published"[\s\S]*?"changed": False/);
+  assert.match(pause, /if doc\.publication_status != "Published"[\s\S]*?"changed": False/);
+});
