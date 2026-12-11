@@ -1,0 +1,67 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import vm from "node:vm";
+
+const source = await readFile(new URL("../frontend/egid-frappe-client.js", import.meta.url), "utf8");
+
+function loadClient(fetchImpl) {
+  const window = { location: { origin: "https://egid.example" } };
+  const context = {
+    window,
+    document: { cookie: "sid=test-session; csrf_token=test-csrf" },
+    fetch: fetchImpl,
+    URL,
+    AbortController,
+    setTimeout,
+    clearTimeout,
+    JSON,
+    Object,
+    String,
+    Number,
+    Math,
+    Error
+  };
+  vm.runInNewContext(source, context, { filename: "egid-frappe-client.js" });
+  return window.EGIDFrappeClient.create();
+}
+
+test("Frappe client uses same-origin credentials and unwraps Frappe message", async () => {
+  let request;
+  const client = loadClient(async (url, init) => {
+    request = { url: String(url), init };
+    return { ok: true, json: async () => ({ message: { authenticated: true } }) };
+  });
+  const result = await client.getContext();
+  assert.equal(result.authenticated, true);
+  assert.equal(request.init.credentials, "same-origin");
+  assert.equal(new URL(request.url).origin, "https://egid.example");
+  assert.equal(request.init.method, "GET");
+});
+
+test("Frappe writes include the CSRF header and never send session cookies manually", async () => {
+  let request;
+  const client = loadClient(async (_url, init) => {
+    request = init;
+    return { ok: true, json: async () => ({ message: { name: "EGID-AST-00001" } }) };
+  });
+  const result = await client.submitIndustrialAsset({ asset_title: "Factory", city: "Badr" });
+  assert.equal(result.name, "EGID-AST-00001");
+  assert.equal(request.method, "POST");
+  assert.equal(request.credentials, "same-origin");
+  assert.equal(request.headers["X-Frappe-CSRF-Token"], "test-csrf");
+  assert.equal(Object.keys(request.headers).some((key) => key.toLowerCase() === "cookie"), false);
+});
+
+test("Frappe client surfaces HTTP failures with status and payload", async () => {
+  const client = loadClient(async () => ({
+    ok: false,
+    status: 403,
+    json: async () => ({ exception: "frappe.PermissionError" })
+  }));
+  await assert.rejects(client.publishAsset({ asset: "EGID-AST-00001" }), (error) => {
+    assert.equal(error.status, 403);
+    assert.equal(error.payload.exception, "frappe.PermissionError");
+    return true;
+  });
+});
