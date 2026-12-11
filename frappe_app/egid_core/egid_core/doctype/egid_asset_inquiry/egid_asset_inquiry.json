@@ -19,7 +19,8 @@
     {"fieldname":"assigned_to","label":"Assigned To","fieldtype":"Link","options":"User"}
   ],
   "permissions": [
-    {"role":"System Manager","read":1,"write":1,"create":1,"delete":1,"report":1,"export":1,"share":1}
+    {"role":"System Manager","read":1,"write":1,"create":1,"delete":1,"report":1,"export":1,"share":1},
+    {"role":"EGID Client","create":1}
   ],
   "sort_field":"modified",
   "sort_order":"DESC"
