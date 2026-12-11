@@ -175,6 +175,8 @@ def review_asset(asset, decision, notes=None):
     if notes:
         doc.internal_notes = notes
     doc.save(ignore_permissions=True)
+    doc.add_comment("Edit", _("EGID verification decision: {0} by {1}.").format(
+        decision, frappe.session.user))
     return {"name": doc.name, "verification_status": doc.verification_status}
 
 
@@ -277,7 +279,28 @@ def publish_asset(asset):
     doc = frappe.get_doc("EGID Industrial Asset", asset)
     if doc.verification_status != "Verified" or not doc.reviewed_by:
         frappe.throw(_("Only reviewed and verified assets can be published."))
+    if doc.publication_status == "Published":
+        return {"name": doc.name, "publication_status": "Published", "changed": False}
     doc.publication_status = "Published"
     doc.published_on = frappe.utils.now_datetime()
     doc.save(ignore_permissions=True)
-    return {"name": doc.name, "publication_status": doc.publication_status}
+    doc.add_comment("Edit", _("EGID asset published by {0}.").format(frappe.session.user))
+    return {"name": doc.name, "publication_status": doc.publication_status, "changed": True}
+
+
+@frappe.whitelist()
+def pause_asset_publication(asset, reason=None):
+    """Pause a published asset without deleting its verification or publication history."""
+    _require_any_role("System Manager", "EGID Verification Officer")
+    asset = _clean_text(asset, _("Asset"), 140, required=True)
+    reason = _clean_text(reason, _("Pause reason"), 1000)
+    doc = frappe.get_doc("EGID Industrial Asset", asset)
+    if doc.publication_status != "Published":
+        return {"name": doc.name, "publication_status": doc.publication_status, "changed": False}
+    doc.publication_status = "Unpublished"
+    doc.save(ignore_permissions=True)
+    detail = _("EGID publication paused by {0}.").format(frappe.session.user)
+    if reason:
+        detail = "{0} {1}".format(detail, reason)
+    doc.add_comment("Edit", detail)
+    return {"name": doc.name, "publication_status": doc.publication_status, "changed": True}
