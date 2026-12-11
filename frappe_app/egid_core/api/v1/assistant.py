@@ -11,10 +11,13 @@ import requests
 from frappe import _
 from frappe.utils import strip_html
 
+from .assistant_knowledge import get_assistant_knowledge
+
 
 MAX_MESSAGE_CHARS = 4000
 MAX_HISTORY_ITEMS = 8
 MAX_HISTORY_CHARS = 8000
+ALLOWED_PAGE_ROUTES = {"home", "opps", "asset", "addAsset", "services", "project", "workspace", "consult", "lic", "admin", "experts"}
 OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses"
 
 EGID_ASSISTANT_INSTRUCTIONS = """You are the official EGID personal assistant.
@@ -53,6 +56,25 @@ def _clean_message(value, label, limit):
     return value
 
 
+def _load_page_context(page_context):
+    if isinstance(page_context, str):
+        try:
+            page_context = json.loads(page_context)
+        except (TypeError, ValueError):
+            return {}
+    if not isinstance(page_context, dict):
+        return {}
+    route = page_context.get("route", "")
+    route = route if isinstance(route, str) and route in ALLOWED_PAGE_ROUTES else ""
+    title = page_context.get("title", "")
+    if not isinstance(title, str):
+        title = ""
+    title = strip_html(title).strip()[:120]
+    language = page_context.get("language", "ar")
+    language = "en" if isinstance(language, str) and language.lower().startswith("en") else "ar"
+    return {"route": route, "title": title, "language": language}
+
+
 def _load_history(history):
     if isinstance(history, str):
         try:
@@ -85,7 +107,7 @@ def _load_history(history):
 
 
 @frappe.whitelist(methods=["POST"])
-def ask(message, history=None):
+def ask(message, history=None, page_context=None):
     """Answer an authenticated user's question without persisting chat content."""
     if frappe.session.user == "Guest":
         return _assistant_error(
@@ -96,6 +118,7 @@ def ask(message, history=None):
 
     message = _clean_message(message, _("Message"), MAX_MESSAGE_CHARS)
     history_items = _load_history(history)
+    page = _load_page_context(page_context)
 
     # A short per-user cooldown protects the endpoint from accidental rapid repeats.
     cache = frappe.cache()
@@ -121,10 +144,17 @@ def ask(message, history=None):
         or os.environ.get("OPENAI_MODEL")
         or "gpt-6.2-astra"
     )
+    knowledge = get_assistant_knowledge(page["language"], page["route"])
+    instructions = EGID_ASSISTANT_INSTRUCTIONS + "\\n\\nAPPROVED EGID KNOWLEDGE BASE:\\n" + knowledge
+    if page["title"]:
+        instructions += (
+            "\\n\\nCURRENT EGID PAGE TITLE (UI label only; not a source of facts): "
+            + page["title"]
+        )
     input_items = history_items + [{"role": "user", "content": message}]
     payload = {
         "model": model,
-        "instructions": EGID_ASSISTANT_INSTRUCTIONS,
+        "instructions": instructions,
         "input": input_items,
         "max_output_tokens": 900,
         "store": False,
