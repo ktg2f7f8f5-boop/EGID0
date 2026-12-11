@@ -61,9 +61,9 @@ def _load_page_context(page_context):
         try:
             page_context = json.loads(page_context)
         except (TypeError, ValueError):
-            return {}
+            return {"route": "", "title": "", "language": "ar"}
     if not isinstance(page_context, dict):
-        return {}
+        return {"route": "", "title": "", "language": "ar"}
     route = page_context.get("route", "")
     route = route if isinstance(route, str) and route in ALLOWED_PAGE_ROUTES else ""
     title = page_context.get("title", "")
@@ -145,7 +145,7 @@ def ask(message, history=None, page_context=None):
         or "gpt-6.2-astra"
     )
     knowledge = get_assistant_knowledge(page["language"], page["route"])
-    instructions = EGID_ASSISTANT_INSTRUCTIONS + "\\n\\nAPPROVED EGID KNOWLEDGE BASE:\\n" + knowledge
+    instructions = EGID_ASSISTANT_INSTRUCTIONS + "\n\\nAPPROVED EGID KNOWLEDGE BASE:\\n" + knowledge
     if page["title"]:
         instructions += (
             "\\n\\nCURRENT EGID PAGE TITLE (UI label only; not a source of facts): "
