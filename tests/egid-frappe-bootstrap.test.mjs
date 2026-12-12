@@ -15,7 +15,7 @@ test("EGID roles separate customer portal access from internal Desk access", () 
 });
 
 test("bootstrap is guest-accessible and returns role-derived workflow capabilities", () => {
-  assert.match(bootstrap, /@frappe\\.whitelist\\(allow_guest=True,\\s*methods=\\["GET"\\]\\)\\s+def get_context\\(\\):/);
+  assert.match(bootstrap, /@frappe\.whitelist\(allow_guest=True,\s*methods=\["GET"\]\)\s+def get_context\(\):/);
   assert.match(bootstrap, /"read_published_assets": True/);
   assert.match(bootstrap, /"submit_asset": authenticated/);
   assert.match(bootstrap, /"create_inquiry": authenticated/);
