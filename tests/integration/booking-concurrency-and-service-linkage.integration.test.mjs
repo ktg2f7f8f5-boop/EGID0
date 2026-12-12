@@ -33,7 +33,7 @@ async function harness() {
     GRANT USAGE ON SCHEMA auth, private TO anon, authenticated;
     GRANT EXECUTE ON FUNCTION auth.uid(), private.is_platform_admin(), private.has_current_egid_role(text) TO authenticated;
     INSERT INTO auth.users VALUES ('${ids.owner}'),('${ids.client}'),('${ids.assigned}'),('${ids.expert}');
-    INSERT INTO public.user_roles VALUES ('${ids.assigned}','expert'),('${ids.owner}','operations');
+    INSERT INTO public.user_roles VALUES ('${ids.assigned}','expert'),('${ids.expert}','expert'),('${ids.owner}','operations');
 
     CREATE TABLE public.projects (id uuid PRIMARY KEY);
     INSERT INTO public.projects VALUES ('${ids.project}');
