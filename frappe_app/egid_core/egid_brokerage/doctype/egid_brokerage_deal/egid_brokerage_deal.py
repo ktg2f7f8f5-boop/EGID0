@@ -15,8 +15,12 @@ class EGIDBrokerageDeal(Document):
         offer = frappe.get_doc("EGID Brokerage Offer", self.accepted_offer)
         if offer.status != "Accepted":
             frappe.throw("A deal must reference an accepted offer.")
-        if offer.mandate != self.mandate or offer.industrial_asset != self.industrial_asset:
-            frappe.throw("Deal, offer and mandate must refer to the same mandate and industrial asset.")
+        if offer.mandate != self.mandate or offer.industrial_asset != self.industrial_asset or offer.brokerage_case != self.brokerage_case:
+            frappe.throw("Deal, offer and mandate must refer to the same case, mandate and industrial asset.")
+        if mandate.industrial_asset != self.industrial_asset or mandate.client != self.client:
+            frappe.throw("Deal client and industrial asset must match the approved mandate.")
+        if self.agreed_amount != offer.amount or self.currency != offer.currency:
+            frappe.throw("Agreed deal amount and currency must match the accepted offer.")
         if self.agreed_amount is None or self.agreed_amount <= 0:
             frappe.throw("Agreed amount must be greater than zero.")
         if self.status == "Completed" and not self.closed_on:
