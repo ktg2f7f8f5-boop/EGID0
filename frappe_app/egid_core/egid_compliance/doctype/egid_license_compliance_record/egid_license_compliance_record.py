@@ -1,0 +1,38 @@
+import frappe
+from frappe.model.document import Document
+
+
+PRIVATE_EVIDENCE_FIELDS = (
+    "cost_confirmation_file",
+    "decision_document",
+    "supporting_documents",
+)
+
+
+class EGIDLicenseComplianceRecord(Document):
+    def validate(self):
+        if self.license_type == "Other" and not self.other_license_type:
+            frappe.throw("يرجى تحديد نوع الترخيص أو الموافقة.")
+        if self.service_request and not frappe.db.exists("EGID Service Request", self.service_request):
+            frappe.throw("طلب الخدمة المرتبط غير موجود.")
+        if self.industrial_asset and not frappe.db.exists("EGID Industrial Asset", self.industrial_asset):
+            frappe.throw("الأصل الصناعي المرتبط غير موجود.")
+        if self.requirement_status in ("Not Required", "Deferred") and self.status not in ("Not Required", "On Hold"):
+            frappe.throw("يجب أن تتوافق حالة السجل مع كونه غير مطلوب أو مؤجلاً.")
+        if self.status == "Submitted" and not self.submitted_on:
+            self.submitted_on = frappe.utils.nowdate()
+        if self.status == "Approved":
+            if not self.decision_date:
+                self.decision_date = frappe.utils.nowdate()
+            if not self.decision_document:
+                frappe.throw("يلزم إرفاق مستند القرار قبل اعتماد الترخيص.")
+        if self.confirmed_cost is not None and self.confirmed_cost < 0:
+            frappe.throw("لا يمكن أن تكون التكلفة المؤكدة سالبة.")
+        for fieldname in PRIVATE_EVIDENCE_FIELDS:
+            file_url = self.get(fieldname)
+            if file_url and not frappe.db.exists("File", {"file_url": file_url, "is_private": 1}):
+                frappe.throw("يجب حفظ مستندات التراخيص والتكاليف كمرفقات خاصة.")
+        if self.expiry_date and self.decision_date and self.expiry_date < self.decision_date:
+            frappe.throw("تاريخ الانتهاء لا يمكن أن يسبق تاريخ صدور القرار.")
+        if self.is_new():
+            self.created_by_user = frappe.session.user
