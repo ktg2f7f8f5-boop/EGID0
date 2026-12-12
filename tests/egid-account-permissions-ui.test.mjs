@@ -29,5 +29,7 @@ test("bootstrap returns real Frappe role and DocType permission information", ()
   assert.match(bootstrap, /frappe\.get_roles\(user\)/);
   assert.match(bootstrap, /frappe\.has_permission\(doctype, ptype=action, user=user\)/);
   assert.match(bootstrap, /"permission_matrix": permission_matrix/);
+  assert.match(bootstrap, /"submit", "cancel"/);
+  assert.match(workflows, /<th>S<\\/th><th>X<\\/th>/);
   assert.match(bootstrap, /"egid_roles": \[role for role in roles/);
 });
