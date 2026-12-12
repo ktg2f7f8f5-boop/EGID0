@@ -193,7 +193,8 @@
     {
       "fieldname": "license_expiry_date",
       "label": "Licence Expiry Date",
-      "fieldtype": "Date"
+      "fieldtype": "Date",
+      "description": "Reported date from submitted evidence; it remains unverified until an EGID reviewer checks it."
     }
   ],
   "permissions": [
