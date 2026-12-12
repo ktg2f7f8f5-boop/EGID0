@@ -1,6 +1,7 @@
 import json
 
 import frappe
+from unittest.mock import patch
 from frappe.tests.utils import FrappeTestCase
 
 
@@ -104,6 +105,34 @@ class TestEGIDProject(FrappeTestCase):
             row.link_to for row in workspace.links
             if row.type == "Link" and row.link_type == "Page"
         })
+
+    def test_project_dashboard_combines_brokerage_and_finance_assignments(self):
+        from egid_core.api.v1.projects import _get_project_dashboard_filters
+
+        with patch("egid_core.api.v1.projects.frappe.get_all", return_value=["PRJ-001", "PRJ-002"]) as get_all:
+            filters = _get_project_dashboard_filters(
+                "dual@example.test",
+                {"EGID Brokerage Officer", "EGID Finance Officer"},
+            )
+        self.assertEqual(filters, {"name": ["in", ["PRJ-001", "PRJ-002"]]})
+        get_all.assert_called_once_with(
+            "EGID Project",
+            or_filters=[
+                ["EGID Project", "brokerage_officer", "=", "dual@example.test"],
+                ["EGID Project", "finance_officer", "=", "dual@example.test"],
+            ],
+            pluck="name",
+        )
+
+    def test_project_dashboard_returns_empty_scope_for_dual_role_without_assignments(self):
+        from egid_core.api.v1.projects import _get_project_dashboard_filters
+
+        with patch("egid_core.api.v1.projects.frappe.get_all", return_value=[]):
+            filters = _get_project_dashboard_filters(
+                "dual@example.test",
+                {"EGID Brokerage Officer", "EGID Finance Officer"},
+            )
+        self.assertEqual(filters, {"name": ["in", ["__egid_no_assigned_project__"]]})
 
     def test_project_workflow_apis_are_post_only(self):
         for method in (
