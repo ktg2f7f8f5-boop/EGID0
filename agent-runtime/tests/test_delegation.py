@@ -46,6 +46,14 @@ class DelegationTests(unittest.TestCase):
         self.assertEqual(reassigned["status"], "assigned")
         self.assertEqual(reassigned["events"][-1]["event_type"], "assigned")
         self.assertEqual(reassigned["events"][-1]["to_agent_id"], "brokerage")
+        another = delegation.create_task("asset_review", "Second asset", "Review", "human-admin",
+                                          preferred_agent_id="industrial_asset")
+        delegation.assign_task(another["task_id"], "industrial_asset", "human-admin", "Primary")
+        delegation.update_task_status(another["task_id"], "failed", "industrial_asset", "Unavailable")
+        with self.assertRaises(ValueError):
+            delegation.assign_task(another["task_id"], "brokerage", "human-admin",
+                                   "Incorrect substitution attribution",
+                                   substitute_for_agent_id="seo_intelligence")
 
     def test_draft_or_incompatible_agent_cannot_receive_task(self):
         task = delegation.create_task("market_research", "Market brief", "Public sources only", "human-admin")
