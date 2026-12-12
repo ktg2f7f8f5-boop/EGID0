@@ -33,6 +33,7 @@
       contextPromise = client().getContext().then((ctx) => {
         lastContext = ctx || null;
         updateAdminEntry(lastContext);
+        applyLiveNavigation(lastContext);
         return lastContext;
       }).catch((error) => {
         contextPromise = null;
@@ -44,8 +45,8 @@
 
   function updateAdminEntry(ctx) {
     let button = document.getElementById("egidFrappeAdminEntry");
-    const allowed = Boolean(ctx && ctx.authenticated &&
-      ctx.capabilities && (ctx.capabilities.review_assets || ctx.capabilities.manage_inquiries));
+    const allowed = Boolean(ctx && ctx.authenticated && ctx.capabilities &&
+      ["review_assets","manage_inquiries","view_projects","manage_projects","manage_licenses","manage_brokerage","review_consultation_payments","manage_ai_operations"].some(key => ctx.capabilities[key]));
     if (!button && document.querySelector(".topbar .tools")) {
       button = document.createElement("button");
       button.id = "egidFrappeAdminEntry";
@@ -375,6 +376,42 @@
       if (body) body.innerHTML = `<div class="card">${tr("تعذر قراءة الصلاحيات: ","Could not load permissions: ")}${esc(error.message || "Unavailable")}</div>`;
     });
   }
+
+  const LIVE_ROUTE_CAPABILITIES = {
+    projects: "view_projects", project: "view_projects", stage: "view_projects",
+    lic: "manage_licenses", licensing: "manage_licenses",
+    deal: "manage_brokerage", brokerage: "manage_brokerage",
+    addAsset: "submit_asset", admin: [
+      "review_assets","manage_inquiries","view_projects","manage_projects",
+      "manage_licenses","manage_brokerage","review_consultation_payments","manage_ai_operations"
+    ]
+  };
+  function liveCanSee(viewName) {
+    if (!configured()) return null;
+    const ctx = lastContext;
+    if (!ctx) return ["home","opps","services","svc","consult","acc","settings","more","calc"].includes(viewName);
+    if (!ctx.authenticated) return ["home","opps","services","svc","consult","acc","settings","more","calc"].includes(viewName);
+    const required = LIVE_ROUTE_CAPABILITIES[viewName];
+    if (!required) return true;
+    const caps = ctx.capabilities || {};
+    return Array.isArray(required) ? required.some(key => Boolean(caps[key])) : Boolean(caps[required]);
+  }
+  if (typeof window.canSee === "function") {
+    const previewCanSee = window.canSee;
+    window.canSee = function(viewName) {
+      const liveResult = liveCanSee(viewName);
+      return liveResult === null ? previewCanSee(viewName) : liveResult;
+    };
+  }
+  function applyLiveNavigation(ctx) {
+    if (!configured() || !ctx) return;
+    const caps = ctx.capabilities || {};
+    const projectTab = document.querySelector('.tabs .tab[data-v="projects"]');
+    if (projectTab) projectTab.hidden = !ctx.authenticated || !caps.view_projects;
+    const operationsButton = document.getElementById("egidFrappeAdminEntry");
+    if (operationsButton) operationsButton.hidden = !ctx.authenticated ||
+      !["review_assets","manage_inquiries","view_projects","manage_projects","manage_licenses","manage_brokerage","review_consultation_payments","manage_ai_operations"].some(key => caps[key]);
+  }
   function installPermissionEntry() {
     const tools = document.querySelector(".topbar .tools");
     if (!tools || document.getElementById("egidAccountPermissions")) return;
@@ -394,6 +431,15 @@
   document.addEventListener("click", async (event) => {
     const target = event.target && event.target.closest ? event.target : null;
     if (!target) return;
+    if (configured() && target.closest("#btn-switch-auth")) {
+      event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
+      openPermissionPanel(); return;
+    }
+    if (configured() && target.closest("#btn-owner-login")) {
+      event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
+      notify(tr("إدارة المالك التجريبية معطلة في وضع Frappe. استخدم حساب Frappe والأدوار المعتمدة.","The local demo owner gate is disabled in Frappe mode. Use an authorized Frappe account and assigned roles."));
+      return;
+    }
     const saveAsset = target.closest("#btn-save-new-asset-v10");
     if (saveAsset && configured()) {
       event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
