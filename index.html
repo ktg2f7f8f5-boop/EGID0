@@ -771,7 +771,7 @@ function sha256Hex(str) {
 }
 
 const ROLE_MATRIX = {
-  guest:            { tier: 'public_user',     label: 'زائر (تصفح فقط)', labelEn: 'Guest (Read-Only)', allow: ['home','opps','opp','services','svc','consult','lic','projects','stage','acc','more','settings','calc'], canSubmit: false },
+  guest:            { tier: 'public_user',     label: 'زائر (تصفح فقط)', labelEn: 'Guest (Read-Only)', allow: ['home','opps','opp','services','svc','supply','consult','lic','projects','stage','acc','more','settings','calc'], canSubmit: false },
   investor:         { tier: 'public_user',     label: 'مستثمر', labelEn: 'Investor', allow: ['home','opps','opp','services','svc','consult','lic','projects','stage','deal','workspace','rooms','room','supply','comms','acc','more','settings','export','calc'], canSubmit: true },
   asset_owner:      { tier: 'public_user',     label: 'مالك أصل صناعي', labelEn: 'Asset Owner', allow: ['home','opps','opp','services','svc','lic','projects','deal','workspace','acc','more','settings','calc'], canSubmit: true },
   service_provider: { tier: 'staff_ops',       label: 'مقدم خدمة (مقاول/مورد/خبير)', labelEn: 'Service Provider', allow: ['home','services','svc','consult','supply','rooms','room','acc','more','settings'], canSubmit: true },
@@ -1510,7 +1510,7 @@ document.getElementById('tabs').addEventListener('click', e => {
 });
 
 function buildDrawer() {
-  const items = ['home','opps','calc','deal','projects','services','lic','consult','workspace','rooms','comms','acc','settings'].filter(canSee);
+  const items = ['home','opps','calc','deal','projects','services','supply','lic','consult','workspace','rooms','comms','acc','settings'].filter(canSee);
   if (state.role === 'admin') items.push('admin');
   document.getElementById('drawer').innerHTML = `<div class="group" style="margin:0 0 14px">${items.map(v => `<div class="cell" data-go="${v}"><span>${t(v)}</span><span class="chev">›</span></div>`).join('')}</div>`;
 }
