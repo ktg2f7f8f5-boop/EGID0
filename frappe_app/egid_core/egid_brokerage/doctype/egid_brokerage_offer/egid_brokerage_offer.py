@@ -13,6 +13,21 @@ class EGIDBrokerageOffer(Document):
         previous = self.get_doc_before_save() if not self.is_new() else None
         if previous and any(previous.get(field) != self.get(field) for field in ("status", "accepted_on")) and not getattr(frappe.flags, "egid_brokerage_workflow_action", False):
             frappe.throw("Offer acceptance and status changes must use the EGID brokerage workflow.")
+        if mandate.status != "Active":
+            frappe.throw("Offers can only be submitted under an active mandate.")
+        if self.parent_offer:
+            parent = frappe.get_doc("EGID Brokerage Offer", self.parent_offer)
+            if parent.brokerage_case != self.brokerage_case or parent.mandate != self.mandate:
+                frappe.throw("A counter-offer must belong to the same case and mandate.")
+        if self.status == "Accepted":
+            accepted = frappe.get_all(
+                "EGID Brokerage Offer",
+                filters={"brokerage_case": self.brokerage_case, "status": "Accepted", "name": ["!=", self.name or ""]},
+                pluck="name",
+                limit=1,
+            )
+            if accepted:
+                frappe.throw("Only one offer can be accepted for a brokerage case.")
         if self.amount is None or self.amount <= 0:
             frappe.throw("Offer amount must be greater than zero.")
         if self.parent_offer == self.name:
