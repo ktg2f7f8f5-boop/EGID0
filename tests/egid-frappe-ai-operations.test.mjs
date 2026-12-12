@@ -59,3 +59,20 @@ test("human reviewers can retrieve checksum-verified execution evidence within t
   assert.match(page, /event\.occurred_at/);
   assert.match(page, /Integrity check failed/);
 });
+
+test("private runtime bridge blocks redirects so service credentials cannot be forwarded", () => {
+  assert.match(api, /allow_redirects=False/);
+  assert.match(api, /unexpected redirect/);
+});
+
+test("private runtime bridge retries only idempotent GET requests and never replays POST mutations", () => {
+  assert.match(api, /attempts = 2 if method == "GET" else 1/);
+  assert.match(api, /Mutating POST requests are never replayed automatically/);
+  assert.match(api, /time\.sleep\(0\.25 \* \(attempt \+ 1\)\)/);
+});
+
+test("private runtime bridge preserves authorization and availability error classes", () => {
+  assert.match(api, /status in \(401, 403\)[\s\S]*?frappe\.PermissionError/);
+  assert.match(api, /status == 429 or status >= 500[\s\S]*?frappe\.NetworkError/);
+  assert.match(api, /returned an invalid response/);
+});
