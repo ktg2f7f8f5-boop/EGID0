@@ -59,6 +59,48 @@ class TestEGIDFoundation(FrappeTestCase):
             ]
             self.assertFalse(any(p.read or p.write for p in auditor), doctype)
 
+
+    def test_brokerage_deal_and_viewing_notes_are_internal(self):
+        expected = {
+            "EGID Brokerage Deal": ("notes",),
+            "EGID Brokerage Viewing": ("notes", "location_notes"),
+        }
+        for doctype, fieldnames in expected.items():
+            meta = frappe.get_meta(doctype)
+            for fieldname in fieldnames:
+                field = meta.get_field(fieldname)
+                self.assertIsNotNone(field, f"{doctype}.{fieldname}")
+                self.assertEqual(field.permlevel, 1, f"{doctype}.{fieldname}")
+            for role in ("System Manager", "EGID Brokerage Officer"):
+                permissions = [p for p in meta.permissions if p.role == role and p.permlevel == 1]
+                self.assertTrue(any(p.read and p.write for p in permissions), f"{doctype}: {role}")
+            auditor = [p for p in meta.permissions if p.role == "EGID Read Only Auditor" and p.permlevel == 1]
+            self.assertFalse(any(p.read or p.write for p in auditor), doctype)
+
+    def test_service_request_finance_review_note_has_separate_access_level(self):
+        meta = frappe.get_meta("EGID Service Request")
+        self.assertEqual(meta.get_field("internal_notes").permlevel, 1)
+        self.assertEqual(meta.get_field("consultation_payment_review_note").permlevel, 2)
+
+        finance_base = [p for p in meta.permissions if p.role == "EGID Finance Officer" and p.permlevel == 0]
+        self.assertTrue(any(p.read and p.write and not p.create for p in finance_base))
+        finance_review = [p for p in meta.permissions if p.role == "EGID Finance Officer" and p.permlevel == 2]
+        self.assertTrue(any(p.read and p.write for p in finance_review))
+        project_review = [p for p in meta.permissions if p.role == "EGID Project Manager" and p.permlevel == 2]
+        self.assertTrue(any(p.read and p.write for p in project_review))
+        finance_internal = [p for p in meta.permissions if p.role == "EGID Finance Officer" and p.permlevel == 1]
+        self.assertFalse(any(p.read or p.write for p in finance_internal))
+
+    def test_service_catalog_internal_review_notes_are_available_to_reviewers(self):
+        meta = frappe.get_meta("EGID Service Catalog Item")
+        self.assertEqual(meta.get_field("review_notes").permlevel, 1)
+        for role in ("System Manager", "EGID Project Manager"):
+            permissions = [p for p in meta.permissions if p.role == role and p.permlevel == 1]
+            self.assertTrue(any(p.read and p.write for p in permissions), role)
+        for role in ("EGID Consultant", "EGID Read Only Auditor"):
+            permissions = [p for p in meta.permissions if p.role == role and p.permlevel == 1]
+            self.assertFalse(any(p.read or p.write for p in permissions), role)
+
     def test_primary_business_documents_support_native_activity_timeline(self):
         tracked = (
             "EGID Industrial Asset",

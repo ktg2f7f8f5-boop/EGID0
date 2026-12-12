@@ -48,9 +48,10 @@
     },
     {
       "fieldname": "location_notes",
-      "label": "Location Notes",
+      "label": "Internal Location Notes",
       "fieldtype": "Small Text",
-      "reqd": 0
+      "reqd": 0,
+      "permlevel": 1
     },
     {
       "fieldname": "status",
@@ -77,9 +78,10 @@
     },
     {
       "fieldname": "notes",
-      "label": "Notes",
+      "label": "Internal Notes",
       "fieldtype": "Small Text",
-      "reqd": 0
+      "reqd": 0,
+      "permlevel": 1
     }
   ],
   "permissions": [
@@ -106,6 +108,18 @@
       "create": 0,
       "report": 1,
       "permlevel": 0
+    },
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "permlevel": 1
+    },
+    {
+      "role": "EGID Brokerage Officer",
+      "read": 1,
+      "write": 1,
+      "permlevel": 1
     }
   ],
   "sort_field": "modified",

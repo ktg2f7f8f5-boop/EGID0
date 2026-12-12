@@ -275,9 +275,9 @@
     },
     {
       "fieldname": "consultation_payment_review_note",
-      "label": "Payment Review Note",
+      "label": "Internal Finance Review Note",
       "fieldtype": "Small Text",
-      "permlevel": 1
+      "permlevel": 2
     },
     {
       "fieldname": "consultation_appointment_status",
@@ -339,6 +339,31 @@
       "read": 1,
       "write": 1,
       "permlevel": 1
+    },
+    {
+      "role": "EGID Finance Officer",
+      "read": 1,
+      "write": 1,
+      "report": 1,
+      "permlevel": 0
+    },
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "permlevel": 2
+    },
+    {
+      "role": "EGID Project Manager",
+      "read": 1,
+      "write": 1,
+      "permlevel": 2
+    },
+    {
+      "role": "EGID Finance Officer",
+      "read": 1,
+      "write": 1,
+      "permlevel": 2
     }
   ],
   "sort_field": "modified",

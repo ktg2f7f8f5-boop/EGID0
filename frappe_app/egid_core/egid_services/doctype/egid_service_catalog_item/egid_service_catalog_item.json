@@ -250,6 +250,12 @@
       "read": 1,
       "write": 1,
       "permlevel": 1
+    },
+    {
+      "role": "EGID Project Manager",
+      "read": 1,
+      "write": 1,
+      "permlevel": 1
     }
   ],
   "sort_field": "modified",
