@@ -44,10 +44,13 @@ class EGIDBrokerageCommission(Document):
         previous = self.get_doc_before_save() if not self.is_new() else None
         if previous and previous.status != self.status:
             payment_settlement = getattr(frappe.flags, "egid_brokerage_payment_settlement", False)
+            # A finance role alone must not permit a manual Desk/API status flip.
+            # Only the future ERPNext invoice transaction may set this server flag
+            # after creating and linking a verified Draft Sales Invoice.
             invoice_transition = (
                 previous.status == "Pending"
                 and self.status == "Invoiced"
-                and ({"EGID Finance Officer", "System Manager"} & set(frappe.get_roles()))
+                and getattr(frappe.flags, "egid_brokerage_invoice_action", False)
             )
             if not payment_settlement and not invoice_transition:
                 frappe.throw("Commission status changes must use the finance workflow.")
