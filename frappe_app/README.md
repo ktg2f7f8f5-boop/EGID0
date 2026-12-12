@@ -2,7 +2,7 @@
 
 EGID Core is the custom Frappe application for the EGID industrial-development platform.
 
-**Target architecture:** Frappe Framework v16 is the primary application shell. Frappe Desk is the staff/administration interface and Frappe Web Portal is the default customer/expert interface. React is reserved for optional specialist surfaces when a documented requirement justifies it; it is not a parallel administration system.
+**Target architecture:** Frappe Framework v16 is the complete application shell for the current delivery. Frappe Desk is the staff/administration interface and Frappe Web Portal is the customer/expert interface. React is outside the current implementation scope. The existing React/Supabase preview is legacy reference material only and must not receive new product features.
 
 The accepted target and staged migration rules are documented in `docs/ADR-002-FRAPPE-V16-PRIMARY-ARCHITECTURE.md`.
 
@@ -55,7 +55,7 @@ The existing React preview continues to use its declared Supabase data path unti
 
 ## Frontend and portal connection
 
-The browser adapter at `frontend/egid-frappe-client.js` uses same-origin Frappe session cookies and CSRF token for writes. Any optional React surface must use a same-origin Frappe API or a properly configured reverse proxy. GitHub Pages is a static preview and cannot provide authenticated Frappe runtime behavior.
+The browser adapter at `frontend/egid-frappe-client.js` uses same-origin Frappe session cookies and CSRF token for writes. Frappe Desk and Web Portal are the supported user interfaces. GitHub Pages is a static legacy preview and cannot provide authenticated Frappe runtime behavior.
 
 ## Roles
 
