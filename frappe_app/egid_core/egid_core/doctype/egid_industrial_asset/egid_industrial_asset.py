@@ -58,9 +58,28 @@ class EGIDIndustrialAsset(Document):
 
         validate_google_maps_url(self.google_maps_url)
 
+        coordinate_statuses = ("Not Provided", "Submitted", "Verified", "Rejected")
+        if self.coordinate_status and self.coordinate_status not in coordinate_statuses:
+            frappe.throw("Unsupported coordinate review status.")
+        has_latitude = self.latitude is not None
+        has_longitude = self.longitude is not None
+        if has_latitude != has_longitude:
+            frappe.throw("Latitude and longitude must be supplied together.")
+        if has_latitude and not (-90 <= self.latitude <= 90):
+            frappe.throw("Latitude must be between -90 and 90.")
+        if has_longitude and not (-180 <= self.longitude <= 180):
+            frappe.throw("Longitude must be between -180 and 180.")
+        if has_latitude and not self.coordinate_source:
+            frappe.throw("Coordinate source is required when coordinates are supplied.")
+        if self.coordinate_status == "Verified":
+            if not has_latitude or not self.coordinate_source or not self.coordinate_reviewed_by:
+                frappe.throw("Verified coordinates require coordinates, a source and a reviewer.")
+
         workflow_fields = (
             "submitted_by", "verification_status", "reviewed_by", "reviewed_on",
             "publication_status", "published_on", "license_status", "license_expiry_date",
+            "latitude", "longitude", "coordinate_source", "coordinate_status",
+            "coordinate_reviewed_by", "coordinate_reviewed_on", "coordinate_review_note",
         )
         if self.is_new():
             self.submitted_by = frappe.session.user
@@ -68,6 +87,8 @@ class EGIDIndustrialAsset(Document):
                 frappe.throw("New assets must pass the EGID review workflow.")
             if self.publication_status == "Published" or self.reviewed_by or self.reviewed_on or self.published_on:
                 frappe.throw("New assets cannot be pre-reviewed or pre-published.")
+            if self.coordinate_status == "Verified" or self.coordinate_reviewed_by or self.coordinate_reviewed_on:
+                frappe.throw("New assets cannot contain pre-verified coordinates.")
         else:
             previous = self.get_doc_before_save()
             if previous and not getattr(frappe.flags, "egid_asset_workflow_action", False):
