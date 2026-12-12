@@ -343,7 +343,7 @@
     {
       "role": "EGID Finance Officer",
       "read": 1,
-      "write": 1,
+      "write": 0,
       "report": 1,
       "permlevel": 0
     },
@@ -362,7 +362,7 @@
     {
       "role": "EGID Finance Officer",
       "read": 1,
-      "write": 1,
+      "write": 0,
       "permlevel": 2
     }
   ],

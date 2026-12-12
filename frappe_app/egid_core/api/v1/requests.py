@@ -131,7 +131,9 @@ def confirm_service_cost(name, service_cost, confirmation_file):
     doc.service_cost_confirmation_file = confirmation_file
     doc.service_cost_confirmed = 1
     doc.service_cost_confirmed_on = frappe.utils.now_datetime()
-    doc.save()
+    # Finance officers may perform this controlled operation only through this
+    # role-checked endpoint; they do not receive generic document write access.
+    doc.save(ignore_permissions=True)
     return {"name": doc.name, "service_cost": doc.service_cost, "service_cost_confirmed": 1}
 
 

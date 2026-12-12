@@ -62,7 +62,7 @@ Use Frappe's native document timeline and field permissions. Do not build a para
 | Project.internal_notes | 1 | System Manager, Project Manager |
 | License Compliance Record.internal_notes | 1 | System Manager, Project Manager, Verification Officer |
 
-The consultation payment review note is deliberately at level 2 so Finance can read/write that review evidence without inheriting level-1 general internal notes on the same request. Finance receives base read/write access to service requests because payment review and service-cost confirmation require controlled access to the customer request; it does not receive create or delete rights.
+The consultation payment review note is deliberately at level 2 so Finance can read/write that review evidence without inheriting level-1 general internal notes on the same request. Finance receives base read-only access to service requests and level-2 read access to the consultation payment review note. It has no generic document write/create/delete rights; cost confirmation, fee setup and payment review are performed only through role-checked server APIs. Project Managers retain level-1 internal-note access and level-2 payment-review access.
 
 ## 5. Acceptance tests
 

@@ -83,14 +83,33 @@ class TestEGIDFoundation(FrappeTestCase):
         self.assertEqual(meta.get_field("consultation_payment_review_note").permlevel, 2)
 
         finance_base = [p for p in meta.permissions if p.role == "EGID Finance Officer" and p.permlevel == 0]
-        self.assertTrue(any(p.read and p.write and not p.create for p in finance_base))
+        self.assertTrue(any(p.read and not p.write and not p.create and not p.delete for p in finance_base))
         finance_review = [p for p in meta.permissions if p.role == "EGID Finance Officer" and p.permlevel == 2]
-        self.assertTrue(any(p.read and p.write for p in finance_review))
+        self.assertTrue(any(p.read and not p.write for p in finance_review))
         project_review = [p for p in meta.permissions if p.role == "EGID Project Manager" and p.permlevel == 2]
         self.assertTrue(any(p.read and p.write for p in project_review))
         finance_internal = [p for p in meta.permissions if p.role == "EGID Finance Officer" and p.permlevel == 1]
         self.assertFalse(any(p.read or p.write for p in finance_internal))
 
+
+    def test_finance_cannot_directly_write_service_requests(self):
+        from egid_core.permissions import service_request_has_permission
+
+        doc = frappe._dict({
+            "doctype": "EGID Service Request",
+            "requested_by": "egid.customer@example.test",
+        })
+        with patch("frappe.get_roles", return_value=["EGID Finance Officer"]):
+            self.assertFalse(service_request_has_permission(
+                doc, "egid.finance@example.test", "write"
+            ))
+            self.assertIsNone(service_request_has_permission(
+                doc, "egid.finance@example.test", "read"
+            ))
+        with patch("frappe.get_roles", return_value=["EGID Project Manager"]):
+            self.assertIsNone(service_request_has_permission(
+                doc, "egid.pm@example.test", "write"
+            ))
 
     def test_service_request_field_visibility_uses_actual_frappe_permlevels(self):
         meta = frappe.get_meta("EGID Service Request")

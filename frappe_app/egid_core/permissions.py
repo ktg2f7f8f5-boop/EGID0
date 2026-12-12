@@ -58,10 +58,17 @@ def service_request_query(user=None):
 
 
 def service_request_has_permission(doc, user=None, ptype=None):
-    """Customers can read their own requests but cannot edit them directly."""
+    """Enforce customer ownership and keep finance writes behind dedicated server APIs."""
     user = user or frappe.session.user
     roles = _roles(user)
     if roles.intersection(REQUEST_STAFF_ROLES):
+        privileged_request_staff = {"System Manager", "EGID Project Manager", "EGID Brokerage Officer"}
+        if (
+            "EGID Finance Officer" in roles
+            and not roles.intersection(privileged_request_staff)
+            and ptype in ("write", "create", "delete", "submit", "cancel", "amend", "share")
+        ):
+            return False
         return None
     if "EGID Client" not in roles:
         return False
