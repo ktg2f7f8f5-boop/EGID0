@@ -134,3 +134,29 @@ The canonical production origin/domain and the approved public page inventory ar
 - `docs/PROJECT_STRUCTURE_AND_RELEASE_GATES.md` — project security, release and environment constraints.
 
 **No application code, routing, SEO metadata, public sitemap, robots policy, Supabase project, `main`, or EGID1 was changed by this inventory.**
+
+## 8. Product-owner disposition — approved for planning
+
+The product owner approved the following scope decisions to resolve the previously open **Partial / Not found** groups. These decisions define what is in P1/P2/P3; they do not claim that the corresponding functionality is already implemented or browser-tested.
+
+| Feature group | Approved disposition | Engineering boundary |
+|---|---|---|
+| Public home, sectors, industrial properties and opportunities | **Complete in P1 (React / App.tsx)** | These are the public entry and SEO surface. Only verified, approved properties may be published or represented in Schema.org. |
+| Industrial brokerage and deals | **Complete in P1 (React + Supabase)** | Implement real relationships for approved inventory, authorization/mandates, deal workflow, offers/counteroffers and commissions. Do not port legacy local-only deal logic. |
+| Projects and lifecycle stages | **P1/P2 integrated scope** | Unify investor-facing 8-stage and internal 13-stage views with service requests, responsible staff, evidence and status in the authoritative data model; no local fixed-list source of truth. |
+| Bookings and bank transfers | **Central redesign in P1** | Database-backed slot availability and conflict prevention; transfer references remain pending until manual finance review. |
+| Licensing, legal, HR and procurement | **Service-request coverage in P1; complete enterprise modules in P3** | P1 provides service directory/intake/tracking and assignment. Full HR and procurement systems are reserved for Frappe v16 in P3. Licensing/legal requests do not imply a complete case-management suite in P1. |
+| AI, notifications and export | **Selective scope in P2 (agent-runtime)** | Internal agents use the controlled runtime and human approval queue. No autonomous sensitive actions, no direct autonomous customer replies, and no browser-side secrets. Notifications/export require explicit authorization, audit and acceptance tests. |
+| Legacy CMS and local-only backup/demo mechanisms | **Retire; do not port** | Supabase is the application data authority; Frappe may provide later enterprise governance. A dictionary is not a CMS, and localStorage is not backup or authorization. |
+
+### SEO origin decision
+
+- Use `VITE_SITE_URL` as the explicit deployment environment variable for the public site origin in P1-2.
+- Do not hardcode or infer a production domain from the GitHub Pages preview or repository URL.
+- If `VITE_SITE_URL` is missing or invalid, canonical URL and absolute sitemap generation must fail closed (omit output / fail the relevant SEO build check); never emit placeholder or guessed absolute URLs.
+- Once the approved origin is configured, validate it as an HTTPS origin and generate canonical, hreflang and sitemap URLs only for approved, indexable public routes with actual language equivalents.
+- This decision does not itself establish the production domain or mean that SEO metadata has been implemented.
+
+### P1-1 disposition status
+
+The product-scope decision gate for the feature groups above is **resolved**. The source inventory remains a source-level baseline, not proof of parity. P1-1 may be marked complete for planning only after its route-by-route destination/owner/acceptance-test matrix is recorded and the agreed browser smoke/interaction checks are run. P1-2 must not start by silently treating the current partial React surfaces as complete.
