@@ -80,6 +80,17 @@ This contract does not implement a live Supabase-to-Frappe synchronization servi
 
 The Supabase/PostGIS owner-controlled Security Advisor findings documented in the historical readiness audit remain a production gate until freshly rechecked and cleared. No production data migration, hosting change, domain connection, or paid infrastructure is authorized by this document.
 
-## 8. Release rule
+
+## 8. Fresh Supabase Security Advisor snapshot — 12 December 2026
+
+A read-only Security Advisor query against the connected EGID0 Supabase project returned:
+
+- **Critical:** `public.spatial_ref_sys` has RLS disabled.
+- **Warnings:** three public-schema `public.st_estimatedextent` SECURITY DEFINER overloads are executable by both `anon` and `authenticated`.
+- **Warning:** PostGIS is installed in the exposed `public` schema.
+
+These findings remain open and block production activation. They are deliberately not changed in this development pass because PostGIS ownership and extension metadata behavior require a controlled remediation plan; blindly enabling RLS or moving the extension can break required metadata reads. The previously agreed decision to defer GIS/PostGIS work remains in effect, but deferral is not equivalent to security clearance. Re-run Security Advisor after a dedicated migration and role-based regression tests.
+
+## 9. Release rule
 
 No merge to `main`, no change to EGID1, and no production activation as part of this interim decision. The next engineering stage must implement and test the chosen integration boundary before enabling real customer workflows.
