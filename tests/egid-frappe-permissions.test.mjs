@@ -177,7 +177,8 @@ test("Google Maps links reject nonstandard HTTPS ports and malformed port syntax
 test("inquiry creation is limited to signed-in users and verified published assets", async () => {
   const { readFile } = await import("node:fs/promises");
   const controller = await readFile(new URL("../frappe_app/egid_core/egid_core/doctype/egid_asset_inquiry/egid_asset_inquiry.py", import.meta.url), "utf8");
-  const submit = api.slice(api.indexOf("def submit_inquiry"), api.indexOf("def review_asset"));
+  const inquiryStart = api.indexOf("def submit_inquiry");
+  const submit = api.slice(inquiryStart, api.indexOf("def review_asset(", inquiryStart));
   assert.match(controller, /asset\.publication_status != "Published" or asset\.verification_status != "Verified"/);
   assert.match(controller, /frappe\.session\.user == "Guest"/);
   assert.match(submit, /frappe\.session\.user == "Guest"/);
