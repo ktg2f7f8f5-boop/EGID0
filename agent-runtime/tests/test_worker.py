@@ -116,6 +116,13 @@ class WorkerTests(unittest.TestCase):
         gemini = next(item for item in persisted["providers"] if item["provider"] == "gemini")
         self.assertEqual(len(gemini["report"]), 12000)
         self.assertTrue(gemini["report_truncated"])
+        with sqlite3.connect(os.environ["EGID_AGENT_AUDIT_DB"]) as db:
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE worker_execution_results SET result_json='tampered' WHERE task_id=?",
+                           (self.task["task_id"],))
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("DELETE FROM worker_execution_results WHERE task_id=?",
+                           (self.task["task_id"],))
 
     def test_provider_circuit_breaker_blocks_queue_until_half_open_probe(self):
         for _ in range(worker.CIRCUIT_FAILURE_THRESHOLD):
