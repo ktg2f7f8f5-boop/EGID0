@@ -13,7 +13,9 @@ from egid_agents.github_reader import discover_repository
 from egid_agents.telegram import router as telegram_router
 from egid_agents.registry import (list_agents, transition_agent, lifecycle_history,
     get_agent_supervision, list_agent_supervision, assign_human_manager, human_supervision_history)
-from egid_agents.delegation import (role_catalog, eligible_agents, create_task, assign_task, update_task_status, get_task, list_tasks, task_performance_report)
+from egid_agents.delegation import (role_catalog, eligible_agents, create_task, assign_task,
+    update_task_status, get_task, list_tasks, task_performance_report,
+    list_human_review_queue, review_task)
 
 load_dotenv()
 app = FastAPI(title="EGID0 Four-Model Review API", version="0.4.0")
@@ -293,3 +295,33 @@ async def get_agent_supervision_history(agent_id: str):
         return {"events": human_supervision_history(agent_id)}
     except KeyError as exc:
         raise HTTPException(404, str(exc).strip("'"))
+
+
+
+@app.get("/v1/ops/reviews/human-queue", dependencies=[Depends(require_admin_token)])
+async def get_human_review_queue(limit: int = 100):
+    return {"items": list_human_review_queue(limit),
+            "review_required": True, "automated_approval": False}
+
+
+class HumanTaskReviewRequest(BaseModel):
+    decision: str = Field(pattern="^(confirm|return|escalate)$")
+    reason: str = Field(min_length=3, max_length=2000)
+
+
+@app.post("/v1/ops/tasks/{task_id}/human-review", dependencies=[Depends(require_admin_token)])
+async def decide_human_task_review(task_id: str, payload: HumanTaskReviewRequest):
+    reviewer = os.getenv("EGID_AGENT_ADMIN_ACTOR", "").strip()
+    if not reviewer.startswith("human:"):
+        raise HTTPException(503, "Authenticated human reviewer identity is not configured. SSO/JWT principal integration is required.")
+    owner_ids = [x.strip() for x in os.getenv("EGID_AGENT_OWNER_PRINCIPALS", "").split(",") if x.strip()]
+    try:
+        task = review_task(task_id, reviewer, payload.decision, payload.reason, owner_ids)
+    except KeyError as exc:
+        raise HTTPException(404, str(exc).strip("'"))
+    except PermissionError as exc:
+        raise HTTPException(403, str(exc))
+    except ValueError as exc:
+        raise HTTPException(409, str(exc))
+    return {"task": task, "decision_recorded": True,
+            "worker_execution_enabled": False, "external_actions_enabled": False}
