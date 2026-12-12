@@ -29,3 +29,13 @@ test("brokerage request keeps explicit review boundary and does not accept clien
   assert.match(app, /لا تُعد عرضًا أو التزامًا تعاقديًا/);
   assert.match(app, /status:'new'/);
 });
+
+test("admin brokerage queue displays the structured intake for qualification", () => {
+  assert.match(app, /item\.requirements\?\.industrial_activity/);
+  assert.match(app, /item\.requirements\?\.preferred_city/);
+  assert.match(app, /item\.requirements\?\.area_min_sqm/);
+  assert.match(app, /item\.requirements\?\.budget_min/);
+  assert.match(app, /item\.requirements\.electrical_capacity_need_kva/);
+  assert.match(app, /item\.requirements\?\.license_requirement/);
+  assert.match(app, /item\.requirements\?\.target_timeline/);
+});
