@@ -72,7 +72,8 @@
       "fieldname": "notes",
       "label": "Notes",
       "fieldtype": "Small Text",
-      "reqd": 0
+      "reqd": 0,
+      "permlevel": 1
     }
   ],
   "permissions": [
@@ -100,6 +101,18 @@
       "create": 0,
       "report": 1,
       "permlevel": 0
+    },
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "permlevel": 1
+    },
+    {
+      "role": "EGID Finance Officer",
+      "read": 1,
+      "write": 1,
+      "permlevel": 1
     }
   ],
   "sort_field": "modified",

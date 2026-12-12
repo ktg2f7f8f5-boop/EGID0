@@ -1,0 +1,53 @@
+# EGID Notes, Comments and Activity Standard
+
+**Status:** Adopted for the Frappe v16 target application  
+**Scope:** EGID0 / `EGID-UNIFIED-FRAPPE-CORE`
+
+## Purpose
+
+Use Frappe's native document timeline and field permissions. Do not build a parallel notes database, chat product or activity feed when the framework already provides the required capability.
+
+## 1. Notes — internal working context
+
+- Keep record-specific working notes in existing EGID fields: `internal_notes`, `qualification_notes` or the relevant finance `notes` field.
+- These fields use field-level permission level 1 and are available only to responsible EGID roles.
+- Customer, guest and public catalogue projections must never include internal-note fields.
+- A note is not an approval, customer instruction or substitute for a signed agreement.
+- Do not add a separate Note DocType unless a later evidenced requirement needs reusable knowledge notes independent of a business record.
+
+## 2. Comments — discussion attached to a record
+
+- Use Frappe's native `Comment` records for staff-only discussion on Desk documents.
+- Comments inherit the visibility boundary of the referenced document and must not expose staff discussion to customer/expert portal users.
+- Customer-visible messages remain in the explicitly designed EGID request communication flow; do not mix them with internal Desk comments.
+- Do not expose a generic comment-insert endpoint to portal users. Any future portal message action must validate identity, document ownership, audience and allowed state on the server.
+
+## 3. Activity — chronological operational history
+
+- Use Frappe's native document timeline, including `Version` history for DocTypes with `track_changes=1`, plus applicable comments, communications, assignments/ToDo records, workflow actions and attachments.
+- Keep change tracking enabled on core assets, inquiries, service requests, brokerage records, commissions and payment receipts.
+- Do not create a duplicate EGID Activity DocType or custom timeline UI while the native timeline meets the requirement.
+- Standard Version history is operational history, not an immutable financial/legal evidence ledger. Submitted financial documents, receipts, commission snapshots and sensitive approvals still require controlled state, actor, timestamp and evidence fields; add append-only audit evidence only where a proven gap remains.
+
+## 4. Visibility and design rules
+
+| Audience | Notes | Comments | Activity |
+|---|---|---|---|
+| Guest/public | Never | Never | Only explicitly public catalogue status |
+| Customer | Never internal notes | No staff-only comments | Only customer-safe request milestones/messages |
+| Expert/provider | Only records explicitly assigned and approved; no internal notes | No staff-only comments | Only assigned-work milestones |
+| EGID staff | According to role and field permission | According to document access | Native timeline for authorized records |
+| Read-only auditor | No restricted note fields | Read-only where authorized | Read-only evidence/history |
+
+- Preserve the approved EGID visual hierarchy, navy/gold identity, typography, spacing, responsive layout and Arabic/English RTL/LTR behavior.
+- Prefer the native Desk timeline in its standard location. Do not add always-open panels or duplicate activity cards that crowd the form.
+- In the Portal, show only concise customer-safe status history and the approved request communication channel.
+- Never rely on hidden UI controls as security; enforce every visibility and write rule server-side.
+
+## 5. Acceptance tests
+
+- Every internal-note field has the intended permission level and responsible-role access.
+- Customers and read-only auditors cannot read internal-note fields.
+- Core business DocTypes retain change tracking for the native timeline.
+- Comments and activity remain scoped to the referenced document and authorized audience.
+- Customer-facing Portal tests prove internal notes, staff comments, private attachments and internal workflow details are not serialized or rendered.

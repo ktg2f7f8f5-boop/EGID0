@@ -33,6 +33,50 @@ class TestEGIDFoundation(FrappeTestCase):
         self.assertIsNotNone(field)
         self.assertEqual(field.permlevel, 1)
 
+    def test_internal_notes_are_scoped_to_responsible_roles(self):
+        expected = {
+            "EGID Industrial Asset": ("internal_notes", {"System Manager", "EGID Verification Officer"}),
+            "EGID Service Request": ("internal_notes", {"System Manager", "EGID Project Manager"}),
+            "EGID Brokerage Case": ("qualification_notes", {"System Manager", "EGID Brokerage Officer"}),
+            "EGID Brokerage Mandate": ("internal_notes", {"System Manager", "EGID Brokerage Officer"}),
+            "EGID Brokerage Commission": ("internal_notes", {"System Manager", "EGID Finance Officer"}),
+            "EGID Brokerage Payment Receipt": ("notes", {"System Manager", "EGID Finance Officer"}),
+        }
+        for doctype, (fieldname, allowed_roles) in expected.items():
+            meta = frappe.get_meta(doctype)
+            field = meta.get_field(fieldname)
+            self.assertIsNotNone(field, f"{doctype}.{fieldname}")
+            self.assertEqual(field.permlevel, 1, f"{doctype}.{fieldname}")
+            for role in allowed_roles:
+                permissions = [
+                    p for p in meta.permissions
+                    if p.role == role and p.permlevel == 1
+                ]
+                self.assertTrue(any(p.read and p.write for p in permissions), f"{doctype}: {role}")
+            auditor = [
+                p for p in meta.permissions
+                if p.role == "EGID Read Only Auditor" and p.permlevel == 1
+            ]
+            self.assertFalse(any(p.read or p.write for p in auditor), doctype)
+
+    def test_primary_business_documents_support_native_activity_timeline(self):
+        tracked = (
+            "EGID Industrial Asset",
+            "EGID Asset Inquiry",
+            "EGID Service Request",
+            "EGID Brokerage Case",
+            "EGID Brokerage Mandate",
+            "EGID Brokerage Commission",
+            "EGID Brokerage Payment Receipt",
+        )
+        for doctype in tracked:
+            self.assertTrue(frappe.get_meta(doctype).track_changes, doctype)
+        for native_timeline_doctype in ("Comment", "Version", "Communication", "ToDo", "File"):
+            self.assertTrue(
+                frappe.db.exists("DocType", native_timeline_doctype),
+                native_timeline_doctype,
+            )
+
     def test_internal_brokerage_and_finance_notes_use_field_permissions(self):
         protected = {
             "EGID Brokerage Case": ("qualification_notes", "EGID Brokerage Officer"),

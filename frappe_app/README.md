@@ -47,7 +47,7 @@ Confirm the Bench is on Frappe v16 and use a clean, disposable test site:
     bench --site <site-name> install-app egid_core
     bench --site <site-name> migrate
 
-Then run Frappe's test runner and browser E2E tests against that installed site. The repository CI currently validates Python syntax, DocType JSON, frontend adapter syntax, Node contract tests and the Vite preview build; it is not a substitute for a live Frappe/MariaDB integration test.
+Then run Frappe's test runner and browser E2E tests against that installed site. Repository CI validates Python syntax, DocType JSON, frontend adapter syntax, Node contract tests and the legacy Vite preview build. A separate workflow installs EGID into a disposable Frappe v16 + MariaDB Bench, runs migrations and executes app tests. This is runtime evidence, but not production staging or full Desk/Portal browser acceptance.
 
 ## Data ownership and migration safety
 

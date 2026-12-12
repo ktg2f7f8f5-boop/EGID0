@@ -11,11 +11,11 @@
 - Use synthetic/demo data only. Never introduce real personal, identity, payment, credential, or confidential data.
 
 ## Accepted architecture
-- P1 is the operational launch foundation: React 19 + TypeScript + Vite 7, with `App.tsx` as the unified application entry point and Supabase/PostgreSQL as the sole operational source of truth for authentication, authorization, brokerage, deals, and services.
-- Do not introduce a parallel operational database in P1.
-- P2 extracts validated capabilities from the frozen v29/RC6 HTML references into maintainable TypeScript. Do not port them literally or treat the standalone HTML as the production application.
-- Agent runtime is an internal operational support layer. Agents may analyze, audit, recommend, and draft; sensitive decisions and actions require human approval and an auditable record.
-- P3 introduces Frappe Framework v16 as the back-office/ERP layer, without creating a second competing operational source of truth.
+- **Primary application:** Frappe Framework v16 with ERPNext v16, Frappe CRM v16 and the EGID custom app. Frappe Desk is the staff/administration interface; Frappe Web Portal is the customer/expert interface.
+- **Target system of record:** Frappe DocTypes on MariaDB. Move each domain from its legacy writer only after controlled migration, reconciliation, permission tests, rollback planning and explicit acceptance. Never dual-write.
+- **Legacy boundary:** React 19/TypeScript/Vite and the Supabase preview are legacy reference/migration material only. Do not add new EGID product workflows to React, create a second frontend, or mutate production Supabase. Preserve approved visual references and carry their design language into Frappe Desk/Portal without copying the legacy implementation.
+- **Reuse before custom build:** use Frappe CRM for leads, deals, contacts, organizations and tasks; ERPNext for projects and accounting; Frappe native Workflow, Role/User Permissions, Comments, Version history, Communication, assignments, files, reports and print formats. Add custom DocTypes only for EGID-specific industrial and brokerage concepts.
+- Agent runtime is an internal operational support layer. Agents may analyze, audit, recommend and draft; sensitive decisions and actions require human approval and an auditable record.
 - Preserve the integrated, industrial-only EGID model. Offers are reviewed and verified by EGID before publication; this is not an open self-service listings marketplace.
 
 ## Security and data rules
@@ -36,17 +36,16 @@
 7. Commit only to `EGID-UNIFIED-FRAPPE-CORE`. Do not merge to `main`.
 8. Report exact changed paths, commit SHA, test commands/results, CI run URL, and any unresolved risks. Never claim a command passed unless it actually ran and its output was observed.
 
-## P0 priorities
-- P0-1: unify agent instructions under this root `AGENTS.md`; keep `CLAUDE.md` as a pointer to it and align supporting documentation.
-- P0-2: repair the failing EGID UI smoke tests in GitHub Actions without disabling or bypassing tests; ensure the preview build step runs.
-- P0-3: audit the eight known side branches and extract only verified, necessary changes. Do not merge whole branches without file-level review.
-
-P0-2 and P0-3 implementation work follows establishment of P0-1. Preliminary read-only diagnosis may be performed to inform P0-1.
+## Current execution priorities
+- Keep Frappe v16 authoritative across code, tests and documentation; do not revive the superseded React-primary plan.
+- Complete EGID domain modules in dependency order, reusing ERPNext, Frappe CRM and native framework capabilities before adding custom DocTypes or UI.
+- Preserve the approved EGID visual identity and interaction patterns. Desk/Portal presentation changes must pass Arabic/English, RTL/LTR, responsive/mobile and accessibility checks.
+- Treat the passing static and disposable Frappe runtime workflows as regression gates. Rerun them after relevant changes; CI success is not equivalent to production readiness.
 
 ## Release gates — no main merge before all pass
 - Gate 1 — Build and static checks: UI smoke tests, Python tests/compilation, DocType JSON validation, and JavaScript/TypeScript checks.
-- Gate 2 — Application UI: `App.tsx`, navigation, Arabic RTL/English LTR, forms, responsive layouts, and mobile safe areas.
-- Gate 3 — Supabase staging: schema review, RBAC, RLS, and ownership-isolation tests.
+- Gate 2 — Frappe Desk/Portal UI: navigation, Arabic RTL/English LTR, forms, responsive layouts, mobile safe areas and approved EGID design consistency.
+- Gate 3 — Frappe v16 staging: DocType/controller/workflow validation, RBAC, owner isolation, API security and domain migration rehearsal. Legacy Supabase checks apply only to domains not yet cut over; never mutate production under branch implementation.
 - Gate 4 — Security and recovery: security review plus verified backup/restore.
 - Gate 5 — Integrated staging sign-off: end-to-end acceptance before any main-branch merge.
 
