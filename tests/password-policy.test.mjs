@@ -68,7 +68,7 @@ test('counts Unicode code points rather than UTF-16 code units', () => {
 });
 
 test('accepts the documented backslash, quote, and backtick symbols', () => {
-  for (const symbol of ['\\\\', '"', "'", '`']) {
+  for (const symbol of ['\\', '"', "'", '`']) {
     assert.equal(evaluatePasswordPolicy('Abcdef1' + symbol + 'ghij').checks.symbol, true);
   }
 });

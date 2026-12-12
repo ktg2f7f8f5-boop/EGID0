@@ -19,11 +19,11 @@ ALLOWED_SUFFIXES = {".py", ".ts", ".tsx", ".js", ".jsx", ".json", ".yaml",
                     ".yml", ".toml", ".md", ".sql", ".html", ".css"}
 SECRET_PATTERNS = [
     re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
-    re.compile(r"\\bgh[pousr]_[A-Za-z0-9]{20,}\\b"),
-    re.compile(r"\\bsk-[A-Za-z0-9_-]{20,}\\b"),
-    re.compile(r"\\bAIza[0-9A-Za-z_-]{30,}\\b"),
-    re.compile(r"\\beyJ[A-Za-z0-9_-]{20,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\b"),
-    re.compile(r"(?i)\\b(?:api[_-]?key|client[_-]?secret|access[_-]?token|auth[_-]?token|private[_-]?key)\\b\\s*[:=]\\s*['\\\"]?([A-Za-z0-9_./+=:-]{24,})"),
+    re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"),
+    re.compile(r"\bsk-[A-Za-z0-9_-]{20,}\b"),
+    re.compile(r"\bAIza[0-9A-Za-z_-]{30,}\b"),
+    re.compile(r"\beyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b"),
+    re.compile(r"(?i)\b(?:api[_-]?key|client[_-]?secret|access[_-]?token|auth[_-]?token|private[_-]?key)\b\s*[:=]\s*['\\\"]?([A-Za-z0-9_./+=:-]{24,})"),
 ]
 
 
@@ -43,7 +43,7 @@ def _safe_path(path: str) -> bool:
     suffix = "." + parts[-1].rsplit(".", 1)[-1].lower() if "." in parts[-1] else ""
     return suffix in ALLOWED_SUFFIXES
 
- 
+
 def _file_priority(path: str) -> tuple[int, str]:
     """Prioritize workflows, runtime/security code, tests, then supporting files."""
     lower = path.lower()
@@ -103,7 +103,7 @@ async def discover_repository(ref: str = "main") -> dict:
             except (ValueError, UnicodeDecodeError):
                 skipped += 1
                 continue
-            if any(pattern.search(content) for pattern in SECRET_PATTERNS):
+            if _contains_secret(content):
                 skipped += 1
                 continue
             remaining = MAX_TOTAL_CHARS - total

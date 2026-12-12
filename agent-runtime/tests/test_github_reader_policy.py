@@ -30,7 +30,7 @@ class GitHubReaderPolicyTests(unittest.TestCase):
     def test_blocks_known_token_shapes_and_private_keys(self):
         self.assertTrue(github_reader._contains_secret("ghp_" + "A" * 30))
         self.assertTrue(github_reader._contains_secret(
-            "-----BEGIN PRIVATE KEY-----\\nexample\\n-----END PRIVATE KEY-----"
+            "-----BEGIN PRIVATE KEY-----\nexample\n-----END PRIVATE KEY-----"
         ))
 
 
