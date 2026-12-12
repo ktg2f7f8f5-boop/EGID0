@@ -98,14 +98,14 @@ Before production worker orchestration is enabled, demonstrate:
 
 The current Agent Runtime remains a SQLite-backed registry/lifecycle control plane, with all 17 roles seeded in Draft. A colocated advisory worker and process supervisor are now implemented behind the explicit EGID_WORKER_ENABLED=false-by-default switch. The worker supports atomic task claims, SQLite leases, heartbeats, stale-lease fencing, bounded exponential retries, dead-letter routing, a provider-pool closed/open/half-open circuit breaker, and mandatory manager review. Role-specific prompt profiles define mission, deliverables and boundaries, but the execution adapter is the shared four-provider advisory review engine; the 17 roles are not yet 17 independent specialist runtimes. The Frappe operations page exposes worker health and manager-authorized task substitution.
 
-Still missing before production: external runtime/Frappe deployment, persistent-volume provisioning and restore drills, provider credentials and data-processing review, real human identities, external tamper-resistant audit shipping, immutable agent-version manifests, idempotency keys, independent per-agent worker pools, automatic cross-agent substitution, staged canary cutover/rollback, and broad failure-injection proving that unrelated roles continue during isolated failures. The process supervisor is a colocated process manager, not an independent highly available control plane. This document remains the binding design target and does not claim that production infrastructure is live.
+Task creation now supports caller-supplied idempotency keys and rejects reuse with a different payload. Still missing before production: external runtime/Frappe deployment, persistent-volume provisioning and restore drills, provider credentials and data-processing review, real human identities, external tamper-resistant audit shipping, immutable agent-version manifests, independent per-agent worker pools, automatic cross-agent substitution, staged canary cutover/rollback, and broad failure-injection proving that unrelated roles continue during isolated failures. The process supervisor is a colocated process manager, not an independent highly available control plane. This document remains the binding design target and does not claim that production infrastructure is live.
 
 The registry currently adds these Draft roles: Research, Reverse Engineering and Growth Intelligence; Reverse Engineering and Applied Research; Market and Competitor Intelligence; SEO Intelligence; Marketing and Growth; AI Governance and Oversight Supervisor.
 
 ## 10. Delivery sequence
 
 1. Harden registry with immutable version records, optimistic concurrency and lifecycle audit integrity.
-2. Add task idempotency keys, explicit task-data classification, and stronger durable queue transaction guarantees.
+2. Add explicit task-data classification and stronger durable queue transaction guarantees beyond the current SQLite MVP.
 3. Add a policy gateway independent of agent/supervisor availability and isolate failure domains per role/provider.
 4. Add truly independent specialist worker adapters beyond the current shared four-provider review engine.
 5. Implement pre-authorized automatic substitute selection, compatibility checks, staged canary routing and rollback.
