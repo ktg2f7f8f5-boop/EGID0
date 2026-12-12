@@ -19,13 +19,13 @@ class DelegationTests(unittest.TestCase):
         self.temp.cleanup()
 
     def _activate(self, agent_id):
-        registry.transition_agent(agent_id, "testing", "human-admin", "Start isolated tests")
-        registry.transition_agent(agent_id, "approved", "human-admin", "Contract tests passed", "TEST-1")
+        registry.transition_agent(agent_id, "testing", "human:test-manager", "Start isolated tests")
+        registry.transition_agent(agent_id, "approved", "human:test-manager", "Contract tests passed", "TEST-1")
         registry.assign_human_manager(
             agent_id, "human:test-manager", "human:test-owner",
             "Assign isolated test supervisor"
         )
-        registry.transition_agent(agent_id, "active", "human-admin", "Human-approved test activation", "APPROVAL-1")
+        registry.transition_agent(agent_id, "active", "human:test-manager", "Human-approved test activation", "APPROVAL-1")
 
     def test_role_catalog_exposes_team_functions_without_self_grant(self):
         catalog = delegation.role_catalog()
@@ -37,13 +37,13 @@ class DelegationTests(unittest.TestCase):
     def test_cross_agent_substitution_is_audited(self):
         self._activate("industrial_asset")
         self._activate("brokerage")
-        task = delegation.create_task("asset_review", "Review asset data", "Check completeness", "human-admin",
+        task = delegation.create_task("asset_review", "Review asset data", "Check completeness", "human:test-manager",
                                       preferred_agent_id="industrial_asset")
-        delegation.assign_task(task["task_id"], "industrial_asset", "human-admin", "Primary assignment")
+        delegation.assign_task(task["task_id"], "industrial_asset", "human:test-manager", "Primary assignment")
         delegation.update_task_status(task["task_id"], "failed", "industrial_asset", "Worker unavailable")
         candidates = delegation.eligible_agents("asset_review", exclude_agent_id="industrial_asset")
         self.assertIn("brokerage", {x["agent_id"] for x in candidates})
-        reassigned = delegation.assign_task(task["task_id"], "brokerage", "human-admin",
+        reassigned = delegation.assign_task(task["task_id"], "brokerage", "human:test-manager",
                                             "Cover primary agent outage",
                                             substitute_for_agent_id="industrial_asset")
         self.assertEqual(reassigned["assigned_agent_id"], "brokerage")
@@ -51,31 +51,31 @@ class DelegationTests(unittest.TestCase):
         self.assertEqual(reassigned["status"], "assigned")
         self.assertEqual(reassigned["events"][-1]["event_type"], "assigned")
         self.assertEqual(reassigned["events"][-1]["to_agent_id"], "brokerage")
-        another = delegation.create_task("asset_review", "Second asset", "Review", "human-admin",
+        another = delegation.create_task("asset_review", "Second asset", "Review", "human:test-manager",
                                           preferred_agent_id="industrial_asset")
-        delegation.assign_task(another["task_id"], "industrial_asset", "human-admin", "Primary")
+        delegation.assign_task(another["task_id"], "industrial_asset", "human:test-manager", "Primary")
         delegation.update_task_status(another["task_id"], "failed", "industrial_asset", "Unavailable")
         with self.assertRaises(ValueError):
-            delegation.assign_task(another["task_id"], "brokerage", "human-admin",
+            delegation.assign_task(another["task_id"], "brokerage", "human:test-manager",
                                    "Incorrect substitution attribution",
                                    substitute_for_agent_id="seo_intelligence")
 
     def test_draft_or_incompatible_agent_cannot_receive_task(self):
-        task = delegation.create_task("market_research", "Market brief", "Public sources only", "human-admin")
+        task = delegation.create_task("market_research", "Market brief", "Public sources only", "human:test-manager")
         with self.assertRaises(ValueError):
-            delegation.assign_task(task["task_id"], "market_competitor_intelligence", "human-admin", "Try draft")
+            delegation.assign_task(task["task_id"], "market_competitor_intelligence", "human:test-manager", "Try draft")
         self._activate("industrial_asset")
         with self.assertRaises(ValueError):
-            delegation.assign_task(task["task_id"], "industrial_asset", "human-admin", "Wrong skill")
+            delegation.assign_task(task["task_id"], "industrial_asset", "human:test-manager", "Wrong skill")
 
     def test_performance_report_attributes_results_to_actual_executor(self):
         self._activate("industrial_asset")
         self._activate("brokerage")
-        task = delegation.create_task("asset_review", "Asset review", "Review", "human-admin",
+        task = delegation.create_task("asset_review", "Asset review", "Review", "human:test-manager",
                                       preferred_agent_id="industrial_asset")
-        delegation.assign_task(task["task_id"], "industrial_asset", "human-admin", "Primary")
+        delegation.assign_task(task["task_id"], "industrial_asset", "human:test-manager", "Primary")
         delegation.update_task_status(task["task_id"], "failed", "industrial_asset", "Agent outage")
-        delegation.assign_task(task["task_id"], "brokerage", "human-admin", "Substitution",
+        delegation.assign_task(task["task_id"], "brokerage", "human:test-manager", "Substitution",
                                substitute_for_agent_id="industrial_asset")
         delegation.update_task_status(task["task_id"], "in_progress", "brokerage", "Started")
         delegation.update_task_status(task["task_id"], "completed", "brokerage", "Finished",
@@ -89,9 +89,9 @@ class DelegationTests(unittest.TestCase):
 
     def test_completed_task_requires_assigned_manager_confirmation(self):
         self._activate("industrial_asset")
-        task = delegation.create_task("asset_review", "Manager review", "Verify output", "human-admin",
+        task = delegation.create_task("asset_review", "Manager review", "Verify output", "human:test-manager",
                                       preferred_agent_id="industrial_asset")
-        delegation.assign_task(task["task_id"], "industrial_asset", "human-admin", "Assigned for review")
+        delegation.assign_task(task["task_id"], "industrial_asset", "human:test-manager", "Assigned for review")
         delegation.update_task_status(task["task_id"], "in_progress", "industrial_asset", "Started")
         completed = delegation.update_task_status(task["task_id"], "completed", "industrial_asset",
                                                    "Finished", "Evidence-backed result")
@@ -111,8 +111,8 @@ class DelegationTests(unittest.TestCase):
 
     def test_open_human_reviews_transfer_when_agent_manager_changes(self):
         self._activate("industrial_asset")
-        task = delegation.create_task("asset_review", "Transfer review", "Check manager transfer", "human-admin")
-        delegation.assign_task(task["task_id"], "industrial_asset", "human-admin", "Assigned")
+        task = delegation.create_task("asset_review", "Transfer review", "Check manager transfer", "human:test-manager")
+        delegation.assign_task(task["task_id"], "industrial_asset", "human:test-manager", "Assigned")
         delegation.update_task_status(task["task_id"], "in_progress", "industrial_asset", "Started")
         delegation.update_task_status(task["task_id"], "completed", "industrial_asset",
                                       "Finished", "Result awaits manager review")
@@ -129,8 +129,8 @@ class DelegationTests(unittest.TestCase):
 
     def test_operations_admin_can_escalate_but_not_confirm_unassigned_task(self):
         self._activate("industrial_asset")
-        task = delegation.create_task("asset_review", "Admin escalation", "Review output", "human-admin")
-        delegation.assign_task(task["task_id"], "industrial_asset", "human-admin", "Assigned")
+        task = delegation.create_task("asset_review", "Admin escalation", "Review output", "human:test-manager")
+        delegation.assign_task(task["task_id"], "industrial_asset", "human:test-manager", "Assigned")
         delegation.update_task_status(task["task_id"], "in_progress", "industrial_asset", "Started")
         delegation.update_task_status(task["task_id"], "completed", "industrial_asset",
                                       "Finished", "Awaiting assigned manager")
@@ -145,8 +145,8 @@ class DelegationTests(unittest.TestCase):
 
     def test_failed_agent_task_is_visible_to_its_manager(self):
         self._activate("industrial_asset")
-        task = delegation.create_task("asset_review", "Failed review", "Inspect failure", "human-admin")
-        delegation.assign_task(task["task_id"], "industrial_asset", "human-admin", "Assigned")
+        task = delegation.create_task("asset_review", "Failed review", "Inspect failure", "human:test-manager")
+        delegation.assign_task(task["task_id"], "industrial_asset", "human:test-manager", "Assigned")
         delegation.update_task_status(task["task_id"], "in_progress", "industrial_asset", "Started")
         failed = delegation.update_task_status(task["task_id"], "failed", "industrial_asset", "Source validation failed")
         self.assertEqual(failed["human_review"]["review_status"], "pending")
@@ -154,8 +154,8 @@ class DelegationTests(unittest.TestCase):
 
     def test_manager_can_return_work_to_review_queue(self):
         self._activate("industrial_asset")
-        task = delegation.create_task("asset_review", "Return work", "Check output", "human-admin")
-        delegation.assign_task(task["task_id"], "industrial_asset", "human-admin", "Assigned")
+        task = delegation.create_task("asset_review", "Return work", "Check output", "human:test-manager")
+        delegation.assign_task(task["task_id"], "industrial_asset", "human:test-manager", "Assigned")
         delegation.update_task_status(task["task_id"], "in_progress", "industrial_asset", "Started")
         delegation.update_task_status(task["task_id"], "completed", "industrial_asset",
                                       "Finished", "Draft result")
@@ -165,7 +165,7 @@ class DelegationTests(unittest.TestCase):
         self.assertEqual(returned["human_review"]["review_status"], "returned")
 
     def test_task_audit_events_are_append_only(self):
-        task = delegation.create_task("workflow_triage", "Triage", "Check queue", "human-admin")
+        task = delegation.create_task("workflow_triage", "Triage", "Check queue", "human:test-manager")
         with sqlite3.connect(os.environ["EGID_AGENT_AUDIT_DB"]) as db:
             with self.assertRaises(sqlite3.IntegrityError):
                 db.execute("UPDATE task_assignment_audit SET reason='tampered' WHERE task_id=?",
@@ -176,8 +176,8 @@ class DelegationTests(unittest.TestCase):
 
     def test_completion_requires_summary_and_preserves_actor_and_time(self):
         self._activate("seo_intelligence")
-        task = delegation.create_task("seo_review", "SEO review", "Review metadata", "human-admin")
-        delegation.assign_task(task["task_id"], "seo_intelligence", "human-admin", "Assigned")
+        task = delegation.create_task("seo_review", "SEO review", "Review metadata", "human:test-manager")
+        delegation.assign_task(task["task_id"], "seo_intelligence", "human:test-manager", "Assigned")
         delegation.update_task_status(task["task_id"], "in_progress", "seo_intelligence", "Started")
         with self.assertRaises(ValueError):
             delegation.update_task_status(task["task_id"], "completed", "seo_intelligence", "Done")
