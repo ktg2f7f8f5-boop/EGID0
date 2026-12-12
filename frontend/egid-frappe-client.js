@@ -87,7 +87,11 @@
       listReviewQueue: (filters) => request("egid_core.api.v1.assets.list_review_queue", filters || {}),
       listInquiries: (filters) => request("egid_core.api.v1.assets.list_inquiries", filters || {}),
       updateInquiry: (input) => request("egid_core.api.v1.assets.update_inquiry", input, "POST"),
-      askAssistant: (input) => request("egid_core.api.v1.assistant.ask", input, "POST")
+      askAssistant: (input) => request("egid_core.api.v1.assistant.ask", input, "POST"),
+      getAgentSupervision: () => request("egid_core.api.v1.ai_operations.list_agent_supervision"),
+      getHumanReviewQueue: (filters) => request("egid_core.api.v1.ai_operations.list_human_review_queue", filters || {}),
+      assignAgentManager: (input) => request("egid_core.api.v1.ai_operations.assign_agent_manager", input, "POST"),
+      reviewAgentTask: (input) => request("egid_core.api.v1.ai_operations.review_agent_task", input, "POST")
     });
   }
 
