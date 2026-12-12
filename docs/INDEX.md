@@ -39,7 +39,7 @@ Use this page as the entry point for project decisions, architecture, and operat
 - Record database migration versions exactly as they appear in the live migration history.
 - Separate verified implementation, pending work, and production release blockers.
 
-
-## New product reference
+## New product references
 
 - [الوثيقة المرجعية الشاملة للمنتج والتشغيل](EGID0_MASTER_PRODUCT_AND_OPERATING_SPEC_AR.md)
+- [EGID v29 UI reference reverse-engineering and adoption plan](EGID_V29_UI_REFERENCE_REVERSE_ENGINEERING_AND_ADOPTION_2026-12-12.md) — extracted UX, product modules, safe adoption decisions and Frappe implementation order.
