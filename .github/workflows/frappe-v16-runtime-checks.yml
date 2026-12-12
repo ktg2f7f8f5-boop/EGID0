@@ -98,8 +98,9 @@ jobs:
               --db-root-username=root \
               --db-root-password=egid_ci_root \
               --admin-password=egid_ci_admin \
-              --install-app egid_core \
+              --install-app erpnext \
               egid.local
+            bench --site egid.local install-app egid_core
             bench --site egid.local install-app crm
           '
 
