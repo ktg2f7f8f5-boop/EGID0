@@ -13,11 +13,8 @@ def _db():
     conn.execute("""CREATE TABLE IF NOT EXISTS review_audit (
         review_id TEXT PRIMARY KEY, created_at TEXT NOT NULL,
         report_sha256 TEXT NOT NULL, status TEXT NOT NULL,
-        decision TEXT, reason TEXT, decided_at TEXT, decided_by TEXT
+        decision TEXT, reason TEXT, decided_at TEXT
     )""")
-    columns = {row[1] for row in conn.execute("PRAGMA table_info(review_audit)").fetchall()}
-    if "decided_by" not in columns:
-        conn.execute("ALTER TABLE review_audit ADD COLUMN decided_by TEXT")
     conn.commit()
     return conn
 
@@ -33,19 +30,16 @@ def create_review_audit(review: dict):
 
 def get_review_audit(review_id: str):
     with _db() as db:
-        row = db.execute("SELECT review_id,created_at,report_sha256,status,decision,reason,decided_at,decided_by "
+        row = db.execute("SELECT review_id,created_at,report_sha256,status,decision,reason,decided_at "
                          "FROM review_audit WHERE review_id=?", (review_id,)).fetchone()
     if not row:
         return None
-    return dict(zip(("review_id","created_at","report_sha256","status","decision","reason","decided_at","decided_by"), row))
+    return dict(zip(("review_id","created_at","report_sha256","status","decision","reason","decided_at"), row))
 
 
-def save_decision(review_id: str, decision: str, reason: str, actor_id: str):
-    if not actor_id.startswith("human:"):
-        raise ValueError("Decision must be attributed to an authenticated human principal.")
+def save_decision(review_id: str, decision: str, reason: str):
     with _db() as db:
-        cur = db.execute("UPDATE review_audit SET decision=?,reason=?,decided_at=?,decided_by=? "
+        cur = db.execute("UPDATE review_audit SET decision=?,reason=?,decided_at=? "
                          "WHERE review_id=? AND decision IS NULL",
-                         (decision, reason[:2000], datetime.now(timezone.utc).isoformat(),
-                          actor_id, review_id))
+                         (decision, reason[:2000], datetime.now(timezone.utc).isoformat(), review_id))
         return cur.rowcount == 1

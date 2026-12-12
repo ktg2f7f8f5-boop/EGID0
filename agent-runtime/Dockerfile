@@ -18,7 +18,6 @@ RUN useradd --create-home --uid 10001 appuser \
 USER appuser
 
 ENV EGID_AGENT_AUDIT_DB=/data/egid0-agent-audit.sqlite3
-VOLUME ["/data", "/backups"]
 EXPOSE 8080
 
-CMD ["python", "-m", "egid_agents.supervisor"]
+CMD ["sh", "-c", "uvicorn egid_agents.api:app --host 0.0.0.0 --port ${PORT:-8080}"]

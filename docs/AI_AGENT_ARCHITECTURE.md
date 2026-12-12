@@ -1,5 +1,3 @@
-> **Current policy override — 12 December 2026:** This document contains earlier channel/autonomy exploration. For the current EGID AI agent layer, the binding policy is `docs/EGID_AI_CONSTITUTION_2026-12-12.md`. Specialist agents are internal workforce-quality and operations tools only; they do not independently contact customers, investors, asset owners, or experts, and have no approval or decision authority. External voice, telephone, WhatsApp, and email agent channels described below are not authorized by the current constitution and must not be activated under this architecture without a separate explicit owner-approved policy revision. The current delivery target is the internal Agent Registry, Lifecycle Manager, and Human Review Center MVP.
-
 # EGID0 Live Agent Architecture
 
 **Status:** Approved architecture baseline; implementation is staged and external provider activation remains gated.
@@ -162,12 +160,3 @@ The first deliverable is an internal admin-only text executive agent with read-o
 - Meta WhatsApp Business Platform: https://developers.facebook.com/documentation/business-messaging/whatsapp/overview/
 
 These references describe technical capabilities, not approval to activate paid services or production integrations.
-
-
-## 11. Market intelligence, growth and relationship agents — scope extension (12 December 2026)
-
-The dedicated portfolio, source/evidence rules, metals and sector monitoring, FX and public capital-flow monitoring, competitor intelligence, entrepreneur/investor discovery, public business contact routes, and human-approved client greetings are specified in [EGID Market Intelligence & Relationship Agents](EGID_MARKET_INTELLIGENCE_AND_RELATIONSHIP_AGENTS_2026-12-12.md). These are internal employee-support agents. They do not autonomously contact people, send greetings, make investment decisions, or access private financial/contact data. This extension is a design baseline; live feeds, CRM records, dashboards and message delivery remain unimplemented until their individual release gates pass.
-
-## 12. Replaceability, continuity and independent oversight
-
-The binding lifecycle and failure-containment standard is [EGID Agent Resilience, Replacement and Oversight Standard](EGID_AGENT_RESILIENCE_REPLACEMENT_AND_OVERSIGHT_2026-12-12.md). Every agent version is replaceable; task state, policy enforcement and audit history must live outside disposable worker processes. The AI Governance & Oversight Supervisor is advisory and replaceable, not a security enforcement dependency or single point of failure. Server-side policy checks continue when it is unavailable. Staged replacement, compatibility checks, canary routing, circuit breakers, idempotent retries and rollback are required before production worker orchestration. These runtime capabilities are not yet implemented by the current metadata-only registry.
