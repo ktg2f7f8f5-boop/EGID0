@@ -217,6 +217,8 @@ def assign_task(task_id: str, agent_id: str, actor_id: str, reason: str,
             assignable = True
         if not assignable or (review and review["review_status"] == "confirmed"):
             raise ValueError("Task is not in an assignable state or has already been confirmed.")
+        if str(task["title"]).startswith("[QUARANTINED:"):
+            raise ValueError("Quarantined task context cannot be reassigned; create a new sanitized task.")
         previous_manager_id = review["manager_id"] if review else None
         previous_backup_manager_id = review["backup_manager_id"] if review else None
         permitted_reviewers = ({review["manager_id"], review["backup_manager_id"]} if review
@@ -246,6 +248,13 @@ def assign_task(task_id: str, agent_id: str, actor_id: str, reason: str,
            "previous_backup_manager_id": previous_backup_manager_id,
            "human_manager_id": supervision["manager_id"],
            "backup_manager_id": supervision.get("backup_manager_id")})))
+        worker_table = db.execute("""SELECT 1 FROM sqlite_master
+            WHERE type='table' AND name='worker_task_leases'""").fetchone()
+        if worker_table:
+            db.execute("""UPDATE worker_task_leases SET worker_id='',lease_token='',
+                lease_expires_at=0,heartbeat_at=?,attempt_count=0,next_attempt_at=0,
+                state='retry',last_error='Requeued by authorized human reassignment',updated_at=?
+                WHERE task_id=?""", (now, now, task_id))
         db.execute("""INSERT INTO task_human_reviews
           (task_id,manager_id,backup_manager_id,review_status,updated_at)
           VALUES(?,?,?,'awaiting_agent_result',?)
