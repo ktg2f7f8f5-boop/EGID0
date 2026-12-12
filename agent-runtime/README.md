@@ -123,7 +123,7 @@ Railway account/project creation and deployment are intentionally not performed 
 
 ## Agent resilience and replaceability
 
-The binding design target for independent agent versions, staged replacement, failover, rollback, supervisor independence and failure-injection acceptance tests is documented in [EGID Agent Resilience, Replacement and Oversight Standard](../docs/EGID_AGENT_RESILIENCE_REPLACEMENT_AND_OVERSIGHT_2026-12-12.md). The current registry remains metadata-only: it does not yet operate workers or route durable tasks. Do not treat lifecycle state changes as worker start/stop commands.
+The binding design target for independent agent versions, staged replacement, failover, rollback, supervisor independence and failure-injection acceptance tests is documented in [EGID Agent Resilience, Replacement and Oversight Standard](../docs/EGID_AGENT_RESILIENCE_REPLACEMENT_AND_OVERSIGHT_2026-12-12.md). The registry remains metadata-only: lifecycle state changes do not directly start or stop workers. A separate colocated worker process now consumes only explicitly assigned tasks from the durable lease queue when EGID_WORKER_ENABLED=true.
 
 ## Reporting cadence (design baseline)
 
@@ -158,7 +158,7 @@ The assignment ledger remains the control plane. The colocated worker process no
 - Agent-reported completion creates a pending human review; it is not treated as human approval. Confirmation, return, and escalation are separate audit events.
 - A returned task moves to `needs_human_review` and may be corrected or reassigned only through the controlled assignment path.
 - Configure `EGID_AGENT_ADMIN_ACTOR=human:<authenticated-principal>` only after trusted SSO/JWT middleware populates the principal. Configure `EGID_AGENT_OWNER_PRINCIPALS` as a comma-separated allowlist of actual owner/senior-management human principal IDs. Do not populate these variables with display names or guessed identifiers.
-- This queue is an API-backed MVP; it is not a claim that a production Frappe screen, SSO identity provider, or background worker is already deployed.
+- This queue and worker implementation are committed and tested in CI; they are not yet deployed to a production Frappe site or private runtime, and the worker remains disabled by default.
 
 ### Signed Frappe human identity for privileged operations
 
