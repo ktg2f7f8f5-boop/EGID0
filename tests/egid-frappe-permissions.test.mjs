@@ -193,7 +193,7 @@ test("client inquiry DocType grants owner-scoped read without granting write", a
   const doctype = JSON.parse(await readFile(new URL("../frappe_app/egid_core/egid_core/doctype/egid_asset_inquiry/egid_asset_inquiry.json", import.meta.url), "utf8"));
   const client = doctype.permissions.find((entry) => entry.role === "EGID Client");
   assert.equal(client?.create, 1);
-  assert.notEqual(client?.read, 1);
+  assert.equal(client?.read, 1);
   assert.notEqual(client?.write, 1);
   assert.notEqual(client?.delete, 1);
 });
