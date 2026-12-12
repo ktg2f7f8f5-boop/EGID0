@@ -115,6 +115,11 @@
       "default": "Not Required"
     },
     {
+      "fieldname": "availability_reason",
+      "label": "Availability Reason",
+      "fieldtype": "Small Text"
+    },
+    {
       "fieldname": "review_notes",
       "label": "Internal Review Notes",
       "fieldtype": "Small Text",
