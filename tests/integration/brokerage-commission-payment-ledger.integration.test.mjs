@@ -30,7 +30,7 @@ async function asUser(db,userId,role,fn) {
  try{return await fn();} finally {await db.query("RESET ROLE"); await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[ids.owner]);}
 }
 async function record(db,amount,options={}) {
- return db.query("SELECT (public.record_brokerage_commission_payment($1,$2,$3,$4,$5,now())).*",[
+ return db.query("SELECT * FROM public.record_brokerage_commission_payment($1,$2,$3,$4,$5,now())",[
  ids.commission,amount,options.currency??"EGP",options.reference??"BANK-REF-001",options.evidence??"private://receipt-001"]);
 }
 test("partial evidenced receipts settle commission only at exact full amount",async()=>{
