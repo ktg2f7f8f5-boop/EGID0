@@ -58,9 +58,9 @@ The internal agent registry and lifecycle metadata API is available to the separ
 - `POST /v1/ops/agents/{agent_id}/supervision`: assign or change the direct human manager. Body fields: `manager_id` (`human:<id>`), optional `backup_manager_id` (`human:<id>`), `scope`, and `reason`.
 - `GET /v1/ops/agents/{agent_id}/supervision/history`: read append-only manager assignment history.
 
-An unassigned agent defaults to escalation to the EGID owner and senior management, but that default is not a replacement for a direct manager. Transition to `active` is blocked until a direct human manager is assigned. The assigning actor must be an authenticated human principal configured as `EGID_AGENT_ADMIN_ACTOR=human:<id>`; the current static admin-token integration does not itself establish human identity, so SSO/JWT integration remains a production gate. Supervision audit events are protected from ordinary application-level UPDATE/DELETE operations, not claimed to be cryptographically tamper-proof.
+An unassigned agent defaults to escalation to the EGID owner and senior management, but that default is not a replacement for a direct manager. Transition to `active` is blocked until a direct human manager is assigned. Privileged writes require the admin bearer token plus a short-lived HMAC-signed human principal from the trusted Frappe server-side proxy. Configure EGID_TRUSTED_PROXY_SECRET in the runtime secret manager and the identical secret as egid_agent_proxy_secret in the private Frappe site's site_config.json. The proxy signs the Frappe session user, timestamp, HTTP method and route; the browser never receives either secret. Direct calls without a valid signed identity are rejected. Supervision audit events are protected from ordinary application-level UPDATE/DELETE operations, not claimed to be cryptographically tamper-proof.
 
-These endpoints manage metadata only. They do not provision, start, stop, or delete worker processes and do not grant tools. All seeded agents start in Draft, have no direct customer-contact authority, and have no decision authority. Retired entries are archived logically and cannot be reactivated. The configured audit actor is `EGID_AGENT_ADMIN_ACTOR`; production SSO-backed actor identity and tamper-resistant external audit shipping remain required before production.
+These endpoints manage metadata only. They do not provision, start, stop, or delete worker processes and do not grant tools. All seeded agents start in Draft, have no direct customer-contact authority, and have no decision authority. Retired entries are archived logically and cannot be reactivated. Human actor attribution is accepted only from the HMAC-authenticated Frappe proxy. The runtime still requires a private persistent volume and external tamper-resistant audit shipping before production.
 
 Run registry tests with:
 
@@ -158,3 +158,19 @@ This is a task coordination/audit MVP only. It does not launch workers, autonomo
 - A returned task moves to `needs_human_review` and may be corrected or reassigned only through the controlled assignment path.
 - Configure `EGID_AGENT_ADMIN_ACTOR=human:<authenticated-principal>` only after trusted SSO/JWT middleware populates the principal. Configure `EGID_AGENT_OWNER_PRINCIPALS` as a comma-separated allowlist of actual owner/senior-management human principal IDs. Do not populate these variables with display names or guessed identifiers.
 - This queue is an API-backed MVP; it is not a claim that a production Frappe screen, SSO identity provider, or background worker is already deployed.
+
+### Signed Frappe human identity for privileged operations
+
+Privileged lifecycle, manager-assignment, task-management and human-review writes require:
+- EGID_AGENT_ADMIN_TOKEN: private service bearer credential.
+- EGID_TRUSTED_PROXY_SECRET: high-entropy shared secret stored only in the runtime host secret manager and Frappe site's private site_config.json.
+- A signed X-EGID-Principal, X-EGID-Timestamp, and X-EGID-Signature assertion. The HMAC binds timestamp, human principal, HTTP method and request path and expires after 60 seconds.
+- Frappe role checks on every bridge call. The browser never sees the service token or signing secret.
+
+Set egid_agent_runtime_url, egid_agent_admin_token, and egid_agent_proxy_secret in Frappe site_config.json; do not commit these settings. Restrict runtime network access so only the trusted Frappe service can reach the privileged API. Configure EGID_AGENT_OWNER_PRINCIPALS as an explicit comma-separated list of owner/senior-management principals in human:<Frappe User> form. No default or guessed human identities are seeded.
+
+### Manager-owned review queue
+
+The Frappe Desk page EGID AI Operations is registered under EGID Core and is visible to System Manager and EGID AI Operations Manager. It displays all 17 registered agent supervision records, direct and backup manager assignments, escalation route, and the manager-owned task review queue. Managers can confirm, return or escalate task outputs. The same-origin browser adapter exposes only Frappe session-authenticated methods; all privileged service credentials remain server-side.
+
+The page and bridge require a deployed Frappe site plus a privately deployed runtime with matching secrets. GitHub Pages remains a static preview and cannot execute these authenticated operations.
