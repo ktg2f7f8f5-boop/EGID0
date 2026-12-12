@@ -936,7 +936,7 @@ function view(name, arg) {
       <div class="tile" data-go="lic"><div class="ti">📜</div><b>${isAr?'التراخيص':'Licences'}</b><small>IDA / GAFI</small></div>
     </div>
     <div class="ai-banner" id="homeAiBanner">
-      <div><h3>🤖 ${isAr?'المنصة الذكية (مستشار EGID)':'Smart Platform (AI Advisor)'}</h3><p>${isAr?'خدمات متكاملة واستشارات فورية في متناول يدك':'Integrated AI advisory at your fingertips'}</p></div>
+      <div><h3>🤖 ${isAr?'المنصة الذكية (مستشار EGID)':'Smart Platform (AI Advisor)'}</h3><p>${isAr?'مساعد معرفي لتوجيهك داخل منظومة EGID وخدماتها ومراحل المشروع':'Knowledge assistant for EGID services and project lifecycle guidance'}</p></div>
       <span class="btn-g">${isAr?'ابدأ الآن':'Start Now'}</span>
     </div>
     <p class="note">${t('disc')}</p>` };
@@ -954,6 +954,7 @@ function view(name, arg) {
     const contractYr = Math.round(buildCost * 0.32);
     return { h: `
       <div class="hdr">🧮 ${isAr?'حاسبة المرافق الهندسية والجدوى الثلاثية':'Engineering Utilities & 3-Way Feasibility'}</div>
+      <p class="note">${isAr?'الأسعار والتكاليف والنسب الهندسية الافتراضية في هذه الحاسبة لأغراض المحاكاة فقط؛ ليست عرض سعر أو دراسة جدوى معتمدة أو اشتراطًا رسميًا. تُراجع القيم وفق الموقع والنشاط والجهات المختصة.':'Illustrative prices, costs and engineering ratios in this calculator are for simulation only; they are not a quotation, approved feasibility study or official requirement. Validate all values against the site, activity and competent authorities.'}</p>
       <div class="card">
         <h3>⚙️ ${isAr?'معاملات المشروع الصناعي':'Project Engineering Inputs'}</h3>
         <div class="v9-row">
@@ -1118,7 +1119,8 @@ function view(name, arg) {
   if (name === 'consult') return { h: `
     <div class="hdr">${t('fees')}</div>
     <div class="group"><div class="cell"><span>${isAr?'وساطة البيع':'Sale Brokerage'}</span><span class="val">${isAr ? 'وفق التفويض المعتمد' : 'Per approved mandate'}</span></div><div class="cell"><span>${isAr?'وساطة الإيجار':'Lease Brokerage'}</span><span class="val">${isAr ? 'وفق الاتفاق المعتمد' : 'Per approved agreement'}</span></div><div class="cell"><span>${isAr?'الاستشارات':'Consulting'}</span><span class="val">${isAr ? '15% عمولة استشارة منفصلة عن تكلفة الخدمة' : '15% consultation commission, separate from service cost'}</span></div></div>
-    <div class="hdr">${isAr?'حجز موعد (3 فترات ثابتة بدون تكرار)':'Book Slot (3 Fixed Slots)'}</div>
+    <div class="hdr">${isAr?'نافذة التواصل المفضلة (غير مؤكدة حتى مراجعة EGID)':'Preferred contact window (subject to EGID confirmation)'}</div>
+    <p class="note">${isAr?'مدة الاستشارة 60 دقيقة. يحدد مسؤول EGID الرسوم، ويظل الموعد غير مؤكد حتى مراجعة الدفع وإصدار تأكيد مستقل.':'Consultations are 60 minutes. EGID administration sets the fee; the appointment remains unconfirmed until payment review and a separate confirmation.'}</p>
     <div class="card">
       <div style="display:grid;gap:8px;">
         <select id="bk-svc" class="v9-in"><option>دراسة جدوى</option><option>تراخيص IDA</option><option>معاينة موقع</option></select>
