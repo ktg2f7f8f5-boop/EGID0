@@ -4,7 +4,7 @@ import sqlite3
 import tempfile
 import unittest
 
-from egid_agents import registry
+from egid_agents import registry, delegation
 
 
 class AgentRegistryTests(unittest.TestCase):
@@ -87,6 +87,40 @@ class AgentRegistryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             registry.assign_human_manager("brokerage", "human:manager-1", "human:owner-1",
                                            "Invalid backup", backup_manager_id="human:manager-1")
+
+    def test_backup_manager_change_transfers_open_review_even_when_direct_manager_is_unchanged(self):
+        registry.list_agents()
+        delegation.initialize_delegation()
+        registry.assign_human_manager(
+            "industrial_asset", "human:manager-1", "human:owner-1",
+            "Initial manager assignment", backup_manager_id="human:backup-old"
+        )
+        now = "2026-12-12T00:00:00+00:00"
+        with registry._connect() as db:
+            db.execute("""INSERT INTO delegated_tasks
+                (task_id,task_type,title,description,requested_by,assigned_agent_id,
+                 status,created_at,updated_at)
+                VALUES(?,?,?,?,?,?,?,?,?)""",
+                ("task-backup-change","asset_review","Review asset","Verify record",
+                 "human:requester","industrial_asset","assigned",now,now))
+            db.execute("""INSERT INTO task_human_reviews
+                (task_id,manager_id,backup_manager_id,review_status,updated_at)
+                VALUES(?,?,?,?,?)""",
+                ("task-backup-change","human:manager-1","human:backup-old",
+                 "pending",now))
+
+        result = registry.assign_human_manager(
+            "industrial_asset", "human:manager-1", "human:owner-1",
+            "Update backup manager", backup_manager_id="human:backup-new"
+        )
+        with registry._connect() as db:
+            review = db.execute(
+                "SELECT manager_id,backup_manager_id FROM task_human_reviews WHERE task_id=?",
+                ("task-backup-change",)
+            ).fetchone()
+        self.assertEqual(result["transferred_open_reviews"], 1)
+        self.assertEqual(review["manager_id"], "human:manager-1")
+        self.assertEqual(review["backup_manager_id"], "human:backup-new")
 
     def test_retired_agent_cannot_be_reactivated(self):
         registry.transition_agent("seo", "retired", "test-admin", "Retire unused agent")
