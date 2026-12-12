@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const workflow = await readFile(new URL("../frontend/egid-frappe-workflows.js", import.meta.url), "utf8");
+const frappeClient = await readFile(new URL("../frontend/egid-frappe-client.js", import.meta.url), "utf8");
 const hub = await readFile(new URL("../frontend/egid-assistant-hub.js", import.meta.url), "utf8");
 const publishGuide = await readFile(new URL("../README_PUBLISH.md", import.meta.url), "utf8");
 
@@ -52,7 +53,8 @@ test("live Frappe workflows fail closed when backend is absent and use server co
   assert.match(workflow, /if\s*\(!configured\(\)\)\s*return\s*null/);
   assert.match(workflow, /ctx\.authenticated/);
   assert.match(workflow, /ctx\.capabilities/);
-  assert.match(workflow, /CSRF/);
+  assert.match(frappeClient, /X-Frappe-CSRF-Token/);
+  assert.match(frappeClient, /Missing Frappe CSRF token/);
   assert.match(workflow, /data-egid-review/);
   assert.match(workflow, /data-egid-publish/);
   assert.match(workflow, /data-egid-iq-update/);
