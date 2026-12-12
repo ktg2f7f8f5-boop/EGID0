@@ -81,7 +81,9 @@ def service_request_has_permission(doc, user=None, ptype=None):
 def egid_comment_has_permission(doc, ptype="read", user=None, debug=False):
     """Hide internal timeline comments from customer accounts on owner-readable records."""
     if ptype != "read":
-        return None
+        # True means this deny-only hook has no objection; Frappe continues
+        # evaluating its native Comment controller and document permissions.
+        return True
 
     user = user or frappe.session.user
     roles = _roles(user)
@@ -92,6 +94,6 @@ def egid_comment_has_permission(doc, ptype="read", user=None, debug=False):
     ):
         return False
 
-    # Defer to Frappe's native Comment controller, which checks read access to the
-    # referenced document. This hook never grants access.
-    return None
+    # True is non-denial, not an access grant: Frappe continues to its native
+    # Comment controller, which checks read access to the referenced document.
+    return True

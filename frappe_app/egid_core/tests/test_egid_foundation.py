@@ -159,6 +159,25 @@ class TestEGIDFoundation(FrappeTestCase):
                 comment, "read", user="egid.pm@example.test"
             ))
 
+
+        # The EGID hook must not suppress the native CRM comment permission path.
+        crm_comment = frappe._dict({
+            "doctype": "Comment",
+            "reference_doctype": "CRM Lead",
+            "reference_name": "CRM-LEAD-TEST",
+            "comment_type": "Comment",
+        })
+        with (
+            patch("frappe.get_roles", return_value=["System Manager"]),
+            patch("frappe.has_permission", return_value=True),
+        ):
+            self.assertTrue(has_controller_permissions(
+                crm_comment, "read", user="Administrator"
+            ))
+            self.assertTrue(has_controller_permissions(
+                crm_comment, "create", user="Administrator"
+            ))
+
     def test_service_catalog_internal_review_notes_are_available_to_reviewers(self):
         meta = frappe.get_meta("EGID Service Catalog Item")
         self.assertEqual(meta.get_field("review_notes").permlevel, 1)
@@ -214,7 +233,7 @@ class TestEGIDFoundation(FrappeTestCase):
                         f"{doctype}: {external_role}",
                     )
             with patch("frappe.get_roles", return_value=["EGID Project Manager"]):
-                self.assertIsNone(
+                self.assertTrue(
                     egid_comment_has_permission(comment, "read", "egid.staff@example.test"),
                     doctype,
                 )
@@ -226,7 +245,7 @@ class TestEGIDFoundation(FrappeTestCase):
             "comment_type": "Comment",
         })
         with patch("frappe.get_roles", return_value=["EGID Client"]):
-            self.assertIsNone(
+            self.assertTrue(
                 egid_comment_has_permission(unrelated, "read", "egid.client@example.test")
             )
 
