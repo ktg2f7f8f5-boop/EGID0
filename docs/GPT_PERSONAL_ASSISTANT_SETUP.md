@@ -86,3 +86,26 @@ knowledge-pack version. It never returns the key. It deliberately reports
 OpenAI connection. Only a successful authenticated `assistant.ask` response
 confirms the live request path. In the static GitHub Pages preview, no GPT
 request is made and the UI explicitly remains in preview mode.
+
+
+## Unified local, GPT and Gemini assistant
+
+The preview now uses one assistant panel with three explicit providers:
+
+- **Local:** offline, deterministic EGID knowledge-pack answers. It does not read account records, invent property facts, or pretend to call an AI model. Unknown questions receive an explicit knowledge-gap response.
+- **GPT:** authenticated Frappe endpoint `egid_core.api.v1.assistant.ask` using the OpenAI Responses API.
+- **Gemini:** authenticated Frappe endpoint `egid_core.api.v1.assistant.ask_gemini` using Gemini `generateContent`.
+
+Gemini server configuration:
+- Frappe private site config: `gemini_api_key`
+- Server environment alternative: `GEMINI_API_KEY`
+- Optional model override: `gemini_model` or `GEMINI_MODEL`
+- Default model: `gemini-3.5-flash-lite`
+
+Both GPT and Gemini secrets remain server-side and are never accepted from the browser. The former session-storage Gemini-key flow has been disabled and any legacy session key is cleared by the unified assistant. Both provider endpoints require an authenticated Frappe session, use bounded context, curated EGID knowledge, request timeouts and per-user cooldowns. A configured key is not treated as proof of upstream connectivity; a successful answer is required.
+
+The static GitHub Pages preview can use the local knowledge provider immediately. GPT/Gemini remain unavailable until a Frappe backend is deployed, the user is authenticated there, and the corresponding server secret/model access are configured. The preview must not claim either external provider is live.
+
+## Mobile layout and iOS safe areas
+
+The page loads `frontend/egid-mobile-polish.css` after the base styles. It applies viewport-fit safe-area insets to the app shell, drawers, sheets, scrims and bottom notifications; uses dynamic viewport units for sheet sizing; prevents horizontal overflow in narrow layouts; and compacts the sheet/chat layout in landscape orientation. The assistant hub refreshes its visible labels when the document language/direction changes.
