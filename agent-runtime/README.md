@@ -236,3 +236,17 @@ The runtime remains deployment-gated. Do not set EGID_WORKER_ENABLED=true until 
 - Each snapshot is integrity-checked, written atomically with restrictive file permissions, SHA-256 checksummed, and accompanied by a JSON manifest. Older snapshots are not automatically deleted.
 - Example: `EGID_AUDIT_BACKUP_DIR=/backups python -m egid_agents.backup`.
 - `restore_tested` remains false in each manifest until an operator performs a separate restore drill into an isolated database and verifies the restored application state. The utility does not upload, schedule, encrypt, or restore backups; the hosting platform must provide encrypted storage, access controls, off-site replication, scheduling and alerting.
+
+
+## Backup restore drill
+
+Create snapshots with `python -m egid_agents.backup` only when `EGID_AUDIT_BACKUP_DIR` points to a separate private persistent volume. Verify a snapshot in an isolated disposable target with:
+
+```bash
+python -m egid_agents.restore_drill \
+  --backup /backups/<snapshot>.sqlite3 \
+  --manifest /backups/<snapshot>.sqlite3.manifest.json \
+  --target /tmp/egid-restore-drill/restored.sqlite3
+```
+
+The drill validates the manifest SHA-256, restores without overwriting an existing target, and checks the restored SQLite integrity. It does not authorize production restore and does not modify the original manifest's `restore_tested=false` field. Follow [the restore-drill runbook](../docs/EGID_RUNTIME_BACKUP_RESTORE_DRILL_RUNBOOK_2026-12-12.md) for evidence checks and controlled recovery gates.
