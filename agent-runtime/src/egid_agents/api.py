@@ -11,7 +11,8 @@ from egid_agents.crew import provider_readiness
 from egid_agents.flow import EGIDAdvisoryFlow
 from egid_agents.github_reader import discover_repository
 from egid_agents.telegram import router as telegram_router
-from egid_agents.registry import list_agents, transition_agent, lifecycle_history
+from egid_agents.registry import (list_agents, transition_agent, lifecycle_history,
+    get_agent_supervision, list_agent_supervision, assign_human_manager, human_supervision_history)
 from egid_agents.delegation import (role_catalog, eligible_agents, create_task, assign_task, update_task_status, get_task, list_tasks, task_performance_report)
 
 load_dotenv()
@@ -34,6 +35,13 @@ class AgentLifecycleRequest(BaseModel):
     status: str = Field(pattern="^(draft|testing|approved|active|paused|maintenance|retired)$")
     reason: str = Field(min_length=3, max_length=2000)
     evidence_ref: str = Field(default="", max_length=500)
+
+
+class AgentManagerAssignmentRequest(BaseModel):
+    manager_id: str = Field(min_length=8, max_length=200)
+    backup_manager_id: str = Field(default="", max_length=200)
+    scope: str = Field(default="full_agent_workflow_review", min_length=3, max_length=500)
+    reason: str = Field(min_length=3, max_length=2000)
 
 
 class TaskCreateRequest(BaseModel):
@@ -247,3 +255,41 @@ async def get_task_performance_report(start_utc: str = "", end_utc: str = ""):
     if start_utc and end_utc and start_utc > end_utc:
         raise HTTPException(400, "start_utc must be earlier than or equal to end_utc.")
     return task_performance_report(start_utc, end_utc)
+
+
+
+@app.get("/v1/ops/agents/supervision", dependencies=[Depends(require_admin_token)])
+async def get_all_agent_supervision():
+    return {"supervision": list_agent_supervision(),
+            "default_escalation": "egid_owner_and_senior_management"}
+
+
+@app.get("/v1/ops/agents/{agent_id}/supervision", dependencies=[Depends(require_admin_token)])
+async def get_one_agent_supervision(agent_id: str):
+    try:
+        return {"supervision": get_agent_supervision(agent_id)}
+    except KeyError as exc:
+        raise HTTPException(404, str(exc).strip("'"))
+
+
+@app.post("/v1/ops/agents/{agent_id}/supervision", dependencies=[Depends(require_admin_token)])
+async def set_agent_human_manager(agent_id: str, payload: AgentManagerAssignmentRequest):
+    actor = os.getenv("EGID_AGENT_ADMIN_ACTOR", "").strip()
+    if not actor.startswith("human:"):
+        raise HTTPException(503, "Human admin identity is not configured. Set EGID_AGENT_ADMIN_ACTOR to the authenticated human principal after SSO/JWT integration.")
+    try:
+        assignment = assign_human_manager(agent_id, payload.manager_id, actor,
+            payload.reason, payload.scope, payload.backup_manager_id)
+    except KeyError as exc:
+        raise HTTPException(404, str(exc).strip("'"))
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    return {"supervision": assignment, "worker_execution_enabled": False}
+
+
+@app.get("/v1/ops/agents/{agent_id}/supervision/history", dependencies=[Depends(require_admin_token)])
+async def get_agent_supervision_history(agent_id: str):
+    try:
+        return {"events": human_supervision_history(agent_id)}
+    except KeyError as exc:
+        raise HTTPException(404, str(exc).strip("'"))
