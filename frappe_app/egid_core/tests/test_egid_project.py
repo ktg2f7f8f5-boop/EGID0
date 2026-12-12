@@ -92,7 +92,7 @@ class TestEGIDProject(FrappeTestCase):
         self.assertEqual(page["doctype"], "Page")
         self.assertEqual(page["name"], "egid-project-control")
         self.assertEqual(page["module"], "EGID Projects")
-        self.assertEqual(page["standard"], 1)
+        self.assertEqual(page["standard"], "Yes")
         self.assertTrue({
             "System Manager", "EGID Project Manager", "EGID Verification Officer",
             "EGID Brokerage Officer", "EGID Finance Officer",
