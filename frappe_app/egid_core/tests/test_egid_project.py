@@ -157,6 +157,8 @@ class TestEGIDProject(FrappeTestCase):
             "assign_egid_project_manager",
             "assign_project_domain_owner",
             "add_egid_project_comment",
+            "add_egid_project_milestone",
+            "update_egid_project_milestone",
         ):
             fn = frappe.get_attr(f"egid_core.api.v1.projects.{method}")
             self.assertTrue(callable(fn), method)
@@ -263,3 +265,24 @@ class TestEGIDProject(FrappeTestCase):
         })
         with self.assertRaises(frappe.ValidationError):
             doc.validate()
+
+
+    def test_project_milestone_status_flow_is_forward_only(self):
+        from egid_core.api.v1.projects import _validate_milestone_transition
+
+        _validate_milestone_transition("Not Started", "In Progress")
+        _validate_milestone_transition("In Progress", "Blocked")
+        _validate_milestone_transition("Blocked", "In Progress")
+        _validate_milestone_transition("In Progress", "Completed")
+        with self.assertRaises(frappe.ValidationError):
+            _validate_milestone_transition("Completed", "In Progress")
+        with self.assertRaises(frappe.ValidationError):
+            _validate_milestone_transition("Not Started", "Completed")
+        with self.assertRaises(frappe.ValidationError):
+            _validate_milestone_transition("Blocked", "Completed")
+
+    def test_project_milestone_api_methods_are_post_only(self):
+        for method in ("add_egid_project_milestone", "update_egid_project_milestone"):
+            fn = frappe.get_attr(f"egid_core.api.v1.projects.{method}")
+            allowed = frappe.allowed_http_methods_for_whitelisted_func.get(fn)
+            self.assertEqual(set(allowed or []), {"POST"}, method)
