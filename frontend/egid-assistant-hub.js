@@ -2,6 +2,7 @@
 (function (window, document) {
   "use strict";
   const history = [];
+  const MAX_LOCAL_HISTORY_ITEMS = 40;
   let provider = "local";
   let busy = false;
   const isAr = () => (document.documentElement.lang || "ar").toLowerCase().startsWith("ar");
@@ -138,6 +139,7 @@
       }
       if (wait) wait.textContent = answer;
       history.push({role:"assistant",content:answer});
+      if (history.length > MAX_LOCAL_HISTORY_ITEMS) history.splice(0, history.length - MAX_LOCAL_HISTORY_ITEMS);
       statusText(provider === "local" ? tr("المحرك المحلي يعمل — معرفة EGID المضمّنة فقط.","Local engine active — bundled EGID knowledge only.") : tr("وصل رد فعلي من المزود عبر خادم EGID.","A live provider response was received through EGID."));
     } catch (error) {
       if (wait) wait.remove();
