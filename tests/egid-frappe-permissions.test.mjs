@@ -87,7 +87,7 @@ test("asset submission validates bounded text, supported types, area and map URL
 
 
 test("review, publish and pause actions create audit comments", () => {
-  const review = api.slice(api.indexOf("def review_asset"), api.indexOf("def _require_any_role"));
+  const review = api.slice(api.indexOf("def review_asset("), api.indexOf("def _require_any_role"));
   const publish = api.slice(api.indexOf("def publish_asset"), api.indexOf("def pause_asset_publication"));
   const pause = api.slice(api.indexOf("def pause_asset_publication"));
   assert.match(review, /doc\.add_comment\("Edit"/);
@@ -126,7 +126,7 @@ test("DocType controller blocks direct Desk bypass of verification and publicati
 
 test("only the review, publish and pause endpoints use the guarded workflow save", () => {
   assert.match(api, /def _save_asset_workflow\(doc\):[\s\S]*?frappe\.flags\.egid_asset_workflow_action = True[\s\S]*?finally:[\s\S]*?frappe\.flags\.egid_asset_workflow_action = previous/);
-  const review = api.slice(api.indexOf("def review_asset"), api.indexOf("def _require_any_role"));
+  const review = api.slice(api.indexOf("def review_asset("), api.indexOf("def _require_any_role"));
   const publish = api.slice(api.indexOf("def publish_asset"), api.indexOf("def pause_asset_publication"));
   const pause = api.slice(api.indexOf("def pause_asset_publication"));
   assert.match(review, /_save_asset_workflow\(doc\)/);
