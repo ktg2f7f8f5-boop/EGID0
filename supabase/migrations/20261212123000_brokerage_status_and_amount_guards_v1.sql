@@ -5,17 +5,23 @@
 ALTER TABLE public.brokerage_offers
   DROP CONSTRAINT IF EXISTS brokerage_offers_amount_check;
 ALTER TABLE public.brokerage_offers
+  DROP CONSTRAINT IF EXISTS brokerage_offers_amount_positive_check;
+ALTER TABLE public.brokerage_offers
   ADD CONSTRAINT brokerage_offers_amount_positive_check
   CHECK (amount > 0);
 
 ALTER TABLE public.brokerage_deals
   DROP CONSTRAINT IF EXISTS brokerage_deals_agreed_amount_check;
 ALTER TABLE public.brokerage_deals
+  DROP CONSTRAINT IF EXISTS brokerage_deals_agreed_amount_positive_check;
+ALTER TABLE public.brokerage_deals
   ADD CONSTRAINT brokerage_deals_agreed_amount_positive_check
   CHECK (agreed_amount > 0);
 
 ALTER TABLE public.brokerage_commissions
   DROP CONSTRAINT IF EXISTS brokerage_commissions_commission_amount_check;
+ALTER TABLE public.brokerage_commissions
+  DROP CONSTRAINT IF EXISTS brokerage_commissions_amount_positive_check;
 ALTER TABLE public.brokerage_commissions
   ADD CONSTRAINT brokerage_commissions_amount_positive_check
   CHECK (commission_amount > 0);
