@@ -1,4 +1,5 @@
 from urllib.parse import urlparse
+import math
 
 import frappe
 from frappe.model.document import Document
@@ -65,9 +66,9 @@ class EGIDIndustrialAsset(Document):
         has_longitude = self.longitude is not None
         if has_latitude != has_longitude:
             frappe.throw("Latitude and longitude must be supplied together.")
-        if has_latitude and not (-90 <= self.latitude <= 90):
+        if has_latitude and (not math.isfinite(self.latitude) or not (-90 <= self.latitude <= 90)):
             frappe.throw("Latitude must be between -90 and 90.")
-        if has_longitude and not (-180 <= self.longitude <= 180):
+        if has_longitude and (not math.isfinite(self.longitude) or not (-180 <= self.longitude <= 180)):
             frappe.throw("Longitude must be between -180 and 180.")
         if has_latitude and not self.coordinate_source:
             frappe.throw("Coordinate source is required when coordinates are supplied.")
