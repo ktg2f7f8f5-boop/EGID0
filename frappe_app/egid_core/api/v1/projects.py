@@ -213,7 +213,7 @@ def create_project_from_brokerage_deal(brokerage_deal, project_title, project_ty
         "project_manager": project_manager,
         "references": [
             {"reference_type": "Brokerage Deal", "reference_name": deal.name,
-             "relationship": "Originating Request"},
+             "relationship": "Originating Deal"},
             {"reference_type": "Brokerage Case", "reference_name": deal.brokerage_case,
              "relationship": "Supporting Record"},
             {"reference_type": "Brokerage Mandate", "reference_name": deal.mandate,
