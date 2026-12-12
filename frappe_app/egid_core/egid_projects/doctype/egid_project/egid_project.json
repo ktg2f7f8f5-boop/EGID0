@@ -208,6 +208,17 @@
       "options": "EGID Project Milestone"
     },
     {
+      "fieldname": "responsibilities_section",
+      "label": "Project Service and Responsibility Matrix",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "responsibilities",
+      "label": "Service Responsibilities",
+      "fieldtype": "Table",
+      "options": "EGID Project Responsibility"
+    },
+    {
       "fieldname": "governance_section",
       "label": "Governance and Notes",
       "fieldtype": "Section Break"
