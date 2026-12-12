@@ -143,7 +143,8 @@ The assignment ledger remains the control plane. The colocated worker process no
 
 ### Task execution quality report
 
-- `GET /v1/ops/reports/task-performance`: aggregate assignments, completed/failed outcomes, substitutions, completion rate, and measured processing duration by actual assigned agent.\n- `GET /v1/ops/workers`: authenticated worker heartbeat, lease counts, retry settings, and process health.
+- `GET /v1/ops/reports/task-performance`: aggregate assignments, completed/failed outcomes, substitutions, completion rate, and measured processing duration by actual assigned agent.
+- `GET /v1/ops/workers`: authenticated worker heartbeat, lease counts, retry settings, and process health.
 - Optional `start_utc` and `end_utc` filter immutable UTC audit-event timestamps.
 - The report separates the original/preferred agent from the substitute that actually executed the task. It reports sample sizes and does not infer missing telemetry.
 - These are operational quality indicators, not automated personnel rankings or agent lifecycle decisions. Consequential decisions require human review.
