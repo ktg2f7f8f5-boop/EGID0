@@ -141,7 +141,7 @@ class WorkerTests(unittest.TestCase):
         claim = worker.claim_task("worker-one")
         with sqlite3.connect(os.environ["EGID_AGENT_AUDIT_DB"]) as db:
             db.execute("UPDATE worker_task_leases SET attempt_count=?,retry_count=? WHERE task_id=?",
-                       (worker.MAX_ATTEMPTS, worker.MAX_ATTEMPTS, self.task["task_id"]))
+                       (1, worker.MAX_ATTEMPTS, self.task["task_id"]))
         worker.fail_claim(claim, RuntimeError("worker execution failed"), "worker-one")
         reassigned = delegation.assign_task(
             self.task["task_id"], "brokerage", "human:test-manager",
@@ -179,7 +179,7 @@ class WorkerTests(unittest.TestCase):
         claim = worker.claim_task("worker-one")
         with sqlite3.connect(os.environ["EGID_AGENT_AUDIT_DB"]) as db:
             db.execute("UPDATE worker_task_leases SET attempt_count=?,retry_count=? WHERE task_id=?",
-                       (worker.MAX_ATTEMPTS, worker.MAX_ATTEMPTS, self.task["task_id"]))
+                       (1, worker.MAX_ATTEMPTS, self.task["task_id"]))
         failed = worker.fail_claim(claim, RuntimeError("repeated provider outage"), "worker-one")
         self.assertTrue(failed["dead_letter"])
         task = delegation.get_task(self.task["task_id"])
