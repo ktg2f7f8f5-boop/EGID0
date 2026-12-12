@@ -269,8 +269,8 @@ def renew_lease(task_id, lease_token, worker_id=WORKER_ID):
     with _connect() as db:
         cur = db.execute("""UPDATE worker_task_leases SET lease_expires_at=?,
             heartbeat_at=?,updated_at=? WHERE task_id=? AND worker_id=?
-            AND lease_token=? AND state='leased'""",
-            (now + LEASE_SECONDS, _now_iso(), _now_iso(), task_id, worker_id, lease_token))
+            AND lease_token=? AND state='leased' AND lease_expires_at>?""",
+            (now + LEASE_SECONDS, _now_iso(), _now_iso(), task_id, worker_id, lease_token, now))
         return cur.rowcount == 1
 
 
@@ -280,9 +280,10 @@ def _save_result(task_id, attempt, worker_id, lease_token, result):
     digest = hashlib.sha256(payload.encode()).hexdigest()
     with _connect() as db:
         db.execute("BEGIN IMMEDIATE")
-        lease = db.execute("""SELECT state,lease_token,worker_id FROM worker_task_leases
+        lease = db.execute("""SELECT state,lease_token,worker_id,lease_expires_at FROM worker_task_leases
             WHERE task_id=?""", (task_id,)).fetchone()
-        if not lease or lease["state"] != "leased" or lease["lease_token"] != lease_token or lease["worker_id"] != worker_id:
+        if (not lease or lease["state"] != "leased" or lease["lease_token"] != lease_token
+                or lease["worker_id"] != worker_id or lease["lease_expires_at"] <= _now_epoch()):
             raise RuntimeError("Worker lease is no longer owned; refusing stale result commit.")
         db.execute("""INSERT OR IGNORE INTO worker_execution_results
             (task_id,attempt,worker_id,result_json,result_sha256,created_at)
@@ -294,8 +295,9 @@ def _save_result(task_id, attempt, worker_id, lease_token, result):
 def mark_execution_complete(task_id, lease_token, worker_id=WORKER_ID):
     with _connect() as db:
         cur = db.execute("""UPDATE worker_task_leases SET state='completed',updated_at=?
-            WHERE task_id=? AND worker_id=? AND lease_token=? AND state='leased'""",
-            (_now_iso(), task_id, worker_id, lease_token))
+            WHERE task_id=? AND worker_id=? AND lease_token=? AND state='leased'
+            AND lease_expires_at>?""",
+            (_now_iso(), task_id, worker_id, lease_token, _now_epoch()))
         if cur.rowcount != 1:
             raise RuntimeError("Cannot finalize execution after lease ownership changed.")
 
@@ -372,9 +374,9 @@ def fail_claim(claim, error, worker_id=WORKER_ID):
         _record_circuit_failure(error)
     with _connect() as db:
         db.execute("BEGIN IMMEDIATE")
-        lease = db.execute("""SELECT attempt_count,lease_token FROM worker_task_leases
+        lease = db.execute("""SELECT attempt_count,lease_token,lease_expires_at FROM worker_task_leases
             WHERE task_id=? AND worker_id=?""", (task_id, worker_id)).fetchone()
-        if not lease or lease["lease_token"] != token:
+        if not lease or lease["lease_token"] != token or lease["lease_expires_at"] <= _now_epoch():
             return {"accepted": False, "reason": "lease_lost"}
         if isinstance(error, SensitiveTaskContextError) or lease["attempt_count"] >= MAX_ATTEMPTS:
             db.execute("""UPDATE worker_task_leases SET state='dead_letter',last_error=?,updated_at=?
