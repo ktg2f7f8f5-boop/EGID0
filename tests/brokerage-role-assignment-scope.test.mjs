@@ -49,7 +49,7 @@ test("brokerage staff receive scoped read access only; no direct write policy is
 
 test("finance can read commissions without receiving a new write policy", () => {
   assert.match(migration, /CREATE POLICY brokerage_commissions_finance_read/);
-  assert.match(migration, /private\.has_egid_role\(\(SELECT auth\.uid\(\)\), 'finance'\)/);
+  assert.match(migration, /private\.has_current_egid_role\('finance'\)/);
   assert.doesNotMatch(migration, /CREATE POLICY brokerage_commissions_finance_read[\s\S]{0,180}FOR (INSERT|UPDATE|DELETE|ALL)/i);
 });
 
