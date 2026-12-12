@@ -17,6 +17,11 @@ test("account permissions UI is backed by the authenticated Frappe context, not 
   assert.match(workflows, /Frappe is not connected/);
   assert.match(workflows, /not a Frappe role/);
   assert.match(workflows, /egidAccountPermissions/);
+  assert.match(workflows, /function liveCanSee\(/);
+  assert.match(workflows, /LIVE_ROUTE_CAPABILITIES/);
+  assert.match(workflows, /#btn-switch-auth/);
+  assert.match(workflows, /#btn-owner-login/);
+  assert.match(workflows, /applyLiveNavigation\(lastContext\)/);
   assert.match(html, /id="sheetBody"/);
 });
 
