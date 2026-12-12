@@ -21,6 +21,7 @@ All project mutation APIs are POST-only and staff-gated:
 
 - `create_egid_project`
 - `create_project_from_service_request` — creates the canonical project and links the originating request.
+- `create_project_from_brokerage_deal` — converts a completed brokerage deal into a project and links the deal, case, mandate and industrial asset.
 - `add_project_reference`
 - `transition_egid_project` — enforces allowed status transitions and forward-only lifecycle progression.
 - `assign_egid_project_manager`
@@ -52,7 +53,7 @@ When a Service Request or License Compliance Record is linked, its legacy textua
 
 1. Frappe v16/MariaDB migration and test run on the current branch.
 2. Negative permission tests for non-staff users and cross-project access.
-3. Transactional tests for request-to-project creation and duplicate linking.
+3. Transactional tests for request/deal-to-project creation and duplicate linking.
 4. Full lifecycle integration test joining request, asset, compliance, milestones and brokerage deal when the deal DocType contract is verified.
 5. Desk/Portal E2E, Arabic/English RTL/LTR and A4 export tests.
 
