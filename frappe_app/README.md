@@ -21,7 +21,9 @@ EGID Core is an independent custom Frappe app. EGID remains the customer-facing 
 | EGID Project Manager | Yes | Future project operations |
 | EGID Consultant | Yes | Future consulting operations |
 | EGID Expert | No | External expert profile / portal |
-| EGID Read Only Auditor | Yes | Read-only audit access (DocType permissions still need final audit) |\n| EGID AI Operations Manager | Yes | Assign agent managers and view operations across the registry |\n| EGID AI Agent Supervisor | Yes | Review only tasks and agents assigned to that human principal |
+| EGID Read Only Auditor | Yes | Read-only audit access (DocType permissions still need final audit) |
+| EGID AI Operations Manager | Yes | Assign agent managers and view operations across the registry |
+| EGID AI Agent Supervisor | Yes | Review only tasks and agents assigned to that human principal |
 
 Roles are provisioned idempotently at install. Do not grant internal roles to customers.
 
