@@ -5019,6 +5019,9 @@ window.egidSetBase = function(which){
     badge.textContent = labels[lang][state];
     badge.title = labels[lang][state];
   }
+  document.addEventListener("egid:languagechange", () => {
+    setState(badge.dataset.state || "unconfigured");
+  });
   async function check() {
     const basePath = String(window.EGID_API_BASE || "").trim();
     if (!basePath || !window.EGIDFrappeClient) {
