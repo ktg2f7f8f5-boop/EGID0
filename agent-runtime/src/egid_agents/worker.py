@@ -19,6 +19,8 @@ from egid_agents.crew import run_four_model_review
 LEASE_SECONDS = max(60, int(os.getenv("EGID_WORKER_LEASE_SECONDS", "300")))
 HEARTBEAT_SECONDS = max(10, min(LEASE_SECONDS // 3, int(os.getenv("EGID_WORKER_HEARTBEAT_SECONDS", "30"))))
 MAX_ATTEMPTS = max(1, min(10, int(os.getenv("EGID_WORKER_MAX_ATTEMPTS", "3"))))
+CIRCUIT_FAILURE_THRESHOLD = max(2, min(20, int(os.getenv("EGID_WORKER_CIRCUIT_FAILURE_THRESHOLD", "5"))))
+CIRCUIT_COOLDOWN_SECONDS = max(60, min(3600, int(os.getenv("EGID_WORKER_CIRCUIT_COOLDOWN_SECONDS", "300"))))
 WORKER_ID = os.getenv("EGID_WORKER_ID", f"{socket.gethostname()}:{uuid.uuid4()}")
 
 
@@ -58,6 +60,18 @@ def initialize_worker():
             created_at TEXT NOT NULL,
             PRIMARY KEY(task_id,attempt)
         )""")
+        db.execute("""CREATE TABLE IF NOT EXISTS worker_circuit_breakers (
+            circuit_id TEXT PRIMARY KEY,
+            state TEXT NOT NULL CHECK(state IN ('closed','open','half_open')),
+            failure_count INTEGER NOT NULL DEFAULT 0,
+            opened_at INTEGER,
+            open_until INTEGER,
+            last_error TEXT NOT NULL DEFAULT '',
+            updated_at TEXT NOT NULL
+        )""")
+        db.execute("""INSERT OR IGNORE INTO worker_circuit_breakers
+            (circuit_id,state,failure_count,updated_at)
+            VALUES('advisory_provider_pool','closed',0,?)""", (_now_iso(),))
         db.execute("""CREATE TABLE IF NOT EXISTS worker_heartbeats (
             worker_id TEXT PRIMARY KEY,
             started_at TEXT NOT NULL,
@@ -73,6 +87,7 @@ def worker_status():
     initialize_worker()
     now = _now_epoch()
     with _connect() as db:
+        circuit = db.execute("SELECT * FROM worker_circuit_breakers WHERE circuit_id='advisory_provider_pool'").fetchone()
         rows = db.execute("""SELECT worker_id,started_at,heartbeat_at,state,current_task_id,
             completed_count,failed_count FROM worker_heartbeats ORDER BY worker_id""").fetchall()
         leases = db.execute("""SELECT state,COUNT(*) AS count FROM worker_task_leases
@@ -93,6 +108,7 @@ def worker_status():
         "lease_seconds": LEASE_SECONDS,
         "heartbeat_seconds": HEARTBEAT_SECONDS,
         "max_attempts": MAX_ATTEMPTS,
+        "circuit_breaker": dict(circuit) if circuit else {"state": "not_verified"},
         "execution_backend": "four_provider_advisory_review",
         "human_review_required": True,
         "external_actions_enabled": False,
@@ -111,6 +127,49 @@ def heartbeat(worker_id=WORKER_ID, state="idle", current_task_id=None):
             (worker_id, now, now, state, current_task_id))
 
 
+def _circuit_allows_claim(db, now):
+    row = db.execute("SELECT * FROM worker_circuit_breakers WHERE circuit_id='advisory_provider_pool'").fetchone()
+    if not row:
+        return True
+    if row["state"] == "open":
+        if row["open_until"] and row["open_until"] > now:
+            return False
+        db.execute("""UPDATE worker_circuit_breakers SET state='half_open',updated_at=?
+            WHERE circuit_id='advisory_provider_pool'""", (_now_iso(),))
+    current = db.execute("SELECT state FROM worker_circuit_breakers WHERE circuit_id='advisory_provider_pool'").fetchone()
+    if current and current["state"] == "half_open":
+        active = db.execute("""SELECT COUNT(*) AS n FROM worker_task_leases
+            WHERE state='leased' AND lease_expires_at>?""", (now,)).fetchone()["n"]
+        if active:
+            return False
+    return True
+
+
+def _record_circuit_success():
+    initialize_worker()
+    with _connect() as db:
+        db.execute("""UPDATE worker_circuit_breakers SET state='closed',failure_count=0,
+            opened_at=NULL,open_until=NULL,last_error='',updated_at=?
+            WHERE circuit_id='advisory_provider_pool'""", (_now_iso(),))
+
+
+def _record_circuit_failure(error):
+    initialize_worker()
+    now = _now_epoch()
+    message = f"{type(error).__name__}: {str(error)[:400]}"
+    with _connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute("SELECT * FROM worker_circuit_breakers WHERE circuit_id='advisory_provider_pool'").fetchone()
+        count = (row["failure_count"] if row else 0) + 1
+        should_open = count >= CIRCUIT_FAILURE_THRESHOLD or (row and row["state"] == "half_open")
+        db.execute("""UPDATE worker_circuit_breakers SET state=?,failure_count=?,
+            opened_at=CASE WHEN ? THEN ? ELSE opened_at END,
+            open_until=CASE WHEN ? THEN ? ELSE open_until END,
+            last_error=?,updated_at=? WHERE circuit_id='advisory_provider_pool'""",
+            ("open" if should_open else "closed", count, int(should_open), now,
+             int(should_open), now + CIRCUIT_COOLDOWN_SECONDS, message, _now_iso()))
+
+
 def claim_task(worker_id=WORKER_ID):
     """Atomically claim one assigned task or reclaim an expired lease."""
     initialize_worker()
@@ -118,6 +177,8 @@ def claim_task(worker_id=WORKER_ID):
     token = str(uuid.uuid4())
     with _connect() as db:
         db.execute("BEGIN IMMEDIATE")
+        if not _circuit_allows_claim(db, now):
+            return None
         expired = db.execute("""SELECT l.task_id,l.attempt_count,t.status,t.assigned_agent_id,l.state
             FROM worker_task_leases l JOIN delegated_tasks t USING(task_id)
             WHERE (l.state='retry' AND l.next_attempt_at <= ?) OR (l.state='leased' AND l.lease_expires_at < ?)
@@ -256,6 +317,7 @@ def execute_claim(claim, worker_id=WORKER_ID):
                            "Four-provider advisory execution completed",
                            summary)
         mark_execution_complete(task_id, token, worker_id)
+        _record_circuit_success()
         with _connect() as db:
             db.execute("""UPDATE worker_heartbeats SET completed_count=completed_count+1,
                 state='idle',current_task_id=NULL,heartbeat_at=? WHERE worker_id=?""",
@@ -271,6 +333,7 @@ def fail_claim(claim, error, worker_id=WORKER_ID):
     task = claim["task"]
     task_id, token = task["task_id"], claim["lease_token"]
     message = f"{type(error).__name__}: {str(error)[:500]}"
+    _record_circuit_failure(error)
     with _connect() as db:
         db.execute("BEGIN IMMEDIATE")
         lease = db.execute("""SELECT attempt_count,lease_token FROM worker_task_leases
