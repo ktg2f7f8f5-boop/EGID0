@@ -221,6 +221,24 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
         }));
     }
 
+    function renderReviewHistory(events) {
+        const reviews = (events || []).filter((event) =>
+            String(event.event_type || "").startsWith("human_review_")
+        ).slice(-5).reverse();
+        if (!reviews.length) {
+            return `<div class="egid-review-history text-muted small">${__("No previous human review decisions are recorded.")}</div>`;
+        }
+        const rows = reviews.map((event) => {
+            const decision = String(event.event_type || "").replace("human_review_", "").replaceAll("_", " ");
+            return `<div class="egid-review-history-item">
+                <strong>${esc(decision)}</strong>
+                <span class="text-muted small">${esc(event.occurred_at)} · ${esc(event.actor_id)}</span>
+                <div>${esc(event.reason || __("No reason supplied"))}</div>
+            </div>`;
+        }).join("");
+        return `<div class="egid-review-history"><strong>${__("Recent review history")}</strong>${rows}</div>`;
+    }
+
     function renderQueue(items) {
         const html = items.map((task) => {
             const review = task.human_review || {};
@@ -239,6 +257,7 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
                 <div class="text-muted small">${__("Agent")}: ${esc(task.assigned_agent_id)}</div>
                 <div class="text-muted small">${__("Responsible manager")}: ${esc(review.manager_id)}</div>
                 <p>${esc(task.result_summary || task.description || __("No summary supplied"))}</p>
+                ${renderReviewHistory(task.events)}
                 <button class="btn btn-xs btn-default egid-task-evidence" data-task="${esc(task.task_id)}">${__("View execution evidence")}</button>
                 ${buttons && canEscalate ? `<div class="egid-review-actions">
                     ${canReview ? `<button class="btn btn-xs btn-primary" data-task="${esc(task.task_id)}" data-decision="confirm">${__("Confirm")}</button>
@@ -320,6 +339,9 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
         .egid-ops-item-head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
         .egid-ops-item p { margin: 8px 0; white-space: pre-wrap; }
         .egid-evidence-block { border-top:1px solid var(--border-color); padding:12px 0; }
+        .egid-review-history { border-top:1px solid var(--border-color); margin-top:10px; padding-top:8px; }
+        .egid-review-history-item { border-inline-start:2px solid var(--border-color); padding:5px 9px; margin:7px 0; }
+        .egid-review-history-item > .text-muted { display:block; }
         .egid-evidence-json { max-height:55vh; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
 
         .egid-ops-item .btn { margin: 6px 4px 0 0; }
