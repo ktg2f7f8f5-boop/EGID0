@@ -410,7 +410,7 @@ def list_human_review_queue(limit: int = 100, reviewer_id: str = "",
 
 
 def review_task(task_id: str, reviewer_id: str, decision: str, reason: str,
-                authorized_owner_ids=None):
+                authorized_owner_ids=None, authorized_admin_ids=None):
     initialize_delegation()
     reviewer_id = reviewer_id.strip()
     reason = reason.strip()
@@ -421,6 +421,7 @@ def review_task(task_id: str, reviewer_id: str, decision: str, reason: str,
     if len(reason) < 3:
         raise ValueError("A meaningful review reason is required.")
     owners = set(authorized_owner_ids or [])
+    admins = set(authorized_admin_ids or [])
     now = _now()
     with _connect() as db:
         db.execute("BEGIN IMMEDIATE")
@@ -433,8 +434,11 @@ def review_task(task_id: str, reviewer_id: str, decision: str, reason: str,
         if review["review_status"] not in {"pending", "returned", "escalated"}:
             raise ValueError("Task is not awaiting a human review decision.")
         permitted = {review["manager_id"], review["backup_manager_id"]}
-        if reviewer_id not in permitted and reviewer_id not in owners:
-            raise PermissionError("Only the assigned manager, backup manager, or configured EGID owner may review this task.")
+        is_assigned_manager = reviewer_id in permitted
+        is_owner = reviewer_id in owners
+        is_operations_admin = reviewer_id in admins
+        if not (is_assigned_manager or is_owner or (decision == "escalate" and is_operations_admin)):
+            raise PermissionError("Confirm/return requires the assigned manager, backup manager, or EGID owner. Operations administrators may escalate only.")
         status = {"confirm": "confirmed", "return": "returned", "escalate": "escalated"}[decision]
         db.execute("""UPDATE task_human_reviews SET review_status=?,reviewer_id=?,
             review_reason=?,reviewed_at=?,updated_at=? WHERE task_id=?""",
