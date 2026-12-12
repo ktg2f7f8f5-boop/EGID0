@@ -271,3 +271,68 @@ class HumanReviewQueueScopeTests(unittest.IsolatedAsyncioTestCase):
             queue.assert_called_once_with(50, principal, True)
             self.assertEqual(result["view_scope"], "all_reviews")
             self.assertFalse(result["automated_approval"])
+
+class HumanMutationAuthorizationTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        os.environ["EGID_AGENT_OWNER_PRINCIPALS"] = "human:egid-owner"
+        os.environ["EGID_AGENT_SUPERVISION_ADMIN_PRINCIPALS"] = "human:ops-admin"
+        self.supervision = {
+            "agent_id": "seo_intelligence",
+            "manager_id": "human:assigned-manager",
+            "backup_manager_id": "human:backup-manager",
+        }
+        self.task = {
+            "task_id": "task-assigned",
+            "human_review": {
+                "manager_id": "human:assigned-manager",
+                "backup_manager_id": "human:backup-manager",
+            },
+        }
+
+    def tearDown(self):
+        os.environ.pop("EGID_AGENT_OWNER_PRINCIPALS", None)
+        os.environ.pop("EGID_AGENT_SUPERVISION_ADMIN_PRINCIPALS", None)
+
+    async def test_unassigned_human_cannot_change_agent_lifecycle(self):
+        from egid_agents.api import update_agent_lifecycle, AgentLifecycleRequest
+        payload = AgentLifecycleRequest(status="paused", reason="Pause requested")
+        with patch("egid_agents.api.get_agent_supervision", return_value=self.supervision):
+            with self.assertRaises(HTTPException) as caught:
+                await update_agent_lifecycle("seo_intelligence", payload, "human:unassigned")
+        self.assertEqual(caught.exception.status_code, 403)
+
+    async def test_assigned_manager_can_change_own_agent_lifecycle(self):
+        from egid_agents.api import update_agent_lifecycle, AgentLifecycleRequest
+        payload = AgentLifecycleRequest(status="paused", reason="Pause requested")
+        with patch("egid_agents.api.get_agent_supervision", return_value=self.supervision):
+            with patch("egid_agents.api.transition_agent", return_value={"to_status": "paused"}) as transition:
+                result = await update_agent_lifecycle("seo_intelligence", payload, "human:assigned-manager")
+        transition.assert_called_once()
+        self.assertEqual(result["event"]["to_status"], "paused")
+
+    async def test_only_owner_or_oversight_can_reassign_agent_manager(self):
+        from egid_agents.api import set_agent_human_manager, AgentManagerAssignmentRequest
+        payload = AgentManagerAssignmentRequest(
+            manager_id="human:new-manager", reason="Reassign supervision"
+        )
+        with self.assertRaises(HTTPException) as caught:
+            await set_agent_human_manager("seo_intelligence", payload, "human:assigned-manager")
+        self.assertEqual(caught.exception.status_code, 403)
+
+    async def test_unassigned_human_cannot_change_task_status(self):
+        from egid_agents.api import update_delegated_task_status, TaskStatusRequest
+        payload = TaskStatusRequest(status="needs_human_review", reason="Status update")
+        with patch("egid_agents.api.get_task", return_value=self.task):
+            with self.assertRaises(HTTPException) as caught:
+                await update_delegated_task_status("task-assigned", payload, "human:unassigned")
+        self.assertEqual(caught.exception.status_code, 403)
+
+    async def test_assigned_backup_manager_can_change_task_status(self):
+        from egid_agents.api import update_delegated_task_status, TaskStatusRequest
+        payload = TaskStatusRequest(status="needs_human_review", reason="Return to review")
+        with patch("egid_agents.api.get_task", return_value=self.task):
+            with patch("egid_agents.api.update_task_status", return_value={"task_id": "task-assigned"}) as update:
+                result = await update_delegated_task_status("task-assigned", payload, "human:backup-manager")
+        update.assert_called_once()
+        self.assertEqual(result["task"]["task_id"], "task-assigned")
+
