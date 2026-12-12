@@ -236,7 +236,7 @@ def assign_task(task_id: str, agent_id: str, actor_id: str, reason: str,
             raise ValueError("Substitution target must match the original or previous assignee.")
         now = _now()
         db.execute("""UPDATE delegated_tasks SET assigned_agent_id=?,substitute_for_agent_id=?,
-          status='assigned',updated_at=? WHERE task_id=?""",
+          status='assigned',result_summary='',updated_at=? WHERE task_id=?""",
           (agent_id, substitute_for_agent_id.strip() or None, now, task_id))
         db.execute("""INSERT INTO task_assignment_audit
           (event_id,task_id,event_type,from_agent_id,to_agent_id,actor_id,reason,occurred_at,metadata_json)
