@@ -4,6 +4,7 @@ The browser never receives the runtime admin token or proxy signing secret.
 """
 import hashlib
 import hmac
+import json
 import secrets
 import time
 from urllib.parse import quote
@@ -44,7 +45,14 @@ def _runtime_request(method, path, payload=None, params=None):
     principal = "human:" + frappe.session.user
     timestamp = str(int(time.time()))
     nonce = secrets.token_urlsafe(24)
-    message = f"{timestamp}:{nonce}:{principal}:{method.upper()}:{path}"
+    body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8") if payload is not None else b""
+    prepared = requests.Request(
+        method.upper(), base + path, params=params,
+        data=body if payload is not None else None,
+    ).prepare()
+    request_target = prepared.path_url
+    body_digest = hashlib.sha256(body).hexdigest()
+    message = f"{timestamp}:{nonce}:{principal}:{method.upper()}:{request_target}:{body_digest}"
     signature = hmac.new(secret.encode(), message.encode(), hashlib.sha256).hexdigest()
     headers = {
         "Authorization": "Bearer " + token,
@@ -54,10 +62,12 @@ def _runtime_request(method, path, payload=None, params=None):
         "X-EGID-Nonce": nonce,
         "Accept": "application/json",
     }
+    if payload is not None:
+        headers["Content-Type"] = "application/json"
     try:
         response = requests.request(
-            method.upper(), base + path, headers=headers, json=payload,
-            params=params, timeout=(3.05, 15),
+            method.upper(), prepared.url, headers=headers,
+            data=body if payload is not None else None, timeout=(3.05, 15),
         )
     except requests.RequestException:
         frappe.log_error(title="EGID agent runtime unavailable")
