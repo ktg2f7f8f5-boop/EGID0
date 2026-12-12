@@ -40,49 +40,78 @@ def _runtime_config():
 
 
 def _runtime_request(method, path, payload=None, params=None):
+    """Call the private runtime without forwarding credentials across redirects.
+
+    Only GET requests are retried. Mutating POST requests are never replayed
+    automatically because the downstream operation may already have committed.
+    """
     _require_operations_access()
     base, token, secret = _runtime_config()
+    method = method.upper()
     principal = "human:" + frappe.session.user
-    timestamp = str(int(time.time()))
-    nonce = secrets.token_urlsafe(24)
     body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8") if payload is not None else b""
     prepared = requests.Request(
-        method.upper(), base + path, params=params,
+        method, base + path, params=params,
         data=body if payload is not None else None,
     ).prepare()
     request_target = prepared.path_url
     body_digest = hashlib.sha256(body).hexdigest()
-    message = f"{timestamp}:{nonce}:{principal}:{method.upper()}:{request_target}:{body_digest}"
-    signature = hmac.new(secret.encode(), message.encode(), hashlib.sha256).hexdigest()
     headers = {
         "Authorization": "Bearer " + token,
         "X-EGID-Principal": principal,
-        "X-EGID-Timestamp": timestamp,
-        "X-EGID-Signature": signature,
-        "X-EGID-Nonce": nonce,
         "Accept": "application/json",
     }
     if payload is not None:
         headers["Content-Type"] = "application/json"
-    try:
-        response = requests.request(
-            method.upper(), prepared.url, headers=headers,
-            data=body if payload is not None else None, timeout=(3.05, 15),
-        )
-    except requests.RequestException:
-        frappe.log_error(title="EGID agent runtime unavailable")
+
+    attempts = 2 if method == "GET" else 1
+    response = None
+    for attempt in range(attempts):
+        timestamp = str(int(time.time()))
+        nonce = secrets.token_urlsafe(24)
+        message = f"{timestamp}:{nonce}:{principal}:{method}:{request_target}:{body_digest}"
+        headers.update({
+            "X-EGID-Timestamp": timestamp,
+            "X-EGID-Signature": hmac.new(secret.encode(), message.encode(), hashlib.sha256).hexdigest(),
+            "X-EGID-Nonce": nonce,
+        })
+        try:
+            response = requests.request(
+                method, prepared.url, headers=headers,
+                data=body if payload is not None else None,
+                timeout=(3.05, 15), allow_redirects=False,
+            )
+            break
+        except requests.RequestException:
+            if attempt + 1 >= attempts:
+                frappe.log_error(title="EGID agent runtime unavailable")
+                frappe.throw(_("The private EGID agent runtime is temporarily unavailable."),
+                             frappe.NetworkError)
+            time.sleep(0.25 * (attempt + 1))
+
+    if response is None:
         frappe.throw(_("The private EGID agent runtime is temporarily unavailable."),
+                     frappe.NetworkError)
+    if 300 <= response.status_code < 400:
+        frappe.log_error(title="EGID agent runtime redirect blocked")
+        frappe.throw(_("The private EGID agent runtime returned an unexpected redirect."),
                      frappe.NetworkError)
     try:
         data = response.json()
     except ValueError:
-        data = {}
+        frappe.log_error(title="EGID agent runtime returned non-JSON content")
+        frappe.throw(_("The private EGID agent runtime returned an invalid response."),
+                     frappe.NetworkError)
     if not response.ok:
+        status = response.status_code
         detail = data.get("detail") or data.get("message") or _("Runtime request failed.")
-        frappe.throw(_("EGID runtime rejected the request: {0}").format(str(detail)[:500]),
-                     frappe.ValidationError)
+        message = _("EGID runtime request failed ({0}): {1}").format(status, str(detail)[:300])
+        if status in (401, 403):
+            frappe.throw(message, frappe.PermissionError)
+        if status == 429 or status >= 500:
+            frappe.throw(message, frappe.NetworkError)
+        frappe.throw(message, frappe.ValidationError)
     return data
-
 
 @frappe.whitelist(methods=["GET"])
 def list_agent_supervision():
