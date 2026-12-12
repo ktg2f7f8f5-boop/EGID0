@@ -12,6 +12,7 @@ class WorkerTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         os.environ["EGID_AGENT_AUDIT_DB"] = os.path.join(self.temp.name, "worker.sqlite3")
+        os.environ["GEMINI_API_KEY"] = "isolated-test-placeholder"
         registry.initialize_registry()
         delegation.initialize_delegation()
         worker.initialize_worker()
@@ -31,6 +32,7 @@ class WorkerTests(unittest.TestCase):
 
     def tearDown(self):
         os.environ.pop("EGID_AGENT_AUDIT_DB", None)
+        os.environ.pop("GEMINI_API_KEY", None)
         self.temp.cleanup()
 
     def test_claim_is_atomic_and_only_one_worker_owns_lease(self):
@@ -101,6 +103,23 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(worker.worker_status()["circuit_breaker"]["state"], "half_open")
         worker._record_circuit_success()
         self.assertEqual(worker.worker_status()["circuit_breaker"]["state"], "closed")
+
+    def test_sensitive_task_context_is_quarantined_before_provider_call(self):
+        sensitive = delegation.create_task(
+            "asset_review", "Asset review", "Contact the owner at private.person@example.test",
+            "human:test-admin"
+        )
+        delegation.assign_task(
+            sensitive["task_id"], "industrial_asset", "human:test-admin", "Test sensitive context quarantine"
+        )
+        with patch.object(worker, "run_four_model_review") as model_call:
+            outcome = worker.run_once("worker-sensitive")
+        self.assertTrue(outcome["claimed"])
+        self.assertTrue(outcome["failure"]["dead_letter"])
+        model_call.assert_not_called()
+        task = delegation.get_task(sensitive["task_id"])
+        self.assertEqual(task["status"], "failed")
+        self.assertEqual(task["human_review"]["review_status"], "pending")
 
     def test_dead_letter_after_retry_limit_creates_human_failure_review(self):
         claim = worker.claim_task("worker-one")
