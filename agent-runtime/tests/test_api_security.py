@@ -101,3 +101,45 @@ class HumanProxyIdentityTests(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AgentSupervisionScopeTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        os.environ["EGID_AGENT_OWNER_PRINCIPALS"] = "human:egid-owner"
+        os.environ["EGID_AGENT_SUPERVISION_ADMIN_PRINCIPALS"] = "human:ops-admin"
+        self.assignment = {
+            "agent_id": "seo_intelligence",
+            "manager_id": "human:assigned-manager",
+            "backup_manager_id": "human:backup-manager",
+        }
+
+    def tearDown(self):
+        os.environ.pop("EGID_AGENT_OWNER_PRINCIPALS", None)
+        os.environ.pop("EGID_AGENT_SUPERVISION_ADMIN_PRINCIPALS", None)
+
+    async def test_unrelated_operations_user_cannot_read_manager_assignment(self):
+        from egid_agents.api import get_one_agent_supervision
+        with patch("egid_agents.api.get_agent_supervision", return_value=self.assignment):
+            with self.assertRaises(HTTPException) as caught:
+                await get_one_agent_supervision("seo_intelligence", "human:other-supervisor")
+        self.assertEqual(caught.exception.status_code, 403)
+
+    async def test_assigned_backup_manager_can_read_supervision(self):
+        from egid_agents.api import get_one_agent_supervision
+        with patch("egid_agents.api.get_agent_supervision", return_value=self.assignment):
+            result = await get_one_agent_supervision("seo_intelligence", "human:backup-manager")
+        self.assertEqual(result["supervision"]["agent_id"], "seo_intelligence")
+
+    async def test_unrelated_operations_user_cannot_read_supervision_history(self):
+        from egid_agents.api import get_agent_supervision_history
+        with patch("egid_agents.api.get_agent_supervision", return_value=self.assignment):
+            with self.assertRaises(HTTPException) as caught:
+                await get_agent_supervision_history("seo_intelligence", "human:other-supervisor")
+        self.assertEqual(caught.exception.status_code, 403)
+
+    async def test_configured_owner_can_read_supervision_history(self):
+        from egid_agents.api import get_agent_supervision_history
+        with patch("egid_agents.api.get_agent_supervision", return_value=self.assignment), \\
+             patch("egid_agents.api.human_supervision_history", return_value=[{"reason": "approved"}]):
+            result = await get_agent_supervision_history("seo_intelligence", "human:egid-owner")
+        self.assertEqual(result["events"][0]["reason"], "approved")
