@@ -1,5 +1,21 @@
 -- EGID0: link service requests to project delivery and controlled evidence records.
 -- Additive branch migration. Apply to Staging only after schema/RLS review.
+CREATE OR REPLACE FUNCTION private.is_current_egid_operations()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public, auth, pg_temp
+AS $function$
+  SELECT EXISTS (
+    SELECT 1 FROM public.user_roles ur
+    WHERE ur.user_id = auth.uid() AND ur.role = 'operations'
+  );
+$function$;
+
+REVOKE ALL ON FUNCTION private.is_current_egid_operations() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION private.is_current_egid_operations() TO authenticated;
+
 ALTER TABLE public.service_requests
   ADD COLUMN IF NOT EXISTS project_id uuid REFERENCES public.projects(id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS responsibility_owner text NOT NULL DEFAULT 'deferred',
@@ -57,7 +73,7 @@ CREATE POLICY service_request_documents_scoped_read
         AND (
           sr.requester_user_id = (SELECT auth.uid())
           OR sr.assigned_user_id = (SELECT auth.uid())
-          OR private.has_current_egid_role('operations')
+          OR private.is_current_egid_operations()
           OR private.is_platform_admin()
         )
     )
@@ -75,7 +91,7 @@ CREATE POLICY service_request_documents_scoped_insert
         AND (
           sr.requester_user_id = (SELECT auth.uid())
           OR sr.assigned_user_id = (SELECT auth.uid())
-          OR private.has_current_egid_role('operations')
+          OR private.is_current_egid_operations()
           OR private.is_platform_admin()
         )
     )
