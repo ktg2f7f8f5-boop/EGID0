@@ -1,3 +1,5 @@
+/* Arabic glyph fallback must remain available when Google Fonts is blocked or offline. */
+html,body,button,input,select,textarea{font-family:'Cairo','Tahoma','Segoe UI',Arial,sans-serif}
 /* iPhone/iPad safe-area, dynamic viewport, rotation and assistant layout corrections. */
 html,body{min-height:100%;min-height:100dvh}
 body{padding:0!important;overflow:hidden}
