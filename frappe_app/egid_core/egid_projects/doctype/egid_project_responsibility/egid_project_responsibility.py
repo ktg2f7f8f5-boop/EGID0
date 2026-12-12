@@ -1,0 +1,30 @@
+import frappe
+from frappe.model.document import Document
+
+
+class EGIDProjectResponsibility(Document):
+    def validate(self):
+        if self.other_service_area and self.service_area != "Other":
+            frappe.throw("حدد مجال الخدمة Other قبل إدخال مجال مخصص.")
+
+        for field in ("estimated_cost", "approved_cost"):
+            value = self.get(field)
+            if value is not None and value < 0:
+                frappe.throw("لا يمكن تسجيل تكلفة سالبة.")
+
+        if self.status == "Completed" and not self.completed_on:
+            frappe.throw("يلزم تسجيل تاريخ الإتمام عند إغلاق بند المسؤولية كمكتمل.")
+        if self.status != "Completed" and self.completed_on:
+            frappe.throw("تاريخ الإتمام لا يستخدم إلا للبند المكتمل.")
+
+        if self.responsibility == "External Approved Party":
+            if not self.external_provider_name:
+                frappe.throw("حدد اسم مقدم الخدمة الخارجي.")
+            if not self.external_provider_verified:
+                frappe.throw("لا يمكن إسناد العمل إلى جهة خارجية قبل اعتمادها والتحقق منها بواسطة EGID.")
+            if not self.external_agreement_signed or not self.external_agreement_file:
+                frappe.throw("يلزم وجود اتفاق مكتوب موقّع ومرفق قبل اعتماد الإسناد الخارجي.")
+
+        if self.responsibility == "Deferred / Not Required":
+            if self.status not in ("Not Started", "Deferred"):
+                frappe.throw("البند المؤجل أو غير المطلوب لا يمكن تسجيله قيد التنفيذ أو مكتملاً.")
