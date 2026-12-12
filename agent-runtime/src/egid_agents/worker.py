@@ -307,14 +307,46 @@ def _save_result(task_id, attempt, worker_id, lease_token, result):
     return digest
 
 
-def mark_execution_complete(task_id, lease_token, worker_id=WORKER_ID):
+def _complete_claim(task_id, lease_token, worker_id, agent_id, result_summary):
+    """Commit task completion, manager-review handoff and lease completion atomically."""
+    now = _now_iso()
     with _connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        lease = db.execute("""SELECT state,worker_id,lease_token,lease_expires_at
+            FROM worker_task_leases WHERE task_id=?""", (task_id,)).fetchone()
+        if (not lease or lease["state"] != "leased" or lease["worker_id"] != worker_id
+                or lease["lease_token"] != lease_token or lease["lease_expires_at"] <= _now_epoch()):
+            raise RuntimeError("Worker lease is no longer owned; refusing stale task completion.")
+        task = db.execute("SELECT * FROM delegated_tasks WHERE task_id=?", (task_id,)).fetchone()
+        if not task or task["assigned_agent_id"] != agent_id or task["status"] not in {"assigned", "in_progress"}:
+            raise RuntimeError("Task assignment or status changed; refusing stale task completion.")
+        review = db.execute("SELECT manager_id FROM task_human_reviews WHERE task_id=?",
+                            (task_id,)).fetchone()
+        if not review:
+            raise RuntimeError("Human manager review assignment is missing; completion is blocked.")
+        db.execute("""UPDATE delegated_tasks SET status='completed',updated_at=?,result_summary=?
+            WHERE task_id=?""", (now, result_summary.strip(), task_id))
+        db.execute("""INSERT INTO task_assignment_audit
+            (event_id,task_id,event_type,from_agent_id,to_agent_id,actor_id,reason,occurred_at,metadata_json)
+            VALUES(?,?,?,?,?,?,?,?,?)""",
+            (str(uuid.uuid4()), task_id, "completed", agent_id, agent_id, agent_id,
+             "Four-provider advisory execution completed", now,
+             json.dumps({"result_summary": result_summary.strip()})))
+        db.execute("""UPDATE task_human_reviews SET review_status='pending',updated_at=?
+            WHERE task_id=?""", (now, task_id))
+        db.execute("""INSERT INTO task_assignment_audit
+            (event_id,task_id,event_type,from_agent_id,to_agent_id,actor_id,reason,occurred_at,metadata_json)
+            VALUES(?,?, 'human_review_pending', ?, ?, ?, ?, ?, ?)""",
+            (str(uuid.uuid4()), task_id, agent_id, agent_id, agent_id,
+             "Task output awaits confirmation by its assigned human manager.", now,
+             json.dumps({"review_manager_id": review["manager_id"]})))
         cur = db.execute("""UPDATE worker_task_leases SET state='completed',updated_at=?
             WHERE task_id=? AND worker_id=? AND lease_token=? AND state='leased'
             AND lease_expires_at>?""",
-            (_now_iso(), task_id, worker_id, lease_token, _now_epoch()))
+            (now, task_id, worker_id, lease_token, _now_epoch()))
         if cur.rowcount != 1:
-            raise RuntimeError("Cannot finalize execution after lease ownership changed.")
+            raise RuntimeError("Worker lease changed during completion; transaction rolled back.")
+    return get_task(task_id)
 
 
 def execute_claim(claim, worker_id=WORKER_ID):
@@ -375,10 +407,7 @@ def execute_claim(claim, worker_id=WORKER_ID):
                 summaries.append(f"{item['provider']}: {item['status']}")
         summary = (f"Advisory review status: {result['status']}. Result SHA-256: {digest}. "
                    + "\n".join(summaries))[:7900]
-        update_task_status(task_id, "completed", agent_id,
-                           "Four-provider advisory execution completed",
-                           summary)
-        mark_execution_complete(task_id, token, worker_id)
+        _complete_claim(task_id, token, worker_id, agent_id, summary)
         _record_circuit_success()
         with _connect() as db:
             db.execute("""UPDATE worker_heartbeats SET completed_count=completed_count+1,
