@@ -32,6 +32,16 @@ Brokerage and Finance Officers receive only the records assigned to their respec
 - A failed request displays an error state and does not mutate project data.
 - No client-side status transition, assignment, payment or approval is implemented here; those actions must use their dedicated POST APIs.
 
+## Project record permissions
+The project DocType uses native Frappe permission hooks in addition to the overview API:
+- Brokerage Officers can read only projects assigned to their brokerage user field.
+- Finance Officers can read only projects assigned to their finance user field.
+- Users holding both roles receive the union of their two assignment scopes.
+- These domain roles remain read-only on the central project record; project mutation stays with System Managers, Project Managers and Verification Officers according to DocType permissions.
+- List queries are scoped by a server-side permission query condition, while direct document reads are checked against the same assignment fields.
+
+This keeps the Desk dashboard, list views and direct project forms aligned; it does not expose customer records or internal notes.
+
 ## Project milestone operations
 The central project API now exposes two POST-only operations:
 - `add_egid_project_milestone`: adds a milestone with a validated lifecycle stage, optional target date, accountable EGID staff member and note.
