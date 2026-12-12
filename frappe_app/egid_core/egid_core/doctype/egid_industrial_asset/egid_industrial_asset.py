@@ -60,7 +60,7 @@ class EGIDIndustrialAsset(Document):
 
         workflow_fields = (
             "submitted_by", "verification_status", "reviewed_by", "reviewed_on",
-            "publication_status", "published_on",
+            "publication_status", "published_on", "license_status", "license_expiry_date",
         )
         if self.is_new():
             self.submitted_by = frappe.session.user
