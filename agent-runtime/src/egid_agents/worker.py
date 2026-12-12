@@ -26,6 +26,10 @@ class SensitiveTaskContextError(ValueError):
     """Raised when task context appears to contain data prohibited from model submission."""
 
 
+class ProviderPoolUnavailableError(RuntimeError):
+    """Raised when no configured advisory model provider completes a task."""
+
+
 SENSITIVE_PATTERNS = [
     re.compile(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", re.IGNORECASE),
     re.compile(r"(?<!\d)(?:\+?20|0020)?\s?0?1[0125]\d{8}(?!\d)"),
@@ -331,7 +335,7 @@ def execute_claim(claim, worker_id=WORKER_ID):
         if lost.is_set():
             raise RuntimeError("Lease lost during model execution; result was not committed.")
         if result["status"] == "review_unavailable":
-            raise RuntimeError("No advisory model provider completed; task remains eligible for retry.")
+            raise ProviderPoolUnavailableError("No advisory model provider completed; task remains eligible for retry.")
         digest = _save_result(task_id, attempt, worker_id, token, result)
         summaries = []
         for item in result["providers"]:
@@ -361,7 +365,8 @@ def fail_claim(claim, error, worker_id=WORKER_ID):
     task = claim["task"]
     task_id, token = task["task_id"], claim["lease_token"]
     message = f"{type(error).__name__}: {str(error)[:500]}"
-    _record_circuit_failure(error)
+    if isinstance(error, ProviderPoolUnavailableError):
+        _record_circuit_failure(error)
     with _connect() as db:
         db.execute("BEGIN IMMEDIATE")
         lease = db.execute("""SELECT attempt_count,lease_token FROM worker_task_leases
