@@ -3,7 +3,8 @@
 **Audit date:** 2026-12-12  
 **Working repository:** `ktg2f7f8f5-boop/EGID0`  
 **Working branch:** `EGID-UNIFIED-FRAPPE-CORE`  
-**Reviewed working head before this report:** `22a7038d97c9edbc2addc3d8b4f72694f8533ff3`  
+**Reviewed working head before the report artifact:** `22a7038d97c9edbc2addc3d8b4f72694f8533ff3`  
+**Report artifact commit:** `8cb78d8634e6974fa66b8919d458ccd4dc333ad9`  
 **Scope:** Current public Pages preview, current branch source, isolated Frappe foundation, related Frappe draft PR, recorded Codex activity, and Grok coordination evidence.  
 **Protected scope:** `main` and EGID1 were not modified.
 
@@ -179,7 +180,7 @@ This is a source/test-level correction. A live Frappe session test must still pr
 
 1. **Initial independent audit:** `reports/agent-reviews/CODEX-REVIEW.md` on `audit/initial-baseline`, commit `a257daa971e19c0f82ff3f99a71ed0667bf98eed`, audited base `7c2482e...`. It was source/documentation-only; `npm test`, `npm run build`, live Supabase checks and browser QA were not run. Findings included PostGIS, owner bootstrap/multi-account authorization, voice lifecycle, bilingual export/device QA and the limits of source-contract tests. This report is useful historical evidence, not a fresh review of today's head.
 2. **PR #57 review:** Codex submitted actionable findings on the older Frappe foundation head, including cross-organization staff access, synthetic expert fallback, internal-note field exposure, GET-capable state-changing endpoint, missing test import, stale permission assertion and Frappe matrix workflow targeting. The repository records responses and resolved review threads with code/test evidence. This is meaningful prior review evidence.
-3. **Current PR #63:** no submitted review was present when inspected. A fresh `@codex review` request was posted against exact head `912c9bb042f94e962ba187adf445dcc7943dc131`, with scope covering tenant isolation, API/CSRF, payment idempotency, rate limiting, catalogue isolation, React backend mode and DocType permissions. The review is pending; it must not be represented as completed yet.
+3. **Current PR #63:** no submitted review was present when inspected. A fresh `@codex review` request was posted against exact head `912c9bb042f94e962ba187adf445dcc7943dc131`, with scope covering tenant isolation, API/CSRF, payment idempotency, rate limiting, catalogue isolation, React backend mode and DocType permissions. The GitHub Codex bot acknowledged the request and marked the review **running** on exact head `912c9bb` at 2026-12-12 00:08 UTC. No findings/completion result had been returned at the final check; do not represent it as completed yet.
 
 ### Grok
 
@@ -212,9 +213,8 @@ The current working branch has a separate static workflow:
 - Vite production build.
 
 Latest observed run for the HTTP method hardening:
-- [Static checks run 48903834755](https://github.com/ktg2f7f8f5-boop/EGID0/actions/runs/48903834755)
-- 112 tests passed, 0 failed.
-- GitHub Pages deployment for the report's pre-documentation commit was still running at the time this report was authored; check the latest run before treating the report commit as published.
+- [Static checks run 48903991739](https://github.com/ktg2f7f8f5-boop/EGID0/actions/runs/48903991739) on report commit `8cb78d8`: **112 passed, 0 failed**.
+- [GitHub Pages build and deployment run 48903989772](https://github.com/ktg2f7f8f5-boop/EGID0/actions/runs/48903989772) on the same report commit: **build and deploy succeeded**.
 
 These are not Frappe Bench runtime tests and do not prove a live browser/backend workflow.
 
