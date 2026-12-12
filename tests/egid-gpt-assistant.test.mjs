@@ -56,7 +56,7 @@ test("assistant renders user and model content as text, not injected HTML", () =
 });
 
 test("assistant receives curated bilingual EGID knowledge and page-specific guidance", () => {
-  assert.match(endpoint, /from \.assistant_knowledge import get_assistant_knowledge/);
+  assert.match(endpoint, /from \.assistant_knowledge import .*get_assistant_knowledge/);
   assert.match(endpoint, /page = _load_page_context\(page_context\)/);
   assert.match(endpoint, /get_assistant_knowledge\(page\["language"\], page\["route"\]\)/);
   assert.match(endpoint, /ALLOWED_PAGE_ROUTES/);
