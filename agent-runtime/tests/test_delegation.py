@@ -27,6 +27,22 @@ class DelegationTests(unittest.TestCase):
         )
         registry.transition_agent(agent_id, "active", "human:test-manager", "Human-approved test activation", "APPROVAL-1")
 
+    def test_task_creation_is_idempotent_for_same_request(self):
+        first = delegation.create_task(
+            "asset_review", "Idempotent task", "Same bounded request",
+            "human:test-manager", idempotency_key="request-key-0001"
+        )
+        second = delegation.create_task(
+            "asset_review", "Idempotent task", "Same bounded request",
+            "human:test-manager", idempotency_key="request-key-0001"
+        )
+        self.assertEqual(first["task_id"], second["task_id"])
+        with self.assertRaises(ValueError):
+            delegation.create_task(
+                "asset_review", "Different task", "Changed payload",
+                "human:test-manager", idempotency_key="request-key-0001"
+            )
+
     def test_agent_cannot_create_tasks_as_a_human_requester(self):
         with self.assertRaises(ValueError):
             delegation.create_task("workflow_triage", "Agent-created task",
