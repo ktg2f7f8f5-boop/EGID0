@@ -39,6 +39,16 @@ PROJECT_LINK_ROLES = {
     "Task": {"System Manager", "EGID Project Manager", "EGID Verification Officer", "EGID Brokerage Officer", "EGID Finance Officer"},
     "Event": {"System Manager", "EGID Project Manager", "EGID Verification Officer", "EGID Brokerage Officer", "EGID Finance Officer"},
 }
+REFERENCE_TYPE_ALIASES = {
+    "Service Request": "EGID Service Request",
+    "Industrial Asset": "EGID Industrial Asset",
+    "License Compliance Record": "EGID License Compliance Record",
+    "Brokerage Case": "EGID Brokerage Case",
+    "Brokerage Mandate": "EGID Brokerage Mandate",
+    "Brokerage Deal": "EGID Brokerage Deal",
+    "Asset Inquiry": "EGID Asset Inquiry",
+}
+
 REFERENCE_TYPES = {
     "EGID Service Request": "EGID Service Request",
     "EGID Industrial Asset": "EGID Industrial Asset",
@@ -365,6 +375,9 @@ def create_project_from_brokerage_deal(brokerage_deal, project_title, project_ty
 @frappe.whitelist(methods=["POST"])
 def add_project_reference(project, reference_type, reference_name,
                           relationship="Supporting Record", reference_note=None):
+    # Accept older display labels at the API boundary, but persist the real
+    # Frappe DocType name because reference_name is a Dynamic Link.
+    reference_type = REFERENCE_TYPE_ALIASES.get(reference_type, reference_type)
     doctype = REFERENCE_TYPES.get(reference_type)
     if not doctype:
         frappe.throw("نوع السجل المرتبط غير معتمد.")
