@@ -39,10 +39,9 @@
       "options": "EGID Service Catalog Item"
     },
     {
-      "fieldname": "project",
-      "label": "Related EGID Project",
-      "fieldtype": "Link",
-      "options": "EGID Project"
+      "fieldname": "project_reference",
+      "label": "Related Project Reference",
+      "fieldtype": "Data"
     },
     {
       "fieldname": "contact_section",
