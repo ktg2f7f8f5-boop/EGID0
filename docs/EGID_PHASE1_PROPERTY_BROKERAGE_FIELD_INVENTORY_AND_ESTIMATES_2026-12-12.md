@@ -19,8 +19,8 @@ The tracked Supabase migration folder is incomplete relative to the previously o
 | Field / group | Current source field | Evidence / expected type | Frappe target | Gap / validation |
 |---|---|---|---|---|
 | Stable reference | `id`, `reference_code` | UI reads UUID id and optional reference code | `source_system`, `source_record_id`, `reference_code` | Proposed idempotency crosswalk; preserve original UUID |
-| Arabic title | `title_ar` | UI required text | `title_ar` | Missing in current Frappe DocType; add |
-| English title | `title_en` | UI optional text | `title_en` | Missing; do not collapse into Arabic title |
+| Arabic title | `title_ar` | UI required text | `title_ar` | Added to Frappe DocType and live submission form; optional on the API while `asset_title` remains the compatibility-required title. |
+| English title | `title_en` | UI optional text | `title_en` | Added to Frappe DocType and live submission form; remains independent from Arabic title. |
 | Property type | `property_type` | UI enum; observed values include factory, warehouse, land and related categories | `asset_type` + explicit mapping | Current Frappe enum differs; publish approved mapping table |
 | Transaction type | `transaction_type` | UI enum sale/lease | `transaction_type` | Map sale/lease plus purchase/rental if source supports them |
 | Governorate | `governorate` | UI text, nullable | `governorate` | Present in Frappe; normalize via controlled dictionary later |
@@ -28,16 +28,16 @@ The tracked Supabase migration folder is incomplete relative to the previously o
 | Industrial zone | `industrial_zone` | UI text, nullable | `industrial_zone` | Present |
 | Manual address | `address_text` | UI text, nullable | `location_address` | Existing Frappe name differs; map |
 | Google Maps URL | `google_maps_url` | Migration-confirmed nullable HTTPS URL, max 2048; Google Maps host/path allow-list | `google_maps_url` | Frappe validator currently uses its own allow-list; align both validators and tests |
-| Land area | `land_area_sqm` | UI numeric nullable; positive when supplied | `land_area_sqm` | Current Frappe has only generic `area_sqm`; add separate field |
-| Built area | `built_area_sqm` | UI numeric nullable; non-negative when supplied | `built_area_sqm` | Add separate field; do not collapse with land area |
-| Asking price | `asking_price` | UI numeric nullable; non-negative | `asking_price` | Missing in Frappe; add |
-| Currency | `currency` | UI default EGP | `currency` | Missing; controlled ISO currency list, preserve source |
-| Arabic description | `description_ar` | UI optional text | `description_ar` | Current Frappe has one description; add bilingual fields |
-| English description | `description_en` | UI optional text | `description_en` | Add |
+| Land area | `land_area_sqm` | UI numeric nullable; positive when supplied | `land_area_sqm` | Added as a separate Frappe field and live form input; positive when supplied. |
+| Built area | `built_area_sqm` | UI numeric nullable; non-negative when supplied | `built_area_sqm` | Added as a separate Frappe field and live form input; never merged with land area. |
+| Asking price | `asking_price` | UI numeric nullable; non-negative | `asking_price` | Added to Frappe DocType and live form as a numeric field; non-negative server validation. |
+| Currency | `currency` | UI default EGP | `currency` | Added with controlled EGP/USD/EUR options; expand only after source currency reconciliation. |
+| Arabic description | `description_ar` | UI optional text | `description_ar` | Added to Frappe DocType and live submission form; separate from legacy `description`. |
+| English description | `description_en` | UI optional text | `description_en` | Added to Frappe DocType and live submission form; separate from Arabic description. |
 | Verification state | `verification_status` | UI values include pending/verified; Frappe workflow Draft/Pending Review/Verified/Rejected | `verification_status` | Explicit mapping and server-only transitions |
 | Listing state | `listing_status` | UI draft/active; current Frappe Unpublished/Published/Paused/Archived | `publication_status` | Explicit mapping; only verified can publish |
-| Licence state | `license_status` | Migration-confirmed enum: valid, renewed, renewal_required, expired, unavailable, under_review | `license_status` | Missing in Frappe; add exact enum |
-| Licence expiry | `license_expiry_date` | Nullable date, migration-confirmed | `license_expiry_date` | Missing; add |
+| Licence state | `license_status` | Migration-confirmed enum: valid, renewed, renewal_required, expired, unavailable, under_review | `license_status` | Added to Frappe. New client submissions are forced to `under_review`; only authorized human review can change the state. |
+| Licence expiry | `license_expiry_date` | Nullable date, migration-confirmed | `license_expiry_date` | Added to Frappe and submission/review forms. Unverified dates are masked from the public catalogue until status is `valid` or `renewed`. |
 | Record owner | `created_by` | UI writes current session UUID | `submitted_by` + owner link | Identity crosswalk required |
 | Created/updated | `created_at`, `updated_at` | UI selects; timestamp semantics | Frappe creation/modified + source timestamps | Preserve original source timestamps in migration metadata |
 | Internal notes | not in public property select | Admin-only operational data | `internal_notes` | Existing Frappe permlevel 1; test no public leakage |
@@ -159,7 +159,7 @@ The tracked Supabase migration folder is incomplete relative to the previously o
 
 | Frappe component | Current state | Required Phase 1 action |
 |---|---|---|
-| EGID Industrial Asset | Exists, one title/description and one area field | Add bilingual titles/descriptions, land/built areas, price/currency, licence fields, source UUID, owner/org link |
+| EGID Industrial Asset | Exists; bilingual and commercial/licence fields now added | Remaining: technical/utility/structure fields, source UUID, owner/org link, private evidence-document model and source identity crosswalk |
 | EGID Asset Inquiry | Exists, subject, asset, contact, message, status, requester, assignee | Verify owner-scoped read; inquiry is not a brokerage case and must remain a separate request type |
 | EGID Brokerage Case | Not present in current branch tree | Create DocType, ownership, assignment, workflow, audit |
 | EGID Brokerage Mandate | Not present | Create DocType, draft-only create, evidence checklist, activation approval |
@@ -228,3 +228,22 @@ Keep an extension point for the EGID contextual assistant and future specialist 
 The Frappe Industrial Asset DocType now includes separate Arabic/English titles and descriptions, separate land and built areas, asking price with controlled EGP/USD/EUR currency, and industrial licence review status/expiry. The authenticated submission API accepts and validates these fields; the public verified/published projection includes the bilingual/commercial/licence fields while continuing to exclude internal notes and reviewer evidence. Licence state remains an administrative evidence status, not a legal certification.
 
 **Still open:** technical utilities/structure fields, evidence document model, owner/organization identity crosswalk, and complete source-schema reconciliation. No Supabase migration was applied and no customer data was converted.
+
+
+## Verified Frappe property-field implementation — 12 December 2026
+
+The following Phase 1 subset is implemented on `EGID-UNIFIED-FRAPPE-CORE`:
+
+- Separate Arabic/English title and description fields.
+- Separate land and built area values.
+- Asking price and controlled EGP/USD/EUR currency.
+- Industrial licence status and expiry date.
+- API and DocType validation for numeric commercial fields and controlled currency/licence values.
+- Live property submission form and Frappe adapter mappings.
+- Human-only licence review action exposed in the EGID operations panel.
+
+**Licence governance:** the public submission API does not accept a licence-status decision. It always stores `under_review`. Only System Manager or EGID Verification Officer may use `review_asset_license`; the DocType blocks direct edits to licence workflow fields outside the guarded server action. Submitted expiry dates are not publicly exposed until the status is `valid` or `renewed`.
+
+**Release evidence:** static checks and preview deployment passed for commit `a4a449e8e525d651154ff20f5b6c6940ffbae102` (workflow runs 48965390574 and 48965384038). The checks include 80 Agent Runtime tests, 10 isolated Frappe assistant endpoint behavior tests, 171 Node/UI tests, Python compilation, DocType JSON validation, frontend syntax checks including the unified assistant hub, and the Vite build.
+
+**Still not exercised:** live Frappe deployment, live Supabase/PostgreSQL, production API secrets, and real OpenAI/Gemini requests. The preview remains static GitHub Pages.
