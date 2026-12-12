@@ -80,3 +80,27 @@ test("private runtime bridge preserves authorization and availability error clas
 test("private runtime bridge rejects valid JSON with an unexpected non-object shape", () => {
   assert.match(api, /if not isinstance\(data, dict\):[\s\S]*?unexpected JSON shape[\s\S]*?returned an invalid response/);
 });
+
+test("private runtime bridge signs the exact prepared target, method, principal and body digest", () => {
+  assert.match(api, /request_target = prepared\.path_url/);
+  assert.match(api, /body_digest = hashlib\.sha256\(body\)\.hexdigest\(\)/);
+  assert.match(api, /message = f"\{timestamp\}:\{nonce\}:\{principal\}:\{method\}:\{request_target\}:\{body_digest\}"/);
+  assert.match(api, /"X-EGID-Principal": principal/);
+  assert.match(api, /"X-EGID-Timestamp": timestamp/);
+  assert.match(api, /"X-EGID-Signature": hmac\.new\(secret\.encode\(\), message\.encode\(\), hashlib\.sha256\)\.hexdigest\(\)/);
+  assert.match(api, /"X-EGID-Nonce": nonce/);
+});
+
+test("private runtime bridge URL-encodes path identifiers before signing and sending", () => {
+  assert.match(api, /from urllib\.parse import quote/);
+  assert.match(api, /quote\(agent_id, safe=""\)/);
+  assert.match(api, /quote\(task_id, safe=""\)/);
+});
+
+test("privileged manager assignment is checked in Frappe before proxying", () => {
+  const assign = api.slice(api.indexOf("def assign_agent_manager"), api.indexOf("def get_agent_task_execution_results"));
+  assert.match(assign, /_require_manager_admin\(\)/);
+  assert.match(assign, /frappe\.db\.get_value\("User", user, "enabled"\)/);
+  assert.match(assign, /frappe\.get_roles\(user\)/);
+  assert.match(assign, /approved EGID human-supervisor role/);
+});
