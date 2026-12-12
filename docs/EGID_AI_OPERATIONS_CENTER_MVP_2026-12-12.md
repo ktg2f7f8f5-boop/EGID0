@@ -95,3 +95,18 @@ Activation requires a human approval/certification evidence reference. The API c
 - Production deployment or live customer data.
 
 These follow as separate increments after this control-plane MVP is tested and accepted.
+
+
+## Scope extension — Market Intelligence & Relationship portfolio
+
+The registry roadmap must include the following separately manageable specialist roles, initially Draft and advisory-only:
+- Market & Competitor Intelligence
+- Metals & Industrial Inputs Monitor
+- Sector & Industrial Activity Analyst
+- FX, Capital Flows & Markets Analyst
+- Entrepreneur & Investor Discovery Analyst
+- Relationship & Outreach Preparation Agent
+- Client Milestones & Greetings Coordinator
+- Market Intelligence Editor / Quality Reviewer
+
+Detailed mandates, source policy, public-contact boundaries, data records, cadence, KPIs and release gates are defined in [EGID_MARKET_INTELLIGENCE_AND_RELATIONSHIP_AGENTS_2026-12-12.md](EGID_MARKET_INTELLIGENCE_AND_RELATIONSHIP_AGENTS_2026-12-12.md). These role definitions do not assert that the runtime registry has been seeded with these agents yet. All external distribution, prospect outreach and greetings remain human-approved; personal occasions require voluntarily supplied/confirmed data and consent. No private financial data collection or inferred personal contact details are permitted.
