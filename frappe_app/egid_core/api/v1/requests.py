@@ -77,24 +77,32 @@ def transition_service_request(name, status, assigned_to=None):
 
 
 @frappe.whitelist(methods=["POST"])
-def confirm_external_provider_agreement(name, agreement_signed):
+def confirm_external_provider_agreement(name, agreement_signed, agreement_file, agreement_reference=None):
     _require_any_role({"System Manager", "EGID Project Manager"})
     if str(agreement_signed).lower() not in ("1", "true", "yes"):
         frappe.throw("لا يمكن اعتماد بدء العمل دون إثبات الاتفاق المكتوب.")
+    if not agreement_file or not frappe.db.get_value("File", {"file_url": agreement_file, "is_private": 1}, "name"):
+        frappe.throw("يجب إرفاق نسخة خاصة من الاتفاق المكتوب للتحقق من توثيقه.")
     doc = frappe.get_doc("EGID Service Request", name)
+    doc.provider_agreement_file = agreement_file
+    doc.provider_agreement_reference = agreement_reference
+    doc.provider_agreement_signed_on = frappe.utils.now_datetime()
     doc.external_provider_agreement_signed = 1
     doc.save()
     return {"name": doc.name, "external_provider_agreement_signed": 1}
 
 
 @frappe.whitelist(methods=["POST"])
-def confirm_service_cost(name, service_cost):
+def confirm_service_cost(name, service_cost, confirmation_file):
     _require_any_role({"System Manager", "EGID Project Manager", "EGID Finance Officer"})
     amount = frappe.utils.flt(service_cost)
     if amount <= 0:
         frappe.throw("يجب أن تكون التكلفة أكبر من صفر.")
+    if not confirmation_file or not frappe.db.get_value("File", {"file_url": confirmation_file, "is_private": 1}, "name"):
+        frappe.throw("يجب إرفاق مستند خاص لتأكيد التكلفة كتابياً.")
     doc = frappe.get_doc("EGID Service Request", name)
     doc.service_cost = amount
+    doc.service_cost_confirmation_file = confirmation_file
     doc.service_cost_confirmed = 1
     doc.service_cost_confirmed_on = frappe.utils.now_datetime()
     doc.save()
