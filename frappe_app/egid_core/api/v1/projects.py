@@ -74,10 +74,33 @@ def _get_project(name):
     return project
 
 
-def _require_project_link_access(reference_type):
-    allowed = PROJECT_LINK_ROLES.get(reference_type, set())
-    if frappe.session.user == "Guest" or not set(frappe.get_roles()).intersection(allowed):
+def _require_project_link_access(reference_type, project):
+    roles = set(frappe.get_roles())
+    if frappe.session.user == "Guest":
         frappe.throw("غير مصرح بربط هذا النوع من السجلات بالمشروع.", frappe.PermissionError)
+    if roles.intersection({"System Manager", "EGID Project Manager"}):
+        return
+    if "EGID Verification Officer" in roles and reference_type in {
+        "Service Request", "Industrial Asset", "License Compliance Record",
+        "Asset Inquiry", "CRM Lead", "CRM Organization", "Task", "Event",
+    }:
+        return
+    if (
+        "EGID Brokerage Officer" in roles
+        and reference_type in {
+            "Asset Inquiry", "Brokerage Case", "Brokerage Mandate", "Brokerage Deal",
+            "CRM Lead", "CRM Deal", "CRM Organization", "Task", "Event",
+        }
+        and project.brokerage_officer == frappe.session.user
+    ):
+        return
+    if (
+        "EGID Finance Officer" in roles
+        and reference_type in {"Sales Invoice", "Purchase Invoice", "Payment Entry", "Task", "Event"}
+        and project.finance_officer == frappe.session.user
+    ):
+        return
+    frappe.throw("غير مصرح بربط هذا النوع من السجلات بهذا المشروع أو لم يتم إسناده إليك.", frappe.PermissionError)
 
 
 def _validate_project_manager(project_manager):
@@ -230,13 +253,13 @@ def create_project_from_brokerage_deal(brokerage_deal, project_title, project_ty
 @frappe.whitelist(methods=["POST"])
 def add_project_reference(project, reference_type, reference_name,
                           relationship="Supporting Record", reference_note=None):
-    _require_project_link_access(reference_type)
     doctype = REFERENCE_TYPES.get(reference_type)
     if not doctype:
         frappe.throw("نوع السجل المرتبط غير معتمد.")
     if not frappe.db.exists(doctype, reference_name):
         frappe.throw("السجل المراد ربطه غير موجود.")
     doc = frappe.get_doc("EGID Project", project)
+    _require_project_link_access(reference_type, doc)
     if doc.project_status in ("Cancelled", "Archived"):
         frappe.throw("لا يمكن إضافة روابط جديدة إلى مشروع ملغى أو مؤرشف.")
     if reference_type in ("Service Request", "License Compliance Record"):
@@ -295,6 +318,31 @@ def transition_egid_project(project, project_status=None, project_stage=None, no
         frappe.flags.egid_project_workflow_action = False
     return {"name": doc.name, "project_status": doc.project_status,
             "project_stage": doc.project_stage}
+
+
+@frappe.whitelist(methods=["POST"])
+def assign_project_domain_owner(project, domain, user):
+    """Assign the project-scoped brokerage or finance officer."""
+    _require_project_manager_staff()
+    assignments = {
+        "Brokerage": ("EGID Brokerage Officer", "brokerage_officer"),
+        "Finance": ("EGID Finance Officer", "finance_officer"),
+    }
+    if domain not in assignments:
+        frappe.throw("مجال الإسناد غير معتمد.")
+    role, fieldname = assignments[domain]
+    if not frappe.db.exists("User", user) or not frappe.db.get_value("User", user, "enabled"):
+        frappe.throw("المستخدم المحدد غير موجود أو حسابه غير نشط.")
+    if role not in set(frappe.get_roles(user)):
+        frappe.throw("المستخدم لا يحمل الدور المطلوب لهذا الإسناد.")
+    doc = _get_project(project)
+    setattr(doc, fieldname, user)
+    frappe.flags.egid_project_domain_owner_action = True
+    try:
+        doc.save()
+    finally:
+        frappe.flags.egid_project_domain_owner_action = False
+    return {"project": doc.name, "domain": domain, "assigned_user": user}
 
 
 @frappe.whitelist(methods=["POST"])
