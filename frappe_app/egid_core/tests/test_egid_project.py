@@ -18,6 +18,31 @@ class TestEGIDProject(FrappeTestCase):
         self.assertEqual(meta.get_field("references").options, "EGID Project Reference")
         self.assertEqual(meta.get_field("milestones").options, "EGID Project Milestone")
 
+    def test_native_desk_module_exposes_project_lifecycle_records(self):
+        from egid_core.config.egid_projects import get_data as get_project_module_data
+        from egid_core.config.desktop import get_data as get_desktop_data
+
+        groups = get_project_module_data()
+        linked_doctypes = {
+            item["name"]
+            for group in groups
+            for item in group.get("items", [])
+            if item.get("type") == "doctype"
+        }
+        self.assertTrue({
+            "EGID Project",
+            "EGID Project Milestone",
+            "EGID Project Reference",
+            "EGID Service Request",
+            "EGID License Compliance Record",
+            "EGID Brokerage Deal",
+        }.issubset(linked_doctypes))
+        for doctype in linked_doctypes:
+            self.assertTrue(frappe.db.exists("DocType", doctype), doctype)
+
+        modules = {item["module_name"] for item in get_desktop_data()}
+        self.assertIn("EGID Projects", modules)
+
     def test_project_workflow_apis_are_post_only(self):
         for method in (
             "get_egid_project_overview",
