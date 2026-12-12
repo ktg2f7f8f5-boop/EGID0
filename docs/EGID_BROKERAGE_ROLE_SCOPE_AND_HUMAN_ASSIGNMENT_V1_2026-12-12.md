@@ -46,7 +46,7 @@ Roles are additive and do not imply that a user is automatically staffed, assign
 
 Migration `20261212150000_brokerage_role_assignment_scope_v1.sql`:
 - Extends the verified role constraint with `brokerage_supervisor`, `brokerage_agent`, `verification_officer`, and `project_manager`.
-- Adds a SECURITY DEFINER role lookup helper with a fixed search path.
+- Adds a SECURITY DEFINER role lookup helper that checks only the current authenticated user's role, preventing arbitrary-user role enumeration; target-user role checks stay inside the protected assignment RPC.
 - Adds append-only assignment events and blocks UPDATE/DELETE through application SQL.
 - Adds a human-authorized assignment RPC with role, supervisor, reason, case-state and concurrency checks.
 - Adds scoped SELECT access for the assigned broker and current direct supervisor to cases, viewings, offers and deals.
