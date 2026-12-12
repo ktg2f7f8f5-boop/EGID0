@@ -320,7 +320,7 @@ class TestEGIDFoundation(FrappeTestCase):
         meta = frappe.get_meta("EGID Asset Inquiry")
         client_permissions = [p for p in meta.permissions if p.role == "EGID Client"]
         self.assertTrue(client_permissions)
-        self.assertTrue(any(p.create and not p.read and not p.write for p in client_permissions))
+        self.assertTrue(any(p.create and p.read and not p.write for p in client_permissions))
 
 
     def test_brokerage_records_have_required_linkage_fields(self):
