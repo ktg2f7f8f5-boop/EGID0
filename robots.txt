@@ -1,0 +1,4 @@
+# EGID0 is a demonstration preview, not the canonical public website.
+# Keep crawling enabled so search engines can observe the noindex directive.
+User-agent: *
+Allow: /
