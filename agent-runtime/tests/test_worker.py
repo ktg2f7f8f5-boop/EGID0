@@ -73,6 +73,7 @@ class WorkerTests(unittest.TestCase):
         with sqlite3.connect(os.environ["EGID_AGENT_AUDIT_DB"]) as db:
             db.execute("UPDATE worker_task_leases SET lease_expires_at=0 WHERE task_id=?",
                        (self.task["task_id"],))
+        self.assertFalse(worker.renew_lease(self.task["task_id"], first["lease_token"], "worker-one"))
         second = worker.claim_task("worker-two")
         self.assertEqual(second["attempt"], 2)
         self.assertNotEqual(first["lease_token"], second["lease_token"])
