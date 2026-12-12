@@ -75,3 +75,14 @@ It verifies:
 - **Passed:** a named CI step or deployment job completed successfully.
 - **Added / pending CI:** code is committed, but its own CI result has not completed.
 - **Not exercised:** no live service, external integration, or production environment was contacted.
+
+
+### 4. Immutable agent lifecycle history
+
+Commits:
+- Runtime guard: `1ad4da637541c907e0925e8ffc578dd931a05a43`
+- Regression test: `0e22077f5096b48a77ecd510c5886482f29153f6`
+
+The registry initialization now creates SQLite triggers that reject UPDATE and DELETE operations against `agent_lifecycle_audit`. A regression test records a lifecycle transition, attempts both forms of mutation, expects database integrity errors, and verifies the original history row remains present.
+
+**CI status at log authoring:** pending for the new commits. The previous Agent Runtime run [48959334709](https://github.com/ktg2f7f8f5-boop/EGID0/actions/runs/48959334709) completed successfully, including the container build and colocated API/worker supervisor smoke test. The current change must pass a fresh run before this guard is marked verified.
