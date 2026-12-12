@@ -114,11 +114,15 @@ def claim_task(worker_id=WORKER_ID):
     token = str(uuid.uuid4())
     with _connect() as db:
         db.execute("BEGIN IMMEDIATE")
-        expired = db.execute("""SELECT l.task_id,l.attempt_count,t.status,t.assigned_agent_id
+        expired = db.execute("""SELECT l.task_id,l.attempt_count,t.status,t.assigned_agent_id,l.state
             FROM worker_task_leases l JOIN delegated_tasks t USING(task_id)
-            WHERE l.state='leased' AND l.lease_expires_at < ?
-            ORDER BY l.lease_expires_at LIMIT 1""", (now,)).fetchone()
+            WHERE l.state='retry' OR (l.state='leased' AND l.lease_expires_at < ?)
+            ORDER BY l.updated_at LIMIT 1""", (now,)).fetchone()
         if expired:
+            if expired["status"] in {"completed", "failed", "needs_human_review"}:
+                db.execute("UPDATE worker_task_leases SET state='completed',updated_at=? WHERE task_id=?",
+                           (_now_iso(), expired["task_id"]))
+                return None
             if expired["attempt_count"] >= MAX_ATTEMPTS:
                 db.execute("""UPDATE worker_task_leases SET state='dead_letter',
                     last_error='Lease expired; retry limit reached',updated_at=?
@@ -186,9 +190,16 @@ def _save_result(task_id, attempt, worker_id, lease_token, result):
             (task_id,attempt,worker_id,result_json,result_sha256,created_at)
             VALUES(?,?,?,?,?,?)""",
             (task_id, attempt, worker_id, payload, digest, _now_iso()))
-        db.execute("""UPDATE worker_task_leases SET state='completed',updated_at=?
-            WHERE task_id=? AND lease_token=?""", (_now_iso(), task_id, lease_token))
     return digest
+
+
+def mark_execution_complete(task_id, lease_token, worker_id=WORKER_ID):
+    with _connect() as db:
+        cur = db.execute("""UPDATE worker_task_leases SET state='completed',updated_at=?
+            WHERE task_id=? AND worker_id=? AND lease_token=? AND state='leased'""",
+            (_now_iso(), task_id, worker_id, lease_token))
+        if cur.rowcount != 1:
+            raise RuntimeError("Cannot finalize execution after lease ownership changed.")
 
 
 def execute_claim(claim, worker_id=WORKER_ID):
@@ -239,6 +250,7 @@ def execute_claim(claim, worker_id=WORKER_ID):
         update_task_status(task_id, "completed", agent_id,
                            "Four-provider advisory execution completed",
                            summary)
+        mark_execution_complete(task_id, token, worker_id)
         with _connect() as db:
             db.execute("""UPDATE worker_heartbeats SET completed_count=completed_count+1,
                 state='idle',current_task_id=NULL,heartbeat_at=? WHERE worker_id=?""",
