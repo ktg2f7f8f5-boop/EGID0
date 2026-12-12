@@ -11,6 +11,7 @@ from egid_agents.crew import provider_readiness
 from egid_agents.flow import EGIDAdvisoryFlow
 from egid_agents.github_reader import discover_repository
 from egid_agents.telegram import router as telegram_router
+from egid_agents.registry import list_agents, transition_agent, lifecycle_history
 
 load_dotenv()
 app = FastAPI(title="EGID0 Four-Model Review API", version="0.4.0")
@@ -26,6 +27,12 @@ class ReviewRequest(BaseModel):
 class GitHubReviewRequest(BaseModel):
     request: str = Field(min_length=1, max_length=8000)
     ref: str = Field(default="main", max_length=100)
+
+
+class AgentLifecycleRequest(BaseModel):
+    status: str = Field(pattern="^(draft|testing|approved|active|paused|maintenance|retired)$")
+    reason: str = Field(min_length=3, max_length=2000)
+    evidence_ref: str = Field(default="", max_length=500)
 
 
 class DecisionRequest(BaseModel):
@@ -117,3 +124,34 @@ async def review_decision(review_id: str, payload: DecisionRequest):
     return {"review_id": review_id, "decision": payload.decision,
             "execution_authorized": False,
             "message": "Decision recorded only. No code or platform action was executed."}
+
+
+
+@app.get("/v1/ops/agents", dependencies=[Depends(require_admin_token)])
+async def get_agent_registry():
+    """List internal agent definitions and lifecycle state; admin-only."""
+    return {"agents": list_agents(), "execution_authorized": False}
+
+
+@app.post("/v1/ops/agents/{agent_id}/lifecycle", dependencies=[Depends(require_admin_token)])
+async def update_agent_lifecycle(agent_id: str, payload: AgentLifecycleRequest):
+    """Record a human-controlled lifecycle transition; does not launch or stop workers."""
+    actor = os.getenv("EGID_AGENT_ADMIN_ACTOR", "configured_egid_admin")
+    try:
+        event = transition_agent(
+            agent_id, payload.status, actor, payload.reason, payload.evidence_ref
+        )
+    except KeyError as exc:
+        raise HTTPException(404, str(exc).strip("'"))
+    except ValueError as exc:
+        raise HTTPException(409, str(exc))
+    return {"event": event, "execution_authorized": False,
+            "message": "Lifecycle state recorded. No worker, external channel, or business action was started."}
+
+
+@app.get("/v1/ops/agents/{agent_id}/history", dependencies=[Depends(require_admin_token)])
+async def get_agent_lifecycle_history(agent_id: str):
+    try:
+        return {"events": lifecycle_history(agent_id)}
+    except KeyError as exc:
+        raise HTTPException(404, str(exc).strip("'"))
