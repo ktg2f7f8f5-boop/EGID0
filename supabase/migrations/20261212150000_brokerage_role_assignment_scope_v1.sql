@@ -66,8 +66,24 @@ CREATE POLICY brokerage_assignment_events_scoped_read
   FOR SELECT TO authenticated
   USING (
     private.is_platform_admin()
-    OR broker_user_id = (SELECT auth.uid())
-    OR supervisor_user_id = (SELECT auth.uid())
+    OR EXISTS (
+      SELECT 1
+      FROM public.brokerage_cases c
+      WHERE c.id = brokerage_case_assignment_events.case_id
+        AND c.assigned_to = (SELECT auth.uid())
+    )
+    OR EXISTS (
+      SELECT 1
+      FROM public.brokerage_case_assignment_events current_assignment
+      WHERE current_assignment.case_id = brokerage_case_assignment_events.case_id
+        AND current_assignment.supervisor_user_id = (SELECT auth.uid())
+        AND NOT EXISTS (
+          SELECT 1
+          FROM public.brokerage_case_assignment_events newer
+          WHERE newer.case_id = current_assignment.case_id
+            AND (newer.created_at, newer.id) > (current_assignment.created_at, current_assignment.id)
+        )
+    )
   );
 
 REVOKE ALL ON TABLE public.brokerage_case_assignment_events FROM anon, authenticated;
@@ -135,22 +151,33 @@ BEGIN
 
   IF NOT EXISTS (
     SELECT 1 FROM public.user_roles ur
-    WHERE ur.user_id = p_broker_user_id AND ur.role = 'brokerage_agent'
+    JOIN public.profiles pr ON pr.id = ur.user_id
+    WHERE ur.user_id = p_broker_user_id
+      AND ur.role = 'brokerage_agent'
+      AND pr.account_status = 'active'
   ) THEN
-    RAISE EXCEPTION 'Target user is not an approved brokerage agent'
+    RAISE EXCEPTION 'Target user must have an active profile and approved brokerage_agent role'
       USING ERRCODE = 'check_violation';
   END IF;
 
   IF NOT EXISTS (
-       SELECT 1 FROM public.user_roles ur
-       WHERE ur.user_id = p_supervisor_user_id
-         AND ur.role IN ('brokerage_supervisor', 'platform_owner', 'platform_admin')
+       SELECT 1
+       FROM public.profiles pr
+       WHERE pr.id = p_supervisor_user_id
+         AND pr.account_status = 'active'
      )
-     AND NOT EXISTS (
-       SELECT 1 FROM public.platform_ownership po
-       WHERE po.user_id = p_supervisor_user_id
+     OR (
+       NOT EXISTS (
+         SELECT 1 FROM public.user_roles ur
+         WHERE ur.user_id = p_supervisor_user_id
+           AND ur.role IN ('brokerage_supervisor', 'platform_owner', 'platform_admin')
+       )
+       AND NOT EXISTS (
+         SELECT 1 FROM public.platform_ownership po
+         WHERE po.user_id = p_supervisor_user_id
+       )
      ) THEN
-    RAISE EXCEPTION 'Direct supervisor must be a brokerage supervisor or platform owner/admin'
+    RAISE EXCEPTION 'Direct supervisor must be an active brokerage supervisor or platform owner/admin'
       USING ERRCODE = 'check_violation';
   END IF;
 
@@ -167,6 +194,24 @@ BEGIN
   IF v_current_broker_user_id IS DISTINCT FROM p_expected_broker_user_id THEN
     RAISE EXCEPTION 'Brokerage assignment changed concurrently; refresh and retry'
       USING ERRCODE = 'serialization_failure';
+  END IF;
+
+  IF NOT private.is_platform_admin()
+     AND v_current_broker_user_id IS NOT NULL
+     AND NOT EXISTS (
+       SELECT 1
+       FROM public.brokerage_case_assignment_events current_assignment
+       WHERE current_assignment.case_id = p_case_id
+         AND current_assignment.supervisor_user_id = v_actor
+         AND NOT EXISTS (
+           SELECT 1
+           FROM public.brokerage_case_assignment_events newer
+           WHERE newer.case_id = current_assignment.case_id
+             AND (newer.created_at, newer.id) > (current_assignment.created_at, current_assignment.id)
+         )
+     ) THEN
+    RAISE EXCEPTION 'Supervisor may only reassign cases under their current direct supervision'
+      USING ERRCODE = 'insufficient_privilege';
   END IF;
 
   IF v_status IN ('won', 'lost', 'cancelled') THEN
