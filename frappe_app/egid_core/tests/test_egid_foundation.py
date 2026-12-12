@@ -439,6 +439,30 @@ class TestEGIDFoundation(FrappeTestCase):
             self.assertIsNotNone(allowed, method)
             self.assertEqual(set(allowed), {"POST"}, method)
 
+    def test_erpnext_invoice_linkage_fields_are_server_managed(self):
+        meta = frappe.get_meta("EGID Brokerage Commission")
+        expected_links = {
+            "erpnext_sales_invoice": "Sales Invoice",
+            "invoice_customer": "Customer",
+            "invoice_company": "Company",
+            "invoice_item": "Item",
+        }
+        for fieldname, options in expected_links.items():
+            field = meta.get_field(fieldname)
+            self.assertIsNotNone(field, fieldname)
+            self.assertEqual(field.fieldtype, "Link", fieldname)
+            self.assertEqual(field.options, options, fieldname)
+            self.assertTrue(field.read_only, fieldname)
+
+        for fieldname in (
+            "invoice_creation_key", "invoice_created_on", "invoice_status_snapshot",
+        ):
+            field = meta.get_field(fieldname)
+            self.assertIsNotNone(field, fieldname)
+            self.assertTrue(field.read_only, fieldname)
+
+        self.assertTrue(meta.get_field("invoice_creation_key").unique)
+
     def test_commission_snapshot_fields_are_server_managed(self):
         meta = frappe.get_meta("EGID Brokerage Commission")
         for fieldname in ("base_amount", "commission_basis", "commission_value_snapshot"):
