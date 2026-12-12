@@ -56,6 +56,9 @@ async function createHarness() {
   ].join("\n");
   await db.exec(schema);
 
+
+  await db.exec(migration);
+  await db.exec("GRANT SELECT, INSERT, UPDATE, DELETE ON public.brokerage_case_assignment_events, public.brokerage_cases, public.brokerage_viewings, public.brokerage_offers, public.brokerage_deals, public.brokerage_commissions TO authenticated;");
   const seed = [
     "INSERT INTO auth.users (id) VALUES " +
       [ids.owner,ids.brokerA,ids.brokerB,ids.supervisorA,ids.supervisorB,ids.client,ids.finance,ids.ordinary,ids.pendingBroker]
@@ -72,8 +75,6 @@ async function createHarness() {
         .map(([id,status]) => "('" + id + "','" + ids.client + "','" + status + "')").join(",") + ";"
   ].join("\n");
   await db.exec(seed);
-  await db.exec(migration);
-  await db.exec("GRANT SELECT, INSERT, UPDATE, DELETE ON public.brokerage_case_assignment_events, public.brokerage_cases, public.brokerage_viewings, public.brokerage_offers, public.brokerage_deals, public.brokerage_commissions TO authenticated;");
   return db;
 }
 
