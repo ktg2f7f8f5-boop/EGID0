@@ -22,7 +22,7 @@ def asset_inquiry_query(user=None):
     return "requested_by = {0}".format(frappe.db.escape(user))
 
 
-def asset_inquiry_has_permission(doc, user=None, permission_type=None):
+def asset_inquiry_has_permission(doc, user=None, ptype=None):
     """Enforce owner scope for direct document reads as well as writes."""
     user = user or frappe.session.user
     roles = _roles(user)
@@ -30,7 +30,7 @@ def asset_inquiry_has_permission(doc, user=None, permission_type=None):
         return None
     if "EGID Client" not in roles:
         return False
-    if permission_type == "read":
+    if ptype == "read":
         # At DocType level defer to the EGID Client read grant; the owner
         # check is mandatory once Frappe supplies a concrete document.
         if doc is None:
