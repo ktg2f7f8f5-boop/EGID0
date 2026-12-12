@@ -361,8 +361,9 @@ class HumanTaskReviewRequest(BaseModel):
 @app.post("/v1/ops/tasks/{task_id}/human-review")
 async def decide_human_task_review(task_id: str, payload: HumanTaskReviewRequest, reviewer: str = Depends(require_human_admin)):
     owner_ids = [x.strip() for x in os.getenv("EGID_AGENT_OWNER_PRINCIPALS", "").split(",") if x.strip()]
+    admin_ids = [x.strip() for x in os.getenv("EGID_AGENT_SUPERVISION_ADMIN_PRINCIPALS", "").split(",") if x.strip()]
     try:
-        task = review_task(task_id, reviewer, payload.decision, payload.reason, owner_ids)
+        task = review_task(task_id, reviewer, payload.decision, payload.reason, owner_ids, admin_ids)
     except KeyError as exc:
         raise HTTPException(404, str(exc).strip("'"))
     except PermissionError as exc:
