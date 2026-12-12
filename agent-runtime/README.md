@@ -114,3 +114,7 @@ Set the following variables in Railway's private service Variables panel; do not
 The container runs as a non-root user. The audit database is stored at `/data/egid0-agent-audit.sqlite3`; do not omit the persistent volume. Do not enable production traffic or configure a public Telegram webhook until secrets, HTTPS domain, volume persistence, and the admin pairing process have been reviewed and tested.
 
 Railway account/project creation and deployment are intentionally not performed by this repository change. Hosting may have usage charges; review the account's plan and limits before creating resources.
+
+## Agent resilience and replaceability
+
+The binding design target for independent agent versions, staged replacement, failover, rollback, supervisor independence and failure-injection acceptance tests is documented in [EGID Agent Resilience, Replacement and Oversight Standard](../docs/EGID_AGENT_RESILIENCE_REPLACEMENT_AND_OVERSIGHT_2026-12-12.md). The current registry remains metadata-only: it does not yet operate workers or route durable tasks. Do not treat lifecycle state changes as worker start/stop commands.
