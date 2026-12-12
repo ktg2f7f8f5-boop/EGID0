@@ -1,6 +1,6 @@
 # EGID0 CrewAI Multi-Model Review Runtime
 
-Private server-side advisory service for EGID0. Gemini, Claude, Grok, and DeepSeek independently review the same bounded request. CrewAI coordinates; it does not vote away disagreement or authorize execution.
+Private server-side advisory runtime for EGID0. Gemini, Claude, Grok, and DeepSeek independently review bounded requests. The runtime writes only its internal task, lease, result and audit records; it has no business-system write tools. CrewAI coordinates; it does not vote away disagreement or authorize execution.
 
 ## Roles
 - Gemini: repository and architecture analysis.
