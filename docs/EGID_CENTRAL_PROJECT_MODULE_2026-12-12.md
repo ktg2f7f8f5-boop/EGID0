@@ -21,7 +21,8 @@ All project mutation APIs are POST-only and staff-gated:
 
 - `create_egid_project`
 - `create_project_from_service_request` — creates the canonical project and links the originating request.
-- `create_project_from_brokerage_deal` — converts a completed brokerage deal into a project and links the deal, case, mandate and industrial asset.
+- `get_egid_project_overview` — bounded GET-only dashboard; project managers/verification roles see the portfolio, brokerage/finance officers see only their assigned projects.
+- - `create_project_from_brokerage_deal` — converts a completed brokerage deal into a project and links the deal, case, mandate and industrial asset.
 - `add_project_reference`
 - `transition_egid_project` — enforces allowed status transitions and forward-only lifecycle progression.
 - `assign_egid_project_manager`
