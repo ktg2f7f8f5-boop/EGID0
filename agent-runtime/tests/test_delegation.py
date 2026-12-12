@@ -127,6 +127,22 @@ class DelegationTests(unittest.TestCase):
         self.assertIn("human_review_manager_reassigned",
                       [event["event_type"] for event in current["events"]])
 
+    def test_operations_admin_can_escalate_but_not_confirm_unassigned_task(self):
+        self._activate("industrial_asset")
+        task = delegation.create_task("asset_review", "Admin escalation", "Review output", "human-admin")
+        delegation.assign_task(task["task_id"], "industrial_asset", "human-admin", "Assigned")
+        delegation.update_task_status(task["task_id"], "in_progress", "industrial_asset", "Started")
+        delegation.update_task_status(task["task_id"], "completed", "industrial_asset",
+                                      "Finished", "Awaiting assigned manager")
+        with self.assertRaises(PermissionError):
+            delegation.review_task(task["task_id"], "human:ops-admin", "confirm",
+                                   "Not the assigned manager", authorized_admin_ids=["human:ops-admin"])
+        escalated = delegation.review_task(
+            task["task_id"], "human:ops-admin", "escalate", "Escalate to owner",
+            authorized_admin_ids=["human:ops-admin"]
+        )
+        self.assertEqual(escalated["human_review"]["review_status"], "escalated")
+
     def test_failed_agent_task_is_visible_to_its_manager(self):
         self._activate("industrial_asset")
         task = delegation.create_task("asset_review", "Failed review", "Inspect failure", "human-admin")
