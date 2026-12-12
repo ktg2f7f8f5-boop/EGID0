@@ -32,6 +32,21 @@ Brokerage and Finance Officers receive only the records assigned to their respec
 - A failed request displays an error state and does not mutate project data.
 - No client-side status transition, assignment, payment or approval is implemented here; those actions must use their dedicated POST APIs.
 
+## Project milestone operations
+The central project API now exposes two POST-only operations:
+- `add_egid_project_milestone`: adds a milestone with a validated lifecycle stage, optional target date, accountable EGID staff member and note.
+- `update_egid_project_milestone`: updates the milestone status, target date, accountable staff member or note.
+
+Milestone controls enforce:
+- no additions or edits after project cancellation, completion or archival;
+- no milestone stage earlier than the project's current stage, and no new milestone in the Closed stage;
+- no duplicate title within the same project stage;
+- active EGID operational-role assignees only;
+- explicit forward status transitions, with completion date recorded by the server when marked Completed;
+- no updates to a milestone outside the specified project.
+
+These operations remain internal staff workflows. They do not create customer-visible promises or confirmed appointments.
+
 ## Compatibility
 Implemented as a standard Frappe Page (JSON, JS and CSS) under `frappe_app/egid_core/page/egid_project_control/`. It uses Frappe Desk APIs and theme variables, with no React dependency and no separate database.
 
