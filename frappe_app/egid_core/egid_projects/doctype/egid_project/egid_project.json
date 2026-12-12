@@ -1,0 +1,252 @@
+{
+  "doctype": "DocType",
+  "name": "EGID Project",
+  "module": "EGID Projects",
+  "custom": 0,
+  "istable": 0,
+  "track_changes": 1,
+  "autoname": "naming_series:",
+  "title_field": "project_title",
+  "search_fields": "project_title,client_name,company_name,project_type,project_stage",
+  "fields": [
+    {
+      "fieldname": "naming_series",
+      "label": "Project ID Series",
+      "fieldtype": "Select",
+      "options": "EGID-PRJ-.YYYY.-",
+      "default": "EGID-PRJ-.YYYY.-",
+      "reqd": 1
+    },
+    {
+      "fieldname": "project_title",
+      "label": "Project Title",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "project_type",
+      "label": "Project Type",
+      "fieldtype": "Select",
+      "options": "New Industrial Establishment\nIndustrial Expansion\nIndustrial Land Acquisition\nFactory / Facility Development\nProduction Line / Equipment\nIndustrial Upgrade\nOther",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "project_stage",
+      "label": "Lifecycle Stage",
+      "fieldtype": "Select",
+      "options": "Opportunity\nPre-Feasibility\nFeasibility\nSite Selection\nLand / Facility Acquisition\nLicensing\nDesign & Engineering\nFinancing\nProcurement\nConstruction & Installation\nPre-Operation\nOperation\nExpansion\nClosed",
+      "default": "Opportunity",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "project_status",
+      "label": "Project Status",
+      "fieldtype": "Select",
+      "options": "Draft\nUnder Review\nActive\nOn Hold\nCompleted\nCancelled\nArchived",
+      "default": "Draft",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "priority",
+      "label": "Priority",
+      "fieldtype": "Select",
+      "options": "Low\nNormal\nHigh\nUrgent",
+      "default": "Normal"
+    },
+    {
+      "fieldname": "client_section",
+      "label": "Client and Ownership",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "client_name",
+      "label": "Client Contact Name",
+      "fieldtype": "Data",
+      "reqd": 1
+    },
+    {
+      "fieldname": "company_name",
+      "label": "Client Company",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "client_phone",
+      "label": "Client Phone",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "client_email",
+      "label": "Client Email",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "project_manager",
+      "label": "EGID Project Manager",
+      "fieldtype": "Link",
+      "options": "User"
+    },
+    {
+      "fieldname": "project_owner",
+      "label": "Created By / Owner",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1
+    },
+    {
+      "fieldname": "project_dates_section",
+      "label": "Project Dates",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "target_start_date",
+      "label": "Target Start Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "actual_start_date",
+      "label": "Actual Start Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "target_completion_date",
+      "label": "Target Completion Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "actual_completion_date",
+      "label": "Actual Completion Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "project_scope_section",
+      "label": "Project Scope",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "project_summary",
+      "label": "Project Summary",
+      "fieldtype": "Text"
+    },
+    {
+      "fieldname": "industrial_activity",
+      "label": "Industrial Activity",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "governorate",
+      "label": "Governorate",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "city",
+      "label": "City",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "industrial_zone",
+      "label": "Industrial Zone",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "estimated_investment",
+      "label": "Estimated Investment",
+      "fieldtype": "Currency"
+    },
+    {
+      "fieldname": "currency",
+      "label": "Currency",
+      "fieldtype": "Link",
+      "options": "Currency",
+      "default": "EGP"
+    },
+    {
+      "fieldname": "references_section",
+      "label": "Linked EGID Records",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "references",
+      "label": "Related Records",
+      "fieldtype": "Table",
+      "options": "EGID Project Reference"
+    },
+    {
+      "fieldname": "milestones_section",
+      "label": "Project Milestones",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "milestones",
+      "label": "Milestones",
+      "fieldtype": "Table",
+      "options": "EGID Project Milestone"
+    },
+    {
+      "fieldname": "governance_section",
+      "label": "Governance and Notes",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "last_status_note",
+      "label": "Latest Status Note",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "internal_notes",
+      "label": "Internal Notes",
+      "fieldtype": "Small Text",
+      "permlevel": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 0,
+      "report": 1,
+      "export": 1,
+      "share": 1
+    },
+    {
+      "role": "EGID Project Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "report": 1,
+      "export": 1
+    },
+    {
+      "role": "EGID Verification Officer",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Read Only Auditor",
+      "read": 1,
+      "report": 1
+    },
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "permlevel": 1
+    },
+    {
+      "role": "EGID Project Manager",
+      "read": 1,
+      "write": 1,
+      "permlevel": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "is_submittable": 0
+}
