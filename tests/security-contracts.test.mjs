@@ -244,39 +244,45 @@ test('admin deal creation is tied to an accepted offer and validates the unique 
   assert.match(handler,/from\('brokerage_deals'\)\.insert/);
   assert.match(handler,/agreed_amount:agreedAmount/);
 });
-test('deal completion and commission updates use conditional status transitions', async () => {
+test('deal completion uses compare-and-set and commission updates use server-side transitions', async () => {
   const app = await read('../App.tsx');
-  for (const fn of ['adminUpdateBrokerageDeal','adminUpdateBrokerageCommission']) {
-    const start = app.indexOf('async function '+fn);
-    const next = app.indexOf('\n  async function ',start+10);
-    const handler = app.slice(start,next>start?next:app.length);
-    assert.match(handler,/\.eq\('status',item\.status\)/);
-    assert.match(handler,/\.maybeSingle\(\)/);
-    assert.match(handler,/if\(!data\)/);
-  }
+  const dealStart = app.indexOf('async function adminUpdateBrokerageDeal');
+  const commissionStart = app.indexOf('async function adminUpdateBrokerageCommission');
+  const dealHandler = app.slice(dealStart, commissionStart);
+  const commissionEnd = app.indexOf('\n  async function submitRequest', commissionStart);
+  const commissionHandler = app.slice(commissionStart, commissionEnd);
+  assert.match(dealHandler,/\.eq\('status',item\.status\)/);
+  assert.match(dealHandler,/\.maybeSingle\(\)/);
+  assert.match(dealHandler,/if\(!data\)/);
+  assert.match(commissionHandler,/supabase\.rpc\('transition_brokerage_commission_status'/);
+  assert.match(commissionHandler,/p_expected_status:item\.status/);
+  assert.match(commissionHandler,/p_reason:transitionReason/);
+  assert.match(commissionHandler,/supabase\.rpc\('record_brokerage_commission_payment'/);
+  assert.doesNotMatch(commissionHandler,/from\('brokerage_commissions'\)\.update/);
   assert.match(app,/adminCreateBrokerageCommission\(event,item\)/);
   assert.match(app,/adminUpdateBrokerageDeal\(item,'completed'\)/);
 });
 
 
-test('brokerage case assignment validates target admin and uses compare-and-set', async () => {
+test('brokerage case assignment validates distinct agent and supervisor identities through the scoped server RPC', async () => {
   const app = await read('../App.tsx');
   const start = app.indexOf('async function adminAssignBrokerageCase');
   const end = app.indexOf('async function adminScheduleBrokerageViewing', start);
   assert.ok(start >= 0 && end > start, 'brokerage assignment handler exists');
   const handler = app.slice(start, end);
-  assert.match(handler, /uuidPattern\.test\(targetUserId\)/);
-  assert.match(handler, /from\('platform_ownership'\)/);
-  assert.match(handler, /from\('user_roles'\)/);
-  assert.match(handler, /\['platform_owner','platform_admin'\]/);
-  assert.match(handler, /if\(ownership\.error \|\| role\.error\)/);
-  assert.match(handler, /if\(!ownership\.data && !role\.data\)/);
-  assert.match(handler, /\.eq\('id',item\.id\)/);
-  assert.match(handler, /\.eq\('assigned_to',item\.assigned_to\)/);
-  assert.match(handler, /\.is\('assigned_to',null\)/);
-  assert.match(handler, /\.select\('id,assigned_to'\)/);
-  assert.match(handler, /if\(!data\)/);
+  assert.match(handler, /uuidPattern\.test\(brokerUserId\)/);
+  assert.match(handler, /uuidPattern\.test\(supervisorUserId\)/);
+  assert.match(handler, /brokerUserId===supervisorUserId/);
+  assert.match(handler, /reason\.length<8/);
+  assert.match(handler, /supabase\.rpc\('assign_brokerage_case'/);
+  assert.match(handler, /p_broker_user_id:brokerUserId/);
+  assert.match(handler, /p_supervisor_user_id:supervisorUserId/);
+  assert.match(handler, /p_expected_broker_user_id:item\.assigned_to\?\?null/);
+  assert.doesNotMatch(handler, /from\('user_roles'\)/);
+  assert.doesNotMatch(handler, /from\('platform_ownership'\)/);
   assert.match(app, /adminAssigneeDrafts\[item\.id\]/);
+  assert.match(app, /adminSupervisorDrafts\[item\.id\]/);
+  assert.match(app, /adminAssignmentReasonDrafts\[item\.id\]/);
   assert.match(app, /adminAssignBrokerageCase\(event,item\)/);
 });
 
