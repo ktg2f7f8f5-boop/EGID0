@@ -27,6 +27,11 @@ class DelegationTests(unittest.TestCase):
         )
         registry.transition_agent(agent_id, "active", "human:test-manager", "Human-approved test activation", "APPROVAL-1")
 
+    def test_agent_cannot_create_tasks_as_a_human_requester(self):
+        with self.assertRaises(ValueError):
+            delegation.create_task("workflow_triage", "Agent-created task",
+                                   "Attempted self-directed work", "industrial_asset")
+
     def test_role_catalog_exposes_team_functions_without_self_grant(self):
         catalog = delegation.role_catalog()
         self.assertEqual(len(catalog), 17)
