@@ -10,11 +10,39 @@ class EGIDBrokeragePaymentReceipt(Document):
             frappe.throw("Receipt evidence must use an HTTPS URL.")
         if self.is_new():
             self.recorded_by = frappe.session.user
-        if self.commission:
-            commission = frappe.get_doc("EGID Brokerage Commission", self.commission)
-            if self.currency != commission.currency:
-                frappe.throw("Receipt currency must match the commission currency.")
-            existing = frappe.get_all("EGID Brokerage Payment Receipt", filters={"commission": self.commission}, fields=["amount"])
-            total = sum((row.amount or 0) for row in existing)
-            if total + self.amount > commission.commission_amount:
-                frappe.throw("Receipt would overpay the commission.")
+        else:
+            frappe.throw("Payment receipts are append-only and cannot be edited.")
+
+        commission = frappe.get_doc("EGID Brokerage Commission", self.commission)
+        if self.currency != commission.currency:
+            frappe.throw("Receipt currency must match the commission currency.")
+        existing = frappe.get_all(
+            "EGID Brokerage Payment Receipt",
+            filters={"commission": self.commission},
+            fields=["amount"],
+        )
+        total = sum((row.amount or 0) for row in existing)
+        if total + self.amount > commission.commission_amount:
+            frappe.throw("Receipt would overpay the commission.")
+
+    def after_insert(self):
+        commission = frappe.get_doc("EGID Brokerage Commission", self.commission)
+        receipts = frappe.get_all(
+            "EGID Brokerage Payment Receipt",
+            filters={"commission": self.commission},
+            fields=["amount", "currency"],
+        )
+        if any(row.currency != commission.currency for row in receipts):
+            frappe.throw("Receipt currency must match the commission currency.")
+        total = sum((row.amount or 0) for row in receipts)
+        if total > commission.commission_amount:
+            frappe.throw("Recorded receipts cannot exceed the commission amount.")
+        commission.status = (
+            "Paid" if total == commission.commission_amount else "Partially Paid"
+        )
+        if commission.status == "Paid":
+            commission.paid_on = frappe.utils.now_datetime()
+        commission.save(ignore_permissions=True)
+
+    def on_trash(self):
+        frappe.throw("Payment receipts are append-only and cannot be deleted.")
