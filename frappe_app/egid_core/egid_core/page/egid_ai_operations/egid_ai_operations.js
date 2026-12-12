@@ -89,12 +89,14 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
             const status = assigned ? __("Manager assigned") : __("Owner / senior management fallback — direct manager required");
             return `<div class="egid-ops-item">
                 <div class="egid-ops-item-head">
-                    <strong>${esc(item.agent_id)}</strong>
+                    <strong>${esc(item.display_name || item.agent_id)}</strong>
                     <span class="indicator-pill ${assigned ? "green" : "orange"}">${esc(status)}</span>
                 </div>
+                <div class="text-muted small">${__("Agent ID")}: ${esc(item.agent_id)} · ${__("Lifecycle")}: ${esc(item.lifecycle_status || "unknown")} · ${__("Version")}: ${esc(item.version || "—")}</div>
                 <div class="text-muted small">${__("Direct manager")}: ${esc(item.manager_id || __("Not assigned"))}</div>
                 <div class="text-muted small">${__("Backup manager")}: ${esc(item.backup_manager_id || __("Not assigned"))}</div>
                 <div class="text-muted small">${__("Escalation")}: ${esc(item.escalation_authority)}</div>
+                <div class="text-muted small">${esc(item.purpose || "")}</div>
                 ${canAssignManagers ? `<button class="btn btn-xs btn-default egid-assign-manager" data-agent="${esc(item.agent_id)}">
                     ${assigned ? __("Change manager") : __("Assign manager")}
                 </button>` : ""}
