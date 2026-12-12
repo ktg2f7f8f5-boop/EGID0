@@ -131,6 +131,27 @@ class WorkerTests(unittest.TestCase):
         worker._record_circuit_success()
         self.assertEqual(worker.worker_status()["circuit_breaker"]["state"], "closed")
 
+    def test_manager_reassignment_requeues_dead_letter_execution(self):
+        registry.transition_agent("brokerage", "testing", "human:test-admin", "Test")
+        registry.transition_agent("brokerage", "approved", "human:test-admin", "Test passed", "TEST")
+        registry.assign_human_manager(
+            "brokerage", "human:test-manager", "human:test-owner", "Test supervisor"
+        )
+        registry.transition_agent("brokerage", "active", "human:test-admin", "Approved for isolated test", "APPROVAL")
+        claim = worker.claim_task("worker-one")
+        with sqlite3.connect(os.environ["EGID_AGENT_AUDIT_DB"]) as db:
+            db.execute("UPDATE worker_task_leases SET attempt_count=? WHERE task_id=?",
+                       (worker.MAX_ATTEMPTS, self.task["task_id"]))
+        worker.fail_claim(claim, RuntimeError("worker execution failed"), "worker-one")
+        reassigned = delegation.assign_task(
+            self.task["task_id"], "brokerage", "human:test-manager",
+            "Manager-approved substitution", "industrial_asset"
+        )
+        self.assertEqual(reassigned["assigned_agent_id"], "brokerage")
+        next_claim = worker.claim_task("worker-two")
+        self.assertEqual(next_claim["task"]["assigned_agent_id"], "brokerage")
+        self.assertEqual(next_claim["attempt"], 1)
+
     def test_sensitive_task_context_is_quarantined_before_provider_call(self):
         with sqlite3.connect(os.environ["EGID_AGENT_AUDIT_DB"]) as db:
             db.execute("UPDATE delegated_tasks SET description=? WHERE task_id=?",
@@ -150,6 +171,9 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(task["title"], "[QUARANTINED: sensitive content removed]")
         self.assertIn("sensitive_context_quarantined",
                       [event["event_type"] for event in task["events"]])
+        with self.assertRaises(ValueError):
+            delegation.assign_task(self.task["task_id"], "industrial_asset",
+                                   "human:test-manager", "Do not reassign quarantined task")
 
     def test_dead_letter_after_retry_limit_creates_human_failure_review(self):
         claim = worker.claim_task("worker-one")
