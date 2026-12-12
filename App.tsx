@@ -1035,12 +1035,16 @@ export default function App() {
       setNotice(isAr?'تم تسجيل إثبات التحصيل عبر سجل الدفعات.':'Payment evidence recorded in the commission ledger.')
       return
     }
-    const {data,error}=await supabase.from('brokerage_commissions').update({status:nextStatus})
-      .eq('id',item.id).eq('status',item.status).select('id,status').maybeSingle()
-    if(error){setNotice(isAr?'تعذر تحديث حالة العمولة.':'Could not update commission status.');return}
-    if(!data){setNotice(isAr?'تغيرت حالة العمولة بالفعل. حدّث لوحة الإدارة.':'Commission status changed elsewhere. Refresh the admin dashboard.');return}
-    setAdminBrokerageCommissions(rows=>rows.map(row=>row.id===data.id?{...row,status:data.status}:row))
-    setNotice(isAr?'تم تحديث حالة العمولة.':'Commission status updated.')
+    const transitionReason=window.prompt(isAr?'اذكر سبب تغيير حالة العمولة (8 أحرف على الأقل)':'Enter the reason for this commission status change (at least 8 characters)')?.trim()||''
+    if(transitionReason.length<8){setNotice(isAr?'يلزم توضيح سبب التغيير (8 أحرف على الأقل).':'A transition reason of at least 8 characters is required.');return}
+    const {data:transition,error}=await supabase.rpc('transition_brokerage_commission_status',{
+      p_commission_id:item.id,p_expected_status:item.status,p_next_status:nextStatus,p_reason:transitionReason,
+    })
+    if(error){setNotice((isAr?'تعذر اعتماد انتقال حالة العمولة عبر الخادم. ':'Could not authorize the commission status transition on the server. ')+error.message);return}
+    const {data:updated,error:reloadError}=await supabase.from('brokerage_commissions').select('id,status').eq('id',item.id).single()
+    if(reloadError){setNotice(isAr?'تم تسجيل الانتقال؛ تعذر تحديث العرض. أعد تحميل لوحة الإدارة.':'Transition recorded; status refresh failed. Reload the admin dashboard.');return}
+    setAdminBrokerageCommissions(rows=>rows.map(row=>row.id===updated.id?{...row,status:updated.status}:row))
+    setNotice(isAr?'تم اعتماد انتقال حالة العمولة وتسجيله في سجل التدقيق.':'Commission status transition authorized and recorded in the audit history.')
   }
 
   async function submitRequest(event:FormEvent<HTMLFormElement>) {
