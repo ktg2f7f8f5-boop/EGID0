@@ -140,8 +140,8 @@ class WorkerTests(unittest.TestCase):
         registry.transition_agent("brokerage", "active", "human:test-admin", "Approved for isolated test", "APPROVAL")
         claim = worker.claim_task("worker-one")
         with sqlite3.connect(os.environ["EGID_AGENT_AUDIT_DB"]) as db:
-            db.execute("UPDATE worker_task_leases SET attempt_count=? WHERE task_id=?",
-                       (worker.MAX_ATTEMPTS, self.task["task_id"]))
+            db.execute("UPDATE worker_task_leases SET attempt_count=?,retry_count=? WHERE task_id=?",
+                       (worker.MAX_ATTEMPTS, worker.MAX_ATTEMPTS, self.task["task_id"]))
         worker.fail_claim(claim, RuntimeError("worker execution failed"), "worker-one")
         reassigned = delegation.assign_task(
             self.task["task_id"], "brokerage", "human:test-manager",
@@ -150,7 +150,7 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(reassigned["assigned_agent_id"], "brokerage")
         next_claim = worker.claim_task("worker-two")
         self.assertEqual(next_claim["task"]["assigned_agent_id"], "brokerage")
-        self.assertEqual(next_claim["attempt"], 1)
+        self.assertEqual(next_claim["attempt"], 2)
 
     def test_sensitive_task_context_is_quarantined_before_provider_call(self):
         with sqlite3.connect(os.environ["EGID_AGENT_AUDIT_DB"]) as db:
