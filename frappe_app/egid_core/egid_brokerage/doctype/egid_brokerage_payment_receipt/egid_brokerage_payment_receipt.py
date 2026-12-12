@@ -4,6 +4,11 @@ from frappe.model.document import Document
 
 class EGIDBrokeragePaymentReceipt(Document):
     def validate(self):
+        # The autoname is assigned before validate() during insert. Keep the
+        # internal receipt identifier separate from the bank transfer reference.
+        if not self.receipt_reference:
+            self.receipt_reference = self.name
+
         if self.amount is None or self.amount <= 0:
             frappe.throw("Receipt amount must be greater than zero.")
         if not self.evidence_file:
