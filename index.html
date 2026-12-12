@@ -1555,7 +1555,7 @@ document.getElementById('aiBtn').onclick = () => showSheet(t('ai'), `
     <button class="pill" onclick="aiProvider='gemini';toastM('Gemini API')">✨ Gemini</button>
     <button class="pill" onclick="aiProvider='openai';toastM('OpenAI GPT')">⚡ GPT</button>
   </div>
-  <div id="chat"><div class="bub bot">${LANG==='ar'?'مرحباً! أنا مستشار EGID الذكي. اسألني عن قطعة 18، النسبة البنائية 65%/35%، العمولات 2.5%، أو مراحل مشروعك.':'Hello! Ask about Plot 18, 65%/35% setbacks, 2.5% fees, or stages.'}</div>${aiThread.map(m=>`<div class="bub ${m.r}">${esc(m.t)}</div>`).join('')}</div>
+  <div id="chat"><div class="bub bot">${LANG==='ar'?'مرحباً! أنا مستشار EGID الذكي. اسألني عن رحلة EGID، العقارات الصناعية، الخدمات، التراخيص، أو مراحل مشروعك.':'Hello! Ask about EGID, industrial property, services, licensing or project stages.'}</div>${aiThread.map(m=>`<div class="bub ${m.r}">${esc(m.t)}</div>`).join('')}</div>
   <input id="ai" placeholder="${LANG==='ar'?'اكتب سؤالك واضغط Enter':'Type a question & press Enter'}"/>
 `);
 
@@ -1645,7 +1645,7 @@ DATA.finance.forEach((f, i) => {
 DATA.glossary.forEach((g, i) => {
   const enDesc = [
     'Permit to operate industrial activity under Law 15/2017.',
-    'Approved brokerage rates: 2.5% sale, 0.5 month lease, 15% consulting + Statutory VAT.',
+    'Brokerage commission is set by the approved mandate/agreement; consultation commission is separate.',
     'Engineering standard for industrial plots (65% footprint / 35% setbacks) & civil defense.',
     'Supervisor edits are held in pending_owner queue awaiting final Sovereign Owner approval.'
   ];
@@ -3173,129 +3173,27 @@ const GEMINI_SESSION_KEY = 'egid_v15_gemini_key';
 <script>
 /* ===== EGID Official Complete v16: Owner Password (stored as hash only), Live Gemini Default & Multi-Turn, A4 PDF Print & Export Fixes ===== */
 (function(){
-  const GEMINI_SESSION_KEY = 'egid_v15_gemini_key';
-  aiProvider = 'gemini';
-  let serverGeminiReady = false;
-
-  async function checkServerGeminiStatus() {
-    if (!location.protocol.startsWith('http')) return false;
-    try {
-      const r = await fetch(((window.EGID_API_BASE||'').replace(/\/$/,''))+'/api/ai/status');
-      if (r.ok) {
-        const j = await r.json();
-        serverGeminiReady = !!(j && j.geminiConfigured);
-        const st = document.getElementById('ai-status-lbl');
-        if (st && serverGeminiReady) {
-          st.textContent = LANG==='ar' ? '🟢 متصل بخادم Gemini الحي' : '🟢 Server Gemini Live Connected';
-        }
-        return serverGeminiReady;
+  // The legacy Gemini browser-key workflow is retired. All providers use the
+  // authenticated EGID assistant hub and server-side secrets only.
+  const unifiedAiButton = document.getElementById("aiBtn");
+  if (unifiedAiButton) {
+    unifiedAiButton.onclick = function() {
+      if (window.EGIDGPTAssistant && typeof window.EGIDGPTAssistant.open === "function") {
+        return window.EGIDGPTAssistant.open();
       }
-    } catch(e) {}
-    return false;
+      toastM(LANG === "ar" ? "مساعد EGID الموحد غير جاهز بعد." : "The unified EGID assistant is not ready yet.");
+    };
   }
-
-  document.getElementById('aiBtn').onclick = function() {
-    const isAr = LANG === 'ar';
-    const hasKey = !!sessionStorage.getItem(GEMINI_SESSION_KEY);
-    const statusTxt = serverGeminiReady
-      ? (isAr ? '🟢 متصل بخادم Gemini الحي' : '🟢 Server Gemini Live Connected')
-      : (hasKey ? (isAr ? '✨ مفتاح الجلسة مفعّل (Gemini 2.5 Flash)' : '✨ Session Key Active (Gemini 2.5 Flash)') : (isAr ? 'أدخل مفتاح Gemini أو شغّل الخادم' : 'Enter Gemini Key or Start Server'));
-    showSheet(t('ai'), `
-      <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;align-items:center;">
-        <button class="pill ${aiProvider==='gemini'?'sel':''}" onclick="aiProvider='gemini';toastM('✨ Gemini Live')">✨ Gemini Live</button>
-        <button class="pill ${aiProvider==='local'?'sel':''}" onclick="aiProvider='local';toastM('🧠 Local')">🧠 ${isAr?'محلي':'Local'}</button>
-        <span id="ai-status-lbl" style="font-size:11px;color:var(--gold);font-weight:700;">${esc(statusTxt)}</span>
-      </div>
-      <div style="display:flex;gap:6px;margin-bottom:8px;align-items:center;">
-        <input id="gem-key-in" type="password" value="${esc(sessionStorage.getItem(GEMINI_SESSION_KEY)||'')}" placeholder="${isAr?'مفتاح Gemini API للتجربة الحية (AIza...)':'Gemini API Key for Live Test (AIza...)'}" style="margin-bottom:0 !important;flex:1;" />
-        <button class="pill sel" onclick="saveSessionGeminiKey()" style="height:36px;">🔑 ${isAr?'ربط':'Link'}</button>
-      </div>
-      <div id="chat" style="max-height:36vh;overflow-y:auto;"><div class="bub bot">${isAr?'مرحباً! أنا مستشار EGID الذكي المربوط بـ Gemini. الصق مفتاح Gemini API بالأعلى واضغط «ربط» ثم اكتب سؤالك للتجربة الحية.':'Hello! Paste your Gemini API key above, click Link, and ask any question to test live.'}</div>${aiThread.map(m=>`<div class="bub ${m.r}">${esc(m.t)}</div>`).join('')}</div>
-      <div class="chat-bar">
-        <input id="ai" placeholder="${isAr?'اكتب سؤالك لـ Gemini هنا...':'Ask Gemini here...'}" />
-        <button id="aiSendBtn" class="chat-send" onclick="sendAiMessage()">${isAr?'إرسال':'Send'}</button>
-      </div>
-    `);
-    checkServerGeminiStatus();
+  window.saveSessionGeminiKey = function() {
+    toastM(LANG === "ar"
+      ? "مفاتيح المزود تُضبط سرّيًا على خادم EGID ولا تُحفظ في المتصفح."
+      : "Provider secrets are configured server-side and are never stored in the browser.");
   };
-
-  window.sendAiMessage = async function() {
-    const inp = document.getElementById('ai');
-    if (!inp) return;
-    const v = inp.value.trim();
-    if (!v) return;
-    inp.value = '';
-    const chatEl = document.getElementById('chat');
-    aiThread.push({ r: 'me', t: v });
-    if (chatEl) {
-      chatEl.insertAdjacentHTML('beforeend', `<div class="bub me">${esc(v)}</div>`);
-      chatEl.scrollTop = chatEl.scrollHeight;
+  window.sendAiMessage = function() {
+    if (window.EGIDGPTAssistant && typeof window.EGIDGPTAssistant.send === "function") {
+      return window.EGIDGPTAssistant.send();
     }
-
-    const ctx = `Role: ${state.role}, Project Stage: ${state.prjIdx+1}, Plot 18 Area: 2180.95 m2 (65% buildable, 35% setbacks), Commission: 2.5% sale / 0.5 month lease / 15% consulting + Statutory VAT.`;
-    const historyPayload = aiThread.slice(-10).map(m => ({
-      role: m.r === 'me' ? 'user' : 'model',
-      parts: [{ text: m.t }]
-    }));
-
-    let ans = '';
-    let usedLive = false;
-    const sKey = sessionStorage.getItem(GEMINI_SESSION_KEY) || '';
-
-    if (aiProvider === 'gemini') {
-      const waitId = 'ai-wait-' + Date.now();
-      if (chatEl) {
-        chatEl.insertAdjacentHTML('beforeend', `<div class="bub bot" id="${waitId}">⏳ ${LANG==='ar'?'جارٍ الاتصال بـ Gemini الحي...':'Connecting to Live Gemini...'}</div>`);
-        chatEl.scrollTop = chatEl.scrollHeight;
-      }
-      try {
-        if (location.protocol.startsWith('http')) {
-          const r = await fetch(((window.EGID_API_BASE||'').replace(/\/$/,''))+'/api/gemini', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ prompt: v, context: ctx, history: historyPayload, apiKey: sKey || undefined })
-          });
-          if (r.ok) {
-            const j = await r.json();
-            if (j && j.ok && j.reply) { ans = j.reply; usedLive = true; }
-          }
-        }
-        if (!usedLive && sKey) {
-          const sysText = `أنت مستشار EGID الصناعي الذكي في مصر (بوابة مصر للتنمية الصناعية). أجب بدقة ووضوح وفق اشتراطات IDA وGAFI وNUCA وبيانات المشروع الحية: ${ctx}`;
-          const gRes = await fetch(((window.EGID_API_BASE||'').replace(/\/$/,'')+'/api/gemini'), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: sysText }] },
-              contents: historyPayload
-            })
-          });
-          const gJson = await gRes.json();
-          const txt = gJson?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          if (txt) { ans = txt; usedLive = true; }
-          else if (gJson?.error?.message) { ans = '⚠️ Gemini API: ' + gJson.error.message; usedLive = true; }
-        }
-      } catch (err) {
-        if (sKey) ans = '⚠️ تعذر الاتصال بخدمة Gemini (' + (err?.message || 'Network') + ')';
-      }
-      document.getElementById(waitId)?.remove();
-    }
-
-    if (!ans) {
-      if (/عمول|fee|ضريب|vat/i.test(v)) ans = LANG==='ar' ? 'العمولة المعتمدة: 2.5% بيع، نصف شهر إيجار، 15% استشارات (+VAT (وفق القانون)).' : 'Commission: 2.5% sale, 0.5mo lease, 15% consulting (+VAT (وفق القانون)).';
-      else if (/18|روبيكي/i.test(v)) ans = LANG==='ar' ? 'قطعة 18 شرق الروبيكي: 2,180.95 م² — نسبة بنائية 65% وردود 35%.' : 'Plot 18 East Al-Robiki: 2,180.95 m² — 65% buildable, 35% setbacks.';
-      else if (/72|حوافز|ضرائب/i.test(v)) ans = LANG==='ar' ? 'حوافز قانون 72 لسنة 2017: خصم ضريبي 30%–50% من التكلفة الاستثمارية.' : 'Investment Law 72 incentives: 30%–50% tax credit.';
-      else ans = (LANG==='ar'
-        ? 'للتجربة الحية مع Gemini: الصق مفتاح Gemini API في الخانة بالأعلى واضغط «ربط» (أو شغّل الخادم مع GEMINI_API_KEY).'
-        : 'To test live Gemini: paste a Gemini API key above and click Link (or run server with GEMINI_API_KEY).');
-    }
-
-    aiThread.push({ r: 'bot', t: ans });
-    if (chatEl) {
-      chatEl.insertAdjacentHTML('beforeend', `<div class="bub bot">${esc(ans)}</div>`);
-      chatEl.scrollTop = chatEl.scrollHeight;
-    }
-    playChime();
+    toastM(LANG === "ar" ? "مساعد EGID الموحد غير جاهز بعد." : "The unified EGID assistant is not ready yet.");
   };
 
   function safeDownload(filename, content, mime) {
