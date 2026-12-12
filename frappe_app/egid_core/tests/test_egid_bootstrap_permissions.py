@@ -31,7 +31,7 @@ class TestEGIDBootstrapPermissions(FrappeTestCase):
         self.assertFalse(context["capabilities"]["manage_projects"])
         self.assertTrue(context["permission_matrix"]["EGID Project"]["read"])
         self.assertFalse(context["permission_matrix"]["EGID Project"]["write"])
-        self.assertEqual(context["role_descriptions"]["EGID Finance Officer"], "المسؤول المالي")
+        self.assertEqual(context["role_descriptions"]["EGID Finance Officer"], "الاطلاع المالي والمراجعات المالية والمهام المسندة")
 
     def test_guest_context_never_claims_authenticated_account_permissions(self):
         from egid_core.api.v1 import bootstrap
