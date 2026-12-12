@@ -58,3 +58,13 @@ test("audit actor snapshots survive auth account deletion without mutating histo
   assert.doesNotMatch(migration, /actor_user_id uuid REFERENCES auth\.users/);
   assert.doesNotMatch(migration, /ON DELETE SET NULL/);
 });
+
+test("financial guard migration safely replaces both legacy and v1 checks", () => {
+  for (const name of [
+    "brokerage_offers_amount_check", "brokerage_offers_amount_positive_check",
+    "brokerage_deals_agreed_amount_check", "brokerage_deals_agreed_amount_positive_check",
+    "brokerage_commissions_commission_amount_check", "brokerage_commissions_amount_positive_check",
+  ]) {
+    assert.ok(guards.includes("DROP CONSTRAINT IF EXISTS " + name), "missing safe drop for " + name);
+  }
+});
