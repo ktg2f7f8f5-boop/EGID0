@@ -217,19 +217,28 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
 
     function refresh() {
         root.find(".egid-agent-list,.egid-review-list,.egid-worker-status").text(__("Loading…"));
-        Promise.all([
+        Promise.allSettled([
             call("list_agent_supervision"),
             call("list_human_review_queue", {limit: 100}),
             call("worker_operations_status")
         ]).then(([agents, queue, workers]) => {
-            renderAgents((agents.message || agents).supervision || []);
-            renderQueue((queue.message || queue).items || []);
-            renderWorkerStatus(workers.message || workers);
-        }).catch(() => {
-            root.find(".egid-agent-list,.egid-review-list").text(
-                __("Unable to load operations. Check the private runtime connection and your EGID AI Operations role.")
-            );
-            root.find(".egid-worker-status").text(__("Worker health is not verified because the private runtime could not be reached."));
+            if (agents.status === "fulfilled") {
+                const data = agents.value.message || agents.value;
+                renderAgents(data.supervision || []);
+            } else {
+                root.find(".egid-agent-list").text(__("Agent supervision is unavailable; verify the private runtime connection."));
+            }
+            if (queue.status === "fulfilled") {
+                const data = queue.value.message || queue.value;
+                renderQueue(data.items || []);
+            } else {
+                root.find(".egid-review-list").text(__("Human review queue is unavailable; verify the assigned manager identity."));
+            }
+            if (workers.status === "fulfilled") {
+                renderWorkerStatus(workers.value.message || workers.value);
+            } else {
+                root.find(".egid-worker-status").text(__("Worker health is not verified because the private runtime could not be reached."));
+            }
         });
     }
 
