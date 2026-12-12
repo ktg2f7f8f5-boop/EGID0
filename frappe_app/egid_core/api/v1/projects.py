@@ -39,6 +39,17 @@ PROJECT_LINK_ROLES = {
     "Task": {"System Manager", "EGID Project Manager", "EGID Verification Officer", "EGID Brokerage Officer", "EGID Finance Officer"},
     "Event": {"System Manager", "EGID Project Manager", "EGID Verification Officer", "EGID Brokerage Officer", "EGID Finance Officer"},
 }
+# Compatibility labels used by earlier API clients and tests. The Dynamic Link
+# child table persists the canonical Frappe DocType names above.
+PROJECT_LINK_ROLES.update({
+    "Service Request": PROJECT_LINK_ROLES["EGID Service Request"],
+    "Industrial Asset": PROJECT_LINK_ROLES["EGID Industrial Asset"],
+    "License Compliance Record": PROJECT_LINK_ROLES["EGID License Compliance Record"],
+    "Asset Inquiry": PROJECT_LINK_ROLES["EGID Asset Inquiry"],
+    "Brokerage Case": PROJECT_LINK_ROLES["EGID Brokerage Case"],
+    "Brokerage Mandate": PROJECT_LINK_ROLES["EGID Brokerage Mandate"],
+    "Brokerage Deal": PROJECT_LINK_ROLES["EGID Brokerage Deal"],
+})
 REFERENCE_TYPE_ALIASES = {
     "Service Request": "EGID Service Request",
     "Industrial Asset": "EGID Industrial Asset",
@@ -85,6 +96,9 @@ def _get_project(name):
 
 
 def _require_project_link_access(reference_type, project, user=None, roles=None):
+    # Normalize legacy display labels before applying the domain-specific role
+    # matrix. Persisted Dynamic Link values remain canonical DocType names.
+    reference_type = REFERENCE_TYPE_ALIASES.get(reference_type, reference_type)
     user = user or frappe.session.user
     roles = set(frappe.get_roles(user) if roles is None else roles)
     if user == "Guest":
@@ -326,7 +340,7 @@ def create_project_from_brokerage_deal(brokerage_deal, project_title, project_ty
     existing_project_link = frappe.db.sql(
         """SELECT parent FROM `tabEGID Project Reference`
         WHERE parenttype = 'EGID Project'
-          AND reference_type = 'Brokerage Deal'
+          AND reference_type = 'EGID Brokerage Deal'
           AND reference_name = %s
         LIMIT 1 FOR UPDATE""",
         brokerage_deal,
