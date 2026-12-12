@@ -1,0 +1,77 @@
+import frappe
+from frappe.tests.utils import FrappeTestCase
+
+
+class TestEGIDProject(FrappeTestCase):
+    def test_project_doctype_and_children_exist(self):
+        self.assertTrue(frappe.db.exists("DocType", "EGID Project"))
+        self.assertTrue(frappe.db.exists("DocType", "EGID Project Reference"))
+        self.assertTrue(frappe.db.exists("DocType", "EGID Project Milestone"))
+        meta = frappe.get_meta("EGID Project")
+        for fieldname in (
+            "project_title", "project_type", "project_stage", "project_status",
+            "client_name", "client_phone", "client_email", "project_manager",
+            "project_owner", "references", "milestones", "estimated_investment",
+        ):
+            self.assertIsNotNone(meta.get_field(fieldname), fieldname)
+        self.assertEqual(meta.get_field("references").options, "EGID Project Reference")
+        self.assertEqual(meta.get_field("milestones").options, "EGID Project Milestone")
+
+    def test_project_workflow_apis_are_post_only(self):
+        for method in (
+            "create_egid_project",
+            "create_project_from_service_request",
+            "add_project_reference",
+            "transition_egid_project",
+            "assign_egid_project_manager",
+        ):
+            fn = frappe.get_attr(f"egid_core.api.v1.projects.{method}")
+            self.assertTrue(callable(fn), method)
+            allowed = frappe.allowed_http_methods_for_whitelisted_func.get(fn)
+            self.assertIsNotNone(allowed, method)
+            self.assertEqual(set(allowed), {"POST"}, method)
+
+    def test_project_rejects_negative_investment(self):
+        from egid_core.egid_projects.doctype.egid_project.egid_project import EGIDProject
+        doc = EGIDProject({
+            "doctype": "EGID Project",
+            "project_title": "مشروع اختبار",
+            "project_type": "New Industrial Establishment",
+            "project_stage": "Opportunity",
+            "project_status": "Draft",
+            "client_name": "عميل اختبار",
+            "estimated_investment": -1,
+        })
+        with self.assertRaises(frappe.ValidationError):
+            doc.validate()
+
+    def test_project_requires_completion_date_before_completed_status(self):
+        from egid_core.egid_projects.doctype.egid_project.egid_project import EGIDProject
+        doc = EGIDProject({
+            "doctype": "EGID Project",
+            "project_title": "مشروع اختبار",
+            "project_type": "New Industrial Establishment",
+            "project_stage": "Opportunity",
+            "project_status": "Completed",
+            "client_name": "عميل اختبار",
+        })
+        with self.assertRaises(frappe.ValidationError):
+            doc.validate()
+
+    def test_project_reference_type_is_allowlisted(self):
+        from egid_core.egid_projects.doctype.egid_project.egid_project import EGIDProject
+        doc = EGIDProject({
+            "doctype": "EGID Project",
+            "project_title": "مشروع اختبار",
+            "project_type": "New Industrial Establishment",
+            "project_stage": "Opportunity",
+            "project_status": "Draft",
+            "client_name": "عميل اختبار",
+            "references": [{
+                "reference_type": "User",
+                "reference_name": "Administrator",
+                "relationship": "Supporting Record",
+            }],
+        })
+        with self.assertRaises(frappe.ValidationError):
+            doc.validate()
