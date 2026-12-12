@@ -1,1 +1,10 @@
 EGID Core
+EGID CRM
+EGID Assets
+EGID Brokerage
+EGID Services
+EGID Projects
+EGID Finance
+EGID Compliance
+EGID Operations
+EGID Governance

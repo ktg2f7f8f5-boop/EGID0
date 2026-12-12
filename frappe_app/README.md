@@ -1,41 +1,41 @@
-# EGID Core — standalone Frappe app package
+# EGID Core — Frappe v16 primary application
 
-This directory is the source workspace for the EGID Core Frappe app. The repository keeps the Frappe app under `frappe_app/` so the existing EGID0 React/Vite preview remains separate.
+EGID Core is the custom Frappe application for the EGID industrial-development platform.
 
-## Build the standalone Bench app folder
+**Accepted target:** Frappe Framework v16 is the primary application shell and business-logic backend. Frappe Desk serves internal staff; Frappe Web Portal serves clients, investors and approved experts. React is reserved for approved specialist experiences and does not own duplicate business rules.
 
-From the repository root:
+## Current verified foundation
+The main-synced Frappe foundation currently contains 12 DocTypes covering:
+- organizations, organization memberships and investor profiles;
+- industrial property preview records and service requests;
+- industrial projects, phases and tasks;
+- expert providers and consultation bookings;
+- payment references and audit events.
 
-```bash
-python3 scripts/package_frappe_app.py
-```
+The original Frappe v16 vertical slice also defines `EGID Industrial Asset`, `EGID Asset Inquiry`, the internal AI Operations page and versioned APIs. These are being reconciled with the current 12-DocType foundation. Do not create duplicate canonical records or enable both asset models for writes before the approved field mapping and migration tests are complete.
 
-The command creates `frappe_app_dist/` with the standard Frappe app layout:
+## Module map
 
-```text
-frappe_app_dist/
-  setup.py
-  MANIFEST.in
-  egid_core/
-    hooks.py
-    modules.txt
-    api.py
-    doctype/
-```
+| Module | Scope | Current state |
+|---|---|---|
+| EGID Core | shared foundation, context APIs, common services | active foundation |
+| EGID CRM | organizations, customers, contacts, inquiries | scaffold; core organization DocTypes currently in EGID Core |
+| EGID Assets | industrial assets, verification, publication | scaffold; asset DocType reconciliation pending |
+| EGID Brokerage | mandates, viewings, offers, deals, commissions | scaffold; lifecycle implementation pending |
+| EGID Services | service catalogue, consultations, experts | scaffold; partial DocTypes in EGID Core |
+| EGID Projects | feasibility, engineering, projects, milestones | scaffold; partial project DocTypes in EGID Core |
+| EGID Finance | payment review, invoices, ledgers, settlements | scaffold; payment-reference foundation exists |
+| EGID Compliance | licenses, approvals, legal/accounting/tax cases | scaffold |
+| EGID Operations | procurement, labor, logistics, marketing and operations | scaffold |
+| EGID Governance | audit, dictionaries, policies and AI human oversight | scaffold; audit foundation exists |
 
-## Install on a disposable Frappe Bench site
+Module folders are architectural scaffolding until their DocTypes, controllers, permissions, workflows, tests and migration gates are implemented. Do not infer module completeness from its presence in `modules.txt`.
 
-Do not install this first on production. Copy the generated `frappe_app_dist` directory to the Bench `apps/egid_core` path, then from the Bench directory:
+## Operating rules
+- Frappe/MariaDB is the target transactional source of truth after per-domain cutover acceptance.
+- Supabase remains the current writer for existing preview domains until each domain is migrated and accepted.
+- No dual writes, live migration execution, or production deployment from this repository workflow.
+- Authorization and workflow transitions are server-side; sensitive actions require audit and human approval.
+- GIS/PostGIS and CAD calibration remain deferred and must not block the core operating model.
 
-```bash
-./env/bin/pip install -e apps/egid_core
-bench --site <disposable-site> install-app egid_core
-bench --site <disposable-site> migrate
-bench --site <disposable-site> run-tests --app egid_core
-```
-
-The target Bench must already have a compatible Frappe Framework version and MariaDB configured. Record the exact Frappe version and MariaDB version before installation.
-
-## Current validation boundary
-
-CI validates Python syntax, DocType JSON structure, JavaScript/TypeScript contracts, and the React production build. It does **not** claim that Frappe has been installed or that DocType migrations and API calls have passed against a live Frappe/MariaDB site. Those require the disposable Bench acceptance environment.
+See `docs/ADR-002-FRAPPE-V16-PRIMARY-ARCHITECTURE.md` and `docs/EGID_RECONCILIATION_STATUS_2026-12-12.md` for the authoritative architecture and checkpoint.
