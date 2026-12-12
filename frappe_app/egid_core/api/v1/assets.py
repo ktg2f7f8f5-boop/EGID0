@@ -91,7 +91,7 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
                  location_address=None, google_maps_url=None, title_ar=None,
                  title_en=None, description_ar=None, description_en=None,
                  land_area_sqm=None, built_area_sqm=None, asking_price=None,
-                 currency="EGP", license_status="under_review", license_expiry_date=None):
+                 currency="EGP", license_expiry_date=None):
     """Authenticated client submission. New assets are always unpublished and pending review."""
     if frappe.session.user == "Guest":
         frappe.throw(_("Please sign in before submitting an industrial opportunity."), frappe.PermissionError)
@@ -110,11 +110,8 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
     description_ar = _clean_text(description_ar, _("Arabic description"))
     description_en = _clean_text(description_en, _("English description"))
     currency = _clean_text(currency or "EGP", _("Currency"), 3, required=True).upper()
-    license_status = _clean_text(license_status or "under_review", _("Licence status"), 32, required=True)
     if currency not in ("EGP", "USD", "EUR"):
         frappe.throw(_("Unsupported currency."))
-    if license_status not in ("under_review", "valid", "renewed", "renewal_required", "expired", "unavailable"):
-        frappe.throw(_("Unsupported industrial licence status."))
 
     asset_type_map = {
         "مصنع": "Factory", "مخزن": "Warehouse", "ورشة": "Workshop",
@@ -171,7 +168,8 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
         "built_area_sqm": built_area_value,
         "asking_price": price_value,
         "currency": currency,
-        "license_status": license_status,
+        # Client-supplied licence evidence is never treated as a verified status.
+        "license_status": "under_review",
         "license_expiry_date": license_expiry_date or None,
         "location_address": location_address,
         "google_maps_url": google_maps_url,
@@ -183,6 +181,38 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
     doc.insert(ignore_permissions=True)
     return {"name": doc.name, "verification_status": doc.verification_status,
             "publication_status": doc.publication_status}
+
+
+@frappe.whitelist(methods=["POST"])
+def review_asset_license(asset, decision, expiry_date=None, notes=None):
+    """Record a human-reviewed licence evidence state; clients cannot self-verify it."""
+    if not (frappe.has_role("System Manager") or frappe.has_role("EGID Verification Officer")):
+        frappe.throw(_("You are not authorized to review industrial licences."), frappe.PermissionError)
+    asset = _clean_text(asset, _("Asset"), 140, required=True)
+    decision = _clean_text(decision, _("Licence decision"), 32, required=True)
+    notes = _clean_text(notes, _("Internal licence review notes"), MAX_TEXT_LENGTH)
+    allowed = ("valid", "renewed", "renewal_required", "expired", "unavailable")
+    if decision not in allowed:
+        frappe.throw(_("Unsupported industrial licence decision."))
+
+    parsed_expiry = None
+    if expiry_date not in (None, ""):
+        try:
+            parsed_expiry = frappe.utils.getdate(expiry_date)
+        except (TypeError, ValueError):
+            frappe.throw(_("Licence expiry date is invalid."))
+
+    doc = frappe.get_doc("EGID Industrial Asset", asset)
+    doc.license_status = decision
+    doc.license_expiry_date = parsed_expiry
+    if notes:
+        existing = (doc.internal_notes or "").strip()
+        doc.internal_notes = (existing + "\n" if existing else "") + "Licence review: " + notes
+    _save_asset_workflow(doc)
+    doc.add_comment("Edit", _("EGID licence evidence reviewed as {0} by {1}.").format(
+        decision, frappe.session.user))
+    return {"name": doc.name, "license_status": doc.license_status,
+            "license_expiry_date": doc.license_expiry_date}
 
 
 @frappe.whitelist(methods=["POST"])
