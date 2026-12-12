@@ -349,3 +349,43 @@ class HumanMutationAuthorizationTests(unittest.IsolatedAsyncioTestCase):
         update.assert_called_once()
         self.assertEqual(result["task"]["task_id"], "task-assigned")
 
+
+
+
+class DelegatedTaskCreationApiTests(unittest.IsolatedAsyncioTestCase):
+    async def test_idempotency_conflict_is_returned_as_http_409(self):
+        from egid_agents.api import TaskCreateRequest, register_delegated_task
+        from egid_agents.delegation import IdempotencyConflictError
+        payload = TaskCreateRequest(
+            task_type="market_research",
+            title="Industrial market scan",
+            description="Review current industrial demand.",
+            idempotency_key="stable-request-key-2026",
+        )
+        with patch("egid_agents.api.create_task",
+                   side_effect=IdempotencyConflictError("Idempotency key conflict.")) as create:
+            with self.assertRaises(HTTPException) as caught:
+                await register_delegated_task(payload, "human:manager@example.test")
+        self.assertEqual(caught.exception.status_code, 409)
+        self.assertIn("Idempotency key conflict", caught.exception.detail)
+        create.assert_called_once_with(
+            "market_research", "Industrial market scan",
+            "Review current industrial demand.",
+            "human:manager@example.test", "", "stable-request-key-2026"
+        )
+
+    async def test_task_creation_api_marks_task_queued_without_dispatch(self):
+        from egid_agents.api import TaskCreateRequest, register_delegated_task
+        task = {"task_id": "task-123", "status": "queued"}
+        payload = TaskCreateRequest(
+            task_type="market_research",
+            title="Industrial market scan",
+            description="Review current industrial demand.",
+            idempotency_key="stable-request-key-2027",
+        )
+        with patch("egid_agents.api.create_task", return_value=task) as create:
+            result = await register_delegated_task(payload, "human:manager@example.test")
+        create.assert_called_once()
+        self.assertEqual(result["task"], task)
+        self.assertEqual(result["task_state"], "queued_for_human_assignment")
+        self.assertEqual(result["worker_dispatch"], "not_dispatched")
