@@ -5,6 +5,8 @@ import { readFile } from "node:fs/promises";
 const api = await readFile(new URL("../frappe_app/egid_core/api/v1/ai_operations.py", import.meta.url), "utf8");
 const page = await readFile(new URL("../frappe_app/egid_core/egid_core/page/egid_ai_operations/egid_ai_operations.js", import.meta.url), "utf8");
 const runtime = await readFile(new URL("../agent-runtime/src/egid_agents/api.py", import.meta.url), "utf8");
+const worker = await readFile(new URL("../agent-runtime/src/egid_agents/worker.py", import.meta.url), "utf8");
+const client = await readFile(new URL("../frontend/egid-frappe-client.js", import.meta.url), "utf8");
 
 test("AI operations Frappe bridge is restricted to authenticated operations roles", () => {
   assert.match(api, /ALLOWED_ROLES = \{"System Manager", "EGID AI Operations Manager", "EGID AI Agent Supervisor"\}/);
@@ -36,4 +38,20 @@ test("human review decisions remain explicitly bounded and externally non-execut
   assert.match(runtime, /"external_actions_enabled": False/);
   assert.match(runtime, /"human_decision_required_for_next_step": True/);
   assert.match(page, /function reviewTask\(task, decision\)/);
+});
+
+
+test("human reviewers can retrieve checksum-verified execution evidence within their task scope", () => {
+  assert.match(api, /def get_agent_task_execution_results\(task_id\)/);
+  assert.match(api, /execution-results/);
+  assert.match(runtime, /@app\.get\("\/v1\/ops\/tasks\/\{task_id\}\/execution-results"\)/);
+  assert.match(runtime, /if not _can_view_task\(reviewer, task\)/);
+  assert.match(runtime, /Execution evidence is restricted to the assigned manager/);
+  assert.match(worker, /def execution_results_for_task\(task_id\)/);
+  assert.match(worker, /integrity_verified/);
+  assert.match(worker, /hashlib\.sha256/);
+  assert.match(client, /getAgentTaskExecutionResults/);
+  assert.match(page, /function showTaskEvidence\(task\)/);
+  assert.match(page, /View execution evidence/);
+  assert.match(page, /Integrity check failed/);
 });
