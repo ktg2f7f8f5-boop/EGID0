@@ -51,6 +51,9 @@ class EGIDProject(Document):
             self.project_status = "Draft"
         else:
             previous = self.get_doc_before_save()
-            if previous and self.project_status != previous.project_status:
+            if previous and (
+                self.project_status != previous.project_status
+                or self.project_stage != previous.project_stage
+            ):
                 if not getattr(frappe.flags, "egid_project_workflow_action", False):
-                    frappe.throw("تغيير حالة المشروع يتم حصرياً من خلال إجراءات دورة العمل المعتمدة.")
+                    frappe.throw("تغيير حالة المشروع أو مرحلته يتم حصرياً من خلال إجراءات دورة العمل المعتمدة.")
