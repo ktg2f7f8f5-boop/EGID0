@@ -6,6 +6,12 @@ class TestEGIDFoundation(FrappeTestCase):
     def test_core_doctypes_are_installed(self):
         self.assertTrue(frappe.db.exists("DocType", "EGID Industrial Asset"))
         self.assertTrue(frappe.db.exists("DocType", "EGID Asset Inquiry"))
+        for doctype in (
+            "EGID Brokerage Mandate", "EGID Brokerage Viewing",
+            "EGID Brokerage Offer", "EGID Brokerage Deal",
+            "EGID Brokerage Commission", "EGID Brokerage Payment Receipt",
+        ):
+            self.assertTrue(frappe.db.exists("DocType", doctype), doctype)
 
     def test_operational_roles_are_provisioned(self):
         for role in (
