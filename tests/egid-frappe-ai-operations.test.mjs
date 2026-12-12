@@ -76,3 +76,7 @@ test("private runtime bridge preserves authorization and availability error clas
   assert.match(api, /status == 429 or status >= 500[\s\S]*?frappe\.NetworkError/);
   assert.match(api, /returned an invalid response/);
 });
+
+test("private runtime bridge rejects valid JSON with an unexpected non-object shape", () => {
+  assert.match(api, /if not isinstance\(data, dict\):[\s\S]*?unexpected JSON shape[\s\S]*?returned an invalid response/);
+});
