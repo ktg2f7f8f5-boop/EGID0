@@ -24,6 +24,7 @@ All project mutation APIs are POST-only and staff-gated:
 - `add_project_reference`
 - `transition_egid_project` — enforces allowed status transitions and forward-only lifecycle progression.
 - `assign_egid_project_manager`
+- `add_egid_project_comment` — writes internal comments to the native Frappe project activity timeline.
 
 When a Service Request or License Compliance Record is linked, its legacy textual `project_reference` field is synchronized to the canonical project name during this staged migration. The project reference child row remains the typed relationship record. CRM, ERPNext finance and operational documents remain owned by their respective Frappe apps.
 
