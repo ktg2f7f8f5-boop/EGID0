@@ -92,6 +92,54 @@
       "fieldtype": "Small Text",
       "reqd": 0,
       "permlevel": 1
+    },
+    {
+      "fieldname": "erpnext_sales_invoice",
+      "label": "ERPNext Sales Invoice",
+      "fieldtype": "Link",
+      "options": "Sales Invoice",
+      "read_only": 1,
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "invoice_creation_key",
+      "label": "Invoice Creation Idempotency Key",
+      "fieldtype": "Data",
+      "unique": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "invoice_created_on",
+      "label": "Invoice Created On",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    },
+    {
+      "fieldname": "invoice_customer",
+      "label": "Verified ERPNext Customer",
+      "fieldtype": "Link",
+      "options": "Customer",
+      "read_only": 1
+    },
+    {
+      "fieldname": "invoice_company",
+      "label": "Verified ERPNext Company",
+      "fieldtype": "Link",
+      "options": "Company",
+      "read_only": 1
+    },
+    {
+      "fieldname": "invoice_item",
+      "label": "Verified Brokerage Service Item",
+      "fieldtype": "Link",
+      "options": "Item",
+      "read_only": 1
+    },
+    {
+      "fieldname": "invoice_status_snapshot",
+      "label": "ERPNext Invoice Status Snapshot",
+      "fieldtype": "Data",
+      "read_only": 1
     }
   ],
   "permissions": [
