@@ -259,7 +259,8 @@ async def register_delegated_task(payload: TaskCreateRequest, actor: str = Depen
         raise HTTPException(409, str(exc))
     except ValueError as exc:
         raise HTTPException(400, str(exc))
-    return {"task": task, "worker_execution_enabled": False}
+    return {"task": task, "task_state": "queued_for_human_assignment",
+            "worker_dispatch": "not_dispatched"}
 
 
 @app.post("/v1/ops/tasks/{task_id}/assign")
@@ -274,8 +275,9 @@ async def assign_delegated_task(task_id: str, payload: TaskAssignmentRequest, ac
         raise HTTPException(404, str(exc).strip("'"))
     except ValueError as exc:
         raise HTTPException(409, str(exc))
-    return {"task": task, "worker_execution_enabled": False,
-            "message": "Assignment recorded only; no agent worker was started."}
+    return {"task": task, "task_state": "assigned",
+            "worker_dispatch": "eligible_if_worker_enabled",
+            "message": "Assignment recorded. A running worker may claim it when enabled; human review remains mandatory."}
 
 
 @app.post("/v1/ops/tasks/{task_id}/status")
@@ -287,18 +289,18 @@ async def update_delegated_task_status(task_id: str, payload: TaskStatusRequest,
         raise HTTPException(404, str(exc).strip("'"))
     except ValueError as exc:
         raise HTTPException(409, str(exc))
-    return {"task": task, "worker_execution_enabled": False}
+    return {"task": task, "human_review_required": True}
 
 
 @app.get("/v1/ops/tasks", dependencies=[Depends(require_admin_token)])
 async def get_delegated_tasks(status: str = "", limit: int = 100):
-    return {"tasks": list_tasks(status, limit), "worker_execution_enabled": False}
+    return {"tasks": list_tasks(status, limit), "worker_status": worker_status()}
 
 
 @app.get("/v1/ops/tasks/{task_id}", dependencies=[Depends(require_admin_token)])
 async def get_delegated_task(task_id: str):
     try:
-        return {"task": get_task(task_id), "worker_execution_enabled": False}
+        return {"task": get_task(task_id), "worker_status": worker_status()}
     except KeyError as exc:
         raise HTTPException(404, str(exc).strip("'"))
 
@@ -389,4 +391,4 @@ async def decide_human_task_review(task_id: str, payload: HumanTaskReviewRequest
     except ValueError as exc:
         raise HTTPException(409, str(exc))
     return {"task": task, "decision_recorded": True,
-            "worker_execution_enabled": False, "external_actions_enabled": False}
+            "external_actions_enabled": False, "human_decision_required_for_next_step": True}
