@@ -87,15 +87,12 @@ Activation requires both a human approval/certification evidence reference and a
 
 ## Explicitly not in MVP
 
-- Worker process supervisor, task queue, retries, circuit breaker, health monitoring.
-- Human review inbox for domain-agent outputs beyond the existing advisory review decision flow.
-- Frappe DocTypes/UI for the operations dashboard.
-- Model/provider switching UI.
+- Production worker process supervisor, durable execution queue, leases, retries, circuit breaker and health monitoring.
+- Model/provider switching UI and live provider routing controls.
 - Automatic agent creation, self-modification, self-approval, or automatic retirement.
-- Production deployment or live customer data.
+- Production deployment, live customer data, and external audit-log shipping.
 
-These follow as separate increments after this control-plane MVP is tested and accepted.
-
+The manager-owned review queue and Frappe Desk operations page are implemented as an API-backed MVP, but still require a deployed Frappe site, private runtime, and configured secrets before operational use.
 
 ## Scope extension — Market Intelligence & Relationship portfolio
 
@@ -109,7 +106,7 @@ The registry roadmap must include the following separately manageable specialist
 - Client Milestones & Greetings Coordinator
 - Market Intelligence Editor / Quality Reviewer
 
-Detailed mandates, source policy, public-contact boundaries, data records, cadence, KPIs and release gates are defined in [EGID_MARKET_INTELLIGENCE_AND_RELATIONSHIP_AGENTS_2026-12-12.md](EGID_MARKET_INTELLIGENCE_AND_RELATIONSHIP_AGENTS_2026-12-12.md). These role definitions do not assert that the runtime registry has been seeded with these agents yet. All external distribution, prospect outreach and greetings remain human-approved; personal occasions require voluntarily supplied/confirmed data and consent. No private financial data collection or inferred personal contact details are permitted.
+Detailed mandates, source policy, public-contact boundaries, data records, cadence, KPIs and release gates are defined in [EGID_MARKET_INTELLIGENCE_AND_RELATIONSHIP_AGENTS_2026-12-12.md](EGID_MARKET_INTELLIGENCE_AND_RELATIONSHIP_AGENTS_2026-12-12.md). The registry currently includes the overlapping Market and Competitor Intelligence, SEO Intelligence, and Marketing and Growth roles as Draft. The remaining specialist roles in this portfolio are design definitions and are not yet separate registry entries. All external distribution, prospect outreach and greetings remain human-approved; personal occasions require voluntarily supplied/confirmed data and consent. No private financial data collection or inferred personal contact details are permitted.
 
 
 
@@ -117,7 +114,7 @@ Detailed mandates, source policy, public-contact boundaries, data records, caden
 
 Add a separately governed internal research function, led by a human-appointed Head of Reverse Engineering & Applied Research and coordinated by the EGID AI Manager. Initial specialist roles: Systems & Product Reverse Engineering Analyst; Industrial Process & Production Systems Analyst; Software Architecture & Workflow Analyst; Business Model & Competitor Teardown Analyst; Research Synthesis & Evidence Analyst; Solution Design & Options Analyst; Validation, Risk & Quality Reviewer. The detailed mandate, research method, report format, safeguards, integration points, KPIs and initial work queue are specified in [EGID_REVERSE_ENGINEERING_RESEARCH_OFFICE_2026-12-12.md](EGID_REVERSE_ENGINEERING_RESEARCH_OFFICE_2026-12-12.md).
 
-These roles are proposed registry entries only; do not represent them as seeded or active until implemented and verified. They operate read-only at first, use only authorized materials and tests, preserve evidence provenance, and provide options/recommendations for human review. No unauthorized access, circumvention, proprietary copying, intrusive testing, autonomous production changes or decision authority is permitted.
+The Reverse Engineering and Applied Research Analyst is seeded as a Draft registry entry. The other specialist functions remain proposed roles and are not separate registry entries yet. They operate read-only at first, use only authorized materials and tests, preserve evidence provenance, and provide options/recommendations for human review. No unauthorized access, circumvention, proprietary copying, intrusive testing, autonomous production changes or decision authority is permitted.
 
 ## Replaceability and oversight standard
 
