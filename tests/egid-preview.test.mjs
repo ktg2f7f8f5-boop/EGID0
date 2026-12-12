@@ -105,13 +105,13 @@ test("every static inline click handler resolves to a first-party runtime functi
   ];
   const runtime = [html, ...await Promise.all(runtimePaths.map(path =>
     readFile(new URL("../" + path, import.meta.url), "utf8")
-  ))].join("\\n");
-  const handlers = [...html.matchAll(/\\bonclick\\s*=\\s*["']\\s*([A-Za-z_$][\\w$]*)\\s*\\(/gi)]
+  ))].join("\n");
+  const handlers = [...html.matchAll(/\bonclick\s*=\s*["']\s*([A-Za-z_$][\w$]*)\s*\(/gi)]
     .map(match => match[1]);
   assert.ok(handlers.length > 0, "expected interactive controls");
   for (const name of new Set(handlers)) {
-    const escaped = name.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
-    const declaration = new RegExp("(?:function\\\\s+" + escaped + "\\\\s*\\\\(|window\\\\." + escaped + "\\\\s*=)");
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const declaration = new RegExp("(?:function\\s+" + escaped + "\\s*\\(|window\\." + escaped + "\\s*=)");
     assert.match(runtime, declaration, "click handler must resolve: " + name);
   }
 });
