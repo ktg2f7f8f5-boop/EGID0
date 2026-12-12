@@ -47,6 +47,25 @@ REVOKE ALL ON TABLE public.brokerage_audit_events FROM anon, authenticated;
 GRANT SELECT ON TABLE public.brokerage_audit_events TO authenticated;
 REVOKE ALL ON SEQUENCE public.brokerage_audit_events_id_seq FROM anon, authenticated;
 
+CREATE OR REPLACE FUNCTION private.prevent_brokerage_audit_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public, pg_temp
+AS $function$
+BEGIN
+  RAISE EXCEPTION 'Brokerage audit events are append-only; % is not permitted', TG_OP
+    USING ERRCODE = 'insufficient_privilege';
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION private.prevent_brokerage_audit_mutation() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS brokerage_audit_events_no_mutation
+  ON public.brokerage_audit_events;
+CREATE TRIGGER brokerage_audit_events_no_mutation
+  BEFORE UPDATE OR DELETE ON public.brokerage_audit_events
+  FOR EACH ROW EXECUTE FUNCTION private.prevent_brokerage_audit_mutation();
+
 CREATE OR REPLACE FUNCTION private.write_brokerage_audit_event()
 RETURNS trigger
 LANGUAGE plpgsql
