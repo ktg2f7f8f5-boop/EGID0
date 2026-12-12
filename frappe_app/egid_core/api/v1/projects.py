@@ -210,8 +210,6 @@ def create_project_from_brokerage_deal(brokerage_deal, project_title, project_ty
         "client_email": client.get("email"),
         "client_phone": client.get("mobile_no"),
         "project_summary": summary,
-        "estimated_investment": frappe.utils.flt(deal.agreed_amount),
-        "currency": deal.currency,
         "project_manager": project_manager,
         "references": [
             {"reference_type": "Brokerage Deal", "reference_name": deal.name,
