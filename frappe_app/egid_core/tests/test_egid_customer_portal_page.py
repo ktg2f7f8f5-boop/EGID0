@@ -55,3 +55,16 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
         self.assertEqual(len(egid_items), 1)
         self.assertEqual(egid_items[0].get("role"), "EGID Client")
         self.assertEqual(egid_items[0].get("reference_doctype"), "EGID Service Request")
+
+    def test_after_migrate_synchronizes_native_portal_menu(self):
+        from egid_core.install import after_migrate
+
+        settings = frappe._dict(sync_menu=lambda: None)
+        with (
+            patch("egid_core.install.ensure_roles"),
+            patch("egid_core.install.frappe.db.exists", return_value=True),
+            patch("egid_core.install.frappe.get_single", return_value=settings) as get_single,
+        ):
+            after_migrate()
+
+        get_single.assert_called_once_with("Portal Settings")
