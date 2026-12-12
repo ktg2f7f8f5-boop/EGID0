@@ -1,0 +1,160 @@
+frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
+    const page = frappe.ui.make_app_page({
+        parent: wrapper,
+        title: __("EGID AI Operations"),
+        single_column: true
+    });
+
+    const esc = (value) => frappe.utils.escape_html(String(value == null ? "—" : value));
+    const root = $(`<div class="egid-ai-ops">
+        <div class="alert alert-info">
+            <strong>${__("Human-supervised AI operations")}</strong>
+            <div>${__("Agents are advisory-only. Human managers review outputs; owner and senior management remain the escalation authority.")}</div>
+        </div>
+        <div class="row">
+            <div class="col-md-6"><div class="egid-ops-panel">
+                <h4>${__("Agent supervision")}</h4>
+                <div class="egid-agent-list text-muted">${__("Loading agent supervision…")}</div>
+            </div></div>
+            <div class="col-md-6"><div class="egid-ops-panel">
+                <h4>${__("Human review queue")}</h4>
+                <div class="egid-review-list text-muted">${__("Loading review queue…")}</div>
+            </div></div>
+        </div>
+        <div class="text-muted small egid-ops-footnote">
+            ${__("No worker is started from this page. Decisions are recorded for audit; external communications and business decisions remain outside agent authority.")}
+        </div>
+    </div>`);
+    page.main.append(root);
+    page.add_inner_button(__("Refresh"), () => refresh());
+
+    function call(method, args) {
+        return frappe.call({ method: "egid_core.api.v1.ai_operations." + method, args: args || {} });
+    }
+
+    function assignManager(agent) {
+        const dialog = new frappe.ui.Dialog({
+            title: __("Assign human manager"),
+            fields: [
+                {fieldname: "manager_user", label: __("Direct manager"), fieldtype: "Link", options: "User", reqd: 1},
+                {fieldname: "backup_manager_user", label: __("Backup manager"), fieldtype: "Link", options: "User"},
+                {fieldname: "scope", label: __("Review scope"), fieldtype: "Data", reqd: 1,
+                    default: "full_agent_workflow_review"},
+                {fieldname: "reason", label: __("Assignment reason"), fieldtype: "Small Text", reqd: 1}
+            ],
+            primary_action_label: __("Save assignment"),
+            primary_action(values) {
+                dialog.disable_primary_action();
+                call("assign_agent_manager", {
+                    agent_id: agent.agent_id,
+                    manager_user: values.manager_user,
+                    backup_manager_user: values.backup_manager_user || "",
+                    scope: values.scope,
+                    reason: values.reason
+                }).then(() => {
+                    dialog.hide();
+                    frappe.show_alert({message: __("Human manager assignment saved"), indicator: "green"});
+                    refresh();
+                }).catch(() => dialog.enable_primary_action());
+            }
+        });
+        dialog.show();
+    }
+
+    function reviewTask(task, decision) {
+        const labels = {
+            confirm: __("Confirm output"),
+            return: __("Return for correction"),
+            escalate: __("Escalate to owner / senior management")
+        };
+        frappe.prompt([
+            {fieldname: "reason", label: __("Review reason / evidence checked"), fieldtype: "Small Text", reqd: 1}
+        ], (values) => {
+            call("review_agent_task", {
+                task_id: task.task_id,
+                decision,
+                reason: values.reason
+            }).then(() => {
+                frappe.show_alert({message: __("Review decision recorded"), indicator: "green"});
+                refresh();
+            });
+        }, labels[decision], __("Record decision"));
+    }
+
+    function renderAgents(items) {
+        const html = items.map((item) => {
+            const assigned = item.manager_id;
+            const status = assigned ? __("Manager assigned") : __("Owner / senior management fallback — direct manager required");
+            return `<div class="egid-ops-item">
+                <div class="egid-ops-item-head">
+                    <strong>${esc(item.agent_id)}</strong>
+                    <span class="indicator-pill ${assigned ? "green" : "orange"}">${esc(status)}</span>
+                </div>
+                <div class="text-muted small">${__("Direct manager")}: ${esc(item.manager_id || __("Not assigned"))}</div>
+                <div class="text-muted small">${__("Backup manager")}: ${esc(item.backup_manager_id || __("Not assigned"))}</div>
+                <div class="text-muted small">${__("Escalation")}: ${esc(item.escalation_authority)}</div>
+                <button class="btn btn-xs btn-default egid-assign-manager" data-agent="${esc(item.agent_id)}">
+                    ${assigned ? __("Change manager") : __("Assign manager")}
+                </button>
+            </div>`;
+        }).join("");
+        root.find(".egid-agent-list").html(html || `<p class="text-muted">${__("No agents registered.")}</p>`);
+        root.find(".egid-assign-manager").on("click", function () {
+            const id = $(this).attr("data-agent");
+            const item = items.find((x) => x.agent_id === id);
+            if (item) assignManager(item);
+        });
+    }
+
+    function renderQueue(items) {
+        const html = items.map((task) => {
+            const review = task.human_review || {};
+            const buttons = review.review_status === "pending" || review.review_status === "returned" || review.review_status === "escalated";
+            return `<div class="egid-ops-item">
+                <div class="egid-ops-item-head"><strong>${esc(task.title)}</strong>
+                    <span class="indicator-pill orange">${esc(review.review_status)}</span></div>
+                <div class="text-muted small">${__("Task")}: ${esc(task.task_id)}</div>
+                <div class="text-muted small">${__("Agent")}: ${esc(task.assigned_agent_id)}</div>
+                <div class="text-muted small">${__("Responsible manager")}: ${esc(review.manager_id)}</div>
+                <p>${esc(task.result_summary || task.description || __("No summary supplied"))}</p>
+                ${buttons ? `<div class="egid-review-actions">
+                    <button class="btn btn-xs btn-primary" data-task="${esc(task.task_id)}" data-decision="confirm">${__("Confirm")}</button>
+                    <button class="btn btn-xs btn-default" data-task="${esc(task.task_id)}" data-decision="return">${__("Return")}</button>
+                    <button class="btn btn-xs btn-warning" data-task="${esc(task.task_id)}" data-decision="escalate">${__("Escalate")}</button>
+                </div>` : ""}
+            </div>`;
+        }).join("");
+        root.find(".egid-review-list").html(html || `<p class="text-muted">${__("No tasks awaiting human review.")}</p>`);
+        root.find(".egid-review-actions button").on("click", function () {
+            const task = items.find((x) => x.task_id === $(this).attr("data-task"));
+            if (task) reviewTask(task, $(this).attr("data-decision"));
+        });
+    }
+
+    function refresh() {
+        root.find(".egid-agent-list,.egid-review-list").text(__("Loading…"));
+        Promise.all([
+            call("list_agent_supervision"),
+            call("list_human_review_queue", {limit: 100})
+        ]).then(([agents, queue]) => {
+            renderAgents((agents.message || agents).supervision || []);
+            renderQueue((queue.message || queue).items || []);
+        }).catch(() => {
+            root.find(".egid-agent-list,.egid-review-list").text(
+                __("Unable to load operations. Check the private runtime connection and your EGID AI Operations role.")
+            );
+        });
+    }
+
+    $("<style>").text(`
+        .egid-ai-ops { padding: 8px 0 24px; }
+        .egid-ops-panel { background: var(--card-bg); border: 1px solid var(--border-color);
+            border-radius: 10px; padding: 16px; margin-bottom: 16px; min-height: 240px; }
+        .egid-ops-item { border-top: 1px solid var(--border-color); padding: 12px 0; }
+        .egid-ops-item-head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+        .egid-ops-item p { margin: 8px 0; white-space: pre-wrap; }
+        .egid-ops-item .btn { margin: 6px 4px 0 0; }
+        .egid-ops-footnote { padding-top: 8px; }
+    `).appendTo(document.head);
+    refresh();
+};
