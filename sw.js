@@ -1,5 +1,5 @@
 // EGID Service Worker — app shell cache. Bump CACHE_VERSION with each release.
-const CACHE_VERSION = 'egid-v22-cairo-offline-route-overlay';
+const CACHE_VERSION = 'egid-v23-cairo-woff2-route-fixes';
 const SHELL = [
   './',
   './index.html',
@@ -13,8 +13,12 @@ const SHELL = [
   './frontend/egid-frappe-workflows.js',
   './frontend/egid-gpt-assistant.js',
   './frontend/egid-assistant-hub.js',
-  './fonts/Cairo-Variable.ttf'
-
+  './fonts/cairo-arabic-400-normal.woff2',
+  './fonts/cairo-latin-400-normal.woff2',
+  './fonts/cairo-latin-ext-400-normal.woff2',
+  './fonts/cairo-arabic-700-normal.woff2',
+  './fonts/cairo-latin-700-normal.woff2',
+  './fonts/cairo-latin-ext-700-normal.woff2'
 ];
 
 self.addEventListener('install', (event) => {
