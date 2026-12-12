@@ -121,7 +121,7 @@ export const frappePortal = {
   }) => call<FrappeServiceRequest>('create_service_request', input, 'POST'),
   getMyServiceRequests: (limit = 30) =>
     call<Array<{ name: string; subject: string; request_type: string; status: string; creation: string; modified: string }>>('get_my_service_requests', { limit }, 'GET'),
-  createConsultationBooking: (input: { starts_at: string; duration_minutes?: number; organization_ref?: string }) =>
+  createConsultationBooking: (input: { starts_at: string; idempotency_key: string; duration_minutes?: number; organization_ref?: string }) =>
     call<FrappeConsultationBooking>('create_consultation_booking', input, 'POST'),
   getMyConsultationBookings: (limit = 30) =>
     call<FrappeConsultationBooking[]>('get_my_consultation_bookings', { limit }, 'GET'),
