@@ -29,6 +29,17 @@ Add to `EGID Brokerage Commission`:
 
 Do not add guessed default accounts, tax templates, company, customer, item, or currency conversion rules. Those are site configuration and must be explicitly validated.
 
+## 3.1 Schema groundwork committed
+
+The commission DocType now includes the protected ERPNext linkage fields defined above:
+`erpnext_sales_invoice`, `invoice_creation_key`, `invoice_created_on`,
+`invoice_customer`, `invoice_company`, `invoice_item`, and
+`invoice_status_snapshot`. The idempotency key is unique and all linkage/configuration
+fields are read-only to ordinary Desk edits. Metadata tests assert the Link targets,
+read-only flags, and uniqueness. These fields do not enable invoice creation by
+themselves; the public API remains fail-closed until the controlled transaction,
+configuration validation, and reconciliation tests are implemented.
+
 ## 4. Controlled invoice creation contract
 
 Replace the reference-only action with a finance-only action that:
