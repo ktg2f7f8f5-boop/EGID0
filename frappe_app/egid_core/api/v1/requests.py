@@ -12,6 +12,32 @@ def _require_any_role(roles):
         frappe.throw("غير مصرح بتنفيذ هذا الإجراء.", frappe.PermissionError)
 
 
+def _lock_consultation_days(starts_on, ends_on):
+    """Acquire transaction-scoped InnoDB locks for all calendar days in an interval."""
+    day = frappe.utils.getdate(starts_on)
+    last_day = frappe.utils.getdate(ends_on)
+    lock_days = []
+    while day <= last_day:
+        lock_days.append(day)
+        day = frappe.utils.add_days(day, 1)
+    lock_keys = []
+    for lock_day in sorted(lock_days):
+        lock_key = lock_day.isoformat()
+        frappe.db.sql(
+            """INSERT IGNORE INTO `tabEGID Consultation Day Lock`
+            (name, creation, modified, owner, modified_by, docstatus, idx, lock_date)
+            VALUES (%s, NOW(), NOW(), %s, %s, 0, 0, %s)""",
+            (lock_key, frappe.session.user, frappe.session.user, lock_key),
+        )
+        frappe.db.sql(
+            """SELECT name FROM `tabEGID Consultation Day Lock`
+            WHERE name = %s FOR UPDATE""",
+            lock_key,
+        )
+        lock_keys.append(lock_key)
+    return lock_keys
+
+
 @frappe.whitelist(methods=["POST"])
 def create_service_request(request_type, subject, contact_name, contact_phone=None,
                            contact_email=None, company_name=None, preferred_channel="Phone",
@@ -214,25 +240,7 @@ def confirm_consultation_appointment(name):
     # Serialize confirmations for every calendar day touched by the 60-minute
     # interval. The InnoDB row locks live until request commit/rollback.
     # Locking reads below avoid a stale REPEATABLE READ snapshot after waiting.
-    day = frappe.utils.getdate(starts_on)
-    last_day = frappe.utils.getdate(ends_on)
-    lock_days = []
-    while day <= last_day:
-        lock_days.append(day)
-        day = frappe.utils.add_days(day, 1)
-    for lock_day in sorted(lock_days):
-        lock_key = lock_day.isoformat()
-        frappe.db.sql(
-            """INSERT IGNORE INTO `tabEGID Consultation Day Lock`
-            (name, creation, modified, owner, modified_by, docstatus, idx, lock_date)
-            VALUES (%s, NOW(), NOW(), %s, %s, 0, 0, %s)""",
-            (lock_key, frappe.session.user, frappe.session.user, lock_key),
-        )
-        frappe.db.sql(
-            """SELECT name FROM `tabEGID Consultation Day Lock`
-            WHERE name = %s FOR UPDATE""",
-            lock_key,
-        )
+    _lock_consultation_days(starts_on, ends_on)
 
     conflicts = frappe.db.sql(
         """SELECT name FROM `tabEvent`
