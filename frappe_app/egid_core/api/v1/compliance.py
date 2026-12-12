@@ -71,7 +71,9 @@ def transition_license_compliance_record(name, status, note=None, application_re
 
 
 @frappe.whitelist(methods=["POST"])
-def assign_compliance_responsibility(name, responsibility, responsible_user=None,\n                                     external_agreement_signed=0, external_agreement_file=None,\n                                     external_agreement_reference=None):
+def assign_compliance_responsibility(name, responsibility, responsible_user=None,
+                                     external_agreement_signed=0, external_agreement_file=None,
+                                     external_agreement_reference=None):
     _require_compliance_staff()
     allowed = {"EGID", "Client Internal Team", "External Approved Party", "Deferred / Not Required"}
     if responsibility not in allowed:
