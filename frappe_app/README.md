@@ -29,7 +29,20 @@ The original Frappe v16 vertical slice also defines `EGID Industrial Asset`, `EG
 | EGID Operations | procurement, labor, logistics, marketing and operations | scaffold |
 | EGID Governance | audit, dictionaries, policies and AI human oversight | scaffold; audit foundation exists |
 
-Module folders are architectural scaffolding until their DocTypes, controllers, permissions, workflows, tests and migration gates are implemented. Do not infer module completeness from its presence in `modules.txt`.
+The module directories are architectural scaffolding until their DocTypes, controllers, permissions, workflows, tests and migration gates are implemented. Do not infer module completeness from its presence in `modules.txt`.
+
+## Install into a disposable Frappe v16 Bench
+
+From the repository root, use a disposable Bench only:
+
+```bash
+bench get-app egid_core <repository-url>
+bench --site <disposable-site> install-app egid_core
+bench --site <disposable-site> migrate
+bench --site <disposable-site> run-tests --app egid_core
+```
+
+The CI compatibility matrix provisions disposable Frappe/MariaDB environments. A passing CI job validates that isolated matrix only; it does not establish a live production install, production data migration, domain cutover, or browser acceptance.
 
 ## Operating rules
 - Frappe/MariaDB is the target transactional source of truth after per-domain cutover acceptance.
