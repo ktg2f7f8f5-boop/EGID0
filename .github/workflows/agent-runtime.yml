@@ -7,7 +7,7 @@ on:
       - "agent-runtime/**"
       - ".github/workflows/agent-runtime.yml"
   push:
-    branches: [main]
+    branches: [main, EGID-UNIFIED-FRAPPE-CORE]
     paths:
       - "agent-runtime/**"
       - ".github/workflows/agent-runtime.yml"
