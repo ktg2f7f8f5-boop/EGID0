@@ -174,3 +174,12 @@ Set egid_agent_runtime_url, egid_agent_admin_token, and egid_agent_proxy_secret 
 The Frappe Desk page EGID AI Operations is registered under EGID Core and is visible to System Manager and EGID AI Operations Manager. It displays all 17 registered agent supervision records, direct and backup manager assignments, escalation route, and the manager-owned task review queue. Managers can confirm, return or escalate task outputs. The same-origin browser adapter exposes only Frappe session-authenticated methods; all privileged service credentials remain server-side.
 
 The page and bridge require a deployed Frappe site plus a privately deployed runtime with matching secrets. GitHub Pages remains a static preview and cannot execute these authenticated operations.
+
+### Scope, transfer and audit safeguards
+
+- The supervision registry read endpoint and human-review queue require the signed Frappe human assertion. A direct/backup manager sees only their own assigned agents and tasks.
+- Only explicitly configured owner/senior-management principals and operations-administrator principals can view the full supervision registry and review queue. Configure these separately with EGID_AGENT_OWNER_PRINCIPALS and EGID_AGENT_SUPERVISION_ADMIN_PRINCIPALS.
+- Changing an agent's manager transfers all open review assignments for that agent to the new manager/backup and records a corresponding task audit event. Closed review decisions remain attributed to the reviewer who made them.
+- A task's manager and backup are snapshotted when the task is assigned. Agent completion moves the review state to pending; it does not equal manager confirmation.
+- The model-review decision endpoint also requires the signed human assertion and records decided_by. Legacy review databases are migrated to add that attribution column.
+- HMAC assertions include a one-time nonce, timestamp, human principal, HTTP method and route. The runtime consumes each nonce once in the persistent audit database and rejects expired or replayed assertions.
