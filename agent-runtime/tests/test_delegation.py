@@ -21,6 +21,10 @@ class DelegationTests(unittest.TestCase):
     def _activate(self, agent_id):
         registry.transition_agent(agent_id, "testing", "human-admin", "Start isolated tests")
         registry.transition_agent(agent_id, "approved", "human-admin", "Contract tests passed", "TEST-1")
+        registry.assign_human_manager(
+            agent_id, "human:test-manager", "human:test-owner",
+            "Assign isolated test supervisor"
+        )
         registry.transition_agent(agent_id, "active", "human-admin", "Human-approved test activation", "APPROVAL-1")
 
     def test_role_catalog_exposes_team_functions_without_self_grant(self):
