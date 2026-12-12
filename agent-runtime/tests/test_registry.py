@@ -18,12 +18,20 @@ class AgentRegistryTests(unittest.TestCase):
     def test_seed_is_idempotent_and_internal_only(self):
         first = registry.list_agents()
         second = registry.list_agents()
-        self.assertEqual(len(first), 11)
-        self.assertEqual(len(second), 11)
+        self.assertEqual(len(first), 17)
+        self.assertEqual(len(second), 17)
         self.assertTrue(all(x["status"] == "draft" for x in second))
         self.assertTrue(all(x["internal_only"] == 1 for x in second))
         self.assertTrue(all(x["customer_contact"] == 0 for x in second))
         self.assertTrue(all(x["decision_authority"] == 0 for x in second))
+        expected_specialists = {
+            "research_growth_intelligence", "reverse_engineering_research",
+            "market_competitor_intelligence", "seo_intelligence",
+            "marketing_growth", "ai_governance_oversight",
+        }
+        self.assertTrue(expected_specialists.issubset({x["agent_id"] for x in second}))
+        self.assertTrue(all(x["status"] == "draft" for x in second
+                            if x["agent_id"] in expected_specialists))
 
     def test_happy_path_requires_evidence_to_activate_and_audits(self):
         registry.transition_agent("industrial_asset", "testing", "test-admin", "Begin tests")
