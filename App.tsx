@@ -434,7 +434,24 @@ export default function App() {
       if (!live) return
       let requestResult=requests
       if(requests.error && (requests.error.code==='42703'||requests.error.code==='PGRST204')) {
-        requestResult=await supabase!.from('service_requests').select('id,subject,service_type,status,created_at').order('created_at',{ascending:false}).limit(30)
+        const legacyRequests=await supabase!.from('service_requests')
+          .select('id,subject,service_type,status,created_at')
+          .order('created_at',{ascending:false}).limit(30)
+        if(!legacyRequests.error) {
+          requestResult={
+            ...requests,
+            data:legacyRequests.data?.map(item=>({
+              ...item,
+              project_id:null,
+              responsibility_owner:'deferred',
+              assigned_user_id:null,
+              estimated_cost:null,
+              currency:'EGP',
+              target_date:null,
+            }))??null,
+            error:null,
+          }
+        }
       }
       if (!live) return
       const failed = [requestResult,projects,bookings,payments,expertRows,brokerageCases,mandates,viewings,offers,deals,commissions,auditLogs,propertyRows].some(result => result.error)
@@ -1080,7 +1097,15 @@ export default function App() {
           details:requestDetails.trim()||null,preferred_language:lang,status:'submitted',
         }).select('id,service_type,subject,status,created_at').single()
         if(legacy.error)throw legacy.error
-        savedRequest=legacy.data
+        savedRequest={
+          ...legacy.data,
+          project_id:null,
+          responsibility_owner:'deferred',
+          assigned_user_id:null,
+          estimated_cost:null,
+          currency:'EGP',
+          target_date:null,
+        }
         usedLegacyRequestSchema=true
       }
       if (savedRequest) setMyRequests(current=>[savedRequest,...current])
