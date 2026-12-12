@@ -54,6 +54,35 @@ class AgentRegistryTests(unittest.TestCase):
         self.assertEqual(item["status"], "draft")
         self.assertEqual(registry.lifecycle_history("brokerage"), [])
 
+    def test_default_escalation_exists_but_direct_manager_is_required_for_activation(self):
+        supervision = registry.get_agent_supervision("industrial_asset")
+        self.assertIsNone(supervision["manager_id"])
+        self.assertEqual(supervision["escalation_authority"], "egid_owner_and_senior_management")
+        registry.transition_agent("industrial_asset", "testing", "test-admin", "Begin tests")
+        registry.transition_agent("industrial_asset", "approved", "test-admin", "Tests passed", "QA-1")
+        with self.assertRaisesRegex(ValueError, "direct human manager"):
+            registry.transition_agent("industrial_asset", "active", "test-admin", "Activate", "APPROVAL-1")
+
+    def test_human_manager_assignment_and_audit(self):
+        assignment = registry.assign_human_manager(
+            "industrial_asset", "human:manager-17", "human:owner-1",
+            "Assign accountable manager", "asset and brokerage quality review",
+            "human:backup-4"
+        )
+        self.assertEqual(assignment["manager_id"], "human:manager-17")
+        self.assertEqual(assignment["backup_manager_id"], "human:backup-4")
+        self.assertEqual(assignment["escalation_authority"], "egid_owner_and_senior_management")
+        history = registry.human_supervision_history("industrial_asset")
+        self.assertEqual(len(history), 1)
+        self.assertEqual(history[0]["assigned_by"], "human:owner-1")
+
+    def test_manager_assignment_rejects_non_human_or_self_backup(self):
+        with self.assertRaises(ValueError):
+            registry.assign_human_manager("brokerage", "agent:brokerage", "human:owner-1", "Invalid manager")
+        with self.assertRaises(ValueError):
+            registry.assign_human_manager("brokerage", "human:manager-1", "human:owner-1",
+                                           "Invalid backup", backup_manager_id="human:manager-1")
+
     def test_retired_agent_cannot_be_reactivated(self):
         registry.transition_agent("seo", "retired", "test-admin", "Retire unused agent")
         with self.assertRaises(ValueError):
