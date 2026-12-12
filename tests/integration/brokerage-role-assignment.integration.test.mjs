@@ -25,6 +25,8 @@ const cases = {
   four:"10000000-0000-4000-8000-000000000004",
 };
 const dealId = "20000000-0000-4000-8000-000000000001";
+const dealTwoId = "20000000-0000-4000-8000-000000000002";
+const dealFourId = "20000000-0000-4000-8000-000000000004";
 
 async function createHarness() {
   const db = new PGlite();
@@ -58,7 +60,7 @@ async function createHarness() {
 
 
   await db.exec(migration);
-  await db.exec("GRANT SELECT, INSERT, UPDATE, DELETE ON public.brokerage_case_assignment_events, public.brokerage_cases, public.brokerage_viewings, public.brokerage_offers, public.brokerage_deals, public.brokerage_commissions TO authenticated;");
+  await db.exec("GRANT SELECT ON public.brokerage_case_assignment_events TO authenticated; GRANT SELECT, INSERT, UPDATE, DELETE ON public.brokerage_cases, public.brokerage_viewings, public.brokerage_offers, public.brokerage_deals, public.brokerage_commissions TO authenticated;");
   const seed = [
     "INSERT INTO auth.users (id) VALUES " +
       [ids.owner,ids.brokerA,ids.brokerB,ids.supervisorA,ids.supervisorB,ids.client,ids.finance,ids.ordinary,ids.pendingBroker]
@@ -122,7 +124,7 @@ test("brokerage assignment migration passes PostgreSQL integration and RLS scena
       "INSERT INTO public.brokerage_viewings (case_id) VALUES ('" + cases.one + "'),('" + cases.two + "'),('" + cases.four + "');" +
       "INSERT INTO public.brokerage_offers (case_id, submitted_by, amount) VALUES " +
       "('" + cases.one + "','" + ids.client + "',100),('" + cases.two + "','" + ids.client + "',200),('" + cases.four + "','" + ids.client + "',300);" +
-      "INSERT INTO public.brokerage_deals (id, case_id, agreed_amount) VALUES ('" + dealId + "','" + cases.one + "',1000);" +
+      "INSERT INTO public.brokerage_deals (id, case_id, agreed_amount) VALUES ('" + dealId + "','" + cases.one + "',1000),('" + dealTwoId + "','" + cases.two + "',2000),('" + dealFourId + "','" + cases.four + "',4000);" +
       "INSERT INTO public.brokerage_commissions (deal_id, payer_user_id, commission_amount) VALUES ('" + dealId + "','" + ids.client + "',50);"
     );
 
@@ -144,8 +146,8 @@ test("brokerage assignment migration passes PostgreSQL integration and RLS scena
       assert.equal(await visibleCount(ids.brokerB, table), 2, "broker B scope on " + table);
     }
     assert.equal(await visibleCount(ids.brokerA, "brokerage_case_assignment_events"), 1);
-    assert.equal(await visibleCount(ids.supervisorA, "brokerage_case_assignment_events"), 2);
-    assert.equal(await visibleCount(ids.supervisorB, "brokerage_case_assignment_events"), 1);
+    assert.equal(await visibleCount(ids.supervisorA, "brokerage_case_assignment_events"), 3);
+    assert.equal(await visibleCount(ids.supervisorB, "brokerage_case_assignment_events"), 2);
     assert.equal(await visibleCount(ids.finance, "brokerage_commissions"), 1);
     assert.equal(await visibleCount(ids.brokerB, "brokerage_commissions"), 0);
 
