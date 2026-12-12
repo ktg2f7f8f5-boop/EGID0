@@ -49,6 +49,10 @@ TASK_CAPABILITIES = {
     "workflow_triage": "workflow_triage",
 }
 
+class IdempotencyConflictError(ValueError):
+    """An idempotency key was reused with a different task payload."""
+
+
 TASK_STATES = {"queued", "assigned", "in_progress", "completed", "failed", "needs_human_review"}
 FINAL_STATES = {"completed", "failed", "needs_human_review"}
 
@@ -168,7 +172,7 @@ def create_task(task_type: str, title: str, description: str, requested_by: str,
                     and existing["original_agent_id"] == (preferred_agent_id.strip() or None)
                 )
                 if not same_request:
-                    raise ValueError("Idempotency key was already used for a different task request.")
+                    raise IdempotencyConflictError("Idempotency key was already used for a different task request.")
                 existing_task_id = existing["task_id"]
         if existing_task_id is None:
             db.execute("""INSERT INTO delegated_tasks
