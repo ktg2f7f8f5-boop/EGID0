@@ -197,9 +197,19 @@ def get_agent_supervision(agent_id: str):
 
 def list_agent_supervision():
     initialize_registry()
+    agents = {row["agent_id"]: row for row in list_agents()}
     with _connect() as db:
         ids = db.execute("SELECT agent_id FROM agent_registry ORDER BY agent_id").fetchall()
-    return [get_agent_supervision(row["agent_id"]) for row in ids]
+    items = []
+    for row in ids:
+        item = get_agent_supervision(row["agent_id"])
+        agent = agents[row["agent_id"]]
+        item["display_name"] = agent["display_name"]
+        item["purpose"] = agent["purpose"]
+        item["lifecycle_status"] = agent["status"]
+        item["version"] = agent["version"]
+        items.append(item)
+    return items
 
 
 def assign_human_manager(agent_id: str, manager_id: str, assigned_by: str,
