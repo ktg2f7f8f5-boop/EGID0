@@ -101,10 +101,6 @@
       "role": "EGID Read Only Auditor",
       "read": 1,
       "report": 1
-    },
-    {
-      "role": "EGID Client",
-      "create": 1
     }
   ],
   "sort_field": "modified",
