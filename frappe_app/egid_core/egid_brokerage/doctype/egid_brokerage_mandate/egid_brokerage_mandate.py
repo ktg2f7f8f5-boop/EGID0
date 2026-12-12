@@ -4,6 +4,8 @@ from frappe.model.document import Document
 
 class EGIDBrokerageMandate(Document):
     def validate(self):
+        if self.is_new() and (self.status != "Draft" or self.approved_by or self.approved_on):
+            frappe.throw("New mandates must start as Draft and cannot be pre-approved.")
         previous = self.get_doc_before_save() if not self.is_new() else None
         if previous and any(previous.get(field) != self.get(field) for field in ("status", "approved_by", "approved_on")) and not getattr(frappe.flags, "egid_brokerage_workflow_action", False):
             frappe.throw("Mandate approval and status changes must use the EGID brokerage workflow.")
