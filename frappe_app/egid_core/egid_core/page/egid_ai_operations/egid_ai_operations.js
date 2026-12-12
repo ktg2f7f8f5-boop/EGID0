@@ -127,7 +127,7 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
                 }
             });
             dialog.show();
-            dialog.set_value("agent_id", options[0].value);
+            dialog.set_value("agent_id", options[0].label);
         }).catch(() => {
             frappe.msgprint(__("Unable to load eligible substitutes from the private runtime."));
         });
