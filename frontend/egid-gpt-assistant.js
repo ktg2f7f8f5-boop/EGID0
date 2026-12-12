@@ -65,6 +65,53 @@
     if (input) input.focus();
   }
 
+
+  async function refreshAssistantStatus() {
+    const status = document.getElementById("egid-gpt-status");
+    if (!status) return;
+    if (!configured() || !window.EGIDFrappeClient) {
+      status.textContent = tr(
+        "وضع المعاينة: الواجهة تعمل دون خادم Frappe. لن يتم توليد إجابات GPT في هذه النسخة.",
+        "Preview mode: the interface is running without a Frappe server. GPT replies are disabled in this build."
+      );
+      return;
+    }
+    status.textContent = tr("جارٍ التحقق من خادم EGID...","Checking the EGID server...");
+    try {
+      const api = window.EGIDFrappeClient.create({
+        basePath: String(window.EGID_API_BASE).trim(),
+        timeoutMs: 12000
+      });
+      const context = await api.getContext();
+      if (!context || !context.authenticated) {
+        status.textContent = tr(
+          "خادم EGID متاح. سجّل الدخول لتفعيل المساعد الشخصي.",
+          "EGID server is reachable. Sign in to use the personal assistant."
+        );
+        return;
+      }
+      const readiness = await api.getAssistantStatus();
+      if (!readiness || readiness.ok !== true) {
+        status.textContent = tr("تعذر التحقق من إعداد المساعد على الخادم.","Could not verify assistant configuration on the server.");
+      } else if (!readiness.configured) {
+        status.textContent = tr(
+          "خادم EGID متاح، لكن إعداد OpenAI غير مكتمل. يلزم ضبط المفتاح السري على الخادم.",
+          "EGID server is reachable, but OpenAI is not configured. An administrator must set the server-side secret."
+        );
+      } else {
+        status.textContent = tr(
+          "إعداد المساعد موجود على الخادم. لم يتم تأكيد اتصال OpenAI بعد؛ يؤكده أول رد ناجح.",
+          "Assistant configuration is present. OpenAI connectivity is not yet verified; the first successful reply will confirm it."
+        );
+      }
+    } catch (error) {
+      status.textContent = tr(
+        "تعذر الوصول إلى خادم EGID أو التحقق من الجلسة. لم يتم إرسال سؤالك إلى GPT.",
+        "Could not reach EGID or verify the session. Your question was not sent to GPT."
+      );
+    }
+  }
+
   function getPageContext() {
     const current = Array.isArray(window.hist) && Number.isInteger(window.hi) ? window.hist[window.hi] : null;
     const page = document.querySelector("#main .page:last-child");
