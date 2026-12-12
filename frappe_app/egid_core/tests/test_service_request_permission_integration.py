@@ -30,6 +30,15 @@ from frappe.client import get as get_document
 class TestServiceRequestPermissionIntegration(FrappeTestCase):
     def setUp(self):
         super().setUp()
+        # Frappe's built-in user-creation throttle is unrelated to EGID's
+        # production rate limits. Disable it only while this disposable test
+        # case creates synthetic users; production throttling remains intact.
+        throttle_patcher = patch(
+            "frappe.core.doctype.user.user.throttle_user_creation",
+            return_value=None,
+        )
+        throttle_patcher.start()
+        self.addCleanup(throttle_patcher.stop)
         suffix = frappe.generate_hash(length=10)
         self.customer_one = f"egid-customer-one-{suffix}@example.invalid"
         self.customer_two = f"egid-customer-two-{suffix}@example.invalid"
@@ -579,6 +588,7 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
         frappe.set_user(owner)
         return create_consultation_booking(
             starts_at=now_datetime() + timedelta(days=1),
+            idempotency_key=frappe.generate_hash(length=32),
         )
 
     def test_consultation_booking_is_bound_to_authenticated_customer_and_scoped(self):
@@ -595,6 +605,27 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
         self.assertFalse(other.has_permission("read", user=self.customer_one))
         with self.assertRaises(frappe.PermissionError):
             get_document("Consultation Booking", second["name"])
+
+    def test_consultation_booking_idempotency_returns_original_booking_on_retry(self):
+        from frappe.utils import now_datetime
+
+        frappe.set_user(self.customer_one)
+        starts = now_datetime() + timedelta(days=2)
+        key = "egid-test-idempotency-key-0001"
+        first = create_consultation_booking(starts_at=starts, idempotency_key=key)
+        retry = create_consultation_booking(starts_at=starts, idempotency_key=key)
+        self.assertEqual(first["name"], retry["name"])
+        self.assertEqual(
+            frappe.db.count("Consultation Booking", {"idempotency_key_hash": frappe.db.get_value(
+                "Consultation Booking", first["name"], "idempotency_key_hash"
+            )}),
+            1,
+        )
+        with self.assertRaises(frappe.ValidationError):
+            create_consultation_booking(
+                starts_at=starts + timedelta(hours=1),
+                idempotency_key=key,
+            )
 
     def test_consultation_booking_requires_a_future_start_time(self):
         from frappe.utils import now_datetime
@@ -632,6 +663,41 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
 
         with self.assertRaises(frappe.ValidationError):
             submit_payment_reference(booking=booking["name"], reference_text="BANK-REF-726")
+
+    def test_rejected_payment_reference_cannot_be_reused_but_new_reference_is_allowed(self):
+        booking = self._create_booking(self.customer_one)
+        operations = self._create_booking_staff("EGID Operations")
+        frappe.set_user(operations)
+        set_consultation_booking_amount(booking=booking["name"], amount=725, currency="EGP")
+
+        frappe.set_user(self.customer_one)
+        rejected_reference = "BANK-REJECTED-REF-725"
+        first = submit_payment_reference(
+            booking=booking["name"],
+            reference_text=rejected_reference,
+        )
+        frappe.set_user(operations)
+        review_payment_reference(
+            payment_reference=first["name"],
+            status="Rejected",
+            review_notes="Synthetic rejection for regression test",
+        )
+
+        frappe.set_user(self.customer_one)
+        with self.assertRaises(frappe.ValidationError):
+            submit_payment_reference(
+                booking=booking["name"],
+                reference_text="  bank-rejected-ref-725  ",
+            )
+        second = submit_payment_reference(
+            booking=booking["name"],
+            reference_text="BANK-NEW-REF-726",
+        )
+        self.assertNotEqual(first["name"], second["name"])
+        self.assertEqual(
+            frappe.db.get_value("Payment Reference", first["name"], "status"),
+            "Rejected",
+        )
 
     def test_payment_reference_is_owner_scoped(self):
         booking_one = self._create_booking(self.customer_one)

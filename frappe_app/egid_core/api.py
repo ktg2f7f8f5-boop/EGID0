@@ -210,40 +210,7 @@ def _require_booking_operations(allow_finance=False):
     return user
 
 
-@frappe.whitelist(methods=["POST"])
-def create_consultation_booking(starts_at, duration_minutes=60, organization_ref=None):
-    """Create a future booking request for the authenticated customer."""
-    user = _require_customer_session()
-    try:
-        starts = get_datetime(starts_at)
-    except Exception:
-        frappe.throw(_("A valid consultation start date and time is required."))
-    if not starts or starts <= now_datetime():
-        frappe.throw(_("The consultation start time must be in the future."))
-    duration = cint(duration_minutes) or 60
-    if duration < 15 or duration > 240:
-        frappe.throw(_("Consultation duration must be between 15 and 240 minutes."))
-    organization = _resolve_customer_organization(user, organization_ref)
-    doc = frappe.get_doc({
-        "doctype": "Consultation Booking",
-        "client_user": user,
-        "organization": organization,
-        "starts_at": starts,
-        "duration_minutes": duration,
-        "session_amount": 0,
-        "currency": "EGP",
-        "booking_status": "Requested",
-        "payment_status": "Awaiting Transfer",
-    })
-    doc.insert(ignore_permissions=True)
-    record_audit_event(
-        event_time=now_datetime(),
-        actor=user,
-        action="Consultation Booking Created",
-        reference_doctype="Consultation Booking",
-        reference_name=doc.name,
-        summary="Customer portal booking request",
-    )
+def _consultation_booking_result(doc):
     return {
         "name": doc.name,
         "starts_at": doc.starts_at,
@@ -255,6 +222,89 @@ def create_consultation_booking(starts_at, duration_minutes=60, organization_ref
         "organization": doc.organization,
     }
 
+
+@frappe.whitelist(methods=["POST"])
+def create_consultation_booking(starts_at, idempotency_key, duration_minutes=60, organization_ref=None):
+    """Create an idempotent booking for the authenticated customer.
+
+    The opaque client key is namespaced by the authenticated user and hashed
+    before persistence. A unique database constraint is the concurrency
+    boundary; retries return the original booking and never create a second
+    payable request.
+    """
+    user = _require_customer_session()
+    key = (idempotency_key or "").strip()
+    if len(key) < 16 or len(key) > 128:
+        frappe.throw(_("A valid consultation idempotency key is required."))
+
+    try:
+        starts = get_datetime(starts_at)
+    except Exception:
+        frappe.throw(_("A valid consultation start date and time is required."))
+    if not starts or starts <= now_datetime():
+        frappe.throw(_("The consultation start time must be in the future."))
+    duration = cint(duration_minutes) or 60
+    if duration < 15 or duration > 240:
+        frappe.throw(_("Consultation duration must be between 15 and 240 minutes."))
+    organization = _resolve_customer_organization(user, organization_ref)
+
+    key_hash = hashlib.sha256(
+        f"{user}:consultation-booking:{key}".encode("utf-8")
+    ).hexdigest()
+    request_fingerprint = hashlib.sha256(
+        f"{starts}|{duration}|{organization or ''}".encode("utf-8")
+    ).hexdigest()
+
+    existing = frappe.db.get_value(
+        "Consultation Booking",
+        {"idempotency_key_hash": key_hash},
+        ["name", "request_fingerprint"],
+        as_dict=True,
+    )
+    if existing:
+        if existing.request_fingerprint != request_fingerprint:
+            frappe.throw(_("This idempotency key was already used for a different booking request."))
+        return _consultation_booking_result(frappe.get_doc("Consultation Booking", existing.name))
+
+    doc = frappe.get_doc({
+        "doctype": "Consultation Booking",
+        "client_user": user,
+        "organization": organization,
+        "starts_at": starts,
+        "duration_minutes": duration,
+        "session_amount": 0,
+        "currency": "EGP",
+        "booking_status": "Requested",
+        "payment_status": "Awaiting Transfer",
+        "idempotency_key_hash": key_hash,
+        "request_fingerprint": request_fingerprint,
+    })
+    try:
+        doc.insert(ignore_permissions=True)
+    except frappe.DuplicateEntryError:
+        # A concurrent retry may win the unique-key insert. Resolve the
+        # committed winner and return it only when the request is identical.
+        existing = frappe.db.get_value(
+            "Consultation Booking",
+            {"idempotency_key_hash": key_hash},
+            ["name", "request_fingerprint"],
+            as_dict=True,
+        )
+        if not existing:
+            raise
+        if existing.request_fingerprint != request_fingerprint:
+            frappe.throw(_("This idempotency key was already used for a different booking request."))
+        return _consultation_booking_result(frappe.get_doc("Consultation Booking", existing.name))
+
+    record_audit_event(
+        event_time=now_datetime(),
+        actor=user,
+        action="Consultation Booking Created",
+        reference_doctype="Consultation Booking",
+        reference_name=doc.name,
+        summary="Customer portal booking request",
+    )
+    return _consultation_booking_result(doc)
 
 @frappe.whitelist(methods=["GET"])
 def get_my_consultation_bookings(limit=30):
@@ -311,19 +361,28 @@ def set_consultation_booking_amount(booking, amount, currency="EGP"):
     return {"name": doc.name, "session_amount": doc.session_amount, "currency": doc.currency}
 
 
+def _payment_reference_fingerprint(booking_name, reference_text):
+    normalized = " ".join((reference_text or "").split()).casefold()
+    if not normalized:
+        return ""
+    return hashlib.sha256(
+        f"{booking_name}\x1f{normalized}".encode("utf-8")
+    ).hexdigest()
+
+
 @frappe.whitelist(methods=["POST"])
 def submit_payment_reference(booking, reference_text):
     """Submit a transfer reference; amount and payer are derived server-side."""
     user = _require_customer_session()
     booking_name = (booking or "").strip()
-    reference_text = (reference_text or "").strip()
+    reference_text = " ".join((reference_text or "").split())
     if not booking_name:
         frappe.throw(_("A consultation booking is required."))
     if not reference_text or len(reference_text) > 160:
         frappe.throw(_("A transfer reference of 1 to 160 characters is required."))
 
-    # Serialize submissions for a booking so two concurrent requests cannot
-    # create duplicate active references for the same booking.
+    # Serialize submissions for a booking. The unique fingerprint below also
+    # protects against retries after rejection and concurrent inserts.
     frappe.db.sql(
         "select name from `tabConsultation Booking` where name = %s for update",
         booking_name,
@@ -335,12 +394,25 @@ def submit_payment_reference(booking, reference_text):
         frappe.throw(_("This booking is not awaiting a transfer reference."))
     if flt(booking_doc.session_amount) <= 0:
         frappe.throw(_("The session amount must be set by EGID Operations before submitting a transfer reference."))
-    existing = frappe.db.exists("Payment Reference", {
-        "booking": booking_name,
-        "status": ["in", ["Submitted", "Verified"]],
-    })
-    if existing:
-        frappe.throw(_("An active payment reference already exists for this booking."))
+
+    fingerprint = _payment_reference_fingerprint(booking_name, reference_text)
+    if frappe.db.exists("Payment Reference", {"reference_fingerprint": fingerprint}):
+        frappe.throw(_("This transfer reference has already been submitted for this booking, including a rejected submission."))
+
+    # Legacy rows created before the fingerprint field existed are checked as
+    # well, so deployment does not reopen a rejected reference for reuse.
+    history = frappe.get_all(
+        "Payment Reference",
+        filters={"booking": booking_name},
+        fields=["name", "reference_text"],
+        limit_page_length=0,
+    )
+    if any(
+        " ".join((row.reference_text or "").split()).casefold()
+        == " ".join(reference_text.split()).casefold()
+        for row in history
+    ):
+        frappe.throw(_("This transfer reference has already been submitted for this booking, including a rejected submission."))
 
     payment = frappe.get_doc({
         "doctype": "Payment Reference",
@@ -350,6 +422,7 @@ def submit_payment_reference(booking, reference_text):
         "currency": booking_doc.currency,
         "payment_method": "Bank Transfer",
         "reference_text": reference_text,
+        "reference_fingerprint": fingerprint,
         "status": "Submitted",
     })
     payment.insert(ignore_permissions=True)
@@ -369,7 +442,6 @@ def submit_payment_reference(booking, reference_text):
         "reference_text": payment.reference_text,
         "status": payment.status,
     }
-
 
 @frappe.whitelist(methods=["POST"])
 def review_payment_reference(payment_reference, status, review_notes=None):

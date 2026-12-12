@@ -1,3 +1,5 @@
+import hashlib
+
 import frappe
 from frappe import _
 from frappe.utils import flt, now_datetime
@@ -17,12 +19,28 @@ class PaymentReference(frappe.model.document.Document):
         if self.is_new():
             if booking.booking_status != "Requested" or booking.payment_status != "Awaiting Transfer":
                 frappe.throw(_("A transfer reference can only be submitted for a requested booking awaiting transfer."))
+            normalized = " ".join((self.reference_text or "").split()).casefold()
+            self.reference_fingerprint = hashlib.sha256(
+                f"{self.booking}\\x1f{normalized}".encode("utf-8")
+            ).hexdigest()
             existing = frappe.db.exists("Payment Reference", {
-                "booking": self.booking,
-                "status": ["in", ["Submitted", "Verified"]],
+                "reference_fingerprint": self.reference_fingerprint,
             })
             if existing:
-                frappe.throw(_("An active payment reference already exists for this booking."))
+                frappe.throw(_("This transfer reference has already been submitted for this booking, including a rejected submission."))
+            # Check legacy history too, including rejected rows without a
+            # fingerprint from before this field was introduced.
+            history = frappe.get_all(
+                "Payment Reference",
+                filters={"booking": self.booking},
+                fields=["name", "reference_text"],
+                limit_page_length=0,
+            )
+            if any(
+                " ".join((row.reference_text or "").split()).casefold() == normalized
+                for row in history
+            ):
+                frappe.throw(_("This transfer reference has already been submitted for this booking, including a rejected submission."))
         if not (self.reference_text or "").strip() or len(self.reference_text.strip()) > 160:
             frappe.throw(_("A transfer reference of 1 to 160 characters is required."))
         if self.status not in {"Submitted", "Verified", "Rejected"}:

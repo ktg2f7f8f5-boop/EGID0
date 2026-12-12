@@ -10,6 +10,21 @@
   "engine": "InnoDB",
   "fields": [
     {
+      "fieldname": "idempotency_key_hash",
+      "label": "Idempotency Key Hash",
+      "fieldtype": "Data",
+      "hidden": 1,
+      "read_only": 1,
+      "unique": 1
+    },
+    {
+      "fieldname": "request_fingerprint",
+      "label": "Request Fingerprint",
+      "fieldtype": "Data",
+      "hidden": 1,
+      "read_only": 1
+    },
+    {
       "fieldname": "client_user",
       "label": "Client User",
       "fieldtype": "Link",

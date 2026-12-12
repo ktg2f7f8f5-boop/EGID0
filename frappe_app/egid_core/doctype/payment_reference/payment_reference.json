@@ -10,6 +10,14 @@
   "engine": "InnoDB",
   "fields": [
     {
+      "fieldname": "reference_fingerprint",
+      "label": "Reference Fingerprint",
+      "fieldtype": "Data",
+      "hidden": 1,
+      "read_only": 1,
+      "unique": 1
+    },
+    {
       "fieldname": "booking",
       "label": "Consultation Booking",
       "fieldtype": "Link",
