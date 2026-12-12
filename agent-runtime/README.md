@@ -227,3 +227,12 @@ The runtime remains deployment-gated. Do not set EGID_WORKER_ENABLED=true until 
 ### Render preview boundary
 
 `render.yaml` is explicitly a free-tier preview definition named `egid0-agent-runtime-preview`. It uses ephemeral `/tmp` storage and pins `EGID_WORKER_ENABLED=false`; it is not suitable for persistent task execution, audit continuity, or production traffic. Use the private Railway service with a persistent `/data` volume only after deployment approval and secret/backup verification.
+
+
+### Verified runtime database backups
+
+- `python -m egid_agents.backup` creates an online SQLite snapshot using SQLite's backup API, so committed WAL content is included consistently.
+- Set `EGID_AUDIT_BACKUP_DIR=/backups` and mount `/backups` to a separate private backup volume, distinct from the live `/data` database volume. The utility refuses same-filesystem backups by default; `--allow-same-device` is for isolated development tests only.
+- Each snapshot is integrity-checked, written atomically with restrictive file permissions, SHA-256 checksummed, and accompanied by a JSON manifest. Older snapshots are not automatically deleted.
+- Example: `EGID_AUDIT_BACKUP_DIR=/backups python -m egid_agents.backup`.
+- `restore_tested` remains false in each manifest until an operator performs a separate restore drill into an isolated database and verifies the restored application state. The utility does not upload, schedule, encrypt, or restore backups; the hosting platform must provide encrypted storage, access controls, off-site replication, scheduling and alerting.
