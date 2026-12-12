@@ -1,0 +1,77 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const workflow = await readFile(new URL("../frontend/egid-frappe-workflows.js", import.meta.url), "utf8");
+const hub = await readFile(new URL("../frontend/egid-assistant-hub.js", import.meta.url), "utf8");
+const publishGuide = await readFile(new URL("../README_PUBLISH.md", import.meta.url), "utf8");
+
+function functionBody(source, name) {
+  const start = source.indexOf("function " + name + "(");
+  assert.notEqual(start, -1, "function exists: " + name);
+  const next = source.indexOf("\nfunction ", start + 10);
+  return source.slice(start, next < 0 ? undefined : next);
+}
+
+test("standalone page has explicit bilingual direction switching and rerenders active surfaces", () => {
+  const body = functionBody(html, "toggleLang");
+  assert.match(body, /LANG\s*=\s*LANG\s*===\s*[\x27"]ar[\x27"]\s*\?\s*[\x27"]en[\x27"]\s*:\s*[\x27"]ar[\x27"]/);
+  assert.match(body, /r\.lang\s*=\s*LANG/);
+  assert.match(body, /r\.dir\s*=\s*LANG\s*===\s*[\x27"]ar[\x27"]\s*\?\s*[\x27"]rtl[\x27"]\s*:\s*[\x27"]ltr[\x27"]/);
+  for (const call of ["renderTabs()", "buildDrawer()", "rerender()", "chrome()"]) assert.ok(body.includes(call), "language change refreshes " + call);
+  assert.match(html, /langBtn[\x27"]\)\.onclick\s*=\s*toggleLang/);
+});
+
+test("theme switching changes the root theme and refreshes the visible page", () => {
+  const body = functionBody(html, "toggleTheme");
+  assert.match(body, /dataset\.theme\s*===\s*[\x27"]dark[\x27"]/);
+  assert.match(body, /dataset\.theme\s*=\s*r\.dataset\.theme\s*===\s*[\x27"]dark[\x27"]\s*\?\s*[\x27"]light[\x27"]\s*:\s*[\x27"]dark[\x27"]/);
+  assert.match(html, /themeBtn[\x27"]\)\.onclick\s*=\s*\(\)\s*=>\s*\{\s*toggleTheme\(\);\s*rerender\(\)/);
+});
+
+test("standalone route renderer includes all declared operational views", () => {
+  const start = html.indexOf("function view(name");
+  assert.notEqual(start, -1);
+  const end = html.indexOf("\nfunction ", start + 20);
+  const body = html.slice(start, end < 0 ? undefined : end);
+  const required = ["home","opps","opp","services","svc","consult","lic","projects","stage","deal","workspace","rooms","room","fin","supply","comms","hr","export","admin","acc","settings","calc","more","map"];
+  for (const route of required) assert.match(body, new RegExp("name\\s*===?\\s*[\x27"]" + route + "[\x27"]"), "route has a renderer: " + route);
+  assert.match(body, /class="lock"/, "unknown routes have a locked fallback");
+});
+
+test("navigation checks the current role before rendering a route", () => {
+  const body = functionBody(html, "go");
+  assert.match(body, /if\s*\(!canSee\(viewName\)\)/);
+  assert.match(body, /render\(viewName,\s*arg,\s*push\)/);
+  assert.match(html, /const ROLE_MATRIX\s*=\s*\{/);
+});
+
+test("live Frappe workflows fail closed when backend is absent and use server context when enabled", () => {
+  assert.match(html, /window\.EGID_API_BASE\s*=\s*window\.EGID_API_BASE\s*\|\|\s*[\x27"][\x27"]/);
+  assert.match(workflow, /if\s*\(!configured\(\)\)\s*return\s*null/);
+  assert.match(workflow, /ctx\.authenticated/);
+  assert.match(workflow, /ctx\.capabilities/);
+  assert.match(workflow, /CSRF/);
+  assert.match(workflow, /data-egid-review/);
+  assert.match(workflow, /data-egid-publish/);
+  assert.match(workflow, /data-egid-iq-update/);
+});
+
+test("assistant offers local, GPT and Gemini modes while keeping secrets out of browser code", () => {
+  assert.match(hub, /local/);
+  assert.match(hub, /gemini/);
+  assert.match(hub, /openai|gpt/i);
+  assert.match(hub, /askGeminiAssistant/);
+  assert.match(hub, /askAssistant/);
+  assert.doesNotMatch(hub, /AIza[0-9A-Za-z_-]{20,}|sk-[A-Za-z0-9]{20,}/);
+});
+
+test("publishing guidance matches the actual standalone Pages entry point and states preview limits", () => {
+  assert.match(publishGuide, /index\.html/);
+  assert.match(publishGuide, /Standalone preview/);
+  assert.match(publishGuide, /React\/Vite application/);
+  assert.match(publishGuide, /EGID_API_BASE/);
+  assert.match(publishGuide, /ليست/);
+  assert.doesNotMatch(publishGuide, /استبدل ملف.*pages-preview\.yml/);
+});
