@@ -32,7 +32,7 @@ PERMISSION_DOCTYPES = (
 
 def _doctype_permissions(user, doctype):
     if not frappe.db.exists("DocType", doctype):
-        return {"available": False, "read": False, "create": False, "write": False, "delete": False}
+        return {"available": False, "read": False, "create": False, "write": False, "delete": False, "submit": False, "cancel": False}
     result = {"available": True}
     for action in ("read", "create", "write", "delete", "submit", "cancel"):
         try:
