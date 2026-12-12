@@ -51,6 +51,13 @@ BEGIN
   IF p_service_type IS NULL OR length(btrim(p_service_type)) NOT BETWEEN 2 AND 120 THEN
     RAISE EXCEPTION 'A valid service type is required' USING ERRCODE = 'invalid_parameter_value';
   END IF;
+  IF p_expert_user_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.user_roles ur
+    WHERE ur.user_id = p_expert_user_id AND ur.role = 'expert'
+  ) THEN
+    RAISE EXCEPTION 'Selected booking expert does not have an active expert role'
+      USING ERRCODE = 'check_violation';
+  END IF;
   IF p_commission_rate IS NULL OR p_commission_rate NOT BETWEEN 0 AND 100 THEN
     RAISE EXCEPTION 'Commission rate must be between 0 and 100' USING ERRCODE = 'check_violation';
   END IF;
