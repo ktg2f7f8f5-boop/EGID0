@@ -238,7 +238,7 @@ def update_task_status(task_id: str, status: str, actor_id: str, reason: str,
           (str(uuid.uuid4()), task_id, status, task["assigned_agent_id"],
            task["assigned_agent_id"], actor_id.strip(), reason.strip(), now,
            json.dumps({"result_summary": result_summary.strip()})))
-        if status in {"completed", "needs_human_review"}:
+        if status in {"completed", "failed", "needs_human_review"}:
             db.execute("""UPDATE task_human_reviews SET review_status='pending',updated_at=?
                           WHERE task_id=?""", (now, task_id))
             db.execute("""INSERT INTO task_assignment_audit
