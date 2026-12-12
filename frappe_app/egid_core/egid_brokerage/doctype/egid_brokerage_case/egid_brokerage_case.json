@@ -1,0 +1,113 @@
+{
+  "doctype": "DocType",
+  "name": "EGID Brokerage Case",
+  "module": "EGID Brokerage",
+  "custom": 0,
+  "istable": 0,
+  "track_changes": 1,
+  "autoname": "format:EGID-CASE-{#####}",
+  "title_field": "subject",
+  "search_fields": "subject,client,assigned_broker",
+  "fields": [
+    {
+      "fieldname": "subject",
+      "label": "Case Subject",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "source_inquiry",
+      "label": "Source Inquiry",
+      "fieldtype": "Link",
+      "options": "EGID Asset Inquiry",
+      "reqd": 1
+    },
+    {
+      "fieldname": "industrial_asset",
+      "label": "Industrial Asset",
+      "fieldtype": "Link",
+      "options": "EGID Industrial Asset",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "client",
+      "label": "Client",
+      "fieldtype": "Link",
+      "options": "User",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "assigned_broker",
+      "label": "Assigned Broker",
+      "fieldtype": "Link",
+      "options": "User"
+    },
+    {
+      "fieldname": "request_type",
+      "label": "Request Type",
+      "fieldtype": "Select",
+      "options": "Purchase\nSale\nLease\nInvestment",
+      "reqd": 1
+    },
+    {
+      "fieldname": "requirements",
+      "label": "Requirements",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "qualification_notes",
+      "label": "Qualification Notes",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "options": "New\nQualified\nAssigned\nViewing\nOffer\nNegotiation\nWon\nLost\nOn Hold",
+      "default": "New",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "opened_by",
+      "label": "Opened By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1,
+      "export": 1,
+      "share": 1
+    },
+    {
+      "role": "EGID Brokerage Officer",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Read Only Auditor",
+      "read": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Client",
+      "create": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "is_submittable": 0
+}
