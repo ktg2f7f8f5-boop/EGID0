@@ -140,10 +140,23 @@ async def get_worker_operations_status():
 @app.get("/health")
 async def health():
     readiness = provider_readiness()
-    return {"service": "egid0-agent-runtime", "status": "ok",
+    configured = sum(v["configured"] for v in readiness.values())
+    try:
+        worker_state = worker_status()
+    except Exception:
+        raise HTTPException(503, "Runtime storage is unavailable or not writable.")
+    worker_enabled = worker_state["worker_enabled"]
+    worker_blocked = worker_enabled and configured == 0
+    return {"service": "egid0-agent-runtime",
+            "status": "degraded" if worker_blocked else "ok",
+            "storage": "ready",
+            "worker_enabled": worker_enabled,
+            "worker_ready": not worker_blocked,
             "providers": {k: v["configured"] for k, v in readiness.items()},
-            "configured_count": sum(v["configured"] for v in readiness.values()),
-            "required_count": 4}
+            "configured_count": configured,
+            "required_count": 4,
+            "human_review_required": True,
+            "external_actions_enabled": False}
 
 
 @app.post("/v1/agent/reviews", dependencies=[Depends(require_agent_token)])
