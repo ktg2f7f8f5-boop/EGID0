@@ -1,0 +1,115 @@
+{% extends "templates/web.html" %}
+
+{% block title %}{{ _("EGID Customer Portal") }}{% endblock %}
+
+{% block page_content %}
+<div class="egid-portal" id="egid-portal" lang="{{ language }}" dir="{% if language.startswith('ar') %}rtl{% else %}ltr{% endif %}">
+  <style>
+    .egid-portal{--egid-ink:#172b46;--egid-muted:#65758b;--egid-line:#e3e9f0;--egid-bg:#f4f7fb;--egid-card:#fff;--egid-gold:#bd9650;color:var(--egid-ink);font-family:inherit;padding:20px 0 48px}
+    .egid-portal *{box-sizing:border-box}.egid-portal__wrap{max-width:1120px;margin:auto;padding:0 16px}
+    .egid-portal__top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px}
+    .egid-portal__brand{font-weight:800;letter-spacing:.02em}.egid-portal__brand small{display:block;color:var(--egid-muted);font-weight:500;letter-spacing:0;margin-top:4px}
+    .egid-portal button{border:1px solid var(--egid-line);border-radius:10px;padding:9px 13px;background:var(--egid-card);color:inherit;cursor:pointer}
+    .egid-portal__hero{background:linear-gradient(125deg,#142943,#25496a);color:#fff;border-radius:18px;padding:26px;margin-bottom:18px}
+    .egid-portal__hero h1{font-size:clamp(23px,4vw,32px);margin:0 0 8px;color:#fff}.egid-portal__hero p{margin:0;color:#e2eaf2}
+    .egid-portal__metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 26px}
+    .egid-portal__metric,.egid-portal__panel{background:var(--egid-card);border:1px solid var(--egid-line);border-radius:14px;padding:16px}
+    .egid-portal__metric span{display:block;color:var(--egid-muted);font-size:13px}.egid-portal__metric strong{display:block;font-size:27px;margin-top:6px}
+    .egid-portal__section-title{font-size:19px;margin:26px 0 12px}.egid-portal__list{display:grid;gap:12px}
+    .egid-portal__item{border:1px solid var(--egid-line);border-radius:12px;padding:15px;background:var(--egid-card)}
+    .egid-portal__item-head{display:flex;justify-content:space-between;gap:12px;align-items:start}.egid-portal__item h3{font-size:16px;margin:0 0 8px}
+    .egid-portal__meta{display:flex;flex-wrap:wrap;gap:8px 14px;color:var(--egid-muted);font-size:13px}
+    .egid-portal__pill{display:inline-block;border-radius:999px;background:#edf2f7;padding:4px 9px;font-size:12px;color:#344a62}
+    .egid-portal__milestones{display:grid;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--egid-line)}
+    .egid-portal__milestone{display:flex;justify-content:space-between;gap:10px;font-size:13px}.egid-portal__empty,.egid-portal__status{color:var(--egid-muted);padding:16px;text-align:center}
+    .egid-portal__status[aria-live]{min-height:24px}.egid-portal__error{color:#a33}
+    @media(max-width:640px){.egid-portal{padding-top:10px}.egid-portal__metrics{grid-template-columns:1fr 1fr}.egid-portal__hero{padding:20px}.egid-portal__item-head{display:block}.egid-portal__pill{margin-top:8px}}
+    @media(prefers-color-scheme:dark){.egid-portal{--egid-ink:#e8edf5;--egid-muted:#aab7c8;--egid-line:#344459;--egid-bg:#111c2a;--egid-card:#19283a;color:var(--egid-ink)}.egid-portal__pill{background:#293b50;color:#e8edf5}.egid-portal__hero{background:linear-gradient(125deg,#101d2d,#213e5a)}}
+  </style>
+  <div class="egid-portal__wrap">
+    <header class="egid-portal__top">
+      <div class="egid-portal__brand">EGID <small data-i18n="brand_sub">بوابة مصر للتنمية الصناعية</small></div>
+      <div><button type="button" id="egid-portal-language" aria-label="Change language">English</button> <a href="/logout" class="btn btn-default btn-sm" data-i18n="logout">تسجيل الخروج</a></div>
+    </header>
+    <section class="egid-portal__hero">
+      <h1 data-i18n="welcome">مرحباً، {{ customer_name | e }}</h1>
+      <p data-i18n="subtitle">تابع طلباتك ومشروعاتك ومراحل التنفيذ من مكان واحد.</p>
+    </section>
+    <div class="egid-portal__status" id="egid-portal-status" role="status" aria-live="polite" data-i18n="loading">جارٍ تحميل بيانات حسابك…</div>
+    <section class="egid-portal__metrics" aria-label="Account summary">
+      <div class="egid-portal__metric"><span data-i18n="requests_count">طلباتك</span><strong id="egid-requests-count">—</strong></div>
+      <div class="egid-portal__metric"><span data-i18n="projects_count">مشروعاتك</span><strong id="egid-projects-count">—</strong></div>
+      <div class="egid-portal__metric"><span data-i18n="milestones_count">مراحل التنفيذ</span><strong id="egid-milestones-count">—</strong></div>
+    </section>
+    <section>
+      <h2 class="egid-portal__section-title" data-i18n="my_projects">مشروعاتي</h2>
+      <div class="egid-portal__list" id="egid-project-list"><div class="egid-portal__empty" data-i18n="loading">جارٍ التحميل…</div></div>
+    </section>
+    <section>
+      <h2 class="egid-portal__section-title" data-i18n="my_requests">طلباتي</h2>
+      <div class="egid-portal__list" id="egid-request-list"><div class="egid-portal__empty" data-i18n="loading">جارٍ التحميل…</div></div>
+    </section>
+  </div>
+</div>
+<script>
+(function () {
+  const root = document.getElementById("egid-portal");
+  if (!root || !window.frappe) return;
+  const dictionaries = {
+    ar: {brand_sub:"بوابة مصر للتنمية الصناعية",logout:"تسجيل الخروج",welcome:"مرحباً، {{ customer_name | e }}",subtitle:"تابع طلباتك ومشروعاتك ومراحل التنفيذ من مكان واحد.",loading:"جارٍ تحميل بيانات حسابك…",requests_count:"طلباتك",projects_count:"مشروعاتك",milestones_count:"مراحل التنفيذ",my_projects:"مشروعاتي",my_requests:"طلباتي",no_projects:"لا توجد مشروعات مرتبطة بحسابك حتى الآن.",no_requests:"لا توجد طلبات مسجلة لحسابك حتى الآن.",request:"طلب",stage:"المرحلة",status:"الحالة",updated:"آخر تحديث",milestones:"مراحل المشروع",target:"الموعد المستهدف",no_milestones:"لم تُسجل مراحل تنفيذ بعد.",load_error:"تعذر تحميل البيانات. يرجى تحديث الصفحة أو التواصل مع EGID.",request_type:"نوع الطلب",consultation:"الاستشارة",appointment:"حالة الموعد",date_unknown:"غير محدد",refresh:"إعادة المحاولة"},
+    en: {brand_sub:"Egypt Gateway for Industrial Development",logout:"Sign out",welcome:"Welcome, {{ customer_name | e }}",subtitle:"Track your requests, projects and delivery milestones in one place.",loading:"Loading your account…",requests_count:"Your requests",projects_count:"Your projects",milestones_count:"Project milestones",my_projects:"My projects",my_requests:"My requests",no_projects:"No projects are linked to your account yet.",no_requests:"No requests are registered for your account yet.",request:"Request",stage:"Stage",status:"Status",updated:"Last updated",milestones:"Project milestones",target:"Target date",no_milestones:"No milestones have been recorded yet.",load_error:"We could not load your data. Refresh or contact EGID.",request_type:"Request type",consultation:"Consultation",appointment:"Appointment status",date_unknown:"Not specified",refresh:"Try again"}
+  };
+  let language = (root.getAttribute("lang") || "ar").startsWith("ar") ? "ar" : "en";
+  let lastData = null;
+  const text = (key) => dictionaries[language][key] || key;
+  const safe = (value) => String(value == null || value === "" ? "—" : value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  const date = (value) => value ? safe(String(value).slice(0,10)) : text("date_unknown");
+  function applyLanguage() {
+    root.setAttribute("lang", language);
+    root.setAttribute("dir", language === "ar" ? "rtl" : "ltr");
+    root.querySelectorAll("[data-i18n]").forEach(node => {
+      const key = node.getAttribute("data-i18n");
+      if (key === "welcome") return;
+      node.textContent = text(key);
+    });
+    document.getElementById("egid-portal-language").textContent = language === "ar" ? "English" : "العربية";
+    if (lastData) render(lastData);
+  }
+  function render(data) {
+    lastData = data;
+    document.getElementById("egid-requests-count").textContent = data.total_requests || 0;
+    document.getElementById("egid-projects-count").textContent = data.total_projects || 0;
+    const projects = data.projects || [], requests = data.requests || [];
+    const milestoneCount = projects.reduce((sum, project) => sum + (project.milestones || []).length, 0);
+    document.getElementById("egid-milestones-count").textContent = milestoneCount;
+    const projectList = document.getElementById("egid-project-list");
+    projectList.innerHTML = projects.length ? projects.map(project => `
+      <article class="egid-portal__item">
+        <div class="egid-portal__item-head"><div><h3>${safe(project.project_title || project.name)}</h3><div class="egid-portal__meta"><span>${text("stage")}: ${safe(project.project_stage)}</span><span>${text("updated")}: ${date(project.modified)}</span></div></div><span class="egid-portal__pill">${safe(project.project_status)}</span></div>
+        <div class="egid-portal__milestones"><strong>${text("milestones")}</strong>${(project.milestones || []).length ? project.milestones.map(m => `<div class="egid-portal__milestone"><span>${safe(m.milestone_title)} · ${safe(m.status)}</span><span>${date(m.target_date)}</span></div>`).join("") : `<div class="egid-portal__empty">${text("no_milestones")}</div>`}</div>
+      </article>`).join("") : `<div class="egid-portal__empty">${text("no_projects")}</div>`;
+    const requestList = document.getElementById("egid-request-list");
+    requestList.innerHTML = requests.length ? requests.map(request => `
+      <article class="egid-portal__item"><div class="egid-portal__item-head"><div><h3>${text("request")} · ${safe(request.subject || request.name)}</h3><div class="egid-portal__meta"><span>${text("request_type")}: ${safe(request.request_type)}</span><span>${text("updated")}: ${date(request.modified)}</span></div></div><span class="egid-portal__pill">${safe(request.status)}</span></div>
+      ${request.requested_consultation_datetime ? `<div class="egid-portal__meta" style="margin-top:10px"><span>${text("appointment")}: ${safe(request.consultation_appointment_status)}</span><span>${text("consultation")}: ${date(request.requested_consultation_datetime)}</span></div>` : ""}</article>`).join("") : `<div class="egid-portal__empty">${text("no_requests")}</div>`;
+  }
+  function load() {
+    const status = document.getElementById("egid-portal-status");
+    status.classList.remove("egid-portal__error");
+    status.textContent = text("loading");
+    frappe.call({method:"egid_core.api.v1.projects.get_my_egid_portal_overview",type:"GET",callback:(r)=>{
+      if (!r || !r.message || r.message.scope !== "owner_only") { status.textContent=text("load_error");status.classList.add("egid-portal__error");return; }
+      status.textContent = "";
+      render(r.message);
+    },error:()=>{
+      status.textContent=text("load_error");
+      status.classList.add("egid-portal__error");
+      const retry=document.createElement("button");retry.type="button";retry.textContent=text("refresh");retry.addEventListener("click",load);status.appendChild(retry);
+    }});
+  }
+  document.getElementById("egid-portal-language").addEventListener("click",()=>{language=language==="ar"?"en":"ar";applyLanguage();});
+  applyLanguage();
+  load();
+})();
+</script>
+{% endblock %}
