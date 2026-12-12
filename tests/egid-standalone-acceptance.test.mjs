@@ -20,8 +20,19 @@ test("standalone page has explicit bilingual direction switching and rerenders a
   assert.match(body, /LANG\s*=\s*LANG\s*===\s*[\x27"]ar[\x27"]\s*\?\s*[\x27"]en[\x27"]\s*:\s*[\x27"]ar[\x27"]/);
   assert.match(body, /r\.lang\s*=\s*LANG/);
   assert.match(body, /r\.dir\s*=\s*LANG\s*===\s*[\x27"]ar[\x27"]\s*\?\s*[\x27"]rtl[\x27"]\s*:\s*[\x27"]ltr[\x27"]/);
-  for (const call of ["renderTabs()", "buildDrawer()", "rerender()", "chrome()"]) assert.ok(body.includes(call), "language change refreshes " + call);
+  for (const call of ["closeAll()", "renderTabs()", "buildDrawer()", "rerender()", "chrome()", "egid:languagechange"]) assert.ok(body.includes(call), "language change handles " + call);
   assert.match(html, /langBtn[\x27"]\)\.onclick\s*=\s*toggleLang/);
+});
+
+test("route changes remove the previous page instead of stacking translucent screens", () => {
+  const marker = html.indexOf("Zero-race render()");
+  const start = html.indexOf("render = function(name, arg, push) {", marker);
+  assert.notEqual(start, -1);
+  const end = html.indexOf("\\n};", start) + 3;
+  const body = html.slice(start, end);
+  assert.match(body, /while \\(m\\.firstElementChild\\) m\\.firstElementChild\\.remove\\(\\)/);
+  assert.doesNotMatch(body, /classList\\.add\\(['"]under['"]\\)/);
+  assert.match(body, /el\\.className = ['"]page['"]/);
 });
 
 test("theme switching changes the root theme and refreshes the visible page", () => {
@@ -60,6 +71,11 @@ test("live Frappe workflows fail closed when backend is absent and use server co
   assert.match(workflow, /data-egid-iq-update/);
 });
 
+test("backend status badge refreshes its translated label after language switching", () => {
+  assert.match(html, /document\\.addEventListener\\(['"]egid:languagechange['"]/);
+  assert.match(html, /function setState\\(state\\)[\\s\\S]*badge\\.textContent = labels\\[lang\\]\\[state\\]/);
+});
+
 test("assistant offers local, GPT and Gemini modes while keeping secrets out of browser code", () => {
   assert.match(hub, /local/);
   assert.match(hub, /gemini/);
@@ -80,7 +96,7 @@ test("publishing guidance matches the actual standalone Pages entry point and st
  
 test("service worker forces update checks, activates new shell and removes obsolete caches", async () => {
   const sw = await readFile(new URL("../sw.js", import.meta.url), "utf8");
-  assert.match(sw, /const CACHE_VERSION\s*=\s*['"]egid-v21-pwa-refresh-font-fallback['"]/);
+  assert.match(sw, /const CACHE_VERSION\s*=\s*['"]egid-v22-cairo-offline-route-overlay['"]/);
   assert.match(sw, /self\.skipWaiting\(\)/);
   assert.match(sw, /self\.clients\.claim\(\)/);
   assert.match(sw, /keys\.filter\(\(key\)\s*=>\s*key\s*!==\s*CACHE_VERSION\)/);
@@ -90,10 +106,13 @@ test("service worker forces update checks, activates new shell and removes obsol
   assert.match(html, /controllerchange/);
 });
 
-test("Arabic typography has local system fallback independent of Google Fonts", async () => {
+test("Arabic and Latin Cairo font is bundled locally and precached for offline use", async () => {
   const mobileCss = await readFile(new URL("../frontend/egid-mobile-polish.css", import.meta.url), "utf8");
-  const fallback = /'Tahoma'\s*,\s*'Segoe UI'\s*,\s*Arial\s*,\s*sans-serif/;
-  assert.match(html, fallback);
-  assert.match(mobileCss, fallback);
-  assert.match(html, /fonts\.googleapis\.com/);
+  const sw = await readFile(new URL("../sw.js", import.meta.url), "utf8");
+  const font = await readFile(new URL("../fonts/Cairo-Variable.ttf"));
+  assert.ok(font.byteLength > 100000, "bundled Cairo font asset exists");
+  assert.match(mobileCss, /@font-face[\\s\\S]*font-family:\\s*['"]Cairo['"][\\s\\S]*Cairo-Variable\\.ttf[\\s\\S]*font-weight:\\s*200\\s+1000/);
+  assert.match(mobileCss, /'Geeza Pro','Tahoma','Segoe UI',Arial,sans-serif/);
+  assert.match(sw, /['"]\\.\\/fonts\\/Cairo-Variable\\.ttf['"]/);
+  assert.doesNotMatch(html, /fonts\\.googleapis\\.com/);
 });
