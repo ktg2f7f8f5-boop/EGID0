@@ -1,5 +1,5 @@
 // EGID Service Worker — app shell cache. Bump CACHE_VERSION with each release.
-const CACHE_VERSION = 'egid-v20-pwa-complete-shell-1';
+const CACHE_VERSION = 'egid-v21-pwa-refresh-font-fallback';
 const SHELL = [
   './',
   './index.html',
