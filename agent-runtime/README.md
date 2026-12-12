@@ -147,3 +147,14 @@ This is a task coordination/audit MVP only. It does not launch workers, autonomo
 - Optional `start_utc` and `end_utc` filter immutable UTC audit-event timestamps.
 - The report separates the original/preferred agent from the substitute that actually executed the task. It reports sample sizes and does not infer missing telemetry.
 - These are operational quality indicators, not automated personnel rankings or agent lifecycle decisions. Consequential decisions require human review.
+
+
+### Manager-owned human review queue
+
+- `GET /v1/ops/reviews/human-queue`: lists completed outputs awaiting a manager decision, returned work, and escalations.
+- `POST /v1/ops/tasks/{task_id}/human-review`: records `confirm`, `return`, or `escalate`. The reviewer must be the task's recorded direct manager, recorded backup manager, or an explicitly configured owner principal.
+- Every assignment snapshots the assigned agent's manager and backup manager into the task review record and assignment audit metadata.
+- Agent-reported completion creates a pending human review; it is not treated as human approval. Confirmation, return, and escalation are separate audit events.
+- A returned task moves to `needs_human_review` and may be corrected or reassigned only through the controlled assignment path.
+- Configure `EGID_AGENT_ADMIN_ACTOR=human:<authenticated-principal>` only after trusted SSO/JWT middleware populates the principal. Configure `EGID_AGENT_OWNER_PRINCIPALS` as a comma-separated allowlist of actual owner/senior-management human principal IDs. Do not populate these variables with display names or guessed identifiers.
+- This queue is an API-backed MVP; it is not a claim that a production Frappe screen, SSO identity provider, or background worker is already deployed.
