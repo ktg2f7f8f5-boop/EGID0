@@ -1,13 +1,9 @@
-# Claude Code Instructions — EGID0
+# Claude Code — EGID0 Entry Point
 
-Read `AI_WORK_PROTOCOL.md` first, then read the project charter, implementation baseline, domain requirements, module map, security baseline, acceptance criteria, and current readiness/ execution-plan documents that exist in this repository.
+Read `AGENTS.md` at the repository root before performing any task. It is the single authoritative instruction set for repository scope, architecture, security, branch policy, execution protocol, and release gates.
 
-You are the implementation and audit agent for EGID0. Follow `AI_WORK_PROTOCOL.md` as mandatory instructions. Continue from the current authorized branch `audit/initial-baseline`; do not switch to or modify `main`. Never access or modify EGID1.
+Work only in `ktg2f7f8f5-boop/EGID0` on the explicitly authorized branch `EGID-UNIFIED-FRAPPE-CORE`. Do not access or modify EGID1. Do not commit to or merge into `main`. Do not mutate production Supabase or deploy infrastructure.
 
-Start by inspecting repository status and recent commits, then inspect the existing `CLAUDE_HANDOFF.md`. Do not assume prior tasks are complete merely because they are described in a handoff. Verify repository state and actual test output.
+Verify the actual repository state and test output; do not assume a task is complete from prior notes. Make the smallest evidence-based change, run the relevant checks, and report exact changed paths, commit SHA, test/build results, CI URL, and unresolved risks.
 
-Perform the audit and safe code-only fixes within the authorized branch. Do not perform live Supabase, production, deployment, secret, user, role, or storage changes. Do not merge.
-
-At the end of each session, write a dated report under `reports/ai/`, commit it with any safe fixes, and leave a GitHub PR comment if a PR already exists. Include exact commit SHA, changed paths, findings, commands and test outcomes, unresolved risks, and the next action needed from the owner.
-
-If access, environment, or permissions prevent a task, stop that part and document the precise blocker instead of guessing or claiming success.
+If any instruction here conflicts with root `AGENTS.md`, follow `AGENTS.md`.

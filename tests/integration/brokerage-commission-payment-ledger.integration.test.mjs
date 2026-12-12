@@ -13,11 +13,25 @@ async function setup() {
  CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
  CREATE TABLE public.user_roles (user_id uuid NOT NULL, role text NOT NULL);
  CREATE FUNCTION private.is_platform_admin() RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT auth.uid() = '00000000-0000-4000-8000-000000000001'::uuid $$;
- CREATE FUNCTION private.has_current_egid_role(p_role text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT EXISTS (SELECT 1 FROM public.user_roles WHERE user_id=auth.uid() AND role=p_role) $$;
+ CREATE OR REPLACE FUNCTION private.has_current_egid_role(p_role text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SECURITY DEFINER
+ SET search_path = pg_catalog, public, auth, pg_temp
+ AS $
+   SELECT EXISTS (
+     SELECT 1
+     FROM public.user_roles ur
+     WHERE ur.user_id = auth.uid()
+       AND ur.role = p_role
+   );
+ $;
  GRANT USAGE ON SCHEMA auth, private TO anon, authenticated;
  GRANT EXECUTE ON FUNCTION auth.uid(), private.is_platform_admin(), private.has_current_egid_role(text) TO anon, authenticated;
  CREATE TABLE public.brokerage_deals (id uuid PRIMARY KEY);
  CREATE TABLE public.brokerage_commissions (id uuid PRIMARY KEY, deal_id uuid NOT NULL REFERENCES public.brokerage_deals(id), commission_amount numeric(18,2) NOT NULL CHECK(commission_amount>0), currency char(3) NOT NULL DEFAULT 'EGP', due_date date, status text NOT NULL DEFAULT 'pending');
+ GRANT SELECT, UPDATE ON public.brokerage_commissions TO authenticated;
  INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-000000000001'),('00000000-0000-4000-8000-000000000002'),('00000000-0000-4000-8000-000000000003');
  INSERT INTO public.user_roles VALUES ('00000000-0000-4000-8000-000000000002','finance'),('00000000-0000-4000-8000-000000000003','client');
  INSERT INTO public.brokerage_deals VALUES ('60000000-0000-4000-8000-000000000001');
