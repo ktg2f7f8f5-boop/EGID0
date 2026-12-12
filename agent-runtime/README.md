@@ -103,7 +103,7 @@ Deploy privately behind a trusted backend/proxy. Add TLS, rate limits, request l
 ## Railway deployment preparation
 The service is containerized for Railway. Configure the Railway service with:
 - Repository: `ktg2f7f8f5-boop/EGID0`
-- Branch: `crewai/egid0-agent-bootstrap` for preview/testing only
+- Branch: `EGID-UNIFIED-FRAPPE-CORE` after final deployment review; do not use the legacy bootstrap branch for the current runtime
 - Root directory: `/agent-runtime`
 - Config file: `railway.toml` (inside the root directory)
 - Persistent volume: mount at `/data` (required while SQLite is used)
@@ -223,3 +223,7 @@ The worker code and isolated tests are in the repository, but no Railway service
 - Added isolated tests for stale-worker completion fencing, role-specific prompt constraints, storage-aware health, and worker readiness gating.
 
 The runtime remains deployment-gated. Do not set EGID_WORKER_ENABLED=true until a private persistent volume, provider credentials, trusted Frappe identity bridge, backups and monitoring have been verified. A green CI run is not evidence that these external production dependencies exist.
+
+### Render preview boundary
+
+`render.yaml` is explicitly a free-tier preview definition named `egid0-agent-runtime-preview`. It uses ephemeral `/tmp` storage and pins `EGID_WORKER_ENABLED=false`; it is not suitable for persistent task execution, audit continuity, or production traffic. Use the private Railway service with a persistent `/data` volume only after deployment approval and secret/backup verification.
