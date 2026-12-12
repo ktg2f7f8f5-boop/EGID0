@@ -62,3 +62,13 @@ test("owner console clearly identifies local preview mode and non-production act
   assert.doesNotMatch(html, /OWNER_(?:EMAIL_)?(?:PASS_)?HASH\s*=/);
   assert.doesNotMatch(html, /sha256Hex\(pw\)|sha256Hex\(pin\)/);
 });
+
+
+test("owner console includes a clearly disconnected human-supervision and agent-review panel", () => {
+  assert.match(html, /AI Agents & Human Review|الوكلاء والمراجعة البشرية/);
+  assert.match(html, /not_connected/);
+  assert.match(html, /disabled_by_default/);
+  assert.match(html, /human_approval_required/);
+  assert.match(html, /Direct manager|المدير المباشر/);
+  assert.match(html, /GET \/v1\/ops\/reviews\/human-queue/);
+});
