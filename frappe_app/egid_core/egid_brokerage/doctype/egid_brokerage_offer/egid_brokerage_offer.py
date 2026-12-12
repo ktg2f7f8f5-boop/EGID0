@@ -4,6 +4,10 @@ from frappe.model.document import Document
 
 class EGIDBrokerageOffer(Document):
     def validate(self):
+        case = frappe.get_doc("EGID Brokerage Case", self.brokerage_case)
+        mandate = frappe.get_doc("EGID Brokerage Mandate", self.mandate)
+        if mandate.brokerage_case != case.name or case.industrial_asset != self.industrial_asset:
+            frappe.throw("Offer, mandate and case must refer to the same asset and case.")
         if self.is_new() and (self.status != "Submitted" or self.accepted_on):
             frappe.throw("New offers must start as Submitted and cannot be pre-accepted.")
         previous = self.get_doc_before_save() if not self.is_new() else None
