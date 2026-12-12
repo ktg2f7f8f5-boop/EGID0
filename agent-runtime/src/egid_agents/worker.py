@@ -388,6 +388,23 @@ def fail_claim(claim, error, worker_id=WORKER_ID):
             terminal = False
     if terminal:
         current = get_task(task_id)
+        if isinstance(error, SensitiveTaskContextError):
+            with _connect() as db:
+                db.execute("BEGIN IMMEDIATE")
+                db.execute("""UPDATE delegated_tasks SET title=?,description=?,updated_at=?
+                    WHERE task_id=?""",
+                    ("[QUARANTINED: sensitive content removed]",
+                     "Potentially sensitive context was removed before model submission. "
+                     "A human manager must create a new sanitized task if work should continue.",
+                     _now_iso(), task_id))
+                db.execute("""INSERT INTO task_assignment_audit
+                    (event_id,task_id,event_type,from_agent_id,to_agent_id,actor_id,reason,occurred_at,metadata_json)
+                    VALUES(?,?, 'sensitive_context_quarantined', ?, ?, ?, ?, ?, ?)""",
+                    (str(uuid.uuid4()), task_id, current["assigned_agent_id"],
+                     current["assigned_agent_id"], worker_id,
+                     "Potential personal or secret data detected; source text redacted before external model processing.",
+                     _now_iso(), json.dumps({"detector": "local_pattern_guard", "provider_submission": False})))
+            current = get_task(task_id)
         if current["status"] in {"assigned", "in_progress"}:
             update_task_status(task_id, "failed", current["assigned_agent_id"],
                                "Worker retry limit reached", message)
