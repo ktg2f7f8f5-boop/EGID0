@@ -711,6 +711,10 @@ export default function App() {
     if((areaMin!==null&&(!Number.isFinite(areaMin)||areaMin<=0))||(areaMax!==null&&(!Number.isFinite(areaMax)||areaMax<=0))||(areaMin!==null&&areaMax!==null&&areaMin>areaMax)){
       setNotice(isAr?'راجع نطاق المساحة؛ يجب أن تكون القيم موجبة والحد الأدنى لا يتجاوز الحد الأقصى.':'Check the area range; values must be positive and minimum cannot exceed maximum.');return
     }
+    const powerNeed=propertyPowerNeed.trim()===''?null:Number(propertyPowerNeed)
+    if(powerNeed!==null&&(!Number.isFinite(powerNeed)||powerNeed<=0)){
+      setNotice(isAr?'القدرة الكهربائية المطلوبة يجب أن تكون رقمًا موجبًا.':'Required electrical capacity must be a positive number.');return
+    }
     setPropertyCaseBusy(true)
     try{
       const {data,error}=await supabase.from('brokerage_cases').insert({
@@ -718,7 +722,7 @@ export default function App() {
         client_user_id:session.user.id,
         request_type:propertyCaseType,
         status:'new',
-        requirements:{property_reference:selectedProperty?.reference_code||null,property_title_ar:selectedProperty?.title_ar||null,property_title_en:selectedProperty?.title_en||null,budget_min:min,budget_max:max,currency:'EGP',industrial_activity:propertyActivity.trim()||null,preferred_city:propertyPreferredCity.trim()||null,area_min_sqm:areaMin,area_max_sqm:areaMax,electrical_capacity_need_kva:propertyPowerNeed.trim()===''?null:Number(propertyPowerNeed),license_requirement:propertyLicenseNeed,target_timeline:propertyTargetTimeline,notes:propertyCaseNotes.trim()||null,submitted_language:lang}
+        requirements:{property_reference:selectedProperty?.reference_code||null,property_title_ar:selectedProperty?.title_ar||null,property_title_en:selectedProperty?.title_en||null,budget_min:min,budget_max:max,currency:'EGP',industrial_activity:propertyActivity.trim()||null,preferred_city:propertyPreferredCity.trim()||null,area_min_sqm:areaMin,area_max_sqm:areaMax,electrical_capacity_need_kva:powerNeed,license_requirement:propertyLicenseNeed,target_timeline:propertyTargetTimeline,notes:propertyCaseNotes.trim()||null,submitted_language:lang}
       }).select('id,property_id,request_type,requirements,status,created_at').single()
       if(error)throw error
       if(data)setMyBrokerageCases(rows=>[data,...rows])
