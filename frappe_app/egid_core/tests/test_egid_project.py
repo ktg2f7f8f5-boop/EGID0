@@ -50,6 +50,15 @@ class TestEGIDProject(FrappeTestCase):
         self.assertEqual(REFERENCE_DOCTYPES["Task"], "Task")
         self.assertEqual(REFERENCE_DOCTYPES["Event"], "Event")
 
+    def test_project_reference_roles_are_separated_by_domain(self):
+        from egid_core.api.v1.projects import PROJECT_LINK_ROLES
+
+        self.assertIn("EGID Brokerage Officer", PROJECT_LINK_ROLES["Brokerage Deal"])
+        self.assertNotIn("EGID Finance Officer", PROJECT_LINK_ROLES["Brokerage Deal"])
+        self.assertIn("EGID Finance Officer", PROJECT_LINK_ROLES["Sales Invoice"])
+        self.assertNotIn("EGID Brokerage Officer", PROJECT_LINK_ROLES["Sales Invoice"])
+        self.assertIn("EGID Verification Officer", PROJECT_LINK_ROLES["License Compliance Record"])
+
     def test_project_rejects_negative_investment(self):
         from egid_core.egid_projects.doctype.egid_project.egid_project import EGIDProject
         doc = EGIDProject({
