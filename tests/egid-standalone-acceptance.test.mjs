@@ -28,11 +28,11 @@ test("route changes remove the previous page instead of stacking translucent scr
   const marker = html.indexOf("Zero-race render()");
   const start = html.indexOf("render = function(name, arg, push) {", marker);
   assert.notEqual(start, -1);
-  const end = html.indexOf("\\n};", start) + 3;
+  const end = html.indexOf("\n};", start) + 3;
   const body = html.slice(start, end);
-  assert.match(body, /while \\(m\\.firstElementChild\\) m\\.firstElementChild\\.remove\\(\\)/);
-  assert.doesNotMatch(body, /classList\\.add\\(['"]under['"]\\)/);
-  assert.match(body, /el\\.className = ['"]page['"]/);
+  assert.ok(body.includes("while (m.firstElementChild) m.firstElementChild.remove();"));
+  assert.ok(!body.includes("classList.add('under')"));
+  assert.ok(body.includes("el.className = 'page'"));
 });
 
 test("theme switching changes the root theme and refreshes the visible page", () => {
@@ -72,8 +72,8 @@ test("live Frappe workflows fail closed when backend is absent and use server co
 });
 
 test("backend status badge refreshes its translated label after language switching", () => {
-  assert.match(html, /document\\.addEventListener\\(['"]egid:languagechange['"]/);
-  assert.match(html, /function setState\\(state\\)[\\s\\S]*badge\\.textContent = labels\\[lang\\]\\[state\\]/);
+  assert.ok(html.includes('document.addEventListener("egid:languagechange"'));
+  assert.ok(html.includes("badge.textContent = labels[lang][state]"));
 });
 
 test("assistant offers local, GPT and Gemini modes while keeping secrets out of browser code", () => {
