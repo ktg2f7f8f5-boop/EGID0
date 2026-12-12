@@ -99,6 +99,7 @@ class DelegationTests(unittest.TestCase):
         self.assertEqual(completed["human_review"]["manager_id"], "human:test-manager")
         queue = delegation.list_human_review_queue(reviewer_id="human:test-manager")
         self.assertEqual([x["task_id"] for x in queue], [task["task_id"]])
+        self.assertEqual(delegation.list_human_review_queue(reviewer_id="human:other-manager"), [])
         with self.assertRaises(PermissionError):
             delegation.review_task(task["task_id"], "human:other-manager", "confirm", "Not assigned")
         reviewed = delegation.review_task(task["task_id"], "human:test-manager",
