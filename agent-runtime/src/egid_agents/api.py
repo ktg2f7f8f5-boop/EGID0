@@ -55,6 +55,7 @@ class TaskCreateRequest(BaseModel):
     title: str = Field(min_length=3, max_length=200)
     description: str = Field(default="", max_length=8000)
     preferred_agent_id: str = Field(default="", max_length=100)
+    idempotency_key: str = Field(default="", max_length=128)
 
 
 class TaskAssignmentRequest(BaseModel):
@@ -253,7 +254,7 @@ async def get_eligible_task_agents(task_type: str, exclude_agent_id: str = ""):
 async def register_delegated_task(payload: TaskCreateRequest, actor: str = Depends(require_human_admin)):
     try:
         task = create_task(payload.task_type, payload.title, payload.description,
-                           actor, payload.preferred_agent_id)
+                           actor, payload.preferred_agent_id, payload.idempotency_key)
     except ValueError as exc:
         raise HTTPException(400, str(exc))
     return {"task": task, "worker_execution_enabled": False}
