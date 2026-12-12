@@ -38,6 +38,19 @@ test("assistant hub routes provider requests through authenticated EGID and neve
   assert.doesNotMatch(assistant, /OPENAI_API_KEY|GEMINI_API_KEY|api\.openai\.com|generativelanguage\.googleapis\.com/);
 });
 
+test("current navigation route is passed to the assistant through an allowlisted route map", async () => {
+  const page = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(page, /window\.EGID_CURRENT_ROUTE = assistantRouteMap\[viewName\] \|\| ""/);
+  assert.match(assistant, /const route = typeof window\.EGID_CURRENT_ROUTE === "string"/);
+});
+
+test("offline EGID assistant explains consultations, commissions, consent and lifecycle without inventing live records", () => {
+  assert.match(assistant, /The assistant must not state a universal brokerage commission/);
+  assert.match(assistant, /مرجع التحويل البنكي كنص مرجعي فقط/);
+  assert.match(assistant, /Egypt Personal Data Protection Law 151\/2020/);
+  assert.match(assistant, /Verify the current stage from the project record/);
+});
+
 test("assistant history is bounded to prevent unbounded tab memory growth", () => {
   assert.match(assistant, /MAX_LOCAL_HISTORY_ITEMS = 40/);
   assert.match(assistant, /history\.splice\(0, history\.length - MAX_LOCAL_HISTORY_ITEMS\)/);
