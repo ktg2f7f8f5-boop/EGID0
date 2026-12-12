@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS public.brokerage_audit_events (
   )),
   entity_id text NOT NULL,
   action text NOT NULL CHECK (action IN ('INSERT', 'UPDATE', 'DELETE')),
-  actor_user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  actor_user_id uuid, -- snapshot actor identity; no FK so account deletion cannot mutate audit evidence
   occurred_at timestamptz NOT NULL DEFAULT now(),
   request_id text,
   before_data jsonb,
