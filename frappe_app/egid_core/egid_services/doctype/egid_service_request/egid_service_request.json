@@ -183,6 +183,22 @@
       "read_only": 1
     },
     {
+      "fieldname": "provider_agreement_file",
+      "label": "Signed External Provider Agreement (Private File)",
+      "fieldtype": "Attach"
+    },
+    {
+      "fieldname": "provider_agreement_reference",
+      "label": "Agreement Reference",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "provider_agreement_signed_on",
+      "label": "Agreement Signed On",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    },
+    {
       "fieldname": "service_cost",
       "label": "Confirmed Service Cost",
       "fieldtype": "Currency"
@@ -192,6 +208,11 @@
       "label": "Service Cost Confirmed in Writing",
       "fieldtype": "Check",
       "default": 0
+    },
+    {
+      "fieldname": "service_cost_confirmation_file",
+      "label": "Written Cost Confirmation (Private File)",
+      "fieldtype": "Attach"
     },
     {
       "fieldname": "service_cost_confirmed_on",
