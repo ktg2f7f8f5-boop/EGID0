@@ -31,6 +31,16 @@ class TestEGIDProject(FrappeTestCase):
             self.assertIsNotNone(allowed, method)
             self.assertEqual(set(allowed), {"POST"}, method)
 
+    def test_project_reference_allowlist_includes_brokerage_lifecycle(self):
+        from egid_core.egid_projects.doctype.egid_project.egid_project import REFERENCE_DOCTYPES
+
+        self.assertEqual(REFERENCE_DOCTYPES["Service Request"], "EGID Service Request")
+        self.assertEqual(REFERENCE_DOCTYPES["Industrial Asset"], "EGID Industrial Asset")
+        self.assertEqual(REFERENCE_DOCTYPES["License Compliance Record"], "EGID License Compliance Record")
+        self.assertEqual(REFERENCE_DOCTYPES["Brokerage Case"], "EGID Brokerage Case")
+        self.assertEqual(REFERENCE_DOCTYPES["Brokerage Mandate"], "EGID Brokerage Mandate")
+        self.assertEqual(REFERENCE_DOCTYPES["Brokerage Deal"], "EGID Brokerage Deal")
+
     def test_project_rejects_negative_investment(self):
         from egid_core.egid_projects.doctype.egid_project.egid_project import EGIDProject
         doc = EGIDProject({
