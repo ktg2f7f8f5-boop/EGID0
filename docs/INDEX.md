@@ -1,5 +1,7 @@
 # EGID0 documentation index
 
+- [Industrial maps and coordinate review](EGID_INDUSTRIAL_MAP_AND_COORDINATE_REVIEW_2026-12-12.md) — verified-coordinate lifecycle, live map behavior, and GIS rollout boundary.
+
 Use this page as the entry point for project decisions, architecture, and operational status.
 
 ## Current project references
