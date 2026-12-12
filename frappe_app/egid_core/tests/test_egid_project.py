@@ -113,7 +113,7 @@ class TestEGIDProject(FrappeTestCase):
 
         self.assertNotIn("EGID Read Only Auditor", STAFF_ROLES)
         with patch("egid_core.api.v1.projects.frappe.get_roles", return_value={"EGID Read Only Auditor"}):
-            with patch("egid_core.api.v1.projects.frappe.session.user", "auditor@example.test"):
+            with patch.dict(frappe.session, {"user": "auditor@example.test"}):
                 from egid_core.api.v1.projects import _require_project_staff
                 with self.assertRaises(frappe.PermissionError):
                     _require_project_staff()
