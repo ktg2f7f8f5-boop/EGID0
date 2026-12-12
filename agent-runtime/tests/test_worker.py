@@ -36,6 +36,31 @@ class WorkerTests(unittest.TestCase):
         os.environ.pop("GEMINI_API_KEY", None)
         self.temp.cleanup()
 
+    def test_execution_evidence_is_returned_with_checksum_verification(self):
+        result = {"summary": "Evidence-backed advisory result", "findings": ["source A", "source B"]}
+        raw = json.dumps(result, ensure_ascii=False, sort_keys=True)
+        import hashlib
+        digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+        with sqlite3.connect(os.environ["EGID_AGENT_AUDIT_DB"]) as db:
+            db.execute("""INSERT INTO worker_execution_results
+                (task_id,attempt,worker_id,result_json,result_sha256,created_at)
+                VALUES(?,?,?,?,?,?)""",
+                (self.task["task_id"], 1, "worker-test", raw, digest, "2026-12-12T00:00:00+00:00"))
+        evidence = worker.execution_results_for_task(self.task["task_id"])
+        self.assertEqual(evidence["result_count"], 1)
+        self.assertTrue(evidence["results"][0]["integrity_verified"])
+        self.assertEqual(evidence["results"][0]["result"], result)
+
+    def test_execution_evidence_flags_checksum_mismatch(self):
+        raw = json.dumps({"summary": "changed"}, sort_keys=True)
+        with sqlite3.connect(os.environ["EGID_AGENT_AUDIT_DB"]) as db:
+            db.execute("""INSERT INTO worker_execution_results
+                (task_id,attempt,worker_id,result_json,result_sha256,created_at)
+                VALUES(?,?,?,?,?,?)""",
+                (self.task["task_id"], 1, "worker-test", raw, "0" * 64, "2026-12-12T00:00:00+00:00"))
+        evidence = worker.execution_results_for_task(self.task["task_id"])
+        self.assertFalse(evidence["results"][0]["integrity_verified"])
+
     def test_all_registered_roles_have_bounded_advisory_profiles(self):
         registered = {item["agent_id"] for item in registry.list_agents()}
         self.assertEqual(registered, set(agent_profiles.PROFILES))
