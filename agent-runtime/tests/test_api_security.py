@@ -6,11 +6,12 @@ import tempfile
 import time
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
 
-from egid_agents.api import require_human_admin
+from egid_agents.api import require_human_admin, health
 
 
 class HumanProxyIdentityTests(unittest.IsolatedAsyncioTestCase):
@@ -72,6 +73,24 @@ class HumanProxyIdentityTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(HTTPException) as caught:
             await self._verify(timestamp=expired)
         self.assertEqual(caught.exception.status_code, 401)
+
+    async def test_health_reports_storage_and_blocks_worker_without_provider(self):
+        readiness = {name: {"configured": False} for name in ("gemini", "claude", "grok", "deepseek")}
+        with patch("egid_agents.api.provider_readiness", return_value=readiness), \
+             patch("egid_agents.api.worker_status", return_value={"worker_enabled": True}):
+            result = await health()
+        self.assertEqual(result["storage"], "ready")
+        self.assertEqual(result["status"], "degraded")
+        self.assertFalse(result["worker_ready"])
+        self.assertTrue(result["human_review_required"])
+        self.assertFalse(result["external_actions_enabled"])
+
+    async def test_health_fails_closed_when_runtime_storage_is_unavailable(self):
+        with patch("egid_agents.api.provider_readiness", return_value={}), \
+             patch("egid_agents.api.worker_status", side_effect=OSError("storage unavailable")):
+            with self.assertRaises(HTTPException) as caught:
+                await health()
+        self.assertEqual(caught.exception.status_code, 503)
 
     async def test_missing_proxy_secret_fails_closed(self):
         os.environ.pop("EGID_TRUSTED_PROXY_SECRET")
