@@ -1,0 +1,215 @@
+{
+  "app": "egid_core",
+  "charts": [],
+  "content": "[{\"id\":\"egidprjhdr01\",\"type\":\"header\",\"data\":{\"text\":\"EGID Project Portfolio\",\"level\":3,\"col\":12}},{\"id\":\"egidprjtxt01\",\"type\":\"text\",\"data\":{\"text\":\"Central lifecycle workspace for industrial investment, development, delivery and operation. Use the controlled workflow actions for status changes and assignments.\",\"col\":12}},{\"id\":\"egidprjcard01\",\"type\":\"card\",\"data\":{\"card_name\":\"Project Portfolio\",\"col\":4}},{\"id\":\"egidprjcard02\",\"type\":\"card\",\"data\":{\"card_name\":\"Requests & Services\",\"col\":4}},{\"id\":\"egidprjcard03\",\"type\":\"card\",\"data\":{\"card_name\":\"Licensing & Compliance\",\"col\":4}},{\"id\":\"egidprjcard04\",\"type\":\"card\",\"data\":{\"card_name\":\"Brokerage & Finance\",\"col\":4}}]",
+  "custom_blocks": [],
+  "doctype": "Workspace",
+  "for_user": "",
+  "hide_custom": 0,
+  "icon": "folder-kanban",
+  "is_hidden": 0,
+  "label": "EGID Projects",
+  "links": [
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Project Portfolio",
+      "link_count": 0,
+      "onboard": 0,
+      "type": "Card Break"
+    },
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Projects",
+      "link_count": 0,
+      "link_to": "EGID Project",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Project Milestones",
+      "link_count": 0,
+      "link_to": "EGID Project Milestone",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Project References",
+      "link_count": 0,
+      "link_to": "EGID Project Reference",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Requests & Services",
+      "link_count": 0,
+      "onboard": 0,
+      "type": "Card Break"
+    },
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Service Requests",
+      "link_count": 0,
+      "link_to": "EGID Service Request",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Service Catalog",
+      "link_count": 0,
+      "link_to": "EGID Service Catalog Item",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Licensing & Compliance",
+      "link_count": 0,
+      "onboard": 0,
+      "type": "Card Break"
+    },
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "License & Compliance Records",
+      "link_count": 0,
+      "link_to": "EGID License Compliance Record",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Brokerage & Finance",
+      "link_count": 0,
+      "onboard": 0,
+      "type": "Card Break"
+    },
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Brokerage Cases",
+      "link_count": 0,
+      "link_to": "EGID Brokerage Case",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Brokerage Mandates",
+      "link_count": 0,
+      "link_to": "EGID Brokerage Mandate",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Brokerage Deals",
+      "link_count": 0,
+      "link_to": "EGID Brokerage Deal",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Sales Invoices",
+      "link_count": 0,
+      "link_to": "Sales Invoice",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Purchase Invoices",
+      "link_count": 0,
+      "link_to": "Purchase Invoice",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Payment Entries",
+      "link_count": 0,
+      "link_to": "Payment Entry",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Tasks",
+      "link_count": 0,
+      "link_to": "Task",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Calendar & Follow-up",
+      "link_count": 0,
+      "link_to": "Event",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    }
+  ],
+  "module": "EGID Projects",
+  "name": "EGID Projects",
+  "number_cards": [],
+  "public": 1,
+  "quick_lists": [],
+  "roles": [
+    {
+      "role": "System Manager"
+    },
+    {
+      "role": "EGID Project Manager"
+    },
+    {
+      "role": "EGID Verification Officer"
+    },
+    {
+      "role": "EGID Brokerage Officer"
+    },
+    {
+      "role": "EGID Finance Officer"
+    },
+    {
+      "role": "EGID Read Only Auditor"
+    }
+  ],
+  "sequence_id": 12,
+  "shortcuts": [],
+  "title": "EGID Projects",
+  "type": "Workspace"
+}
