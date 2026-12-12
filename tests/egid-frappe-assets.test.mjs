@@ -6,6 +6,7 @@ const schema = JSON.parse(await readFile(new URL("../frappe_app/egid_core/egid_c
 const api = await readFile(new URL("../frappe_app/egid_core/api/v1/assets.py", import.meta.url), "utf8");
 const clientSource = await readFile(new URL("../frontend/egid-frappe-client.js", import.meta.url), "utf8");
 const workflowSource = await readFile(new URL("../frontend/egid-frappe-workflows.js", import.meta.url), "utf8");
+const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const document = await readFile(new URL("../frappe_app/egid_core/egid_core/doctype/egid_industrial_asset/egid_industrial_asset.py", import.meta.url), "utf8");
 
 test("industrial asset Frappe schema preserves bilingual and separate commercial property fields", () => {
@@ -53,4 +54,15 @@ test("licence evidence status can only be changed through an authorized human re
   assert.match(api, /allowed = \("valid", "renewed", "renewal_required", "expired", "unavailable"\)/);
   assert.match(api, /_save_asset_workflow\(doc\)/);
   assert.match(document, /"license_status", "license_expiry_date"/);
+});
+
+
+test("live property submission form collects bilingual and separate commercial data without client licence approval", () => {
+  for (const id of ["na-title-ar", "na-title-en", "na-land-area", "na-built-area", "na-asking-price", "na-currency", "na-description-ar", "na-description-en", "na-license-expiry"]) {
+    assert.ok(html.includes('id="' + id + '"'), "missing live form field: " + id);
+  }
+  for (const field of ["title_ar", "title_en", "land_area_sqm", "built_area_sqm", "asking_price", "currency", "description_ar", "description_en", "license_expiry_date"]) {
+    assert.ok(workflowSource.includes(field + ":"), "missing live adapter mapping: " + field);
+  }
+  assert.match(workflowSource, /license_status: "under_review"/);
 });
