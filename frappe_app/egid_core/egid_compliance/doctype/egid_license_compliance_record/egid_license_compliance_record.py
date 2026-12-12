@@ -6,6 +6,7 @@ PRIVATE_EVIDENCE_FIELDS = (
     "cost_confirmation_file",
     "decision_document",
     "supporting_documents",
+    "external_agreement_file",
 )
 
 
@@ -17,6 +18,11 @@ class EGIDLicenseComplianceRecord(Document):
             frappe.throw("طلب الخدمة المرتبط غير موجود.")
         if self.industrial_asset and not frappe.db.exists("EGID Industrial Asset", self.industrial_asset):
             frappe.throw("الأصل الصناعي المرتبط غير موجود.")
+        if self.responsibility == "External Approved Party":
+            if not self.external_agreement_signed or not self.external_agreement_file:
+                frappe.throw("لا يجوز إسناد العمل إلى جهة خارجية قبل توثيق الاتفاق المكتوب.")
+            if not frappe.db.exists("File", {"file_url": self.external_agreement_file, "is_private": 1}):
+                frappe.throw("يجب حفظ الاتفاق مع الجهة الخارجية كمرفق خاص.")
         if self.requirement_status in ("Not Required", "Deferred") and self.status not in ("Not Required", "On Hold"):
             frappe.throw("يجب أن تتوافق حالة السجل مع كونه غير مطلوب أو مؤجلاً.")
         if self.status == "Submitted" and not self.submitted_on:
