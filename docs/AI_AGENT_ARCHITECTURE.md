@@ -162,3 +162,8 @@ The first deliverable is an internal admin-only text executive agent with read-o
 - Meta WhatsApp Business Platform: https://developers.facebook.com/documentation/business-messaging/whatsapp/overview/
 
 These references describe technical capabilities, not approval to activate paid services or production integrations.
+
+
+## 11. Market intelligence, growth and relationship agents — scope extension (12 December 2026)
+
+The dedicated portfolio, source/evidence rules, metals and sector monitoring, FX and public capital-flow monitoring, competitor intelligence, entrepreneur/investor discovery, public business contact routes, and human-approved client greetings are specified in [EGID Market Intelligence & Relationship Agents](EGID_MARKET_INTELLIGENCE_AND_RELATIONSHIP_AGENTS_2026-12-12.md). These are internal employee-support agents. They do not autonomously contact people, send greetings, make investment decisions, or access private financial/contact data. This extension is a design baseline; live feeds, CRM records, dashboards and message delivery remain unimplemented until their individual release gates pass.
