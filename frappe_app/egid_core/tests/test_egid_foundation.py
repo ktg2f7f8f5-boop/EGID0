@@ -246,7 +246,7 @@ class TestEGIDFoundation(FrappeTestCase):
         self.assertTrue(frappe.db.exists("DocType", "EGID Service Request"))
         meta = frappe.get_meta("EGID Service Request")
         for fieldname in (
-            "request_type", "service_catalog_item", "project", "contact_name",
+            "request_type", "service_catalog_item", "project_reference", "contact_name",
             "contact_phone", "contact_email", "preferred_channel",
             "preferred_contact_window", "requested_by", "assigned_to", "status",
             "contact_data_consent", "consent_timestamp", "privacy_policy_version",
