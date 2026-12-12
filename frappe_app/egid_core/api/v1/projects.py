@@ -181,6 +181,47 @@ def get_egid_project_overview():
     }
 
 
+@frappe.whitelist(methods=["GET"])
+def get_my_egid_portal_overview():
+    """Return a safe, owner-scoped customer summary without granting Desk project reads."""
+    user = frappe.session.user
+    if user == "Guest" or "EGID Client" not in set(frappe.get_roles(user)):
+        frappe.throw("يلزم تسجيل الدخول بحساب عميل EGID لعرض ملفك.", frappe.PermissionError)
+
+    requests = frappe.get_all(
+        "EGID Service Request",
+        filters={"requested_by": user},
+        fields=["name", "request_type", "subject", "status", "project_reference",
+                "requested_consultation_datetime", "consultation_appointment_status", "creation", "modified"],
+        order_by="modified desc",
+        limit_page_length=50,
+    )
+    projects = frappe.get_all(
+        "EGID Project",
+        filters={"client_user": user},
+        fields=["name", "project_title", "project_type", "project_stage", "project_status",
+                "target_start_date", "target_completion_date", "modified"],
+        order_by="modified desc",
+        limit_page_length=50,
+    )
+    project_names = [project.name for project in projects]
+    milestones = frappe.get_all(
+        "EGID Project Milestone",
+        filters={"parent": ["in", project_names or ["__egid_no_customer_projects__"]],
+                 "parenttype": "EGID Project", "parentfield": "milestones"},
+        fields=["parent", "milestone_title", "lifecycle_stage", "status", "target_date", "completed_on"],
+        order_by="parent asc, idx asc",
+        limit_page_length=500,
+    )
+    milestones_by_project = {}
+    for milestone in milestones:
+        milestones_by_project.setdefault(milestone.parent, []).append(milestone)
+    for project in projects:
+        project["milestones"] = milestones_by_project.get(project.name, [])
+
+    return {"customer": user, "total_requests": len(requests), "total_projects": len(projects),
+            "requests": requests, "projects": projects, "scope": "owner_only"}
+
 @frappe.whitelist(methods=["POST"])
 def create_egid_project(project_title, project_type, client_name, company_name=None,
                         client_phone=None, client_email=None, project_summary=None,
@@ -243,6 +284,7 @@ def create_project_from_service_request(service_request, project_title, project_
         "company_name": request.company_name,
         "client_phone": request.contact_phone,
         "client_email": request.contact_email,
+        "client_user": request.requested_by,
         "project_summary": project_summary or request.request_details,
         "project_manager": project_manager,
         "references": [{
@@ -301,6 +343,7 @@ def create_project_from_brokerage_deal(brokerage_deal, project_title, project_ty
         "client_name": client.get("full_name") or deal.client,
         "client_email": client.get("email"),
         "client_phone": client.get("mobile_no"),
+        "client_user": deal.client,
         "project_summary": summary,
         "project_manager": project_manager,
         "references": [

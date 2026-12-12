@@ -13,7 +13,7 @@ class TestEGIDProject(FrappeTestCase):
         meta = frappe.get_meta("EGID Project")
         for fieldname in (
             "project_title", "project_type", "project_stage", "project_status",
-            "client_name", "client_phone", "client_email", "project_manager",
+            "client_name", "client_phone", "client_email", "client_user", "project_manager",
             "project_owner", "brokerage_officer", "finance_officer",
             "references", "milestones", "estimated_investment",
         ):
@@ -341,3 +341,40 @@ class TestEGIDProject(FrappeTestCase):
             self.assertIsNone(egid_project_has_permission(
                 None, "auditor@example.test", "write"
             ))
+
+    def test_customer_project_access_is_api_only_and_not_direct_doc_read(self):
+        from egid_core.permissions import egid_project_has_permission, egid_project_query
+        with patch("frappe.get_roles", return_value=["EGID Client"]):
+            self.assertEqual(egid_project_query("client@example.test"), "1=0")
+            own = frappe._dict({"client_user": "client@example.test"})
+            self.assertFalse(egid_project_has_permission(own, "client@example.test", "read"))
+            self.assertFalse(egid_project_has_permission(own, "client@example.test", "write"))
+        self.assertFalse(any(p.role == "EGID Client" and p.read for p in frappe.get_meta("EGID Project").permissions))
+
+    def test_customer_portal_overview_is_get_only_owner_filtered_and_field_allowlisted(self):
+        fn = frappe.get_attr("egid_core.api.v1.projects.get_my_egid_portal_overview")
+        self.assertEqual(set(frappe.allowed_http_methods_for_whitelisted_func.get(fn)), {"GET", "QUERY"})
+        with (
+            patch("egid_core.api.v1.projects.frappe.get_roles", return_value={"EGID Client"}),
+            patch("egid_core.api.v1.projects.frappe.get_all", side_effect=[[], [], []]) as get_all,
+            patch.dict(frappe.session, {"user": "client@example.test"}),
+        ):
+            result = fn()
+        self.assertEqual(result["scope"], "owner_only")
+        self.assertEqual(result["customer"], "client@example.test")
+        self.assertEqual(result["total_requests"], 0)
+        self.assertEqual(result["total_projects"], 0)
+        self.assertEqual(get_all.call_args_list[0].kwargs["filters"], {"requested_by": "client@example.test"})
+        self.assertEqual(get_all.call_args_list[1].kwargs["filters"], {"client_user": "client@example.test"})
+        milestone_fields = get_all.call_args_list[2].kwargs["fields"]
+        self.assertNotIn("milestone_note", milestone_fields)
+        self.assertNotIn("responsible_user", milestone_fields)
+
+    def test_customer_portal_rejects_non_client_roles(self):
+        fn = frappe.get_attr("egid_core.api.v1.projects.get_my_egid_portal_overview")
+        with (
+            patch("egid_core.api.v1.projects.frappe.get_roles", return_value={"EGID Finance Officer"}),
+            patch.dict(frappe.session, {"user": "finance@example.test"}),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                fn()

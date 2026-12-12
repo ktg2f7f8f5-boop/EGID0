@@ -104,6 +104,14 @@
       "read_only": 1
     },
     {
+      "fieldname": "client_user",
+      "label": "Linked EGID Client Account",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
       "fieldname": "project_owner",
       "label": "Created By / Owner",
       "fieldtype": "Link",
