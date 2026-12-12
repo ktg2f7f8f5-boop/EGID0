@@ -50,6 +50,13 @@ export default function App() {
   const [propertyBudgetMin,setPropertyBudgetMin] = useState('')
   const [propertyBudgetMax,setPropertyBudgetMax] = useState('')
   const [propertyCaseNotes,setPropertyCaseNotes] = useState('')
+  const [propertyActivity,setPropertyActivity] = useState('')
+  const [propertyPreferredCity,setPropertyPreferredCity] = useState('')
+  const [propertyAreaMin,setPropertyAreaMin] = useState('')
+  const [propertyAreaMax,setPropertyAreaMax] = useState('')
+  const [propertyPowerNeed,setPropertyPowerNeed] = useState('')
+  const [propertyLicenseNeed,setPropertyLicenseNeed] = useState('any')
+  const [propertyTargetTimeline,setPropertyTargetTimeline] = useState('flexible')
   const [propertyCaseBusy,setPropertyCaseBusy] = useState(false)
   const [publicExperts,setPublicExperts] = useState<any[]>(backendConfigured ? [] : experts)
   const [catalogServices,setCatalogServices] = useState<any[]>(backendConfigured ? [] : services)
@@ -685,6 +692,7 @@ export default function App() {
     setSelectedProperty(property)
     setPropertyCaseType(property?.transaction_type==='lease'?'lease':'buy')
     setPropertyBudgetMin('');setPropertyBudgetMax('');setPropertyCaseNotes('')
+    setPropertyActivity('');setPropertyPreferredCity('');setPropertyAreaMin('');setPropertyAreaMax('');setPropertyPowerNeed('');setPropertyLicenseNeed('any');setPropertyTargetTimeline('flexible')
     if(!session?.user?.id && !guestPreview){setContinueAfterAuth(false);setContinueToPropertyCase(true);setAuthMode('signin');setAuthMessage(t.loginGate);setAuthOpen(true);return}
     setContinueToPropertyCase(false);setPropertyCaseOpen(true)
   }
@@ -698,6 +706,11 @@ export default function App() {
     if((min!==null && (!Number.isFinite(min)||min<0)) || (max!==null && (!Number.isFinite(max)||max<0)) || (min!==null && max!==null && min>max)){
       setNotice(isAr?'راجع حدود الميزانية؛ الحد الأدنى لا يجوز أن يتجاوز الحد الأقصى.':'Check the budget range; minimum cannot exceed maximum.');return
     }
+    const areaMin=propertyAreaMin.trim()===''?null:Number(propertyAreaMin)
+    const areaMax=propertyAreaMax.trim()===''?null:Number(propertyAreaMax)
+    if((areaMin!==null&&(!Number.isFinite(areaMin)||areaMin<=0))||(areaMax!==null&&(!Number.isFinite(areaMax)||areaMax<=0))||(areaMin!==null&&areaMax!==null&&areaMin>areaMax)){
+      setNotice(isAr?'راجع نطاق المساحة؛ يجب أن تكون القيم موجبة والحد الأدنى لا يتجاوز الحد الأقصى.':'Check the area range; values must be positive and minimum cannot exceed maximum.');return
+    }
     setPropertyCaseBusy(true)
     try{
       const {data,error}=await supabase.from('brokerage_cases').insert({
@@ -705,7 +718,7 @@ export default function App() {
         client_user_id:session.user.id,
         request_type:propertyCaseType,
         status:'new',
-        requirements:{property_reference:selectedProperty?.reference_code||null,property_title_ar:selectedProperty?.title_ar||null,property_title_en:selectedProperty?.title_en||null,budget_min:min,budget_max:max,currency:'EGP',notes:propertyCaseNotes.trim()||null,submitted_language:lang}
+        requirements:{property_reference:selectedProperty?.reference_code||null,property_title_ar:selectedProperty?.title_ar||null,property_title_en:selectedProperty?.title_en||null,budget_min:min,budget_max:max,currency:'EGP',industrial_activity:propertyActivity.trim()||null,preferred_city:propertyPreferredCity.trim()||null,area_min_sqm:areaMin,area_max_sqm:areaMax,electrical_capacity_need_kva:propertyPowerNeed.trim()===''?null:Number(propertyPowerNeed),license_requirement:propertyLicenseNeed,target_timeline:propertyTargetTimeline,notes:propertyCaseNotes.trim()||null,submitted_language:lang}
       }).select('id,property_id,request_type,requirements,status,created_at').single()
       if(error)throw error
       if(data)setMyBrokerageCases(rows=>[data,...rows])
@@ -1248,6 +1261,11 @@ export default function App() {
           <form onSubmit={submitBrokerageCase}>
             <label>{isAr?'نوع العملية المطلوبة':'Transaction type'}<select value={propertyCaseType} onChange={e=>setPropertyCaseType(e.target.value)}><option value="buy">{isAr?'شراء':'Purchase'}</option><option value="lease">{isAr?'استئجار':'Lease'}</option><option value="sell">{isAr?'بيع عقار أملكه':'Sell my property'}</option><option value="rent">{isAr?'تأجير عقار أملكه':'Rent out my property'}</option><option value="valuation">{isAr?'تقييم عقاري':'Property valuation'}</option><option value="other">{isAr?'طلب آخر':'Other'}</option></select></label>
             <div className="form-grid"><label>{isAr?'الحد الأدنى للميزانية (جنيه)':'Minimum budget (EGP)'}<input type="number" min="0" step="0.01" value={propertyBudgetMin} onChange={e=>setPropertyBudgetMin(e.target.value)}/></label><label>{isAr?'الحد الأقصى للميزانية (جنيه)':'Maximum budget (EGP)'}<input type="number" min="0" step="0.01" value={propertyBudgetMax} onChange={e=>setPropertyBudgetMax(e.target.value)}/></label></div>
+            <div className="form-section-title">{isAr?'مواصفات النشاط والموقع':'Activity & location requirements'}</div>
+            <div className="form-grid"><label>{isAr?'النشاط الصناعي المطلوب':'Industrial activity'}<input maxLength={180} value={propertyActivity} onChange={e=>setPropertyActivity(e.target.value)} placeholder={isAr?'مثال: غذائي، هندسي، بلاستيك':'e.g. food, engineering, plastics'}/></label><label>{isAr?'المدينة أو المنطقة الصناعية المفضلة':'Preferred city / industrial zone'}<input maxLength={180} value={propertyPreferredCity} onChange={e=>setPropertyPreferredCity(e.target.value)} placeholder={isAr?'مثال: العاشر من رمضان':'e.g. 10th of Ramadan'}/></label></div>
+            <div className="form-grid"><label>{isAr?'أقل مساحة (م²)':'Minimum area (sqm)'}<input type="number" min="0.01" step="0.01" value={propertyAreaMin} onChange={e=>setPropertyAreaMin(e.target.value)}/></label><label>{isAr?'أقصى مساحة (م²)':'Maximum area (sqm)'}<input type="number" min="0.01" step="0.01" value={propertyAreaMax} onChange={e=>setPropertyAreaMax(e.target.value)}/></label></div>
+            <div className="form-grid"><label>{isAr?'القدرة الكهربائية المطلوبة (kVA)':'Required electrical capacity (kVA)'}<input type="number" min="0.01" step="0.01" value={propertyPowerNeed} onChange={e=>setPropertyPowerNeed(e.target.value)}/></label><label>{isAr?'متطلبات الترخيص':'License requirement'}<select value={propertyLicenseNeed} onChange={e=>setPropertyLicenseNeed(e.target.value)}><option value="any">{isAr?'أي حالة مع مراجعة EGID':'Any, subject to EGID review'}</option><option value="licensed_only">{isAr?'مرخص فقط':'Licensed only'}</option><option value="license_obtainable">{isAr?'قابل لاستخراج الترخيص':'License obtainable'}</option><option value="unlicensed_acceptable">{isAr?'غير مرخص مقبول بعد الفحص':'Unlicensed acceptable after review'}</option></select></label></div>
+            <label>{isAr?'الإطار الزمني المستهدف':'Target timeline'}<select value={propertyTargetTimeline} onChange={e=>setPropertyTargetTimeline(e.target.value)}><option value="flexible">{isAr?'مرن':'Flexible'}</option><option value="immediate">{isAr?'فوري':'Immediate'}</option><option value="within_3_months">{isAr?'خلال 3 أشهر':'Within 3 months'}</option><option value="within_6_months">{isAr?'خلال 6 أشهر':'Within 6 months'}</option><option value="over_6_months">{isAr?'أكثر من 6 أشهر':'Over 6 months'}</option></select></label>
             <label>{isAr?'تفاصيل واشتراطات العقار':'Property requirements and notes'}<textarea rows={4} maxLength={3000} value={propertyCaseNotes} onChange={e=>setPropertyCaseNotes(e.target.value)} placeholder={isAr?'المساحة، النشاط، المدينة، حالة التراخيص، المرافق…':'Area, activity, location, licensing and utilities…'}/></label>
             <p className="form-footnote">{isAr?'لا تُرسل صورًا أو مستندات. جميع الطلبات تخضع للمراجعة ولا تُعد عرضًا أو التزامًا تعاقديًا.':'Do not submit images or documents. Requests are reviewed and do not constitute an offer or contractual commitment.'}</p>
             <button className="primary dialog-submit" type="submit" disabled={propertyCaseBusy}>{propertyCaseBusy?(isAr?'جارٍ الإرسال…':'Submitting…'):(isAr?'إرسال طلب الوساطة':'Submit brokerage request')}</button>
