@@ -4,6 +4,7 @@ The browser never receives the runtime admin token or proxy signing secret.
 """
 import hashlib
 import hmac
+import secrets
 import time
 from urllib.parse import quote
 
@@ -35,13 +36,15 @@ def _runtime_request(method, path, payload=None, params=None):
     base, token, secret = _runtime_config()
     principal = "human:" + frappe.session.user
     timestamp = str(int(time.time()))
-    message = f"{timestamp}:{principal}:{method.upper()}:{path}"
+    nonce = secrets.token_urlsafe(24)
+    message = f"{timestamp}:{nonce}:{principal}:{method.upper()}:{path}"
     signature = hmac.new(secret.encode(), message.encode(), hashlib.sha256).hexdigest()
     headers = {
         "Authorization": "Bearer " + token,
         "X-EGID-Principal": principal,
         "X-EGID-Timestamp": timestamp,
         "X-EGID-Signature": signature,
+        "X-EGID-Nonce": nonce,
         "Accept": "application/json",
     }
     try:
