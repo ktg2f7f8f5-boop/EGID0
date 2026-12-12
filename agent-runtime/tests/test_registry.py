@@ -95,5 +95,17 @@ class AgentRegistryTests(unittest.TestCase):
         self.assertEqual(item["status"], "retired")
 
 
+    def test_lifecycle_audit_is_append_only(self):
+        registry.transition_agent("brokerage", "testing", "human:manager-1", "Begin controlled test")
+        history = registry.lifecycle_history("brokerage")
+        self.assertEqual(len(history), 1)
+        with sqlite3.connect(os.environ["EGID_AGENT_AUDIT_DB"]) as db:
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE agent_lifecycle_audit SET reason='tampered' WHERE agent_id='brokerage'")
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("DELETE FROM agent_lifecycle_audit WHERE agent_id='brokerage'")
+        self.assertEqual(len(registry.lifecycle_history("brokerage")), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
