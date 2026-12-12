@@ -14,6 +14,8 @@ class EGIDBrokerageMandate(Document):
         previous = self.get_doc_before_save() if not self.is_new() else None
         if previous and any(previous.get(field) != self.get(field) for field in ("status", "approved_by", "approved_on")) and not getattr(frappe.flags, "egid_brokerage_workflow_action", False):
             frappe.throw("Mandate approval and status changes must use the EGID brokerage workflow.")
+        if self.commission_basis == "Percentage" and self.commission_value > 100:
+            frappe.throw("Percentage commission cannot exceed 100%.")
         if self.commission_value is None or self.commission_value <= 0:
             frappe.throw("Commission value must be greater than zero.")
         if self.start_date and self.end_date and self.end_date < self.start_date:
