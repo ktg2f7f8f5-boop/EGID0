@@ -1,8 +1,10 @@
 """Authenticated server-side API; decisions are recorded but never execute changes."""
 import hmac
+import hashlib
 import os
+import time
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request, Header
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
@@ -88,6 +90,32 @@ async def require_admin_token(credentials: HTTPAuthorizationCredentials | None =
     await _auth(credentials, "EGID_AGENT_ADMIN_TOKEN")
 
 
+
+async def require_human_admin(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+    principal: str = Header(default="", alias="X-EGID-Principal"),
+    timestamp: str = Header(default="", alias="X-EGID-Timestamp"),
+    signature: str = Header(default="", alias="X-EGID-Signature"),
+):
+    """Authenticate service token and a short-lived HMAC-signed human principal from trusted Frappe."""
+    await _auth(credentials, "EGID_AGENT_ADMIN_TOKEN")
+    secret = os.getenv("EGID_TRUSTED_PROXY_SECRET", "")
+    if not secret or not principal.startswith("human:") or len(principal) <= 6:
+        raise HTTPException(503, "Trusted human identity proxy is not configured.")
+    try:
+        issued = int(timestamp)
+    except (TypeError, ValueError):
+        raise HTTPException(401, "Missing or invalid human identity timestamp.")
+    if abs(int(time.time()) - issued) > 60:
+        raise HTTPException(401, "Human identity assertion expired.")
+    message = f"{timestamp}:{principal}:{request.method}:{request.url.path}"
+    expected = hmac.new(secret.encode(), message.encode(), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(signature, expected):
+        raise HTTPException(401, "Invalid trusted human identity assertion.")
+    return principal
+
+
 @app.get("/health")
 async def health():
     readiness = provider_readiness()
@@ -163,10 +191,9 @@ async def get_agent_registry():
     return {"agents": list_agents(), "execution_authorized": False}
 
 
-@app.post("/v1/ops/agents/{agent_id}/lifecycle", dependencies=[Depends(require_admin_token)])
-async def update_agent_lifecycle(agent_id: str, payload: AgentLifecycleRequest):
+@app.post("/v1/ops/agents/{agent_id}/lifecycle", dependencies=[Depends(require_human_admin)])
+async def update_agent_lifecycle(agent_id: str, payload: AgentLifecycleRequest, actor: str = Depends(require_human_admin)):
     """Record a human-controlled lifecycle transition; does not launch or stop workers."""
-    actor = os.getenv("EGID_AGENT_ADMIN_ACTOR", "configured_egid_admin")
     try:
         event = transition_agent(
             agent_id, payload.status, actor, payload.reason, payload.evidence_ref
@@ -201,9 +228,8 @@ async def get_eligible_task_agents(task_type: str, exclude_agent_id: str = ""):
         raise HTTPException(400, str(exc))
 
 
-@app.post("/v1/ops/tasks", dependencies=[Depends(require_admin_token)])
-async def register_delegated_task(payload: TaskCreateRequest):
-    actor = os.getenv("EGID_AGENT_ADMIN_ACTOR", "configured_egid_admin")
+@app.post("/v1/ops/tasks", dependencies=[Depends(require_human_admin)])
+async def register_delegated_task(payload: TaskCreateRequest, actor: str = Depends(require_human_admin)):
     try:
         task = create_task(payload.task_type, payload.title, payload.description,
                            actor, payload.preferred_agent_id)
@@ -212,9 +238,8 @@ async def register_delegated_task(payload: TaskCreateRequest):
     return {"task": task, "worker_execution_enabled": False}
 
 
-@app.post("/v1/ops/tasks/{task_id}/assign", dependencies=[Depends(require_admin_token)])
-async def assign_delegated_task(task_id: str, payload: TaskAssignmentRequest):
-    actor = os.getenv("EGID_AGENT_ADMIN_ACTOR", "configured_egid_admin")
+@app.post("/v1/ops/tasks/{task_id}/assign", dependencies=[Depends(require_human_admin)])
+async def assign_delegated_task(task_id: str, payload: TaskAssignmentRequest, actor: str = Depends(require_human_admin)):
     try:
         task = assign_task(task_id, payload.agent_id, actor, payload.reason,
                            payload.substitute_for_agent_id)
@@ -226,9 +251,8 @@ async def assign_delegated_task(task_id: str, payload: TaskAssignmentRequest):
             "message": "Assignment recorded only; no agent worker was started."}
 
 
-@app.post("/v1/ops/tasks/{task_id}/status", dependencies=[Depends(require_admin_token)])
-async def update_delegated_task_status(task_id: str, payload: TaskStatusRequest):
-    actor = os.getenv("EGID_AGENT_ADMIN_ACTOR", "configured_egid_admin")
+@app.post("/v1/ops/tasks/{task_id}/status", dependencies=[Depends(require_human_admin)])
+async def update_delegated_task_status(task_id: str, payload: TaskStatusRequest, actor: str = Depends(require_human_admin)):
     try:
         task = update_task_status(task_id, payload.status, actor, payload.reason,
                                   payload.result_summary)
@@ -274,11 +298,8 @@ async def get_one_agent_supervision(agent_id: str):
         raise HTTPException(404, str(exc).strip("'"))
 
 
-@app.post("/v1/ops/agents/{agent_id}/supervision", dependencies=[Depends(require_admin_token)])
-async def set_agent_human_manager(agent_id: str, payload: AgentManagerAssignmentRequest):
-    actor = os.getenv("EGID_AGENT_ADMIN_ACTOR", "").strip()
-    if not actor.startswith("human:"):
-        raise HTTPException(503, "Human admin identity is not configured. Set EGID_AGENT_ADMIN_ACTOR to the authenticated human principal after SSO/JWT integration.")
+@app.post("/v1/ops/agents/{agent_id}/supervision", dependencies=[Depends(require_human_admin)])
+async def set_agent_human_manager(agent_id: str, payload: AgentManagerAssignmentRequest, actor: str = Depends(require_human_admin)):
     try:
         assignment = assign_human_manager(agent_id, payload.manager_id, actor,
             payload.reason, payload.scope, payload.backup_manager_id)
@@ -309,11 +330,8 @@ class HumanTaskReviewRequest(BaseModel):
     reason: str = Field(min_length=3, max_length=2000)
 
 
-@app.post("/v1/ops/tasks/{task_id}/human-review", dependencies=[Depends(require_admin_token)])
-async def decide_human_task_review(task_id: str, payload: HumanTaskReviewRequest):
-    reviewer = os.getenv("EGID_AGENT_ADMIN_ACTOR", "").strip()
-    if not reviewer.startswith("human:"):
-        raise HTTPException(503, "Authenticated human reviewer identity is not configured. SSO/JWT principal integration is required.")
+@app.post("/v1/ops/tasks/{task_id}/human-review", dependencies=[Depends(require_human_admin)])
+async def decide_human_task_review(task_id: str, payload: HumanTaskReviewRequest, reviewer: str = Depends(require_human_admin)):
     owner_ids = [x.strip() for x in os.getenv("EGID_AGENT_OWNER_PRINCIPALS", "").split(",") if x.strip()]
     try:
         task = review_task(task_id, reviewer, payload.decision, payload.reason, owner_ids)
