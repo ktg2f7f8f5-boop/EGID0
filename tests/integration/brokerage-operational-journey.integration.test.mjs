@@ -118,3 +118,86 @@ test("brokerage writes stop immediately when the Frappe CSRF cookie is absent", 
   );
   assert.equal(calls.length, 0);
 });
+
+
+test("Frappe client rejects cross-origin base paths before any network request", () => {
+  const calls = [];
+  const window = { location: { origin: "https://egid.example.test" } };
+  const document = { cookie: "sid=session-cookie; csrf_token=csrf-token" };
+  const fetch = async (...args) => { calls.push(args); };
+  vm.runInNewContext(source, {
+    window, document, URL, AbortController, setTimeout, clearTimeout,
+    fetch, JSON, Object, Number, String, TypeError, Error,
+  });
+  assert.throws(
+    () => window.EGIDFrappeClient.create({ basePath: "https://attacker.example/erp" }),
+    /same-origin path/,
+  );
+  assert.equal(calls.length, 0);
+});
+
+test("malformed CSRF cookie encoding fails closed for brokerage writes", async () => {
+  const calls = [];
+  const window = { location: { origin: "https://egid.example.test" } };
+  const document = { cookie: "sid=session-cookie; csrf_token=%E0%A4%A" };
+  const fetch = async (...args) => { calls.push(args); };
+  vm.runInNewContext(source, {
+    window, document, URL, AbortController, setTimeout, clearTimeout,
+    fetch, JSON, Object, Number, String, TypeError, Error,
+  });
+  const client = window.EGIDFrappeClient.create({ basePath: "/erp" });
+  await assert.rejects(
+    client.submitIndustrialAsset({ asset_title: "Blocked", city: "Badr", asset_type: "Factory" }),
+    /Missing Frappe CSRF token/,
+  );
+  assert.equal(calls.length, 0);
+});
+
+test("brokerage client preserves HTTP status and structured Frappe error payload", async () => {
+  const calls = [];
+  const window = { location: { origin: "https://egid.example.test" } };
+  const document = { cookie: "sid=session-cookie; csrf_token=csrf-token" };
+  const fetch = async (url, init) => {
+    calls.push({ url: new URL(url), init });
+    return new Response(JSON.stringify({
+      exception: "frappe.PermissionError",
+      message: "Not permitted to review this asset",
+    }), { status: 403, headers: { "content-type": "application/json" } });
+  };
+  vm.runInNewContext(source, {
+    window, document, URL, AbortController, setTimeout, clearTimeout,
+    fetch, JSON, Object, Number, String, TypeError, Error,
+  });
+  const client = window.EGIDFrappeClient.create({ basePath: "/erp" });
+  await assert.rejects(client.reviewAsset({ asset: "ASSET-1", decision: "Verified" }), (error) => {
+    assert.equal(error.status, 403);
+    assert.equal(error.message, "frappe.PermissionError");
+    assert.equal(error.payload.message, "Not permitted to review this asset");
+    return true;
+  });
+  assert.equal(calls.length, 1);
+});
+
+test("brokerage read filters are URL-encoded and remain same-origin", async () => {
+  const calls = [];
+  const window = { location: { origin: "https://egid.example.test" } };
+  const document = { cookie: "sid=session-cookie" };
+  const fetch = async (url, init) => {
+    calls.push({ url: new URL(url), init });
+    return new Response(JSON.stringify({ message: { items: [] } }), {
+      status: 200, headers: { "content-type": "application/json" },
+    });
+  };
+  vm.runInNewContext(source, {
+    window, document, URL, AbortController, setTimeout, clearTimeout,
+    fetch, JSON, Object, Number, String, TypeError, Error,
+  });
+  const client = window.EGIDFrappeClient.create({ basePath: "/erp" });
+  await client.listPublishedAssets({ city: "10th of Ramadan", asset_type: "Industrial Land" });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url.origin, "https://egid.example.test");
+  assert.equal(calls[0].url.searchParams.get("city"), "10th of Ramadan");
+  assert.equal(calls[0].url.searchParams.get("asset_type"), "Industrial Land");
+  assert.equal(calls[0].init.method, "GET");
+  assert.equal(calls[0].init.credentials, "same-origin");
+});
