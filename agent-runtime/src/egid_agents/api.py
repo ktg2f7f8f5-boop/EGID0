@@ -315,14 +315,20 @@ async def get_task_performance_report(start_utc: str = "", end_utc: str = ""):
 async def get_all_agent_supervision(principal: str = Depends(require_human_admin)):
     owners = {x.strip() for x in os.getenv("EGID_AGENT_OWNER_PRINCIPALS", "").split(",") if x.strip()}
     supervisors = {x.strip() for x in os.getenv("EGID_AGENT_SUPERVISION_ADMIN_PRINCIPALS", "").split(",") if x.strip()}
-    if principal in owners or principal in supervisors:
+    if principal in owners:
         items = list_agent_supervision()
         view_scope = "all_agents"
+        authority = "owner"
+    elif principal in supervisors:
+        items = list_agent_supervision()
+        view_scope = "all_agents"
+        authority = "operations_admin"
     else:
         items = [x for x in list_agent_supervision()
                  if x.get("manager_id") == principal or x.get("backup_manager_id") == principal]
         view_scope = "assigned_agents_only"
-    return {"supervision": items, "view_scope": view_scope,
+        authority = "manager"
+    return {"supervision": items, "view_scope": view_scope, "authority": authority,
             "default_escalation": "egid_owner_and_senior_management"}
 
 
