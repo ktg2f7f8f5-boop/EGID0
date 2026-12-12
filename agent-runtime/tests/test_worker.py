@@ -47,6 +47,16 @@ class WorkerTests(unittest.TestCase):
             self.assertTrue(profile["mission"])
             self.assertTrue(profile["boundaries"])
 
+    def test_worker_health_marks_stale_heartbeat_unhealthy(self):
+        worker.heartbeat("stale-worker", "idle", None)
+        with sqlite3.connect(os.environ["EGID_AGENT_AUDIT_DB"]) as db:
+            db.execute("UPDATE worker_heartbeats SET heartbeat_at=? WHERE worker_id=?",
+                       ("2000-01-01T00:00:00+00:00", "stale-worker"))
+        status = worker.worker_status()
+        stale = next(item for item in status["worker_processes"] if item["worker_id"] == "stale-worker")
+        self.assertFalse(stale["healthy"])
+        self.assertGreaterEqual(status["heartbeat_stale_after_seconds"], 90)
+
     def test_claim_is_atomic_and_only_one_worker_owns_lease(self):
         first = worker.claim_task("worker-one")
         second = worker.claim_task("worker-two")
