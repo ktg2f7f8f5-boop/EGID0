@@ -193,6 +193,34 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
         });
     }
 
+    function showTaskEvidence(task) {
+        call("get_agent_task_execution_results", {task_id: task.task_id}).then((response) => {
+            const data = response.message || response;
+            const results = data.results || [];
+            const blocks = results.map((item) => {
+                const status = item.integrity_verified
+                    ? __("Checksum verified")
+                    : __("Integrity check failed — do not rely on this output");
+                const rendered = esc(JSON.stringify(item.result, null, 2));
+                return `<div class="egid-evidence-block">
+                    <div><strong>${__("Attempt")} ${esc(item.attempt)}</strong>
+                        <span class="indicator-pill ${item.integrity_verified ? "green" : "red"}">${esc(status)}</span></div>
+                    <div class="text-muted small">${__("Created")}: ${esc(item.created_at)} · SHA-256: ${esc(item.result_sha256)}</div>
+                    <pre class="egid-evidence-json">${rendered}</pre>
+                </div>`;
+            }).join("");
+            const body = blocks || `<p class="text-muted">${__("No execution evidence is stored for this task yet.")}</p>`;
+            frappe.msgprint({
+                title: __("Agent execution evidence") + " — " + esc(task.title || task.task_id),
+                message: body,
+                wide: true
+            });
+        }).catch(() => frappe.msgprint({
+            title: __("Execution evidence unavailable"),
+            message: __("The private runtime could not provide evidence for this task. The review decision remains pending.")
+        }));
+    }
+
     function renderQueue(items) {
         const html = items.map((task) => {
             const review = task.human_review || {};
@@ -211,6 +239,7 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
                 <div class="text-muted small">${__("Agent")}: ${esc(task.assigned_agent_id)}</div>
                 <div class="text-muted small">${__("Responsible manager")}: ${esc(review.manager_id)}</div>
                 <p>${esc(task.result_summary || task.description || __("No summary supplied"))}</p>
+                <button class="btn btn-xs btn-default egid-task-evidence" data-task="${esc(task.task_id)}">${__("View execution evidence")}</button>
                 ${buttons && canEscalate ? `<div class="egid-review-actions">
                     ${canReview ? `<button class="btn btn-xs btn-primary" data-task="${esc(task.task_id)}" data-decision="confirm">${__("Confirm")}</button>
                     <button class="btn btn-xs btn-default" data-task="${esc(task.task_id)}" data-decision="return">${__("Return")}</button>
@@ -223,6 +252,10 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
         root.find(".egid-review-actions button[data-decision]").on("click", function () {
             const task = items.find((x) => x.task_id === $(this).attr("data-task"));
             if (task) reviewTask(task, $(this).attr("data-decision"));
+        });
+        root.find(".egid-task-evidence").on("click", function () {
+            const task = items.find((x) => x.task_id === $(this).attr("data-task"));
+            if (task) showTaskEvidence(task);
         });
         root.find(".egid-reassign-task").on("click", function () {
             const task = items.find((x) => x.task_id === $(this).attr("data-task"));
@@ -286,6 +319,9 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
         .egid-ops-item { border-top: 1px solid var(--border-color); padding: 12px 0; }
         .egid-ops-item-head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
         .egid-ops-item p { margin: 8px 0; white-space: pre-wrap; }
+        .egid-evidence-block { border-top:1px solid var(--border-color); padding:12px 0; }
+        .egid-evidence-json { max-height:55vh; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
+
         .egid-ops-item .btn { margin: 6px 4px 0 0; }
         .egid-ops-footnote { padding-top: 8px; }
     `).appendTo(document.head);
