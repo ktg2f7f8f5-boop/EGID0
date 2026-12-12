@@ -1,3 +1,6 @@
+from types import SimpleNamespace
+from unittest.mock import patch
+
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
@@ -99,3 +102,27 @@ class TestEGIDFoundation(FrappeTestCase):
             permissions = [p for p in meta.permissions if p.role == role]
             self.assertTrue(permissions, role)
             self.assertTrue(all(not p.delete for p in permissions), role)
+
+    def test_receipt_reference_defaults_to_generated_receipt_name(self):
+        receipt = frappe.new_doc("EGID Brokerage Payment Receipt")
+        receipt.name = "EGID-RCP-TEST-0001"
+        receipt.commission = "EGID-COM-TEST-0001"
+        receipt.amount = 25
+        receipt.currency = "EGP"
+        receipt.payment_reference = "BANK-TRANSFER-TEST-0001"
+        receipt.evidence_file = "/private/files/receipt-test.pdf"
+
+        commission = SimpleNamespace(
+            status="Invoiced", currency="EGP", commission_amount=100
+        )
+        with (
+            patch("frappe.db.get_value", return_value=1),
+            patch("frappe.db.sql"),
+            patch("frappe.get_doc", return_value=commission),
+            patch("frappe.get_all", return_value=[]),
+            patch("frappe.has_role", return_value=True),
+        ):
+            receipt.validate()
+
+        self.assertEqual(receipt.receipt_reference, receipt.name)
+        self.assertNotEqual(receipt.receipt_reference, receipt.payment_reference)
