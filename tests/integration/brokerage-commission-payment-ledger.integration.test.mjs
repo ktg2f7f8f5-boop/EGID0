@@ -1,0 +1,68 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { PGlite } from "@electric-sql/pglite";
+const migration = await readFile(new URL("../../supabase/migrations/20261212160000_brokerage_commission_payment_ledger_v1.sql", import.meta.url), "utf8");
+const ids = {"owner":"00000000-0000-4000-8000-000000000001","finance":"00000000-0000-4000-8000-000000000002","client":"00000000-0000-4000-8000-000000000003","deal":"60000000-0000-4000-8000-000000000001","commission":"70000000-0000-4000-8000-000000000001"};
+async function setup() {
+ const db = new PGlite();
+ await db.exec(`
+ CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;
+ CREATE SCHEMA auth; CREATE SCHEMA private;
+ CREATE TABLE auth.users (id uuid PRIMARY KEY);
+ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+ CREATE TABLE public.user_roles (user_id uuid NOT NULL, role text NOT NULL);
+ CREATE FUNCTION private.is_platform_admin() RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT auth.uid() = '00000000-0000-4000-8000-000000000001'::uuid $$;
+ CREATE FUNCTION private.has_current_egid_role(p_role text) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT EXISTS (SELECT 1 FROM public.user_roles WHERE user_id=auth.uid() AND role=p_role) $$;
+ GRANT USAGE ON SCHEMA auth, private TO anon, authenticated;
+ GRANT EXECUTE ON FUNCTION auth.uid(), private.is_platform_admin(), private.has_current_egid_role(text) TO anon, authenticated;
+ CREATE TABLE public.brokerage_deals (id uuid PRIMARY KEY);
+ CREATE TABLE public.brokerage_commissions (id uuid PRIMARY KEY, deal_id uuid NOT NULL REFERENCES public.brokerage_deals(id), commission_amount numeric(18,2) NOT NULL CHECK(commission_amount>0), currency char(3) NOT NULL DEFAULT 'EGP', due_date date, status text NOT NULL DEFAULT 'pending');
+ INSERT INTO auth.users VALUES ('00000000-0000-4000-8000-000000000001'),('00000000-0000-4000-8000-000000000002'),('00000000-0000-4000-8000-000000000003');
+ INSERT INTO public.user_roles VALUES ('00000000-0000-4000-8000-000000000002','finance'),('00000000-0000-4000-8000-000000000003','client');
+ INSERT INTO public.brokerage_deals VALUES ('60000000-0000-4000-8000-000000000001');
+ INSERT INTO public.brokerage_commissions(id,deal_id,commission_amount,currency) VALUES ('70000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001',25000,'EGP');
+ `);
+ await db.exec(migration); return db;
+}
+async function asUser(db,userId,role,fn) {
+ await db.query("SET ROLE "+role); await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[userId]);
+ try{return await fn();} finally {await db.query("RESET ROLE"); await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[ids.owner]);}
+}
+async function record(db,amount,options={}) {
+ return db.query("SELECT (public.record_brokerage_commission_payment($1,$2,$3,$4,$5,now())).*",[
+ ids.commission,amount,options.currency??"EGP",options.reference??"BANK-REF-001",options.evidence??"private://receipt-001"]);
+}
+test("partial evidenced receipts settle commission only at exact full amount",async()=>{
+ const db=await setup(); try {
+  await asUser(db,ids.finance,"authenticated",async()=>{
+   await record(db,10000,{reference:"BANK-REF-001",evidence:"private://receipt-001"});
+   assert.equal((await db.query("SELECT status FROM public.brokerage_commissions WHERE id=$1",[ids.commission])).rows[0].status,"invoiced");
+   await record(db,15000,{reference:"BANK-REF-002",evidence:"private://receipt-002"});
+   assert.equal((await db.query("SELECT status FROM public.brokerage_commissions WHERE id=$1",[ids.commission])).rows[0].status,"paid");
+  });
+  const result=await db.query("SELECT count(*)::int AS total,sum(amount)::numeric AS amount FROM public.brokerage_commission_payment_events");
+  assert.equal(result.rows[0].total,2); assert.equal(Number(result.rows[0].amount),25000);
+ } finally {await db.close();}
+});
+test("unauthorized users, wrong currency, invalid evidence and overpayment are rejected",async()=>{
+ const db=await setup(); try {
+  await asUser(db,ids.client,"authenticated",async()=>assert.rejects(record(db,1000),/Finance role or platform administrator required/i));
+  await asUser(db,ids.finance,"authenticated",async()=>{
+   await assert.rejects(record(db,1000,{currency:"USD"}),/currency must match/i);
+   await assert.rejects(record(db,1000,{evidence:"x"}),/evidence reference/i);
+   await record(db,20000);
+   await assert.rejects(record(db,5001),/exceeds the outstanding commission balance/i);
+  });
+ } finally {await db.close();}
+});
+test("payment evidence is append-only and unavailable to anonymous users",async()=>{
+ const db=await setup(); try {
+  await asUser(db,ids.owner,"authenticated",async()=>record(db,25000));
+  await assert.rejects(db.query("UPDATE public.brokerage_commission_payment_events SET payment_reference='changed' WHERE commission_id=$1",[ids.commission]),/append-only/i);
+  await assert.rejects(db.query("DELETE FROM public.brokerage_commission_payment_events WHERE commission_id=$1",[ids.commission]),/append-only/i);
+  await assert.rejects(asUser(db,ids.client,"anon",()=>db.query("SELECT * FROM public.brokerage_commission_payment_events")),/permission denied/i);
+  const finance=await asUser(db,ids.finance,"authenticated",()=>db.query("SELECT count(*)::int AS total FROM public.brokerage_commission_payment_events"));
+  assert.equal(finance.rows[0].total,1);
+ } finally {await db.close();}
+});
