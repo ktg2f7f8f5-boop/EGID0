@@ -227,6 +227,67 @@
       "read_only": 1
     },
     {
+      "fieldname": "consultation_section",
+      "label": "Consultation Booking",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "requested_consultation_datetime",
+      "label": "Requested Consultation Date and Time",
+      "fieldtype": "Datetime"
+    },
+    {
+      "fieldname": "consultation_duration_minutes",
+      "label": "Consultation Duration (Minutes)",
+      "fieldtype": "Int",
+      "default": 60,
+      "read_only": 1
+    },
+    {
+      "fieldname": "consultation_fee_amount",
+      "label": "Consultation Fee",
+      "fieldtype": "Currency"
+    },
+    {
+      "fieldname": "consultation_transfer_reference",
+      "label": "Bank Transfer Reference",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "consultation_payment_status",
+      "label": "Payment Review Status",
+      "fieldtype": "Select",
+      "options": "Not Required\nAwaiting Reference\nUnder Review\nApproved\nRejected",
+      "default": "Not Required"
+    },
+    {
+      "fieldname": "consultation_payment_reviewed_by",
+      "label": "Payment Reviewed By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1
+    },
+    {
+      "fieldname": "consultation_payment_reviewed_on",
+      "label": "Payment Reviewed On",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    },
+    {
+      "fieldname": "consultation_appointment_status",
+      "label": "Appointment Status",
+      "fieldtype": "Select",
+      "options": "Not Requested\nRequested\nAwaiting Payment Review\nConfirmed\nRescheduled\nCancelled\nCompleted",
+      "default": "Not Requested"
+    },
+    {
+      "fieldname": "consultation_event",
+      "label": "Confirmed Consultation Calendar Event",
+      "fieldtype": "Link",
+      "options": "Event",
+      "read_only": 1
+    },
+    {
       "fieldname": "internal_notes",
       "label": "Internal Notes",
       "fieldtype": "Small Text",
