@@ -156,7 +156,7 @@ def create_task(task_type: str, title: str, description: str, requested_by: str,
 
 
 def assign_task(task_id: str, agent_id: str, actor_id: str, reason: str,
-                substitute_for_agent_id: str = ""):
+                substitute_for_agent_id: str = "", authorized_owner_ids=None):
     initialize_delegation()
     agents = {a["agent_id"]: a for a in list_agents()}
     if agent_id not in agents:
@@ -166,8 +166,10 @@ def assign_task(task_id: str, agent_id: str, actor_id: str, reason: str,
     supervision = get_agent_supervision(agent_id)
     if not supervision.get("manager_id"):
         raise ValueError("Agent has no direct human manager; operational assignment is blocked.")
-    if not actor_id.strip() or not reason.strip():
-        raise ValueError("Assignment actor and reason are required.")
+    actor_id = actor_id.strip()
+    if not actor_id.startswith("human:") or len(actor_id) <= 6 or not reason.strip():
+        raise ValueError("Assignment requires an authenticated human principal and a reason.")
+    owners = set(authorized_owner_ids or [])
     if substitute_for_agent_id.strip() == agent_id:
         raise ValueError("A substitute must be a different agent from the agent being covered.")
     with _connect() as db:
@@ -175,8 +177,16 @@ def assign_task(task_id: str, agent_id: str, actor_id: str, reason: str,
         task = db.execute("SELECT * FROM delegated_tasks WHERE task_id=?", (task_id,)).fetchone()
         if task is None:
             raise KeyError("Task not found.")
-        if task["status"] not in {"queued", "failed", "needs_human_review"}:
-            raise ValueError("Task is not in an assignable state.")
+        review = db.execute("SELECT * FROM task_human_reviews WHERE task_id=?", (task_id,)).fetchone()
+        assignable = task["status"] in {"queued", "failed", "needs_human_review"}
+        if task["status"] == "completed" and review and review["review_status"] in {"pending", "returned", "escalated"}:
+            assignable = True
+        if not assignable or (review and review["review_status"] == "confirmed"):
+            raise ValueError("Task is not in an assignable state or has already been confirmed.")
+        permitted_reviewers = ({review["manager_id"], review["backup_manager_id"]} if review
+                               else {supervision["manager_id"], supervision.get("backup_manager_id")})
+        if actor_id not in permitted_reviewers and actor_id not in owners:
+            raise PermissionError("Only the task's assigned manager, backup manager, or configured EGID owner may reassign it.")
         required = TASK_CAPABILITIES[task["task_type"]]
         if required not in ROLE_CAPABILITIES.get(agent_id, set()):
             raise ValueError("Agent capability contract does not cover this task type.")
@@ -193,7 +203,7 @@ def assign_task(task_id: str, agent_id: str, actor_id: str, reason: str,
         db.execute("""INSERT INTO task_assignment_audit
           (event_id,task_id,event_type,from_agent_id,to_agent_id,actor_id,reason,occurred_at,metadata_json)
           VALUES(?,?, 'assigned', ?, ?, ?, ?, ?, ?)""",
-          (str(uuid.uuid4()), task_id, previous, agent_id, actor_id.strip(),
+          (str(uuid.uuid4()), task_id, previous, agent_id, actor_id,
            reason.strip(), now, json.dumps({"required_capability": required,
            "substitute_for_agent_id": substitute_for_agent_id.strip() or None,
            "human_manager_id": supervision["manager_id"],
