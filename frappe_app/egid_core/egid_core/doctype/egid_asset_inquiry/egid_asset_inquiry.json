@@ -83,8 +83,7 @@
     {
       "role": "EGID Client",
       "create": 1,
-      "permlevel": 0,
-      "read": 1
+      "permlevel": 0
     },
     {
       "role": "EGID Brokerage Officer",
