@@ -180,3 +180,26 @@ The new field set is additive and backward-compatible with the existing generic 
 - `main` remains untouched and no merge was performed.
 - `EGID1` was not accessed or modified.
 - No live Supabase migration was applied and no production secrets were provisioned.
+
+
+### 10. Published-site PWA runtime asset and click-handler QA
+
+Commits:
+- `c587d44d3b8d971fe71fe83398446bedee55766c` — expanded the service-worker app-shell cache to include the first-party mobile stylesheet and all four frontend runtime scripts.
+- `1ce47c855ed75c0b7bbcffedd6d71179fde09f44` — added a regression test that resolves every local script/stylesheet referenced by the published root entry point and verifies that each is included in the offline shell.
+- `ba08707beba8718b63687837a9ee8590cd2d35b7` — added static coverage that every inline `onclick` function target resolves to a first-party function declaration or global runtime assignment; corrected test matcher escaping.
+
+Documentation was also corrected: `frontend/README.md` now describes the actual runtime wiring and the distinction between offline Local mode and authenticated server-side GPT/Gemini.
+
+**Verified for exact branch head `ba08707beba8718b63687837a9ee8590cd2d35b7`:**
+- Static checks [48966054285](https://github.com/ktg2f7f8f5-boop/EGID0/actions/runs/48966054285) — success.
+- Pages build and deployment [48966053243](https://github.com/ktg2f7f8f5-boop/EGID0/actions/runs/48966053243) — success.
+- Agent Runtime unit/recovery tests: 80 passed.
+- Frappe assistant endpoint behavior tests: 10 passed.
+- Node/UI tests: 173 passed, 0 failed.
+- Vite production preview build: passed.
+- Python compilation, DocType JSON validation, and frontend adapter syntax: passed.
+
+**Scope limitation:** this verifies source contracts, local asset existence, handler target declarations, automated tests, build, and Pages deployment. It is not a real browser click-through of every rendered control. The published root `index.html` remains the standalone preview; the React application remains a separate build and has not replaced the Pages entry point. Physical iPhone/iPad/Android/tablet visual acceptance, live Frappe/Supabase transactions, and live OpenAI/Gemini upstream calls remain unverified. The preview is therefore not certified as production-ready.
+
+No merge to `main`, no access or changes to `EGID1`, and no live database, secret, or external hosting changes were performed.
