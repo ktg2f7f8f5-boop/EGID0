@@ -659,6 +659,11 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
         self.assertEqual(payment["amount"], 725)
         self.assertEqual(payment["currency"], "EGP")
         self.assertEqual(payment["status"], "Submitted")
+        from egid_core.api import _payment_reference_fingerprint
+        self.assertEqual(
+            frappe.db.get_value("Payment Reference", payment["name"], "reference_fingerprint"),
+            _payment_reference_fingerprint(booking["name"], "BANK-REF-725"),
+        )
         self.assertEqual({row.name for row in get_my_payment_references()}, {payment["name"]})
 
         with self.assertRaises(frappe.ValidationError):

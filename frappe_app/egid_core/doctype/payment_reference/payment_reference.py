@@ -21,7 +21,7 @@ class PaymentReference(frappe.model.document.Document):
                 frappe.throw(_("A transfer reference can only be submitted for a requested booking awaiting transfer."))
             normalized = " ".join((self.reference_text or "").split()).casefold()
             self.reference_fingerprint = hashlib.sha256(
-                f"{self.booking}\\x1f{normalized}".encode("utf-8")
+                f"{self.booking}\x1f{normalized}".encode("utf-8")
             ).hexdigest()
             existing = frappe.db.exists("Payment Reference", {
                 "reference_fingerprint": self.reference_fingerprint,
