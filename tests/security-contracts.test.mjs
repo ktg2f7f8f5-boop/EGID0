@@ -322,3 +322,21 @@ test('full platform demo sandbox uses synthetic local-only fixtures and has vali
   assert.doesNotMatch(script, /createClient\s*\(|\.from\(['"][a-z_]+['"]\)|fetch\s*\(/, 'sandbox must not call backend APIs');
   assert.match(html, /لا تُرسل إلى Supabase/);
 });
+
+test('new workflow UI uses server-authoritative booking and commission RPCs', async () => {
+  const app = await read('../App.tsx');
+  const commission = app.slice(app.indexOf('async function adminUpdateBrokerageCommission'), app.indexOf('async function submitRequest'));
+  assert.match(commission, /if\s*\(nextStatus\s*===\s*'paid'\)/);
+  assert.match(commission, /\.rpc\('record_brokerage_commission_payment'/);
+  assert.match(commission, /p_payment_reference/);
+  assert.match(commission, /p_evidence_reference/);
+  assert.doesNotMatch(commission, /from\('brokerage_commissions'\)\.update\(\{status:nextStatus\}\)/);
+  const booking = app.slice(app.indexOf('async function submitBooking'), app.indexOf('function openPropertyCase'));
+  assert.match(booking, /\.rpc\('create_booking_atomic'/);
+  assert.doesNotMatch(booking, /from\('bookings'\)\.insert/);
+  assert.match(booking, /Booking Concurrency/);
+  assert.match(app, /responsibility_owner:requestResponsibility/);
+  assert.match(app, /project_id:requestProjectId\|\|null/);
+  assert.match(app, /estimated_cost:requestEstimatedCost/);
+  assert.match(app, /target_date:requestTargetDate\|\|null/);
+});
