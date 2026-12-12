@@ -82,9 +82,8 @@
   'use strict';
   const originalInit = window.egidInitMap;
   if (typeof originalInit !== 'function' || originalInit._egidLiveWrapped) return;
-  const wrapped = function(){
-    originalInit();
-    if (!window.EGID_API_BASE || !window.EGIDFrappeClient || !window.L) return;
+  const loadLiveAssets = function(){
+    if (!window.EGID_API_BASE || !window.EGIDFrappeClient || !window.L || !window._egidMap) return;
     let client;
     try { client = window.EGIDFrappeClient.create({ basePath: window.EGID_API_BASE }); }
     catch (_) { return; }
@@ -106,7 +105,8 @@
         details.textContent = [asset.city,asset.industrial_zone,asset.asset_type].filter(Boolean).join(' · ');
         popup.appendChild(details);
         const state = document.createElement('small');
-        state.textContent = isArabic() ? 'موقع معتمد من مراجعة EGID' : 'EGID-reviewed coordinates';
+        state.textContent = (document.documentElement.lang || 'ar').toLowerCase().startsWith('ar')
+          ? 'موقع معتمد من مراجعة EGID' : 'EGID-reviewed coordinates';
         popup.appendChild(state);
         marker.bindPopup(popup);
         marker.addTo(layer);
@@ -115,10 +115,24 @@
       layer.addTo(map);
       window._egidLiveAssetLayer = layer;
       if (bounds.length) map.fitBounds(bounds,{padding:[28,28],maxZoom:15});
-      scheduleRefresh();
+      map.invalidateSize({pan:false});
     }).catch(function(error){
       window.dispatchEvent(new CustomEvent('egid:map-data-unavailable',{detail:{message:error && error.message || 'Unavailable'}}));
     });
+  };
+  const wrapped = function(){
+    if (window.L) {
+      originalInit();
+      loadLiveAssets();
+    } else if (typeof window.egidLoadLeaflet === 'function') {
+      window.egidLoadLeaflet(function(error){
+        if (error || !window.L) { originalInit(); return; }
+        originalInit();
+        loadLiveAssets();
+      });
+    } else {
+      originalInit();
+    }
   };
   wrapped._egidLiveWrapped = true;
   window.egidInitMap = wrapped;
