@@ -134,3 +134,49 @@ The branch remains isolated from `main`; `EGID1` was not accessed or modified.
 - Added regression assertions and updated deployment instructions.
 - Default model remains `gpt-6.2-astra`, which is shown in current OpenAI API documentation for the Responses API.
 - **Pending verification:** CI for this commit. **Not exercised:** live Frappe deployment, production secret provisioning, authenticated browser session, and live OpenAI API request. Those require the EGID server environment and administrator-managed secret; no credential is embedded in the repository.
+
+
+### 7. Personal assistant behavior tests and unified provider hub
+
+Commits:
+- `658677a0dc7271c2be6b6cffa4ea0bdda79638c2` — isolated Frappe assistant behavior tests.
+- `dcb7ff642a849ff3055000a4c585e1db62e1cf3c` — Frappe translation stub and passing assistant behavior suite.
+- `fbbae62c4750fead7063cb607d6bde6d55525eeb`, `b44279a6db2a613b46d0c14f738dbabad881da97`, `7a1c977a58feaae8254e4310234027c9f8b481f5`, `5683bec46a8b6edaee33eca1ec8afbae70a98235`, `b543d42d84e80fb9522eaea901326b892450402e`, `52400ba2ce1e23e02d84f0f1eddf26d08a3988fd`, `b6263ec8`, `6e2f4773`, `cc280b0f`, `97a10627` — Gemini server endpoint, secure API-key header, local/GPT/Gemini assistant hub, iOS responsive layout, language refresh and setup documentation.
+- `626e25199de2fbe931c7e0bb20ddfe3c8f04d270` — add assistant-hub syntax validation to CI.
+- `a4a449e8e525d651154ff20f5b6c6940ffbae102` — align Gemini model regression expectation with the configured default.
+
+The unified assistant now has three explicit modes:
+1. Local — deterministic offline EGID knowledge pack, no account-record access and explicit knowledge-gap responses.
+2. GPT — authenticated Frappe `assistant.ask` endpoint using the OpenAI Responses API.
+3. Gemini — authenticated Frappe `assistant.ask_gemini` endpoint using the Gemini generateContent API.
+
+Provider credentials remain server-side. Gemini uses the `x-goog-api-key` request header, not a URL query parameter. Legacy browser-session Gemini key storage is disabled and cleared. Both remote providers require an authenticated Frappe session, bounded message/history, curated EGID knowledge, timeout handling and per-user cooldown. A configured secret is not treated as proof of upstream connectivity.
+
+**Verified CI for commit `a4a449e8e525d651154ff20f5b6c6940ffbae102`:**
+- Static checks [48965390574](https://github.com/ktg2f7f8f5-boop/EGID0/actions/runs/48965390574) — success. Confirmed 80 Agent Runtime tests, 10 isolated assistant endpoint tests, 171 Node/UI tests (171 passed, 0 failed), Python compilation, DocType JSON validation, frontend syntax including `frontend/egid-assistant-hub.js`, and Vite build.
+- Pages deployment [48965384038](https://github.com/ktg2f7f8f5-boop/EGID0/actions/runs/48965384038) — success, including build, artifact upload and deployment.
+
+**Scope limitation:** these assistant endpoint tests use isolated Frappe/HTTP service doubles. They do not prove a live Frappe site, real provider credentials, live OpenAI/Gemini connectivity, or production identity/session integration.
+
+### 8. Industrial property bilingual/commercial/licence field implementation
+
+Commits:
+- `31a0d881e457e1dd6efcde7239d46ae42f72433f` — Frappe DocType fields.
+- `ac840ca10d184d76c46e7ee3339f883b9408ca94` — API submission/public projection mapping.
+- `193dc0464eeabb678896f9bdd5d33df6694d6edd` — Desk-side DocType validation.
+- `5c044abb62f60b40344c5d4c85fd46ce66699d74` — human-only licence review endpoint and protected workflow fields.
+- `4b2e958a6a34c541993804a2f90dd13b68b0c3d5` — client adapter and EGID operations panel licence review.
+- `dec18732ee358e99d1fcf729aefbd5c2eb1072ca` — live submission form fields and payload mapping.
+- `60ffe22f426a9eb8bcbfcf06ac804ca2afa1e10f` / `fa42f603e45a6285e78eb8684b55f8eb6c0c6016` — mask unverified licence expiry in public catalogue and test it.
+- `18cd12bb9861d1236d4085735546734abe7a7fb0` / `a34570fe12c273aa10b22c7047b7e9eeb0e91bd2` — update exact endpoint boundaries in existing regression tests after adding the licence review endpoint.
+
+New client submissions are forced to `license_status=under_review`; client input cannot self-certify a licence. Licence status and expiry changes require the authorized human review endpoint and guarded DocType save. Public catalogue hides expiry dates unless licence status is `valid` or `renewed`.
+
+The new field set is additive and backward-compatible with the existing generic `asset_title`, `description`, and `area_sqm` fields. Technical utility/structure fields, source UUID/owner identity crosswalk, private evidence-document model and the remaining brokerage DocTypes remain open Phase 1 work.
+
+### 9. Current branch and protected boundaries
+
+- Branch head verified after the above CI: `a4a449e8e525d651154ff20f5b6c6940ffbae102` at the time of this log update.
+- `main` remains untouched and no merge was performed.
+- `EGID1` was not accessed or modified.
+- No live Supabase migration was applied and no production secrets were provisioned.
