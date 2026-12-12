@@ -22,6 +22,23 @@ STATUS_TRANSITIONS = {
     "Cancelled": {"Archived"},
     "Archived": set(),
 }
+PROJECT_LINK_ROLES = {
+    "Service Request": {"System Manager", "EGID Project Manager", "EGID Verification Officer"},
+    "Industrial Asset": {"System Manager", "EGID Project Manager", "EGID Verification Officer"},
+    "License Compliance Record": {"System Manager", "EGID Project Manager", "EGID Verification Officer"},
+    "Asset Inquiry": {"System Manager", "EGID Project Manager", "EGID Verification Officer", "EGID Brokerage Officer"},
+    "Brokerage Case": {"System Manager", "EGID Project Manager", "EGID Brokerage Officer"},
+    "Brokerage Mandate": {"System Manager", "EGID Project Manager", "EGID Brokerage Officer"},
+    "Brokerage Deal": {"System Manager", "EGID Project Manager", "EGID Brokerage Officer"},
+    "CRM Lead": {"System Manager", "EGID Project Manager", "EGID Verification Officer", "EGID Brokerage Officer"},
+    "CRM Deal": {"System Manager", "EGID Project Manager", "EGID Brokerage Officer"},
+    "CRM Organization": {"System Manager", "EGID Project Manager", "EGID Verification Officer", "EGID Brokerage Officer"},
+    "Sales Invoice": {"System Manager", "EGID Project Manager", "EGID Finance Officer"},
+    "Purchase Invoice": {"System Manager", "EGID Project Manager", "EGID Finance Officer"},
+    "Payment Entry": {"System Manager", "EGID Project Manager", "EGID Finance Officer"},
+    "Task": {"System Manager", "EGID Project Manager", "EGID Verification Officer", "EGID Brokerage Officer", "EGID Finance Officer"},
+    "Event": {"System Manager", "EGID Project Manager", "EGID Verification Officer", "EGID Brokerage Officer", "EGID Finance Officer"},
+}
 REFERENCE_TYPES = {
     "Service Request": "EGID Service Request",
     "Industrial Asset": "EGID Industrial Asset",
@@ -50,6 +67,12 @@ def _get_project(name):
     project = frappe.get_doc("EGID Project", name)
     project.check_permission("write")
     return project
+
+
+def _require_project_link_access(reference_type):
+    allowed = PROJECT_LINK_ROLES.get(reference_type, set())
+    if frappe.session.user == "Guest" or not set(frappe.get_roles()).intersection(allowed):
+        frappe.throw("غير مصرح بربط هذا النوع من السجلات بالمشروع.", frappe.PermissionError)
 
 
 def _validate_project_manager(project_manager):
@@ -133,13 +156,13 @@ def create_project_from_service_request(service_request, project_title, project_
 @frappe.whitelist(methods=["POST"])
 def add_project_reference(project, reference_type, reference_name,
                           relationship="Supporting Record", reference_note=None):
-    _require_project_staff()
+    _require_project_link_access(reference_type)
     doctype = REFERENCE_TYPES.get(reference_type)
     if not doctype:
         frappe.throw("نوع السجل المرتبط غير معتمد.")
     if not frappe.db.exists(doctype, reference_name):
         frappe.throw("السجل المراد ربطه غير موجود.")
-    doc = _get_project(project)
+    doc = frappe.get_doc("EGID Project", project)
     if any(row.reference_type == reference_type and row.reference_name == reference_name
            for row in doc.references):
         frappe.throw("السجل مرتبط بالمشروع بالفعل.")
@@ -149,12 +172,12 @@ def add_project_reference(project, reference_type, reference_name,
         "relationship": relationship,
         "reference_note": reference_note,
     })
-    doc.save()
+    doc.save(ignore_permissions=True)
     # Keep legacy textual references synchronized while the domain cutover is staged.
     if reference_type in ("Service Request", "License Compliance Record"):
         linked = frappe.get_doc(doctype, reference_name)
         linked.project_reference = doc.name
-        linked.save()
+        linked.save(ignore_permissions=True)
     return {"project": doc.name, "reference_type": reference_type,
             "reference_name": reference_name}
 
