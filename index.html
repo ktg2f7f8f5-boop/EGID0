@@ -968,7 +968,7 @@ function view(name, arg) {
         <div class="cell"><span>${isAr?'النسبة البنائية (تجريبية) (65%)':'Buildable Footprint (65%)'}</span><span class="val">${buildable.toLocaleString()} م²</span></div>
         <div class="cell"><span>${isAr?'الردود والاشتراطات (35%)':'Setbacks & Civil Defense (35%)'}</span><span class="val">${setbacks.toLocaleString()} م²</span></div>
         <div class="cell"><span>${isAr?'احتياج المياه والصرف التقديري':'Est. Water & Drainage'}</span><span class="val">${water} م³/يوم</span></div>
-        <div class="cell"><span>${isAr?'حوافز قانون الاستثمار 72':'Law 72 Tax Incentives'}</span><span class="val">تُراجع حسب النشاط والاشتراطات الرسمية</span></div>
+        <div class="cell"><span>${isAr?'الحوافز الاستثمارية':'Investment Incentives'}</span><span class="val">${isAr ? 'تُراجع حسب النشاط والاشتراطات الرسمية' : 'Subject to official activity-specific review'}</span></div>
       </div>
       <div class="card">
         <h3>📊 ${isAr?'المقارنة الاقتصادية الثلاثية':'3-Way Economic Comparison'}</h3>
@@ -1299,18 +1299,6 @@ function onClick(e) {
     return;
   }
 
-  const genInv = e.target.closest('#btn-gen-inv');
-  if (genInv) {
-    requireAuth('إصدار فاتورة مرجعية', () => {
-      const base = Number(genInv.dataset.amt || 246250);
-      const total = Math.round(base * 1.14);
-      const invId = 'EGID-INV-' + String(Date.now()).slice(-6);
-      (state.invoices = state.invoices || []).unshift({ id: invId, base, total, ts: new Date().toISOString().slice(0,10) });
-      saveState(); logAudit('إصدار فاتورة ' + invId); playChime();
-      toastM(`🧾 ${invId}: ${total.toLocaleString()} ج.م`);
-    });
-    return;
-  }
 
   const cmpBtn = e.target.closest('[data-cmp]');
   if (cmpBtn) {
@@ -2232,7 +2220,7 @@ view = function(name, arg) {
 
   if (name === 'consult') return { h: `
     <div class="hdr">${t('fees')}</div>
-    <div class="group"><div class="cell"><span>${isAr ? 'وساطة البيع' : 'Sale Brokerage'}</span><span class="val">2.5%</span></div><div class="cell"><span>${isAr ? 'وساطة الإيجار' : 'Lease Brokerage'}</span><span class="val">${isAr ? 'وفق الاتفاق المعتمد' : 'Per approved agreement'}</span></div><div class="cell"><span>${isAr ? 'الاستشارات' : 'Consulting'}</span><span class="val">15% عمولة استشارة منفصلة عن تكلفة الخدمة</span></div></div>
+    <div class="group"><div class="cell"><span>${isAr ? 'وساطة البيع' : 'Sale Brokerage'}</span><span class="val">${isAr ? 'وفق التفويض المعتمد' : 'Per approved mandate'}</span></div><div class="cell"><span>${isAr ? 'وساطة الإيجار' : 'Lease Brokerage'}</span><span class="val">${isAr ? 'وفق الاتفاق المعتمد' : 'Per approved agreement'}</span></div><div class="cell"><span>${isAr ? 'الاستشارات' : 'Consulting'}</span><span class="val">15% عمولة استشارة منفصلة عن تكلفة الخدمة</span></div></div>
     <div class="hdr">${isAr ? 'حجز موعد (3 فترات ثابتة بدون تكرار)' : 'Book Slot (3 Fixed Slots)'}</div>
     <div class="card">
       <div style="display:grid;gap:8px;">
