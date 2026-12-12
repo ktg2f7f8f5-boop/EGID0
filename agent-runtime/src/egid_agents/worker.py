@@ -23,6 +23,9 @@ HEARTBEAT_SECONDS = max(10, min(LEASE_SECONDS // 3, int(os.getenv("EGID_WORKER_H
 MAX_ATTEMPTS = max(1, min(10, int(os.getenv("EGID_WORKER_MAX_ATTEMPTS", "3"))))
 CIRCUIT_FAILURE_THRESHOLD = max(2, min(20, int(os.getenv("EGID_WORKER_CIRCUIT_FAILURE_THRESHOLD", "5"))))
 CIRCUIT_COOLDOWN_SECONDS = max(60, min(3600, int(os.getenv("EGID_WORKER_CIRCUIT_COOLDOWN_SECONDS", "300"))))
+HEARTBEAT_STALE_SECONDS = max(90, HEARTBEAT_SECONDS * 3)
+
+
 class SensitiveTaskContextError(ValueError):
     """Raised when task context appears to contain data prohibited from model submission."""
 
@@ -129,7 +132,7 @@ def worker_status():
             heartbeat = datetime.fromisoformat(item["heartbeat_at"]).timestamp()
         except (TypeError, ValueError):
             heartbeat = 0
-        item["healthy"] = now - int(heartbeat) <= max(LEASE_SECONDS, 120)
+        item["healthy"] = now - int(heartbeat) <= HEARTBEAT_STALE_SECONDS
         workers.append(item)
     return {
         "worker_enabled": os.getenv("EGID_WORKER_ENABLED", "false").lower() == "true",
@@ -137,6 +140,7 @@ def worker_status():
         "lease_counts": {row["state"]: row["count"] for row in leases},
         "lease_seconds": LEASE_SECONDS,
         "heartbeat_seconds": HEARTBEAT_SECONDS,
+        "heartbeat_stale_after_seconds": HEARTBEAT_STALE_SECONDS,
         "max_attempts": MAX_ATTEMPTS,
         "circuit_breaker": dict(circuit) if circuit else {"state": "not_verified"},
         "execution_backend": "four_provider_advisory_review",
