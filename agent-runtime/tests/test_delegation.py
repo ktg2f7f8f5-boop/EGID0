@@ -127,6 +127,15 @@ class DelegationTests(unittest.TestCase):
         self.assertIn("human_review_manager_reassigned",
                       [event["event_type"] for event in current["events"]])
 
+    def test_failed_agent_task_is_visible_to_its_manager(self):
+        self._activate("industrial_asset")
+        task = delegation.create_task("asset_review", "Failed review", "Inspect failure", "human-admin")
+        delegation.assign_task(task["task_id"], "industrial_asset", "human-admin", "Assigned")
+        delegation.update_task_status(task["task_id"], "in_progress", "industrial_asset", "Started")
+        failed = delegation.update_task_status(task["task_id"], "failed", "industrial_asset", "Source validation failed")
+        self.assertEqual(failed["human_review"]["review_status"], "pending")
+        self.assertEqual(len(delegation.list_human_review_queue(reviewer_id="human:test-manager")), 1)
+
     def test_manager_can_return_work_to_review_queue(self):
         self._activate("industrial_asset")
         task = delegation.create_task("asset_review", "Return work", "Check output", "human-admin")
