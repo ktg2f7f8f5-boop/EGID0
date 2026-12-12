@@ -225,6 +225,7 @@ def execute_claim(claim, worker_id=WORKER_ID):
             if not renew_lease(task_id, token, worker_id):
                 lost.set()
                 return
+            heartbeat(worker_id, "busy", task_id)
 
     thread = threading.Thread(target=maintain_lease, daemon=True)
     thread.start()
