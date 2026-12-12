@@ -104,6 +104,7 @@ def egid_comment_has_permission(doc, ptype="read", user=None, debug=False):
 
 PROJECT_STAFF_ROLES = {
     "System Manager", "EGID Project Manager", "EGID Verification Officer",
+    "EGID Read Only Auditor",
 }
 
 
