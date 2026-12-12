@@ -1,0 +1,79 @@
+version: 2
+status: curated_catalogue_not_runtime_authority
+self_grant_allowed: false
+capability_changes_require:
+  - human_review
+  - compatibility_tests
+  - new_catalogue_version
+  - audit_event
+human_supervision:
+  required_for_every_agent: true
+  direct_manager:
+    required_before_activation: true
+    must_be_human_identity: true
+    may_be_reassigned_by:
+      - egid_owner
+      - authorized_senior_management
+  default_escalation_when_manager_unassigned:
+    authority: egid_owner_and_senior_management
+    principal_type: authorized_human_group
+    agent_identity_allowed: false
+  alternate_manager:
+    allowed: true
+    assignment_requires:
+      - authorized_human_actor
+      - named_human_manager_identity
+      - scope
+      - reason
+      - effective_at
+      - audit_event
+  review_responsibilities:
+    - monitor_work_progress
+    - review_outputs_and_evidence
+    - confirm_or_return_work
+    - escalate_risks_and_blockers
+  activation_blockers:
+    - missing_direct_manager_or_default_escalation_route
+    - missing_human_review_route
+    - missing_auditable_assignment
+assignment_requires:
+  lifecycle_status: active
+  exact_task_capability_match: true
+  permission_scope_no_broader_than_original: true
+  authorized_data_classification: true
+  compatible_input_output_contract: true
+  authorized_assignment_actor: true
+  accountable_human_supervisor: true
+fallback_order:
+  - healthy_original_agent
+  - designated_compatible_substitute
+  - other_active_compatible_agent
+  - durable_queue_or_human_review
+task_execution:
+  enabled: false
+  automatic_failover: false
+  external_customer_contact: false
+  business_decision_authority: false
+  production_write_access: false
+audit:
+  timestamps: UTC_ISO8601
+  display_timezone: Africa/Cairo
+  append_event_per_assignment_and_transition: true
+  preserve_original_and_actual_executor: true
+  record_substitution_reason: true
+  record_human_manager_and_escalation_route: true
+  record_human_review_confirmation: true
+  required_fields:
+    - task_id
+    - task_type
+    - requested_by
+    - original_agent_id
+    - assigned_agent_id
+    - substitute_for_agent_id
+    - assignment_actor
+    - human_manager_id
+    - escalation_authority
+    - reason
+    - occurred_at
+    - status
+    - result_summary
