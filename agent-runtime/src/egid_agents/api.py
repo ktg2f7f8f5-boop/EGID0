@@ -235,6 +235,9 @@ async def get_agent_registry():
 async def update_agent_lifecycle(agent_id: str, payload: AgentLifecycleRequest, actor: str = Depends(require_human_admin)):
     """Record a human-controlled lifecycle transition; does not launch or stop workers."""
     try:
+        supervision = get_agent_supervision(agent_id)
+        if not _can_manage_agent(actor, supervision):
+            raise HTTPException(403, "Lifecycle changes are restricted to the assigned direct/backup manager or configured EGID owner.")
         event = transition_agent(
             agent_id, payload.status, actor, payload.reason, payload.evidence_ref
         )
@@ -301,6 +304,9 @@ async def assign_delegated_task(task_id: str, payload: TaskAssignmentRequest, ac
 @app.post("/v1/ops/tasks/{task_id}/status")
 async def update_delegated_task_status(task_id: str, payload: TaskStatusRequest, actor: str = Depends(require_human_admin)):
     try:
+        current_task = get_task(task_id)
+        if not _can_manage_task(actor, current_task):
+            raise HTTPException(403, "Task status changes are restricted to its assigned manager, backup manager, or configured EGID owner.")
         task = update_task_status(task_id, payload.status, actor, payload.reason,
                                   payload.result_summary)
     except KeyError as exc:
@@ -308,6 +314,23 @@ async def update_delegated_task_status(task_id: str, payload: TaskStatusRequest,
     except ValueError as exc:
         raise HTTPException(409, str(exc))
     return {"task": task, "human_review_required": True}
+
+
+def _configured_principals(variable: str):
+    return {x.strip() for x in os.getenv(variable, "").split(",") if x.strip()}
+
+
+def _can_manage_agent(principal: str, supervision: dict) -> bool:
+    return principal in _configured_principals("EGID_AGENT_OWNER_PRINCIPALS") or principal in {
+        supervision.get("manager_id"), supervision.get("backup_manager_id")
+    }
+
+
+def _can_manage_task(principal: str, task: dict) -> bool:
+    if principal in _configured_principals("EGID_AGENT_OWNER_PRINCIPALS"):
+        return True
+    review = task.get("human_review") or {}
+    return principal in {review.get("manager_id"), review.get("backup_manager_id")}
 
 
 def _task_view_authority(principal: str):
@@ -411,6 +434,10 @@ async def get_one_agent_supervision(agent_id: str, principal: str = Depends(requ
 
 @app.post("/v1/ops/agents/{agent_id}/supervision")
 async def set_agent_human_manager(agent_id: str, payload: AgentManagerAssignmentRequest, actor: str = Depends(require_human_admin)):
+    owners = {x.strip() for x in os.getenv("EGID_AGENT_OWNER_PRINCIPALS", "").split(",") if x.strip()}
+    supervisors = {x.strip() for x in os.getenv("EGID_AGENT_SUPERVISION_ADMIN_PRINCIPALS", "").split(",") if x.strip()}
+    if actor not in owners and actor not in supervisors:
+        raise HTTPException(403, "Only the configured EGID owner or authorized oversight may change agent supervision assignments.")
     try:
         assignment = assign_human_manager(agent_id, payload.manager_id, actor,
             payload.reason, payload.scope, payload.backup_manager_id)
