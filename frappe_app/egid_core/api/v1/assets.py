@@ -52,7 +52,7 @@ def _save_inquiry_workflow(doc):
         frappe.flags.egid_inquiry_workflow_action = previous
 
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist(allow_guest=True, methods=["GET"])
 def list_published(start=0, page_length=20, city=None, asset_type=None):
     """Return only the public, verified asset projection; never expose internal notes."""
     start = max(cint(start), 0)
@@ -82,7 +82,7 @@ def list_published(start=0, page_length=20, city=None, asset_type=None):
     return {"items": rows, "start": start, "page_length": page_length}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=None,
                  governorate=None, industrial_zone=None, description=None,
                  location_address=None, google_maps_url=None):
@@ -143,7 +143,7 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
             "publication_status": doc.publication_status}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def submit_inquiry(asset, subject, contact_name, contact_phone, contact_email=None, message=None):
     if frappe.session.user == "Guest":
         frappe.throw(_("Please sign in before submitting an inquiry."), frappe.PermissionError)
@@ -175,7 +175,7 @@ def submit_inquiry(asset, subject, contact_name, contact_phone, contact_email=No
     return {"name": doc.name, "status": doc.status}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def review_asset(asset, decision, notes=None):
     """Record a verification decision; publication remains a separate privileged action."""
     if not (frappe.has_role("System Manager") or frappe.has_role("EGID Verification Officer")):
@@ -207,7 +207,7 @@ def _require_any_role(*roles):
                      frappe.PermissionError)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET"])
 def list_review_queue(start=0, page_length=20, verification_status="Pending Review"):
     """Reviewer-only queue. Internal notes are deliberately excluded from list projection."""
     _require_any_role("System Manager", "EGID Verification Officer")
@@ -230,7 +230,7 @@ def list_review_queue(start=0, page_length=20, verification_status="Pending Revi
             "verification_status": verification_status}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["GET"])
 def list_inquiries(start=0, page_length=20, status=None):
     """Brokerage/manager-only inquiry queue; clients cannot enumerate other customers' inquiries."""
     _require_any_role("System Manager", "EGID Brokerage Officer")
@@ -254,7 +254,7 @@ def list_inquiries(start=0, page_length=20, status=None):
     return {"items": rows, "start": start, "page_length": page_length}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def update_inquiry(inquiry, status=None, assigned_to=None):
     """Update inquiry workflow only for authorized EGID brokerage staff."""
     _require_any_role("System Manager", "EGID Brokerage Officer")
@@ -289,7 +289,7 @@ def update_inquiry(inquiry, status=None, assigned_to=None):
             "changed": True}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def publish_asset(asset):
     """Publish only a verified asset after a separate reviewer decision."""
     if not (frappe.has_role("System Manager") or frappe.has_role("EGID Verification Officer")):
@@ -308,7 +308,7 @@ def publish_asset(asset):
     return {"name": doc.name, "publication_status": doc.publication_status, "changed": True}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def pause_asset_publication(asset, reason=None):
     """Pause a published asset without deleting its verification or publication history."""
     _require_any_role("System Manager", "EGID Verification Officer")
