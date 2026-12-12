@@ -185,4 +185,3 @@ def transition_brokerage_case(name, status, transition_notes=None):
         existing = doc.qualification_notes or ""
         doc.qualification_notes = (existing + "\\n" + transition_notes).strip()
     return _save_workflow_action(doc)
-\n
