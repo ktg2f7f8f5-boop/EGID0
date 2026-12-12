@@ -23,6 +23,12 @@ INITIAL_AGENTS = [
     ("quality_compliance", "Quality and Compliance Auditor", "Internal quality, policy and control review"),
     ("seo", "SEO and Search Quality Analyst", "Internal search visibility and content quality"),
     ("continuous_improvement", "Continuous Improvement Analyst", "Cross-platform internal improvement analysis"),
+    ("research_growth_intelligence", "Research, Reverse Engineering and Growth Intelligence", "Internal research, market requirements, SEO and marketing strategy drafts"),
+    ("reverse_engineering_research", "Reverse Engineering and Applied Research Analyst", "Authorized systems, product, workflow and business-model analysis"),
+    ("market_competitor_intelligence", "Market and Competitor Intelligence Analyst", "Sourced industrial market, competitor and opportunity analysis"),
+    ("seo_intelligence", "SEO Intelligence Analyst", "Keyword intent, technical SEO and organic visibility analysis"),
+    ("marketing_growth", "Marketing and Growth Analyst", "Campaign planning, channel analysis and growth measurement drafts"),
+    ("ai_governance_oversight", "AI Governance and Oversight Supervisor", "Independent advisory monitoring of agent policy, quality, evidence and lifecycle compliance"),
 ]
 
 ALLOWED_TRANSITIONS = {
