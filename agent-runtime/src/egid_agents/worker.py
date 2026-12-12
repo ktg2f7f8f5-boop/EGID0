@@ -6,6 +6,7 @@ Human review remains mandatory after every successful result.
 """
 import json
 import os
+import re
 import socket
 import threading
 import time
@@ -14,13 +15,36 @@ from datetime import datetime, timezone
 
 from egid_agents.registry import _connect, list_agents
 from egid_agents.delegation import update_task_status, get_task
-from egid_agents.crew import run_four_model_review
+from egid_agents.crew import run_four_model_review, provider_readiness
 
 LEASE_SECONDS = max(60, int(os.getenv("EGID_WORKER_LEASE_SECONDS", "300")))
 HEARTBEAT_SECONDS = max(10, min(LEASE_SECONDS // 3, int(os.getenv("EGID_WORKER_HEARTBEAT_SECONDS", "30"))))
 MAX_ATTEMPTS = max(1, min(10, int(os.getenv("EGID_WORKER_MAX_ATTEMPTS", "3"))))
 CIRCUIT_FAILURE_THRESHOLD = max(2, min(20, int(os.getenv("EGID_WORKER_CIRCUIT_FAILURE_THRESHOLD", "5"))))
 CIRCUIT_COOLDOWN_SECONDS = max(60, min(3600, int(os.getenv("EGID_WORKER_CIRCUIT_COOLDOWN_SECONDS", "300"))))
+class SensitiveTaskContextError(ValueError):
+    """Raised when task context appears to contain data prohibited from model submission."""
+
+
+SENSITIVE_PATTERNS = [
+    re.compile(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}", re.IGNORECASE),
+    re.compile(r"(?<!\\d)(?:\\+?20|0020)?\\s?0?1[0125]\\d{8}(?!\\d)"),
+    re.compile(r"(?<!\\d)\\d{14}(?!\\d)"),
+    re.compile(r"(?<!\\d)EG\\d{27}(?![A-Z0-9])", re.IGNORECASE),
+    re.compile(r"(?i)(api[_ -]?key|password|passwd|secret|bearer)\\s*[:=]\\s*\\S+"),
+]
+
+
+def validate_task_context(task):
+    content = (str(task.get("title") or "") + "\\n" + str(task.get("description") or ""))
+    for pattern in SENSITIVE_PATTERNS:
+        if pattern.search(content):
+            raise SensitiveTaskContextError(
+                "Task context appears to contain personal contact, identity, banking, or secret data. "
+                "Redact it and create a new sanitized task; the content was not sent to model providers."
+            )
+
+
 WORKER_ID = os.getenv("EGID_WORKER_ID", f"{socket.gethostname()}:{uuid.uuid4()}")
 
 
@@ -110,6 +134,7 @@ def worker_status():
         "max_attempts": MAX_ATTEMPTS,
         "circuit_breaker": dict(circuit) if circuit else {"state": "not_verified"},
         "execution_backend": "four_provider_advisory_review",
+        "configured_provider_count": sum(1 for item in provider_readiness().values() if item["configured"]),
         "human_review_required": True,
         "external_actions_enabled": False,
     }
@@ -178,6 +203,8 @@ def claim_task(worker_id=WORKER_ID):
     with _connect() as db:
         db.execute("BEGIN IMMEDIATE")
         if not _circuit_allows_claim(db, now):
+            return None
+        if not any(item["configured"] for item in provider_readiness().values()):
             return None
         expired = db.execute("""SELECT l.task_id,l.attempt_count,t.status,t.assigned_agent_id,l.state
             FROM worker_task_leases l JOIN delegated_tasks t USING(task_id)
@@ -271,6 +298,7 @@ def execute_claim(claim, worker_id=WORKER_ID):
     task = claim["task"]
     task_id, token, attempt = task["task_id"], claim["lease_token"], claim["attempt"]
     agent_id = task["assigned_agent_id"]
+    validate_task_context(task)
     agents = {item["agent_id"]: item for item in list_agents()}
     agent = agents.get(agent_id)
     if not agent or agent["status"] != "active":
@@ -340,7 +368,7 @@ def fail_claim(claim, error, worker_id=WORKER_ID):
             WHERE task_id=? AND worker_id=?""", (task_id, worker_id)).fetchone()
         if not lease or lease["lease_token"] != token:
             return {"accepted": False, "reason": "lease_lost"}
-        if lease["attempt_count"] >= MAX_ATTEMPTS:
+        if isinstance(error, SensitiveTaskContextError) or lease["attempt_count"] >= MAX_ATTEMPTS:
             db.execute("""UPDATE worker_task_leases SET state='dead_letter',last_error=?,updated_at=?
                 WHERE task_id=?""", (message, _now_iso(), task_id))
             terminal = True
