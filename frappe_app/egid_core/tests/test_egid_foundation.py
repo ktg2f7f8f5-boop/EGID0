@@ -80,8 +80,8 @@ class TestEGIDFoundation(FrappeTestCase):
             "EGID Asset Inquiry", "write", user=email
         ))
 
-        own = frappe._dict({"requested_by": email})
-        other = frappe._dict({"requested_by": "another.client@example.test"})
+        own = frappe._dict({"doctype": "EGID Asset Inquiry", "requested_by": email})
+        other = frappe._dict({"doctype": "EGID Asset Inquiry", "requested_by": "another.client@example.test"})
         from egid_core.permissions import (
             asset_inquiry_has_permission, asset_inquiry_query,
         )
