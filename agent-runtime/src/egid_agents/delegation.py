@@ -87,6 +87,12 @@ def initialize_delegation():
         )""")
         db.execute("CREATE INDEX IF NOT EXISTS idx_delegated_tasks_status ON delegated_tasks(status, updated_at)")
         db.execute("CREATE INDEX IF NOT EXISTS idx_task_audit_task_time ON task_assignment_audit(task_id, occurred_at)")
+        db.execute("""CREATE TRIGGER IF NOT EXISTS task_audit_no_update
+          BEFORE UPDATE ON task_assignment_audit
+          BEGIN SELECT RAISE(ABORT, 'Task audit events are append-only.'); END""")
+        db.execute("""CREATE TRIGGER IF NOT EXISTS task_audit_no_delete
+          BEFORE DELETE ON task_assignment_audit
+          BEGIN SELECT RAISE(ABORT, 'Task audit events are append-only.'); END""")
 
 
 def role_catalog():
