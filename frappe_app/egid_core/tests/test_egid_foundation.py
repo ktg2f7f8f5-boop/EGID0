@@ -120,7 +120,7 @@ class TestEGIDFoundation(FrappeTestCase):
             patch("frappe.db.sql"),
             patch("frappe.get_doc", return_value=commission),
             patch("frappe.get_all", return_value=[]),
-            patch("frappe.has_role", return_value=True),
+            patch("frappe.get_roles", return_value=["EGID Finance Officer"]),
         ):
             receipt.validate()
 
