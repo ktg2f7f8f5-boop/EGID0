@@ -73,6 +73,9 @@ def list_published(start=0, page_length=20, city=None, asset_type=None):
             "name", "asset_title", "asset_type", "governorate", "city",
             "industrial_zone", "area_sqm", "transaction_type", "description",
             "location_address", "google_maps_url",
+            "title_ar", "title_en", "description_ar", "description_en",
+            "land_area_sqm", "built_area_sqm", "asking_price", "currency",
+            "license_status", "license_expiry_date",
             "verification_status", "publication_status", "modified",
         ],
         order_by="modified desc",
@@ -85,7 +88,10 @@ def list_published(start=0, page_length=20, city=None, asset_type=None):
 @frappe.whitelist(methods=["POST"])
 def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=None,
                  governorate=None, industrial_zone=None, description=None,
-                 location_address=None, google_maps_url=None):
+                 location_address=None, google_maps_url=None, title_ar=None,
+                 title_en=None, description_ar=None, description_en=None,
+                 land_area_sqm=None, built_area_sqm=None, asking_price=None,
+                 currency="EGP", license_status="under_review", license_expiry_date=None):
     """Authenticated client submission. New assets are always unpublished and pending review."""
     if frappe.session.user == "Guest":
         frappe.throw(_("Please sign in before submitting an industrial opportunity."), frappe.PermissionError)
@@ -99,6 +105,16 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
     location_address = _clean_text(location_address, _("Manual location"), 1000)
     google_maps_url = _clean_text(google_maps_url, _("Google Maps link"), 2048)
     transaction_type = _clean_text(transaction_type, _("Transaction type"), 32)
+    title_ar = _clean_text(title_ar, _("Arabic title"), MAX_TITLE_LENGTH)
+    title_en = _clean_text(title_en, _("English title"), MAX_TITLE_LENGTH)
+    description_ar = _clean_text(description_ar, _("Arabic description"))
+    description_en = _clean_text(description_en, _("English description"))
+    currency = _clean_text(currency or "EGP", _("Currency"), 3, required=True).upper()
+    license_status = _clean_text(license_status or "under_review", _("Licence status"), 32, required=True)
+    if currency not in ("EGP", "USD", "EUR"):
+        frappe.throw(_("Unsupported currency."))
+    if license_status not in ("under_review", "valid", "renewed", "renewal_required", "expired", "unavailable"):
+        frappe.throw(_("Unsupported industrial licence status."))
 
     asset_type_map = {
         "مصنع": "Factory", "مخزن": "Warehouse", "ورشة": "Workshop",
@@ -120,6 +136,22 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
     if area_value is not None and (area_value <= 0 or area_value > 100000000):
         frappe.throw(_("Area must be greater than zero and within the supported range."))
 
+    def optional_non_negative_number(value, label, maximum=1000000000000):
+        if value in (None, ""):
+            return None
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            frappe.throw(_("%(field)s must be a valid number.", {"field": label}))
+        if number < 0 or number > maximum:
+            frappe.throw(_("%(field)s must be non-negative and within the supported range.", {"field": label}))
+        return number
+
+    land_area_value = optional_non_negative_number(land_area_sqm, _("Land area"))
+    built_area_value = optional_non_negative_number(built_area_sqm, _("Built area"))
+    price_value = optional_non_negative_number(asking_price, _("Asking price"))
+    if land_area_value == 0:
+        frappe.throw(_("Land area must be greater than zero when supplied."))
     _validate_maps_url(google_maps_url)
     doc = frappe.get_doc({
         "doctype": "EGID Industrial Asset",
@@ -130,7 +162,17 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
         "transaction_type": transaction_type,
         "governorate": governorate,
         "industrial_zone": industrial_zone,
-        "description": description,
+        "description": description or description_ar or description_en,
+        "title_ar": title_ar,
+        "title_en": title_en,
+        "description_ar": description_ar,
+        "description_en": description_en,
+        "land_area_sqm": land_area_value,
+        "built_area_sqm": built_area_value,
+        "asking_price": price_value,
+        "currency": currency,
+        "license_status": license_status,
+        "license_expiry_date": license_expiry_date or None,
         "location_address": location_address,
         "google_maps_url": google_maps_url,
         "submitted_by": frappe.session.user,
