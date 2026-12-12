@@ -331,6 +331,9 @@ test('new workflow UI uses server-authoritative booking and commission RPCs', as
   assert.match(commission, /p_payment_reference/);
   assert.match(commission, /p_evidence_reference/);
   assert.doesNotMatch(commission, /from\('brokerage_commissions'\)\.update\(\{status:nextStatus\}\)/);
+  assert.match(commission, /\.rpc\('transition_brokerage_commission_status'/);
+  assert.match(commission, /p_expected_status/);
+  assert.match(commission, /p_reason/);
   const booking = app.slice(app.indexOf('async function submitBooking'), app.indexOf('function openPropertyCase'));
   assert.match(booking, /\.rpc\('create_booking_atomic'/);
   assert.doesNotMatch(booking, /from\('bookings'\)\.insert/);
