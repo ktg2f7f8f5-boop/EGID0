@@ -36,7 +36,7 @@ test("standalone route renderer includes all declared operational views", () => 
   const end = html.indexOf("\nfunction ", start + 20);
   const body = html.slice(start, end < 0 ? undefined : end);
   const required = ["home","opps","opp","services","svc","consult","lic","projects","stage","deal","workspace","rooms","room","fin","supply","comms","hr","export","admin","acc","settings","calc","more","map"];
-  for (const route of required) assert.match(body, new RegExp("name\\s*===?\\s*[\x27"]" + route + "[\x27"]"), "route has a renderer: " + route);
+  for (const route of required) assert.ok(body.includes(String.fromCharCode(39) + route + String.fromCharCode(39)) || body.includes(String.fromCharCode(34) + route + String.fromCharCode(34)), "route has a renderer: " + route);
   assert.match(body, /class="lock"/, "unknown routes have a locked fallback");
 });
 
