@@ -60,6 +60,17 @@ class DelegationTests(unittest.TestCase):
                                    "Incorrect substitution attribution",
                                    substitute_for_agent_id="seo_intelligence")
 
+    def test_only_task_manager_or_owner_can_assign_or_substitute(self):
+        self._activate("industrial_asset")
+        task = delegation.create_task("asset_review", "Manager controlled assignment",
+                                      "Sanitized asset data", "human:test-manager")
+        with self.assertRaises(PermissionError):
+            delegation.assign_task(task["task_id"], "industrial_asset", "human:other-manager",
+                                   "Unauthorized assignment")
+        assigned = delegation.assign_task(task["task_id"], "industrial_asset",
+                                          "human:test-manager", "Assigned by direct manager")
+        self.assertEqual(assigned["assigned_agent_id"], "industrial_asset")
+
     def test_draft_or_incompatible_agent_cannot_receive_task(self):
         task = delegation.create_task("market_research", "Market brief", "Public sources only", "human:test-manager")
         with self.assertRaises(ValueError):
