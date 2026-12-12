@@ -1120,15 +1120,15 @@ function view(name, arg) {
 
   if (name === 'consult') return { h: `
     <div class="hdr">${t('fees')}</div>
-    <div class="group"><div class="cell"><span>${isAr?'وساطة البيع':'Sale Brokerage'}</span><span class="val">2.5%</span></div><div class="cell"><span>${isAr?'وساطة الإيجار':'Lease Brokerage'}</span><span class="val">${isAr?'نصف شهر':'0.5 Month'}</span></div><div class="cell"><span>${isAr?'الاستشارات':'Consulting'}</span><span class="val">15% (+VAT (وفق القانون))</span></div></div>
+    <div class="group"><div class="cell"><span>${isAr?'وساطة البيع':'Sale Brokerage'}</span><span class="val">${isAr ? 'وفق التفويض المعتمد' : 'Per approved mandate'}</span></div><div class="cell"><span>${isAr?'وساطة الإيجار':'Lease Brokerage'}</span><span class="val">${isAr?'نصف شهر':'0.5 Month'}</span></div><div class="cell"><span>${isAr?'الاستشارات':'Consulting'}</span><span class="val">${isAr ? '15% عمولة استشارة منفصلة عن تكلفة الخدمة' : '15% consultation commission, separate from service cost'}</span></div></div>
     <div class="hdr">${isAr?'حجز موعد (3 فترات ثابتة بدون تكرار)':'Book Slot (3 Fixed Slots)'}</div>
     <div class="card">
       <div style="display:grid;gap:8px;">
         <select id="bk-svc" class="v9-in"><option>دراسة جدوى</option><option>تراخيص IDA</option><option>معاينة موقع</option></select>
-        <input id="bk-dt" type="date" value="2026-12-10" class="v9-in" />
+        <input id="bk-dt" type="date" class="v9-in" />
         <select id="bk-sl" class="v9-in"><option value="07:00–10:00 ص">صباحاً: 07:00 – 10:00 ص</option><option value="01:00–03:00 ظ">ظهراً: 01:00 – 03:00 ظ</option><option value="07:00–10:00 م">مساءً: 07:00 – 10:00 م</option></select>
       </div>
-      <button class="btn" id="btn-book-slot">✅ ${isAr?'تأكيد الحجز وإرسال للاعتماد':'Book & Send for Approval'}</button>
+      <button class="btn" id="btn-book-slot">✅ ${isAr?'إرسال طلب الاستشارة للمراجعة':'Submit Consultation Request for Review'}</button>
     </div>
     ${(state.bookings||[]).length?`<div class="group">${state.bookings.map(b=>`<div class="cell"><span>${esc(b.svc)}</span><span class="val">${esc(b.dt)} · ${esc(b.sl)}</span></div>`).join('')}</div>`:''}` };
 
@@ -1784,37 +1784,18 @@ scrollBtn.onclick = () => {
   if (pg) pg.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
-// Upgrade AI Assistant Sheet to include explicit Send button (#aiSendBtn) & quick chips
+// The unified EGID Assistant Hub is the only supported assistant interface.
 function sendAiMessage() {
-  const inp = document.getElementById('ai'); if (!inp) return;
-  const v = inp.value.trim(); if (!v) return;
-  let ans = '';
-  if (/عمول|fee|ضريب|vat/i.test(v)) ans = LANG==='ar' ? 'العمولة المعتمدة: 2.5% بيع، نصف شهر إيجار، 15% استشارات (+VAT (وفق القانون)).' : 'Commission: 2.5% sale, 0.5mo lease, 15% consulting (+VAT (وفق القانون)).';
-  else if (/18|روبيكي/i.test(v)) ans = LANG==='ar' ? 'قطعة 18 شرق الروبيكي: 2,180.95 م² — نسبة بنائية 65% وردود 35%.' : 'Plot 18 East Al-Robiki: 2,180.95 m² — 65% buildable, 35% setbacks.';
-  else if (/72|حوافز|ضرائب/i.test(v)) ans = LANG==='ar' ? 'حوافز قانون 72 لسنة 2017: خصم ضريبي 30%–50% من التكلفة الاستثمارية.' : 'Investment Law 72 incentives: 30%–50% tax credit.';
-  else ans = `[${aiProvider}] ` + (LANG==='ar' ? `تم ربط استفسارك بالمرحلة ${state.prjIdx + 1} من مشروعك وتتوفر 13 فئة خدمات متخصصة.` : `Linked to Stage ${state.prjIdx + 1} of your project across 13 service categories.`);
-  aiThread.push({ r: 'me', t: v }, { r: 'bot', t: ans });
-  const chatEl = document.getElementById('chat');
-  if (chatEl) {
-    chatEl.insertAdjacentHTML('beforeend', `<div class="bub me">${esc(v)}</div><div class="bub bot">${esc(ans)}</div>`);
-    chatEl.scrollTop = chatEl.scrollHeight;
+  if (window.EGIDGPTAssistant && typeof window.EGIDGPTAssistant.send === "function") {
+    return window.EGIDGPTAssistant.send();
   }
-  inp.value = ''; playChime();
+  toastM(LANG === "ar" ? "مساعد EGID الموحد غير جاهز بعد." : "The unified EGID assistant is not ready yet.");
 }
-document.getElementById('aiBtn').onclick = () => {
-  const isAr = LANG === 'ar';
-  showSheet(t('ai'), `
-    <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
-      <button class="pill" onclick="aiProvider='local';toastM('Local Engine')">🧠 ${isAr?'محلي':'Local'}</button>
-      <button class="pill" onclick="aiProvider='gemini';toastM('Gemini API')">✨ Gemini</button>
-      <button class="pill" onclick="aiProvider='openai';toastM('OpenAI GPT')">⚡ GPT</button>
-    </div>
-    <div id="chat" style="max-height:42vh;overflow-y:auto;"><div class="bub bot">${isAr?'مرحباً! أنا مستشار EGID الذكي. اكتب سؤالك واضغط «إرسال».':'Hello! Type your question and press Send.'}</div>${aiThread.map(m=>`<div class="bub ${m.r}">${esc(m.t)}</div>`).join('')}</div>
-    <div class="chat-bar">
-      <input id="ai" placeholder="${isAr?'اكتب استفسارك هنا...':'Type your question...'}" />
-      <button id="aiSendBtn" class="chat-send" onclick="sendAiMessage()">${isAr?'إرسال':'Send'}</button>
-    </div>
-  `);
+document.getElementById("aiBtn").onclick = function() {
+  if (window.EGIDGPTAssistant && typeof window.EGIDGPTAssistant.open === "function") {
+    return window.EGIDGPTAssistant.open();
+  }
+  toastM(LANG === "ar" ? "مساعد EGID الموحد غير جاهز بعد." : "The unified EGID assistant is not ready yet.");
 };
 
 // Upgrade requireAuth with proper autocomplete & Password Recovery flow
@@ -2254,7 +2235,7 @@ view = function(name, arg) {
 
   if (name === 'consult') return { h: `
     <div class="hdr">${t('fees')}</div>
-    <div class="group"><div class="cell"><span>${isAr ? 'وساطة البيع' : 'Sale Brokerage'}</span><span class="val">2.5%</span></div><div class="cell"><span>${isAr ? 'وساطة الإيجار' : 'Lease Brokerage'}</span><span class="val">${isAr ? 'نصف شهر' : '0.5 Month'}</span></div><div class="cell"><span>${isAr ? 'الاستشارات' : 'Consulting'}</span><span class="val">15% (+VAT (وفق القانون))</span></div></div>
+    <div class="group"><div class="cell"><span>${isAr ? 'وساطة البيع' : 'Sale Brokerage'}</span><span class="val">2.5%</span></div><div class="cell"><span>${isAr ? 'وساطة الإيجار' : 'Lease Brokerage'}</span><span class="val">${isAr ? 'وفق الاتفاق المعتمد' : 'Per approved agreement'}</span></div><div class="cell"><span>${isAr ? 'الاستشارات' : 'Consulting'}</span><span class="val">15% (+VAT (وفق القانون))</span></div></div>
     <div class="hdr">${isAr ? 'حجز موعد (3 فترات ثابتة بدون تكرار)' : 'Book Slot (3 Fixed Slots)'}</div>
     <div class="card">
       <div style="display:grid;gap:8px;">
