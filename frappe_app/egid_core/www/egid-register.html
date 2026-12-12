@@ -1,0 +1,87 @@
+{% extends "templates/web.html" %}
+
+{% block page_content %}
+<div class="egid-onboarding" dir="rtl">
+  <style>
+    .egid-onboarding{max-width:720px;margin:32px auto;padding:24px;font-family:inherit;color:var(--text-color)}
+    .egid-onboarding .panel{background:var(--card-bg);border:1px solid var(--border-color);border-radius:16px;padding:24px;box-shadow:0 8px 28px rgba(0,0,0,.06)}
+    .egid-onboarding h1{font-size:1.65rem;margin:0 0 8px}.egid-onboarding .muted{color:var(--text-muted)}
+    .egid-onboarding label{display:block;font-weight:600;margin:14px 0 6px}
+    .egid-onboarding input,.egid-onboarding select{width:100%;padding:11px 12px;border:1px solid var(--border-color);border-radius:9px;background:var(--control-bg);color:var(--text-color)}
+    .egid-onboarding .consent{display:flex;gap:10px;align-items:flex-start;margin:18px 0}
+    .egid-onboarding .consent input{width:auto;margin-top:5px}
+    .egid-onboarding button{background:#b48a3c;color:#111;border:0;border-radius:9px;padding:12px 20px;font-weight:700;cursor:pointer}
+    .egid-onboarding button:disabled{opacity:.55;cursor:not-allowed}
+    .egid-onboarding .notice{margin-top:16px;padding:12px;border-radius:9px;display:none}
+    .egid-onboarding .notice.ok{display:block;background:#e8f5eb;color:#14532d}.egid-onboarding .notice.err{display:block;background:#fce8e6;color:#991b1b}
+    @media(max-width:600px){.egid-onboarding{padding:14px;margin:12px auto}.egid-onboarding .panel{padding:18px}}
+  </style>
+  <section class="panel">
+    <div class="muted">EGID / بوابة مصر للتنمية الصناعية</div>
+    <h1>طلب تسجيل عميل</h1>
+    <p class="muted">أرسل بياناتك لمراجعتها. التسجيل لا ينشئ حساباً تلقائياً ولا يمنح صلاحية الدخول قبل التحقق والاعتماد من EGID.</p>
+    <form id="egid-onboarding-form">
+      <label for="applicant_name">الاسم الكامل *</label>
+      <input id="applicant_name" name="applicant_name" required minlength="2" maxlength="140" autocomplete="name">
+      <label for="company_name">اسم الشركة</label>
+      <input id="company_name" name="company_name" maxlength="140" autocomplete="organization">
+      <label for="email">البريد الإلكتروني</label>
+      <input id="email" name="email" type="email" maxlength="140" autocomplete="email">
+      <label for="phone">رقم الهاتف</label>
+      <input id="phone" name="phone" type="tel" maxlength="40" autocomplete="tel">
+      <label for="preferred_channel">وسيلة التواصل المفضلة</label>
+      <select id="preferred_channel" name="preferred_channel">
+        <option value="Phone">الهاتف</option>
+        <option value="Email">البريد الإلكتروني</option>
+        <option value="WhatsApp">واتساب</option>
+      </select>
+      <label class="consent">
+        <input id="privacy_consent" type="checkbox" required>
+        <span>أوافق على استخدام بيانات التواصل لمراجعة طلب التسجيل والرد عليه وفق سياسة الخصوصية وقانون حماية البيانات رقم 151 لسنة 2020.</span>
+      </label>
+      <button id="submit-onboarding" type="submit">إرسال طلب التسجيل</button>
+      <div id="onboarding-notice" class="notice" role="status" aria-live="polite"></div>
+    </form>
+  </section>
+</div>
+<script>
+(function(){
+  const form=document.getElementById("egid-onboarding-form");
+  const button=document.getElementById("submit-onboarding");
+  const notice=document.getElementById("onboarding-notice");
+  form.addEventListener("submit",function(event){
+    event.preventDefault();
+    const email=document.getElementById("email").value.trim();
+    const phone=document.getElementById("phone").value.trim();
+    if(!email&&!phone){notice.className="notice err";notice.textContent="أدخل البريد الإلكتروني أو رقم الهاتف على الأقل.";return;}
+    if(!document.getElementById("privacy_consent").checked){return;}
+    button.disabled=true;notice.className="notice";notice.textContent="جارٍ إرسال الطلب...";
+    frappe.call({
+      method:"egid_core.api.v1.onboarding.submit_client_onboarding",
+      args:{
+        applicant_name:document.getElementById("applicant_name").value.trim(),
+        company_name:document.getElementById("company_name").value.trim(),
+        email:email,phone:phone,
+        preferred_channel:document.getElementById("preferred_channel").value,
+        privacy_consent:1
+      },
+      callback:function(response){
+        button.disabled=false;
+        if(response.message&&response.message.application_id){
+          notice.className="notice ok";
+          notice.textContent=response.message.message+" رقم الطلب: "+response.message.application_id;
+          form.reset();
+        }else{
+          notice.className="notice err";
+          notice.textContent="تعذر استلام الطلب. راجع البيانات وحاول مرة أخرى.";
+        }
+      },
+      error:function(){
+        button.disabled=false;notice.className="notice err";
+        notice.textContent="تعذر إرسال الطلب حالياً. يرجى المحاولة لاحقاً.";
+      }
+    });
+  });
+})();
+</script>
+{% endblock %}
