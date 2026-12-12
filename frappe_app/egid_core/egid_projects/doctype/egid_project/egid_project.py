@@ -9,6 +9,15 @@ REFERENCE_DOCTYPES = {
     "Brokerage Case": "EGID Brokerage Case",
     "Brokerage Mandate": "EGID Brokerage Mandate",
     "Brokerage Deal": "EGID Brokerage Deal",
+    "Asset Inquiry": "EGID Asset Inquiry",
+    "CRM Lead": "CRM Lead",
+    "CRM Deal": "CRM Deal",
+    "CRM Organization": "CRM Organization",
+    "Sales Invoice": "Sales Invoice",
+    "Purchase Invoice": "Purchase Invoice",
+    "Payment Entry": "Payment Entry",
+    "Task": "Task",
+    "Event": "Event",
 }
 
 
