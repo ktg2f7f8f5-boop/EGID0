@@ -4,6 +4,8 @@ import { readFile } from "node:fs/promises";
 
 const schema = JSON.parse(await readFile(new URL("../frappe_app/egid_core/egid_core/doctype/egid_industrial_asset/egid_industrial_asset.json", import.meta.url), "utf8"));
 const api = await readFile(new URL("../frappe_app/egid_core/api/v1/assets.py", import.meta.url), "utf8");
+const clientSource = await readFile(new URL("../frontend/egid-frappe-client.js", import.meta.url), "utf8");
+const workflowSource = await readFile(new URL("../frontend/egid-frappe-workflows.js", import.meta.url), "utf8");
 const document = await readFile(new URL("../frappe_app/egid_core/egid_core/doctype/egid_industrial_asset/egid_industrial_asset.py", import.meta.url), "utf8");
 
 test("industrial asset Frappe schema preserves bilingual and separate commercial property fields", () => {
@@ -44,6 +46,9 @@ test("public industrial asset projection exposes approved bilingual fields but n
 
 test("licence evidence status can only be changed through an authorized human review action", () => {
   assert.match(api, /def review_asset_license\(asset, decision, expiry_date=None, notes=None\)/);
+  assert.match(api, /"license_status", "license_expiry_date",/);
+  assert.match(clientSource, /reviewAssetLicense: \(input\) => request\("egid_core\.api\.v1\.assets\.review_asset_license", input, "POST"\)/);
+  assert.match(workflowSource, /data-egid-license-review/);
   assert.match(api, /frappe\.has_role\("EGID Verification Officer"\)/);
   assert.match(api, /allowed = \("valid", "renewed", "renewal_required", "expired", "unavailable"\)/);
   assert.match(api, /_save_asset_workflow\(doc\)/);
