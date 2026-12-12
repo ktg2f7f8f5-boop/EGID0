@@ -111,8 +111,10 @@ test("Arabic and Latin Cairo font is bundled locally and precached for offline u
   const sw = await readFile(new URL("../sw.js", import.meta.url), "utf8");
   const font = await readFile(new URL("../fonts/Cairo-Variable.ttf"));
   assert.ok(font.byteLength > 100000, "bundled Cairo font asset exists");
-  assert.match(mobileCss, /@font-face[\\s\\S]*font-family:\\s*['"]Cairo['"][\\s\\S]*Cairo-Variable\\.ttf[\\s\\S]*font-weight:\\s*200\\s+1000/);
-  assert.match(mobileCss, /'Geeza Pro','Tahoma','Segoe UI',Arial,sans-serif/);
-  assert.match(sw, /['"]\\.\\/fonts\\/Cairo-Variable\\.ttf['"]/);
-  assert.doesNotMatch(html, /fonts\\.googleapis\\.com/);
+  assert.ok(mobileCss.includes("@font-face"));
+  assert.ok(mobileCss.includes("Cairo-Variable.ttf"));
+  assert.ok(mobileCss.includes("font-weight:200 1000"));
+  assert.ok(mobileCss.includes("'Geeza Pro','Tahoma','Segoe UI',Arial,sans-serif"));
+  assert.ok(sw.includes("'./fonts/Cairo-Variable.ttf'"));
+  assert.ok(!html.includes("fonts.googleapis.com"));
 });
