@@ -322,3 +322,18 @@ Added fields:
 All new fields are nullable where appropriate or default to `unknown`; unknown is not interpreted as absent, available, compliant or legally verified. Numeric measurements must be positive when supplied. The UI intentionally does not assume a rectangular plot area from length × width because parcel geometry may be irregular. Internal evidence references are excluded from the public property projection; this is not a document vault and does not authorize raw document URLs.
 
 **Deployment state:** migration is committed to the development branch only and has not been applied to the live Supabase project. Until the migration is applied and schema cache refreshed in a controlled staging environment, the new editor fields cannot be considered live/persisted. The live database, RLS, audit behavior and real property records have not been altered by this change.
+
+
+## 9.8 Structured brokerage intake — development implementation
+
+The client brokerage request form now captures structured qualification attributes in the existing `brokerage_cases.requirements` JSON document, without adding parallel database columns:
+- industrial activity and preferred city / industrial zone;
+- minimum and maximum required area in square metres;
+- required electrical capacity in kVA;
+- license acceptance criteria;
+- target acquisition / occupancy timeline;
+- existing budget range and free-text notes.
+
+The form validates numeric ranges and rejects inverted minimum/maximum values. Missing values remain null/unspecified. The request remains `new` on submission and is not an offer, mandate, or contractual commitment. The client-facing intake does not accept property images or legal documents.
+
+The change is compatible with the existing case table shape and is committed to the development branch. It does not create a broker assignment, seller mandate, viewing, offer, deal or commission automatically. Those records require explicit internal workflow actions and their own authorization checks.
