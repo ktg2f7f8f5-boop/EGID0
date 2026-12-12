@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const migration = await readFile(new URL("../supabase/migrations/20261212120000_brokerage_audit_event_history_v1.sql", import.meta.url), "utf8");
+const guards = await readFile(new URL("../supabase/migrations/20261212123000_brokerage_status_and_amount_guards_v1.sql", import.meta.url), "utf8");
+const app = await readFile(new URL("../App.tsx", import.meta.url), "utf8");
 
 test("brokerage audit migration records before/after row snapshots for all core entities", () => {
   assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.brokerage_audit_events/);
@@ -31,4 +33,22 @@ test("migration records request correlation and never claims live application", 
   assert.match(migration, /request_id text/);
   assert.match(migration, /current_setting\('request\.headers', true\)/);
   assert.match(migration, /append-only before\/after snapshots/);
+});
+
+test("brokerage financial amounts are positive in both database guards and UI validation", () => {
+  assert.match(guards, /CHECK \(amount > 0\)/);
+  assert.match(guards, /CHECK \(agreed_amount > 0\)/);
+  assert.match(guards, /CHECK \(commission_amount > 0\)/);
+  assert.match(app, /Number\.isFinite\(agreedAmount\)\|\|agreedAmount<=0/);
+  assert.match(app, /Number\.isFinite\(amount\)\|\|amount<=0/);
+});
+
+test("brokerage status transitions are enforced in the database for each workflow table", () => {
+  for (const table of [
+    "brokerage_cases", "brokerage_mandates", "brokerage_viewings",
+    "brokerage_offers", "brokerage_deals", "brokerage_commissions",
+  ]) {
+    assert.match(guards, new RegExp("ON public\\." + table + "\\s+FOR EACH ROW EXECUTE FUNCTION private\\.enforce_brokerage_status_transition"));
+  }
+  assert.match(guards, /Invalid % status transition/);
 });
