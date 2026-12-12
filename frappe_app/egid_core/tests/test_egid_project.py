@@ -34,7 +34,7 @@ class TestEGIDProject(FrappeTestCase):
             self.assertTrue(callable(fn), method)
             allowed = frappe.allowed_http_methods_for_whitelisted_func.get(fn)
             self.assertIsNotNone(allowed, method)
-            expected_methods = {"GET"} if method == "get_egid_project_overview" else {"POST"}
+            expected_methods = {"GET", "QUERY"} if method == "get_egid_project_overview" else {"POST"}
             self.assertEqual(set(allowed), expected_methods, method)
 
     def test_project_reference_allowlist_includes_brokerage_lifecycle(self):
