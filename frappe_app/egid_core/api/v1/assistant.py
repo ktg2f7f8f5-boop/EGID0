@@ -323,8 +323,7 @@ def ask_gemini(message, history=None, page_context=None):
     try:
         response = requests.post(
             url,
-            params={"key": api_key},
-            headers={"Content-Type": "application/json"},
+            headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
             json={
                 "systemInstruction": {"parts": [{"text": system_instruction}]},
                 "contents": contents,
