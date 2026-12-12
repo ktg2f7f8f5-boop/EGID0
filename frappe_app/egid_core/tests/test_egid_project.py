@@ -286,3 +286,43 @@ class TestEGIDProject(FrappeTestCase):
             fn = frappe.get_attr(f"egid_core.api.v1.projects.{method}")
             allowed = frappe.allowed_http_methods_for_whitelisted_func.get(fn)
             self.assertEqual(set(allowed or []), {"POST"}, method)
+
+
+    def test_project_domain_officers_have_assignment_scoped_read_only_access(self):
+        from egid_core.permissions import (
+            egid_project_has_permission, egid_project_query,
+        )
+
+        assigned = frappe._dict({
+            "brokerage_officer": "broker@example.test",
+            "finance_officer": "finance@example.test",
+        })
+        unassigned = frappe._dict({
+            "brokerage_officer": "another@example.test",
+            "finance_officer": "another@example.test",
+        })
+        with patch("frappe.get_roles", return_value=["EGID Brokerage Officer"]):
+            self.assertTrue(egid_project_has_permission(assigned, "broker@example.test", "read"))
+            self.assertFalse(egid_project_has_permission(unassigned, "broker@example.test", "read"))
+            self.assertFalse(egid_project_has_permission(assigned, "broker@example.test", "write"))
+            self.assertIn("brokerage_officer", egid_project_query("broker@example.test"))
+        with patch("frappe.get_roles", return_value=["EGID Finance Officer"]):
+            self.assertTrue(egid_project_has_permission(assigned, "finance@example.test", "read"))
+            self.assertFalse(egid_project_has_permission(unassigned, "finance@example.test", "read"))
+            self.assertFalse(egid_project_has_permission(assigned, "finance@example.test", "write"))
+            self.assertIn("finance_officer", egid_project_query("finance@example.test"))
+        with patch("frappe.get_roles", return_value=["EGID Brokerage Officer", "EGID Finance Officer"]):
+            combined = egid_project_query("dual@example.test")
+            self.assertIn("brokerage_officer", combined)
+            self.assertIn("finance_officer", combined)
+            self.assertIn(" OR ", combined)
+
+    def test_project_domain_permission_hooks_are_registered(self):
+        self.assertIn(
+            "egid_core.permissions.egid_project_query",
+            frappe.get_hooks("permission_query_conditions").get("EGID Project", []),
+        )
+        self.assertIn(
+            "egid_core.permissions.egid_project_has_permission",
+            frappe.get_hooks("has_permission").get("EGID Project", []),
+        )
