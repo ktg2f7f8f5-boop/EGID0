@@ -23,13 +23,15 @@ test("asset submission validates commercial values and controlled licence state"
   assert.match(api, /built_area_value = optional_non_negative_number/);
   assert.match(api, /price_value = optional_non_negative_number/);
   assert.match(api, /currency not in \("EGP", "USD", "EUR"\)/);
-  assert.match(api, /license_status not in \("under_review", "valid", "renewed", "renewal_required", "expired", "unavailable"\)/);
+  assert.match(api, /"license_status": "under_review"/);
+  assert.doesNotMatch(api.slice(api.indexOf("def submit_asset"), api.indexOf("def submit_inquiry")), /license_status=None|license_status=/);
   assert.match(api, /"land_area_sqm": land_area_value/);
   assert.match(api, /"built_area_sqm": built_area_value/);
   assert.match(api, /"asking_price": price_value/);
   assert.match(document, /for fieldname in \("land_area_sqm", "built_area_sqm", "asking_price"\)/);
   assert.match(document, /self\.currency not in \("EGP", "USD", "EUR"\)/);
   assert.match(document, /self\.license_status and self\.license_status not in/);
+  assert.match(document, /"license_status", "license_expiry_date"/);
 });
 
 test("public industrial asset projection exposes approved bilingual fields but not private review evidence", () => {
@@ -37,4 +39,13 @@ test("public industrial asset projection exposes approved bilingual fields but n
   assert.match(projection, /"title_ar", "title_en", "description_ar", "description_en"/);
   assert.match(projection, /"license_status", "license_expiry_date"/);
   assert.doesNotMatch(projection, /internal_notes|ownership_reference|building_permit_reference/);
+});
+
+
+test("licence evidence status can only be changed through an authorized human review action", () => {
+  assert.match(api, /def review_asset_license\(asset, decision, expiry_date=None, notes=None\)/);
+  assert.match(api, /frappe\.has_role\("EGID Verification Officer"\)/);
+  assert.match(api, /allowed = \("valid", "renewed", "renewal_required", "expired", "unavailable"\)/);
+  assert.match(api, /_save_asset_workflow\(doc\)/);
+  assert.match(document, /"license_status", "license_expiry_date"/);
 });
