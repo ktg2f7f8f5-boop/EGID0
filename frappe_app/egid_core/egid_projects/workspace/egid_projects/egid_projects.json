@@ -14,7 +14,7 @@
       "hidden": 0,
       "is_query_report": 0,
       "label": "Project Portfolio",
-      "link_count": 0,
+      "link_count": 3,
       "onboard": 0,
       "type": "Card Break"
     },
@@ -52,7 +52,7 @@
       "hidden": 0,
       "is_query_report": 0,
       "label": "Requests & Services",
-      "link_count": 0,
+      "link_count": 2,
       "onboard": 0,
       "type": "Card Break"
     },
@@ -80,7 +80,7 @@
       "hidden": 0,
       "is_query_report": 0,
       "label": "Licensing & Compliance",
-      "link_count": 0,
+      "link_count": 1,
       "onboard": 0,
       "type": "Card Break"
     },
@@ -98,7 +98,7 @@
       "hidden": 0,
       "is_query_report": 0,
       "label": "Brokerage & Finance",
-      "link_count": 0,
+      "link_count": 8,
       "onboard": 0,
       "type": "Card Break"
     },
