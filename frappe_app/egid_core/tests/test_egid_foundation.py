@@ -71,3 +71,14 @@ class TestEGIDFoundation(FrappeTestCase):
         brokerage = [p for p in mandate_meta.permissions if p.role == "EGID Brokerage Officer"]
         self.assertTrue(brokerage)
         self.assertTrue(any(p.read and p.write and p.create for p in brokerage))
+
+    def test_brokerage_workflow_api_is_registered(self):
+        for method in (
+            "submit_mandate", "approve_mandate", "transition_viewing",
+            "transition_offer", "complete_deal", "issue_commission_invoice",
+            "record_commission_receipt",
+        ):
+            self.assertTrue(
+                callable(frappe.get_attr(f"egid_core.api.v1.brokerage.{method}")),
+                method,
+            )
