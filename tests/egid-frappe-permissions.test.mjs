@@ -188,12 +188,12 @@ test("inquiry creation is limited to signed-in users and verified published asse
   assert.doesNotMatch(inquiryPayload, /"status"\s*:/);
 });
 
-test("client inquiry DocType grants create without granting client read or write", async () => {
+test("client inquiry DocType grants owner-scoped read without granting write", async () => {
   const { readFile } = await import("node:fs/promises");
   const doctype = JSON.parse(await readFile(new URL("../frappe_app/egid_core/egid_core/doctype/egid_asset_inquiry/egid_asset_inquiry.json", import.meta.url), "utf8"));
   const client = doctype.permissions.find((entry) => entry.role === "EGID Client");
   assert.equal(client?.create, 1);
-  assert.notEqual(client?.read, 1);
+  assert.equal(client?.read, 1);
   assert.notEqual(client?.write, 1);
   assert.notEqual(client?.delete, 1);
 });
