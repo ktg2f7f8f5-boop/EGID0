@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from egid_agents import delegation, registry, worker
+from egid_agents import agent_profiles, delegation, registry, worker
 
 
 class WorkerTests(unittest.TestCase):
@@ -34,6 +34,17 @@ class WorkerTests(unittest.TestCase):
         os.environ.pop("EGID_AGENT_AUDIT_DB", None)
         os.environ.pop("GEMINI_API_KEY", None)
         self.temp.cleanup()
+
+    def test_all_registered_roles_have_bounded_advisory_profiles(self):
+        registered = {item["agent_id"] for item in registry.list_agents()}
+        self.assertEqual(registered, set(agent_profiles.PROFILES))
+        for agent_id in registered:
+            profile = agent_profiles.get_agent_profile(agent_id)
+            self.assertEqual(profile["tool_access"], "none")
+            self.assertFalse(profile["external_actions"])
+            self.assertTrue(profile["human_approval_required"])
+            self.assertTrue(profile["mission"])
+            self.assertTrue(profile["boundaries"])
 
     def test_claim_is_atomic_and_only_one_worker_owns_lease(self):
         first = worker.claim_task("worker-one")
