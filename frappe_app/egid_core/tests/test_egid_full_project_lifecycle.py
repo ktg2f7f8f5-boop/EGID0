@@ -329,8 +329,8 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             self.assertEqual(project.project_status, "Draft")
             linked = {(row.reference_type, row.reference_name) for row in project.references}
             self.assertIn(("EGID Brokerage Deal", deal.name), linked)
-            self.assertIn(("Brokerage Case", case.name), linked)
-            self.assertIn(("Brokerage Mandate", mandate.name), linked)
+            self.assertIn(("EGID Brokerage Case", case.name), linked)
+            self.assertIn(("EGID Brokerage Mandate", mandate.name), linked)
             self.assertIn(("Industrial Asset", asset_name), linked)
             with self.assertRaises(Exception):
                 projects.create_project_from_brokerage_deal(
