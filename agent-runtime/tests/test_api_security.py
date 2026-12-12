@@ -50,7 +50,9 @@ class HumanProxyIdentityTests(unittest.IsolatedAsyncioTestCase):
             credentials=credentials,
             principal=self.principal,
             timestamp=timestamp or self.timestamp,
-            signature=signature if signature is not None else self._headers(),
+            signature=signature if signature is not None else (
+                self._headers() if os.getenv("EGID_TRUSTED_PROXY_SECRET") else ""
+            ),
             nonce=nonce or self.nonce,
         )
 
