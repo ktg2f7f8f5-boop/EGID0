@@ -194,6 +194,7 @@ The runtime now includes:
 - `worker_task_leases`: lease owner/token, expiry, heartbeat, attempt count, retry time and terminal state.
 - `worker_execution_results`: per-attempt advisory report JSON and SHA-256 digest.
 - `worker_heartbeats`: process health and task counters.
+- `worker_circuit_breakers`: provider-pool circuit with closed/open/half-open states, bounded cooldown and a single recovery probe.
 - `GET /v1/ops/workers`: private admin-only worker/lease status.
 
 The execution adapter is intentionally the existing four-provider advisory review engine, not a claim that each of the 17 role definitions has an independent specialist implementation. A task is processed only after a human explicitly assigns an Active, capability-matched agent with a direct human manager. Provider partial failure is preserved in the output. A completed worker run creates a pending manager review; it never confirms itself.
@@ -203,7 +204,7 @@ The execution adapter is intentionally the existing four-provider advisory revie
 - The worker is **off by default**. Keep `EGID_WORKER_ENABLED=false` until all four provider credentials, data handling rules, runtime secrets and persistent storage are verified.
 - To enable in the private runtime host, set `EGID_WORKER_ENABLED=true` in the same service that runs the API. Do not deploy API and worker as separate services while using SQLite: they must share the same database file and persistent `/data` volume.
 - Use one Railway service rooted at `/agent-runtime`, the existing `railway.toml`, and a persistent volume mounted at `/data`. The container supervisor starts the API and, when enabled, the worker.
-- Configure `EGID_WORKER_LEASE_SECONDS`, `EGID_WORKER_HEARTBEAT_SECONDS`, `EGID_WORKER_POLL_SECONDS`, and `EGID_WORKER_MAX_ATTEMPTS` only in the private host variable panel. Defaults are conservative and bounded.
+- Configure `EGID_WORKER_LEASE_SECONDS`, `EGID_WORKER_HEARTBEAT_SECONDS`, `EGID_WORKER_POLL_SECONDS`, `EGID_WORKER_MAX_ATTEMPTS`, `EGID_WORKER_CIRCUIT_FAILURE_THRESHOLD`, and `EGID_WORKER_CIRCUIT_COOLDOWN_SECONDS` only in the private host variable panel. Defaults are conservative and bounded.
 - The runtime uses four model providers and may incur API usage charges. Review provider budgets and rate limits before enabling. Do not enable a public Telegram webhook as a task trigger.
 - A dead-letter task is surfaced as a failed task requiring human review. The manager/owner decides whether to correct, reassign, or close it. The worker never autonomously approves or reassigns a task.
 
