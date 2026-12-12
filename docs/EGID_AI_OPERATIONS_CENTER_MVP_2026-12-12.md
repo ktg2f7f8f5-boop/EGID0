@@ -1,0 +1,97 @@
+# EGID AI Operations Center — MVP Technical Specification
+**Version:** 1.0 · **Date:** 12 December 2026 · **Branch:** `EGID-UNIFIED-FRAPPE-CORE`
+
+## Objective
+
+Deliver the smallest safe control plane for internal EGID agents: a human-administered registry, lifecycle state machine, and review/audit trail. This MVP manages agent metadata and lifecycle state only; it does not start workers or grant execution permissions.
+
+## Existing baseline discovered
+
+- `agent-runtime` is a private server-side advisory CrewAI service for independent model reviews.
+- It already has separate API/admin bearer credentials and SQLite audit metadata.
+- `agent-permissions.yaml` defaults to advisory-only, no database/storage/external-write/deployment access.
+- Frappe has a separate authenticated assistant endpoint. Its current audience/role policy must be reviewed before any internal specialist-agent handoff is connected.
+- Existing four-model review decisions record a human decision but explicitly do not execute the decision.
+
+## MVP components
+
+### A. Agent Registry
+
+Canonical record fields:
+- `agent_id` (stable immutable key)
+- `display_name`, `purpose`
+- `status`, `version`
+- `internal_only=true`
+- `customer_contact=false`
+- `decision_authority=false`
+- creation/update timestamps and last lifecycle event
+
+Initial logical entries are seeded as Draft: AI Manager, Industrial Asset Analyst, Brokerage Analyst, Investor Requirements Analyst, Expert Directory Analyst, Project Workflow Analyst, Services Quality Analyst, Knowledge & Research Analyst, Quality & Compliance Auditor, SEO & Search Quality Analyst, and Continuous Improvement Analyst.
+
+### B. Lifecycle Manager
+
+Admin-only endpoints:
+- `GET /v1/ops/agents` — list registry records.
+- `POST /v1/ops/agents/{agent_id}/lifecycle` — request a human lifecycle transition with reason and evidence reference.
+- `GET /v1/ops/agents/{agent_id}/history` — view lifecycle history.
+
+The lifecycle endpoint records state only. It does not provision, launch, pause, or delete a worker. Activation requires an evidence reference. All transitions are validated against the state machine. Retired records cannot be reactivated; create a successor version instead.
+
+### C. Lifecycle Audit
+
+Append-only through the application API:
+- event ID, agent ID
+- previous and next status
+- configured human actor identity
+- reason and evidence reference
+- UTC timestamp
+
+The runtime SQLite volume must be private, persistent, access-controlled, and backed up. Database-level tamper resistance and external log shipping remain a production-hardening item.
+
+## State transition policy
+
+| From | Allowed targets |
+|---|---|
+| Draft | Testing, Retired |
+| Testing | Draft, Approved, Paused, Retired |
+| Approved | Active, Testing, Paused, Retired |
+| Active | Paused, Maintenance, Retired |
+| Paused | Testing, Approved, Maintenance, Retired |
+| Maintenance | Testing, Paused, Retired |
+| Retired | none |
+
+Activation requires a human approval/certification evidence reference. The API currently identifies the configured admin actor using server configuration; production SSO/user identity integration is still required.
+
+## Security constraints
+
+- Registry and lifecycle APIs require the separate admin bearer credential.
+- No browser-side secret or provider credential.
+- No agent can call lifecycle APIs using its normal agent token.
+- No API for self-granting tools, changing role permissions, or deleting audit records.
+- No direct customer communication, publishing, financial action, official reply, or decision authority.
+- Existing tool allowlists remain deny-by-default.
+- No registry status is interpreted as runtime readiness until a worker supervisor and health checks are implemented.
+
+## Acceptance tests required
+
+1. Registry seeds all logical agents in Draft and is idempotent.
+2. Missing/invalid admin authentication is rejected.
+3. Unknown agent returns 404.
+4. Invalid state transition returns conflict and leaves state unchanged.
+5. Active transition without evidence reference is rejected.
+6. Valid transition writes exactly one audit event.
+7. Lifecycle history is readable only by admin.
+8. Retired agent cannot be reactivated.
+9. No lifecycle endpoint launches a worker or executes business actions.
+10. Registry/audit persistence survives service restart when mounted volume is configured.
+
+## Explicitly not in MVP
+
+- Worker process supervisor, task queue, retries, circuit breaker, health monitoring.
+- Human review inbox for domain-agent outputs beyond the existing advisory review decision flow.
+- Frappe DocTypes/UI for the operations dashboard.
+- Model/provider switching UI.
+- Automatic agent creation, self-modification, self-approval, or automatic retirement.
+- Production deployment or live customer data.
+
+These follow as separate increments after this control-plane MVP is tested and accepted.
