@@ -1965,8 +1965,17 @@ onClick = function(e) {
         <input id="na-city" value="العاشر من رمضان" placeholder="${isAr?'المدينة الصناعية':'Industrial City'}"/>
         <input id="na-location-address" placeholder="${isAr?'العنوان أو وصف الموقع يدويًا (اختياري)':'Manual address / location directions (optional)'}"/>
         <input id="na-location-url" type="url" inputmode="url" placeholder="${isAr?'رابط مشاركة الموقع على خرائط Google (اختياري)':'Google Maps share link (optional)'}"/>
-        <input id="na-area" type="number" value="1200" placeholder="${isAr?'المساحة م²':'Area m²'}"/>
-        <input id="na-price" value="12,500,000 ج.م" placeholder="${isAr?'السعر':'Price'}"/>
+        <input id="na-area" type="number" value="1200" placeholder="${isAr?'المساحة الإجمالية م² (اختياري)':'General area m² (optional)'}"/>
+        <input id="na-title-ar" placeholder="اسم الأصل بالعربية (اختياري)"/>
+        <input id="na-title-en" placeholder="Asset title in English (optional)" dir="ltr"/>
+        <input id="na-land-area" type="number" min="0" step="0.01" placeholder="${isAr?'مساحة الأرض م²':'Land area m²'}"/>
+        <input id="na-built-area" type="number" min="0" step="0.01" placeholder="${isAr?'المساحة المبنية م²':'Built area m²'}"/>
+        <input id="na-asking-price" type="number" min="0" step="0.01" placeholder="${isAr?'السعر المطلوب (رقم فقط)':'Asking price (numeric only)'}"/>
+        <select id="na-currency"><option value="EGP">EGP — جنيه مصري</option><option value="USD">USD — US Dollar</option><option value="EUR">EUR — Euro</option></select>
+        <input id="na-price" value="12,500,000 ج.م" placeholder="${isAr?'السعر للمعاينة':'Preview price label'}"/>
+        <textarea id="na-description-ar" rows="3" placeholder="وصف الأصل باللغة العربية"></textarea>
+        <textarea id="na-description-en" rows="3" dir="ltr" placeholder="Asset description in English"></textarea>
+        <input id="na-license-expiry" type="date" aria-label="${isAr?'تاريخ انتهاء الترخيص المقدم (غير معتمد بعد)':'Submitted licence expiry date (not yet verified)'}"/>
         <button class="btn" id="btn-save-new-asset-v10">📤 ${isAr?'إرسال للمراجعة (طابور 14 مرحلة)':'Submit to 14-Stage Queue'}</button>
       `);
     });
