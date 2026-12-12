@@ -143,17 +143,21 @@ class TestEGIDFoundation(FrappeTestCase):
             "reference_name": "EGID-TEST-REQUEST",
             "comment_type": "Edit",
         })
+        egid_comment_hooks = {
+            "Comment": ["egid_core.permissions.egid_comment_has_permission"],
+            "*": [],
+        }
         with (
+            patch("frappe.get_hooks", return_value=egid_comment_hooks),
             patch("frappe.get_roles", return_value=["EGID Client"]),
-            patch("frappe.has_permission", return_value=True),
         ):
             self.assertFalse(has_controller_permissions(
                 comment, "read", user="egid.client@example.test"
             ))
 
         with (
+            patch("frappe.get_hooks", return_value=egid_comment_hooks),
             patch("frappe.get_roles", return_value=["EGID Project Manager"]),
-            patch("frappe.has_permission", return_value=True),
         ):
             self.assertTrue(has_controller_permissions(
                 comment, "read", user="egid.pm@example.test"
