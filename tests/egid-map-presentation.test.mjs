@@ -23,4 +23,8 @@ test("map interaction preserves coordinate provenance and avoids false plot-boun
   assert.match(js, /scrollWheelZoom\.disable/);
   assert.match(js, /aria-pressed/);
   assert.match(js, /control\.scale/);
+  assert.match(js, /window\.EGID_GEO = \{\}/);
+  assert.match(js, /listPublishedAssets/);
+  assert.match(js, /No published assets with verified coordinates/);
+  assert.match(js, /not connected to Frappe/);
 });
