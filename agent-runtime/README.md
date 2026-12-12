@@ -139,7 +139,7 @@ The curated team capability catalogue and admin-only task ledger are documented 
 - `POST /v1/ops/tasks/{task_id}/status`: record task progress/outcome.
 - `GET /v1/ops/tasks` and `GET /v1/ops/tasks/{task_id}`: retrieve task history and attribution.
 
-The assignment ledger remains the control plane. The colocated worker process now polls assigned tasks through a durable SQLite lease table, executes the bounded four-provider advisory review, records a result digest, and hands every output to the assigned human manager. This worker is not a general autonomous agent runtime: it does not invoke write tools, contact customers, publish, spend, or make business decisions. Only Active agents with a direct human manager and an exact capability match can be assigned. Every assignment and status update is timestamped in UTC and retains the actual actor. No agent can self-grant skills or permissions.
+The assignment ledger remains the control plane. The colocated worker process now polls assigned tasks through a durable SQLite lease table, executes the bounded four-provider advisory review, records a result digest, and hands every output to the assigned human manager. This worker is not a general autonomous agent runtime: it does not invoke write tools, contact customers, publish, spend, or make business decisions. Only Active agents with a direct human manager and an exact capability match can be assigned. Every assignment and status update is timestamped in UTC and retains the actual actor. Task creation supports a caller-supplied `idempotency_key` (8-128 characters) so API retries do not create duplicate task records. No agent can self-grant skills or permissions.
 
 ### Task execution quality report
 
