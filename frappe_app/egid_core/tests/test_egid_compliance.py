@@ -9,7 +9,9 @@ class TestEGIDCompliance(FrappeTestCase):
         for fieldname in (
             "license_subject", "license_type", "authority", "service_request",
             "industrial_asset", "project_reference", "responsibility",
-            "responsible_user", "external_agreement_signed", "external_agreement_file",\n            "external_agreement_reference", "external_agreement_signed_on",\n            "requirement_status", "status", "stage",
+            "responsible_user", "external_agreement_signed", "external_agreement_file",
+            "external_agreement_reference", "external_agreement_signed_on",
+            "requirement_status", "status", "stage",
             "target_submission_date", "submitted_on", "decision_date",
             "expiry_date", "next_action_date", "estimated_cost",
             "confirmed_cost", "application_reference", "decision_document",
