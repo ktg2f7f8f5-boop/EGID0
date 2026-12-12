@@ -42,6 +42,20 @@ class EGIDIndustrialAsset(Document):
         if self.area_sqm is not None and self.area_sqm <= 0:
             frappe.throw("Area must be greater than zero.")
 
+        for fieldname in ("land_area_sqm", "built_area_sqm", "asking_price"):
+            value = self.get(fieldname)
+            if value is not None and value < 0:
+                frappe.throw("%s must be non-negative." % fieldname.replace("_", " ").title())
+        if self.land_area_sqm is not None and self.land_area_sqm == 0:
+            frappe.throw("Land area must be greater than zero when supplied.")
+
+        if self.currency and self.currency not in ("EGP", "USD", "EUR"):
+            frappe.throw("Unsupported currency.")
+        if self.license_status and self.license_status not in (
+            "under_review", "valid", "renewed", "renewal_required", "expired", "unavailable"
+        ):
+            frappe.throw("Unsupported industrial licence status.")
+
         validate_google_maps_url(self.google_maps_url)
 
         workflow_fields = (
