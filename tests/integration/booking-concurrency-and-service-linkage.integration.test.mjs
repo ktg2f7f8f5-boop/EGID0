@@ -113,9 +113,21 @@ test("expert bookings conflict by expert identity and cancelled/rejected booking
         db.query("SELECT * FROM public.create_booking_atomic($1,30,$2,'consultation',NULL,15)", [new Date(new Date(start).getTime()+15*60_000).toISOString(), ids.expert]),
         /conflicts with an existing active booking/i,
       );
-      await db.query("UPDATE public.bookings SET booking_status='cancelled' WHERE expert_user_id=$1", [ids.expert]);
+    });
+
+    // Seed lifecycle states as the test database owner. The booking lifecycle
+    // authorization is covered by its own RPC/RLS contracts; this test isolates
+    // whether inactive states release the expert's calendar slot.
+    await db.query("UPDATE public.bookings SET booking_status='cancelled' WHERE expert_user_id=$1", [ids.expert]);
+    await asUser(db, ids.client, async () => {
       const replacement = await db.query("SELECT * FROM public.create_booking_atomic($1,60,$2,'consultation',NULL,15)", [start, ids.expert]);
       assert.equal(replacement.rows[0].expert_user_id, ids.expert);
+    });
+
+    await db.query("UPDATE public.bookings SET booking_status='rejected' WHERE expert_user_id=$1", [ids.expert]);
+    await asUser(db, ids.client, async () => {
+      const afterRejection = await db.query("SELECT * FROM public.create_booking_atomic($1,60,$2,'consultation',NULL,15)", [start, ids.expert]);
+      assert.equal(afterRejection.rows[0].expert_user_id, ids.expert);
     });
   } finally { await db.close(); }
 });
@@ -123,11 +135,18 @@ test("expert bookings conflict by expert identity and cancelled/rejected booking
 test("booking RPC rejects unauthenticated, past and invalid-duration requests", async () => {
   const db = await harness();
   try {
-    await db.query("SELECT set_config('request.jwt.claim.sub','',false)");
-    await assert.rejects(
-      db.query("SELECT * FROM public.create_booking_atomic(now()+interval '1 day',60,NULL,'consultation',NULL,15)"),
-      /Authenticated client required/i,
-    );
+    const futureStart = new Date(Date.now() + 86_400_000).toISOString();
+    await db.query("SET ROLE authenticated");
+    try {
+      await db.query("SELECT set_config('request.jwt.claim.sub','',false)");
+      await assert.rejects(
+        db.query("SELECT * FROM public.create_booking_atomic($1,60,NULL,'consultation',NULL,15)", [futureStart]),
+        /Authenticated client required/i,
+      );
+    } finally {
+      await db.query("RESET ROLE");
+      await db.query("SELECT set_config('request.jwt.claim.sub','',false)");
+    }
     await asUser(db, ids.client, async () => {
       await assert.rejects(db.query("SELECT * FROM public.create_booking_atomic(now()-interval '1 hour',60,NULL,'consultation',NULL,15)"), /future booking start/i);
       await assert.rejects(db.query("SELECT * FROM public.create_booking_atomic(now()+interval '1 day',10,NULL,'consultation',NULL,15)"), /between 15 and 240/i);
