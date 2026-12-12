@@ -77,3 +77,8 @@ These are internal design targets, not customer SLAs. Validate them against infr
 - Secret recovery/rotation tested without exposing credentials.
 - Backup/restore runbook assigned to named on-call roles.
 - Legal review of retention, deletion, privacy, and cross-border storage completed.
+
+
+## Runtime SQLite snapshot implementation
+
+The private agent runtime now includes `agent-runtime/src/egid_agents/backup.py`. It uses SQLite's online backup API, validates the snapshot with `PRAGMA integrity_check`, calculates SHA-256, writes an atomic JSON manifest, applies restrictive file permissions, and refuses a backup destination on the same filesystem as the live database unless an explicit development-only override is supplied. The container declares `/data` and `/backups` mount points; operators must attach separate private persistent volumes. The utility does not schedule backups, encrypt or replicate them off-site, delete old snapshots, or perform restore. Those remain hosting/operations controls. Every manifest sets `restore_tested=false` until a separate restore drill has been completed and recorded.
