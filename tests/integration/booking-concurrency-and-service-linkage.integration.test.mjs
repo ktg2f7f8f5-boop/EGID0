@@ -174,3 +174,18 @@ test("service request documents are visible only to the owner, assignee or opera
     );
   } finally { await db.close(); }
 });
+
+test("simultaneous requests for the same resource and interval yield exactly one booking", async () => {
+  const db = await harness();
+  try {
+    const start = new Date(Date.now() + 259_200_000).toISOString();
+    const results = await asUser(db, ids.client, () => Promise.allSettled([
+      db.query("SELECT * FROM public.create_booking_atomic($1,60,NULL,'consultation','shared-resource',15)", [start]),
+      db.query("SELECT * FROM public.create_booking_atomic($1,60,NULL,'consultation','shared-resource',15)", [start]),
+    ]));
+    assert.equal(results.filter(result => result.status === "fulfilled").length, 1);
+    assert.equal(results.filter(result => result.status === "rejected").length, 1);
+    const count = await db.query("SELECT count(*)::int AS n FROM public.bookings WHERE resource_key='shared-resource'");
+    assert.equal(count.rows[0].n, 1);
+  } finally { await db.close(); }
+});
