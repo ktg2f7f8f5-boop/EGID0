@@ -89,9 +89,14 @@ def review_client_onboarding(application_id, decision, identity_verified=0,
     user = frappe.get_doc("User", target_user)
     if user.enabled != 1:
         frappe.throw("لا يمكن اعتماد حساب مستخدم معطّل.")
-    if doc.email and (user.email or "").strip().lower() != doc.email:
-        frappe.throw("البريد الإلكتروني للحساب لا يطابق طلب التسجيل.")
-    if not doc.email and not doc.phone:
+    if doc.email:
+        if (user.email or "").strip().lower() != doc.email:
+            frappe.throw("البريد الإلكتروني للحساب لا يطابق طلب التسجيل.")
+    elif doc.phone:
+        registered_phone = (user.mobile_no or user.phone or "").strip()
+        if registered_phone != doc.phone:
+            frappe.throw("رقم الهاتف للحساب لا يطابق طلب التسجيل.")
+    else:
         frappe.throw("لا توجد وسيلة تواصل يمكن مطابقتها.")
     if "EGID Client" not in set(frappe.get_roles(target_user)):
         user.add_roles("EGID Client")
