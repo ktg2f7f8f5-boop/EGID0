@@ -107,6 +107,25 @@ class DelegationTests(unittest.TestCase):
         self.assertEqual(reviewed["human_review"]["reviewer_id"], "human:test-manager")
         self.assertEqual(delegation.list_human_review_queue(), [])
 
+
+    def test_open_human_reviews_transfer_when_agent_manager_changes(self):
+        self._activate("industrial_asset")
+        task = delegation.create_task("asset_review", "Transfer review", "Check manager transfer", "human-admin")
+        delegation.assign_task(task["task_id"], "industrial_asset", "human-admin", "Assigned")
+        delegation.update_task_status(task["task_id"], "in_progress", "industrial_asset", "Started")
+        delegation.update_task_status(task["task_id"], "completed", "industrial_asset",
+                                      "Finished", "Result awaits manager review")
+        changed = registry.assign_human_manager(
+            "industrial_asset", "human:new-manager", "human:owner",
+            "Manager transition", backup_manager_id="human:new-backup"
+        )
+        self.assertEqual(changed["transferred_open_reviews"], 1)
+        current = delegation.get_task(task["task_id"])
+        self.assertEqual(current["human_review"]["manager_id"], "human:new-manager")
+        self.assertEqual(current["human_review"]["backup_manager_id"], "human:new-backup")
+        self.assertIn("human_review_manager_reassigned",
+                      [event["event_type"] for event in current["events"]])
+
     def test_manager_can_return_work_to_review_queue(self):
         self._activate("industrial_asset")
         task = delegation.create_task("asset_review", "Return work", "Check output", "human-admin")
