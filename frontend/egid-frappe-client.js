@@ -84,6 +84,7 @@
       submitAssetInquiry: (input) => request("egid_core.api.v1.assets.submit_inquiry", input, "POST"),
       reviewAsset: (input) => request("egid_core.api.v1.assets.review_asset", input, "POST"),
       reviewAssetLicense: (input) => request("egid_core.api.v1.assets.review_asset_license", input, "POST"),
+      reviewAssetCoordinates: (input) => request("egid_core.api.v1.assets.review_asset_coordinates", input, "POST"),
       publishAsset: (input) => request("egid_core.api.v1.assets.publish_asset", input, "POST"),
       listReviewQueue: (filters) => request("egid_core.api.v1.assets.list_review_queue", filters || {}),
       listInquiries: (filters) => request("egid_core.api.v1.assets.list_inquiries", filters || {}),
