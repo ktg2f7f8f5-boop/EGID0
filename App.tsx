@@ -123,6 +123,8 @@ export default function App() {
   const [adminPayments,setAdminPayments] = useState<any[]>([])
   const [bookingAmountDrafts,setBookingAmountDrafts] = useState<Record<string,string>>({})
   const [adminAssigneeDrafts,setAdminAssigneeDrafts] = useState<Record<string,string>>({})
+  const [adminSupervisorDrafts,setAdminSupervisorDrafts] = useState<Record<string,string>>({})
+  const [adminAssignmentReasonDrafts,setAdminAssignmentReasonDrafts] = useState<Record<string,string>>({})
   const [adminQueueQuery,setAdminQueueQuery] = useState('')
   const [adminQueueStatus,setAdminQueueStatus] = useState('all')
   const [mandateSaving,setMandateSaving] = useState(false)
@@ -844,39 +846,37 @@ export default function App() {
   async function adminAssignBrokerageCase(event:FormEvent<HTMLFormElement>,item:any) {
     event.preventDefault()
     if(!supabase || !adminAccess || !session?.user?.id)return
-    const targetUserId=(adminAssigneeDrafts[item.id]??item.assigned_to??'').trim()
+    const brokerUserId=(adminAssigneeDrafts[item.id]??item.assigned_to??'').trim()
+    const supervisorUserId=(adminSupervisorDrafts[item.id]??'').trim()
+    const reason=(adminAssignmentReasonDrafts[item.id]??'').trim()
     const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-    if(!uuidPattern.test(targetUserId)){
-      setNotice(isAr?'أدخل معرّف مستخدم صحيحًا بصيغة UUID.':'Enter a valid user UUID.')
+    if(!uuidPattern.test(brokerUserId)||!uuidPattern.test(supervisorUserId)){
+      setNotice(isAr?'أدخل معرّف الوسيط ومعرّف المشرف بصيغة UUID صحيحة.':'Enter valid UUIDs for both the brokerage agent and direct supervisor.')
       return
     }
-    // Fail closed: only an existing platform owner/admin may receive a case.
-    const [ownership,role]=await Promise.all([
-      supabase.from('platform_ownership').select('user_id').eq('user_id',targetUserId).maybeSingle(),
-      supabase.from('user_roles').select('user_id,role').eq('user_id',targetUserId).in('role',['platform_owner','platform_admin']).limit(1).maybeSingle(),
-    ])
-    if(ownership.error || role.error){
-      setNotice(isAr?'تعذر التحقق من صلاحية المسؤول المستهدف. لم يتم الإسناد.':'Could not verify the target administrator. No assignment was made.')
+    if(brokerUserId===supervisorUserId){
+      setNotice(isAr?'يجب أن يكون الوسيط والمشرف شخصين مختلفين.':'The brokerage agent and direct supervisor must be different people.')
       return
     }
-    if(!ownership.data && !role.data){
-      setNotice(isAr?'لا يمكن إسناد الملف إلا إلى مالك أو مدير منصة معتمد.':'Cases can only be assigned to an approved platform owner or admin.')
+    if(reason.length<8){
+      setNotice(isAr?'اكتب سبب الإسناد (8 أحرف على الأقل).':'Enter an assignment reason of at least 8 characters.')
       return
     }
-    let update=supabase.from('brokerage_cases').update({assigned_to:targetUserId}).eq('id',item.id)
-    update=item.assigned_to?update.eq('assigned_to',item.assigned_to):update.is('assigned_to',null)
-    const {data,error}=await update.select('id,assigned_to').maybeSingle()
+    const {error}=await supabase.rpc('assign_brokerage_case',{
+      p_case_id:item.id,
+      p_broker_user_id:brokerUserId,
+      p_supervisor_user_id:supervisorUserId,
+      p_reason:reason,
+      p_expected_broker_user_id:item.assigned_to??null,
+    })
     if(error){
-      setNotice(isAr?'تعذر إسناد ملف الوساطة.':'Could not assign the brokerage case.')
+      setNotice(isAr?'تعذر الإسناد. تحقق من تطبيق ترحيل الصلاحيات واعتماد الوسيط والمشرف، ثم حدّث السجل.':'Assignment failed. Verify the role-scope migration is applied and both users have approved roles, then refresh the case.')
       return
     }
-    if(!data){
-      setNotice(isAr?'تغير الإسناد بالتزامن. حدّث لوحة الإدارة ثم أعد المحاولة.':'The assignment changed concurrently. Refresh the admin dashboard and retry.')
-      return
-    }
-    setAdminBrokerageCases(rows=>rows.map(row=>row.id===data.id?{...row,assigned_to:data.assigned_to}:row))
-    setAdminAssigneeDrafts(rows=>({...rows,[item.id]:data.assigned_to}))
-    setNotice(isAr?'تم إسناد ملف الوساطة إلى المسؤول المعتمد.':'Brokerage case assigned to the approved administrator.')
+    setAdminBrokerageCases(rows=>rows.map(row=>row.id===item.id?{...row,assigned_to:brokerUserId}:row))
+    setAdminAssigneeDrafts(rows=>({...rows,[item.id]:brokerUserId}))
+    setAdminAssignmentReasonDrafts(rows=>({...rows,[item.id]:''}))
+    setNotice(isAr?'تم إسناد الملف إلى الوسيط مع تسجيل المشرف البشري المباشر.':'Case assigned to the brokerage agent with its direct human supervisor recorded.')
   }
 
   async function adminScheduleBrokerageViewing(event:FormEvent<HTMLFormElement>,caseId:string) {
@@ -1194,7 +1194,7 @@ export default function App() {
             <section className="admin-section"><h2>{isAr?'ملفات المشروعات':'Project files'}</h2>{filteredAdminProjects.map(item=><article className="request-row" key={item.id}><div><strong>{item.title_ar}</strong><small>{item.project_code||item.status}</small></div>{item.status==='submitted'&&<button className="outline-button" onClick={()=>adminUpdate('projects',item.id,item.status,{status:'under_review'})}>{isAr?'بدء المراجعة':'Start review'}</button>}</article>)}{!filteredAdminProjects.length&&<p className="empty-state">{isAr?'لا توجد مشروعات.':'No projects.'}</p>}</section>
             <section className="admin-section"><h2>{isAr?'طلبات انضمام الخبراء':'Expert applications'}</h2>{adminExperts.map(item=><article className="request-row" key={item.id}><div><strong>{item.headline_ar||item.headline_en}</strong><small>{item.experience_years||0} {isAr?'سنة خبرة':'years'} • {item.approval_status}</small></div>{item.approval_status!=='approved'&&<div className="admin-actions"><button className="outline-button" onClick={()=>adminUpdate('expert_profiles',item.id,item.approval_status,{approval_status:'approved',public_visible:true})}>{isAr?'اعتماد':'Approve'}</button><button className="outline-button" onClick={()=>adminUpdate('expert_profiles',item.id,item.approval_status,{approval_status:'rejected',public_visible:false})}>{isAr?'رفض':'Reject'}</button></div>}</article>)}{!adminExperts.length&&<p className="empty-state">{isAr?'لا توجد طلبات خبراء.':'No expert applications.'}</p>}</section>
             <section className="admin-section"><div className="request-toolbar"><h2>{isAr?'سجل العقارات الصناعية':'Industrial property inventory'}</h2><button className="primary" onClick={()=>openPropertyEditor()}>{isAr?'إضافة عقار':'Add property'}</button></div>{adminProperties.map(item=><article className="request-row property-admin-row" key={item.id}><div><strong>{item.title_ar} {item.reference_code&&`• ${item.reference_code}`}</strong><small>{item.city||'—'} • {item.industrial_zone||'—'} • {item.verification_status} / {item.listing_status} • {item.license_status||'under_review'}</small></div><button className="outline-button" onClick={()=>openPropertyEditor(item)}>{isAr?'تعديل ومراجعة':'Edit & review'}</button></article>)}{!adminProperties.length&&<p className="empty-state">{isAr?'لا توجد سجلات عقارية بعد.':'No property records yet.'}</p>}</section>
-            <section className="admin-section"><h2>{isAr?'ملفات الوساطة العقارية':'Industrial brokerage cases'}</h2>{adminBrokerageCases.map(item=><article className="request-row" key={item.id}><div><strong>{item.requirements?.property_title_ar||item.requirements?.property_reference||(isAr?'طلب وساطة عام':'General brokerage request')}</strong><small>{item.request_type} • {item.status} • {new Date(item.created_at).toLocaleDateString(isAr?'ar-EG':'en-US')}</small><small>{[item.requirements?.industrial_activity,item.requirements?.preferred_city,item.requirements?.area_min_sqm||item.requirements?.area_max_sqm?((isAr?'المساحة: ':'Area: ')+[item.requirements?.area_min_sqm,item.requirements?.area_max_sqm].filter(value=>value!=null).join('–')+' m²'):null,item.requirements?.budget_min||item.requirements?.budget_max?((isAr?'الميزانية: ':'Budget: ')+[item.requirements?.budget_min,item.requirements?.budget_max].filter(value=>value!=null).join('–')+' EGP'):null,item.requirements?.electrical_capacity_need_kva?((isAr?'القدرة: ':'Power: ')+item.requirements.electrical_capacity_need_kva+' kVA'):null,item.requirements?.license_requirement,item.requirements?.target_timeline].filter(Boolean).join(' • ')}</small></div>{item.status==='new'&&<button className="outline-button" onClick={()=>void adminQualifyBrokerageCase(item)}>{isAr?'تأهيل للمتابعة':'Qualify for follow-up'}</button>}<form className="inline-admin-form" onSubmit={event=>void adminAssignBrokerageCase(event,item)}><label>{isAr?'معرّف المسؤول (UUID)':'Administrator user ID (UUID)'}<input type="text" required maxLength={36} pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbBcCdDeEfF][0-9a-fA-F]{3}-[0-9a-fA-F]{12}" value={adminAssigneeDrafts[item.id]??item.assigned_to??''} onChange={event=>setAdminAssigneeDrafts(rows=>({...rows,[item.id]:event.target.value}))} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"/></label><button className="outline-button" type="submit">{item.assigned_to?(isAr?'تحديث الإسناد':'Update assignment'):(isAr?'إسناد للمسؤول':'Assign administrator')}</button></form>{!['won','lost','cancelled'].includes(item.status)&&<form className="inline-admin-form" onSubmit={event=>void adminScheduleBrokerageViewing(event,item.id)}><label>{isAr?'موعد المعاينة':'Viewing date & time'}<input type="datetime-local" name="scheduled_at" required /></label><label>{isAr?'ملاحظات الموقع':'Location notes'}<input type="text" name="location_notes" maxLength={500} placeholder={isAr?'تعليمات أو نقطة مقابلة':'Meeting point or instructions'} /></label><button className="outline-button" type="submit">{isAr?'جدولة معاينة':'Schedule viewing'}</button></form>}</article>)}{!adminBrokerageCases.length&&<p className="empty-state">{isAr?'لا توجد ملفات وساطة.':'No brokerage cases.'}</p>}</section>
+            <section className="admin-section"><h2>{isAr?'ملفات الوساطة العقارية':'Industrial brokerage cases'}</h2>{adminBrokerageCases.map(item=><article className="request-row" key={item.id}><div><strong>{item.requirements?.property_title_ar||item.requirements?.property_reference||(isAr?'طلب وساطة عام':'General brokerage request')}</strong><small>{item.request_type} • {item.status} • {new Date(item.created_at).toLocaleDateString(isAr?'ar-EG':'en-US')}</small><small>{[item.requirements?.industrial_activity,item.requirements?.preferred_city,item.requirements?.area_min_sqm||item.requirements?.area_max_sqm?((isAr?'المساحة: ':'Area: ')+[item.requirements?.area_min_sqm,item.requirements?.area_max_sqm].filter(value=>value!=null).join('–')+' m²'):null,item.requirements?.budget_min||item.requirements?.budget_max?((isAr?'الميزانية: ':'Budget: ')+[item.requirements?.budget_min,item.requirements?.budget_max].filter(value=>value!=null).join('–')+' EGP'):null,item.requirements?.electrical_capacity_need_kva?((isAr?'القدرة: ':'Power: ')+item.requirements.electrical_capacity_need_kva+' kVA'):null,item.requirements?.license_requirement,item.requirements?.target_timeline].filter(Boolean).join(' • ')}</small></div>{item.status==='new'&&<button className="outline-button" onClick={()=>void adminQualifyBrokerageCase(item)}>{isAr?'تأهيل للمتابعة':'Qualify for follow-up'}</button>}<form className="inline-admin-form" onSubmit={event=>void adminAssignBrokerageCase(event,item)}><label>{isAr?'معرّف الوسيط المعتمد (UUID)':'Approved brokerage agent ID (UUID)'}<input type="text" required maxLength={36} pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbBcCdDeEfF][0-9a-fA-F]{3}-[0-9a-fA-F]{12}" value={adminAssigneeDrafts[item.id]??item.assigned_to??''} onChange={event=>setAdminAssigneeDrafts(rows=>({...rows,[item.id]:event.target.value}))} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"/></label><label>{isAr?'معرّف المشرف البشري المباشر (UUID)':'Direct human supervisor ID (UUID)'}<input type="text" required maxLength={36} pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbBcCdDeEfF][0-9a-fA-F]{3}-[0-9a-fA-F]{12}" value={adminSupervisorDrafts[item.id]??''} onChange={event=>setAdminSupervisorDrafts(rows=>({...rows,[item.id]:event.target.value}))} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"/></label><label>{isAr?'سبب الإسناد':'Assignment reason'}<input type="text" required minLength={8} maxLength={1000} value={adminAssignmentReasonDrafts[item.id]??''} onChange={event=>setAdminAssignmentReasonDrafts(rows=>({...rows,[item.id]:event.target.value}))} placeholder={isAr?'سبب واضح للتكليف أو إعادة الإسناد':'Reason for assignment or reassignment'}/></label><button className="outline-button" type="submit">{item.assigned_to?(isAr?'تحديث الإسناد':'Update assignment'):(isAr?'إسناد للوسيط':'Assign to agent')}</button></form>{!['won','lost','cancelled'].includes(item.status)&&<form className="inline-admin-form" onSubmit={event=>void adminScheduleBrokerageViewing(event,item.id)}><label>{isAr?'موعد المعاينة':'Viewing date & time'}<input type="datetime-local" name="scheduled_at" required /></label><label>{isAr?'ملاحظات الموقع':'Location notes'}<input type="text" name="location_notes" maxLength={500} placeholder={isAr?'تعليمات أو نقطة مقابلة':'Meeting point or instructions'} /></label><button className="outline-button" type="submit">{isAr?'جدولة معاينة':'Schedule viewing'}</button></form>}</article>)}{!adminBrokerageCases.length&&<p className="empty-state">{isAr?'لا توجد ملفات وساطة.':'No brokerage cases.'}</p>}</section>
             <section className="admin-section"><div className="request-toolbar"><h2>{isAr?'تكليفات الوساطة':'Brokerage mandates'}</h2></div>
               <form className="inline-admin-form mandate-create-form" onSubmit={adminCreateBrokerageMandate}>
                 <label>{isAr?'العقار المعتمد':'Verified property'}<select required value={mandateDraft.property_id} onChange={event=>setMandateDraft(d=>({...d,property_id:event.target.value}))}><option value="">{isAr?'اختر عقارًا':'Select a property'}</option>{adminProperties.filter(row=>row.verification_status==='verified').map(row=><option key={row.id} value={row.id}>{row.title_ar} {row.reference_code?'• '+row.reference_code:''}</option>)}</select></label>
