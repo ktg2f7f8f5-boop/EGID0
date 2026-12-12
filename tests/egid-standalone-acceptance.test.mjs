@@ -106,15 +106,20 @@ test("service worker forces update checks, activates new shell and removes obsol
   assert.match(html, /controllerchange/);
 });
 
-test("Arabic and Latin Cairo font is bundled locally and precached for offline use", async () => {
+test("Arabic and Latin Cairo WOFF2 subsets are bundled locally and precached for offline use", async () => {
   const mobileCss = await readFile(new URL("../frontend/egid-mobile-polish.css", import.meta.url), "utf8");
   const sw = await readFile(new URL("../sw.js", import.meta.url), "utf8");
-  const font = await readFile(new URL("../fonts/Cairo-Variable.ttf"));
-  assert.ok(font.byteLength > 100000, "bundled Cairo font asset exists");
-  assert.ok(mobileCss.includes("@font-face"));
-  assert.ok(mobileCss.includes("Cairo-Variable.ttf"));
-  assert.ok(mobileCss.includes("font-weight:200 1000"));
+  const subsets = ["arabic-400", "latin-400", "latin-ext-400", "arabic-700", "latin-700", "latin-ext-700"];
+  for (const subset of subsets) {
+    const file = "../fonts/cairo-" + subset + "-normal.woff2";
+    const font = await readFile(new URL(file, import.meta.url));
+    assert.ok(font.byteLength > 1000, "font asset exists: " + file);
+    assert.ok(sw.includes("'./fonts/cairo-" + subset + "-normal.woff2'"), "font is precached: " + subset);
+  }
+  assert.equal((mobileCss.match(/@font-face/g) || []).length, 6);
+  assert.ok(mobileCss.includes("font-family:'Cairo'"));
+  assert.ok(mobileCss.includes("format('woff2')"));
+  assert.ok(mobileCss.includes("unicode-range:U+0600-06FF"));
   assert.ok(mobileCss.includes("'Geeza Pro','Tahoma','Segoe UI',Arial,sans-serif"));
-  assert.ok(sw.includes("'./fonts/Cairo-Variable.ttf'"));
   assert.ok(!html.includes("fonts.googleapis.com"));
 });
