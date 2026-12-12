@@ -1,0 +1,77 @@
+# EGID Execution Log — 2026-12-12 (Continuation 02)
+
+## Scope and protected boundaries
+
+- Working repository: `ktg2f7f8f5-boop/EGID0`.
+- Working branch: `EGID-UNIFIED-FRAPPE-CORE`.
+- `main` was not modified or merged.
+- `EGID1` was not accessed or modified.
+- No production database, credentials, hosting configuration, or external domain settings were changed.
+
+## Completed implementation
+
+### 1. Brokerage operational journey transport test
+
+Commit: `9486d3441971dcb38a4b2b30b8befb4ba409dfca`
+
+Added `tests/integration/brokerage-operational-journey.integration.test.mjs`.
+
+The test exercises the browser adapter request contract in this order:
+
+1. Submit an industrial asset.
+2. Submit an authorized review decision.
+3. Publish the reviewed asset.
+4. Submit an inquiry against the published asset.
+5. Update inquiry status and assign it to an enabled brokerage staff identity.
+
+It also checks same-origin routing, same-origin credentials, Frappe CSRF propagation, request payloads, and fail-closed behavior when the CSRF cookie is absent.
+
+**Scope limitation:** this is a transport/adapter integration test with deterministic mocked Frappe responses. It does not claim a live Frappe server, live Supabase, or real database transaction was exercised.
+
+### 2. CI and preview deployment verification
+
+For commit `9486d3441971dcb38a4b2b30b8befb4ba409dfca`:
+
+- Static workflow run: [48959199926](https://github.com/ktg2f7f8f5-boop/EGID0/actions/runs/48959199926) — completed successfully.
+- Pages workflow run: [48959198666](https://github.com/ktg2f7f8f5-boop/EGID0/actions/runs/48959198666) — build, artifact upload, and deployment completed successfully.
+
+Static workflow steps passed: Python compilation, Agent Runtime unit/recovery tests, DocType JSON validation, frontend adapter syntax, frontend dependency installation, EGID UI smoke tests, and preview build.
+
+Preview: https://ktg2f7f8f5-boop.github.io/EGID0/
+
+### 3. Backup-manager review and append-only audit tests
+
+This continuation adds `agent-runtime/tests/test_human_review_backup_manager.py`.
+
+It verifies:
+
+- A configured backup manager receives the same pending human-review assignment as the direct manager.
+- The backup manager can confirm a completed advisory task.
+- The recorded reviewer identity and reason are the actual human reviewer and supplied reason.
+- Task assignment/review audit rows cannot be updated or deleted through the database triggers.
+
+These tests are code additions only until the new workflow run completes. Their result must be recorded after CI, not inferred from the previous successful run.
+
+## Governance invariants retained
+
+- Agents remain internal-only, with no customer-contact or independent decision authority.
+- Agent task results remain advisory and require human review.
+- Only eligible Active agents with the required curated capability can receive assignments.
+- Substitution remains attributed to the actual executing agent and the agent it replaces.
+- Manager and backup-manager assignments remain human-controlled and audited.
+- Operations administrators may escalate but do not gain blanket authority to confirm another manager's work.
+- External business actions remain disabled by the Agent Runtime.
+
+## Next release gates
+
+1. Run the newly added backup-manager and immutable-audit tests.
+2. Verify the brokerage integration test is included in the JavaScript integration test command.
+3. Add a live, isolated Frappe integration environment before claiming end-to-end server/database coverage.
+4. Validate the complete Agent Operations UI against the deployed runtime with non-production credentials.
+5. Run backup/restore drill and verify evidence hashes before any production-readiness claim.
+
+## Status vocabulary
+
+- **Passed:** a named CI step or deployment job completed successfully.
+- **Added / pending CI:** code is committed, but its own CI result has not completed.
+- **Not exercised:** no live service, external integration, or production environment was contacted.
