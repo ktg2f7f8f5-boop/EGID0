@@ -10,7 +10,7 @@
       "fieldname": "reference_type",
       "label": "Record Type",
       "fieldtype": "Select",
-      "options": "Service Request\nIndustrial Asset\nLicense Compliance Record\nBrokerage Case\nBrokerage Mandate\nBrokerage Deal",
+      "options": "Service Request\nIndustrial Asset\nLicense Compliance Record\nBrokerage Case\nBrokerage Mandate\nBrokerage Deal\nAsset Inquiry\nCRM Lead\nCRM Deal\nCRM Organization\nSales Invoice\nPurchase Invoice\nPayment Entry\nTask\nEvent",
       "reqd": 1
     },
     {
