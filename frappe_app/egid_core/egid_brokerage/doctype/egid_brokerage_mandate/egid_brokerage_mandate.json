@@ -58,7 +58,7 @@
     {
       "fieldname": "commission_value",
       "label": "Commission Value",
-      "fieldtype": "Currency",
+      "fieldtype": "Float",
       "reqd": 1,
       "in_list_view": 0
     },
