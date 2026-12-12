@@ -253,7 +253,12 @@ class TestEGIDFoundation(FrappeTestCase):
             "consent_purpose", "external_provider_selected",
             "external_provider_agreement_signed", "provider_agreement_file",
             "provider_agreement_reference", "provider_agreement_signed_on",
-            "service_cost_confirmed", "service_cost_confirmation_file", "follow_up_event",
+            "service_cost_confirmed", "service_cost_confirmation_file", "follow_up_event", "requested_consultation_datetime",
+            "consultation_duration_minutes", "consultation_fee_amount",
+            "consultation_transfer_reference", "consultation_payment_status",
+            "consultation_payment_reviewed_by", "consultation_payment_reviewed_on",
+            "consultation_payment_review_note", "consultation_appointment_status",
+            "consultation_event",
         ):
             self.assertIsNotNone(meta.get_field(fieldname), fieldname)
         self.assertEqual(meta.get_field("internal_notes").permlevel, 1)
@@ -262,6 +267,9 @@ class TestEGIDFoundation(FrappeTestCase):
         for method in (
             "create_service_request", "transition_service_request",
             "confirm_external_provider_agreement", "confirm_service_cost",
+            "request_consultation_slot", "set_consultation_fee",
+            "submit_consultation_transfer_reference", "review_consultation_payment",
+            "confirm_consultation_appointment",
         ):
             fn = frappe.get_attr(f"egid_core.api.v1.requests.{method}")
             self.assertTrue(callable(fn), method)
