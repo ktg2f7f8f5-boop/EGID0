@@ -42,7 +42,7 @@ bench --site <disposable-site> migrate
 bench --site <disposable-site> run-tests --app egid_core
 ```
 
-The CI compatibility matrix provisions disposable Frappe/MariaDB environments. A passing CI job validates that isolated matrix only; it does not establish a live production install, production data migration, domain cutover, or browser acceptance.
+The CI compatibility matrix provisions disposable Frappe/MariaDB environments. A passing CI job validates that isolated matrix only; it does **not** claim that Frappe has been installed on production, and it does not establish a live production install, production data migration, domain cutover, or browser acceptance.
 
 ## Operating rules
 - Frappe/MariaDB is the target transactional source of truth after per-domain cutover acceptance.
