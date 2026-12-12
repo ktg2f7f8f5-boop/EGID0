@@ -52,7 +52,8 @@ test("licence evidence status can only be changed through an authorized human re
   assert.match(api, /"license_status", "license_expiry_date",/);
   assert.match(clientSource, /reviewAssetLicense: \(input\) => request\("egid_core\.api\.v1\.assets\.review_asset_license", input, "POST"\)/);
   assert.match(workflowSource, /data-egid-license-review/);
-  assert.match(api, /"EGID Verification Officer" in frappe\.get_roles\(\)/);\n  assert.match(api, /"System Manager" in frappe\.get_roles\(\)/);
+  assert.match(api, /"EGID Verification Officer" in frappe\.get_roles\(\)/);
+  assert.match(api, /"System Manager" in frappe\.get_roles\(\)/);
   assert.match(api, /allowed = \("valid", "renewed", "renewal_required", "expired", "unavailable"\)/);
   assert.match(api, /_save_asset_workflow\(doc\)/);
   assert.match(document, /"license_status", "license_expiry_date"/);
