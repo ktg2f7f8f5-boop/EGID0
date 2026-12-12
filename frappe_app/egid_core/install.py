@@ -10,6 +10,7 @@ EGID_ROLES = {
     "EGID Expert": False,
     "EGID Read Only Auditor": True,
     "EGID AI Operations Manager": True,
+    "EGID AI Agent Supervisor": True,
 }
 
 
