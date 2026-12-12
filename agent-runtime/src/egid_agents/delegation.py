@@ -389,13 +389,23 @@ def task_performance_report(start_utc: str = "", end_utc: str = ""):
 
 
 
-def list_human_review_queue(limit: int = 100):
+def list_human_review_queue(limit: int = 100, reviewer_id: str = "",
+                            include_all: bool = False):
     initialize_delegation()
     limit = max(1, min(int(limit), 500))
+    if not include_all and (not reviewer_id.startswith("human:") or len(reviewer_id) <= 6):
+        raise ValueError("A human reviewer identity is required to filter the review queue.")
     with _connect() as db:
-        rows = db.execute("""SELECT task_id FROM task_human_reviews
-            WHERE review_status IN ('pending','returned','escalated')
-            ORDER BY updated_at ASC LIMIT ?""", (limit,)).fetchall()
+        if include_all:
+            rows = db.execute("""SELECT task_id FROM task_human_reviews
+                WHERE review_status IN ('pending','returned','escalated')
+                ORDER BY updated_at ASC LIMIT ?""", (limit,)).fetchall()
+        else:
+            rows = db.execute("""SELECT task_id FROM task_human_reviews
+                WHERE review_status IN ('pending','returned','escalated')
+                AND (manager_id=? OR backup_manager_id=?)
+                ORDER BY updated_at ASC LIMIT ?""",
+                (reviewer_id, reviewer_id, limit)).fetchall()
     return [get_task(row["task_id"]) for row in rows]
 
 
