@@ -106,6 +106,16 @@ class TestEGIDProject(FrappeTestCase):
             if row.type == "Link" and row.link_type == "Page"
         })
 
+    def test_read_only_auditor_is_not_granted_project_mutation_role(self):
+        from egid_core.api.v1.projects import STAFF_ROLES
+
+        self.assertNotIn("EGID Read Only Auditor", STAFF_ROLES)
+        with patch("egid_core.api.v1.projects.frappe.get_roles", return_value={"EGID Read Only Auditor"}):
+            with patch("egid_core.api.v1.projects.frappe.session.user", "auditor@example.test"):
+                from egid_core.api.v1.projects import _require_project_staff
+                with self.assertRaises(frappe.PermissionError):
+                    _require_project_staff()
+
     def test_project_dashboard_combines_brokerage_and_finance_assignments(self):
         from egid_core.api.v1.projects import _get_project_dashboard_filters
 
