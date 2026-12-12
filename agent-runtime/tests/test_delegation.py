@@ -55,6 +55,25 @@ class DelegationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             delegation.assign_task(task["task_id"], "industrial_asset", "human-admin", "Wrong skill")
 
+    def test_performance_report_attributes_results_to_actual_executor(self):
+        self._activate("industrial_asset")
+        self._activate("brokerage")
+        task = delegation.create_task("asset_review", "Asset review", "Review", "human-admin",
+                                      preferred_agent_id="industrial_asset")
+        delegation.assign_task(task["task_id"], "industrial_asset", "human-admin", "Primary")
+        delegation.update_task_status(task["task_id"], "failed", "industrial_asset", "Agent outage")
+        delegation.assign_task(task["task_id"], "brokerage", "human-admin", "Substitution",
+                               substitute_for_agent_id="industrial_asset")
+        delegation.update_task_status(task["task_id"], "in_progress", "brokerage", "Started")
+        delegation.update_task_status(task["task_id"], "completed", "brokerage", "Finished",
+                                       "Review complete")
+        report = delegation.task_performance_report()
+        by_id = {x["agent_id"]: x for x in report["agent_metrics"]}
+        self.assertEqual(by_id["industrial_asset"]["failed"], 1)
+        self.assertEqual(by_id["brokerage"]["completed"], 1)
+        self.assertEqual(by_id["brokerage"]["substitutions"], 1)
+        self.assertEqual(report["totals"]["substitutions"], 1)
+
     def test_completion_requires_summary_and_preserves_actor_and_time(self):
         self._activate("seo_intelligence")
         task = delegation.create_task("seo_review", "SEO review", "Review metadata", "human-admin")
