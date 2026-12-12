@@ -163,6 +163,8 @@ The runtime now includes a separate worker loop and process supervisor:
 - The execution adapter uses the existing four-provider advisory review engine. It preserves partial-provider outcomes and records result JSON plus SHA-256 digest.
 - Sensitive contact, identity, banking and secret-like patterns are detected locally; flagged task text is redacted and sent to manager review without provider submission.
 - Every successful execution moves to the assigned human manager's review queue. Failure exhaustion and quarantine also create human review items.
+- Task assignment/substitution is enforced server-side: only the task's current direct manager, backup manager, or configured owner can reassign. Operations administrators may escalate but cannot reassign another manager's task.
+- The Frappe manager UI exposes eligible Active substitutes and requires a recorded reason; only capability-matched agents with direct managers are offered.
 - GET /v1/ops/workers and the Frappe Desk health panel report worker switch, heartbeat, leases, retries, dead-letter counts and circuit state.
 
 The worker is disabled by default and requires explicit private-host configuration. It processes only explicitly assigned tasks for Active agents with direct human managers. It cannot communicate with customers, publish, spend, write production data or approve results. The same runtime service and persistent /data volume must host API and worker while SQLite is used; do not split them into services with separate volumes.
