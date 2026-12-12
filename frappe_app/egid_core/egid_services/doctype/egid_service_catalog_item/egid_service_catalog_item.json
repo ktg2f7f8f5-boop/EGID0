@@ -239,6 +239,12 @@
       "role": "EGID Read Only Auditor",
       "read": 1,
       "report": 1
+    },
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "permlevel": 1
     }
   ],
   "sort_field": "modified",
