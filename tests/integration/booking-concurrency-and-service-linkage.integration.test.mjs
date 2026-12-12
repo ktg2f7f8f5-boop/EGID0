@@ -44,7 +44,6 @@ async function harness() {
     );
     INSERT INTO public.service_requests(id,requester_user_id) VALUES ('${ids.request}','${ids.client}');
     GRANT SELECT, UPDATE ON public.service_requests TO authenticated;
-    UPDATE public.service_requests SET assigned_user_id = '${ids.assigned}' WHERE id = '${ids.request}';
 
     CREATE TABLE public.bookings (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -63,6 +62,7 @@ async function harness() {
   `);
   await db.exec(bookingMigration);
   await db.exec(serviceMigration);
+  await db.query("UPDATE public.service_requests SET assigned_user_id=$1 WHERE id=$2", [ids.assigned, ids.request]);
   await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)", [ids.client]);
   return db;
 }
