@@ -18,13 +18,6 @@
       "reqd": 1
     },
     {
-      "fieldname": "request_number",
-      "label": "Request Number",
-      "fieldtype": "Data",
-      "read_only": 1,
-      "unique": 1
-    },
-    {
       "fieldname": "request_type",
       "label": "Request Type",
       "fieldtype": "Select",
