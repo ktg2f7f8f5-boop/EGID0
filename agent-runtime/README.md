@@ -193,7 +193,7 @@ The runtime now includes:
 - `egid_agents.worker`: dedicated polling loop with durable SQLite leases, atomic task claims, lease renewal, stale-worker fencing, bounded exponential retry, retry exhaustion/dead-letter state, and human-review handoff.
 - `egid_agents.supervisor`: runs the API and optional worker in the same container and persistent volume. It restarts a crashed worker with bounded backoff; API failure terminates the container so the host restart policy can recover it.
 - `worker_task_leases`: lease owner/token, expiry, heartbeat, attempt count, retry time and terminal state.
-- `worker_execution_results`: per-attempt advisory report JSON and SHA-256 digest.
+- `worker_execution_results`: per-attempt advisory report JSON and SHA-256 digest, protected by SQLite application-level update/delete triggers (not cryptographic tamper-proofing).
 - `worker_heartbeats`: process health and task counters.
 - `worker_circuit_breakers`: provider-pool circuit with closed/open/half-open states, bounded cooldown and a single recovery probe.
 - `GET /v1/ops/workers`: private admin-only worker/lease status.
