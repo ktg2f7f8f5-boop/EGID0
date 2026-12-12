@@ -2,7 +2,7 @@ import frappe
 from frappe.model.document import Document
 
 
-class EgidBrokerageDeal(Document):
+class EGIDBrokerageDeal(Document):
     def validate(self):
         offer = frappe.get_doc("EGID Brokerage Offer", self.accepted_offer)
         if offer.status != "Accepted":
