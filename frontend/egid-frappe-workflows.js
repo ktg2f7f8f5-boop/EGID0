@@ -381,10 +381,7 @@
     projects: "view_projects", project: "view_projects", stage: "view_projects",
     lic: "manage_licenses", licensing: "manage_licenses",
     deal: "manage_brokerage", brokerage: "manage_brokerage",
-    addAsset: "submit_asset", admin: [
-      "review_assets","manage_inquiries","view_projects","manage_projects",
-      "manage_licenses","manage_brokerage","review_consultation_payments","manage_ai_operations"
-    ]
+    addAsset: "submit_asset", admin: ["review_assets","manage_inquiries"]
   };
   function liveCanSee(viewName) {
     if (!configured()) return null;
@@ -410,7 +407,7 @@
     if (projectTab) projectTab.hidden = !ctx.authenticated || !caps.view_projects;
     const operationsButton = document.getElementById("egidFrappeAdminEntry");
     if (operationsButton) operationsButton.hidden = !ctx.authenticated ||
-      !["review_assets","manage_inquiries","manage_projects","manage_licenses","manage_brokerage","review_consultation_payments","manage_ai_operations"].some(key => caps[key]);
+      !["review_assets","manage_inquiries"].some(key => caps[key]);
   }
   function installPermissionEntry() {
     const tools = document.querySelector(".topbar .tools");
