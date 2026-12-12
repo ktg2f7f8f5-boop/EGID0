@@ -80,6 +80,31 @@ class TestEGIDProject(FrappeTestCase):
         card_breaks = {row.label for row in workspace.links if row.type == "Card Break"}
         self.assertEqual(card_names, card_breaks)
 
+    def test_project_control_page_is_native_role_scoped_and_uses_server_overview(self):
+        from pathlib import Path
+
+        app_root = Path(__file__).resolve().parents[1]
+        page_root = app_root / "page" / "egid_project_control"
+        page = json.loads((page_root / "egid_project_control.json").read_text())
+        script = (page_root / "egid_project_control.js").read_text()
+        workspace = frappe.get_doc("Workspace", "EGID Projects")
+
+        self.assertEqual(page["doctype"], "Page")
+        self.assertEqual(page["name"], "egid-project-control")
+        self.assertEqual(page["module"], "EGID Projects")
+        self.assertEqual(page["standard"], 1)
+        self.assertTrue({
+            "System Manager", "EGID Project Manager", "EGID Verification Officer",
+            "EGID Brokerage Officer", "EGID Finance Officer",
+        }.issubset({row["role"] for row in page["roles"]}))
+        self.assertIn("egid_core.api.v1.projects.get_egid_project_overview", script)
+        self.assertIn('type: "GET"', script)
+        self.assertIn('frappe.new_doc("EGID Project")', script)
+        self.assertIn("egid-project-control", {
+            row.link_to for row in workspace.links
+            if row.type == "Link" and row.link_type == "Page"
+        })
+
     def test_project_workflow_apis_are_post_only(self):
         for method in (
             "get_egid_project_overview",
