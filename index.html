@@ -875,11 +875,11 @@ function go(viewName, arg, push = true) {
     settings:"settings", acc:"settings", finance:"finance", requests:"requests",
     admin:"admin", workspace:"workspace"
   };
-  window.EGID_CURRENT_ROUTE = assistantRouteMap[viewName] || "";
   if (!canSee(viewName)) {
     toastM(LANG==='ar' ? `🔒 مسار معزول عن دور «${(ROLE_MATRIX[state.role]||{}).label || state.role}»` : '🔒 Restricted for current role');
     return;
   }
+  window.EGID_CURRENT_ROUTE = assistantRouteMap[viewName] || "";
   if (push) { hist.splice(hi + 1); hist.push({ view: viewName, arg }); hi = hist.length - 1; }
   render(viewName, arg, push);
   chrome(); tabsMark(viewName);
