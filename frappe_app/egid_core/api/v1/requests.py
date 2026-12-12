@@ -63,7 +63,9 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
         "request_details": request_details,
         "contact_data_consent": 1,
     })
-    doc.insert()
+    # The endpoint has already enforced the EGID Client role and consent.
+    # Persist through this controlled API without granting generic DocType create access.
+    doc.insert(ignore_permissions=True)
     return {"name": doc.name, "status": doc.status, "request_type": doc.request_type}
 
 
