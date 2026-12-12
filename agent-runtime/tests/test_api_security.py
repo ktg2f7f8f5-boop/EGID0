@@ -186,9 +186,9 @@ class DelegatedTaskVisibilityTests(unittest.IsolatedAsyncioTestCase):
             os.environ.pop(key, None)
 
     async def test_manager_task_list_is_scoped_to_assigned_reviews(self):
-        with patch("egid_agents.api.list_tasks", return_value=[self.assigned, self.other]), \\
-             patch("egid_agents.api.worker_status", return_value={"worker_enabled": False}):
-            result = await get_delegated_tasks(reviewer="human:manager-one")
+        with patch("egid_agents.api.list_tasks", return_value=[self.assigned, self.other]):
+            with patch("egid_agents.api.worker_status", return_value={"worker_enabled": False}):
+                result = await get_delegated_tasks(reviewer="human:manager-one")
         self.assertEqual([x["task_id"] for x in result["tasks"]], ["task-assigned"])
         self.assertEqual(result["view_scope"], "assigned_tasks_only")
 
@@ -199,15 +199,15 @@ class DelegatedTaskVisibilityTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(caught.exception.status_code, 403)
 
     async def test_backup_manager_can_read_assigned_task_detail(self):
-        with patch("egid_agents.api.get_task", return_value=self.assigned), \\
-             patch("egid_agents.api.worker_status", return_value={"worker_enabled": False}):
-            result = await get_delegated_task("task-assigned", "human:manager-two")
+        with patch("egid_agents.api.get_task", return_value=self.assigned):
+            with patch("egid_agents.api.worker_status", return_value={"worker_enabled": False}):
+                result = await get_delegated_task("task-assigned", "human:manager-two")
         self.assertEqual(result["task"]["task_id"], "task-assigned")
 
     async def test_owner_can_read_any_task(self):
-        with patch("egid_agents.api.get_task", return_value=self.other), \\
-             patch("egid_agents.api.worker_status", return_value={"worker_enabled": False}):
-            result = await get_delegated_task("task-other", "human:egid-owner")
+        with patch("egid_agents.api.get_task", return_value=self.other):
+            with patch("egid_agents.api.worker_status", return_value={"worker_enabled": False}):
+                result = await get_delegated_task("task-other", "human:egid-owner")
         self.assertEqual(result["task"]["task_id"], "task-other")
 
     async def test_manager_cannot_read_cross_agent_performance_report(self):
