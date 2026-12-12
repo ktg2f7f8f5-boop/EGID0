@@ -134,7 +134,7 @@ The current branch now implements:
 - Manager assignment history with application-level append-only protections.
 - Activation gate: no agent can become Active without a direct human manager and approval evidence.
 - Task assignment snapshots the manager and backup manager. Agent completion, failure or explicit human-review status creates a pending manager review; the agent cannot confirm its own output.
-- Human decisions: confirm, return for correction, or escalate. Only the assigned manager, backup manager, or configured owner principal can decide.
+- Human decisions: the assigned manager or backup manager can confirm, return for correction, or escalate; configured owner principals may make any decision; configured operations administrators may escalate only.
 - Changing an agent manager transfers its open task reviews to the new manager and records the transfer in the task audit.
 - Direct/backup managers see only their assigned agents and review items. Full-registry visibility is limited to explicitly configured owner and operations-admin principals.
 - Model review decisions also record the human principal.
