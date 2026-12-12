@@ -43,6 +43,15 @@ def _get_project(name):
     return project
 
 
+def _validate_project_manager(project_manager):
+    if not project_manager:
+        return
+    if not frappe.db.exists("User", project_manager) or not frappe.db.get_value("User", project_manager, "enabled"):
+        frappe.throw("مدير المشروع المحدد غير موجود أو حسابه غير نشط.")
+    if "EGID Project Manager" not in set(frappe.get_roles(project_manager)):
+        frappe.throw("يجب أن يحمل مدير المشروع دور EGID Project Manager.")
+
+
 @frappe.whitelist(methods=["POST"])
 def create_egid_project(project_title, project_type, client_name, company_name=None,
                         client_phone=None, client_email=None, project_summary=None,
@@ -53,6 +62,7 @@ def create_egid_project(project_title, project_type, client_name, company_name=N
     _require_project_staff()
     if not client_phone and not client_email:
         frappe.throw("يلزم إدخال رقم هاتف أو بريد إلكتروني للعميل.")
+    _validate_project_manager(project_manager)
     doc = frappe.get_doc({
         "doctype": "EGID Project",
         "project_title": project_title,
@@ -85,6 +95,7 @@ def create_project_from_service_request(service_request, project_title, project_
     request = frappe.get_doc("EGID Service Request", service_request)
     if request.project_reference:
         frappe.throw("طلب الخدمة مرتبط بالفعل بمشروع: {0}".format(request.project_reference))
+    _validate_project_manager(project_manager)
     if not request.contact_phone and not request.contact_email:
         frappe.throw("لا تتوفر بيانات تواصل كافية في طلب الخدمة.")
     doc = frappe.get_doc({
@@ -177,8 +188,7 @@ def transition_egid_project(project, project_status=None, project_stage=None, no
 @frappe.whitelist(methods=["POST"])
 def assign_egid_project_manager(project, project_manager):
     _require_project_staff()
-    if not frappe.db.exists("User", project_manager) or "EGID Project Manager" not in set(frappe.get_roles(project_manager)):
-        frappe.throw("يجب إسناد المشروع إلى مستخدم نشط يحمل دور مدير مشروعات EGID.")
+    _validate_project_manager(project_manager)
     doc = _get_project(project)
     doc.project_manager = project_manager
     doc.save()
