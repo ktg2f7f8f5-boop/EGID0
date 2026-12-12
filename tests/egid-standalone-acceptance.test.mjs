@@ -96,7 +96,7 @@ test("publishing guidance matches the actual standalone Pages entry point and st
  
 test("service worker forces update checks, activates new shell and removes obsolete caches", async () => {
   const sw = await readFile(new URL("../sw.js", import.meta.url), "utf8");
-  assert.match(sw, /const CACHE_VERSION\s*=\s*['"]egid-v22-cairo-offline-route-overlay['"]/);
+  assert.match(sw, /const CACHE_VERSION\s*=\s*['"]egid-v23-cairo-woff2-route-fixes['"]/);
   assert.match(sw, /self\.skipWaiting\(\)/);
   assert.match(sw, /self\.clients\.claim\(\)/);
   assert.match(sw, /keys\.filter\(\(key\)\s*=>\s*key\s*!==\s*CACHE_VERSION\)/);
