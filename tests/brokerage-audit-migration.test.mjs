@@ -52,3 +52,9 @@ test("brokerage status transitions are enforced in the database for each workflo
   }
   assert.match(guards, /Invalid % status transition/);
 });
+
+test("audit actor snapshots survive auth account deletion without mutating history", () => {
+  assert.match(migration, /actor_user_id uuid, -- snapshot actor identity/);
+  assert.doesNotMatch(migration, /actor_user_id uuid REFERENCES auth\.users/);
+  assert.doesNotMatch(migration, /ON DELETE SET NULL/);
+});
