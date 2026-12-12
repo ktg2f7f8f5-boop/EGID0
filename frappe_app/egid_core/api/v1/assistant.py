@@ -70,6 +70,7 @@ def get_status():
         "ok": True,
         "provider": "openai",
         "configured": bool(api_key),
+        "gemini_configured": bool(frappe.conf.get("gemini_api_key") or os.environ.get("GEMINI_API_KEY")),
         "state": "configured" if api_key else "not_configured",
         "model": model if api_key else None,
         "knowledge_version": EGID_KNOWLEDGE_VERSION,
@@ -264,3 +265,132 @@ def ask(message, history=None, page_context=None):
         "answer": answer.strip()[:12000],
         "model": model,
     }
+
+@frappe.whitelist(methods=["POST"])
+def ask_gemini(message, history=None, page_context=None):
+    """Authenticated Gemini assistant; provider credentials remain server-side."""
+    if frappe.session.user == "Guest":
+        return _assistant_error(
+            "authentication_required",
+            _("Sign in to use your personal EGID assistant."),
+            401,
+        )
+
+    message = _clean_message(message, _("Message"), MAX_MESSAGE_CHARS)
+    history_items = _load_history(history)
+    page = _load_page_context(page_context)
+    cache = frappe.cache()
+    throttle_key = "egid_gemini_cooldown:" + frappe.session.user
+    if cache.get_value(throttle_key):
+        return _assistant_error(
+            "rate_limited",
+            _("Please wait a moment before sending another message."),
+            429,
+        )
+    cache.set_value(throttle_key, "1", expires_in_sec=3)
+
+    api_key = frappe.conf.get("gemini_api_key") or os.environ.get("GEMINI_API_KEY")
+    if not api_key:
+        return _assistant_error(
+            "gemini_not_configured",
+            _("Gemini is not activated on the EGID server yet."),
+            503,
+        )
+
+    model = (
+        frappe.conf.get("gemini_model")
+        or os.environ.get("GEMINI_MODEL")
+        or "gemini-2.5-flash"
+    )
+    if not isinstance(model, str) or not __import__("re").fullmatch(r"[A-Za-z0-9._-]{1,80}", model):
+        return _assistant_error(
+            "gemini_configuration_error",
+            _("The configured Gemini model identifier is invalid."),
+            503,
+        )
+
+    knowledge = get_assistant_knowledge(page["language"], page["route"])
+    system_instruction = EGID_ASSISTANT_INSTRUCTIONS + "\n\nAPPROVED EGID KNOWLEDGE BASE:\n" + knowledge
+    contents = []
+    for item in history_items:
+        contents.append({
+            "role": "model" if item["role"] == "assistant" else "user",
+            "parts": [{"text": item["content"]}],
+        })
+    contents.append({"role": "user", "parts": [{"text": message}]})
+    url = "https://generativelanguage.googleapis.com/v1beta/models/{0}:generateContent".format(model)
+
+    try:
+        response = requests.post(
+            url,
+            params={"key": api_key},
+            headers={"Content-Type": "application/json"},
+            json={
+                "systemInstruction": {"parts": [{"text": system_instruction}]},
+                "contents": contents,
+                "generationConfig": {"maxOutputTokens": 900},
+            },
+            timeout=(5, 35),
+        )
+    except requests.Timeout:
+        return _assistant_error(
+            "upstream_timeout",
+            _("Gemini took too long to respond. Please try again."),
+            504,
+        )
+    except requests.RequestException:
+        return _assistant_error(
+            "upstream_unavailable",
+            _("Gemini is temporarily unavailable."),
+            502,
+        )
+
+    if response.status_code == 429:
+        return _assistant_error(
+            "upstream_rate_limited",
+            _("Gemini is busy. Please try again shortly."),
+            429,
+        )
+    if response.status_code in (401, 403):
+        frappe.logger("egid_assistant").error(
+            "Gemini authentication or permission failure; HTTP %s",
+            response.status_code,
+        )
+        return _assistant_error(
+            "upstream_configuration_error",
+            _("Gemini needs administrator configuration."),
+            503,
+        )
+    if not response.ok:
+        frappe.logger("egid_assistant").error(
+            "Gemini API returned HTTP %s", response.status_code
+        )
+        return _assistant_error(
+            "upstream_error",
+            _("Gemini could not complete this request."),
+            502,
+        )
+
+    try:
+        data = response.json()
+    except ValueError:
+        return _assistant_error(
+            "invalid_upstream_response",
+            _("Gemini returned an unreadable response."),
+            502,
+        )
+
+    parts = []
+    for candidate in data.get("candidates", []):
+        for part in candidate.get("content", {}).get("parts", []):
+            if isinstance(part.get("text"), str):
+                parts.append(part["text"])
+    answer = "\n".join(parts).strip()
+    if not answer:
+        return _assistant_error(
+            "empty_response",
+            _("Gemini did not return an answer. Please try again."),
+            502,
+        )
+    return {"ok": True, "answer": answer[:12000], "model": model}
+
