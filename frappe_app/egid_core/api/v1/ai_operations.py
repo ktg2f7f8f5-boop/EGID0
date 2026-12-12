@@ -1,0 +1,113 @@
+"""Server-side bridge from authenticated Frappe Desk users to the private agent runtime.
+
+The browser never receives the runtime admin token or proxy signing secret.
+"""
+import hashlib
+import hmac
+import time
+from urllib.parse import quote
+
+import frappe
+import requests
+from frappe import _
+
+
+ALLOWED_ROLES = {"System Manager", "EGID AI Operations Manager"}
+
+
+def _require_operations_access():
+    if frappe.session.user == "Guest" or not ALLOWED_ROLES.intersection(set(frappe.get_roles(frappe.session.user))):
+        frappe.throw(_("You are not authorized to manage EGID AI operations."), frappe.PermissionError)
+
+
+def _runtime_config():
+    config = frappe.conf
+    base = (config.get("egid_agent_runtime_url") or "").rstrip("/")
+    token = config.get("egid_agent_admin_token") or ""
+    secret = config.get("egid_agent_proxy_secret") or ""
+    if not (base.startswith("https://") and token and secret):
+        frappe.throw(_("The private EGID agent runtime connection is not configured."), frappe.ValidationError)
+    return base, token, secret
+
+
+def _runtime_request(method, path, payload=None, params=None):
+    _require_operations_access()
+    base, token, secret = _runtime_config()
+    principal = "human:" + frappe.session.user
+    timestamp = str(int(time.time()))
+    message = f"{timestamp}:{principal}:{method.upper()}:{path}"
+    signature = hmac.new(secret.encode(), message.encode(), hashlib.sha256).hexdigest()
+    headers = {
+        "Authorization": "Bearer " + token,
+        "X-EGID-Principal": principal,
+        "X-EGID-Timestamp": timestamp,
+        "X-EGID-Signature": signature,
+        "Accept": "application/json",
+    }
+    try:
+        response = requests.request(
+            method.upper(), base + path, headers=headers, json=payload,
+            params=params, timeout=(3.05, 15),
+        )
+    except requests.RequestException:
+        frappe.log_error(title="EGID agent runtime unavailable")
+        frappe.throw(_("The private EGID agent runtime is temporarily unavailable."),
+                     frappe.NetworkError)
+    try:
+        data = response.json()
+    except ValueError:
+        data = {}
+    if not response.ok:
+        detail = data.get("detail") or data.get("message") or _("Runtime request failed.")
+        frappe.throw(_("EGID runtime rejected the request: {0}").format(str(detail)[:500]),
+                     frappe.ValidationError)
+    return data
+
+
+@frappe.whitelist(methods=["GET"])
+def list_agent_supervision():
+    return _runtime_request("GET", "/v1/ops/agents/supervision")
+
+
+@frappe.whitelist(methods=["GET"])
+def list_human_review_queue(limit=100):
+    try:
+        limit = max(1, min(int(limit), 200))
+    except (TypeError, ValueError):
+        frappe.throw(_("Invalid review queue limit."))
+    return _runtime_request("GET", "/v1/ops/reviews/human-queue", params={"limit": limit})
+
+
+@frappe.whitelist(methods=["POST"])
+def assign_agent_manager(agent_id, manager_user, backup_manager_user=None, scope="full_agent_workflow_review", reason=None):
+    agent_id = str(agent_id or "").strip()
+    manager_user = str(manager_user or "").strip()
+    backup_manager_user = str(backup_manager_user or "").strip()
+    scope = str(scope or "").strip()
+    reason = str(reason or "").strip()
+    if not all((agent_id, manager_user, scope, reason)):
+        frappe.throw(_("Agent, direct manager, review scope and reason are required."))
+    for user in (manager_user, backup_manager_user):
+        if user and not frappe.db.get_value("User", user, "enabled"):
+            frappe.throw(_("The selected manager is not an enabled Frappe user."))
+    payload = {
+        "manager_id": "human:" + manager_user,
+        "backup_manager_id": ("human:" + backup_manager_user) if backup_manager_user else "",
+        "scope": scope,
+        "reason": reason,
+    }
+    return _runtime_request("POST", "/v1/ops/agents/" + quote(agent_id, safe="") + "/supervision",
+                            payload=payload)
+
+
+@frappe.whitelist(methods=["POST"])
+def review_agent_task(task_id, decision, reason):
+    task_id = str(task_id or "").strip()
+    decision = str(decision or "").strip()
+    reason = str(reason or "").strip()
+    if not task_id or decision not in {"confirm", "return", "escalate"} or len(reason) < 3:
+        frappe.throw(_("A valid task, review decision and reason are required."))
+    return _runtime_request(
+        "POST", "/v1/ops/tasks/" + quote(task_id, safe="") + "/human-review",
+        payload={"decision": decision, "reason": reason},
+    )
