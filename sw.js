@@ -1,5 +1,5 @@
 // EGID Service Worker — app shell cache. Bump CACHE_VERSION with each release.
-const CACHE_VERSION = 'egid-v19-pwa-root-icons-1';
+const CACHE_VERSION = 'egid-v20-pwa-complete-shell-1';
 const SHELL = [
   './',
   './index.html',
@@ -7,7 +7,13 @@ const SHELL = [
   './icon-192.png',
   './icon-512.png',
   './icon-512-maskable.png',
-  './apple-touch-icon-180.png'
+  './apple-touch-icon-180.png',
+  './frontend/egid-mobile-polish.css',
+  './frontend/egid-frappe-client.js',
+  './frontend/egid-frappe-workflows.js',
+  './frontend/egid-gpt-assistant.js',
+  './frontend/egid-assistant-hub.js'
+
 ];
 
 self.addEventListener('install', (event) => {
