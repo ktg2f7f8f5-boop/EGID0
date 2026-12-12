@@ -37,5 +37,7 @@ def after_install():
 
 
 def after_migrate():
-    """Restore EGID role definitions after every site migration."""
+    """Restore EGID roles and synchronize the native customer portal menu."""
     ensure_roles()
+    if frappe.db.exists("DocType", "Portal Settings"):
+        frappe.get_single("Portal Settings").sync_menu()
