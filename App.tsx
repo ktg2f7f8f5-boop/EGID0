@@ -919,7 +919,7 @@ export default function App() {
     const agreedAmount=Number(values.get('agreed_amount'))
     const currency=String(values.get('currency')||'EGP')
     const agreementReference=String(values.get('agreement_reference')||'').trim()
-    if(!Number.isFinite(agreedAmount)||agreedAmount<0||!['EGP','USD','EUR'].includes(currency)){
+    if(!Number.isFinite(agreedAmount)||agreedAmount<=0||!['EGP','USD','EUR'].includes(currency)){
       setNotice(isAr?'أدخل قيمة صحيحة للعملة والاتفاق.':'Enter a valid deal amount and currency.')
       return
     }
