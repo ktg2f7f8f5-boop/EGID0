@@ -95,7 +95,7 @@ class TestEGIDProject(FrappeTestCase):
         self.assertEqual(page["standard"], "Yes")
         self.assertTrue({
             "System Manager", "EGID Project Manager", "EGID Verification Officer",
-            "EGID Brokerage Officer", "EGID Finance Officer",
+            "EGID Brokerage Officer", "EGID Finance Officer", "EGID Read Only Auditor",
         }.issubset({row["role"] for row in page["roles"]}))
         self.assertIn("egid_core.api.v1.projects.get_egid_project_overview", script)
         self.assertIn('type: "GET"', script)
