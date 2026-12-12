@@ -3,7 +3,7 @@ import frappe
 
 
 def _require_role(*roles):
-    if frappe.session.user == "Guest" or not any(frappe.has_role(role) for role in roles):
+    if frappe.session.user == "Guest" or not any(role in frappe.get_roles() for role in roles):
         frappe.throw("You are not authorized to perform this EGID brokerage action.", frappe.PermissionError)
 
 
