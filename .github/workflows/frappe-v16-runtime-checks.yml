@@ -49,6 +49,18 @@ jobs:
           docker run -d --name egid-backend --network egid-runtime-test \
             --entrypoint bash frappe/erpnext:v16.63.0 -lc "sleep infinity"
 
+      - name: Install Yarn Classic for Frappe app builds
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec -u root egid-backend bash -lc '
+            set -euo pipefail
+            node --version
+            npm --version
+            npm install --global yarn@1.22.22
+            yarn --version
+          '
+
       - name: Install EGID app into disposable Bench
         shell: bash
         run: |
