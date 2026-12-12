@@ -25,7 +25,9 @@ test("human manager history is read-only and proxied through the private runtime
   assert.match(page, /get_agent_supervision_history/);
   assert.match(page, /Assignment history/);
   assert.match(page, /esc\(event\.reason\)/);
-  assert.match(runtime, /@app\.get\("\/v1\/ops\/agents\/\{agent_id\}\/supervision\/history", dependencies=\[Depends\(require_admin_token\)\]\)/);
+  assert.match(runtime, /@app\.get\("\/v1\/ops\/agents\/\{agent_id\}\/supervision\/history"\)/);
+  assert.match(runtime, /async def get_agent_supervision_history\(agent_id: str, principal: str = Depends\(require_human_admin\)\)/);
+  assert.match(runtime, /Agent supervision history is restricted to its assigned manager/);
 });
 
 test("human review decisions remain explicitly bounded and externally non-executing", () => {
