@@ -11,7 +11,7 @@ import requests
 from frappe import _
 from frappe.utils import strip_html
 
-from .assistant_knowledge import get_assistant_knowledge
+from .assistant_knowledge import EGID_KNOWLEDGE_VERSION, get_assistant_knowledge
 
 
 MAX_MESSAGE_CHARS = 4000
@@ -72,10 +72,7 @@ def get_status():
         "configured": bool(api_key),
         "state": "configured" if api_key else "not_configured",
         "model": model if api_key else None,
-        "knowledge_version": getattr(__import__(
-            "frappe_app.egid_core.api.v1.assistant_knowledge",
-            fromlist=["EGID_KNOWLEDGE_VERSION"],
-        ), "EGID_KNOWLEDGE_VERSION", "unknown"),
+        "knowledge_version": EGID_KNOWLEDGE_VERSION,
         "upstream_verified": False,
     }
 
