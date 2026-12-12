@@ -370,8 +370,6 @@ def fail_claim(claim, error, worker_id=WORKER_ID):
     task = claim["task"]
     task_id, token = task["task_id"], claim["lease_token"]
     message = f"{type(error).__name__}: {str(error)[:500]}"
-    if isinstance(error, ProviderPoolUnavailableError):
-        _record_circuit_failure(error)
     with _connect() as db:
         db.execute("BEGIN IMMEDIATE")
         lease = db.execute("""SELECT attempt_count,lease_token,lease_expires_at FROM worker_task_leases
@@ -388,6 +386,8 @@ def fail_claim(claim, error, worker_id=WORKER_ID):
                 next_attempt_at=?,updated_at=? WHERE task_id=?""",
                 (message, _now_epoch() + delay, _now_iso(), task_id))
             terminal = False
+    if isinstance(error, ProviderPoolUnavailableError):
+        _record_circuit_failure(error)
     if terminal:
         current = get_task(task_id)
         if isinstance(error, SensitiveTaskContextError):
