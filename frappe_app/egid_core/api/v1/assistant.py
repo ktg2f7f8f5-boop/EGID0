@@ -177,10 +177,16 @@ def ask(message, history=None, page_context=None):
     )
     knowledge = get_assistant_knowledge(page["language"], page["route"])
     instructions = EGID_ASSISTANT_INSTRUCTIONS + "\n\nAPPROVED EGID KNOWLEDGE BASE:\n" + knowledge
-    input_items = history_items + [{"role": "user", "content": message}]
+    # GPT-6.2 appends top-level instructions after input. Keep EGID policy and
+    # curated knowledge in the first developer item so they remain the stable
+    # instruction prefix ahead of all user-controlled conversation content.
+    input_items = (
+        [{"role": "developer", "content": instructions}]
+        + history_items
+        + [{"role": "user", "content": message}]
+    )
     payload = {
         "model": model,
-        "instructions": instructions,
         "input": input_items,
         "max_output_tokens": 900,
         "store": False,
