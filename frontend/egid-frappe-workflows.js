@@ -72,8 +72,9 @@
       Workshop: "Workshop", "Full Project": "Full Project", Opportunity: "Opportunity"
     };
     const transactionAr = { Sale: "بيع", Lease: "إيجار", Investment: "شراكة / استثمار" };
-    const area = row.area_sqm == null ? "" : Number(row.area_sqm).toLocaleString();
-    const name = row.asset_title || row.name;
+    const areaValue = row.land_area_sqm != null ? row.land_area_sqm : row.area_sqm;
+    const area = areaValue == null ? "" : Number(areaValue).toLocaleString();
+    const name = (isArabic() ? row.title_ar : row.title_en) || row.asset_title || row.name;
     return {
       id: row.name, name, nameEn: name,
       gov: row.governorate || "", govEn: row.governorate || "",
@@ -85,12 +86,12 @@
       opEn: row.transaction_type || "",
       area: area ? area + " م²" : tr("غير محدد","Not provided"),
       areaNum: row.area_sqm == null ? null : Number(row.area_sqm),
-      price: tr("السعر غير مدرج","Price not listed"),
+      price: row.asking_price == null ? tr("السعر غير مدرج","Price not listed") : Number(row.asking_price).toLocaleString() + " " + (row.currency || "EGP"),
       power: tr("غير متاح","Not provided"),
       struct: tr("غير محدد","Not specified"),
-      license: tr("حالة الترخيص غير متاحة","Licence status unavailable"),
-      desc: row.description || "",
-      descEn: row.description || "",
+      license: row.license_status || tr("حالة الترخيص غير متاحة","Licence status unavailable"),
+      desc: row.description_ar || row.description || "",
+      descEn: row.description_en || row.description || "",
       locationAddress: row.location_address || "",
       locationUrl: row.google_maps_url || "",
       verificationStage: 14,
@@ -214,6 +215,14 @@
           <div class="card" style="margin:8px 0">
             <b>${esc(item.asset_title || item.name)}</b>
             <p class="note">${esc(item.name)} · ${esc(item.city || "")} · ${esc(item.verification_status)}</p>
+            <p class="note">${tr("الترخيص: ","Licence: ")}${esc(item.license_status || "under_review")} · ${esc(item.license_expiry_date || tr("تاريخ غير مؤكد","Date not verified"))}</p>
+            <div class="row">
+              <select id="egid-license-decision-${esc(item.name)}">
+                ${[["valid",tr("ساري","Valid")],["renewed",tr("تم التجديد","Renewed")],["renewal_required",tr("يتطلب التجديد","Renewal required")],["expired",tr("منتهي","Expired")],["unavailable",tr("غير متاح","Unavailable")]].map(([value,label]) => `<option value="${value}" ${value === item.license_status ? "selected" : ""}>${label}</option>`).join("")}
+              </select>
+              <input type="date" id="egid-license-expiry-${esc(item.name)}" value="${esc(item.license_expiry_date || "")}" />
+              <button class="pill" data-egid-license-review data-id="${esc(item.name)}">${tr("حفظ مراجعة الترخيص","Save licence review")}</button>
+            </div>
             ${item.verification_status === "Pending Review" ? `
               <textarea rows="2" id="egid-review-note-${esc(item.name)}" placeholder="${tr("ملاحظات المراجع (داخلية)","Reviewer notes (internal)")}"></textarea>
               <div class="row">
@@ -305,9 +314,10 @@
       return;
     }
     const review = target.closest("[data-egid-review]");
+    const licenseReview = target.closest("[data-egid-license-review]");
     const publish = target.closest("[data-egid-publish]");
     const updateInquiry = target.closest("[data-egid-iq-update]");
-    if ((review || publish || updateInquiry) && configured()) {
+    if ((review || licenseReview || publish || updateInquiry) && configured()) {
       event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
       try {
         const ctx = await getContext(true);
@@ -317,6 +327,12 @@
           const id = review.dataset.id;
           const notes = document.getElementById("egid-review-note-" + id)?.value || "";
           await client().reviewAsset({ asset: id, decision: review.dataset.egidReview, notes });
+        } else if (licenseReview) {
+          if (!ctx.capabilities.review_assets) throw new Error("Licence review permission required.");
+          const id = licenseReview.dataset.id;
+          const decision = document.getElementById("egid-license-decision-" + id)?.value;
+          const expiry_date = document.getElementById("egid-license-expiry-" + id)?.value || null;
+          await client().reviewAssetLicense({ asset: id, decision, expiry_date });
         } else if (publish) {
           if (!ctx.capabilities.review_assets) throw new Error("Publish permission required.");
           await client().publishAsset({ asset: publish.dataset.id });
@@ -362,6 +378,7 @@
     submitAsset: (payload) => client().submitIndustrialAsset(payload),
     submitInquiry: (payload) => client().submitAssetInquiry(payload),
     reviewAsset: (payload) => client().reviewAsset(payload),
+    reviewAssetLicense: (payload) => client().reviewAssetLicense(payload),
     publishAsset: (payload) => client().publishAsset(payload),
     listReviewQueue: (filters) => client().listReviewQueue(filters),
     listInquiries: (filters) => client().listInquiries(filters),
