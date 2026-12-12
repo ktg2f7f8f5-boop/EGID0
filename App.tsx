@@ -349,15 +349,18 @@ export default function App() {
     if (!supabase || !session?.user?.id || section !== 'requests') return
     let live = true
     setMyRequests([])
-    void supabase.from('service_requests')
-      .select('id,project_id,service_type,subject,status,responsibility_owner,assigned_user_id,estimated_cost,currency,target_date,created_at')
-      .eq('requester_user_id',session.user.id)
-      .order('created_at',{ascending:false})
-      .limit(50)
-      .then(({data,error}) => {
-        if (!live) return
-        if (!error && data) setMyRequests(data)
-      })
+    void (async()=>{
+      const linked=await supabase.from('service_requests')
+        .select('id,project_id,service_type,subject,status,responsibility_owner,assigned_user_id,estimated_cost,currency,target_date,created_at')
+        .eq('requester_user_id',session.user.id).order('created_at',{ascending:false}).limit(50)
+      if(!live)return
+      if(!linked.error && linked.data){setMyRequests(linked.data);return}
+      if(linked.error?.code==='42703'||linked.error?.code==='PGRST204') {
+        const legacy=await supabase.from('service_requests').select('id,service_type,subject,status,created_at')
+          .eq('requester_user_id',session.user.id).order('created_at',{ascending:false}).limit(50)
+        if(live && !legacy.error && legacy.data)setMyRequests(legacy.data)
+      }
+    })()
     return () => { live = false }
   },[session,section])
 
@@ -427,13 +430,18 @@ export default function App() {
       supabase.from('brokerage_commissions').select('id,deal_id,commission_amount,currency,due_date,status,created_at').order('created_at',{ascending:false}).limit(50),
       supabase.from('audit_logs').select('id,actor_user_id,action,table_name,record_id,occurred_at').order('occurred_at',{ascending:false}).limit(50),
       supabase.from('industrial_properties').select('id,reference_code,title_ar,title_en,property_type,transaction_type,governorate,city,industrial_zone,address_text,google_maps_url,plot_number,block_number,plot_length_m,plot_width_m,building_height_m,clear_height_m,building_structure_type,electrical_capacity_kva,electrical_connection_status,water_status,drainage_status,natural_gas_status,telecom_status,fire_safety_status,fire_safety_notes,ownership_status,ownership_reference,building_permit_status,building_permit_reference,land_area_sqm,built_area_sqm,asking_price,currency,description_ar,description_en,verification_status,listing_status,license_status,license_expiry_date,created_at').order('created_at',{ascending:false}).limit(100),
-    ]).then(([requests,projects,bookings,payments,expertRows,brokerageCases,mandates,viewings,offers,deals,commissions,auditLogs,propertyRows]) => {
+    ]).then(async ([requests,projects,bookings,payments,expertRows,brokerageCases,mandates,viewings,offers,deals,commissions,auditLogs,propertyRows]) => {
       if (!live) return
-      const failed = [requests,projects,bookings,payments,expertRows,brokerageCases,mandates,viewings,offers,deals,commissions,auditLogs,propertyRows].some(result => result.error)
+      let requestResult=requests
+      if(requests.error && (requests.error.code==='42703'||requests.error.code==='PGRST204')) {
+        requestResult=await supabase!.from('service_requests').select('id,subject,service_type,status,created_at').order('created_at',{ascending:false}).limit(30)
+      }
+      if (!live) return
+      const failed = [requestResult,projects,bookings,payments,expertRows,brokerageCases,mandates,viewings,offers,deals,commissions,auditLogs,propertyRows].some(result => result.error)
       if (failed) {
         setNotice(isAr ? 'تعذر تحميل بعض بيانات لوحة الإدارة. راجع صلاحيات الجداول وسجل الأخطاء.' : 'Some admin data could not be loaded. Review table permissions and error logs.')
       }
-      setAdminRequests(requests.data||[]);setAdminProjects(projects.data||[])
+      setAdminRequests(requestResult.data||[]);setAdminProjects(projects.data||[])
       setAdminBookings(bookings.data||[]);setAdminPayments(payments.data||[]);setAdminExperts(expertRows.data||[])
       setAdminBrokerageCases(brokerageCases.data||[]);setAdminBrokerageMandates(mandates.data||[])
       setAdminBrokerageViewings(viewings.data||[]);setAdminBrokerageOffers(offers.data||[])
