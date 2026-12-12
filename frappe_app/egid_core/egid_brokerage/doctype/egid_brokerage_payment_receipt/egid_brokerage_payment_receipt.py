@@ -6,8 +6,13 @@ class EGIDBrokeragePaymentReceipt(Document):
     def validate(self):
         if self.amount is None or self.amount <= 0:
             frappe.throw("Receipt amount must be greater than zero.")
-        if not (self.evidence_url or "").startswith("https://"):
-            frappe.throw("Receipt evidence must use an HTTPS URL.")
+        if not self.evidence_file:
+            frappe.throw("A private receipt evidence attachment is required.")
+        evidence_is_private = frappe.db.get_value(
+            "File", {"file_url": self.evidence_file}, "is_private"
+        )
+        if not evidence_is_private:
+            frappe.throw("Commission receipt evidence must be stored as a private file.")
         if self.is_new():
             if not (frappe.has_role("EGID Finance Officer") or frappe.has_role("System Manager")):
                 frappe.throw("Only EGID Finance can record commission receipts.", frappe.PermissionError)
