@@ -153,11 +153,13 @@ class AssistantEndpointTests(unittest.TestCase):
         self.assertEqual(kwargs["headers"]["Authorization"], "Bearer server-secret")
         self.assertEqual(kwargs["json"]["store"], False)
         self.assertEqual(kwargs["json"]["input"], [
+            {"role": "developer", "content": kwargs["json"]["input"][0]["content"]},
             {"role": "user", "content": "Earlier question"},
             {"role": "assistant", "content": "Earlier answer"},
             {"role": "user", "content": "What is next?"},
         ])
-        self.assertIn("APPROVED EGID KNOWLEDGE BASE", kwargs["json"]["instructions"])
+        self.assertIn("APPROVED EGID KNOWLEDGE BASE", kwargs["json"]["input"][0]["content"])
+        self.assertNotIn("instructions", kwargs["json"])
         self.knowledge.get_assistant_knowledge.assert_called_once_with("en", "brokerage")
         self.assertEqual(kwargs["timeout"], (5, 35))
 
