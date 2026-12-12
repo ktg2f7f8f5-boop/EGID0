@@ -19,13 +19,13 @@
 | EGID0 `main` | `52b8afbeb01711e15a1de67a45a93a1015264e17` | PR #65 merged; read-only for this reconciliation |
 | Original `EGID-UNIFIED-FRAPPE-CORE` | `ffaeb360787228b9e070aedd45ec6d16f60e819e` | Preserved source branch; do not overwrite |
 | PR #63 foundation | `ce2bb8c1decd6963333f828e06d85aded59a21af` | Draft, not merged |
-| PR #66 reconciliation | `bb6ac0d4d313eac43f6b607633c9951d49e4edf8` | Draft, not merged |
+| PR #66 reconciliation | `74c14a226ad67edb811fc5aa6b5919065bce202d` | Draft, not merged |
 
 Latest tree comparison: original branch has 55 files not present in PR #66; PR #66 has 66 files not present in the original; 39 shared paths have different contents. The original branch is not a duplicate of PR #63 or PR #66.
 
 The ten Frappe module scaffolds and `modules.txt` have now been restored into PR #66. The remaining original-only Frappe source includes the legacy asset/inquiry DocTypes, versioned API endpoints, internal AI Operations Desk page, requirements file and tests. These are held for controlled integration, not discarded.
 
-## 3. Verified validation on PR #66 head `bb6ac0d`
+## 3. Verified validation on PR #66 head `74c14a2`
 - Node test suite: **101/101 passed**.
 - TypeScript/Vite build and delivery packaging: passed.
 - Security/workflow contract tests: passed.
