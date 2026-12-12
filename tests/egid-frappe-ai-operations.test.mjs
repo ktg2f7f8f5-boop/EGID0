@@ -53,5 +53,9 @@ test("human reviewers can retrieve checksum-verified execution evidence within t
   assert.match(client, /getAgentTaskExecutionResults/);
   assert.match(page, /function showTaskEvidence\(task\)/);
   assert.match(page, /View execution evidence/);
+  assert.match(page, /function renderReviewHistory\(events\)/);
+  assert.match(page, /Recent review history/);
+  assert.match(page, /event\.actor_id/);
+  assert.match(page, /event\.occurred_at/);
   assert.match(page, /Integrity check failed/);
 });
