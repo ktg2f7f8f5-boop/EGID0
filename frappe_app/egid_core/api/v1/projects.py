@@ -229,6 +229,28 @@ def transition_egid_project(project, project_status=None, project_stage=None, no
 
 
 @frappe.whitelist(methods=["POST"])
+def add_egid_project_comment(project, content):
+    """Add an internal note to the native Frappe project activity timeline."""
+    _require_project_staff()
+    message = (content or "").strip()
+    if not message:
+        frappe.throw("لا يمكن إضافة تعليق فارغ.")
+    if len(message) > 5000:
+        frappe.throw("يتجاوز التعليق الحد المسموح به وهو 5000 حرف.")
+    doc = _get_project(project)
+    comment = frappe.get_doc({
+        "doctype": "Comment",
+        "comment_type": "Comment",
+        "reference_doctype": "EGID Project",
+        "reference_name": doc.name,
+        "content": frappe.utils.escape_html(message),
+    })
+    comment.insert(ignore_permissions=True)
+    return {"project": doc.name, "comment": comment.name,
+            "created_by": comment.owner, "created_on": str(comment.creation)}
+
+
+@frappe.whitelist(methods=["POST"])
 def assign_egid_project_manager(project, project_manager):
     _require_project_staff()
     _validate_project_manager(project_manager)
