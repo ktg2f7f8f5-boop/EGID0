@@ -251,8 +251,9 @@ class TestEGIDFoundation(FrappeTestCase):
             "preferred_contact_window", "requested_by", "assigned_to", "status",
             "contact_data_consent", "consent_timestamp", "privacy_policy_version",
             "consent_purpose", "external_provider_selected",
-            "external_provider_agreement_signed", "service_cost_confirmed",
-            "follow_up_event",
+            "external_provider_agreement_signed", "provider_agreement_file",
+            "provider_agreement_reference", "provider_agreement_signed_on",
+            "service_cost_confirmed", "service_cost_confirmation_file", "follow_up_event",
         ):
             self.assertIsNotNone(meta.get_field(fieldname), fieldname)
         self.assertEqual(meta.get_field("internal_notes").permlevel, 1)
