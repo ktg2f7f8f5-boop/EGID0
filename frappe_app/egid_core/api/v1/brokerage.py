@@ -88,6 +88,9 @@ def complete_deal(name, agreement_reference=None):
     frappe.flags.egid_brokerage_workflow_action = True
     try:
         mandate.save()
+        case = frappe.get_doc("EGID Brokerage Case", doc.brokerage_case)
+        case.status = "Won"
+        case.save()
     finally:
         frappe.flags.egid_brokerage_workflow_action = False
     return result
