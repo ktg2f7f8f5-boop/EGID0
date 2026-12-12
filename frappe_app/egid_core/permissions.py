@@ -100,3 +100,46 @@ def egid_comment_has_permission(doc, ptype="read", user=None, debug=False):
     # True is non-denial, not an access grant: Frappe continues to its native
     # Comment controller, which checks read access to the referenced document.
     return True
+
+
+PROJECT_STAFF_ROLES = {
+    "System Manager", "EGID Project Manager", "EGID Verification Officer",
+}
+
+
+def egid_project_query(user=None):
+    """Limit brokerage and finance project lists to the user's own assignments."""
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if roles.intersection(PROJECT_STAFF_ROLES):
+        return None
+    escaped_user = frappe.db.escape(user)
+    conditions = []
+    if "EGID Brokerage Officer" in roles:
+        conditions.append("`tabEGID Project`.`brokerage_officer` = {0}".format(escaped_user))
+    if "EGID Finance Officer" in roles:
+        conditions.append("`tabEGID Project`.`finance_officer` = {0}".format(escaped_user))
+    if not conditions:
+        return "1=0"
+    return "(" + " OR ".join(conditions) + ")"
+
+
+def egid_project_has_permission(doc, user=None, ptype=None):
+    """Grant assigned domain officers read-only access to their project records."""
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if user == "Guest":
+        return False
+    if roles.intersection(PROJECT_STAFF_ROLES):
+        return None
+    if not roles.intersection({"EGID Brokerage Officer", "EGID Finance Officer"}):
+        return False
+    if ptype != "read":
+        return False
+    if doc is None:
+        # The query-condition hook scopes list results to the user's assignments.
+        return True
+    return bool(
+        ("EGID Brokerage Officer" in roles and doc.get("brokerage_officer") == user)
+        or ("EGID Finance Officer" in roles and doc.get("finance_officer") == user)
+    )
