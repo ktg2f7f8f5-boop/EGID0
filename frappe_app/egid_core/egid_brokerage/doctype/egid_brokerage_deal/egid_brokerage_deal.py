@@ -4,6 +4,8 @@ from frappe.model.document import Document
 
 class EGIDBrokerageDeal(Document):
     def validate(self):
+        if mandate.brokerage_case != self.brokerage_case:
+            frappe.throw("Deal and mandate must refer to the same brokerage case.")
         if self.is_new() and (self.status != "Pending" or self.closed_on):
             frappe.throw("New deals must start as Pending and cannot be pre-completed.")
         previous = self.get_doc_before_save() if not self.is_new() else None
