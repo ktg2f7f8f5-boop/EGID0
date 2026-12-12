@@ -15,7 +15,7 @@ test("EGID roles separate customer portal access from internal Desk access", () 
 });
 
 test("bootstrap is guest-accessible and returns role-derived workflow capabilities", () => {
-  assert.match(bootstrap, /@frappe\.whitelist\(allow_guest=True\)\s+def get_context\(\):/);
+  assert.match(bootstrap, /@frappe\\.whitelist\\(allow_guest=True,\\s*methods=\\["GET"\\]\\)\\s+def get_context\\(\\):/);
   assert.match(bootstrap, /"read_published_assets": True/);
   assert.match(bootstrap, /"submit_asset": authenticated/);
   assert.match(bootstrap, /"create_inquiry": authenticated/);
@@ -45,7 +45,7 @@ test("DocType permissions expose operational queues to the right staff roles onl
 const health = await readFile(new URL("../frappe_app/egid_core/api/v1/health.py", import.meta.url), "utf8");
 
 test("health endpoint is guest-accessible and reports readiness only after a database probe", () => {
-  assert.ok(health.includes("@frappe.whitelist(allow_guest=True)"));
+  assert.ok(health.includes('@frappe.whitelist(allow_guest=True, methods=["GET"])'));
   assert.ok(health.includes("def get_health():"));
   assert.ok(health.includes('frappe.db.sql("SELECT 1")'));
   assert.ok(health.includes('"status": "available"'));
