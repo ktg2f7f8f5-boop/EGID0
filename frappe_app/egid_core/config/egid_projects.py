@@ -8,6 +8,13 @@ def get_data():
             "icon": "octicon octicon-project",
             "items": [
                 {
+                    "type": "page",
+                    "name": "egid-project-control",
+                    "label": _("Project Control Dashboard"),
+                    "description": _("Role-scoped overview of the EGID project portfolio"),
+                    "onboard": 1,
+                },
+                {
                     "type": "doctype",
                     "name": "EGID Project",
                     "label": _("Projects"),
