@@ -27,16 +27,16 @@ class SensitiveTaskContextError(ValueError):
 
 
 SENSITIVE_PATTERNS = [
-    re.compile(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}", re.IGNORECASE),
-    re.compile(r"(?<!\\d)(?:\\+?20|0020)?\\s?0?1[0125]\\d{8}(?!\\d)"),
-    re.compile(r"(?<!\\d)\\d{14}(?!\\d)"),
-    re.compile(r"(?<!\\d)EG\\d{27}(?![A-Z0-9])", re.IGNORECASE),
-    re.compile(r"(?i)(api[_ -]?key|password|passwd|secret|bearer)\\s*[:=]\\s*\\S+"),
+    re.compile(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", re.IGNORECASE),
+    re.compile(r"(?<!\d)(?:\+?20|0020)?\s?0?1[0125]\d{8}(?!\d)"),
+    re.compile(r"(?<!\d)\d{14}(?!\d)"),
+    re.compile(r"(?<!\d)EG\d{27}(?![A-Z0-9])", re.IGNORECASE),
+    re.compile(r"(?i)(api[_ -]?key|password|passwd|secret|bearer)\s*[:=]\s*\S+"),
 ]
 
 
 def validate_task_context(task):
-    content = (str(task.get("title") or "") + "\\n" + str(task.get("description") or ""))
+    content = (str(task.get("title") or "") + "\n" + str(task.get("description") or ""))
     for pattern in SENSITIVE_PATTERNS:
         if pattern.search(content):
             raise SensitiveTaskContextError(
