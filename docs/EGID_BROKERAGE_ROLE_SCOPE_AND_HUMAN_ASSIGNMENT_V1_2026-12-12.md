@@ -70,3 +70,35 @@ Append-only here means application-level UPDATE/DELETE rejection; it is not tamp
 ## 6. Explicit non-goals
 
 This increment does not activate production accounts, create users, assign real staff, deploy workers, migrate customer records, alter `main`, or modify EGID1.
+
+
+## PostgreSQL integration test coverage
+
+The branch now includes an isolated PostgreSQL integration harness at
+`tests/integration/brokerage-role-assignment.integration.test.mjs`, powered by
+PGlite. It executes the actual migration against an ephemeral PostgreSQL engine
+and creates synthetic users, profiles, roles, cases, viewings, offers, deals,
+and commissions. No EGID production records or credentials are used.
+
+The integration suite exercises:
+- successful owner assignment and supervisor-led reassignment;
+- active-profile and role eligibility;
+- mandatory distinct human supervisor and reason;
+- closed-case rejection and compare-and-set stale-assignment rejection;
+- supervisor reassignment restricted to their currently supervised cases;
+- row-level visibility for brokers and current supervisors across cases,
+  viewings, offers, deals, and assignment history;
+- finance read-only commission access;
+- rejection of direct broker workflow writes and anonymous RPC execution;
+- append-only assignment history.
+
+The current-supervisor predicate is implemented as a narrowly scoped
+SECURITY DEFINER boolean helper in the private schema to avoid recursive RLS
+policy evaluation. It only evaluates the current authenticated user and a
+single case identifier; it does not expose arbitrary users' role membership.
+Assignment history has a monotonic identity sequence so the latest supervisor
+is deterministic even when timestamps collide.
+
+Run with `npm test`. This validates PostgreSQL behavior in an isolated
+compatibility harness, not against the live Supabase project. A separate
+staging Supabase test remains required before applying the migration live.
