@@ -71,7 +71,7 @@ def transition_license_compliance_record(name, status, note=None, application_re
 
 
 @frappe.whitelist(methods=["POST"])
-def assign_compliance_responsibility(name, responsibility, responsible_user=None):
+def assign_compliance_responsibility(name, responsibility, responsible_user=None,\n                                     external_agreement_signed=0, external_agreement_file=None,\n                                     external_agreement_reference=None):
     _require_compliance_staff()
     allowed = {"EGID", "Client Internal Team", "External Approved Party", "Deferred / Not Required"}
     if responsibility not in allowed:
@@ -79,8 +79,25 @@ def assign_compliance_responsibility(name, responsibility, responsible_user=None
     if responsibility == "EGID" and not responsible_user:
         frappe.throw("يجب تحديد المسؤول الداخلي عند إسناد المهمة إلى EGID.")
     doc = frappe.get_doc("EGID License Compliance Record", name)
+    if responsibility == "External Approved Party":
+        if str(external_agreement_signed).lower() not in ("1", "true", "yes"):
+            frappe.throw("يلزم تأكيد توقيع الاتفاق المكتوب قبل الإسناد الخارجي.")
+        if not external_agreement_file or not frappe.db.exists(
+            "File", {"file_url": external_agreement_file, "is_private": 1}
+        ):
+            frappe.throw("يلزم إرفاق نسخة خاصة من الاتفاق المكتوب.")
     doc.responsibility = responsibility
     doc.responsible_user = responsible_user
+    if responsibility == "External Approved Party":
+        doc.external_agreement_signed = 1
+        doc.external_agreement_file = external_agreement_file
+        doc.external_agreement_reference = external_agreement_reference
+        doc.external_agreement_signed_on = frappe.utils.now_datetime()
+    else:
+        doc.external_agreement_signed = 0
+        doc.external_agreement_file = None
+        doc.external_agreement_reference = None
+        doc.external_agreement_signed_on = None
     doc.last_reviewed_by = frappe.session.user
     doc.last_reviewed_on = frappe.utils.now_datetime()
     doc.save()
