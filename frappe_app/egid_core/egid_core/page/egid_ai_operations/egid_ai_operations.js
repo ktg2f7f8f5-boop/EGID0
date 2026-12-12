@@ -134,6 +134,29 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
         });
     }
 
+    function showAgentHistory(agent) {
+        call("get_agent_supervision_history", {agent_id: agent.agent_id}).then((response) => {
+            const data = response.message || response;
+            const events = data.events || [];
+            const rows = events.map((event) => `
+                <tr>
+                    <td>${esc(event.created_at)}</td>
+                    <td>${esc(event.manager_id)}</td>
+                    <td>${esc(event.backup_manager_id)}</td>
+                    <td>${esc(event.assigned_by)}</td>
+                    <td>${esc(event.reason)}</td>
+                </tr>`).join("");
+            const body = rows
+                ? `<div class="table-responsive"><table class="table table-bordered table-condensed">
+                    <thead><tr><th>${__("Recorded at")}</th><th>${__("Direct manager")}</th>
+                    <th>${__("Backup manager")}</th><th>${__("Assigned by")}</th><th>${__("Reason")}</th></tr></thead>
+                    <tbody>${rows}</tbody></table></div>`
+                : `<p class="text-muted">${__("No manager assignment history is recorded for this agent.")}</p>`;
+            frappe.msgprint({title: __("Human supervision history") + " — " + esc(agent.display_name || agent.agent_id),
+                message: body, wide: true});
+        }).catch(() => frappe.msgprint(__("Unable to load the supervision audit history.")));
+    }
+
     function renderAgents(items) {
         const canAssignManagers = frappe.user.has_role("System Manager") ||
             frappe.user.has_role("EGID AI Operations Manager");
@@ -149,7 +172,9 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
                 <div class="text-muted small">${__("Direct manager")}: ${esc(item.manager_id || __("Not assigned"))}</div>
                 <div class="text-muted small">${__("Backup manager")}: ${esc(item.backup_manager_id || __("Not assigned"))}</div>
                 <div class="text-muted small">${__("Escalation")}: ${esc(item.escalation_authority)}</div>
+                <div class="text-muted small">${__("Last manager assignment")}: ${esc(item.updated_at || item.effective_at || __("Not recorded"))}</div>
                 <div class="text-muted small">${esc(item.purpose || "")}</div>
+                <button class="btn btn-xs btn-default egid-agent-history" data-agent="${esc(item.agent_id)}">${__("Assignment history")}</button>
                 ${canAssignManagers ? `<button class="btn btn-xs btn-default egid-assign-manager" data-agent="${esc(item.agent_id)}">
                     ${assigned ? __("Change manager") : __("Assign manager")}
                 </button>` : ""}
@@ -160,6 +185,11 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
             const id = $(this).attr("data-agent");
             const item = items.find((x) => x.agent_id === id);
             if (item) assignManager(item);
+        });
+        root.find(".egid-agent-history").on("click", function () {
+            const id = $(this).attr("data-agent");
+            const item = items.find((x) => x.agent_id === id);
+            if (item) showAgentHistory(item);
         });
     }
 
