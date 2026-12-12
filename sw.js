@@ -1,5 +1,5 @@
 // EGID Service Worker — app shell cache. Bump CACHE_VERSION with each release.
-const CACHE_VERSION = 'egid-v21-pwa-refresh-font-fallback';
+const CACHE_VERSION = 'egid-v22-cairo-offline-route-overlay';
 const SHELL = [
   './',
   './index.html',
@@ -12,7 +12,8 @@ const SHELL = [
   './frontend/egid-frappe-client.js',
   './frontend/egid-frappe-workflows.js',
   './frontend/egid-gpt-assistant.js',
-  './frontend/egid-assistant-hub.js'
+  './frontend/egid-assistant-hub.js',
+  './fonts/Cairo-Variable.ttf'
 
 ];
 
