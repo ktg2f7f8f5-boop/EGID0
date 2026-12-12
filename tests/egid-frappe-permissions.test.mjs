@@ -211,7 +211,7 @@ test("public catalogue is guest-readable, bounded and excludes private workflow 
   for (const privateField of ["internal_notes", "submitted_by", "reviewed_by", "reviewed_on", "published_on"]) {
     assert.doesNotMatch(fields, new RegExp("\"" + privateField + "\""));
   }
-  assert.match(bootstrap, /@frappe\\.whitelist\\(allow_guest=True,\\s*methods=\\["GET"\\]\\)/);
+  assert.match(bootstrap, /@frappe\.whitelist\(allow_guest=True,\s*methods=\["GET"\]\)/);
 });
 
 test("bootstrap exposes guest-safe context and derives privileged capabilities from session roles", async () => {
