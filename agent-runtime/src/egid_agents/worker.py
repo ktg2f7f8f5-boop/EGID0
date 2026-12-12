@@ -208,9 +208,9 @@ def claim_task(worker_id=WORKER_ID):
     token = str(uuid.uuid4())
     with _connect() as db:
         db.execute("BEGIN IMMEDIATE")
-        if not _circuit_allows_claim(db, now):
-            return None
         if not any(item["configured"] for item in provider_readiness().values()):
+            return None
+        if not _circuit_allows_claim(db, now):
             return None
         expired = db.execute("""SELECT l.task_id,l.attempt_count,t.status,t.assigned_agent_id,l.state
             FROM worker_task_leases l JOIN delegated_tasks t USING(task_id)
