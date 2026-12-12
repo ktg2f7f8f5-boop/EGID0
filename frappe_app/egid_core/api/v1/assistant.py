@@ -45,6 +45,41 @@ def _assistant_error(code, message, status):
     return {"ok": False, "code": code, "message": message}
 
 
+
+@frappe.whitelist(methods=["GET"])
+def get_status():
+    """Expose non-secret assistant configuration state to authenticated users.
+
+    This reports server configuration only; it does not claim that the upstream
+    OpenAI API has been reached. A successful ask() response verifies that path.
+    """
+    if frappe.session.user == "Guest":
+        return _assistant_error(
+            "authentication_required",
+            _("Sign in to check your personal EGID assistant."),
+            401,
+        )
+
+    api_key = frappe.conf.get("openai_api_key") or os.environ.get("OPENAI_API_KEY")
+    model = (
+        frappe.conf.get("openai_model")
+        or os.environ.get("OPENAI_MODEL")
+        or "gpt-6.2-astra"
+    )
+    return {
+        "ok": True,
+        "provider": "openai",
+        "configured": bool(api_key),
+        "state": "configured" if api_key else "not_configured",
+        "model": model if api_key else None,
+        "knowledge_version": getattr(__import__(
+            "frappe_app.egid_core.api.v1.assistant_knowledge",
+            fromlist=["EGID_KNOWLEDGE_VERSION"],
+        ), "EGID_KNOWLEDGE_VERSION", "unknown"),
+        "upstream_verified": False,
+    }
+
+
 def _clean_message(value, label, limit):
     if not isinstance(value, str):
         frappe.throw(_("%(label)s must be text.", {"label": label}))
