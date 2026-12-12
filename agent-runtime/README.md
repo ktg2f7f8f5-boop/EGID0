@@ -35,6 +35,9 @@ curl -X POST "https://api.telegram.org/bot${EGID_TELEGRAM_BOT_TOKEN}/setWebhook"
 
 After deployment and webhook registration, send `/pair YOUR_ONE_TIME_PAIRING_CODE` to the bot from the intended admin account. The first successful pairing is permanent in the audit database; do not share the pairing code. The bot currently returns setup/status messages only. It is not yet connected to the executive task engine.
 
+## Trusted proxy nonce storage and deployment topology
+
+The signed Frappe identity replay guard stores consumed nonces in the runtime audit SQLite database. The database must therefore be on a persistent volume and shared by every API instance that can receive signed proxy requests. The current SQLite-backed deployment is supported as a **single active API instance** with persistent `/data` storage. Do not horizontally scale the API across replicas with independent local disks: each replica would have a separate nonce registry and could accept a replay sent to a different replica. Before enabling multiple API replicas, migrate nonce consumption to a shared transactional store with a unique nonce constraint and verify concurrent replay rejection across instances. Keep the audit database and its backups private; never expose the volume through a public static path.
 ## Setup
 Python 3.11+ is required.
 
