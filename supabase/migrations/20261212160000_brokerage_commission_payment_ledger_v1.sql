@@ -85,3 +85,33 @@ REVOKE ALL ON FUNCTION public.record_brokerage_commission_payment(uuid,numeric,t
 GRANT EXECUTE ON FUNCTION public.record_brokerage_commission_payment(uuid,numeric,text,text,text,timestamptz) TO authenticated;
 COMMENT ON TABLE public.brokerage_commission_payment_events IS
  'Append-only payment evidence ledger; partial receipts accumulate and a commission is marked paid only when evidenced receipts equal the full commission amount.';
+
+
+CREATE OR REPLACE FUNCTION private.guard_brokerage_commission_paid_transition()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, private, pg_temp
+AS $function$
+DECLARE
+  v_evidenced_total numeric(18,2);
+BEGIN
+  IF NEW.status = 'paid' AND OLD.status IS DISTINCT FROM NEW.status THEN
+    SELECT COALESCE(sum(amount), 0) INTO v_evidenced_total
+    FROM public.brokerage_commission_payment_events
+    WHERE commission_id = NEW.id;
+
+    IF v_evidenced_total <> NEW.commission_amount THEN
+      RAISE EXCEPTION 'Commission cannot be marked paid without exact matching receipt evidence'
+        USING ERRCODE = 'check_violation';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION private.guard_brokerage_commission_paid_transition() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS brokerage_commission_paid_requires_receipts ON public.brokerage_commissions;
+CREATE TRIGGER brokerage_commission_paid_requires_receipts
+  BEFORE UPDATE OF status ON public.brokerage_commissions
+  FOR EACH ROW EXECUTE FUNCTION private.guard_brokerage_commission_paid_transition();
