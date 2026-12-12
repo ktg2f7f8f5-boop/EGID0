@@ -1,0 +1,146 @@
+{
+  "doctype": "DocType",
+  "name": "EGID Brokerage Mandate",
+  "module": "EGID Brokerage",
+  "custom": 0,
+  "istable": 0,
+  "track_changes": 1,
+  "autoname": "format:EGID-MDT-{#####}",
+  "title_field": "mandate_reference",
+  "fields": [
+    {
+      "fieldname": "mandate_reference",
+      "label": "Mandate Reference",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "industrial_asset",
+      "label": "Industrial Asset",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "EGID Industrial Asset",
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "client",
+      "label": "Client",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "User",
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "mandate_type",
+      "label": "Mandate Type",
+      "fieldtype": "Select",
+      "reqd": 1,
+      "options": "Sale\nLease\nPurchase\nInvestment",
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "exclusivity",
+      "label": "Exclusivity",
+      "fieldtype": "Select",
+      "reqd": 1,
+      "options": "Exclusive\nNon-exclusive",
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "commission_basis",
+      "label": "Commission Basis",
+      "fieldtype": "Select",
+      "reqd": 1,
+      "options": "Percentage\nFixed",
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "commission_value",
+      "label": "Commission Value",
+      "fieldtype": "Currency",
+      "reqd": 1,
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "currency",
+      "label": "Currency",
+      "fieldtype": "Select",
+      "reqd": 1,
+      "options": "EGP\nUSD\nEUR",
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "start_date",
+      "label": "Start Date",
+      "fieldtype": "Date",
+      "reqd": 1,
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "end_date",
+      "label": "End Date",
+      "fieldtype": "Date",
+      "reqd": 1,
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "reqd": 1,
+      "options": "Draft\nPending Approval\nActive\nSuspended\nCompleted\nCancelled",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "approved_by",
+      "label": "Approved By",
+      "fieldtype": "Link",
+      "reqd": 0,
+      "options": "User",
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "approved_on",
+      "label": "Approved On",
+      "fieldtype": "Datetime",
+      "reqd": 0,
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "internal_notes",
+      "label": "Internal Notes",
+      "fieldtype": "Small Text",
+      "reqd": 0
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "report": 1,
+      "permlevel": 0
+    },
+    {
+      "role": "EGID Brokerage Officer",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "report": 1,
+      "permlevel": 0
+    },
+    {
+      "role": "EGID Read Only Auditor",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "report": 1,
+      "permlevel": 0
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "is_submittable": 0
+}
