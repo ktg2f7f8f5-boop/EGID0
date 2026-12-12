@@ -38,6 +38,7 @@ jobs:
           node --check frontend/egid-frappe-client.js
           node --check frontend/egid-frappe-workflows.js
           node --check frontend/egid-gpt-assistant.js
+          node --check frappe_app/egid_core/egid_core/page/egid_ai_operations/egid_ai_operations.js
       - name: Install frontend dependencies
         run: npm install --no-audit --no-fund
       - name: Run EGID UI smoke tests
