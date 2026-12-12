@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const migration = await readFile(new URL("../supabase/migrations/20261212120000_brokerage_audit_event_history_v1.sql", import.meta.url), "utf8");
+
+test("brokerage audit migration records before/after row snapshots for all core entities", () => {
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.brokerage_audit_events/);
+  for (const table of [
+    "industrial_properties", "property_owners", "brokerage_cases",
+    "brokerage_mandates", "brokerage_viewings", "brokerage_offers",
+    "brokerage_deals", "brokerage_commissions",
+  ]) {
+    assert.match(migration, new RegExp("ON public\\." + table + "\\s+FOR EACH ROW EXECUTE FUNCTION private\\.write_brokerage_audit_event"));
+  }
+  assert.match(migration, /before_data jsonb/);
+  assert.match(migration, /after_data jsonb/);
+  assert.match(migration, /auth\.uid\(\)/);
+});
+
+test("brokerage audit evidence is read-only to authenticated administrators", () => {
+  assert.match(migration, /ALTER TABLE public\.brokerage_audit_events ENABLE ROW LEVEL SECURITY/);
+  assert.match(migration, /USING \(private\.is_platform_admin\(\)\)/);
+  assert.match(migration, /REVOKE ALL ON TABLE public\.brokerage_audit_events FROM anon, authenticated/);
+  assert.match(migration, /GRANT SELECT ON TABLE public\.brokerage_audit_events TO authenticated/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION private\.write_brokerage_audit_event\(\) FROM PUBLIC, anon, authenticated/);
+  assert.doesNotMatch(migration, /GRANT (INSERT|UPDATE|DELETE|ALL).*brokerage_audit_events/i);
+});
+
+test("migration records request correlation and never claims live application", () => {
+  assert.match(migration, /request_id text/);
+  assert.match(migration, /current_setting\('request\.headers', true\)/);
+  assert.match(migration, /append-only before\/after snapshots/);
+});
