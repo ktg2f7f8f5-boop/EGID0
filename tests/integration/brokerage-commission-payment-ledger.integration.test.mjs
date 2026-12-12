@@ -7,7 +7,7 @@ const ids = {"owner":"00000000-0000-4000-8000-000000000001","finance":"00000000-
 async function setup() {
  const db = new PGlite();
  await db.exec(`
- CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;
+ CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE egid_payment_ledger_owner NOLOGIN;
  CREATE SCHEMA auth; CREATE SCHEMA private;
  CREATE TABLE auth.users (id uuid PRIMARY KEY);
  CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
@@ -37,7 +37,22 @@ async function setup() {
  INSERT INTO public.brokerage_deals VALUES ('60000000-0000-4000-8000-000000000001');
  INSERT INTO public.brokerage_commissions(id,deal_id,commission_amount,currency) VALUES ('70000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001',25000,'EGP');
  `);
- await db.exec(migration); return db;
+ await db.exec(migration);
+ // Model the migration's SECURITY DEFINER boundary explicitly in PGlite.
+ // Keep application roles narrow; only the non-login function owner receives
+ // the table privileges required by the payment RPC and its guard trigger.
+ await db.exec(`
+  -- Supabase migrations create SECURITY DEFINER functions under the postgres owner,
+  -- which bypasses RLS. Model that function-owner boundary without widening app roles.
+  ALTER ROLE egid_payment_ledger_owner BYPASSRLS;
+  GRANT USAGE ON SCHEMA public, private, auth TO egid_payment_ledger_owner;
+  GRANT EXECUTE ON FUNCTION auth.uid() TO egid_payment_ledger_owner;
+  GRANT SELECT, UPDATE ON public.brokerage_commissions TO egid_payment_ledger_owner;
+  GRANT SELECT, INSERT ON public.brokerage_commission_payment_events TO egid_payment_ledger_owner;
+  ALTER FUNCTION public.record_brokerage_commission_payment(uuid,numeric,text,text,text,timestamptz) OWNER TO egid_payment_ledger_owner;
+  ALTER FUNCTION private.guard_brokerage_commission_paid_transition() OWNER TO egid_payment_ledger_owner;
+ `);
+ return db;
 }
 async function asUser(db,userId,role,fn) {
  await db.query("SET ROLE "+role); await db.query("SELECT set_config('request.jwt.claim.sub',$1,false)",[userId]);

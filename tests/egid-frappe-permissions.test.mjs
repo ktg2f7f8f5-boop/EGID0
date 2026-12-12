@@ -56,7 +56,9 @@ test("EGID operational roles are re-provisioned after migrations", async () => {
 
 
 test("client asset submissions cannot self-verify or self-publish", () => {
-  const submit = api.slice(api.indexOf("def submit_asset"), api.indexOf("def submit_inquiry"));
+  const submitStart = api.indexOf("def submit_asset");
+  const submitEnd = api.indexOf("\n\n@frappe.whitelist", submitStart);
+  const submit = api.slice(submitStart, submitEnd);
   assert.match(submit, /"verification_status": "Pending Review"/);
   assert.match(submit, /"publication_status": "Unpublished"/);
   assert.doesNotMatch(submit, /reviewed_by|published_on/);
