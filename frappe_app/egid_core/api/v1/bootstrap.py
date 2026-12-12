@@ -67,7 +67,7 @@ def get_context():
             "System Manager", "EGID Project Manager", "EGID Verification Officer",
             "EGID Read Only Auditor", "EGID Brokerage Officer", "EGID Finance Officer"
         })),
-        "manage_projects": bool(role_set.intersection({"System Manager", "EGID Project Manager"})),
+        "manage_projects": bool(role_set.intersection({"System Manager", "EGID Project Manager", "EGID Verification Officer"})),
         "manage_licenses": bool(role_set.intersection({
             "System Manager", "EGID Project Manager", "EGID Verification Officer"
         })),
