@@ -18,6 +18,7 @@ RUN useradd --create-home --uid 10001 appuser \
 USER appuser
 
 ENV EGID_AGENT_AUDIT_DB=/data/egid0-agent-audit.sqlite3
+VOLUME ["/data"]
 EXPOSE 8080
 
 CMD ["python", "-m", "egid_agents.supervisor"]
