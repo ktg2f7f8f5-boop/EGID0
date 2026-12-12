@@ -188,7 +188,7 @@ class AssistantEndpointTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertEqual(result["answer"], "Gemini EGID answer")
         args, kwargs = self.requests.post.call_args
-        self.assertIn("/models/gemini-2.5-flash:generateContent", args[0])
+        self.assertIn("/models/gemini-3.5-flash-lite:generateContent", args[0])
         self.assertEqual(kwargs["headers"]["x-goog-api-key"], "gemini-server-secret")
         self.assertNotIn("gemini-server-secret", args[0])
         self.assertEqual(kwargs["json"]["contents"], [{"role": "user", "parts": [{"text": "Earlier"}]}, {"role": "user", "parts": [{"text": "What is the next step?"}]}])
