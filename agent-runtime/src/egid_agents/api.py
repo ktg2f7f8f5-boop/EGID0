@@ -347,12 +347,19 @@ async def get_all_agent_supervision(principal: str = Depends(require_human_admin
             "default_escalation": "egid_owner_and_senior_management"}
 
 
-@app.get("/v1/ops/agents/{agent_id}/supervision", dependencies=[Depends(require_admin_token)])
-async def get_one_agent_supervision(agent_id: str):
+@app.get("/v1/ops/agents/{agent_id}/supervision")
+async def get_one_agent_supervision(agent_id: str, principal: str = Depends(require_human_admin)):
+    owners = {x.strip() for x in os.getenv("EGID_AGENT_OWNER_PRINCIPALS", "").split(",") if x.strip()}
+    supervisors = {x.strip() for x in os.getenv("EGID_AGENT_SUPERVISION_ADMIN_PRINCIPALS", "").split(",") if x.strip()}
     try:
-        return {"supervision": get_agent_supervision(agent_id)}
+        item = get_agent_supervision(agent_id)
     except KeyError as exc:
         raise HTTPException(404, str(exc).strip("'"))
+    if principal not in owners and principal not in supervisors and principal not in {
+        item.get("manager_id"), item.get("backup_manager_id")
+    }:
+        raise HTTPException(403, "Agent supervision details are restricted to its assigned manager, backup manager, or authorized EGID oversight.")
+    return {"supervision": item}
 
 
 @app.post("/v1/ops/agents/{agent_id}/supervision")
@@ -367,9 +374,16 @@ async def set_agent_human_manager(agent_id: str, payload: AgentManagerAssignment
     return {"supervision": assignment, "worker_execution_enabled": False}
 
 
-@app.get("/v1/ops/agents/{agent_id}/supervision/history", dependencies=[Depends(require_admin_token)])
-async def get_agent_supervision_history(agent_id: str):
+@app.get("/v1/ops/agents/{agent_id}/supervision/history")
+async def get_agent_supervision_history(agent_id: str, principal: str = Depends(require_human_admin)):
+    owners = {x.strip() for x in os.getenv("EGID_AGENT_OWNER_PRINCIPALS", "").split(",") if x.strip()}
+    supervisors = {x.strip() for x in os.getenv("EGID_AGENT_SUPERVISION_ADMIN_PRINCIPALS", "").split(",") if x.strip()}
     try:
+        item = get_agent_supervision(agent_id)
+        if principal not in owners and principal not in supervisors and principal not in {
+            item.get("manager_id"), item.get("backup_manager_id")
+        }:
+            raise HTTPException(403, "Agent supervision history is restricted to its assigned manager, backup manager, or authorized EGID oversight.")
         return {"events": human_supervision_history(agent_id)}
     except KeyError as exc:
         raise HTTPException(404, str(exc).strip("'"))
