@@ -82,7 +82,15 @@ def complete_deal(name, agreement_reference=None):
     doc.status = "Completed"
     doc.agreement_reference = agreement_reference
     doc.closed_on = frappe.utils.now_datetime()
-    return _save_workflow_action(doc)
+    result = _save_workflow_action(doc)
+    mandate = frappe.get_doc("EGID Brokerage Mandate", doc.mandate)
+    mandate.status = "Completed"
+    frappe.flags.egid_brokerage_workflow_action = True
+    try:
+        mandate.save()
+    finally:
+        frappe.flags.egid_brokerage_workflow_action = False
+    return result
 
 
 @frappe.whitelist()
