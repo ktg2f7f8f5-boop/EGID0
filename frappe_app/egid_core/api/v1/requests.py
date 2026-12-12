@@ -1,5 +1,6 @@
 """Authenticated customer submission and controlled staff workflow for EGID requests."""
 import frappe
+from datetime import timedelta
 
 
 CLIENT_ROLES = {"EGID Client"}
@@ -55,7 +56,24 @@ def transition_service_request(name, status, assigned_to=None):
         doc.assigned_to = assigned_to
     doc.status = status
     doc.save()
-    return {"name": doc.name, "status": doc.status, "assigned_to": doc.assigned_to}
+    if status == "Assigned" and not doc.follow_up_event:
+        # Internal reminder only; it is not a confirmed customer appointment.
+        starts_on = frappe.utils.now_datetime() + timedelta(days=1)
+        event = frappe.get_doc({
+            "doctype": "Event",
+            "subject": "متابعة طلب EGID: " + (doc.subject or doc.name),
+            "event_type": "Private",
+            "starts_on": starts_on,
+            "ends_on": starts_on + timedelta(minutes=15),
+            "status": "Open",
+            "description": "تذكير داخلي لمتابعة الطلب. الوقت المحدد داخلي ولا يمثل موعداً مؤكداً مع العميل.",
+            "reference_doctype": "EGID Service Request",
+            "reference_docname": doc.name,
+        })
+        event.insert(ignore_permissions=True)
+        doc.db_set("follow_up_event", event.name)
+    return {"name": doc.name, "status": doc.status, "assigned_to": doc.assigned_to,
+            "follow_up_event": doc.follow_up_event}
 
 
 @frappe.whitelist(methods=["POST"])
