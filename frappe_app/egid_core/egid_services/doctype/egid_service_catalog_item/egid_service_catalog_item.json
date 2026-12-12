@@ -1,0 +1,247 @@
+{
+  "doctype": "DocType",
+  "name": "EGID Service Catalog Item",
+  "module": "EGID Services",
+  "custom": 0,
+  "istable": 0,
+  "track_changes": 1,
+  "autoname": "field:service_code",
+  "title_field": "title_ar",
+  "search_fields": "service_code,title_ar,title_en,category_ar",
+  "fields": [
+    {
+      "fieldname": "service_code",
+      "label": "Service Code",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "unique": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "title_ar",
+      "label": "Arabic Service Name",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "title_en",
+      "label": "English Service Name",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "category_ar",
+      "label": "Arabic Category",
+      "fieldtype": "Data",
+      "reqd": 1
+    },
+    {
+      "fieldname": "category_en",
+      "label": "English Category",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "description_ar",
+      "label": "Arabic Description",
+      "fieldtype": "Text Editor",
+      "reqd": 1
+    },
+    {
+      "fieldname": "description_en",
+      "label": "English Description",
+      "fieldtype": "Text Editor"
+    },
+    {
+      "fieldname": "deliverables_ar",
+      "label": "Arabic Deliverables",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "limitations_ar",
+      "label": "Arabic Limitations and Disclaimers",
+      "fieldtype": "Small Text",
+      "reqd": 1
+    },
+    {
+      "fieldname": "availability_status",
+      "label": "Availability Status",
+      "fieldtype": "Select",
+      "options": "قيد الإعداد\nمتاحة\nمتاحة بشروط\nإحالة إلى مقدم خارجي معتمد\nمتوقفة مؤقتًا\nغير متاحة حاليًا",
+      "default": "قيد الإعداد",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "service_policy_section",
+      "label": "Service Governance",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "external_provider_allowed",
+      "label": "External Provider Allowed",
+      "fieldtype": "Check",
+      "default": 0
+    },
+    {
+      "fieldname": "written_agreement_required",
+      "label": "Written Agreement Required for External Provider",
+      "fieldtype": "Check",
+      "default": 1
+    },
+    {
+      "fieldname": "requires_technical_review",
+      "label": "Technical Review Required",
+      "fieldtype": "Check",
+      "default": 1
+    },
+    {
+      "fieldname": "requires_legal_review",
+      "label": "Legal Review Required",
+      "fieldtype": "Check",
+      "default": 0
+    },
+    {
+      "fieldname": "technical_review_status",
+      "label": "Technical Review Status",
+      "fieldtype": "Select",
+      "options": "Not Required\nPending\nApproved\nRejected",
+      "default": "Pending"
+    },
+    {
+      "fieldname": "legal_review_status",
+      "label": "Legal Review Status",
+      "fieldtype": "Select",
+      "options": "Not Required\nPending\nApproved\nRejected",
+      "default": "Not Required"
+    },
+    {
+      "fieldname": "review_notes",
+      "label": "Internal Review Notes",
+      "fieldtype": "Small Text",
+      "permlevel": 1
+    },
+    {
+      "fieldname": "publication_section",
+      "label": "Publication and SEO",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "publication_status",
+      "label": "Publication Status",
+      "fieldtype": "Select",
+      "options": "Draft\nIn Review\nApproved\nPublished\nArchived",
+      "default": "Draft",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "indexing_status",
+      "label": "Search Indexing",
+      "fieldtype": "Select",
+      "options": "Noindex\nIndex",
+      "default": "Noindex",
+      "reqd": 1
+    },
+    {
+      "fieldname": "slug_ar",
+      "label": "Arabic URL Slug",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "slug_en",
+      "label": "English URL Slug",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "seo_title_ar",
+      "label": "Arabic SEO Title",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "seo_title_en",
+      "label": "English SEO Title",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "meta_description_ar",
+      "label": "Arabic Meta Description",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "meta_description_en",
+      "label": "English Meta Description",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "canonical_path",
+      "label": "Canonical Path",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "schema_type",
+      "label": "Structured Data Type",
+      "fieldtype": "Select",
+      "options": "None\nService",
+      "default": "Service"
+    },
+    {
+      "fieldname": "reviewed_by",
+      "label": "Reviewed By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1
+    },
+    {
+      "fieldname": "reviewed_on",
+      "label": "Reviewed On",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    },
+    {
+      "fieldname": "published_by",
+      "label": "Published By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1
+    },
+    {
+      "fieldname": "published_on",
+      "label": "Published On",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1,
+      "export": 1,
+      "share": 1
+    },
+    {
+      "role": "EGID Project Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Consultant",
+      "read": 1,
+      "create": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Read Only Auditor",
+      "read": 1,
+      "report": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "is_submittable": 0
+}
