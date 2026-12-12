@@ -1,0 +1,30 @@
+{
+  "doctype": "DocType",
+  "name": "EGID Consultation Day Lock",
+  "module": "EGID Services",
+  "custom": 0,
+  "istable": 0,
+  "autoname": "field:lock_date",
+  "issingle": 0,
+  "track_changes": 0,
+  "hide_toolbar": 1,
+  "fields": [
+    {
+      "fieldname": "lock_date",
+      "label": "Lock Date",
+      "fieldtype": "Date",
+      "reqd": 1,
+      "unique": 1,
+      "read_only": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "report": 1
+    }
+  ],
+  "sort_field": "name",
+  "sort_order": "ASC"
+}
