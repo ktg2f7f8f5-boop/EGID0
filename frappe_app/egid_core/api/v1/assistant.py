@@ -300,7 +300,7 @@ def ask_gemini(message, history=None, page_context=None):
     model = (
         frappe.conf.get("gemini_model")
         or os.environ.get("GEMINI_MODEL")
-        or "gemini-2.5-flash"
+        or "gemini-3.5-flash-lite"
     )
     if not isinstance(model, str) or not __import__("re").fullmatch(r"[A-Za-z0-9._-]{1,80}", model):
         return _assistant_error(
