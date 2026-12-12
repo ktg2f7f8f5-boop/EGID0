@@ -12,7 +12,7 @@ from egid_agents.flow import EGIDAdvisoryFlow
 from egid_agents.github_reader import discover_repository
 from egid_agents.telegram import router as telegram_router
 from egid_agents.registry import list_agents, transition_agent, lifecycle_history
-from egid_agents.delegation import (role_catalog, eligible_agents, create_task, assign_task, update_task_status, get_task, list_tasks)
+from egid_agents.delegation import (role_catalog, eligible_agents, create_task, assign_task, update_task_status, get_task, list_tasks, task_performance_report)
 
 load_dotenv()
 app = FastAPI(title="EGID0 Four-Model Review API", version="0.4.0")
@@ -240,3 +240,10 @@ async def get_delegated_task(task_id: str):
         return {"task": get_task(task_id), "worker_execution_enabled": False}
     except KeyError as exc:
         raise HTTPException(404, str(exc).strip("'"))
+
+
+@app.get("/v1/ops/reports/task-performance", dependencies=[Depends(require_admin_token)])
+async def get_task_performance_report(start_utc: str = "", end_utc: str = ""):
+    if start_utc and end_utc and start_utc > end_utc:
+        raise HTTPException(400, "start_utc must be earlier than or equal to end_utc.")
+    return task_performance_report(start_utc, end_utc)
