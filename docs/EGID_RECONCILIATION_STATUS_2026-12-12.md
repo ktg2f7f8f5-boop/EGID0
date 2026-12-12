@@ -1,63 +1,78 @@
-# EGID — سجل الاستعادة والمصالحة المعمارية
-**التاريخ:** 12 ديسمبر 2026  
-**فرع العمل:** `codex/egid-core-preservation-reconcile`  
-**النطاق:** EGID0 فقط. لا تعديل على `main` أو EGID1 أو قواعد الإنتاج.
+# EGID — Reconciliation and Preservation Status
 
-## 1. المرجع المعماري الملزم
-القرار المقبول في `ADR-002-FRAPPE-V16-PRIMARY-ARCHITECTURE.md` هو المرجع المستهدف:
-- Frappe Framework v16 هو التطبيق الأساسي وواجهة التشغيل.
-- Frappe Desk لفريق EGID والإدارة.
-- Frappe Web Portal للعملاء والخبراء، مع العربية/الإنجليزية وRTL/LTR.
-- React يبقى لواجهات تخصصية عند وجود مبرر UX موثق؛ ليس نظام إدارة ثانياً ولا مالكاً لقواعد أعمال مكررة.
-- MariaDB وDocTypes هما مصدر الحقيقة المستهدف بعد ترحيل كل مجال وقبوله.
-- Supabase يبقى الكاتب المعتمد حالياً لمجالات المعاينة القائمة إلى أن تتم عملية نقل مستقلة ومقبولة. لا ازدواج كتابة ولا تنفيذ ترحيلات إنتاجية ضمن هذه المرحلة.
+**Snapshot:** 2026-12-12  
+**Scope:** EGID0 reconciliation only. EGID1 is protected and untouched.
 
-## 2. حالة الفروع المثبتة
-- الفرع الأصلي `EGID-UNIFIED-FRAPPE-CORE`: رأس `9f52ced3f089e228f84a2b309b9e4b42538fd8d9`.
-- `main`: رأس `52b8afbeb01711e15a1de67a45a93a1015264e17`.
-- فرع التكامل #63: رأس `ce2bb8c1decd6963333f828e06d85aded59a21af`، متزامن مع رأس main عبر دمج موثق، وما زال Draft وغير مدمج.\n- فرع المصالحة #66: رأس `4a7c6928ba5af2120cdcc087834d8fa46d8ab229`، مبني فوق #63 مع استعادة مواد الفرع الأصلي وإصلاحات الواجهة والاختبارات؛ ما زال Draft وغير مدمج.
-- مقارنة الشجرتين أظهرت 162 ملفاً فعلياً في الفرع الأصلي لا توجد في فرع التكامل، و78 مساراً في فرع التكامل لا توجد في الأصلي، و48 مساراً مشتركاً تختلف محتوياته. لذلك لا يُعامل PR #63 كبديل كامل عن الفرع الأصلي.
+## 1. Authoritative architecture
+`docs/ADR-002-FRAPPE-V16-PRIMARY-ARCHITECTURE.md` is the accepted target:
+- Frappe Framework v16 is the primary application and business-logic shell.
+- Frappe Desk serves EGID staff; Frappe Web Portal is the default client/expert surface.
+- React is reserved for approved specialist experiences, not a duplicate administration or business-rules layer.
+- MariaDB/DocTypes become the transactional source of truth after per-domain migration and acceptance.
+- Supabase remains the current writer for existing preview domains until each domain has a controlled cutover. No dual writes.
+- ERPNext v16 is an optional integrated finance/procurement layer after mapping and acceptance.
+- v29/RC6 HTML/ZIP are frozen feature references, not production templates.
 
-## 3. ما تم التحقق منه في أساس Frappe
-على رأس المصالحة `4a7c692`:
-- EGID0 CI وCodeQL وDatadog workflow: ناجحة.
-- Frappe 15 / MariaDB 10.11: 64 اختبار تكامل ناجح.
-- Frappe 16.65.0 / MariaDB 11.8.10: 64 اختبار تكامل ناجح.
-- شمل الاختبار تثبيت التطبيق وتشغيل الاختبارات على قاعدة MariaDB مؤقتة؛ لا يثبت ذلك اكتمال وحدات EGID أو جاهزية الإنتاج.
+## 2. Repository checkpoints
+| Reference | Current HEAD | State |
+|---|---|---|
+| EGID0 `main` | `52b8afbeb01711e15a1de67a45a93a1015264e17` | PR #65 merged; read-only for this reconciliation |
+| Original `EGID-UNIFIED-FRAPPE-CORE` | `ffaeb360787228b9e070aedd45ec6d16f60e819e` | Preserved source branch; do not overwrite |
+| PR #63 foundation | `ce2bb8c1decd6963333f828e06d85aded59a21af` | Draft, not merged |
+| PR #66 reconciliation | `bb6ac0d4d313eac43f6b607633c9951d49e4edf8` | Draft, not merged |
 
-## 4. المواد المستعادة إلى هذا الفرع
-تم استعادة الوثائق المعمارية والتنفيذية والأمنية، وترحيلات 12 ديسمبر، واختبارات العقود/التكامل، وملفات Agent Runtime الإضافية، وموصلات Frappe الأمامية من الفرع الأصلي. كما استعيدت إلى واجهة React الحالية حقول تأهيل الوساطة الفنية، وحقول العقار الفنية/القانونية، وربط طلبات الخدمات بالمشروعات والمسؤولية والتكلفة والموعد، وإسناد الوساطة بوسيط ومشرف، والحجز الذري، وسجل دفعات العمولات وانتقالات حالتها عبر RPC خادمي. اجتازت هذه النسخة 99/99 اختبار Node/Contract.
-**ترحيلات Supabase مستعادة كمصدر كود واختبارات فقط؛ لم تُنفذ على أي قاعدة حية.**
+Latest tree comparison: original branch has 55 files not present in PR #66; PR #66 has 66 files not present in the original; 39 shared paths have different contents. The original branch is not a duplicate of PR #63 or PR #66.
 
-تبقى ملفات Frappe القديمة المتعارضة مع هيكل التطبيق الحالي في مرحلة مطابقة قبل التفعيل، خصوصاً:
-- DocType `EGID Industrial Asset` مقابل `Industrial Property`.
-- الحزمة القديمة `egid_core/api/v1` مقابل ملف `api.py` الحالي.
-- أسماء الأدوار والوحدات القديمة مقابل أدوار PR #63.
-لا تُفعّل نسختان من الكيان نفسه ولا يُسمح بالكتابة المزدوجة.
+The ten Frappe module scaffolds and `modules.txt` have now been restored into PR #66. The remaining original-only Frappe source includes the legacy asset/inquiry DocTypes, versioned API endpoints, internal AI Operations Desk page, requirements file and tests. These are held for controlled integration, not discarded.
 
-## 5. مرجع v29 / RC6
-ملفات HTML/ZIP المرجعية محفوظة دون تعديل، وتُستخدم كمصدر متطلبات لا كقالب تشغيل إنتاجي. الميزات المطلوب تحويلها إلى DocTypes وWorkflows وواجهات Frappe/React عند قبولها:
-- WF-1 التحقق من الأصل الصناعي (14 مرحلة).
-- WF-2 الوساطة وإغلاق الصفقة (10 مراحل).
-- WF-3 التراخيص والموافقات الحكومية.
-- WF-4 المرافق والبيئة.
-- WF-5 الفوترة والعمولات والضريبة.
-- WF-6 حجز المعاينات بثلاث فترات.
-- WF-7 حوكمة المالك وسجل التدقيق.
-- مصفوفة مسؤولية من خمسة اختيارات: EGID، فريق العميل الداخلي، مقدم خدمة خارجي، غير مطلوب، مؤجل.
-- مقارنة اقتصادية ثلاثية: شراء وبناء، إيجار مصنع جاهز، تصنيع لدى الغير.
-- كتالوج التوريد، الإشعارات، التصدير، التحليلات، وغرف/مساحات المشروعات.
-- معدلات العمولة والضريبة الواردة في النموذج قيم توضيحية فقط؛ يجب أن تكون قواعد إدارية قابلة للضبط ومعتمدة قبل أي احتساب تشغيلي.
-- أدوات GIS/الإحداثيات مؤجلة وفق القرار السابق ولا تعطل تسليم النواة.
-- أي خزنة محلية داخل المتصفح ليست بديلاً عن تخزين مستندات خادمي محكوم بالصلاحيات والتدقيق والاحتفاظ.
-- الذكاء الاصطناعي داخلي استشاري؛ لا اعتماد مالي أو نشر أو رد نهائي أو تغيير حساس دون موافقة بشرية.
+## 3. Verified validation on PR #66 head `bb6ac0d`
+- Node test suite: **101/101 passed**.
+- TypeScript/Vite build and delivery packaging: passed.
+- Security/workflow contract tests: passed.
+- Agent Runtime CI: passed.
+- CodeQL Advanced: passed.
+- Datadog workflow: passed; live synthetics remain conditional on configured credentials.
+- Frappe 15 / MariaDB 10.11: **64 integration tests passed**.
+- Frappe 16.65.0 / MariaDB 11.8: **64 integration tests passed**.
 
-## 6. الترتيب التنفيذي التالي
-1. إكمال مطابقة DocTypes والأدوار وAPI packages بين الفرع الأصلي وPR #63.
-2. استعادة الوحدات العشر في `modules.txt` مع الحفاظ على أسماء DocTypes القائمة حتى اجتياز اختبارات النقل.
-3. دمج مسارات الوساطة والعمولات والمراسلات والخدمات والمشروعات من ترحيلات 12 ديسمبر واختبارها في PGlite.
-4. نقل مصفوفة المسؤولية والخدمات وسير العمل إلى Frappe v16، ثم واجهة Frappe Portal/Desk.
-5. ربط React فقط بالواجهات التخصصية المتفق عليها، دون قواعد أعمال موازية.
-6. اختبار عربي/إنجليزي، RTL/LTR، أمان الملكية، وتدفق الأعمال قبل أي دمج أو نشر.
+These results validate the isolated PR #66 source and disposable test environments. They do not establish production readiness, data cutover, full module completion, or browser acceptance.
 
-**قاعدة الاعتماد:** لا دمج ولا نشر ولا تنفيذ ترحيل حي لمجرد نجاح البناء أو وجود DocType؛ يلزم اجتياز بوابات القبول لكل وحدة.
+## 4. Work preserved in PR #66
+- Accepted architecture, readiness, security, data-ownership, migration and AI-governance documentation.
+- Nine December 12 Supabase migrations as source files only; none were executed against a live database.
+- PGlite-backed brokerage, booking, lifecycle, role-scope and RPC tests.
+- Additional Agent Runtime supervisor, delegation, registry, worker, backup and restore-drill code/tests.
+- Six Frappe frontend adapters and the ten-domain module scaffold.
+- React workflow features restored without replacing the newer main shell:
+  - structured brokerage qualification;
+  - industrial-property technical/legal fields;
+  - project-linked service requests and five-option responsibility selection;
+  - broker/supervisor assignment with separation of duties;
+  - atomic consultation booking;
+  - server-authoritative commission status and payment RPCs.
+- Security contract tests now assert server-side RPC enforcement rather than weaker client-side table updates.
+
+## 5. Frappe source still to integrate
+1. Add and test the original `EGID Industrial Asset` and `EGID Asset Inquiry` DocTypes alongside the 12-DocType foundation.
+2. Resolve `EGID Industrial Asset` versus `Industrial Property` as one canonical asset model. Preserve asset inquiry separately from general service requests.
+3. Reconcile the old `api/v1` package with the current `api.py` implementation without breaking existing API paths.
+4. Merge the original roles and Desk page configuration with current server-side tenant permissions.
+5. Activate only the internal AI Operations API/page. Do not enable the legacy customer-facing assistant endpoint; AI remains advisory and human-approved.
+6. Convert the v29/RC6 seven workflows and service catalog into Frappe DocTypes, Workflows, roles and accepted Portal/Desk surfaces.
+7. Implement the project-level responsibility child table; the restored React request fields are not yet a complete Frappe project matrix.
+
+## 6. EGID-V3 and preview state
+- EGID-V3 contains seven PWA-related files absent from current main: four icon assets, a service worker, a headers template and publishing documentation; its `index.html` and `manifest.webmanifest` also differ.
+- The current main Pages workflow builds Vite `dist/` and is manual-only (`workflow_dispatch`). Automatic deployment was deliberately stopped by commit `0c50e3f`.
+- Latest successful Pages run 48855763164 deployed `0c50e3f` at 2026-12-11 19:13 UTC. PR #65 merged at 19:20 UTC as `52b8af`; therefore the public preview is stale and does not contain the EGID-V3 merge. PR #66 is also not deployed.
+- No manual deployment was triggered. The legacy service worker and `_headers` template are not to be activated as-is.
+
+## 7. Remaining release gates
+- Complete the Frappe DocType/API/role reconciliation and add domain workflows.
+- Reconcile current Supabase schema history with the nine restored migration sources; do not replay live migrations.
+- Complete authenticated browser acceptance in Arabic/English RTL/LTR, iPhone safe areas, tablet, desktop and landscape.
+- Verify every critical click path and role boundary.
+- Obtain explicit owner approval before any merge, manual Pages dispatch, production deployment or data cutover.
+
+## 8. Out-of-scope side effect to disclose
+A separate EGID3 branch `codex/egid3-phase3-foundation` was modified during a Frappe v16/ERPNext compatibility check. Its disposable integration workflow passed after adding two missing DocType controllers and starting Bench Redis services. The repository's existing Pages workflow also automatically published that branch's preview. No EGID1 or production database was changed. Further EGID3 changes are stopped pending explicit authorization.
