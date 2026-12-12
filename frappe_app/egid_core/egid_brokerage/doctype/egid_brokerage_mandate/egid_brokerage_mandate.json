@@ -16,6 +16,14 @@
       "in_list_view": 1
     },
     {
+      "fieldname": "brokerage_case",
+      "label": "Brokerage Case",
+      "fieldtype": "Link",
+      "options": "EGID Brokerage Case",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
       "fieldname": "industrial_asset",
       "label": "Industrial Asset",
       "fieldtype": "Link",
