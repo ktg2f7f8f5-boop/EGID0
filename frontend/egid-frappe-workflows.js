@@ -147,6 +147,9 @@
       transaction_type: document.getElementById("na-op")?.value || null,
       location_address: (document.getElementById("na-location-address")?.value || "").trim() || null,
       google_maps_url: (document.getElementById("na-location-url")?.value || "").trim() || null,
+      latitude: document.getElementById("na-latitude")?.value || null,
+      longitude: document.getElementById("na-longitude")?.value || null,
+      coordinate_source: document.getElementById("na-coordinate-source")?.value || null,
       title_ar: (document.getElementById("na-title-ar")?.value || "").trim() || null,
       title_en: (document.getElementById("na-title-en")?.value || "").trim() || null,
       land_area_sqm: document.getElementById("na-land-area")?.value || null,
@@ -232,6 +235,19 @@
               <input type="date" id="egid-license-expiry-${esc(item.name)}" value="${esc(item.license_expiry_date || "")}" />
               <button class="pill" data-egid-license-review data-id="${esc(item.name)}">${tr("حفظ مراجعة الترخيص","Save licence review")}</button>
             </div>
+            <p class="note">${tr("حالة الإحداثيات: ","Coordinate status: ")}${esc(item.coordinate_status || "Not Provided")} · ${esc(item.coordinate_source || tr("المصدر غير محدد","Source not supplied"))}</p>
+            ${item.coordinate_status === "Submitted" ? `
+              <div class="row">
+                <input type="number" step="0.0000001" min="-90" max="90" id="egid-lat-${esc(item.name)}" value="${esc(item.latitude ?? "")}" placeholder="${tr("خط العرض","Latitude")}"/>
+                <input type="number" step="0.0000001" min="-180" max="180" id="egid-lng-${esc(item.name)}" value="${esc(item.longitude ?? "")}" placeholder="${tr("خط الطول","Longitude")}"/>
+              </div>
+              <select id="egid-coordinate-source-${esc(item.name)}">
+                ${["Owner supplied pin","Google Maps shared location","EGID field survey","Official GIS reference","Supporting document"].map((source) => `<option value="${source}" ${source === item.coordinate_source ? "selected" : ""}>${source}</option>`).join("")}
+              </select>
+              <div class="row">
+                <button class="pill" data-egid-coordinate-review="Verified" data-id="${esc(item.name)}">${tr("اعتماد الموقع","Verify location")}</button>
+                <button class="pill" data-egid-coordinate-review="Rejected" data-id="${esc(item.name)}">${tr("رفض الإحداثيات","Reject coordinates")}</button>
+              </div>` : ""}
             ${item.verification_status === "Pending Review" ? `
               <textarea rows="2" id="egid-review-note-${esc(item.name)}" placeholder="${tr("ملاحظات المراجع (داخلية)","Reviewer notes (internal)")}"></textarea>
               <div class="row">
@@ -482,9 +498,10 @@
     }
     const review = target.closest("[data-egid-review]");
     const licenseReview = target.closest("[data-egid-license-review]");
+    const coordinateReview = target.closest("[data-egid-coordinate-review]");
     const publish = target.closest("[data-egid-publish]");
     const updateInquiry = target.closest("[data-egid-iq-update]");
-    if ((review || licenseReview || publish || updateInquiry) && configured()) {
+    if ((review || licenseReview || coordinateReview || publish || updateInquiry) && configured()) {
       event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
       try {
         const ctx = await getContext(true);
@@ -500,6 +517,14 @@
           const decision = document.getElementById("egid-license-decision-" + id)?.value;
           const expiry_date = document.getElementById("egid-license-expiry-" + id)?.value || null;
           await client().reviewAssetLicense({ asset: id, decision, expiry_date });
+        } else if (coordinateReview) {
+          if (!ctx.capabilities.review_assets) throw new Error("Coordinate review permission required.");
+          const id = coordinateReview.dataset.id;
+          const decision = coordinateReview.dataset.egidCoordinateReview;
+          const latitude = document.getElementById("egid-lat-" + id)?.value || null;
+          const longitude = document.getElementById("egid-lng-" + id)?.value || null;
+          const source = document.getElementById("egid-coordinate-source-" + id)?.value || null;
+          await client().reviewAssetCoordinates({ asset: id, decision, latitude, longitude, source });
         } else if (publish) {
           if (!ctx.capabilities.review_assets) throw new Error("Publish permission required.");
           await client().publishAsset({ asset: publish.dataset.id });
