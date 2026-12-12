@@ -139,7 +139,7 @@ class AgentSupervisionScopeTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_configured_owner_can_read_supervision_history(self):
         from egid_agents.api import get_agent_supervision_history
-        with patch("egid_agents.api.get_agent_supervision", return_value=self.assignment), \\
-             patch("egid_agents.api.human_supervision_history", return_value=[{"reason": "approved"}]):
-            result = await get_agent_supervision_history("seo_intelligence", "human:egid-owner")
+        with patch("egid_agents.api.get_agent_supervision", return_value=self.assignment):
+            with patch("egid_agents.api.human_supervision_history", return_value=[{"reason": "approved"}]):
+                result = await get_agent_supervision_history("seo_intelligence", "human:egid-owner")
         self.assertEqual(result["events"][0]["reason"], "approved")
