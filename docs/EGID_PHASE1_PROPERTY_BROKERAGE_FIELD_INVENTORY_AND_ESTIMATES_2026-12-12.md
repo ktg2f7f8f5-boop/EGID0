@@ -221,3 +221,10 @@ Use a provisional blended engineering rate assumption of **EGP 950–1,750/hour*
 
 ## H. AI assistants and agents — architecture reservation, not Phase 1 blocker
 Keep an extension point for the EGID contextual assistant and future specialist agents. During Phase 1, establish safe read-only knowledge retrieval from published platform content, permission-filtered context, audit logs, and a server-side provider abstraction. Do not allow agents to approve property publication, issue official replies, change financial records, or contact customers autonomously. Specialist agents (property, brokerage, licensing, finance, operations) follow after core roles, records, APIs and audit are stable.
+
+
+## Phase 1 implementation update — bilingual and commercial property fields
+
+The Frappe Industrial Asset DocType now includes separate Arabic/English titles and descriptions, separate land and built areas, asking price with controlled EGP/USD/EUR currency, and industrial licence review status/expiry. The authenticated submission API accepts and validates these fields; the public verified/published projection includes the bilingual/commercial/licence fields while continuing to exclude internal notes and reviewer evidence. Licence state remains an administrative evidence status, not a legal certification.
+
+**Still open:** technical utilities/structure fields, evidence document model, owner/organization identity crosswalk, and complete source-schema reconciliation. No Supabase migration was applied and no customer data was converted.
