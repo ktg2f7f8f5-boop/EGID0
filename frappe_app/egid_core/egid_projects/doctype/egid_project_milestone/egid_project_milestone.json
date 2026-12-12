@@ -1,0 +1,55 @@
+{
+  "doctype": "DocType",
+  "name": "EGID Project Milestone",
+  "module": "EGID Projects",
+  "custom": 0,
+  "istable": 1,
+  "track_changes": 0,
+  "fields": [
+    {
+      "fieldname": "milestone_title",
+      "label": "Milestone",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "lifecycle_stage",
+      "label": "Lifecycle Stage",
+      "fieldtype": "Select",
+      "options": "Opportunity\nPre-Feasibility\nFeasibility\nSite Selection\nLand / Facility Acquisition\nLicensing\nDesign & Engineering\nFinancing\nProcurement\nConstruction & Installation\nPre-Operation\nOperation\nExpansion\nClosed",
+      "reqd": 1
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "options": "Not Started\nIn Progress\nBlocked\nCompleted\nDeferred",
+      "default": "Not Started",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "responsible_user",
+      "label": "Responsible User",
+      "fieldtype": "Link",
+      "options": "User"
+    },
+    {
+      "fieldname": "target_date",
+      "label": "Target Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "completed_on",
+      "label": "Completed On",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "milestone_note",
+      "label": "Notes",
+      "fieldtype": "Small Text"
+    }
+  ],
+  "permissions": []
+}
