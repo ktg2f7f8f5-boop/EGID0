@@ -11,5 +11,5 @@ after_install = "egid_core.install.after_install"
 after_migrate = "egid_core.install.after_migrate"
 
 # Frappe Desk is the primary staff/administration interface. Frappe Web Portal is
-# the default customer/expert experience; optional React surfaces must use the
-# documented Frappe API contract and must not duplicate domain ownership.
+# the default customer/expert experience. React is outside the current target
+# implementation scope; do not add parallel frontend workflows or duplicate ownership.
