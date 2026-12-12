@@ -9,52 +9,287 @@
   "title_field": "license_subject",
   "search_fields": "license_subject,license_type,authority,project_reference,service_request",
   "fields": [
-    {"fieldname":"license_subject","label":"License / Compliance Subject","fieldtype":"Data","reqd":1,"in_list_view":1},
-    {"fieldname":"license_type","label":"License / Approval Type","fieldtype":"Select","options":"Industrial Operating License\nIndustrial Registry\nEnvironmental Approval\nCivil Defense / Fire Approval\nBuilding Permit\nUtilities Connection\nLand Allocation / Industrial Authority\nImport / Export Registration\nTax / Commercial Registration\nOther","reqd":1,"in_list_view":1},
-    {"fieldname":"other_license_type","label":"Other License Type","fieldtype":"Data"},
-    {"fieldname":"service_request","label":"Related Service Request","fieldtype":"Link","options":"EGID Service Request"},
-    {"fieldname":"industrial_asset","label":"Related Industrial Asset","fieldtype":"Link","options":"EGID Industrial Asset"},
-    {"fieldname":"project_reference","label":"Related Project Reference","fieldtype":"Data"},
-    {"fieldname":"authority_section","label":"Authority and Scope","fieldtype":"Section Break"},
-    {"fieldname":"authority","label":"Issuing Authority","fieldtype":"Data","reqd":1,"in_list_view":1},
-    {"fieldname":"jurisdiction","label":"Governorate / City / Industrial Zone","fieldtype":"Data"},
-    {"fieldname":"facility_activity","label":"Industrial Activity","fieldtype":"Data"},
-    {"fieldname":"responsibility","label":"Responsible Party","fieldtype":"Select","options":"EGID\nClient Internal Team\nExternal Approved Party\nDeferred / Not Required","default":"EGID","reqd":1},
-    {"fieldname":"responsible_user","label":"Assigned Responsible User","fieldtype":"Link","options":"User"},
-    {"fieldname":"requirement_status","label":"Requirement Status","fieldtype":"Select","options":"Required\nOptional\nNot Required\nDeferred","default":"Required","reqd":1},
-    {"fieldname":"workflow_section","label":"Lifecycle and Dates","fieldtype":"Section Break"},
-    {"fieldname":"status","label":"Status","fieldtype":"Select","options":"Identified\nPreparing\nSubmitted\nUnder Review\nAdditional Information Required\nApproved\nRejected\nExpired\nOn Hold\nNot Required","default":"Identified","reqd":1,"in_list_view":1},
-    {"fieldname":"stage","label":"Project Stage","fieldtype":"Select","options":"Pre-Feasibility\nFeasibility\nLand Acquisition\nDesign\nConstruction\nPre-Operation\nOperation\nExpansion"},
-    {"fieldname":"target_submission_date","label":"Target Submission Date","fieldtype":"Date"},
-    {"fieldname":"submitted_on","label":"Submitted On","fieldtype":"Date"},
-    {"fieldname":"decision_date","label":"Decision Date","fieldtype":"Date"},
-    {"fieldname":"expiry_date","label":"Expiry Date","fieldtype":"Date"},
-    {"fieldname":"next_action_date","label":"Next Action Date","fieldtype":"Date"},
-    {"fieldname":"cost_section","label":"Costs and Evidence","fieldtype":"Section Break"},
-    {"fieldname":"estimated_cost","label":"Estimated Cost","fieldtype":"Currency"},
-    {"fieldname":"confirmed_cost","label":"Confirmed Cost","fieldtype":"Currency"},
-    {"fieldname":"currency","label":"Currency","fieldtype":"Link","options":"Currency","default":"EGP"},
-    {"fieldname":"cost_confirmation_file","label":"Written Cost Confirmation","fieldtype":"Attach"},
-    {"fieldname":"application_reference","label":"Authority Application Reference","fieldtype":"Data"},
-    {"fieldname":"decision_document","label":"License / Authority Decision Document","fieldtype":"Attach"},
-    {"fieldname":"supporting_documents","label":"Supporting Documents","fieldtype":"Attach"},
-    {"fieldname":"evidence_notes","label":"Evidence Notes","fieldtype":"Small Text"},
-    {"fieldname":"governance_section","label":"Governance and Audit","fieldtype":"Section Break"},
-    {"fieldname":"created_by_user","label":"Created By","fieldtype":"Link","options":"User","read_only":1},
-    {"fieldname":"last_reviewed_by","label":"Last Reviewed By","fieldtype":"Link","options":"User","read_only":1},
-    {"fieldname":"last_reviewed_on","label":"Last Reviewed On","fieldtype":"Datetime","read_only":1},
-    {"fieldname":"internal_notes","label":"Internal Notes","fieldtype":"Small Text","permlevel":1}
+    {
+      "fieldname": "license_subject",
+      "label": "License / Compliance Subject",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "license_type",
+      "label": "License / Approval Type",
+      "fieldtype": "Select",
+      "options": "Industrial Operating License\nIndustrial Registry\nEnvironmental Approval\nCivil Defense / Fire Approval\nBuilding Permit\nUtilities Connection\nLand Allocation / Industrial Authority\nImport / Export Registration\nTax / Commercial Registration\nOther",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "other_license_type",
+      "label": "Other License Type",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "service_request",
+      "label": "Related Service Request",
+      "fieldtype": "Link",
+      "options": "EGID Service Request"
+    },
+    {
+      "fieldname": "industrial_asset",
+      "label": "Related Industrial Asset",
+      "fieldtype": "Link",
+      "options": "EGID Industrial Asset"
+    },
+    {
+      "fieldname": "project_reference",
+      "label": "Related Project Reference",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "authority_section",
+      "label": "Authority and Scope",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "authority",
+      "label": "Issuing Authority",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "jurisdiction",
+      "label": "Governorate / City / Industrial Zone",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "facility_activity",
+      "label": "Industrial Activity",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "responsibility",
+      "label": "Responsible Party",
+      "fieldtype": "Select",
+      "options": "EGID\nClient Internal Team\nExternal Approved Party\nDeferred / Not Required",
+      "default": "EGID",
+      "reqd": 1
+    },
+    {
+      "fieldname": "responsible_user",
+      "label": "Assigned Responsible User",
+      "fieldtype": "Link",
+      "options": "User"
+    },
+    {
+      "fieldname": "external_agreement_signed",
+      "label": "External Provider Written Agreement Signed",
+      "fieldtype": "Check",
+      "default": 0,
+      "permlevel": 1
+    },
+    {
+      "fieldname": "external_agreement_file",
+      "label": "Private External Provider Agreement",
+      "fieldtype": "Attach",
+      "permlevel": 1
+    },
+    {
+      "fieldname": "external_agreement_reference",
+      "label": "External Agreement Reference",
+      "fieldtype": "Data",
+      "permlevel": 1
+    },
+    {
+      "fieldname": "external_agreement_signed_on",
+      "label": "Agreement Signed On",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "permlevel": 1
+    },
+    {
+      "fieldname": "requirement_status",
+      "label": "Requirement Status",
+      "fieldtype": "Select",
+      "options": "Required\nOptional\nNot Required\nDeferred",
+      "default": "Required",
+      "reqd": 1
+    },
+    {
+      "fieldname": "workflow_section",
+      "label": "Lifecycle and Dates",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "options": "Identified\nPreparing\nSubmitted\nUnder Review\nAdditional Information Required\nApproved\nRejected\nExpired\nOn Hold\nNot Required",
+      "default": "Identified",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "stage",
+      "label": "Project Stage",
+      "fieldtype": "Select",
+      "options": "Pre-Feasibility\nFeasibility\nLand Acquisition\nDesign\nConstruction\nPre-Operation\nOperation\nExpansion"
+    },
+    {
+      "fieldname": "target_submission_date",
+      "label": "Target Submission Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "submitted_on",
+      "label": "Submitted On",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "decision_date",
+      "label": "Decision Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "expiry_date",
+      "label": "Expiry Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "next_action_date",
+      "label": "Next Action Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "cost_section",
+      "label": "Costs and Evidence",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "estimated_cost",
+      "label": "Estimated Cost",
+      "fieldtype": "Currency"
+    },
+    {
+      "fieldname": "confirmed_cost",
+      "label": "Confirmed Cost",
+      "fieldtype": "Currency"
+    },
+    {
+      "fieldname": "currency",
+      "label": "Currency",
+      "fieldtype": "Link",
+      "options": "Currency",
+      "default": "EGP"
+    },
+    {
+      "fieldname": "cost_confirmation_file",
+      "label": "Written Cost Confirmation",
+      "fieldtype": "Attach"
+    },
+    {
+      "fieldname": "application_reference",
+      "label": "Authority Application Reference",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "decision_document",
+      "label": "License / Authority Decision Document",
+      "fieldtype": "Attach"
+    },
+    {
+      "fieldname": "supporting_documents",
+      "label": "Supporting Documents",
+      "fieldtype": "Attach"
+    },
+    {
+      "fieldname": "evidence_notes",
+      "label": "Evidence Notes",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "governance_section",
+      "label": "Governance and Audit",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "created_by_user",
+      "label": "Created By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1
+    },
+    {
+      "fieldname": "last_reviewed_by",
+      "label": "Last Reviewed By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1
+    },
+    {
+      "fieldname": "last_reviewed_on",
+      "label": "Last Reviewed On",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    },
+    {
+      "fieldname": "internal_notes",
+      "label": "Internal Notes",
+      "fieldtype": "Small Text",
+      "permlevel": 1
+    }
   ],
   "permissions": [
-    {"role":"System Manager","read":1,"write":1,"create":1,"delete":0,"report":1,"export":1,"share":1},
-    {"role":"EGID Project Manager","read":1,"write":1,"create":1,"report":1},
-    {"role":"EGID Verification Officer","read":1,"write":1,"create":1,"report":1},
-    {"role":"EGID Read Only Auditor","read":1,"report":1},
-    {"role":"System Manager","read":1,"write":1,"permlevel":1},
-    {"role":"EGID Project Manager","read":1,"write":1,"permlevel":1},
-    {"role":"EGID Verification Officer","read":1,"write":1,"permlevel":1}
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 0,
+      "report": 1,
+      "export": 1,
+      "share": 1
+    },
+    {
+      "role": "EGID Project Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Verification Officer",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Read Only Auditor",
+      "read": 1,
+      "report": 1
+    },
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "permlevel": 1
+    },
+    {
+      "role": "EGID Project Manager",
+      "read": 1,
+      "write": 1,
+      "permlevel": 1
+    },
+    {
+      "role": "EGID Verification Officer",
+      "read": 1,
+      "write": 1,
+      "permlevel": 1
+    }
   ],
-  "sort_field":"modified",
-  "sort_order":"DESC",
-  "is_submittable":0
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "is_submittable": 0
 }
