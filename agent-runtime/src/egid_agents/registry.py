@@ -268,12 +268,13 @@ def assign_human_manager(agent_id: str, manager_id: str, assigned_by: str,
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='task_assignment_audit'"
         ).fetchone()
         if has_reviews and has_task_audit:
-            pending = db.execute("""SELECT task_id,manager_id FROM task_human_reviews
+            pending = db.execute("""SELECT task_id,manager_id,backup_manager_id FROM task_human_reviews
                 WHERE task_id IN (SELECT task_id FROM delegated_tasks WHERE assigned_agent_id=?)
                 AND review_status IN ('awaiting_agent_result','pending','returned','escalated')""",
                 (agent_id,)).fetchall()
             for review in pending:
-                if review["manager_id"] == manager_id:
+                if (review["manager_id"] == manager_id and
+                        (review["backup_manager_id"] or "") == (backup_manager_id or "")):
                     continue
                 task_row = db.execute(
                     "SELECT assigned_agent_id FROM delegated_tasks WHERE task_id=?",
