@@ -110,3 +110,11 @@ The registry roadmap must include the following separately manageable specialist
 - Market Intelligence Editor / Quality Reviewer
 
 Detailed mandates, source policy, public-contact boundaries, data records, cadence, KPIs and release gates are defined in [EGID_MARKET_INTELLIGENCE_AND_RELATIONSHIP_AGENTS_2026-12-12.md](EGID_MARKET_INTELLIGENCE_AND_RELATIONSHIP_AGENTS_2026-12-12.md). These role definitions do not assert that the runtime registry has been seeded with these agents yet. All external distribution, prospect outreach and greetings remain human-approved; personal occasions require voluntarily supplied/confirmed data and consent. No private financial data collection or inferred personal contact details are permitted.
+
+
+
+## Scope extension — Reverse Engineering & Applied Research Office
+
+Add a separately governed internal research function, led by a human-appointed Head of Reverse Engineering & Applied Research and coordinated by the EGID AI Manager. Initial specialist roles: Systems & Product Reverse Engineering Analyst; Industrial Process & Production Systems Analyst; Software Architecture & Workflow Analyst; Business Model & Competitor Teardown Analyst; Research Synthesis & Evidence Analyst; Solution Design & Options Analyst; Validation, Risk & Quality Reviewer. The detailed mandate, research method, report format, safeguards, integration points, KPIs and initial work queue are specified in [EGID_REVERSE_ENGINEERING_RESEARCH_OFFICE_2026-12-12.md](EGID_REVERSE_ENGINEERING_RESEARCH_OFFICE_2026-12-12.md).
+
+These roles are proposed registry entries only; do not represent them as seeded or active until implemented and verified. They operate read-only at first, use only authorized materials and tests, preserve evidence provenance, and provide options/recommendations for human review. No unauthorized access, circumvention, proprietary copying, intrusive testing, autonomous production changes or decision authority is permitted.
