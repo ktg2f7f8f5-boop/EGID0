@@ -4,6 +4,8 @@ from frappe.model.document import Document
 
 class EGIDProjectResponsibility(Document):
     def validate(self):
+        if self.service_area == "Other" and not self.other_service_area:
+            frappe.throw("حدد مجال الخدمة المخصص عند اختيار Other.")
         if self.other_service_area and self.service_area != "Other":
             frappe.throw("حدد مجال الخدمة Other قبل إدخال مجال مخصص.")
 
@@ -24,6 +26,12 @@ class EGIDProjectResponsibility(Document):
                 frappe.throw("لا يمكن إسناد العمل إلى جهة خارجية قبل اعتمادها والتحقق منها بواسطة EGID.")
             if not self.external_agreement_signed or not self.external_agreement_file:
                 frappe.throw("يلزم وجود اتفاق مكتوب موقّع ومرفق قبل اعتماد الإسناد الخارجي.")
+
+        if self.responsibility == "EGID" and self.status in ("In Progress", "Under Review", "Completed") and not self.assigned_user:
+            frappe.throw("حدد الموظف المسؤول من EGID قبل بدء التنفيذ أو اعتماده.")
+
+        if self.responsibility == "Client Internal Team" and self.status in ("In Progress", "Under Review", "Completed") and not self.client_responsible_name:
+            frappe.throw("حدد مسؤول العميل الداخلي قبل بدء التنفيذ أو اعتماده.")
 
         if self.responsibility == "Deferred / Not Required":
             if self.status not in ("Not Started", "Deferred"):
