@@ -7,7 +7,7 @@ class TestEGIDFoundation(FrappeTestCase):
         self.assertTrue(frappe.db.exists("DocType", "EGID Industrial Asset"))
         self.assertTrue(frappe.db.exists("DocType", "EGID Asset Inquiry"))
         for doctype in (
-            "EGID Brokerage Mandate", "EGID Brokerage Viewing",
+            "EGID Brokerage Case", "EGID Brokerage Mandate", "EGID Brokerage Viewing",
             "EGID Brokerage Offer", "EGID Brokerage Deal",
             "EGID Brokerage Commission", "EGID Brokerage Payment Receipt",
         ):
@@ -39,7 +39,8 @@ class TestEGIDFoundation(FrappeTestCase):
 
     def test_brokerage_records_have_required_linkage_fields(self):
         expected = {
-            "EGID Brokerage Mandate": ("industrial_asset", "client", "commission_basis"),
+            "EGID Brokerage Case": ("source_inquiry", "industrial_asset", "client", "assigned_broker", "status"),
+            "EGID Brokerage Mandate": ("brokerage_case", "industrial_asset", "client", "commission_basis"),
             "EGID Brokerage Viewing": ("industrial_asset", "client", "scheduled_at"),
             "EGID Brokerage Offer": ("mandate", "industrial_asset", "amount", "parent_offer"),
             "EGID Brokerage Deal": ("mandate", "accepted_offer", "agreed_amount"),
@@ -74,6 +75,7 @@ class TestEGIDFoundation(FrappeTestCase):
 
     def test_brokerage_workflow_api_is_registered(self):
         for method in (
+            "qualify_brokerage_case", "assign_brokerage_case", "transition_brokerage_case",
             "submit_mandate", "approve_mandate", "transition_viewing",
             "transition_offer", "complete_deal", "issue_commission_invoice",
             "record_commission_receipt",
