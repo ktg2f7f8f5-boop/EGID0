@@ -27,7 +27,7 @@ class WorkerTests(unittest.TestCase):
             "human:test-admin"
         )
         delegation.assign_task(
-            self.task["task_id"], "industrial_asset", "human:test-admin", "Approved test assignment"
+            self.task["task_id"], "industrial_asset", "human:test-manager", "Approved test assignment"
         )
 
     def tearDown(self):
