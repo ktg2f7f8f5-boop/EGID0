@@ -60,11 +60,11 @@ The runtime SQLite volume must be private, persistent, access-controlled, and ba
 | Maintenance | Testing, Paused, Retired |
 | Retired | none |
 
-Activation requires a human approval/certification evidence reference. The API currently identifies the configured admin actor using server configuration; production SSO/user identity integration is still required.
+Activation requires both a human approval/certification evidence reference and an assigned direct human manager. If no manager is assigned, the escalation authority is the EGID owner and senior management, but this fallback does not replace direct supervision. Privileged writes now require a short-lived HMAC-signed Frappe human principal; the runtime consumes a one-time nonce and rejects replay. The Frappe session identity is the audit actor.
 
 ## Security constraints
 
-- Registry and lifecycle APIs require the separate admin bearer credential.
+- Registry reads require the private admin bearer credential; privileged writes require the admin bearer credential plus the trusted Frappe HMAC identity assertion.
 - No browser-side secret or provider credential.
 - No agent can call lifecycle APIs using its normal agent token.
 - No API for self-granting tools, changing role permissions, or deleting audit records.
@@ -128,3 +128,22 @@ The required successor-version, task continuity, independent policy plane, audit
 ## Data intelligence and fixed reporting extension
 
 The reporting design covers AI agents, employees, customers, supervisors, departments, market/SEO/marketing and platform controls, with minute, hourly, daily, weekly, monthly, quarterly, semiannual and annual cadences. See [EGID Data Intelligence, Monitoring and Fixed Reporting System](EGID_DATA_INTELLIGENCE_MONITORING_AND_FIXED_REPORTING_2026-12-12.md) and the machine-readable schedule at `agent-runtime/policies/reporting-cadence.yaml`. This is a design/configuration artifact only: no durable scheduler, unified event store, source adapters or live periodic report generation is deployed yet. Do not describe reports as live until ingestion, reconciliation, access controls and scheduled execution pass acceptance tests.
+
+
+## Implemented extension — Human supervision and manager-owned review
+
+The current branch now implements:
+- Per-agent direct manager, backup manager, review scope, assignment reason, effective timestamp and default escalation to EGID owner/senior management.
+- Manager assignment history with application-level append-only protections.
+- Activation gate: no agent can become Active without a direct human manager and approval evidence.
+- Task assignment snapshots the manager and backup manager. Agent completion, failure or explicit human-review status creates a pending manager review; the agent cannot confirm its own output.
+- Human decisions: confirm, return for correction, or escalate. Only the assigned manager, backup manager, or configured owner principal can decide.
+- Changing an agent manager transfers its open task reviews to the new manager and records the transfer in the task audit.
+- Direct/backup managers see only their assigned agents and review items. Full-registry visibility is limited to explicitly configured owner and operations-admin principals.
+- Model review decisions also record the human principal.
+
+The Frappe Desk page is named **EGID AI Operations**. It provides manager assignment, supervision visibility, the manager review queue, and confirm/return/escalate actions. Frappe roles are System Manager, EGID AI Operations Manager, and EGID AI Agent Supervisor. The supervisor role is scoped to assigned records; only System Manager and EGID AI Operations Manager can change manager assignments.
+
+The runtime bridge is server-to-server. The browser never receives the runtime admin token or HMAC secret. The Frappe site must privately configure egid_agent_runtime_url, egid_agent_admin_token and egid_agent_proxy_secret; the runtime must privately configure the matching EGID_AGENT_ADMIN_TOKEN and EGID_TRUSTED_PROXY_SECRET. Explicit owner and operations-admin principal allowlists must be provisioned with real Frappe user IDs. No real human manager identities have been invented or preassigned.
+
+**Deployment boundary:** the page, bridge and runtime endpoints are committed to the repository and covered by static/runtime CI as those runs complete. They are not yet a live operational system: no Frappe site, private runtime host, secret exchange, SSO deployment, production audit shipping or worker processes have been provisioned in this branch. GitHub Pages remains a static preview only.
