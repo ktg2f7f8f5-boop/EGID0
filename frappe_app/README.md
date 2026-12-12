@@ -44,3 +44,29 @@ The approved root preview remains independent until a Frappe staging host exists
 ## Not production-ready yet
 
 No Frappe bench, MariaDB site, reverse proxy, backup policy or live API endpoint has been provisioned by this repository change. The app still needs runtime installation, permission/E2E tests, rate limiting, notifications, file/document controls, and the remaining EGID modules before operational use.
+
+## AI Operations Desk page
+
+The EGID Core module includes a restricted **EGID AI Operations** Desk page for:
+- viewing all registered agents and their direct/backup human managers;
+- assigning or changing managers with a reason and review scope;
+- viewing manager-owned task outputs awaiting review;
+- confirming, returning, or escalating a task with a recorded human reason.
+
+The page is accessible only to System Manager and EGID AI Operations Manager. The app provisions the latter role idempotently.
+
+### Private runtime connection
+
+Configure the following keys in the Frappe site's private `site_config.json` (never in Git or browser configuration):
+
+```json
+{
+  "egid_agent_runtime_url": "https://PRIVATE-RUNTIME-HOST",
+  "egid_agent_admin_token": "SET_FROM_SECRET_MANAGER",
+  "egid_agent_proxy_secret": "SAME_HIGH_ENTROPY_SECRET_AS_EGID_TRUSTED_PROXY_SECRET"
+}
+```
+
+Set matching `EGID_AGENT_ADMIN_TOKEN` and `EGID_TRUSTED_PROXY_SECRET` in the runtime host's secret manager. The Frappe bridge signs the logged-in Frappe user, timestamp, HTTP method and route using HMAC-SHA256. The runtime rejects privileged writes without a valid, unexpired signed human principal. The browser receives neither runtime secret. Configure the owner/senior-management allowlist in the runtime as `EGID_AGENT_OWNER_PRINCIPALS=human:user@example.com,...`; only real, authorized Frappe user IDs may be listed.
+
+The Desk page is an operational interface, not evidence of a deployed runtime. Until a Frappe site and private runtime are provisioned and connected, the page will report the connection as unavailable. GitHub Pages is a static preview and cannot perform these operations.
