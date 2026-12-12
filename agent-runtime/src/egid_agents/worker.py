@@ -289,6 +289,35 @@ def renew_lease(task_id, lease_token, worker_id=WORKER_ID):
         return cur.rowcount == 1
 
 
+def execution_results_for_task(task_id):
+    """Return integrity-checked advisory outputs for an authorized task reviewer."""
+    import hashlib
+    initialize_worker()
+    with _connect() as db:
+        if not db.execute("SELECT 1 FROM delegated_tasks WHERE task_id=?", (task_id,)).fetchone():
+            raise KeyError("Task not found.")
+        rows = db.execute("""SELECT attempt,worker_id,result_json,result_sha256,created_at
+            FROM worker_execution_results WHERE task_id=? ORDER BY attempt""", (task_id,)).fetchall()
+    results = []
+    for row in rows:
+        item = dict(row)
+        raw = item.pop("result_json")
+        actual = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+        item["integrity_verified"] = hmac_compare_digest(actual, item["result_sha256"])
+        try:
+            item["result"] = json.loads(raw)
+        except json.JSONDecodeError:
+            item["result"] = None
+            item["integrity_verified"] = False
+        results.append(item)
+    return {"task_id": task_id, "results": results, "result_count": len(results)}
+
+
+def hmac_compare_digest(left, right):
+    import hmac
+    return hmac.compare_digest(left, right)
+
+
 def _save_result(task_id, attempt, worker_id, lease_token, result):
     import hashlib
     payload = json.dumps(result, ensure_ascii=False, sort_keys=True)
