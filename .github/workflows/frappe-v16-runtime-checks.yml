@@ -12,10 +12,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: egid-frappe-v16-runtime-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   frappe-v16-runtime:
     name: Install and test EGID on Frappe v16 + MariaDB 11.8
