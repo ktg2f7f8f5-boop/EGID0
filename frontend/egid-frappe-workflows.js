@@ -274,6 +274,124 @@
     }
   }
 
+
+  const ROLE_LABELS = {
+    "System Manager": ["مدير النظام", "System Manager"],
+    "EGID Client": ["عميل EGID", "EGID Client"],
+    "EGID Verification Officer": ["مسؤول التحقق والاعتماد", "Verification Officer"],
+    "EGID Brokerage Officer": ["مسؤول الوساطة", "Brokerage Officer"],
+    "EGID Finance Officer": ["المسؤول المالي", "Finance Officer"],
+    "EGID Project Manager": ["مدير المشروعات", "Project Manager"],
+    "EGID Consultant": ["مستشار", "Consultant"],
+    "EGID Expert": ["خبير خارجي", "External Expert"],
+    "EGID Read Only Auditor": ["مراجع اطلاع فقط", "Read-only Auditor"],
+    "EGID AI Operations Manager": ["مدير عمليات الذكاء الاصطناعي", "AI Operations Manager"],
+    "EGID AI Agent Supervisor": ["مشرف وكلاء الذكاء الاصطناعي", "AI Agent Supervisor"]
+  };
+  const CAPABILITY_LABELS = [
+    ["read_published_assets", "تصفح الفرص المنشورة", "Browse published opportunities"],
+    ["submit_asset", "تقديم أصل صناعي للمراجعة", "Submit an industrial asset"],
+    ["create_inquiry", "إرسال استفسار رسمي", "Submit an official inquiry"],
+    ["review_assets", "مراجعة واعتماد الأصول والتراخيص", "Review assets and licences"],
+    ["manage_inquiries", "إدارة استفسارات العملاء", "Manage customer inquiries"],
+    ["view_projects", "عرض المشروعات ضمن نطاق الإسناد", "View projects within assigned scope"],
+    ["manage_projects", "إدارة دورة المشروع", "Manage project lifecycle"],
+    ["manage_licenses", "إدارة ملفات التراخيص والامتثال", "Manage licensing and compliance"],
+    ["manage_brokerage", "إدارة ملفات الوساطة", "Manage brokerage records"],
+    ["review_consultation_payments", "مراجعة مدفوعات الاستشارات", "Review consultation payments"],
+    ["audit_read_only", "التدقيق والاطلاع فقط", "Read-only audit"],
+    ["manage_ai_operations", "إدارة ومراجعة عمليات الوكلاء", "Manage and review AI operations"]
+  ];
+  const DOCTYPE_LABELS = {
+    "EGID Project": ["المشروع", "Project"],
+    "EGID Service Request": ["طلبات الخدمات", "Service Requests"],
+    "EGID Industrial Asset": ["الأصول الصناعية", "Industrial Assets"],
+    "EGID License Compliance Record": ["التراخيص والامتثال", "Licensing & Compliance"],
+    "EGID Brokerage Case": ["ملفات الوساطة", "Brokerage Cases"],
+    "EGID Brokerage Mandate": ["تفويضات الوساطة", "Brokerage Mandates"],
+    "EGID Brokerage Deal": ["الصفقات", "Brokerage Deals"],
+    "EGID Brokerage Commission": ["العمولات", "Commissions"],
+    "EGID Asset Inquiry": ["استفسارات الأصول", "Asset Inquiries"],
+    "Task": ["المهام", "Tasks"],
+    "Event": ["المواعيد والفعاليات", "Events"]
+  };
+  const permissionWord = (allowed) => allowed
+    ? tr("مسموح", "Allowed") : tr("غير مسموح", "Not allowed");
+  function permissionPanelMarkup(ctx) {
+    if (!configured()) {
+      const previewRole = (typeof state !== "undefined" && state.role && state.role !== "guest")
+        ? String(state.role) : "guest";
+      return `<div class="card">
+        <h3>🔒 ${tr("فصل صلاحيات الحسابات وفق Frappe","Frappe account permission separation")}</h3>
+        <p>${tr("هذه نسخة معاينة ثابتة. خادم Frappe غير مربوط؛ لذلك لا توجد جلسة حساب فعلية ولا يمكن إثبات صلاحيات مستخدم من هذه الصفحة.","This is a static preview. Frappe is not connected, so there is no live account session and no user permissions can be verified here.")}</p>
+        <p class="note">${tr("الدور المحلي الحالي للمعاينة: ","Current local preview role: ")}<b>${esc(previewRole)}</b> — ${tr("ليس دور Frappe ولا يمنح وصولاً فعلياً.","not a Frappe role and grants no real access.")}</p>
+        <p class="note">${tr("عند ربط Frappe ستظهر الأدوار الفعلية ومصفوفة صلاحيات القراءة والإنشاء والتعديل والحذف والإجراءات التشغيلية من جلسة الخادم.","After Frappe is connected, actual roles and read/create/write/delete and workflow capabilities will be loaded from the server session.")}</p>
+      </div>`;
+    }
+    if (!ctx || !ctx.authenticated) {
+      return `<div class="card"><h3>🔐 ${tr("لا توجد جلسة دخول","No active session")}</h3><p>${tr("سجّل الدخول بحساب Frappe لعرض صلاحياته الفعلية.","Sign in with a Frappe account to view its effective permissions.")}</p></div>`;
+    }
+    const roles = (ctx.egid_roles || []).map(role => {
+      const label = ROLE_LABELS[role] || [role, role];
+      return `<span class="pill" style="display:inline-flex;align-items:center;margin:3px">${esc(tr(label[0],label[1]))}</span>`;
+    }).join("") || `<span class="note">${tr("لا توجد أدوار EGID مخصصة لهذا الحساب.","No EGID-specific roles assigned.")}</span>`;
+    const caps = ctx.capabilities || {};
+    const actions = CAPABILITY_LABELS.map(([key,ar,en]) => `
+      <div class="cell" style="cursor:default">
+        <span>${tr(ar,en)}</span><b style="color:${caps[key] ? "var(--ok-bright)" : "var(--red)"}">${permissionWord(Boolean(caps[key]))}</b>
+      </div>`).join("");
+    const matrix = ctx.permission_matrix || {};
+    const rows = Object.entries(matrix).map(([doctype, perms]) => {
+      const label = DOCTYPE_LABELS[doctype] || [doctype,doctype];
+      return `<tr><td>${esc(tr(label[0],label[1]))}</td>${["read","create","write","delete"].map(action =>
+        `<td style="text-align:center;color:${perms[action] ? "var(--ok-bright)" : "var(--red)"}">${perms[action] ? "✓" : "—"}</td>`
+      ).join("")}</tr>`;
+    }).join("");
+    return `<div class="card">
+      <h3>👤 ${esc(ctx.user || "")}</h3>
+      <p class="note">${tr("الصلاحيات مستخرجة من جلسة Frappe الحالية، وليست من اختيار محلي.","Permissions are read from the current Frappe session, not a local role selector.")}</p>
+      <h4 style="margin:12px 0 6px">${tr("الأدوار الفعلية","Effective roles")}</h4><div>${roles}</div>
+      <h4 style="margin:14px 0 6px">${tr("صلاحيات الإجراءات","Workflow capabilities")}</h4><div class="group">${actions}</div>
+      <h4 style="margin:14px 0 6px">${tr("صلاحيات سجلات Frappe","Frappe DocType permissions")}</h4>
+      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">
+        <thead><tr><th style="text-align:start;padding:7px">${tr("السجل","Record")}</th>
+        <th>R</th><th>C</th><th>W</th><th>D</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+      <p class="note" style="margin-top:10px">${tr("R قراءة · C إنشاء · W تعديل · D حذف. قد تضيف واجهات التشغيل قيوداً أدق على مستوى السجل أو الإجراء أو نطاق الإسناد؛ والمنع على الخادم هو المرجع النهائي.","R read · C create · W write · D delete. Workflow endpoints may enforce stricter record-, action- or assignment-level rules; server-side denial is authoritative.")}</p>
+    </div>`;
+  }
+  function openPermissionPanel() {
+    if (!configured()) {
+      if (typeof window.showSheet === "function") window.showSheet(tr("صلاحيات الحساب","Account permissions"), permissionPanelMarkup(null));
+      return;
+    }
+    if (typeof window.showSheet === "function") window.showSheet(tr("صلاحيات الحساب","Account permissions"), `<div class="card">${tr("جارٍ قراءة صلاحيات Frappe...","Loading Frappe permissions...")}</div>`);
+    getContext(true).then(ctx => {
+      const sheet = document.querySelector(".sheet");
+      const body = sheet && (sheet.querySelector(".sheet-body") || sheet.querySelector(".sheet-content") || sheet);
+      if (body) body.innerHTML = permissionPanelMarkup(ctx);
+    }).catch(error => {
+      const sheet = document.querySelector(".sheet");
+      const body = sheet && (sheet.querySelector(".sheet-body") || sheet.querySelector(".sheet-content") || sheet);
+      if (body) body.innerHTML = `<div class="card">${tr("تعذر قراءة الصلاحيات: ","Could not load permissions: ")}${esc(error.message || "Unavailable")}</div>`;
+    });
+  }
+  function installPermissionEntry() {
+    const tools = document.querySelector(".topbar .tools");
+    if (!tools || document.getElementById("egidAccountPermissions")) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.id = "egidAccountPermissions";
+    button.className = "ib";
+    button.textContent = "🔐";
+    button.title = tr("صلاحيات الحساب","Account permissions");
+    button.setAttribute("aria-label", button.title);
+    button.addEventListener("click", openPermissionPanel);
+    tools.appendChild(button);
+  }
+  installPermissionEntry();
+
   // Capture-phase handlers prevent demo writes from being mistaken for live transactions.
   document.addEventListener("click", async (event) => {
     const target = event.target && event.target.closest ? event.target : null;
