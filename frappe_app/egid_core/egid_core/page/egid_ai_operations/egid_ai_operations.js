@@ -219,6 +219,7 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
     }
 
     function refresh() {
+        humanAuthority = "manager";
         root.find(".egid-agent-list,.egid-review-list,.egid-worker-status").text(__("Loading…"));
         Promise.allSettled([
             call("list_agent_supervision"),
