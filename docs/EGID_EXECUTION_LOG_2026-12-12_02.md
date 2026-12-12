@@ -50,7 +50,7 @@ It verifies:
 - The recorded reviewer identity and reason are the actual human reviewer and supplied reason.
 - Task assignment/review audit rows cannot be updated or deleted through the database triggers.
 
-These tests are code additions only until the new workflow run completes. Their result must be recorded after CI, not inferred from the previous successful run.
+**Verified in CI:** the new tests passed in the Agent Runtime unit/recovery test step of static workflow run [48959337363](https://github.com/ktg2f7f8f5-boop/EGID0/actions/runs/48959337363). The complete static-checks job also passed, including UI smoke tests and the Vite preview build. Dedicated Agent Runtime container-build and colocated API/worker smoke-test steps are tracked separately in run [48959334709](https://github.com/ktg2f7f8f5-boop/EGID0/actions/runs/48959334709) and were still running when this log update was prepared.
 
 ## Governance invariants retained
 
