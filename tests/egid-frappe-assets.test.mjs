@@ -69,3 +69,21 @@ test("live property submission form collects bilingual and separate commercial d
   }
   assert.match(api, /"license_status": "under_review"/);
 });
+
+
+test("industrial asset coordinates are submitted as unverified evidence and only exposed publicly after human review", () => {
+  const fields = new Map(schema.fields.map(field => [field.fieldname, field]));
+  for (const field of ["latitude", "longitude", "coordinate_source", "coordinate_status", "coordinate_reviewed_by", "coordinate_reviewed_on"]) {
+    assert.ok(fields.has(field), "missing coordinate field: " + field);
+  }
+  assert.match(api, /latitude_value = optional_coordinate/);
+  assert.match(api, /longitude_value = optional_coordinate/);
+  assert.match(api, /coordinate_status.*Submitted/);
+  assert.match(api, /def review_asset_coordinates/);
+  assert.match(api, /EGID Verification Officer/);
+  assert.match(api, /coordinate_status.*Verified/);
+  assert.match(api, /row\["latitude"\] = None/);
+  assert.match(api, /row\["longitude"\] = None/);
+  assert.match(document, /coordinate_statuses/);
+  assert.match(document, /New assets cannot contain pre-verified coordinates/);
+});
