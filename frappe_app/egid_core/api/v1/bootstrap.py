@@ -34,7 +34,7 @@ def _doctype_permissions(user, doctype):
     if not frappe.db.exists("DocType", doctype):
         return {"available": False, "read": False, "create": False, "write": False, "delete": False}
     result = {"available": True}
-    for action in ("read", "create", "write", "delete"):
+    for action in ("read", "create", "write", "delete", "submit", "cancel"):
         try:
             result[action] = bool(frappe.has_permission(doctype, ptype=action, user=user))
         except Exception:
