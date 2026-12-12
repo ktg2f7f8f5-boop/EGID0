@@ -117,7 +117,14 @@ frappe.pages["egid-project-control"].on_page_load = function (wrapper) {
     });
   };
 
-  page.set_primary_action(__("New Project"), () => frappe.new_doc("EGID Project"));
+  const canCreateProject = [
+    "System Manager",
+    "EGID Project Manager",
+    "EGID Verification Officer",
+  ].some((role) => frappe.user.has_role(role));
+  if (canCreateProject) {
+    page.set_primary_action(__("New Project"), () => frappe.new_doc("EGID Project"));
+  }
   $body.on("click", ".egid-project-refresh", load);
   load();
 };
