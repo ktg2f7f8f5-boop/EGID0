@@ -57,13 +57,20 @@ export default function App() {
   const [propertyEditorOpen,setPropertyEditorOpen] = useState(false)
   const [propertySaving,setPropertySaving] = useState(false)
   const [editingPropertyId,setEditingPropertyId] = useState<string|null>(null)
-  const [propertyDraft,setPropertyDraft] = useState({reference_code:'',title_ar:'',title_en:'',property_type:'factory',transaction_type:'sale',governorate:'',city:'',industrial_zone:'',address_text:'',google_maps_url:'',land_area_sqm:'',built_area_sqm:'',asking_price:'',currency:'EGP',description_ar:'',description_en:'',verification_status:'pending',listing_status:'draft',license_status:'under_review',license_expiry_date:''})
+  const [propertyDraft,setPropertyDraft] = useState({reference_code:'',title_ar:'',title_en:'',property_type:'factory',transaction_type:'sale',governorate:'',city:'',industrial_zone:'',address_text:'',google_maps_url:'',plot_number:'',block_number:'',plot_length_m:'',plot_width_m:'',building_height_m:'',clear_height_m:'',building_structure_type:'unknown',electrical_capacity_kva:'',electrical_connection_status:'unknown',water_status:'unknown',drainage_status:'unknown',natural_gas_status:'unknown',telecom_status:'unknown',fire_safety_status:'unknown',fire_safety_notes:'',ownership_status:'unknown',ownership_reference:'',building_permit_status:'unknown',building_permit_reference:'',land_area_sqm:'',built_area_sqm:'',asking_price:'',currency:'EGP',description_ar:'',description_en:'',verification_status:'pending',listing_status:'draft',license_status:'under_review',license_expiry_date:''})
   const [propertyCaseOpen,setPropertyCaseOpen] = useState(false)
   const [selectedProperty,setSelectedProperty] = useState<Property|null>(null)
   const [propertyCaseType,setPropertyCaseType] = useState('buy')
   const [propertyBudgetMin,setPropertyBudgetMin] = useState('')
   const [propertyBudgetMax,setPropertyBudgetMax] = useState('')
   const [propertyCaseNotes,setPropertyCaseNotes] = useState('')
+  const [propertyActivity,setPropertyActivity] = useState('')
+  const [propertyPreferredCity,setPropertyPreferredCity] = useState('')
+  const [propertyAreaMin,setPropertyAreaMin] = useState('')
+  const [propertyAreaMax,setPropertyAreaMax] = useState('')
+  const [propertyPowerNeed,setPropertyPowerNeed] = useState('')
+  const [propertyLicenseNeed,setPropertyLicenseNeed] = useState('any')
+  const [propertyTargetTimeline,setPropertyTargetTimeline] = useState('flexible')
   const [propertyCaseBusy,setPropertyCaseBusy] = useState(false)
   const [publicExperts,setPublicExperts] = useState<any[]>([])
   const [catalogServices,setCatalogServices] = useState<any[]>(services)
@@ -94,6 +101,12 @@ export default function App() {
   const [serviceType,setServiceType] = useState('general')
   const [requestSubject,setRequestSubject] = useState('')
   const [requestDetails,setRequestDetails] = useState('')
+  const [requestProjectId,setRequestProjectId] = useState('')
+  const [requestResponsibility,setRequestResponsibility] = useState('deferred')
+  const [requestEstimatedCost,setRequestEstimatedCost] = useState('')
+  const [requestCurrency,setRequestCurrency] = useState('EGP')
+  const [requestTargetDate,setRequestTargetDate] = useState('')
+  const [adminRequestAssignees,setAdminRequestAssignees] = useState<Record<string,string>>({})
   const [requestBusy,setRequestBusy] = useState(false)
   const [myRequests,setMyRequests] = useState<any[]>([])
   const [myProjects,setMyProjects] = useState<any[]>([])
@@ -130,6 +143,8 @@ export default function App() {
   const [adminPayments,setAdminPayments] = useState<any[]>([])
   const [bookingAmountDrafts,setBookingAmountDrafts] = useState<Record<string,string>>({})
   const [adminAssigneeDrafts,setAdminAssigneeDrafts] = useState<Record<string,string>>({})
+  const [adminSupervisorDrafts,setAdminSupervisorDrafts] = useState<Record<string,string>>({})
+  const [adminAssignmentReasonDrafts,setAdminAssignmentReasonDrafts] = useState<Record<string,string>>({})
   const [adminQueueQuery,setAdminQueueQuery] = useState('')
   const [adminQueueStatus,setAdminQueueStatus] = useState('all')
   const [mandateSaving,setMandateSaving] = useState(false)
@@ -405,15 +420,18 @@ export default function App() {
     if (!supabase || !session?.user?.id || section !== 'requests') return
     let live = true
     setMyRequests([])
-    void supabase.from('service_requests')
-      .select('id,service_type,subject,status,created_at')
-      .eq('requester_user_id',session.user.id)
-      .order('created_at',{ascending:false})
-      .limit(50)
-      .then(({data,error}) => {
-        if (!live) return
-        if (!error && data) setMyRequests(data)
-      })
+    void (async()=>{
+      const linked=await supabase.from('service_requests')
+        .select('id,project_id,service_type,subject,status,responsibility_owner,assigned_user_id,estimated_cost,currency,target_date,created_at')
+        .eq('requester_user_id',session.user.id).order('created_at',{ascending:false}).limit(50)
+      if(!live)return
+      if(!linked.error && linked.data){setMyRequests(linked.data);return}
+      if(linked.error?.code==='42703'||linked.error?.code==='PGRST204') {
+        const legacy=await supabase.from('service_requests').select('id,service_type,subject,status,created_at')
+          .eq('requester_user_id',session.user.id).order('created_at',{ascending:false}).limit(50)
+        if(live && !legacy.error && legacy.data)setMyRequests(legacy.data)
+      }
+    })()
     return () => { live = false }
   },[session,section])
 
@@ -470,7 +488,7 @@ export default function App() {
     setAdminLoading(true)
     setAdminRequests([]);setAdminProjects([]);setAdminBookings([]);setAdminPayments([]);setAdminExperts([]);setAdminBrokerageCases([]);setAdminProperties([]);setAdminBrokerageMandates([]);setAdminBrokerageViewings([]);setAdminBrokerageOffers([]);setAdminBrokerageDeals([]);setAdminBrokerageCommissions([]);setAdminAuditLogs([])
     void Promise.all([
-      supabase.from('service_requests').select('id,subject,service_type,status,created_at').order('created_at',{ascending:false}).limit(30),
+      supabase.from('service_requests').select('id,project_id,subject,service_type,status,responsibility_owner,assigned_user_id,estimated_cost,currency,target_date,created_at').order('created_at',{ascending:false}).limit(30),
       supabase.from('projects').select('id,project_code,title_ar,title_en,status,google_maps_url,created_at').order('created_at',{ascending:false}).limit(30),
       supabase.from('bookings').select('id,client_user_id,starts_at,duration_minutes,session_amount,currency,booking_status,payment_status,created_at').order('created_at',{ascending:false}).limit(30),
       supabase.from('payments').select('id,booking_id,payer_user_id,amount,currency,reference_text,status,created_at').order('created_at',{ascending:false}).limit(50),
@@ -482,14 +500,34 @@ export default function App() {
       supabase.from('brokerage_deals').select('id,case_id,agreed_amount,currency,closed_at,agreement_reference,status,created_at').order('created_at',{ascending:false}).limit(50),
       supabase.from('brokerage_commissions').select('id,deal_id,commission_amount,currency,due_date,status,created_at').order('created_at',{ascending:false}).limit(50),
       supabase.from('audit_logs').select('id,actor_user_id,action,table_name,record_id,occurred_at').order('occurred_at',{ascending:false}).limit(50),
-      supabase.from('industrial_properties').select('id,reference_code,title_ar,title_en,property_type,transaction_type,governorate,city,industrial_zone,address_text,google_maps_url,land_area_sqm,built_area_sqm,asking_price,currency,description_ar,description_en,verification_status,listing_status,license_status,license_expiry_date,created_at').order('created_at',{ascending:false}).limit(100),
-    ]).then(([requests,projects,bookings,payments,expertRows,brokerageCases,mandates,viewings,offers,deals,commissions,auditLogs,propertyRows]) => {
+      supabase.from('industrial_properties').select('id,reference_code,title_ar,title_en,property_type,transaction_type,governorate,city,industrial_zone,address_text,google_maps_url,plot_number,block_number,plot_length_m,plot_width_m,building_height_m,clear_height_m,building_structure_type,electrical_capacity_kva,electrical_connection_status,water_status,drainage_status,natural_gas_status,telecom_status,fire_safety_status,fire_safety_notes,ownership_status,ownership_reference,building_permit_status,building_permit_reference,land_area_sqm,built_area_sqm,asking_price,currency,description_ar,description_en,verification_status,listing_status,license_status,license_expiry_date,created_at').order('created_at',{ascending:false}).limit(100),
+    ]).then(async ([requests,projects,bookings,payments,expertRows,brokerageCases,mandates,viewings,offers,deals,commissions,auditLogs,propertyRows]) => {
       if (!live) return
-      const failed = [requests,projects,bookings,payments,expertRows,brokerageCases,mandates,viewings,offers,deals,commissions,auditLogs,propertyRows].some(result => result.error)
+      let requestRows=requests.data
+      let requestError=requests.error
+      if(requestError && (requestError.code==='42703'||requestError.code==='PGRST204')) {
+        const legacyRequests=await supabase!.from('service_requests')
+          .select('id,subject,service_type,status,created_at')
+          .order('created_at',{ascending:false}).limit(30)
+        if(!legacyRequests.error) {
+          requestRows=legacyRequests.data?.map(item=>({
+            ...item,
+            project_id:null,
+            responsibility_owner:'deferred',
+            assigned_user_id:null,
+            estimated_cost:null,
+            currency:'EGP',
+            target_date:null,
+          }))??null
+          requestError=null
+        }
+      }
+      if (!live) return
+      const failed = [requestError,projects.error,bookings.error,payments.error,expertRows.error,brokerageCases.error,mandates.error,viewings.error,offers.error,deals.error,commissions.error,auditLogs.error,propertyRows.error].some(Boolean)
       if (failed) {
         setNotice(isAr ? 'تعذر تحميل بعض بيانات لوحة الإدارة. راجع صلاحيات الجداول وسجل الأخطاء.' : 'Some admin data could not be loaded. Review table permissions and error logs.')
       }
-      setAdminRequests(requests.data||[]);setAdminProjects(projects.data||[])
+      setAdminRequests(requestRows||[]);setAdminProjects(projects.data||[])
       setAdminBookings(bookings.data||[]);setAdminPayments(payments.data||[]);setAdminExperts(expertRows.data||[])
       setAdminBrokerageCases(brokerageCases.data||[]);setAdminBrokerageMandates(mandates.data||[])
       setAdminBrokerageViewings(viewings.data||[]);setAdminBrokerageOffers(offers.data||[])
@@ -735,20 +773,22 @@ export default function App() {
     }
     setBookingBusy(true)
     try {
-      const {data,error}=await supabase.from('bookings').insert({
-        client_user_id:session.user.id,
-        starts_at:selectedDate.toISOString(),
-        duration_minutes:60,
-        commission_rate:15,
-        payment_status:'awaiting_transfer',
-        booking_status:'requested',
-      }).select('id,starts_at,duration_minutes,booking_status,payment_status,created_at').single()
+      const {data,error}=await supabase.rpc('create_booking_atomic',{
+        p_starts_at:selectedDate.toISOString(),
+        p_duration_minutes:60,
+        p_expert_user_id:null,
+        p_service_type:'consultation',
+        p_resource_key:'egid_consultation',
+        p_commission_rate:15,
+      })
       if(error) throw error
-      if(data)setMyBookings(current=>[data,...current])
+      const booking=Array.isArray(data)?data[0]:data
+      if(booking)setMyBookings(current=>[{...booking,created_at:booking.created_at||new Date().toISOString()},...current])
       setBookingOpen(false);setBookingStartsAt('')
       setNotice(isAr?'تم إرسال طلب الحجز. يظل غير مؤكد حتى مراجعة الإدارة للتحويل البنكي.':'Booking request submitted. It remains unconfirmed until management verifies the bank transfer.')
-    } catch {
-      setNotice(isAr?'تعذر إرسال طلب الحجز. تحقق من الاتصال وصلاحيات الحساب.':'Could not submit booking. Check connection and permissions.')
+    } catch (error:any) {
+      const missingAtomicRpc=error?.code==='PGRST202'||error?.code==='42883'||/create_booking_atomic.*(not found|schema cache)/i.test(error?.message||'')
+      setNotice(missingAtomicRpc?(isAr?'إنشاء الحجز الآمن غير مفعّل على قاعدة البيانات بعد. يلزم تطبيق ترحيل Booking Concurrency على Staging أولاً؛ لم نستخدم إدراجًا مباشرًا قد يسمح بتضارب المواعيد.':'Atomic booking is not enabled in the database yet. Apply the Booking Concurrency migration to Staging first; no direct insert fallback was used.'):(isAr?'تعذر إرسال طلب الحجز. تحقق من الاتصال وصلاحيات الحساب.':'Could not submit booking. Check connection and permissions.'))
     } finally {setBookingBusy(false)}
   }
 
@@ -756,6 +796,7 @@ export default function App() {
     setSelectedProperty(property)
     setPropertyCaseType(property?.transaction_type==='lease'?'lease':'buy')
     setPropertyBudgetMin('');setPropertyBudgetMax('');setPropertyCaseNotes('')
+    setPropertyActivity('');setPropertyPreferredCity('');setPropertyAreaMin('');setPropertyAreaMax('');setPropertyPowerNeed('');setPropertyLicenseNeed('any');setPropertyTargetTimeline('flexible')
     if(!session?.user?.id && !guestPreview){setContinueAfterAuth(false);setContinueToPropertyCase(true);setAuthMode('signin');setAuthMessage(t.loginGate);setAuthOpen(true);return}
     setContinueToPropertyCase(false);setPropertyCaseOpen(true)
   }
@@ -769,6 +810,15 @@ export default function App() {
     if((min!==null && (!Number.isFinite(min)||min<0)) || (max!==null && (!Number.isFinite(max)||max<0)) || (min!==null && max!==null && min>max)){
       setNotice(isAr?'راجع حدود الميزانية؛ الحد الأدنى لا يجوز أن يتجاوز الحد الأقصى.':'Check the budget range; minimum cannot exceed maximum.');return
     }
+    const areaMin=propertyAreaMin.trim()===''?null:Number(propertyAreaMin)
+    const areaMax=propertyAreaMax.trim()===''?null:Number(propertyAreaMax)
+    if((areaMin!==null&&(!Number.isFinite(areaMin)||areaMin<=0))||(areaMax!==null&&(!Number.isFinite(areaMax)||areaMax<=0))||(areaMin!==null&&areaMax!==null&&areaMin>areaMax)){
+      setNotice(isAr?'راجع نطاق المساحة؛ يجب أن تكون القيم موجبة والحد الأدنى لا يتجاوز الحد الأقصى.':'Check the area range; values must be positive and minimum cannot exceed maximum.');return
+    }
+    const powerNeed=propertyPowerNeed.trim()===''?null:Number(propertyPowerNeed)
+    if(powerNeed!==null&&(!Number.isFinite(powerNeed)||powerNeed<=0)){
+      setNotice(isAr?'القدرة الكهربائية المطلوبة يجب أن تكون رقمًا موجبًا.':'Required electrical capacity must be a positive number.');return
+    }
     setPropertyCaseBusy(true)
     try{
       const {data,error}=await supabase.from('brokerage_cases').insert({
@@ -776,7 +826,7 @@ export default function App() {
         client_user_id:session.user.id,
         request_type:propertyCaseType,
         status:'new',
-        requirements:{property_reference:selectedProperty?.reference_code||null,property_title_ar:selectedProperty?.title_ar||null,property_title_en:selectedProperty?.title_en||null,budget_min:min,budget_max:max,currency:'EGP',notes:propertyCaseNotes.trim()||null,submitted_language:lang}
+        requirements:{property_reference:selectedProperty?.reference_code||null,property_title_ar:selectedProperty?.title_ar||null,property_title_en:selectedProperty?.title_en||null,budget_min:min,budget_max:max,currency:'EGP',industrial_activity:propertyActivity.trim()||null,preferred_city:propertyPreferredCity.trim()||null,area_min_sqm:areaMin,area_max_sqm:areaMax,electrical_capacity_need_kva:powerNeed,license_requirement:propertyLicenseNeed,target_timeline:propertyTargetTimeline,notes:propertyCaseNotes.trim()||null,submitted_language:lang}
       }).select('id,property_id,request_type,requirements,status,created_at').single()
       if(error)throw error
       if(data)setMyBrokerageCases(rows=>[data,...rows])
@@ -789,7 +839,7 @@ export default function App() {
 
   function openPropertyEditor(item:any=null) {
     setEditingPropertyId(item?.id||null)
-    setPropertyDraft({reference_code:item?.reference_code||'',title_ar:item?.title_ar||'',title_en:item?.title_en||'',property_type:item?.property_type||'factory',transaction_type:item?.transaction_type||'sale',governorate:item?.governorate||'',city:item?.city||'',industrial_zone:item?.industrial_zone||'',address_text:item?.address_text||'',google_maps_url:item?.google_maps_url||'',land_area_sqm:item?.land_area_sqm==null?'':String(item.land_area_sqm),built_area_sqm:item?.built_area_sqm==null?'':String(item.built_area_sqm),asking_price:item?.asking_price==null?'':String(item.asking_price),currency:item?.currency||'EGP',description_ar:item?.description_ar||'',description_en:item?.description_en||'',verification_status:item?.verification_status||'pending',listing_status:item?.listing_status||'draft',license_status:item?.license_status||'under_review',license_expiry_date:item?.license_expiry_date||''})
+    setPropertyDraft({reference_code:item?.reference_code||'',title_ar:item?.title_ar||'',title_en:item?.title_en||'',property_type:item?.property_type||'factory',transaction_type:item?.transaction_type||'sale',governorate:item?.governorate||'',city:item?.city||'',industrial_zone:item?.industrial_zone||'',address_text:item?.address_text||'',google_maps_url:item?.google_maps_url||'',plot_number:item?.plot_number||'',block_number:item?.block_number||'',plot_length_m:item?.plot_length_m==null?'':String(item.plot_length_m),plot_width_m:item?.plot_width_m==null?'':String(item.plot_width_m),building_height_m:item?.building_height_m==null?'':String(item.building_height_m),clear_height_m:item?.clear_height_m==null?'':String(item.clear_height_m),building_structure_type:item?.building_structure_type||'unknown',electrical_capacity_kva:item?.electrical_capacity_kva==null?'':String(item.electrical_capacity_kva),electrical_connection_status:item?.electrical_connection_status||'unknown',water_status:item?.water_status||'unknown',drainage_status:item?.drainage_status||'unknown',natural_gas_status:item?.natural_gas_status||'unknown',telecom_status:item?.telecom_status||'unknown',fire_safety_status:item?.fire_safety_status||'unknown',fire_safety_notes:item?.fire_safety_notes||'',ownership_status:item?.ownership_status||'unknown',ownership_reference:item?.ownership_reference||'',building_permit_status:item?.building_permit_status||'unknown',building_permit_reference:item?.building_permit_reference||'',land_area_sqm:item?.land_area_sqm==null?'':String(item.land_area_sqm),built_area_sqm:item?.built_area_sqm==null?'':String(item.built_area_sqm),asking_price:item?.asking_price==null?'':String(item.asking_price),currency:item?.currency||'EGP',description_ar:item?.description_ar||'',description_en:item?.description_en||'',verification_status:item?.verification_status||'pending',listing_status:item?.listing_status||'draft',license_status:item?.license_status||'under_review',license_expiry_date:item?.license_expiry_date||''})
     setPropertyEditorOpen(true)
   }
 
@@ -799,14 +849,17 @@ export default function App() {
     const land=propertyDraft.land_area_sqm.trim()===''?null:Number(propertyDraft.land_area_sqm)
     const built=propertyDraft.built_area_sqm.trim()===''?null:Number(propertyDraft.built_area_sqm)
     const price=propertyDraft.asking_price.trim()===''?null:Number(propertyDraft.asking_price)
+    const dimensions=['plot_length_m','plot_width_m','building_height_m','clear_height_m','electrical_capacity_kva'] as const
+    const dimensionValues=Object.fromEntries(dimensions.map(key=>[key,propertyDraft[key].trim()===''?null:Number(propertyDraft[key])])) as Record<typeof dimensions[number],number|null>
+    if(Object.values(dimensionValues).some(value=>value!==null&&(!Number.isFinite(value)||value<=0))){setNotice(isAr?'راجع الأبعاد والقدرة الكهربائية؛ يجب أن تكون القيم أرقامًا موجبة.':'Dimensions and electrical capacity must be positive numbers.');return}
     if((land!==null&&(!Number.isFinite(land)||land<=0))||(built!==null&&(!Number.isFinite(built)||built<0))||(price!==null&&(!Number.isFinite(price)||price<0))){setNotice(isAr?'راجع المساحات والقيمة؛ يجب أن تكون أرقامًا صحيحة غير سالبة.':'Check areas and price; values must be valid non-negative numbers.');return}
     if(propertyDraft.google_maps_url.trim() && !isGoogleMapsUrl(propertyDraft.google_maps_url)){setNotice(isAr?'رابط خرائط Google غير صالح. استخدم رابط HTTPS مباشرًا من Google Maps.':'Invalid Google Maps link. Use a direct HTTPS link from Google Maps.');return}
     if(propertyDraft.listing_status==='active' && propertyDraft.verification_status!=='verified'){setNotice(isAr?'لا يمكن نشر العقار قبل اعتماد التحقق.':'A listing cannot be published before verification is approved.');return}
     setPropertySaving(true)
-    const payload={reference_code:propertyDraft.reference_code.trim()||null,title_ar:propertyDraft.title_ar.trim(),title_en:propertyDraft.title_en.trim()||null,property_type:propertyDraft.property_type,transaction_type:propertyDraft.transaction_type,governorate:propertyDraft.governorate.trim()||null,city:propertyDraft.city.trim()||null,industrial_zone:propertyDraft.industrial_zone.trim()||null,address_text:propertyDraft.address_text.trim()||null,google_maps_url:propertyDraft.google_maps_url.trim()||null,land_area_sqm:land,built_area_sqm:built,asking_price:price,currency:propertyDraft.currency,description_ar:propertyDraft.description_ar.trim()||null,description_en:propertyDraft.description_en.trim()||null,verification_status:propertyDraft.verification_status,listing_status:propertyDraft.listing_status,license_status:propertyDraft.license_status,license_expiry_date:propertyDraft.license_expiry_date||null,updated_at:new Date().toISOString()}
+    const payload={reference_code:propertyDraft.reference_code.trim()||null,title_ar:propertyDraft.title_ar.trim(),title_en:propertyDraft.title_en.trim()||null,property_type:propertyDraft.property_type,transaction_type:propertyDraft.transaction_type,governorate:propertyDraft.governorate.trim()||null,city:propertyDraft.city.trim()||null,industrial_zone:propertyDraft.industrial_zone.trim()||null,address_text:propertyDraft.address_text.trim()||null,google_maps_url:propertyDraft.google_maps_url.trim()||null,plot_number:propertyDraft.plot_number.trim()||null,block_number:propertyDraft.block_number.trim()||null,...dimensionValues,building_structure_type:propertyDraft.building_structure_type,electrical_connection_status:propertyDraft.electrical_connection_status,water_status:propertyDraft.water_status,drainage_status:propertyDraft.drainage_status,natural_gas_status:propertyDraft.natural_gas_status,telecom_status:propertyDraft.telecom_status,fire_safety_status:propertyDraft.fire_safety_status,fire_safety_notes:propertyDraft.fire_safety_notes.trim()||null,ownership_status:propertyDraft.ownership_status,ownership_reference:propertyDraft.ownership_reference.trim()||null,building_permit_status:propertyDraft.building_permit_status,building_permit_reference:propertyDraft.building_permit_reference.trim()||null,land_area_sqm:land,built_area_sqm:built,asking_price:price,currency:propertyDraft.currency,description_ar:propertyDraft.description_ar.trim()||null,description_en:propertyDraft.description_en.trim()||null,verification_status:propertyDraft.verification_status,listing_status:propertyDraft.listing_status,license_status:propertyDraft.license_status,license_expiry_date:propertyDraft.license_expiry_date||null,updated_at:new Date().toISOString()}
     try{
       const query=editingPropertyId?supabase.from('industrial_properties').update(payload).eq('id',editingPropertyId):supabase.from('industrial_properties').insert({...payload,created_by:session.user.id})
-      const {data,error}=await query.select('id,reference_code,title_ar,title_en,property_type,transaction_type,governorate,city,industrial_zone,address_text,google_maps_url,land_area_sqm,built_area_sqm,asking_price,currency,description_ar,description_en,verification_status,listing_status,license_status,license_expiry_date,created_at').single()
+      const {data,error}=await query.select('id,reference_code,title_ar,title_en,property_type,transaction_type,governorate,city,industrial_zone,address_text,google_maps_url,plot_number,block_number,plot_length_m,plot_width_m,building_height_m,clear_height_m,building_structure_type,electrical_capacity_kva,electrical_connection_status,water_status,drainage_status,natural_gas_status,telecom_status,fire_safety_status,fire_safety_notes,ownership_status,ownership_reference,building_permit_status,building_permit_reference,land_area_sqm,built_area_sqm,asking_price,currency,description_ar,description_en,verification_status,listing_status,license_status,license_expiry_date,created_at').single()
       if(error)throw error
       setAdminProperties(rows=>editingPropertyId?rows.map(row=>row.id===editingPropertyId?data:row):[data,...rows])
       setProperties(rows=>{const next=rows.filter(row=>row.id!==data.id && row.reference_code!==data.reference_code);return data.listing_status==='active'&&data.verification_status==='verified'?[data,...next]:next})
@@ -895,39 +948,37 @@ export default function App() {
   async function adminAssignBrokerageCase(event:FormEvent<HTMLFormElement>,item:any) {
     event.preventDefault()
     if(!supabase || !adminAccess || !session?.user?.id)return
-    const targetUserId=(adminAssigneeDrafts[item.id]??item.assigned_to??'').trim()
+    const brokerUserId=(adminAssigneeDrafts[item.id]??item.assigned_to??'').trim()
+    const supervisorUserId=(adminSupervisorDrafts[item.id]??'').trim()
+    const reason=(adminAssignmentReasonDrafts[item.id]??'').trim()
     const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-    if(!uuidPattern.test(targetUserId)){
-      setNotice(isAr?'أدخل معرّف مستخدم صحيحًا بصيغة UUID.':'Enter a valid user UUID.')
+    if(!uuidPattern.test(brokerUserId)||!uuidPattern.test(supervisorUserId)){
+      setNotice(isAr?'أدخل معرّف الوسيط ومعرّف المشرف بصيغة UUID صحيحة.':'Enter valid UUIDs for both the brokerage agent and direct supervisor.')
       return
     }
-    // Fail closed: only an existing platform owner/admin may receive a case.
-    const [ownership,role]=await Promise.all([
-      supabase.from('platform_ownership').select('user_id').eq('user_id',targetUserId).maybeSingle(),
-      supabase.from('user_roles').select('user_id,role').eq('user_id',targetUserId).in('role',['platform_owner','platform_admin']).limit(1).maybeSingle(),
-    ])
-    if(ownership.error || role.error){
-      setNotice(isAr?'تعذر التحقق من صلاحية المسؤول المستهدف. لم يتم الإسناد.':'Could not verify the target administrator. No assignment was made.')
+    if(brokerUserId===supervisorUserId){
+      setNotice(isAr?'يجب أن يكون الوسيط والمشرف شخصين مختلفين.':'The brokerage agent and direct supervisor must be different people.')
       return
     }
-    if(!ownership.data && !role.data){
-      setNotice(isAr?'لا يمكن إسناد الملف إلا إلى مالك أو مدير منصة معتمد.':'Cases can only be assigned to an approved platform owner or admin.')
+    if(reason.length<8){
+      setNotice(isAr?'اكتب سبب الإسناد (8 أحرف على الأقل).':'Enter an assignment reason of at least 8 characters.')
       return
     }
-    let update=supabase.from('brokerage_cases').update({assigned_to:targetUserId}).eq('id',item.id)
-    update=item.assigned_to?update.eq('assigned_to',item.assigned_to):update.is('assigned_to',null)
-    const {data,error}=await update.select('id,assigned_to').maybeSingle()
+    const {error}=await supabase.rpc('assign_brokerage_case',{
+      p_case_id:item.id,
+      p_broker_user_id:brokerUserId,
+      p_supervisor_user_id:supervisorUserId,
+      p_reason:reason,
+      p_expected_broker_user_id:item.assigned_to??null,
+    })
     if(error){
-      setNotice(isAr?'تعذر إسناد ملف الوساطة.':'Could not assign the brokerage case.')
+      setNotice(isAr?'تعذر الإسناد. تحقق من تطبيق ترحيل الصلاحيات واعتماد الوسيط والمشرف، ثم حدّث السجل.':'Assignment failed. Verify the role-scope migration is applied and both users have approved roles, then refresh the case.')
       return
     }
-    if(!data){
-      setNotice(isAr?'تغير الإسناد بالتزامن. حدّث لوحة الإدارة ثم أعد المحاولة.':'The assignment changed concurrently. Refresh the admin dashboard and retry.')
-      return
-    }
-    setAdminBrokerageCases(rows=>rows.map(row=>row.id===data.id?{...row,assigned_to:data.assigned_to}:row))
-    setAdminAssigneeDrafts(rows=>({...rows,[item.id]:data.assigned_to}))
-    setNotice(isAr?'تم إسناد ملف الوساطة إلى المسؤول المعتمد.':'Brokerage case assigned to the approved administrator.')
+    setAdminBrokerageCases(rows=>rows.map(row=>row.id===item.id?{...row,assigned_to:brokerUserId}:row))
+    setAdminAssigneeDrafts(rows=>({...rows,[item.id]:brokerUserId}))
+    setAdminAssignmentReasonDrafts(rows=>({...rows,[item.id]:''}))
+    setNotice(isAr?'تم إسناد الملف إلى الوسيط مع تسجيل المشرف البشري المباشر.':'Case assigned to the brokerage agent with its direct human supervisor recorded.')
   }
 
   async function adminScheduleBrokerageViewing(event:FormEvent<HTMLFormElement>,caseId:string) {
@@ -990,7 +1041,7 @@ export default function App() {
     const agreedAmount=Number(values.get('agreed_amount'))
     const currency=String(values.get('currency')||'EGP')
     const agreementReference=String(values.get('agreement_reference')||'').trim()
-    if(!Number.isFinite(agreedAmount)||agreedAmount<0||!['EGP','USD','EUR'].includes(currency)){
+    if(!Number.isFinite(agreedAmount)||agreedAmount<=0||!['EGP','USD','EUR'].includes(currency)){
       setNotice(isAr?'أدخل قيمة صحيحة للعملة والاتفاق.':'Enter a valid deal amount and currency.')
       return
     }
@@ -1054,13 +1105,32 @@ export default function App() {
   async function adminUpdateBrokerageCommission(item:any,nextStatus:string) {
     const allowed:Record<string,string[]>={pending:['invoiced','paid','waived','disputed'],invoiced:['paid','waived','disputed'],disputed:['paid','waived']}
     if(!supabase || !adminAccess || !allowed[item.status]?.includes(nextStatus))return
-    const {data,error}=await supabase.from('brokerage_commissions').update({status:nextStatus})
-      .eq('id',item.id).eq('status',item.status)
-      .select('id,status').maybeSingle()
-    if(error){setNotice(isAr?'تعذر تحديث حالة العمولة.':'Could not update commission status.');return}
-    if(!data){setNotice(isAr?'تغيرت حالة العمولة بالفعل. حدّث لوحة الإدارة.':'Commission status changed elsewhere. Refresh the admin dashboard.');return}
-    setAdminBrokerageCommissions(rows=>rows.map(row=>row.id===data.id?{...row,status:data.status}:row))
-    setNotice(isAr?'تم تحديث حالة العمولة.':'Commission status updated.')
+    if(nextStatus==='paid') {
+      const paymentReference=window.prompt(isAr?'أدخل مرجع التحويل البنكي':'Enter bank transfer reference')?.trim()||''
+      if(paymentReference.length<4){setNotice(isAr?'يلزم مرجع دفع صحيح (4 أحرف على الأقل).':'A valid payment reference (at least 4 characters) is required.');return}
+      const evidenceReference=window.prompt(isAr?'أدخل مرجع مستند الإثبات المحفوظ داخليًا (لا تضع رابطًا عامًا)':'Enter the internal evidence document reference (do not use a public URL)')?.trim()||''
+      if(evidenceReference.length<4){setNotice(isAr?'يلزم مرجع مستند إثبات صحيح.':'A valid evidence reference is required.');return}
+      const {data,error}=await supabase.rpc('record_brokerage_commission_payment',{
+        p_commission_id:item.id,p_amount:Number(item.commission_amount),p_currency:item.currency,
+        p_payment_reference:paymentReference,p_evidence_reference:evidenceReference,p_received_at:new Date().toISOString(),
+      })
+      if(error){setNotice((isAr?'مسار إثبات التحصيل غير متاح بعد. يلزم تطبيق ترحيلات 12 ديسمبر على Staging أولاً. ':'Commission evidence RPC is not available yet. Apply the December 12 migrations to Staging first. ')+error.message);return}
+      const {data:updated,error:reloadError}=await supabase.from('brokerage_commissions').select('id,status').eq('id',item.id).single()
+      if(reloadError){setNotice(isAr?'تم تسجيل إثبات الدفع؛ تعذر تحديث العرض. أعد تحميل لوحة الإدارة.':'Payment evidence recorded; status refresh failed. Reload the admin dashboard.');return}
+      setAdminBrokerageCommissions(rows=>rows.map(row=>row.id===item.id?{...row,status:updated.status}:row))
+      setNotice(isAr?'تم تسجيل إثبات التحصيل عبر سجل الدفعات.':'Payment evidence recorded in the commission ledger.')
+      return
+    }
+    const transitionReason=window.prompt(isAr?'اذكر سبب تغيير حالة العمولة (8 أحرف على الأقل)':'Enter the reason for this commission status change (at least 8 characters)')?.trim()||''
+    if(transitionReason.length<8){setNotice(isAr?'يلزم توضيح سبب التغيير (8 أحرف على الأقل).':'A transition reason of at least 8 characters is required.');return}
+    const {data:transition,error}=await supabase.rpc('transition_brokerage_commission_status',{
+      p_commission_id:item.id,p_expected_status:item.status,p_next_status:nextStatus,p_reason:transitionReason,
+    })
+    if(error){setNotice((isAr?'تعذر اعتماد انتقال حالة العمولة عبر الخادم. ':'Could not authorize the commission status transition on the server. ')+error.message);return}
+    const {data:updated,error:reloadError}=await supabase.from('brokerage_commissions').select('id,status').eq('id',item.id).single()
+    if(reloadError){setNotice(isAr?'تم تسجيل الانتقال؛ تعذر تحديث العرض. أعد تحميل لوحة الإدارة.':'Transition recorded; status refresh failed. Reload the admin dashboard.');return}
+    setAdminBrokerageCommissions(rows=>rows.map(row=>row.id===updated.id?{...row,status:updated.status}:row))
+    setNotice(isAr?'تم اعتماد انتقال حالة العمولة وتسجيله في سجل التدقيق.':'Commission status transition authorized and recorded in the audit history.')
   }
 
   async function submitRequest(event:FormEvent<HTMLFormElement>) {
@@ -1069,20 +1139,50 @@ export default function App() {
     if (!supabase || !session?.user?.id) return
     setRequestBusy(true)
     try {
+      let usedLegacyRequestSchema=false
       const {data,error} = await supabase.from('service_requests').insert({
         requester_user_id:session.user.id,
         service_type:serviceType,
         subject:requestSubject.trim(),
         details:requestDetails.trim() || null,
         preferred_language:lang,
+        project_id:requestProjectId||null,
+        responsibility_owner:requestResponsibility,
+        estimated_cost:requestEstimatedCost.trim()?Number(requestEstimatedCost):null,
+        currency:requestCurrency,
+        target_date:requestTargetDate||null,
         status:'submitted',
-      }).select('id,service_type,subject,status,created_at').single()
-      if (error) throw error
-      if (data) setMyRequests(current=>[data,...current])
+      }).select('id,project_id,service_type,subject,status,responsibility_owner,assigned_user_id,estimated_cost,currency,target_date,created_at').single()
+      let savedRequest=data
+      if(error) {
+        const missingLinkageColumns=error.code==='42703'||error.code==='PGRST204'
+        const hasLinkageInput=Boolean(requestProjectId||requestResponsibility!=='deferred'||requestEstimatedCost.trim()||requestTargetDate)
+        if(!missingLinkageColumns||hasLinkageInput) {
+          if(missingLinkageColumns)setNotice(isAr?'حقول ربط الطلب بالمشروع لم تُفعّل على قاعدة Staging بعد. لم يتم حفظ الطلب؛ طبّق ترحيل Service Request Linkage أولاً.':'Service request linkage is not enabled on Staging yet. The request was not saved; apply the Service Request Linkage migration first.')
+          throw error
+        }
+        const legacy=await supabase.from('service_requests').insert({
+          requester_user_id:session.user.id,service_type:serviceType,subject:requestSubject.trim(),
+          details:requestDetails.trim()||null,preferred_language:lang,status:'submitted',
+        }).select('id,service_type,subject,status,created_at').single()
+        if(legacy.error)throw legacy.error
+        savedRequest={
+          ...legacy.data,
+          project_id:null,
+          responsibility_owner:'deferred',
+          assigned_user_id:null,
+          estimated_cost:null,
+          currency:'EGP',
+          target_date:null,
+        }
+        usedLegacyRequestSchema=true
+      }
+      if (savedRequest) setMyRequests(current=>[savedRequest,...current])
       setRequestOpen(false)
       setRequestSubject('')
       setRequestDetails('')
-      setNotice(isAr?'تم استلام طلبك وإرساله إلى إدارة EGID للمراجعة.':'Your request has been submitted to EGID for review.')
+      setRequestProjectId('');setRequestResponsibility('deferred');setRequestEstimatedCost('');setRequestCurrency('EGP');setRequestTargetDate('')
+      setNotice(usedLegacyRequestSchema?(isAr?'تم حفظ الطلب الأساسي. حقول الربط الجديدة لم تُفعّل بعد على قاعدة البيانات.':'Basic request saved. New linkage fields are not enabled in the database yet.'):(isAr?'تم استلام طلبك وإرساله إلى إدارة EGID للمراجعة.':'Your request has been submitted to EGID for review.'))
       setSection('requests')
     } catch {
       setNotice(isAr?'تعذر إرسال الطلب. تحقق من الاتصال وصلاحيات الحساب.':'Request failed. Check the connection and account permissions.')
@@ -1218,7 +1318,7 @@ export default function App() {
           <PropertyGrid items={filteredProperties.slice(0,3)} lang={lang} onRequest={openPropertyCase}/>
         </>}
 
-        {section==='properties' && <PageTitle eyebrow="INDUSTRIAL REAL ESTATE" title={t.properties} subtitle={isAr?'وساطة وإدارة العقارات الصناعية من خلال فريق EGID':'Managed industrial property brokerage operated by EGID.'}><div className="request-toolbar"><span>{isAr?'اطلب وساطة عقارية':'Request property brokerage'}</span><button className="primary" onClick={()=>openPropertyCase(null)}>{isAr?'طلب جديد':'New request'}</button></div><div className="search-wrap"><span>⌕</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t.search}/></div><PropertyGrid items={filteredProperties} lang={lang} onRequest={openPropertyCase}/>{session && <section className="admin-section"><h2>{isAr?'طلبات الوساطة الخاصة بك':'Your brokerage requests'}</h2>{myBrokerageCases.length?myBrokerageCases.map(item=><article className="request-row" key={item.id}><div><strong>{item.requirements?.property_title_ar||item.requirements?.property_reference|| (isAr?'طلب وساطة عام':'General brokerage request')}</strong><small>{item.request_type} • {new Date(item.created_at).toLocaleDateString(isAr?'ar-EG':'en-US')}</small></div><span className="state waiting">{item.status}</span></article>):<p className="empty-state">{isAr?'لا توجد طلبات وساطة مسجلة.':'No brokerage requests yet.'}</p>}</section>}</PageTitle>}
+        {section==='properties' && <PageTitle eyebrow="INDUSTRIAL REAL ESTATE" title={t.properties} subtitle={isAr?'وساطة وإدارة العقارات الصناعية من خلال فريق EGID':'Managed industrial property brokerage operated by EGID.'}><div className="request-toolbar"><span>{isAr?'اطلب وساطة عقارية':'Request property brokerage'}</span><button className="primary" onClick={()=>openPropertyCase(null)}>{isAr?'طلب جديد':'New request'}</button></div><div className="search-wrap"><span>⌕</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t.search}/></div><PropertyGrid items={filteredProperties} lang={lang} onRequest={openPropertyCase}/>{session && <section className="admin-section"><h2>{isAr?'طلبات الوساطة الخاصة بك':'Your brokerage requests'}</h2>{myBrokerageCases.length?myBrokerageCases.map(item=><article className="request-row" key={item.id}><div><strong>{item.requirements?.property_title_ar||item.requirements?.property_reference|| (isAr?'طلب وساطة عام':'General brokerage request')}</strong><small>{item.request_type} • {new Date(item.created_at).toLocaleDateString(isAr?'ar-EG':'en-US')}</small><small>{[item.requirements?.industrial_activity,item.requirements?.preferred_city,item.requirements?.area_min_sqm||item.requirements?.area_max_sqm?((isAr?'المساحة: ':'Area: ')+[item.requirements?.area_min_sqm,item.requirements?.area_max_sqm].filter(value=>value!=null).join('–')+' m²'):null,item.requirements?.budget_min||item.requirements?.budget_max?((isAr?'الميزانية: ':'Budget: ')+[item.requirements?.budget_min,item.requirements?.budget_max].filter(value=>value!=null).join('–')+' EGP'):null].filter(Boolean).join(' • ')}</small></div><span className="state waiting">{item.status}</span></article>):<p className="empty-state">{isAr?'لا توجد طلبات وساطة مسجلة.':'No brokerage requests yet.'}</p>}</section>}</PageTitle>}
         {section==='services' && <PageTitle eyebrow="SERVICE CATALOG" title={t.services} subtitle={isAr?'خدمات متكاملة للمصانع والشركات ورواد الأعمال':'Integrated services for factories, companies and entrepreneurs.'}><div className="service-grid">{catalogServices.map(s=><article className="service-card" key={s.key}><div className="service-symbol">◈</div><span className="eyebrow">{s.group.toUpperCase()}</span><h3>{isAr?s.ar:s.en}</h3><p>{isAr?(s.descriptionAr||'يتم استقبال الطلب ومراجعته وإسناده من خلال إدارة EGID.'):(s.descriptionEn||'Requests are reviewed and assigned by EGID operations.')}</p><button className="outline-button" onClick={()=>requestLogin(s.key)}>{t.request} <span>←</span></button></article>)}</div></PageTitle>}
         {section==='experts' && <PageTitle eyebrow="EXPERT NETWORK" title={t.experts} subtitle={isAr?'ملفات الخبراء المعتمدة مع مراجعة واعتماد الإدارة':'Expert profiles subject to EGID review and approval.'}>
           <div className="request-toolbar"><span>{isAr?'الانضمام إلى شبكة الخبراء':'Join the expert network'}</span>{!session && !guestPreview?<button className="primary" onClick={()=>requestLogin()}>{t.signIn}</button>:myExpertProfile?<span className="state waiting">{isAr?'طلبك قيد المراجعة':'Application under review'}</span>:<button className="primary" onClick={()=>setExpertOpen(true)}>{isAr?'قدّم كخبير':'Apply as an expert'}</button>}</div>
@@ -1252,11 +1352,11 @@ export default function App() {
         {section==='admin' && <PageTitle eyebrow="OWNER CONTROL CENTER" title={t.admin} subtitle={isAr?'لوحة تشغيل داخلية لإدارة الطلبات والمشروعات والحجوزات واعتماد الخبراء.':'Private operations dashboard for requests, projects, bookings and expert approvals.'}>
           {!session ? <EmptyPanel title={t.admin} text={isAr?'سجّل الدخول بحساب المالك أو مدير المنصة المعتمد.':'Sign in with an approved platform owner or admin account.'} onClick={()=>requestLogin()} action={t.signIn}/> : adminLoading ? <div className="empty-state">{isAr?'جارٍ التحقق من الصلاحيات وتحميل لوحة الإدارة…':'Verifying permissions and loading the admin dashboard…'}</div> : !adminAccess ? <div className="admin-lock"><div className="lock-large">⌑</div><span className="eyebrow">OWNER CONTROL CENTER</span><h2>{isAr?'وصول مقيد':'Restricted access'}</h2><p>{isAr?'هذا القسم مخصص لحساب المالك أو مدير المنصة الذي تمنحه الإدارة صلاحية صريحة.':'This area is restricted to a platform owner or an explicitly authorized platform admin.'}</p><div className="owner-status"><span className="status-dot warning"/>{isAr?'لا توجد صلاحية إدارية لهذا الحساب.':'This account has no admin privileges.'}</div></div> : <>
             <div className="admin-queue-tools"><label className="admin-queue-search">{isAr?'بحث في الطلبات والمشروعات':'Search requests and projects'}<input type="search" value={adminQueueQuery} onChange={event=>setAdminQueueQuery(event.target.value)} placeholder={isAr?'العنوان أو نوع الخدمة أو كود المشروع…':'Subject, service type or project code…'}/></label><label className="admin-queue-status">{isAr?'تصفية الحالة':'Filter status'}<select value={adminQueueStatus} onChange={event=>setAdminQueueStatus(event.target.value)}><option value="all">{isAr?'كل الحالات':'All statuses'}</option>{adminQueueStatuses.map(status=><option key={status} value={status}>{status}</option>)}</select></label><button className="outline-button" type="button" onClick={()=>{setAdminQueueQuery('');setAdminQueueStatus('all')}}>{isAr?'مسح التصفية':'Clear filters'}</button></div><div className="admin-queue-result-note">{isAr?'النتائج الظاهرة: الطلبات':'Visible results: requests'} {filteredAdminRequests.length}/{adminRequests.length} • {isAr?'المشروعات':'projects'} {filteredAdminProjects.length}/{adminProjects.length}</div><div className="metrics-grid"><Metric icon="↗" label={isAr?'طلبات الخدمات':'Service requests'} value={String(adminRequests.length).padStart(2,'0')} tone="blue"/><Metric icon="▤" label={isAr?'ملفات المشروعات':'Projects'} value={String(adminProjects.length).padStart(2,'0')} tone="gold"/><Metric icon="◷" label={isAr?'الحجوزات':'Bookings'} value={String(adminBookings.length).padStart(2,'0')} tone="green"/><Metric icon="✦" label={isAr?'طلبات الخبراء':'Expert applications'} value={String(adminExperts.length).padStart(2,'0')} tone="violet"/></div>
-            <section className="admin-section"><h2>{isAr?'طلبات الخدمات':'Service requests'}</h2>{filteredAdminRequests.map(item=><div className="request-item" key={item.id}><article className="request-row"><div><strong>{item.subject}</strong><small>{item.service_type} • {item.status}</small></div>{item.status==='submitted'&&<button className="outline-button" onClick={()=>adminUpdate('service_requests',item.id,item.status,{status:'under_review'})}>{isAr?'بدء المراجعة':'Start review'}</button>}</article><RequestMessages requestId={item.id} userId={session.user.id} lang={lang} adminMode/></div>)}{!filteredAdminRequests.length&&<p className="empty-state">{isAr?'لا توجد طلبات.':'No requests.'}</p>}</section>
+            <section className="admin-section"><h2>{isAr?'طلبات الخدمات':'Service requests'}</h2>{filteredAdminRequests.map(item=><div className="request-item" key={item.id}><article className="request-row"><div><strong>{item.subject}</strong><small>{item.service_type} • {item.status} • {item.responsibility_owner||'deferred'} • {item.estimated_cost??'—'} {item.currency||'EGP'} • {item.target_date||'—'}</small><small>{isAr?'المشروع':'Project'}: {item.project_id||'—'} • {isAr?'المسؤول':'Assigned'}: {item.assigned_user_id||'—'}</small></div><div className="admin-actions">{item.status==='submitted'&&<button className="outline-button" onClick={()=>adminUpdate('service_requests',item.id,item.status,{status:'under_review'})}>{isAr?'بدء المراجعة':'Start review'}</button>}<input aria-label={isAr?'معرف المسؤول المكلف':'Assigned user UUID'} maxLength={36} placeholder={isAr?'UUID المسؤول':'Assignee UUID'} value={adminRequestAssignees[item.id]??item.assigned_user_id??''} onChange={event=>setAdminRequestAssignees(rows=>({...rows,[item.id]:event.target.value}))}/><button className="outline-button" onClick={()=>{const id=adminRequestAssignees[item.id]?.trim();if(!id){setNotice(isAr?'أدخل معرّف المستخدم المكلف.':'Enter the assigned user UUID.');return}void adminUpdate('service_requests',item.id,item.status,{assigned_user_id:id})}}>{isAr?'حفظ الإسناد':'Save assignment'}</button></div></article><RequestMessages requestId={item.id} userId={session.user.id} lang={lang} adminMode/></div>)}{!filteredAdminRequests.length&&<p className="empty-state">{isAr?'لا توجد طلبات.':'No requests.'}</p>}</section>
             <section className="admin-section"><h2>{isAr?'ملفات المشروعات':'Project files'}</h2>{filteredAdminProjects.map(item=><article className="request-row" key={item.id}><div><strong>{item.title_ar}</strong><small>{item.project_code||item.status}</small></div>{item.status==='submitted'&&<button className="outline-button" onClick={()=>adminUpdate('projects',item.id,item.status,{status:'under_review'})}>{isAr?'بدء المراجعة':'Start review'}</button>}</article>)}{!filteredAdminProjects.length&&<p className="empty-state">{isAr?'لا توجد مشروعات.':'No projects.'}</p>}</section>
             <section className="admin-section"><h2>{isAr?'طلبات انضمام الخبراء':'Expert applications'}</h2>{adminExperts.map(item=><article className="request-row" key={item.id}><div><strong>{item.headline_ar||item.headline_en}</strong><small>{item.experience_years||0} {isAr?'سنة خبرة':'years'} • {item.approval_status}</small></div>{item.approval_status!=='approved'&&<div className="admin-actions"><button className="outline-button" onClick={()=>adminUpdate('expert_profiles',item.id,item.approval_status,{approval_status:'approved',public_visible:true})}>{isAr?'اعتماد':'Approve'}</button><button className="outline-button" onClick={()=>adminUpdate('expert_profiles',item.id,item.approval_status,{approval_status:'rejected',public_visible:false})}>{isAr?'رفض':'Reject'}</button></div>}</article>)}{!adminExperts.length&&<p className="empty-state">{isAr?'لا توجد طلبات خبراء.':'No expert applications.'}</p>}</section>
             <section className="admin-section"><div className="request-toolbar"><h2>{isAr?'سجل العقارات الصناعية':'Industrial property inventory'}</h2><button className="primary" onClick={()=>openPropertyEditor()}>{isAr?'إضافة عقار':'Add property'}</button></div>{adminProperties.map(item=><article className="request-row property-admin-row" key={item.id}><div><strong>{item.title_ar} {item.reference_code&&`• ${item.reference_code}`}</strong><small>{item.city||'—'} • {item.industrial_zone||'—'} • {item.verification_status} / {item.listing_status} • {item.license_status||'under_review'}</small></div><button className="outline-button" onClick={()=>openPropertyEditor(item)}>{isAr?'تعديل ومراجعة':'Edit & review'}</button></article>)}{!adminProperties.length&&<p className="empty-state">{isAr?'لا توجد سجلات عقارية بعد.':'No property records yet.'}</p>}</section>
-            <section className="admin-section"><h2>{isAr?'ملفات الوساطة العقارية':'Industrial brokerage cases'}</h2>{adminBrokerageCases.map(item=><article className="request-row" key={item.id}><div><strong>{item.requirements?.property_title_ar||item.requirements?.property_reference||(isAr?'طلب وساطة عام':'General brokerage request')}</strong><small>{item.request_type} • {item.status} • {new Date(item.created_at).toLocaleDateString(isAr?'ar-EG':'en-US')}</small></div>{item.status==='new'&&<button className="outline-button" onClick={()=>void adminQualifyBrokerageCase(item)}>{isAr?'تأهيل للمتابعة':'Qualify for follow-up'}</button>}<form className="inline-admin-form" onSubmit={event=>void adminAssignBrokerageCase(event,item)}><label>{isAr?'معرّف المسؤول (UUID)':'Administrator user ID (UUID)'}<input type="text" required maxLength={36} pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbBcCdDeEfF][0-9a-fA-F]{3}-[0-9a-fA-F]{12}" value={adminAssigneeDrafts[item.id]??item.assigned_to??''} onChange={event=>setAdminAssigneeDrafts(rows=>({...rows,[item.id]:event.target.value}))} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"/></label><button className="outline-button" type="submit">{item.assigned_to?(isAr?'تحديث الإسناد':'Update assignment'):(isAr?'إسناد للمسؤول':'Assign administrator')}</button></form>{!['won','lost','cancelled'].includes(item.status)&&<form className="inline-admin-form" onSubmit={event=>void adminScheduleBrokerageViewing(event,item.id)}><label>{isAr?'موعد المعاينة':'Viewing date & time'}<input type="datetime-local" name="scheduled_at" required /></label><label>{isAr?'ملاحظات الموقع':'Location notes'}<input type="text" name="location_notes" maxLength={500} placeholder={isAr?'تعليمات أو نقطة مقابلة':'Meeting point or instructions'} /></label><button className="outline-button" type="submit">{isAr?'جدولة معاينة':'Schedule viewing'}</button></form>}</article>)}{!adminBrokerageCases.length&&<p className="empty-state">{isAr?'لا توجد ملفات وساطة.':'No brokerage cases.'}</p>}</section>
+            <section className="admin-section"><h2>{isAr?'ملفات الوساطة العقارية':'Industrial brokerage cases'}</h2>{adminBrokerageCases.map(item=><article className="request-row" key={item.id}><div><strong>{item.requirements?.property_title_ar||item.requirements?.property_reference||(isAr?'طلب وساطة عام':'General brokerage request')}</strong><small>{item.request_type} • {item.status} • {new Date(item.created_at).toLocaleDateString(isAr?'ar-EG':'en-US')}</small><small>{[item.requirements?.industrial_activity,item.requirements?.preferred_city,item.requirements?.area_min_sqm||item.requirements?.area_max_sqm?((isAr?'المساحة: ':'Area: ')+[item.requirements?.area_min_sqm,item.requirements?.area_max_sqm].filter(value=>value!=null).join('–')+' m²'):null,item.requirements?.budget_min||item.requirements?.budget_max?((isAr?'الميزانية: ':'Budget: ')+[item.requirements?.budget_min,item.requirements?.budget_max].filter(value=>value!=null).join('–')+' EGP'):null,item.requirements?.electrical_capacity_need_kva?((isAr?'القدرة: ':'Power: ')+item.requirements.electrical_capacity_need_kva+' kVA'):null,item.requirements?.license_requirement,item.requirements?.target_timeline].filter(Boolean).join(' • ')}</small></div>{item.status==='new'&&<button className="outline-button" onClick={()=>void adminQualifyBrokerageCase(item)}>{isAr?'تأهيل للمتابعة':'Qualify for follow-up'}</button>}<form className="inline-admin-form" onSubmit={event=>void adminAssignBrokerageCase(event,item)}><label>{isAr?'معرّف الوسيط المعتمد (UUID)':'Approved brokerage agent ID (UUID)'}<input type="text" required maxLength={36} pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbBcCdDeEfF][0-9a-fA-F]{3}-[0-9a-fA-F]{12}" value={adminAssigneeDrafts[item.id]??item.assigned_to??''} onChange={event=>setAdminAssigneeDrafts(rows=>({...rows,[item.id]:event.target.value}))} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"/></label><label>{isAr?'معرّف المشرف البشري المباشر (UUID)':'Direct human supervisor ID (UUID)'}<input type="text" required maxLength={36} pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89aAbBcCdDeEfF][0-9a-fA-F]{3}-[0-9a-fA-F]{12}" value={adminSupervisorDrafts[item.id]??''} onChange={event=>setAdminSupervisorDrafts(rows=>({...rows,[item.id]:event.target.value}))} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"/></label><label>{isAr?'سبب الإسناد':'Assignment reason'}<input type="text" required minLength={8} maxLength={1000} value={adminAssignmentReasonDrafts[item.id]??''} onChange={event=>setAdminAssignmentReasonDrafts(rows=>({...rows,[item.id]:event.target.value}))} placeholder={isAr?'سبب واضح للتكليف أو إعادة الإسناد':'Reason for assignment or reassignment'}/></label><button className="outline-button" type="submit">{item.assigned_to?(isAr?'تحديث الإسناد':'Update assignment'):(isAr?'إسناد للوسيط':'Assign to agent')}</button></form>{!['won','lost','cancelled'].includes(item.status)&&<form className="inline-admin-form" onSubmit={event=>void adminScheduleBrokerageViewing(event,item.id)}><label>{isAr?'موعد المعاينة':'Viewing date & time'}<input type="datetime-local" name="scheduled_at" required /></label><label>{isAr?'ملاحظات الموقع':'Location notes'}<input type="text" name="location_notes" maxLength={500} placeholder={isAr?'تعليمات أو نقطة مقابلة':'Meeting point or instructions'} /></label><button className="outline-button" type="submit">{isAr?'جدولة معاينة':'Schedule viewing'}</button></form>}</article>)}{!adminBrokerageCases.length&&<p className="empty-state">{isAr?'لا توجد ملفات وساطة.':'No brokerage cases.'}</p>}</section>
             <section className="admin-section"><div className="request-toolbar"><h2>{isAr?'تكليفات الوساطة':'Brokerage mandates'}</h2></div>
               <form className="inline-admin-form mandate-create-form" onSubmit={adminCreateBrokerageMandate}>
                 <label>{isAr?'العقار المعتمد':'Verified property'}<select required value={mandateDraft.property_id} onChange={event=>setMandateDraft(d=>({...d,property_id:event.target.value}))}><option value="">{isAr?'اختر عقارًا':'Select a property'}</option>{adminProperties.filter(row=>row.verification_status==='verified').map(row=><option key={row.id} value={row.id}>{row.title_ar} {row.reference_code?'• '+row.reference_code:''}</option>)}</select></label>
@@ -1297,6 +1397,17 @@ export default function App() {
             <label>{isAr?'المنطقة الصناعية':'Industrial zone'}<input maxLength={160} value={propertyDraft.industrial_zone} onChange={e=>setPropertyDraft(d=>({...d,industrial_zone:e.target.value}))}/></label>
             <label>{isAr?'العنوان النصي':'Address notes'}<input maxLength={300} value={propertyDraft.address_text} onChange={e=>setPropertyDraft(d=>({...d,address_text:e.target.value}))}/></label>
             <label>{isAr?'رابط الموقع على خرائط Google (اختياري)':'Google Maps location link (optional)'}<input type="url" inputMode="url" maxLength={2048} placeholder="https://maps.app.goo.gl/..." value={propertyDraft.google_maps_url} onChange={e=>setPropertyDraft(d=>({...d,google_maps_url:e.target.value}))}/></label>
+            <div className="form-section-title">{isAr?'بيانات القطعة والأبعاد':'Plot identity & dimensions'}</div>
+            <div className="form-grid"><label>{isAr?'رقم القطعة':'Plot number'}<input maxLength={80} value={propertyDraft.plot_number} onChange={e=>setPropertyDraft(d=>({...d,plot_number:e.target.value}))}/></label><label>{isAr?'رقم البلوك':'Block number'}<input maxLength={80} value={propertyDraft.block_number} onChange={e=>setPropertyDraft(d=>({...d,block_number:e.target.value}))}/></label></div>
+            <div className="form-grid"><label>{isAr?'طول القطعة (م)':'Plot length (m)'}<input type="number" min="0.01" step="0.01" value={propertyDraft.plot_length_m} onChange={e=>setPropertyDraft(d=>({...d,plot_length_m:e.target.value}))}/></label><label>{isAr?'عرض القطعة (م)':'Plot width (m)'}<input type="number" min="0.01" step="0.01" value={propertyDraft.plot_width_m} onChange={e=>setPropertyDraft(d=>({...d,plot_width_m:e.target.value}))}/></label></div>
+            <div className="form-grid"><label>{isAr?'ارتفاع المبنى (م)':'Building height (m)'}<input type="number" min="0.01" step="0.01" value={propertyDraft.building_height_m} onChange={e=>setPropertyDraft(d=>({...d,building_height_m:e.target.value}))}/></label><label>{isAr?'الارتفاع الصافي (م)':'Clear height (m)'}<input type="number" min="0.01" step="0.01" value={propertyDraft.clear_height_m} onChange={e=>setPropertyDraft(d=>({...d,clear_height_m:e.target.value}))}/></label></div>
+            <div className="form-grid"><label>{isAr?'نوع الهيكل':'Building structure'}<select value={propertyDraft.building_structure_type} onChange={e=>setPropertyDraft(d=>({...d,building_structure_type:e.target.value}))}><option value="unknown">{isAr?'غير محدد':'Unknown'}</option><option value="steel">{isAr?'هيكل معدني':'Steel structure'}</option><option value="reinforced_concrete">{isAr?'خرسانة مسلحة':'Reinforced concrete'}</option><option value="mixed">{isAr?'مختلط':'Mixed'}</option><option value="other">{isAr?'أخرى':'Other'}</option></select></label><label>{isAr?'القدرة الكهربائية (kVA)':'Electrical capacity (kVA)'}<input type="number" min="0.01" step="0.01" value={propertyDraft.electrical_capacity_kva} onChange={e=>setPropertyDraft(d=>({...d,electrical_capacity_kva:e.target.value}))}/></label></div>
+            <div className="form-section-title">{isAr?'المرافق والسلامة':'Utilities & fire safety'}</div>
+            <div className="form-grid">{(['electrical_connection_status','water_status','drainage_status','natural_gas_status','telecom_status'] as const).map(key=><label key={key}>{({electrical_connection_status:isAr?'حالة توصيل الكهرباء':'Electricity connection',water_status:isAr?'المياه':'Water',drainage_status:isAr?'الصرف':'Drainage',natural_gas_status:isAr?'الغاز الطبيعي':'Natural gas',telecom_status:isAr?'الاتصالات':'Telecom'} as Record<string,string>)[key]}<select value={propertyDraft[key]} onChange={e=>setPropertyDraft(d=>({...d,[key]:e.target.value}))}><option value="unknown">{isAr?'غير معلوم':'Unknown'}</option><option value="available">{isAr?'متاح':'Available'}</option><option value="connected">{isAr?'متصل':'Connected'}</option><option value="not_available">{isAr?'غير متاح':'Not available'}</option><option value="planned">{isAr?'مخطط':'Planned'}</option><option value="not_applicable">{isAr?'لا ينطبق':'Not applicable'}</option></select></label>)}</div>
+            <div className="form-grid"><label>{isAr?'حالة الحماية المدنية/الحريق':'Fire safety status'}<select value={propertyDraft.fire_safety_status} onChange={e=>setPropertyDraft(d=>({...d,fire_safety_status:e.target.value}))}><option value="unknown">{isAr?'غير معلوم':'Unknown'}</option><option value="compliant">{isAr?'مستوفٍ وفق المستندات':'Documented as compliant'}</option><option value="under_review">{isAr?'قيد المراجعة':'Under review'}</option><option value="non_compliant">{isAr?'غير مستوفٍ':'Non-compliant'}</option><option value="not_applicable">{isAr?'لا ينطبق':'Not applicable'}</option></select></label><label>{isAr?'ملاحظات السلامة':'Fire-safety notes'}<input maxLength={1000} value={propertyDraft.fire_safety_notes} onChange={e=>setPropertyDraft(d=>({...d,fire_safety_notes:e.target.value}))}/></label></div>
+            <div className="form-section-title">{isAr?'البيانات القانونية والمستندية':'Legal & evidence references'}</div>
+            <div className="form-grid"><label>{isAr?'حالة الملكية':'Ownership status'}<select value={propertyDraft.ownership_status} onChange={e=>setPropertyDraft(d=>({...d,ownership_status:e.target.value}))}><option value="unknown">{isAr?'غير متحقق':'Unverified'}</option><option value="owner_confirmed">{isAr?'أقر المالك':'Owner stated'}</option><option value="documents_received">{isAr?'مستندات مستلمة':'Documents received'}</option><option value="under_legal_review">{isAr?'قيد المراجعة القانونية':'Legal review'}</option><option value="verified">{isAr?'تم التحقق داخليًا':'Internally verified'}</option><option value="disputed">{isAr?'متنازع عليها':'Disputed'}</option></select></label><label>{isAr?'مرجع مستند الملكية (داخلي)':'Ownership evidence reference (internal)'}<input maxLength={160} value={propertyDraft.ownership_reference} onChange={e=>setPropertyDraft(d=>({...d,ownership_reference:e.target.value}))}/></label></div>
+            <div className="form-grid"><label>{isAr?'حالة ترخيص/تصريح البناء':'Building permit status'}<select value={propertyDraft.building_permit_status} onChange={e=>setPropertyDraft(d=>({...d,building_permit_status:e.target.value}))}><option value="unknown">{isAr?'غير معلوم':'Unknown'}</option><option value="not_required">{isAr?'غير مطلوب':'Not required'}</option><option value="documents_received">{isAr?'مستندات مستلمة':'Documents received'}</option><option value="under_review">{isAr?'قيد المراجعة':'Under review'}</option><option value="verified">{isAr?'تم التحقق':'Verified'}</option><option value="missing">{isAr?'غير متوفر':'Missing'}</option></select></label><label>{isAr?'مرجع تصريح البناء (داخلي)':'Building permit reference (internal)'}<input maxLength={160} value={propertyDraft.building_permit_reference} onChange={e=>setPropertyDraft(d=>({...d,building_permit_reference:e.target.value}))}/></label></div>
             <div className="form-grid"><label>{isAr?'مساحة الأرض م²':'Land area m²'}<input type="number" min="0.01" step="0.01" value={propertyDraft.land_area_sqm} onChange={e=>setPropertyDraft(d=>({...d,land_area_sqm:e.target.value}))}/></label><label>{isAr?'المساحة المبنية م²':'Built area m²'}<input type="number" min="0" step="0.01" value={propertyDraft.built_area_sqm} onChange={e=>setPropertyDraft(d=>({...d,built_area_sqm:e.target.value}))}/></label></div>
             <div className="form-grid"><label>{isAr?'القيمة الاسترشادية':'Indicative price'}<input type="number" min="0" step="0.01" value={propertyDraft.asking_price} onChange={e=>setPropertyDraft(d=>({...d,asking_price:e.target.value}))}/></label><label>{isAr?'العملة':'Currency'}<select value={propertyDraft.currency} onChange={e=>setPropertyDraft(d=>({...d,currency:e.target.value}))}><option value="EGP">EGP</option><option value="USD">USD</option><option value="EUR">EUR</option></select></label></div>
             <label>{isAr?'الوصف بالعربية':'Description (Arabic)'}<textarea rows={3} maxLength={4000} value={propertyDraft.description_ar} onChange={e=>setPropertyDraft(d=>({...d,description_ar:e.target.value}))}/></label>
@@ -1316,6 +1427,11 @@ export default function App() {
           <form onSubmit={submitBrokerageCase}>
             <label>{isAr?'نوع العملية المطلوبة':'Transaction type'}<select value={propertyCaseType} onChange={e=>setPropertyCaseType(e.target.value)}><option value="buy">{isAr?'شراء':'Purchase'}</option><option value="lease">{isAr?'استئجار':'Lease'}</option><option value="sell">{isAr?'بيع عقار أملكه':'Sell my property'}</option><option value="rent">{isAr?'تأجير عقار أملكه':'Rent out my property'}</option><option value="valuation">{isAr?'تقييم عقاري':'Property valuation'}</option><option value="other">{isAr?'طلب آخر':'Other'}</option></select></label>
             <div className="form-grid"><label>{isAr?'الحد الأدنى للميزانية (جنيه)':'Minimum budget (EGP)'}<input type="number" min="0" step="0.01" value={propertyBudgetMin} onChange={e=>setPropertyBudgetMin(e.target.value)}/></label><label>{isAr?'الحد الأقصى للميزانية (جنيه)':'Maximum budget (EGP)'}<input type="number" min="0" step="0.01" value={propertyBudgetMax} onChange={e=>setPropertyBudgetMax(e.target.value)}/></label></div>
+            <div className="form-section-title">{isAr?'مواصفات النشاط والموقع':'Activity & location requirements'}</div>
+            <div className="form-grid"><label>{isAr?'النشاط الصناعي المطلوب':'Industrial activity'}<input maxLength={180} value={propertyActivity} onChange={e=>setPropertyActivity(e.target.value)} placeholder={isAr?'مثال: غذائي، هندسي، بلاستيك':'e.g. food, engineering, plastics'}/></label><label>{isAr?'المدينة أو المنطقة الصناعية المفضلة':'Preferred city / industrial zone'}<input maxLength={180} value={propertyPreferredCity} onChange={e=>setPropertyPreferredCity(e.target.value)} placeholder={isAr?'مثال: العاشر من رمضان':'e.g. 10th of Ramadan'}/></label></div>
+            <div className="form-grid"><label>{isAr?'أقل مساحة (م²)':'Minimum area (sqm)'}<input type="number" min="0.01" step="0.01" value={propertyAreaMin} onChange={e=>setPropertyAreaMin(e.target.value)}/></label><label>{isAr?'أقصى مساحة (م²)':'Maximum area (sqm)'}<input type="number" min="0.01" step="0.01" value={propertyAreaMax} onChange={e=>setPropertyAreaMax(e.target.value)}/></label></div>
+            <div className="form-grid"><label>{isAr?'القدرة الكهربائية المطلوبة (kVA)':'Required electrical capacity (kVA)'}<input type="number" min="0.01" step="0.01" value={propertyPowerNeed} onChange={e=>setPropertyPowerNeed(e.target.value)}/></label><label>{isAr?'متطلبات الترخيص':'License requirement'}<select value={propertyLicenseNeed} onChange={e=>setPropertyLicenseNeed(e.target.value)}><option value="any">{isAr?'أي حالة مع مراجعة EGID':'Any, subject to EGID review'}</option><option value="licensed_only">{isAr?'مرخص فقط':'Licensed only'}</option><option value="license_obtainable">{isAr?'قابل لاستخراج الترخيص':'License obtainable'}</option><option value="unlicensed_acceptable">{isAr?'غير مرخص مقبول بعد الفحص':'Unlicensed acceptable after review'}</option></select></label></div>
+            <label>{isAr?'الإطار الزمني المستهدف':'Target timeline'}<select value={propertyTargetTimeline} onChange={e=>setPropertyTargetTimeline(e.target.value)}><option value="flexible">{isAr?'مرن':'Flexible'}</option><option value="immediate">{isAr?'فوري':'Immediate'}</option><option value="within_3_months">{isAr?'خلال 3 أشهر':'Within 3 months'}</option><option value="within_6_months">{isAr?'خلال 6 أشهر':'Within 6 months'}</option><option value="over_6_months">{isAr?'أكثر من 6 أشهر':'Over 6 months'}</option></select></label>
             <label>{isAr?'تفاصيل واشتراطات العقار':'Property requirements and notes'}<textarea rows={4} maxLength={3000} value={propertyCaseNotes} onChange={e=>setPropertyCaseNotes(e.target.value)} placeholder={isAr?'المساحة، النشاط، المدينة، حالة التراخيص، المرافق…':'Area, activity, location, licensing and utilities…'}/></label>
             <p className="form-footnote">{isAr?'لا تُرسل صورًا أو مستندات. جميع الطلبات تخضع للمراجعة ولا تُعد عرضًا أو التزامًا تعاقديًا.':'Do not submit images or documents. Requests are reviewed and do not constitute an offer or contractual commitment.'}</p>
             <button className="primary dialog-submit" type="submit" disabled={propertyCaseBusy}>{propertyCaseBusy?(isAr?'جارٍ الإرسال…':'Submitting…'):(isAr?'إرسال طلب الوساطة':'Submit brokerage request')}</button>
@@ -1405,6 +1521,10 @@ export default function App() {
           <form onSubmit={submitRequest}>
             <label>{isAr?'نوع الخدمة':'Service type'}<select value={serviceType} onChange={e=>setServiceType(e.target.value)}>{catalogServices.map(item=><option key={item.key} value={item.key}>{isAr?item.ar:item.en}</option>)}<option value="general">{isAr?'استفسار عام':'General inquiry'}</option></select></label>
             <label>{isAr?'عنوان الطلب':'Request subject'}<input required maxLength={160} value={requestSubject} onChange={e=>setRequestSubject(e.target.value)} /></label>
+            <label>{isAr?'ربط الطلب بملف مشروع (اختياري)':'Link to a project (optional)'}<select value={requestProjectId} onChange={e=>setRequestProjectId(e.target.value)}><option value="">{isAr?'طلب مستقل':'Standalone request'}</option>{myProjects.map(project=><option key={project.id} value={project.id}>{project.title_ar||project.project_code||project.id}</option>)}</select></label>
+            <label>{isAr?'جهة مسؤولية التنفيذ':'Execution responsibility'}<select value={requestResponsibility} onChange={e=>setRequestResponsibility(e.target.value)}><option value="egid">EGID</option><option value="client">{isAr?'فريق العميل':'Client team'}</option><option value="external_provider">{isAr?'جهة خارجية':'External provider'}</option><option value="not_required">{isAr?'غير مطلوب':'Not required'}</option><option value="deferred">{isAr?'مؤجل':'Deferred'}</option></select></label>
+            <div className="form-grid"><label>{isAr?'التكلفة التقديرية (اختياري)':'Estimated cost (optional)'}<input type="number" min="0" step="0.01" value={requestEstimatedCost} onChange={e=>setRequestEstimatedCost(e.target.value)}/></label><label>{isAr?'العملة':'Currency'}<select value={requestCurrency} onChange={e=>setRequestCurrency(e.target.value)}><option value="EGP">EGP</option><option value="USD">USD</option><option value="EUR">EUR</option></select></label></div>
+            <label>{isAr?'التاريخ المستهدف (اختياري)':'Target date (optional)'}<input type="date" value={requestTargetDate} onChange={e=>setRequestTargetDate(e.target.value)}/></label>
             <label>{isAr?'تفاصيل الطلب':'Request details'}<textarea maxLength={5000} rows={4} value={requestDetails} onChange={e=>setRequestDetails(e.target.value)} placeholder={isAr?'اكتب وصفًا مختصرًا لاحتياجك…':'Briefly describe what you need…'} /></label>
             <p className="form-footnote">{isAr?'لا ترفق صورًا أو ملفات. يمكنك إضافة ملاحظة صوتية خاصة أسفل الطلب بعد إرساله.':'Do not attach images or files. Voice notes will be added through a dedicated channel later.'}</p>
             <button className="primary dialog-submit" type="submit" disabled={requestBusy}>{requestBusy?(isAr?'جارٍ الإرسال…':'Submitting…'):(isAr?'إرسال الطلب':'Submit request')}</button>
