@@ -242,7 +242,41 @@ def assign_human_manager(agent_id: str, manager_id: str, assigned_by: str,
             VALUES(?,?,?,?,'egid_owner_and_senior_management',?,?,?,?,?)""",
             (event_id, agent_id, manager_id, backup_manager_id or None,
              scope, assigned_by, reason, now, now))
+        transferred_reviews = 0
+        has_reviews = db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='task_human_reviews'"
+        ).fetchone()
+        has_task_audit = db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='task_assignment_audit'"
+        ).fetchone()
+        if has_reviews and has_task_audit:
+            pending = db.execute("""SELECT task_id,manager_id FROM task_human_reviews
+                WHERE task_id IN (SELECT task_id FROM delegated_tasks WHERE assigned_agent_id=?)
+                AND review_status IN ('awaiting_agent_result','pending','returned','escalated')""",
+                (agent_id,)).fetchall()
+            for review in pending:
+                if review["manager_id"] == manager_id:
+                    continue
+                task_row = db.execute(
+                    "SELECT assigned_agent_id FROM delegated_tasks WHERE task_id=?",
+                    (review["task_id"],)
+                ).fetchone()
+                db.execute("""UPDATE task_human_reviews SET manager_id=?,backup_manager_id=?,
+                    updated_at=? WHERE task_id=?""",
+                    (manager_id, backup_manager_id or None, now, review["task_id"]))
+                db.execute("""INSERT INTO task_assignment_audit
+                    (event_id,task_id,event_type,from_agent_id,to_agent_id,actor_id,reason,occurred_at,metadata_json)
+                    VALUES(?,?,'human_review_manager_reassigned',?,?,?,?,?,?)""",
+                    (str(uuid.uuid4()), review["task_id"],
+                     task_row["assigned_agent_id"] if task_row else agent_id,
+                     task_row["assigned_agent_id"] if task_row else agent_id,
+                     assigned_by, "Open task review transferred with agent manager reassignment.",
+                     now, json.dumps({"previous_manager_id": review["manager_id"],
+                                      "new_manager_id": manager_id,
+                                      "new_backup_manager_id": backup_manager_id or None})))
+                transferred_reviews += 1
     return {"event_id": event_id, **get_agent_supervision(agent_id),
+            "transferred_open_reviews": transferred_reviews,
             "reason": reason, "created_at": now}
 
 
