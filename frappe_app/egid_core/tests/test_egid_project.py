@@ -24,6 +24,7 @@ class TestEGIDProject(FrappeTestCase):
             "add_project_reference",
             "transition_egid_project",
             "assign_egid_project_manager",
+            "add_egid_project_comment",
         ):
             fn = frappe.get_attr(f"egid_core.api.v1.projects.{method}")
             self.assertTrue(callable(fn), method)
