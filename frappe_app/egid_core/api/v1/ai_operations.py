@@ -125,3 +125,7 @@ def review_agent_task(task_id, decision, reason):
         "POST", "/v1/ops/tasks/" + quote(task_id, safe="") + "/human-review",
         payload={"decision": decision, "reason": reason},
     )
+
+@frappe.whitelist(methods=["GET"])
+def worker_operations_status():
+    return _runtime_request("GET", "/v1/ops/workers")
