@@ -16,6 +16,8 @@ class EGIDBrokeragePaymentReceipt(Document):
             frappe.throw("Payment receipts are append-only and cannot be edited.")
 
         commission = frappe.get_doc("EGID Brokerage Commission", self.commission)
+        if commission.status not in ("Invoiced", "Partially Paid"):
+            frappe.throw("Receipts can only be recorded against an invoiced commission.")
         if self.currency != commission.currency:
             frappe.throw("Receipt currency must match the commission currency.")
         existing = frappe.get_all(
