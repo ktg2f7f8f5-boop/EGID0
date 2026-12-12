@@ -45,7 +45,7 @@ class TestEGIDFoundation(FrappeTestCase):
             "EGID Brokerage Offer": ("mandate", "industrial_asset", "amount", "parent_offer"),
             "EGID Brokerage Deal": ("mandate", "accepted_offer", "agreed_amount"),
             "EGID Brokerage Commission": ("deal", "commission_amount", "commission_basis", "commission_value_snapshot", "base_amount", "status"),
-            "EGID Brokerage Payment Receipt": ("commission", "payment_reference", "evidence_url", "recorded_by"),
+            "EGID Brokerage Payment Receipt": ("commission", "payment_reference", "evidence_file", "recorded_by"),
         }
         for doctype, fieldnames in expected.items():
             meta = frappe.get_meta(doctype)
