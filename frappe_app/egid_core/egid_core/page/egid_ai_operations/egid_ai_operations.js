@@ -6,6 +6,7 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
     });
 
     const esc = (value) => frappe.utils.escape_html(String(value == null ? "—" : value));
+    let humanAuthority = "manager";
     const root = $(`<div class="egid-ai-ops">
         <div class="alert alert-info">
             <strong>${__("Human-supervised AI operations")}</strong>
@@ -170,7 +171,9 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
             const isAssignedReviewer = review.manager_id === principal || review.backup_manager_id === principal;
             const isOperationsAdmin = frappe.user.has_role("System Manager") ||
                 frappe.user.has_role("EGID AI Operations Manager");
-            const canEscalate = isAssignedReviewer || isOperationsAdmin;
+            const isOwner = humanAuthority === "owner";
+            const canReview = isAssignedReviewer || isOwner;
+            const canEscalate = canReview || isOperationsAdmin;
             return `<div class="egid-ops-item">
                 <div class="egid-ops-item-head"><strong>${esc(task.title)}</strong>
                     <span class="indicator-pill orange">${esc(review.review_status)}</span></div>
@@ -179,7 +182,7 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
                 <div class="text-muted small">${__("Responsible manager")}: ${esc(review.manager_id)}</div>
                 <p>${esc(task.result_summary || task.description || __("No summary supplied"))}</p>
                 ${buttons && canEscalate ? `<div class="egid-review-actions">
-                    ${isAssignedReviewer ? `<button class="btn btn-xs btn-primary" data-task="${esc(task.task_id)}" data-decision="confirm">${__("Confirm")}</button>
+                    ${canReview ? `<button class="btn btn-xs btn-primary" data-task="${esc(task.task_id)}" data-decision="confirm">${__("Confirm")}</button>
                     <button class="btn btn-xs btn-default" data-task="${esc(task.task_id)}" data-decision="return">${__("Return")}</button>
                     <button class="btn btn-xs btn-info egid-reassign-task" data-task="${esc(task.task_id)}">${__("Reassign")}</button>` : ""}
                     <button class="btn btn-xs btn-warning" data-task="${esc(task.task_id)}" data-decision="escalate">${__("Escalate")}</button>
@@ -224,6 +227,7 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
         ]).then(([agents, queue, workers]) => {
             if (agents.status === "fulfilled") {
                 const data = agents.value.message || agents.value;
+                humanAuthority = data.authority || "manager";
                 renderAgents(data.supervision || []);
             } else {
                 root.find(".egid-agent-list").text(__("Agent supervision is unavailable; verify the private runtime connection."));
