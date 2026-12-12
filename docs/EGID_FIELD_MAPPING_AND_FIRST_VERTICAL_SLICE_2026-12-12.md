@@ -103,7 +103,13 @@ The following is an engineering effort range for the scope described, assuming o
 
 At a two-engineer delivery capacity with QA/security support, the provisional elapsed range is **8–14 calendar weeks** after staging access and schema exports are available. Delays in hosting, data access, identity resolution, or external integrations extend this range.
 
-**Budget is not responsibly expressible as a fixed EGP figure yet.** It must be calculated from the selected delivery team's written daily rates and confirmed hosting/storage/backup quotes. The budget worksheet must separate: (a) one-time engineering, (b) independent QA/security, (c) hosting/MariaDB/backups, (d) private file storage/egress, and (e) domain/email/monitoring. The person-day range above is the auditable quantity basis; no unverified vendor prices are represented as quotes.
+**Preliminary development budget (EGP): 500,000–1,500,000**, labor only, as a planning envelope rather than a vendor quote. This range is derived from 66–108 person-days (8 working hours/day) and a blended rate assumption of approximately EGP 950–1,750/hour. The hourly assumption is consistent with published 2026 Egypt blended software delivery estimates of USD 20–35/hour and their stated approximate EGP conversion; a separate ERPNext partner rate card published in July 2025 lists EGP 800–1,300/hour for customization/UI work. These are third-party market indicators, not binding offers and not a guarantee of availability or quality. The final number requires written offers against the same scope and acceptance criteria.
+
+The budget worksheet must separate: (a) one-time engineering, (b) independent QA/security, (c) hosting/MariaDB/backups, (d) private file storage/egress, and (e) domain/email/monitoring. Hosting and recurring service charges are excluded from the labor envelope until a deployment design and vendor quotes are selected. Keep a 15% contingency outside the base estimate for scope and integration uncertainty; do not spend it without owner approval.
+
+Reference benchmarks (accessed 12 Dec 2026):
+- Egypt 2026 blended software delivery rate: USD 20–35/hour, approximate EGP conversion and methodology notes: https://www.matrixmindsit.com/en/blog/software-development-rates-egypt-2026
+- ERPNext partner published EGP rate card (July 2025): https://www.erplexsolutions.com/project/pricing/
 
 ## 7. Release gate
 
