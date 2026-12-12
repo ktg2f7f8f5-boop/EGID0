@@ -4,6 +4,9 @@ from frappe.model.document import Document
 
 class EGIDBrokerageViewing(Document):
     def validate(self):
+        case = frappe.get_doc("EGID Brokerage Case", self.brokerage_case)
+        if case.industrial_asset != self.industrial_asset or case.client != self.client:
+            frappe.throw("Viewing asset and client must match its brokerage case.")
         if self.is_new() and (self.status != "Scheduled" or self.completed_by or self.completed_on):
             frappe.throw("New viewings must start as Scheduled.")
         previous = self.get_doc_before_save() if not self.is_new() else None
