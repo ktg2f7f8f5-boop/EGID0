@@ -63,14 +63,6 @@ P0-2 and P0-3 implementation work follows establishment of P0-1. Preliminary rea
 | `publish/egid0-preview-20261207` | Retain documentation selectively | `EGID0_MASTER_PRODUCT_AND_OPERATING_SPEC_AR.md` is a P1 reference candidate; standalone preview HTML is not product code. |
 | `architecture/egid0-structure-v2` (`8035de9`, 0 ahead) | Archive after ref check | No commits ahead of baseline; no file port indicated by compare. |
 
-- `fix/egid0-vite-pages-deployment`
-- `security/remediation-phase-1`
-- `codex/egid0-p0-hardening`
-- `codex/egid0-controlled-implementation`
-- `feature/ui-foundation-dark-light-dictionary-contact`
-- `feature/full-platform-demo-fixtures-20261207`
-- `publish/egid0-preview-20261207`
-- `architecture/egid0-structure-v2`
 
 Branch ahead/behind counts are not mergeability evidence. Re-check current refs and review every changed file before cherry-picking or porting anything.
 

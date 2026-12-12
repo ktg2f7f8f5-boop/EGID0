@@ -44,6 +44,11 @@ def _safe_path(path: str) -> bool:
     return suffix in ALLOWED_SUFFIXES
 
 
+def _contains_secret(content: str) -> bool:
+    """Return true only for recognizable credential/token material."""
+    return any(pattern.search(content) for pattern in SECRET_PATTERNS)
+
+
 def _file_priority(path: str) -> tuple[int, str]:
     """Prioritize workflows, runtime/security code, tests, then supporting files."""
     lower = path.lower()
