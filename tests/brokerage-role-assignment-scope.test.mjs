@@ -37,7 +37,7 @@ test("brokerage staff receive scoped read access only; no direct write policy is
     assert.match(migration, new RegExp("CREATE POLICY " + table + "_assigned_staff_read"));
   }
   assert.doesNotMatch(migration, /CREATE POLICY [^\n]+\s+ON public\.brokerage_(cases|viewings|offers|deals)[\s\S]{0,100}FOR (INSERT|UPDATE|DELETE|ALL)/i);
-  assert.match(migration, /Brokerage staff are read-only in this first permission increment/);
+  assert.match(migration, /Broker\/supervisor access is read-only in this phase/);
 });
 
 test("finance can read commissions without receiving a new write policy", () => {
