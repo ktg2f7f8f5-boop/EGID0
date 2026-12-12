@@ -40,6 +40,15 @@ class TestEGIDProject(FrappeTestCase):
         self.assertEqual(REFERENCE_DOCTYPES["Brokerage Case"], "EGID Brokerage Case")
         self.assertEqual(REFERENCE_DOCTYPES["Brokerage Mandate"], "EGID Brokerage Mandate")
         self.assertEqual(REFERENCE_DOCTYPES["Brokerage Deal"], "EGID Brokerage Deal")
+        self.assertEqual(REFERENCE_DOCTYPES["Asset Inquiry"], "EGID Asset Inquiry")
+        self.assertEqual(REFERENCE_DOCTYPES["CRM Lead"], "CRM Lead")
+        self.assertEqual(REFERENCE_DOCTYPES["CRM Deal"], "CRM Deal")
+        self.assertEqual(REFERENCE_DOCTYPES["CRM Organization"], "CRM Organization")
+        self.assertEqual(REFERENCE_DOCTYPES["Sales Invoice"], "Sales Invoice")
+        self.assertEqual(REFERENCE_DOCTYPES["Purchase Invoice"], "Purchase Invoice")
+        self.assertEqual(REFERENCE_DOCTYPES["Payment Entry"], "Payment Entry")
+        self.assertEqual(REFERENCE_DOCTYPES["Task"], "Task")
+        self.assertEqual(REFERENCE_DOCTYPES["Event"], "Event")
 
     def test_project_rejects_negative_investment(self):
         from egid_core.egid_projects.doctype.egid_project.egid_project import EGIDProject
