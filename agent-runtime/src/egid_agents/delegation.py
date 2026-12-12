@@ -7,7 +7,7 @@ import json
 import uuid
 from datetime import datetime, timezone
 
-from egid_agents.registry import _connect, list_agents
+from egid_agents.registry import _connect, list_agents, get_agent_supervision
 
 # Versioned, curated capability map. Adding a skill requires review and tests;
 # agents cannot teach themselves new permissions or capability claims.
@@ -85,6 +85,18 @@ def initialize_delegation():
             occurred_at TEXT NOT NULL,
             metadata_json TEXT NOT NULL DEFAULT '{}'
         )""")
+        db.execute("""CREATE TABLE IF NOT EXISTS task_human_reviews (
+            task_id TEXT PRIMARY KEY REFERENCES delegated_tasks(task_id),
+            manager_id TEXT NOT NULL,
+            backup_manager_id TEXT,
+            review_status TEXT NOT NULL CHECK(review_status IN
+              ('awaiting_agent_result','pending','confirmed','returned','escalated')),
+            reviewer_id TEXT,
+            review_reason TEXT,
+            reviewed_at TEXT,
+            updated_at TEXT NOT NULL
+        )""")
+        db.execute("CREATE INDEX IF NOT EXISTS idx_task_human_reviews_queue ON task_human_reviews(review_status, updated_at)")
         db.execute("CREATE INDEX IF NOT EXISTS idx_delegated_tasks_status ON delegated_tasks(status, updated_at)")
         db.execute("CREATE INDEX IF NOT EXISTS idx_task_audit_task_time ON task_assignment_audit(task_id, occurred_at)")
         db.execute("""CREATE TRIGGER IF NOT EXISTS task_audit_no_update
@@ -151,6 +163,9 @@ def assign_task(task_id: str, agent_id: str, actor_id: str, reason: str,
         raise KeyError("Agent not found.")
     if agents[agent_id]["status"] != "active":
         raise ValueError("Only an Active agent can receive an operational assignment.")
+    supervision = get_agent_supervision(agent_id)
+    if not supervision.get("manager_id"):
+        raise ValueError("Agent has no direct human manager; operational assignment is blocked.")
     if not actor_id.strip() or not reason.strip():
         raise ValueError("Assignment actor and reason are required.")
     if substitute_for_agent_id.strip() == agent_id:
@@ -180,7 +195,17 @@ def assign_task(task_id: str, agent_id: str, actor_id: str, reason: str,
           VALUES(?,?, 'assigned', ?, ?, ?, ?, ?, ?)""",
           (str(uuid.uuid4()), task_id, previous, agent_id, actor_id.strip(),
            reason.strip(), now, json.dumps({"required_capability": required,
-           "substitute_for_agent_id": substitute_for_agent_id.strip() or None})))
+           "substitute_for_agent_id": substitute_for_agent_id.strip() or None,
+           "human_manager_id": supervision["manager_id"],
+           "backup_manager_id": supervision.get("backup_manager_id")})))
+        db.execute("""INSERT INTO task_human_reviews
+          (task_id,manager_id,backup_manager_id,review_status,updated_at)
+          VALUES(?,?,?,'awaiting_agent_result',?)
+          ON CONFLICT(task_id) DO UPDATE SET manager_id=excluded.manager_id,
+            backup_manager_id=excluded.backup_manager_id,
+            review_status='awaiting_agent_result',reviewer_id=NULL,
+            review_reason=NULL,reviewed_at=NULL,updated_at=excluded.updated_at""",
+          (task_id, supervision["manager_id"], supervision.get("backup_manager_id"), now))
     return get_task(task_id)
 
 
@@ -213,6 +238,17 @@ def update_task_status(task_id: str, status: str, actor_id: str, reason: str,
           (str(uuid.uuid4()), task_id, status, task["assigned_agent_id"],
            task["assigned_agent_id"], actor_id.strip(), reason.strip(), now,
            json.dumps({"result_summary": result_summary.strip()})))
+        if status in {"completed", "needs_human_review"}:
+            db.execute("""UPDATE task_human_reviews SET review_status='pending',updated_at=?
+                          WHERE task_id=?""", (now, task_id))
+            db.execute("""INSERT INTO task_assignment_audit
+              (event_id,task_id,event_type,from_agent_id,to_agent_id,actor_id,reason,occurred_at,metadata_json)
+              VALUES(?,?, 'human_review_pending', ?, ?, ?, ?, ?, ?)""",
+              (str(uuid.uuid4()), task_id, task["assigned_agent_id"], task["assigned_agent_id"],
+               actor_id.strip(), "Task output awaits confirmation by its assigned human manager.",
+               now, json.dumps({"review_manager_id": db.execute(
+                   "SELECT manager_id FROM task_human_reviews WHERE task_id=?", (task_id,)
+               ).fetchone()["manager_id"]})))
     return get_task(task_id)
 
 
@@ -223,6 +259,8 @@ def get_task(task_id: str):
         if row is None:
             raise KeyError("Task not found.")
         task = dict(row)
+        review = db.execute("SELECT * FROM task_human_reviews WHERE task_id=?", (task_id,)).fetchone()
+        task["human_review"] = dict(review) if review else None
         task["events"] = [dict(e) for e in db.execute(
             """SELECT event_id,event_type,from_agent_id,to_agent_id,actor_id,reason,
                occurred_at,metadata_json FROM task_assignment_audit
@@ -348,3 +386,56 @@ def task_performance_report(start_utc: str = "", end_utc: str = ""):
             "Metrics are operational signals, not standalone personnel or lifecycle decisions.",
         ],
     }
+
+
+
+def list_human_review_queue(limit: int = 100):
+    initialize_delegation()
+    limit = max(1, min(int(limit), 500))
+    with _connect() as db:
+        rows = db.execute("""SELECT task_id FROM task_human_reviews
+            WHERE review_status IN ('pending','returned','escalated')
+            ORDER BY updated_at ASC LIMIT ?""", (limit,)).fetchall()
+    return [get_task(row["task_id"]) for row in rows]
+
+
+def review_task(task_id: str, reviewer_id: str, decision: str, reason: str,
+                authorized_owner_ids=None):
+    initialize_delegation()
+    reviewer_id = reviewer_id.strip()
+    reason = reason.strip()
+    if decision not in {"confirm", "return", "escalate"}:
+        raise ValueError("Unsupported human review decision.")
+    if not reviewer_id.startswith("human:") or len(reviewer_id) <= 6:
+        raise ValueError("Reviewer must be an authenticated human principal.")
+    if len(reason) < 3:
+        raise ValueError("A meaningful review reason is required.")
+    owners = set(authorized_owner_ids or [])
+    now = _now()
+    with _connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        task = db.execute("SELECT * FROM delegated_tasks WHERE task_id=?", (task_id,)).fetchone()
+        if task is None:
+            raise KeyError("Task not found.")
+        review = db.execute("SELECT * FROM task_human_reviews WHERE task_id=?", (task_id,)).fetchone()
+        if review is None:
+            raise ValueError("Task has no human review assignment.")
+        if review["review_status"] not in {"pending", "returned", "escalated"}:
+            raise ValueError("Task is not awaiting a human review decision.")
+        permitted = {review["manager_id"], review["backup_manager_id"]}
+        if reviewer_id not in permitted and reviewer_id not in owners:
+            raise PermissionError("Only the assigned manager, backup manager, or configured EGID owner may review this task.")
+        status = {"confirm": "confirmed", "return": "returned", "escalate": "escalated"}[decision]
+        db.execute("""UPDATE task_human_reviews SET review_status=?,reviewer_id=?,
+            review_reason=?,reviewed_at=?,updated_at=? WHERE task_id=?""",
+            (status, reviewer_id, reason, now, now, task_id))
+        if decision == "return":
+            db.execute("UPDATE delegated_tasks SET status='needs_human_review',updated_at=? WHERE task_id=?",
+                       (now, task_id))
+        db.execute("""INSERT INTO task_assignment_audit
+            (event_id,task_id,event_type,from_agent_id,to_agent_id,actor_id,reason,occurred_at,metadata_json)
+            VALUES(?,?,?,?,?,?,?,?,?)""",
+            (str(uuid.uuid4()), task_id, "human_review_" + status,
+             task["assigned_agent_id"], task["assigned_agent_id"], reviewer_id, reason, now,
+             json.dumps({"decision": decision, "review_manager_id": review["manager_id"]})))
+    return get_task(task_id)
