@@ -16,7 +16,7 @@ def _save_workflow_action(doc):
     return {"name": doc.name, "status": doc.status}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def submit_mandate(name):
     _require_role("EGID Brokerage Officer", "System Manager")
     doc = frappe.get_doc("EGID Brokerage Mandate", name)
@@ -26,7 +26,7 @@ def submit_mandate(name):
     return _save_workflow_action(doc)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def approve_mandate(name):
     _require_role("System Manager")
     doc = frappe.get_doc("EGID Brokerage Mandate", name)
@@ -38,7 +38,7 @@ def approve_mandate(name):
     return _save_workflow_action(doc)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def transition_viewing(name, status):
     _require_role("EGID Brokerage Officer", "System Manager")
     allowed = {
@@ -55,7 +55,7 @@ def transition_viewing(name, status):
     return _save_workflow_action(doc)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def transition_offer(name, status):
     _require_role("EGID Brokerage Officer", "System Manager")
     allowed = {
@@ -71,7 +71,7 @@ def transition_offer(name, status):
     return _save_workflow_action(doc)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def complete_deal(name, agreement_reference=None):
     _require_role("EGID Brokerage Officer", "System Manager")
     doc = frappe.get_doc("EGID Brokerage Deal", name)
@@ -96,7 +96,7 @@ def complete_deal(name, agreement_reference=None):
     return result
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def issue_commission_invoice(name, invoice_reference):
     _require_role("EGID Finance Officer", "System Manager")
     if not invoice_reference:
@@ -109,7 +109,7 @@ def issue_commission_invoice(name, invoice_reference):
     return _save_workflow_action(doc)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def record_commission_receipt(commission, amount, currency, payment_reference, evidence_file, received_on=None):
     _require_role("EGID Finance Officer", "System Manager")
     doc = frappe.get_doc({
@@ -130,7 +130,7 @@ def record_commission_receipt(commission, amount, currency, payment_reference, e
         "commission_amount": updated.commission_amount,
     }
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def qualify_brokerage_case(name, qualification_notes=None):
     """Qualify a new brokerage case after its linked inquiry and asset checks."""
     _require_role("EGID Brokerage Officer", "System Manager")
@@ -145,7 +145,7 @@ def qualify_brokerage_case(name, qualification_notes=None):
     return _save_workflow_action(doc)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def assign_brokerage_case(name, broker):
     """Assign a qualified case to an enabled EGID brokerage officer."""
     _require_role("EGID Brokerage Officer", "System Manager")
@@ -163,7 +163,7 @@ def assign_brokerage_case(name, broker):
     return _save_workflow_action(doc)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def transition_brokerage_case(name, status, transition_notes=None):
     """Apply an explicitly allowed brokerage case lifecycle transition."""
     _require_role("EGID Brokerage Officer", "System Manager")
