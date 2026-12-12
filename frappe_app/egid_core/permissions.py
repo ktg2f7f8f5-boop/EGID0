@@ -3,6 +3,10 @@ import frappe
 
 
 INQUIRY_STAFF_ROLES = {"System Manager", "EGID Brokerage Officer"}
+REQUEST_STAFF_ROLES = {
+    "System Manager", "EGID Project Manager", "EGID Brokerage Officer",
+    "EGID Finance Officer",
+}
 
 
 def _roles(user):
@@ -11,15 +15,19 @@ def _roles(user):
     return set(frappe.get_roles(user))
 
 
-def asset_inquiry_query(user=None):
-    """Restrict customer list queries to the signed-in inquiry owner."""
+def _owner_query(user, staff_roles):
     user = user or frappe.session.user
     roles = _roles(user)
-    if roles.intersection(INQUIRY_STAFF_ROLES):
+    if roles.intersection(staff_roles):
         return None
     if "EGID Client" not in roles:
         return "1=0"
     return "requested_by = {0}".format(frappe.db.escape(user))
+
+
+def asset_inquiry_query(user=None):
+    """Restrict customer list queries to the signed-in inquiry owner."""
+    return _owner_query(user, INQUIRY_STAFF_ROLES)
 
 
 def asset_inquiry_has_permission(doc, user=None, ptype=None):
@@ -31,11 +39,27 @@ def asset_inquiry_has_permission(doc, user=None, ptype=None):
     if "EGID Client" not in roles:
         return False
     if ptype == "read":
-        # At DocType level defer to the EGID Client read grant; the owner
-        # check is mandatory once Frappe supplies a concrete document.
         if doc is None:
             return None
         return doc.get("requested_by") == user
-    # Customers may submit inquiries through the controlled EGID API, but
-    # cannot edit, delete, or otherwise mutate an existing inquiry directly.
+    return False
+
+
+def service_request_query(user=None):
+    """Customers can list only requests they submitted."""
+    return _owner_query(user, REQUEST_STAFF_ROLES)
+
+
+def service_request_has_permission(doc, user=None, ptype=None):
+    """Customers can read their own requests but cannot edit them directly."""
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if roles.intersection(REQUEST_STAFF_ROLES):
+        return None
+    if "EGID Client" not in roles:
+        return False
+    if ptype == "read":
+        if doc is None:
+            return None
+        return doc.get("requested_by") == user
     return False
