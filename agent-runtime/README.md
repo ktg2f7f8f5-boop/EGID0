@@ -47,6 +47,21 @@ cp .env.example .env
 uvicorn egid_agents.api:app --host 127.0.0.1 --port 8080
 ```
 
+## Internal agent operations registry
+
+The internal agent registry and lifecycle metadata API is available to the separate admin bearer credential:
+- `GET /v1/ops/agents`: list the seeded internal agent roles and lifecycle states.
+- `POST /v1/ops/agents/{agent_id}/lifecycle`: record a validated human lifecycle transition. Body fields: `status`, `reason`, and optional `evidence_ref`. Moving to `active` requires an evidence reference.
+- `GET /v1/ops/agents/{agent_id}/history`: read lifecycle audit events.
+
+These endpoints manage metadata only. They do not provision, start, stop, or delete worker processes and do not grant tools. All seeded agents start in Draft, have no direct customer-contact authority, and have no decision authority. Retired entries are archived logically and cannot be reactivated. The configured audit actor is `EGID_AGENT_ADMIN_ACTOR`; production SSO-backed actor identity and tamper-resistant external audit shipping remain required before production.
+
+Run registry tests with:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
 ## API
 - `GET /health`: provider readiness booleans only.
 - `POST /v1/agent/reviews`: review a supplied sanitized context; requires `EGID_AGENT_API_TOKEN`.
