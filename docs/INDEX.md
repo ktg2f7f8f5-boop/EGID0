@@ -4,7 +4,8 @@ Use this page as the entry point for project decisions, architecture, and operat
 
 ## Current project references
 
-- [Frappe v16 reverse engineering and EGID domain design](FRAPPE_V16_REVERSE_ENGINEERING_AND_EGID_DOMAIN_DESIGN_2026-12-12.md) — source-level analysis of document lifecycle, workflow, permissions, CRM, ERPNext accounting and EGID gaps.
+- [Frappe v16 reverse engineering and EGID domain design](FRAPPE_V16_REVERSE_ENGINEERING_AND_EGID_DOMAIN_DESIGN_2026-12-12.md)
+- [EGID Frappe completion master plan and AI review gates](EGID_FRAPPE_COMPLETION_MASTER_PLAN_AND_AI_REVIEW_GATES_2026-12-12.md) — phased build order, canonical ownership, Codex evidence, reviewer boundaries and release acceptance. — source-level analysis of document lifecycle, workflow, permissions, CRM, ERPNext accounting and EGID gaps.
 
 - [README](../README.md) — setup, test workflows, configuration, and security boundaries.
 - [Project charter](../PROJECT_CHARTER.md) — purpose, scope, sectors, and operating principles.
