@@ -64,5 +64,5 @@ test("live property submission form collects bilingual and separate commercial d
   for (const field of ["title_ar", "title_en", "land_area_sqm", "built_area_sqm", "asking_price", "currency", "description_ar", "description_en", "license_expiry_date"]) {
     assert.ok(workflowSource.includes(field + ":"), "missing live adapter mapping: " + field);
   }
-  assert.match(workflowSource, /license_status: "under_review"/);
+  assert.match(api, /"license_status": "under_review"/);
 });
