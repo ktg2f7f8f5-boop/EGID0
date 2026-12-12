@@ -220,3 +220,110 @@ def list_tasks(status: str = "", limit: int = 100):
             rows = db.execute("SELECT task_id FROM delegated_tasks ORDER BY created_at DESC LIMIT ?",
                               (limit,)).fetchall()
     return [get_task(row["task_id"]) for row in rows]
+
+
+def task_performance_report(start_utc: str = "", end_utc: str = ""):
+    """Aggregate task outcomes by the agent that actually executed each assignment.
+
+    This is an operational task-quality report, not an employee/agent ranking.
+    All filters apply to immutable audit-event timestamps (UTC ISO-8601).
+    """
+    initialize_delegation()
+    with _connect() as db:
+        rows = db.execute(
+            """SELECT task_id,event_type,from_agent_id,to_agent_id,actor_id,reason,
+                      occurred_at,metadata_json
+               FROM task_assignment_audit ORDER BY occurred_at,event_id"""
+        ).fetchall()
+
+    events = []
+    for row in rows:
+        event = dict(row)
+        if start_utc and event["occurred_at"] < start_utc:
+            continue
+        if end_utc and event["occurred_at"] > end_utc:
+            continue
+        try:
+            event["metadata"] = json.loads(event.pop("metadata_json") or "{}")
+        except (TypeError, json.JSONDecodeError):
+            event["metadata"] = {}
+        events.append(event)
+
+    stats = {}
+    def bucket(agent_id):
+        if not agent_id:
+            return None
+        return stats.setdefault(agent_id, {
+            "agent_id": agent_id, "assignments": 0, "completed": 0,
+            "failed": 0, "needs_human_review": 0, "substitutions": 0,
+            "processing_seconds_samples": [],
+        })
+
+    active_attempt = {}
+    for event in events:
+        kind = event["event_type"]
+        task_id = event["task_id"]
+        if kind == "assigned":
+            agent_id = event["to_agent_id"]
+            item = bucket(agent_id)
+            if item is not None:
+                item["assignments"] += 1
+                if event["metadata"].get("substitute_for_agent_id"):
+                    item["substitutions"] += 1
+            active_attempt[task_id] = {"agent_id": agent_id, "started_at": None}
+        elif kind == "in_progress":
+            attempt = active_attempt.get(task_id)
+            if attempt and attempt["agent_id"] == event["to_agent_id"]:
+                attempt["started_at"] = event["occurred_at"]
+        elif kind in {"completed", "failed", "needs_human_review"}:
+            agent_id = event["to_agent_id"]
+            item = bucket(agent_id)
+            if item is not None:
+                item[kind] += 1
+                attempt = active_attempt.get(task_id)
+                if attempt and attempt["agent_id"] == agent_id and attempt["started_at"]:
+                    try:
+                        begin = datetime.fromisoformat(attempt["started_at"])
+                        finish = datetime.fromisoformat(event["occurred_at"])
+                        item["processing_seconds_samples"].append(
+                            max(0.0, (finish - begin).total_seconds())
+                        )
+                    except ValueError:
+                        pass
+            active_attempt.pop(task_id, None)
+
+    output = []
+    for agent_id in sorted(stats):
+        item = stats[agent_id]
+        terminal = item["completed"] + item["failed"] + item["needs_human_review"]
+        samples = item.pop("processing_seconds_samples")
+        item["terminal_outcomes"] = terminal
+        item["completion_rate"] = (
+            round(item["completed"] / terminal, 4) if terminal else None
+        )
+        item["average_processing_seconds"] = (
+            round(sum(samples) / len(samples), 2) if samples else None
+        )
+        item["duration_sample_size"] = len(samples)
+        output.append(item)
+
+    return {
+        "report_type": "agent_task_execution_quality",
+        "generated_at_utc": _now(),
+        "period": {"start_utc": start_utc or None, "end_utc": end_utc or None},
+        "time_basis": "immutable_task_audit_event_timestamps",
+        "agent_metrics": output,
+        "totals": {
+            "assignment_events": sum(x["assignments"] for x in output),
+            "completed": sum(x["completed"] for x in output),
+            "failed": sum(x["failed"] for x in output),
+            "needs_human_review": sum(x["needs_human_review"] for x in output),
+            "substitutions": sum(x["substitutions"] for x in output),
+        },
+        "limitations": [
+            "Only tasks recorded in this runtime are included.",
+            "No worker telemetry or external source data is inferred.",
+            "A task is attributed to the agent recorded as its actual assignee.",
+            "Metrics are operational signals, not standalone personnel or lifecycle decisions.",
+        ],
+    }
