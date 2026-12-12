@@ -1,3 +1,4 @@
+import frappe
 from frappe.tests.utils import FrappeTestCase
 
 
@@ -28,5 +29,3 @@ class TestEGIDFoundation(FrappeTestCase):
         self.assertTrue(client_permissions)
         self.assertTrue(all(not p.read and not p.write for p in client_permissions))
 
-
-import frappe
