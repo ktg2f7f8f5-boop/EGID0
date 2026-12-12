@@ -158,6 +158,10 @@ class DelegationTests(unittest.TestCase):
                                            "confirm", "Output and evidence verified")
         self.assertEqual(reviewed["human_review"]["review_status"], "confirmed")
         self.assertEqual(reviewed["human_review"]["reviewer_id"], "human:test-manager")
+        review_events = [event for event in reviewed["events"] if event["event_type"] == "human_review_confirmed"]
+        self.assertEqual(len(review_events), 1)
+        self.assertEqual(review_events[0]["actor_id"], "human:test-manager")
+        self.assertEqual(review_events[0]["reason"], "Output and evidence verified")
         self.assertEqual(delegation.list_human_review_queue(reviewer_id="human:test-manager"), [])
 
 
