@@ -88,6 +88,18 @@ class TestEGIDFoundation(FrappeTestCase):
                 method,
             )
 
+    def test_brokerage_mutations_are_post_only(self):
+        for method in (
+            "qualify_brokerage_case", "assign_brokerage_case", "transition_brokerage_case",
+            "submit_mandate", "approve_mandate", "transition_viewing",
+            "transition_offer", "complete_deal", "issue_commission_invoice",
+            "record_commission_receipt",
+        ):
+            fn = frappe.get_attr(f"egid_core.api.v1.brokerage.{method}")
+            allowed = frappe.allowed_http_methods_for_whitelisted_func.get(fn)
+            self.assertIsNotNone(allowed, method)
+            self.assertEqual(set(allowed), {"POST"}, method)
+
     def test_commission_snapshot_fields_are_server_managed(self):
         meta = frappe.get_meta("EGID Brokerage Commission")
         for fieldname in ("base_amount", "commission_basis", "commission_value_snapshot"):
