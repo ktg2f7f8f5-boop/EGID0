@@ -18,7 +18,7 @@ from egid_agents.registry import (list_agents, transition_agent, lifecycle_histo
     get_agent_supervision, list_agent_supervision, assign_human_manager, human_supervision_history)
 from egid_agents.delegation import (role_catalog, eligible_agents, create_task, assign_task,
     update_task_status, get_task, list_tasks, task_performance_report,
-    list_human_review_queue, review_task)
+    list_human_review_queue, review_task, IdempotencyConflictError)
 from egid_agents.worker import worker_status
 
 load_dotenv()
@@ -255,6 +255,8 @@ async def register_delegated_task(payload: TaskCreateRequest, actor: str = Depen
     try:
         task = create_task(payload.task_type, payload.title, payload.description,
                            actor, payload.preferred_agent_id, payload.idempotency_key)
+    except IdempotencyConflictError as exc:
+        raise HTTPException(409, str(exc))
     except ValueError as exc:
         raise HTTPException(400, str(exc))
     return {"task": task, "worker_execution_enabled": False}
