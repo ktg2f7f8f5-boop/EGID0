@@ -9,6 +9,8 @@ class EGIDBrokeragePaymentReceipt(Document):
         if not (self.evidence_url or "").startswith("https://"):
             frappe.throw("Receipt evidence must use an HTTPS URL.")
         if self.is_new():
+            if not (frappe.has_role("EGID Finance Officer") or frappe.has_role("System Manager")):
+                frappe.throw("Only EGID Finance can record commission receipts.", frappe.PermissionError)
             self.recorded_by = frappe.session.user
         else:
             frappe.throw("Payment receipts are append-only and cannot be edited.")
