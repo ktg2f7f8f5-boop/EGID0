@@ -2253,6 +2253,7 @@ view = function(name, arg) {
         <span class="chip ${adminTab === 'assets' ? 'on' : ''}" onclick="adminTab='assets';rerender();">🏭 ${isAr ? 'الأصول والفرص' : 'Assets & Opps'}</span>
         <span class="chip ${adminTab === 'roles' ? 'on' : ''}" onclick="adminTab='roles';rerender();">🔐 ${isAr ? 'الصلاحيات والأدوار' : 'RBAC Roles'}</span>
         <span class="chip ${adminTab === 'queue' ? 'on' : ''}" onclick="adminTab='queue';rerender();">⏳ ${isAr ? 'الاعتماد والتدقيق' : 'Queue & Audit'}</span>
+        <span class="chip ${adminTab === 'agents' ? 'on' : ''}" onclick="adminTab='agents';rerender();">🤖 ${isAr ? 'الوكلاء والمراجعة البشرية' : 'AI Agents & Human Review'}</span>
       </div>
       ${adminTab === 'text' ? `
         <div class="card">
@@ -2304,6 +2305,36 @@ view = function(name, arg) {
           <h3>📜 ${isAr ? 'سجل التدقيق السيادي (Audit Log)' : 'Sovereign Audit Log'}</h3>
           ${(state.audit || []).slice(0, 12).map(a => `<p style="font-size:11.5px;">• [${esc(a.ts)}] (${esc(a.actor)}) ${esc(a.action)}</p>`).join('')}
         </div>` : ''}
+      ${adminTab === 'agents' ? `
+        <div class="card">
+          <h3>🤖 ${isAr ? 'مركز الوكلاء والمراجعة البشرية' : 'Agent Operations & Human Review Center'}</h3>
+          <p class="note">${isAr ? 'حالة الربط: غير متصل بهذه المعاينة. هذه الصفحة لا تعرض سجلات تشغيل حية ولا تنفذ تعيينات أو قرارات. لا تُدخل مفاتيح أو رموز API في المتصفح.' : 'Connection: not connected to this preview. This page does not display live runtime records or execute assignments or decisions. Never enter API keys or tokens in the browser.'}</p>
+          <div class="group" style="margin-top:10px;">
+            <div class="cell"><span>${isAr ? 'سجل الوكلاء / Registry API' : 'Agent registry API'}</span><span class="val">${isAr ? 'غير متصل — not_connected' : 'Not connected — not_connected'}</span></div>
+            <div class="cell"><span>${isAr ? 'المدير البشري المباشر لكل وكيل' : 'Direct human manager per agent'}</span><span class="val">${isAr ? 'غير متحقق من الاتصال — not_verified' : 'Not verified — not_verified'}</span></div>
+            <div class="cell"><span>${isAr ? 'طابور المراجعة البشرية' : 'Human review queue'}</span><span class="val">${isAr ? 'غير متصل — not_connected' : 'Not connected — not_connected'}</span></div>
+            <div class="cell"><span>${isAr ? 'تشغيل العمال / Worker execution' : 'Worker execution'}</span><span class="val">${isAr ? 'معطل افتراضياً — disabled_by_default' : 'Disabled by default — disabled_by_default'}</span></div>
+            <div class="cell"><span>${isAr ? 'الإجراءات الخارجية وصلاحية القرار' : 'External actions and decision authority'}</span><span class="val">${isAr ? 'ممنوعة — human_approval_required' : 'Blocked — human_approval_required'}</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>👥 ${isAr ? 'قاعدة الإشراف البشري' : 'Human supervision rule'}</h3>
+          <div class="group">
+            <div class="cell"><span>${isAr ? 'المدير المباشر' : 'Direct manager'}</span><span class="val">${isAr ? 'إلزامي قبل تفعيل أي وكيل' : 'Required before any agent activation'}</span></div>
+            <div class="cell"><span>${isAr ? 'المدير البديل' : 'Backup manager'}</span><span class="val">${isAr ? 'اختياري — مستقل عن المدير المباشر' : 'Optional — distinct from direct manager'}</span></div>
+            <div class="cell"><span>${isAr ? 'التصعيد' : 'Escalation'}</span><span class="val">${isAr ? 'مالك EGID والإدارة العليا' : 'EGID owner and senior management'}</span></div>
+            <div class="cell"><span>${isAr ? 'دور المدير' : 'Manager responsibility'}</span><span class="val">${isAr ? 'مراجعة المخرجات، تأكيد التقدم، إعادة للتصحيح أو التصعيد' : 'Review outputs, confirm progress, request correction or escalate'}</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>🔌 ${isAr ? 'واجهات الربط المحمية' : 'Protected runtime endpoints'}</h3>
+          <p class="s">GET /v1/ops/agents/supervision</p>
+          <p class="s">GET /v1/ops/reviews/human-queue</p>
+          <p class="s">POST /v1/ops/agents/{agent_id}/supervision</p>
+          <p class="s">POST /v1/ops/tasks/{task_id}/human-review</p>
+          <p class="note">${isAr ? 'التعيين والمراجعة يتطلبان هوية بشرية موثقة من الخادم الوسيط الموثوق (HMAC) ورمز إدارة محفوظاً على الخادم. لا يوجد زر تنفيذي في المعاينة حتى لا يوحي باتصال أو اعتماد غير موجود.' : 'Assignments and reviews require a server-verified human identity assertion (HMAC) and a server-held admin credential. No action button is exposed in this preview, avoiding a false claim of connectivity or approval.'}</p>
+        </div>
+      ` : ''}
     ` };
   }
 
