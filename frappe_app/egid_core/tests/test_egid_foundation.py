@@ -293,15 +293,15 @@ class TestEGIDFoundation(FrappeTestCase):
         self.assertTrue(frappe.has_permission(
             "EGID Asset Inquiry", "create", user=email
         ))
-        self.assertTrue(frappe.has_permission(
+        self.assertFalse(frappe.has_permission(
             "EGID Asset Inquiry", "read", user=email
         ))
         self.assertFalse(frappe.has_permission(
             "EGID Asset Inquiry", "write", user=email
         ))
 
-        own = frappe._dict({"doctype": "EGID Asset Inquiry", "requested_by": email})
-        other = frappe._dict({"doctype": "EGID Asset Inquiry", "requested_by": "another.client@example.test"})
+        own = frappe.get_doc({"doctype": "EGID Asset Inquiry", "requested_by": email})
+        other = frappe.get_doc({"doctype": "EGID Asset Inquiry", "requested_by": "another.client@example.test"})
         from egid_core.permissions import (
             asset_inquiry_has_permission, asset_inquiry_query,
         )
@@ -320,7 +320,7 @@ class TestEGIDFoundation(FrappeTestCase):
         meta = frappe.get_meta("EGID Asset Inquiry")
         client_permissions = [p for p in meta.permissions if p.role == "EGID Client"]
         self.assertTrue(client_permissions)
-        self.assertTrue(any(p.read and p.create and not p.write for p in client_permissions))
+        self.assertTrue(any(p.create and not p.read and not p.write for p in client_permissions))
 
 
     def test_brokerage_records_have_required_linkage_fields(self):
