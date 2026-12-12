@@ -45,6 +45,25 @@ Use Frappe's native document timeline and field permissions. Do not build a para
 - In the Portal, show only concise customer-safe status history and the approved request communication channel.
 - Never rely on hidden UI controls as security; enforce every visibility and write rule server-side.
 
+## 5. Field-level access register
+
+| Record / field | Permission level | Authorized roles |
+|---|---:|---|
+| Industrial Asset.internal_notes | 1 | System Manager, Verification Officer |
+| Service Request.internal_notes | 1 | System Manager, Project Manager |
+| Service Request.consultation_payment_review_note | 2 | System Manager, Project Manager, Finance Officer |
+| Brokerage Case.qualification_notes | 1 | System Manager, Brokerage Officer |
+| Brokerage Mandate.internal_notes | 1 | System Manager, Brokerage Officer |
+| Brokerage Deal.notes | 1 | System Manager, Brokerage Officer |
+| Brokerage Viewing.notes / location_notes | 1 | System Manager, Brokerage Officer |
+| Brokerage Commission.internal_notes | 1 | System Manager, Finance Officer |
+| Brokerage Payment Receipt.notes | 1 | System Manager, Finance Officer |
+| Service Catalog Item.review_notes | 1 | System Manager, Project Manager |
+| Project.internal_notes | 1 | System Manager, Project Manager |
+| License Compliance Record.internal_notes | 1 | System Manager, Project Manager, Verification Officer |
+
+The consultation payment review note is deliberately at level 2 so Finance can read/write that review evidence without inheriting level-1 general internal notes on the same request. Finance receives base read/write access to service requests because payment review and service-cost confirmation require controlled access to the customer request; it does not receive create or delete rights.
+
 ## 5. Acceptance tests
 
 - Every internal-note field has the intended permission level and responsible-role access.

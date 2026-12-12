@@ -91,6 +91,55 @@ class TestEGIDFoundation(FrappeTestCase):
         finance_internal = [p for p in meta.permissions if p.role == "EGID Finance Officer" and p.permlevel == 1]
         self.assertFalse(any(p.read or p.write for p in finance_internal))
 
+
+    def test_service_request_field_visibility_uses_actual_frappe_permlevels(self):
+        meta = frappe.get_meta("EGID Service Request")
+        with patch("frappe.get_roles", return_value=["EGID Client"]):
+            client_fields = set(meta.get_permitted_fieldnames(
+                user="egid.client@example.test", permission_type="read"
+            ))
+        self.assertNotIn("internal_notes", client_fields)
+        self.assertNotIn("consultation_payment_review_note", client_fields)
+
+        with patch("frappe.get_roles", return_value=["EGID Finance Officer"]):
+            finance_fields = set(meta.get_permitted_fieldnames(
+                user="egid.finance@example.test", permission_type="read"
+            ))
+        self.assertNotIn("internal_notes", finance_fields)
+        self.assertIn("consultation_payment_review_note", finance_fields)
+
+        with patch("frappe.get_roles", return_value=["EGID Project Manager"]):
+            project_fields = set(meta.get_permitted_fieldnames(
+                user="egid.pm@example.test", permission_type="read"
+            ))
+        self.assertIn("internal_notes", project_fields)
+        self.assertIn("consultation_payment_review_note", project_fields)
+
+    def test_native_comment_permission_chain_denies_customer_timeline_reads(self):
+        from frappe.permissions import has_controller_permissions
+
+        comment = frappe._dict({
+            "doctype": "Comment",
+            "reference_doctype": "EGID Service Request",
+            "reference_name": "EGID-TEST-REQUEST",
+            "comment_type": "Edit",
+        })
+        with (
+            patch("frappe.get_roles", return_value=["EGID Client"]),
+            patch("frappe.has_permission", return_value=True),
+        ):
+            self.assertFalse(has_controller_permissions(
+                comment, "read", user="egid.client@example.test"
+            ))
+
+        with (
+            patch("frappe.get_roles", return_value=["EGID Project Manager"]),
+            patch("frappe.has_permission", return_value=True),
+        ):
+            self.assertTrue(has_controller_permissions(
+                comment, "read", user="egid.pm@example.test"
+            ))
+
     def test_service_catalog_internal_review_notes_are_available_to_reviewers(self):
         meta = frappe.get_meta("EGID Service Catalog Item")
         self.assertEqual(meta.get_field("review_notes").permlevel, 1)
