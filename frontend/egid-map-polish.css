@@ -31,7 +31,7 @@
 [data-base],[data-abase]{
   min-height:38px;padding:7px 14px;border:1px solid var(--line);
   border-radius:999px;background:var(--card);color:var(--text);
-  font:700 12px/1.3 inherit;touch-action:manipulation;
+  font-family:inherit;font-size:12px;font-weight:700;line-height:1.3;touch-action:manipulation;
 }
 [data-base].on,[data-abase].on{background:var(--gold)!important;color:#111!important;border-color:var(--gold)!important}
 .leaflet-container{font:12px/1.5 'Cairo',Tahoma,sans-serif;outline:none}
