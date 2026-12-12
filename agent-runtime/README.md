@@ -118,3 +118,7 @@ Railway account/project creation and deployment are intentionally not performed 
 ## Agent resilience and replaceability
 
 The binding design target for independent agent versions, staged replacement, failover, rollback, supervisor independence and failure-injection acceptance tests is documented in [EGID Agent Resilience, Replacement and Oversight Standard](../docs/EGID_AGENT_RESILIENCE_REPLACEMENT_AND_OVERSIGHT_2026-12-12.md). The current registry remains metadata-only: it does not yet operate workers or route durable tasks. Do not treat lifecycle state changes as worker start/stop commands.
+
+## Reporting cadence (design baseline)
+
+The proposed fixed reporting schedule and safeguards are defined in `policies/reporting-cadence.yaml`, with full metric, audience, privacy, integrity and activation requirements in [the reporting specification](../docs/EGID_DATA_INTELLIGENCE_MONITORING_AND_FIXED_REPORTING_2026-12-12.md). This file is not an active scheduler; source adapters, durable scheduling, report storage/versioning, role access and human review must be implemented and tested before live reporting.
