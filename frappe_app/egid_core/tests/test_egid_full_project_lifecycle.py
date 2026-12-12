@@ -65,7 +65,7 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             self.assertEqual(project.client_user, client_email)
             self.assertEqual(project.project_status, "Draft")
             self.assertEqual(project.project_stage, "Opportunity")
-            self.assertEqual(project.references[0].reference_type, "Service Request")
+            self.assertEqual(project.references[0].reference_type, "EGID Service Request")
             self.assertEqual(project.references[0].reference_name, service_request.name)
             self.assertEqual(
                 frappe.db.get_value("EGID Service Request", service_request.name, "project_reference"),
@@ -213,6 +213,7 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
                 transaction_type="Sale",
                 asking_price=5000000,
                 currency="EGP",
+                land_area_sqm=1000,
             )
             asset_name = asset_result["name"]
             self.assertEqual(asset_result["verification_status"], "Pending Review")
