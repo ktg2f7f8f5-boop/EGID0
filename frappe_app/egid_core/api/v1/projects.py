@@ -159,6 +159,56 @@ def create_project_from_service_request(service_request, project_title, project_
 
 
 @frappe.whitelist(methods=["POST"])
+def create_project_from_brokerage_deal(brokerage_deal, project_title, project_type,
+                                       project_summary=None, project_manager=None):
+    """Convert a completed industrial brokerage deal into a development project."""
+    _require_project_manager_staff()
+    _validate_project_manager(project_manager)
+    deal = frappe.get_doc("EGID Brokerage Deal", brokerage_deal)
+    if deal.status != "Completed":
+        frappe.throw("لا يمكن إنشاء مشروع تنفيذي من صفقة وساطة قبل إتمامها.")
+    if frappe.db.exists("EGID Project Reference", {
+        "reference_type": "Brokerage Deal", "reference_name": deal.name
+    }):
+        frappe.throw("تم تحويل صفقة الوساطة هذه إلى مشروع من قبل.")
+    client = frappe.db.get_value(
+        "User", deal.client, ["full_name", "email", "mobile_no"], as_dict=True
+    ) or {}
+    if not client.get("email") and not client.get("mobile_no"):
+        frappe.throw("لا تتوفر بيانات تواصل للعميل في حسابه.")
+    summary = project_summary or (
+        "مشروع مرتبط بصفقة وساطة صناعية رقم {0}. قيمة الاتفاق: {1} {2}.".format(
+            deal.deal_reference, deal.agreed_amount, deal.currency
+        )
+    )
+    doc = frappe.get_doc({
+        "doctype": "EGID Project",
+        "project_title": project_title,
+        "project_type": project_type,
+        "client_name": client.get("full_name") or deal.client,
+        "client_email": client.get("email"),
+        "client_phone": client.get("mobile_no"),
+        "project_summary": summary,
+        "estimated_investment": frappe.utils.flt(deal.agreed_amount),
+        "currency": deal.currency,
+        "project_manager": project_manager,
+        "references": [
+            {"reference_type": "Brokerage Deal", "reference_name": deal.name,
+             "relationship": "Originating Request"},
+            {"reference_type": "Brokerage Case", "reference_name": deal.brokerage_case,
+             "relationship": "Supporting Record"},
+            {"reference_type": "Brokerage Mandate", "reference_name": deal.mandate,
+             "relationship": "Supporting Record"},
+            {"reference_type": "Industrial Asset", "reference_name": deal.industrial_asset,
+             "relationship": "Project Asset"},
+        ],
+    })
+    doc.insert()
+    return {"name": doc.name, "brokerage_deal": deal.name,
+            "project_status": doc.project_status, "project_stage": doc.project_stage}
+
+
+@frappe.whitelist(methods=["POST"])
 def add_project_reference(project, reference_type, reference_name,
                           relationship="Supporting Record", reference_note=None):
     _require_project_link_access(reference_type)
