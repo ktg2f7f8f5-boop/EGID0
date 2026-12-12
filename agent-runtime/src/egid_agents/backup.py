@@ -44,13 +44,18 @@ def create_backup(source_path: str, backup_dir: str, allow_same_device: bool = F
     temp_manifest = destination / (backup_name + ".manifest.json.partial")
 
     try:
-        with sqlite3.connect(str(source), timeout=30) as source_db:
-            with sqlite3.connect(temp_path, timeout=30) as backup_db:
-                source_db.backup(backup_db, pages=256, sleep=0.05)
-                check = backup_db.execute("PRAGMA integrity_check").fetchone()[0]
-                if check != "ok":
-                    raise RuntimeError("Backup integrity check failed.")
-                schema_version = backup_db.execute("PRAGMA user_version").fetchone()[0]
+        source_db = sqlite3.connect(str(source), timeout=30)
+        backup_db = sqlite3.connect(temp_path, timeout=30)
+        try:
+            source_db.backup(backup_db, pages=256, sleep=0.05)
+            check = backup_db.execute("PRAGMA integrity_check").fetchone()[0]
+            if check != "ok":
+                raise RuntimeError("Backup integrity check failed.")
+            schema_version = backup_db.execute("PRAGMA user_version").fetchone()[0]
+            backup_db.commit()
+        finally:
+            backup_db.close()
+            source_db.close()
         os.chmod(temp_path, 0o600)
         with temp_path.open("rb+") as stream:
             os.fsync(stream.fileno())
