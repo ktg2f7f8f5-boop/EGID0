@@ -21,8 +21,12 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
                 <div class="egid-review-list text-muted">${__("Loading review queue…")}</div>
             </div></div>
         </div>
+        <div class="egid-ops-panel egid-worker-panel">
+            <h4>${__("Worker and execution health")}</h4>
+            <div class="egid-worker-status text-muted">${__("Checking private runtime…")}</div>
+        </div>
         <div class="text-muted small egid-ops-footnote">
-            ${__("No worker is started from this page. Decisions are recorded for audit; external communications and business decisions remain outside agent authority.")}
+            ${__("Workers run only as a separately controlled server process. Every result requires human review; external communications and business decisions remain outside agent authority.")}
         </div>
     </div>`);
     page.main.append(root);
@@ -140,23 +144,44 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
         });
     }
 
+    function renderWorkerStatus(data) {
+        const status = data || {};
+        const processes = status.worker_processes || [];
+        const leases = status.lease_counts || {};
+        const enabled = status.worker_enabled === true;
+        const html = `<div class="egid-worker-grid">
+            <div><strong>${__("Worker switch")}</strong><div>${esc(enabled ? __("Enabled") : __("Disabled by configuration"))}</div></div>
+            <div><strong>${__("Execution adapter")}</strong><div>${esc(status.execution_backend || "not_verified")}</div></div>
+            <div><strong>${__("Active leases")}</strong><div>${esc(leases.leased || 0)}</div></div>
+            <div><strong>${__("Retry queue")}</strong><div>${esc(leases.retry || 0)}</div></div>
+            <div><strong>${__("Dead-letter tasks")}</strong><div>${esc(leases.dead_letter || 0)}</div></div>
+            <div><strong>${__("Human review required")}</strong><div>${esc(status.human_review_required ? __("Yes") : __("Not verified"))}</div></div>
+        </div>` + (processes.length ? processes.map((item) => `<div class="text-muted small">${esc(item.worker_id)} · ${esc(item.state)} · ${item.healthy ? __("Heartbeat healthy") : __("Heartbeat stale")} · ${__("Completed")}: ${esc(item.completed_count)} · ${__("Failed")}: ${esc(item.failed_count)}</div>`).join("") : `<p class="text-muted">${enabled ? __("No worker heartbeat received yet.") : __("No worker process is configured as enabled.")}</p>`);
+        root.find(".egid-worker-status").html(html);
+    }
+
     function refresh() {
-        root.find(".egid-agent-list,.egid-review-list").text(__("Loading…"));
+        root.find(".egid-agent-list,.egid-review-list,.egid-worker-status").text(__("Loading…"));
         Promise.all([
             call("list_agent_supervision"),
-            call("list_human_review_queue", {limit: 100})
-        ]).then(([agents, queue]) => {
+            call("list_human_review_queue", {limit: 100}),
+            call("worker_operations_status")
+        ]).then(([agents, queue, workers]) => {
             renderAgents((agents.message || agents).supervision || []);
             renderQueue((queue.message || queue).items || []);
+            renderWorkerStatus(workers.message || workers);
         }).catch(() => {
             root.find(".egid-agent-list,.egid-review-list").text(
                 __("Unable to load operations. Check the private runtime connection and your EGID AI Operations role.")
             );
+            root.find(".egid-worker-status").text(__("Worker health is not verified because the private runtime could not be reached."));
         });
     }
 
     $("<style>").text(`
         .egid-ai-ops { padding: 8px 0 24px; }
+        .egid-worker-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:12px 0; }
+        .egid-worker-grid > div { border:1px solid var(--border-color); border-radius:8px; padding:10px; }
         .egid-ops-panel { background: var(--card-bg); border: 1px solid var(--border-color);
             border-radius: 10px; padding: 16px; margin-bottom: 16px; min-height: 240px; }
         .egid-ops-item { border-top: 1px solid var(--border-color); padding: 12px 0; }
