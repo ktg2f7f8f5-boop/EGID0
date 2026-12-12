@@ -80,6 +80,17 @@ def list_agent_supervision():
 
 
 @frappe.whitelist(methods=["GET"])
+def get_agent_supervision_history(agent_id):
+    agent_id = str(agent_id or "").strip()
+    if not agent_id:
+        frappe.throw(_("Agent ID is required."))
+    return _runtime_request(
+        "GET",
+        "/v1/ops/agents/" + quote(agent_id, safe="") + "/supervision/history",
+    )
+
+
+@frappe.whitelist(methods=["GET"])
 def list_human_review_queue(limit=100):
     try:
         limit = max(1, min(int(limit), 200))
