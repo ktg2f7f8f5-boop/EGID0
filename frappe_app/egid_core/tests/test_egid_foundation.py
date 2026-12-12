@@ -55,6 +55,31 @@ class TestEGIDFoundation(FrappeTestCase):
             ]
             self.assertFalse(any(p.read or p.write for p in auditor), doctype)
 
+    def test_client_role_is_denied_inquiry_reads_by_frappe_permission_engine(self):
+        email = "egid.permission.client@example.test"
+        if frappe.db.exists("User", email):
+            frappe.delete_doc("User", email, force=1, ignore_permissions=True)
+        user = frappe.get_doc({
+            "doctype": "User",
+            "email": email,
+            "first_name": "EGID Permission Test Client",
+            "enabled": 1,
+            "user_type": "Website User",
+            "send_welcome_email": 0,
+        })
+        user.insert(ignore_permissions=True)
+        user.add_roles("EGID Client")
+
+        self.assertTrue(frappe.has_permission(
+            "EGID Asset Inquiry", "create", user=email
+        ))
+        self.assertFalse(frappe.has_permission(
+            "EGID Asset Inquiry", "read", user=email
+        ))
+        self.assertFalse(frappe.has_permission(
+            "EGID Asset Inquiry", "write", user=email
+        ))
+
     def test_customer_inquiry_does_not_grant_client_read_access(self):
         meta = frappe.get_meta("EGID Asset Inquiry")
         client_permissions = [p for p in meta.permissions if p.role == "EGID Client"]
