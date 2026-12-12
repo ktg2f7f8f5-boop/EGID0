@@ -41,3 +41,31 @@ jobs:
           EGID_AGENT_API_TOKEN: ci-placeholder-token
         run: |
           python -c "from egid_agents.api import app; assert app.title == 'EGID0 Four-Model Review API'"
+      - name: Build runtime container
+        run: docker build -t egid-agent-runtime:ci .
+      - name: Smoke test colocated API and worker supervisor
+        run: |
+          docker run -d --name egid-runtime-ci -p 8080:8080 \
+            -e EGID_AGENT_API_TOKEN=ci-api-token \
+            -e EGID_AGENT_ADMIN_TOKEN=ci-admin-token \
+            -e EGID_AGENT_AUDIT_DB=/data/ci-audit.sqlite3 \
+            -e EGID_WORKER_ENABLED=true \
+            egid-agent-runtime:ci
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/health >/tmp/egid-health.json; then break; fi
+            sleep 2
+          done
+          curl -fsS -H "Authorization: Bearer ci-admin-token" \
+            http://127.0.0.1:8080/v1/ops/workers >/tmp/egid-workers.json
+          python - <<'PY'
+          import json
+          health = json.load(open("/tmp/egid-health.json"))
+          workers = json.load(open("/tmp/egid-workers.json"))
+          assert health["service"] == "egid0-agent-runtime"
+          assert workers["worker_enabled"] is True
+          assert workers["execution_backend"] == "four_provider_advisory_review"
+          print("container, API health and worker supervisor smoke test passed")
+          PY
+          docker logs egid-runtime-ci
+          docker stop egid-runtime-ci
+          docker rm egid-runtime-ci
