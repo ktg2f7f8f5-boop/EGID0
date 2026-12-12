@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const schema = JSON.parse(await readFile(new URL("../frappe_app/egid_core/egid_core/doctype/egid_industrial_asset/egid_industrial_asset.json", import.meta.url), "utf8"));
+const api = await readFile(new URL("../frappe_app/egid_core/api/v1/assets.py", import.meta.url), "utf8");
+
+test("industrial asset Frappe schema preserves bilingual and separate commercial property fields", () => {
+  const fields = new Map(schema.fields.map(field => [field.fieldname, field]));
+  for (const field of [
+    "title_ar", "title_en", "description_ar", "description_en",
+    "land_area_sqm", "built_area_sqm", "asking_price", "currency",
+    "license_status", "license_expiry_date",
+  ]) assert.ok(fields.has(field), "missing DocType field: " + field);
+  assert.notEqual("land_area_sqm", "built_area_sqm");
+  assert.equal(fields.get("currency").options, "EGP\nUSD\nEUR");
+  assert.match(fields.get("license_status").description, /not a legal certification/i);
+});
+
+test("asset submission validates commercial values and controlled licence state", () => {
+  assert.match(api, /land_area_value = optional_non_negative_number/);
+  assert.match(api, /built_area_value = optional_non_negative_number/);
+  assert.match(api, /price_value = optional_non_negative_number/);
+  assert.match(api, /currency not in \("EGP", "USD", "EUR"\)/);
+  assert.match(api, /license_status not in \("under_review", "valid", "renewed", "renewal_required", "expired", "unavailable"\)/);
+  assert.match(api, /"land_area_sqm": land_area_value/);
+  assert.match(api, /"built_area_sqm": built_area_value/);
+  assert.match(api, /"asking_price": price_value/);
+});
+
+test("public industrial asset projection exposes approved bilingual fields but not private review evidence", () => {
+  const projection = api.slice(api.indexOf("def list_published"), api.indexOf("def submit_asset"));
+  assert.match(projection, /"title_ar", "title_en", "description_ar", "description_en"/);
+  assert.match(projection, /"license_status", "license_expiry_date"/);
+  assert.doesNotMatch(projection, /internal_notes|ownership_reference|building_permit_reference/);
+});
