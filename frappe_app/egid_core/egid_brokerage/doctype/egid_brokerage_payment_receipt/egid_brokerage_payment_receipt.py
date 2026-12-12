@@ -20,6 +20,13 @@ class EGIDBrokeragePaymentReceipt(Document):
         else:
             frappe.throw("Payment receipts are append-only and cannot be edited.")
 
+        # Serialize receipts per commission. The row lock is held until the
+        # request transaction commits, so concurrent receipts cannot both
+        # validate against the same stale outstanding balance.
+        frappe.db.sql(
+            "SELECT name FROM `tabEGID Brokerage Commission` WHERE name = %s FOR UPDATE",
+            self.commission,
+        )
         commission = frappe.get_doc("EGID Brokerage Commission", self.commission)
         if commission.status not in ("Invoiced", "Partially Paid"):
             frappe.throw("Receipts can only be recorded against an invoiced commission.")
