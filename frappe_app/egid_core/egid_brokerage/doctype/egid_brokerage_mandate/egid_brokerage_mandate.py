@@ -2,7 +2,7 @@ import frappe
 from frappe.model.document import Document
 
 
-class EgidBrokerageMandate(Document):
+class EGIDBrokerageMandate(Document):
     def validate(self):
         if self.commission_value is None or self.commission_value <= 0:
             frappe.throw("Commission value must be greater than zero.")
