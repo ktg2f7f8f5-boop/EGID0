@@ -43,7 +43,7 @@ class TestEGIDFoundation(FrappeTestCase):
             "EGID Brokerage Viewing": ("industrial_asset", "client", "scheduled_at"),
             "EGID Brokerage Offer": ("mandate", "industrial_asset", "amount", "parent_offer"),
             "EGID Brokerage Deal": ("mandate", "accepted_offer", "agreed_amount"),
-            "EGID Brokerage Commission": ("deal", "commission_amount", "status"),
+            "EGID Brokerage Commission": ("deal", "commission_amount", "commission_basis", "commission_value_snapshot", "base_amount", "status"),
             "EGID Brokerage Payment Receipt": ("commission", "payment_reference", "evidence_url", "recorded_by"),
         }
         for doctype, fieldnames in expected.items():
@@ -82,3 +82,18 @@ class TestEGIDFoundation(FrappeTestCase):
                 callable(frappe.get_attr(f"egid_core.api.v1.brokerage.{method}")),
                 method,
             )
+
+    def test_commission_snapshot_fields_are_server_managed(self):
+        meta = frappe.get_meta("EGID Brokerage Commission")
+        for fieldname in ("base_amount", "commission_basis", "commission_value_snapshot"):
+            field = meta.get_field(fieldname)
+            self.assertIsNotNone(field)
+            self.assertTrue(field.read_only, fieldname)
+
+    def test_receipt_records_are_tracked_and_not_deletable_by_roles(self):
+        meta = frappe.get_meta("EGID Brokerage Payment Receipt")
+        self.assertTrue(meta.track_changes)
+        for role in ("EGID Finance Officer", "EGID Read Only Auditor"):
+            permissions = [p for p in meta.permissions if p.role == role]
+            self.assertTrue(permissions, role)
+            self.assertTrue(all(not p.delete for p in permissions), role)
