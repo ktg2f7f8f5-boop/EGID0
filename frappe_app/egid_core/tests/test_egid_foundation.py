@@ -73,18 +73,28 @@ class TestEGIDFoundation(FrappeTestCase):
         self.assertTrue(frappe.has_permission(
             "EGID Asset Inquiry", "create", user=email
         ))
-        self.assertFalse(frappe.has_permission(
+        self.assertTrue(frappe.has_permission(
             "EGID Asset Inquiry", "read", user=email
         ))
         self.assertFalse(frappe.has_permission(
             "EGID Asset Inquiry", "write", user=email
         ))
 
-    def test_customer_inquiry_does_not_grant_client_read_access(self):
+        own = frappe._dict({"requested_by": email})
+        other = frappe._dict({"requested_by": "another.client@example.test"})
+        from egid_core.permissions import (
+            asset_inquiry_has_permission, asset_inquiry_query,
+        )
+        self.assertTrue(asset_inquiry_has_permission(own, email, "read"))
+        self.assertFalse(asset_inquiry_has_permission(other, email, "read"))
+        self.assertFalse(asset_inquiry_has_permission(own, email, "write"))
+        self.assertIn(email, asset_inquiry_query(email))
+
+    def test_customer_inquiry_read_is_enabled_for_owner_scoped_access(self):
         meta = frappe.get_meta("EGID Asset Inquiry")
         client_permissions = [p for p in meta.permissions if p.role == "EGID Client"]
         self.assertTrue(client_permissions)
-        self.assertTrue(all(not p.read and not p.write for p in client_permissions))
+        self.assertTrue(any(p.read and p.create and not p.write for p in client_permissions))
 
 
     def test_brokerage_records_have_required_linkage_fields(self):
