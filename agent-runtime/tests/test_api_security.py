@@ -11,7 +11,7 @@ from unittest.mock import patch
 from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
 
-from egid_agents.api import require_human_admin, health
+from egid_agents.api import require_human_admin, health, get_delegated_tasks, get_delegated_task, get_task_performance_report
 
 
 class HumanProxyIdentityTests(unittest.IsolatedAsyncioTestCase):
@@ -160,3 +160,65 @@ class AgentSupervisionScopeTests(unittest.IsolatedAsyncioTestCase):
             with patch("egid_agents.api.human_supervision_history", return_value=[{"reason": "approved"}]):
                 result = await get_agent_supervision_history("seo_intelligence", "human:egid-owner")
         self.assertEqual(result["events"][0]["reason"], "approved")
+
+
+class DelegatedTaskVisibilityTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        os.environ["EGID_AGENT_OWNER_PRINCIPALS"] = "human:egid-owner"
+        os.environ["EGID_AGENT_SUPERVISION_ADMIN_PRINCIPALS"] = "human:ops-admin"
+        self.assigned = {
+            "task_id": "task-assigned",
+            "human_review": {
+                "manager_id": "human:manager-one",
+                "backup_manager_id": "human:manager-two",
+            },
+        }
+        self.other = {
+            "task_id": "task-other",
+            "human_review": {
+                "manager_id": "human:manager-three",
+                "backup_manager_id": "human:manager-four",
+            },
+        }
+
+    def tearDown(self):
+        for key in ("EGID_AGENT_OWNER_PRINCIPALS", "EGID_AGENT_SUPERVISION_ADMIN_PRINCIPALS"):
+            os.environ.pop(key, None)
+
+    async def test_manager_task_list_is_scoped_to_assigned_reviews(self):
+        with patch("egid_agents.api.list_tasks", return_value=[self.assigned, self.other]), \\
+             patch("egid_agents.api.worker_status", return_value={"worker_enabled": False}):
+            result = await get_delegated_tasks(reviewer="human:manager-one")
+        self.assertEqual([x["task_id"] for x in result["tasks"]], ["task-assigned"])
+        self.assertEqual(result["view_scope"], "assigned_tasks_only")
+
+    async def test_unassigned_manager_cannot_read_task_detail(self):
+        with patch("egid_agents.api.get_task", return_value=self.other):
+            with self.assertRaises(HTTPException) as caught:
+                await get_delegated_task("task-other", "human:manager-one")
+        self.assertEqual(caught.exception.status_code, 403)
+
+    async def test_backup_manager_can_read_assigned_task_detail(self):
+        with patch("egid_agents.api.get_task", return_value=self.assigned), \\
+             patch("egid_agents.api.worker_status", return_value={"worker_enabled": False}):
+            result = await get_delegated_task("task-assigned", "human:manager-two")
+        self.assertEqual(result["task"]["task_id"], "task-assigned")
+
+    async def test_owner_can_read_any_task(self):
+        with patch("egid_agents.api.get_task", return_value=self.other), \\
+             patch("egid_agents.api.worker_status", return_value={"worker_enabled": False}):
+            result = await get_delegated_task("task-other", "human:egid-owner")
+        self.assertEqual(result["task"]["task_id"], "task-other")
+
+    async def test_manager_cannot_read_cross_agent_performance_report(self):
+        with patch("egid_agents.api.task_performance_report") as report:
+            with self.assertRaises(HTTPException) as caught:
+                await get_task_performance_report(reviewer="human:manager-one")
+        self.assertEqual(caught.exception.status_code, 403)
+        report.assert_not_called()
+
+    async def test_oversight_can_read_cross_agent_performance_report(self):
+        with patch("egid_agents.api.task_performance_report", return_value={"tasks": 2}) as report:
+            result = await get_task_performance_report(reviewer="human:ops-admin")
+        self.assertEqual(result["tasks"], 2)
+        report.assert_called_once()
