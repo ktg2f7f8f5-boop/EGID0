@@ -310,21 +310,48 @@ async def update_delegated_task_status(task_id: str, payload: TaskStatusRequest,
     return {"task": task, "human_review_required": True}
 
 
-@app.get("/v1/ops/tasks", dependencies=[Depends(require_admin_token)])
-async def get_delegated_tasks(status: str = "", limit: int = 100):
-    return {"tasks": list_tasks(status, limit), "worker_status": worker_status()}
+def _task_view_authority(principal: str):
+    owners = {x.strip() for x in os.getenv("EGID_AGENT_OWNER_PRINCIPALS", "").split(",") if x.strip()}
+    supervisors = {x.strip() for x in os.getenv("EGID_AGENT_SUPERVISION_ADMIN_PRINCIPALS", "").split(",") if x.strip()}
+    return "owner" if principal in owners else ("oversight" if principal in supervisors else "manager")
 
 
-@app.get("/v1/ops/tasks/{task_id}", dependencies=[Depends(require_admin_token)])
-async def get_delegated_task(task_id: str):
+def _can_view_task(principal: str, task: dict) -> bool:
+    authority = _task_view_authority(principal)
+    if authority in {"owner", "oversight"}:
+        return True
+    review = task.get("human_review") or {}
+    return principal in {review.get("manager_id"), review.get("backup_manager_id")}
+
+
+@app.get("/v1/ops/tasks")
+async def get_delegated_tasks(status: str = "", limit: int = 100,
+                              reviewer: str = Depends(require_human_admin)):
+    tasks = list_tasks(status, limit)
+    visible = tasks if _task_view_authority(reviewer) in {"owner", "oversight"} else [
+        task for task in tasks if _can_view_task(reviewer, task)
+    ]
+    return {"tasks": visible, "view_scope": "all_tasks" if len(visible) == len(tasks) and
+            _task_view_authority(reviewer) in {"owner", "oversight"} else "assigned_tasks_only",
+            "worker_status": worker_status()}
+
+
+@app.get("/v1/ops/tasks/{task_id}")
+async def get_delegated_task(task_id: str, reviewer: str = Depends(require_human_admin)):
     try:
-        return {"task": get_task(task_id), "worker_status": worker_status()}
+        task = get_task(task_id)
+        if not _can_view_task(reviewer, task):
+            raise HTTPException(403, "Task details are restricted to its assigned manager, backup manager, or authorized EGID oversight.")
+        return {"task": task, "worker_status": worker_status()}
     except KeyError as exc:
         raise HTTPException(404, str(exc).strip("'"))
 
 
-@app.get("/v1/ops/reports/task-performance", dependencies=[Depends(require_admin_token)])
-async def get_task_performance_report(start_utc: str = "", end_utc: str = ""):
+@app.get("/v1/ops/reports/task-performance")
+async def get_task_performance_report(start_utc: str = "", end_utc: str = "",
+                                      reviewer: str = Depends(require_human_admin)):
+    if _task_view_authority(reviewer) not in {"owner", "oversight"}:
+        raise HTTPException(403, "Cross-agent performance reports are restricted to EGID owner and authorized oversight.")
     if start_utc and end_utc and start_utc > end_utc:
         raise HTTPException(400, "start_utc must be earlier than or equal to end_utc.")
     return task_performance_report(start_utc, end_utc)
