@@ -4,5 +4,8 @@ from frappe.model.document import Document
 
 class EGIDBrokerageViewing(Document):
     def validate(self):
+        previous = self.get_doc_before_save() if not self.is_new() else None
+        if previous and any(previous.get(field) != self.get(field) for field in ("status", "completed_by", "completed_on")) and not getattr(frappe.flags, "egid_brokerage_workflow_action", False):
+            frappe.throw("Viewing status changes must use the EGID brokerage workflow.")
         if self.status == "Completed" and (not self.completed_by or not self.completed_on):
             frappe.throw("Completed viewings require completion actor and timestamp.")
