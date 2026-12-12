@@ -36,3 +36,38 @@ class TestEGIDFoundation(FrappeTestCase):
         self.assertTrue(client_permissions)
         self.assertTrue(all(not p.read and not p.write for p in client_permissions))
 
+
+    def test_brokerage_records_have_required_linkage_fields(self):
+        expected = {
+            "EGID Brokerage Mandate": ("industrial_asset", "client", "commission_basis"),
+            "EGID Brokerage Viewing": ("industrial_asset", "client", "scheduled_at"),
+            "EGID Brokerage Offer": ("mandate", "industrial_asset", "amount", "parent_offer"),
+            "EGID Brokerage Deal": ("mandate", "accepted_offer", "agreed_amount"),
+            "EGID Brokerage Commission": ("deal", "commission_amount", "status"),
+            "EGID Brokerage Payment Receipt": ("commission", "payment_reference", "evidence_url", "recorded_by"),
+        }
+        for doctype, fieldnames in expected.items():
+            meta = frappe.get_meta(doctype)
+            for fieldname in fieldnames:
+                self.assertIsNotNone(meta.get_field(fieldname), f"{doctype}.{fieldname}")
+
+    def test_brokerage_auditor_is_read_only_and_finance_is_separated(self):
+        for doctype in (
+            "EGID Brokerage Mandate", "EGID Brokerage Viewing",
+            "EGID Brokerage Offer", "EGID Brokerage Deal",
+            "EGID Brokerage Commission", "EGID Brokerage Payment Receipt",
+        ):
+            meta = frappe.get_meta(doctype)
+            auditor = [p for p in meta.permissions if p.role == "EGID Read Only Auditor"]
+            self.assertTrue(auditor, doctype)
+            self.assertTrue(all(not p.write and not p.create and not p.delete for p in auditor), doctype)
+
+        commission_meta = frappe.get_meta("EGID Brokerage Commission")
+        finance = [p for p in commission_meta.permissions if p.role == "EGID Finance Officer"]
+        self.assertTrue(finance)
+        self.assertTrue(any(p.read and p.write and p.create for p in finance))
+
+        mandate_meta = frappe.get_meta("EGID Brokerage Mandate")
+        brokerage = [p for p in mandate_meta.permissions if p.role == "EGID Brokerage Officer"]
+        self.assertTrue(brokerage)
+        self.assertTrue(any(p.read and p.write and p.create for p in brokerage))
