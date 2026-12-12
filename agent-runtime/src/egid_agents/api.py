@@ -19,6 +19,7 @@ from egid_agents.registry import (list_agents, transition_agent, lifecycle_histo
 from egid_agents.delegation import (role_catalog, eligible_agents, create_task, assign_task,
     update_task_status, get_task, list_tasks, task_performance_report,
     list_human_review_queue, review_task)
+from egid_agents.worker import worker_status
 
 load_dotenv()
 app = FastAPI(title="EGID0 Four-Model Review API", version="0.4.0")
@@ -128,6 +129,11 @@ async def require_human_admin(
     except Exception:
         raise HTTPException(401, "Human identity assertion was already used or could not be verified.")
     return principal
+
+
+@app.get("/v1/ops/workers", dependencies=[Depends(require_admin_token)])
+async def get_worker_operations_status():
+    return worker_status()
 
 
 @app.get("/health")
