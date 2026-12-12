@@ -95,7 +95,8 @@ CREATE OR REPLACE FUNCTION public.assign_brokerage_case(
   p_case_id uuid,
   p_broker_user_id uuid,
   p_supervisor_user_id uuid,
-  p_reason text
+  p_reason text,
+  p_expected_broker_user_id uuid DEFAULT NULL
 )
 RETURNS public.brokerage_case_assignment_events
 LANGUAGE plpgsql
@@ -105,6 +106,7 @@ AS $function$
 DECLARE
   v_actor uuid := auth.uid();
   v_status text;
+  v_current_broker_user_id uuid;
   v_event public.brokerage_case_assignment_events;
 BEGIN
   IF v_actor IS NULL THEN
@@ -141,7 +143,7 @@ BEGIN
       USING ERRCODE = 'check_violation';
   END IF;
 
-  SELECT status INTO v_status
+  SELECT status, assigned_to INTO v_status, v_current_broker_user_id
   FROM public.brokerage_cases
   WHERE id = p_case_id
   FOR UPDATE;
@@ -149,6 +151,11 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Brokerage case not found'
       USING ERRCODE = 'no_data_found';
+  END IF;
+
+  IF v_current_broker_user_id IS DISTINCT FROM p_expected_broker_user_id THEN
+    RAISE EXCEPTION 'Brokerage assignment changed concurrently; refresh and retry'
+      USING ERRCODE = 'serialization_failure';
   END IF;
 
   IF v_status IN ('won', 'lost', 'cancelled') THEN
@@ -172,8 +179,8 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.assign_brokerage_case(uuid, uuid, uuid, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.assign_brokerage_case(uuid, uuid, uuid, text) TO authenticated;
+REVOKE ALL ON FUNCTION public.assign_brokerage_case(uuid, uuid, uuid, text, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.assign_brokerage_case(uuid, uuid, uuid, text, uuid) TO authenticated;
 
 -- Current assignment access is intentionally read-only for brokerage staff.
 DROP POLICY IF EXISTS brokerage_cases_assigned_staff_read ON public.brokerage_cases;
@@ -280,5 +287,5 @@ CREATE POLICY brokerage_commissions_finance_read
 
 COMMENT ON TABLE public.brokerage_case_assignment_events IS
   'Append-only human assignment history. Current broker is brokerage_cases.assigned_to; current direct supervisor is the latest event.';
-COMMENT ON FUNCTION public.assign_brokerage_case(uuid, uuid, uuid, text) IS
+COMMENT ON FUNCTION public.assign_brokerage_case(uuid, uuid, uuid, text, uuid) IS
   'Human-authorized case assignment. Broker/supervisor access is read-only until dedicated workflow actions are approved.';
