@@ -1,0 +1,44 @@
+version: 1
+status: curated_catalogue_not_runtime_authority
+self_grant_allowed: false
+capability_changes_require:
+  - human_review
+  - compatibility_tests
+  - new_catalogue_version
+  - audit_event
+assignment_requires:
+  lifecycle_status: active
+  exact_task_capability_match: true
+  permission_scope_no_broader_than_original: true
+  authorized_data_classification: true
+  compatible_input_output_contract: true
+  authorized_assignment_actor: true
+fallback_order:
+  - healthy_original_agent
+  - designated_compatible_substitute
+  - other_active_compatible_agent
+  - durable_queue_or_human_review
+task_execution:
+  enabled: false
+  automatic_failover: false
+  external_customer_contact: false
+  business_decision_authority: false
+  production_write_access: false
+audit:
+  timestamps: UTC_ISO8601
+  display_timezone: Africa/Cairo
+  append_event_per_assignment_and_transition: true
+  preserve_original_and_actual_executor: true
+  record_substitution_reason: true
+  required_fields:
+    - task_id
+    - task_type
+    - requested_by
+    - original_agent_id
+    - assigned_agent_id
+    - substitute_for_agent_id
+    - assignment_actor
+    - reason
+    - occurred_at
+    - status
+    - result_summary
