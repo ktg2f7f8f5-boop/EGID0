@@ -187,7 +187,7 @@ async def review_audit(review_id: str):
     return record
 
 
-@app.post("/v1/agent/reviews/{review_id}/decision", dependencies=[Depends(require_human_admin)])
+@app.post("/v1/agent/reviews/{review_id}/decision")
 async def review_decision(review_id: str, payload: DecisionRequest,
                           actor: str = Depends(require_human_admin)):
     if get_review_audit(review_id) is None:
@@ -206,7 +206,7 @@ async def get_agent_registry():
     return {"agents": list_agents(), "execution_authorized": False}
 
 
-@app.post("/v1/ops/agents/{agent_id}/lifecycle", dependencies=[Depends(require_human_admin)])
+@app.post("/v1/ops/agents/{agent_id}/lifecycle")
 async def update_agent_lifecycle(agent_id: str, payload: AgentLifecycleRequest, actor: str = Depends(require_human_admin)):
     """Record a human-controlled lifecycle transition; does not launch or stop workers."""
     try:
@@ -243,7 +243,7 @@ async def get_eligible_task_agents(task_type: str, exclude_agent_id: str = ""):
         raise HTTPException(400, str(exc))
 
 
-@app.post("/v1/ops/tasks", dependencies=[Depends(require_human_admin)])
+@app.post("/v1/ops/tasks")
 async def register_delegated_task(payload: TaskCreateRequest, actor: str = Depends(require_human_admin)):
     try:
         task = create_task(payload.task_type, payload.title, payload.description,
@@ -253,7 +253,7 @@ async def register_delegated_task(payload: TaskCreateRequest, actor: str = Depen
     return {"task": task, "worker_execution_enabled": False}
 
 
-@app.post("/v1/ops/tasks/{task_id}/assign", dependencies=[Depends(require_human_admin)])
+@app.post("/v1/ops/tasks/{task_id}/assign")
 async def assign_delegated_task(task_id: str, payload: TaskAssignmentRequest, actor: str = Depends(require_human_admin)):
     try:
         task = assign_task(task_id, payload.agent_id, actor, payload.reason,
@@ -266,7 +266,7 @@ async def assign_delegated_task(task_id: str, payload: TaskAssignmentRequest, ac
             "message": "Assignment recorded only; no agent worker was started."}
 
 
-@app.post("/v1/ops/tasks/{task_id}/status", dependencies=[Depends(require_human_admin)])
+@app.post("/v1/ops/tasks/{task_id}/status")
 async def update_delegated_task_status(task_id: str, payload: TaskStatusRequest, actor: str = Depends(require_human_admin)):
     try:
         task = update_task_status(task_id, payload.status, actor, payload.reason,
@@ -313,7 +313,7 @@ async def get_one_agent_supervision(agent_id: str):
         raise HTTPException(404, str(exc).strip("'"))
 
 
-@app.post("/v1/ops/agents/{agent_id}/supervision", dependencies=[Depends(require_human_admin)])
+@app.post("/v1/ops/agents/{agent_id}/supervision")
 async def set_agent_human_manager(agent_id: str, payload: AgentManagerAssignmentRequest, actor: str = Depends(require_human_admin)):
     try:
         assignment = assign_human_manager(agent_id, payload.manager_id, actor,
@@ -345,7 +345,7 @@ class HumanTaskReviewRequest(BaseModel):
     reason: str = Field(min_length=3, max_length=2000)
 
 
-@app.post("/v1/ops/tasks/{task_id}/human-review", dependencies=[Depends(require_human_admin)])
+@app.post("/v1/ops/tasks/{task_id}/human-review")
 async def decide_human_task_review(task_id: str, payload: HumanTaskReviewRequest, reviewer: str = Depends(require_human_admin)):
     owner_ids = [x.strip() for x in os.getenv("EGID_AGENT_OWNER_PRINCIPALS", "").split(",") if x.strip()]
     try:
