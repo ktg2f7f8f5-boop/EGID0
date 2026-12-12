@@ -59,25 +59,6 @@ CREATE INDEX IF NOT EXISTS brokerage_case_assignment_events_supervisor_idx
 
 ALTER TABLE public.brokerage_case_assignment_events ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS brokerage_assignment_events_scoped_read
-  ON public.brokerage_case_assignment_events;
-CREATE POLICY brokerage_assignment_events_scoped_read
-  ON public.brokerage_case_assignment_events
-  FOR SELECT TO authenticated
-  USING (
-    private.is_platform_admin()
-    OR EXISTS (
-      SELECT 1
-      FROM public.brokerage_cases c
-      WHERE c.id = brokerage_case_assignment_events.case_id
-        AND c.assigned_to = (SELECT auth.uid())
-    )
-    OR private.is_current_brokerage_supervisor(brokerage_case_assignment_events.case_id)
-  );
-
-REVOKE ALL ON TABLE public.brokerage_case_assignment_events FROM anon, authenticated;
-GRANT SELECT ON TABLE public.brokerage_case_assignment_events TO authenticated;
-
 -- RLS-safe current-supervisor predicate avoids recursive policy evaluation.
 CREATE OR REPLACE FUNCTION private.is_current_brokerage_supervisor(p_case_id uuid)
 RETURNS boolean
@@ -102,6 +83,27 @@ $function$;
 
 REVOKE ALL ON FUNCTION private.is_current_brokerage_supervisor(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION private.is_current_brokerage_supervisor(uuid) TO authenticated;
+
+DROP POLICY IF EXISTS brokerage_assignment_events_scoped_read
+  ON public.brokerage_case_assignment_events;
+CREATE POLICY brokerage_assignment_events_scoped_read
+  ON public.brokerage_case_assignment_events
+  FOR SELECT TO authenticated
+  USING (
+    private.is_platform_admin()
+    OR EXISTS (
+      SELECT 1
+      FROM public.brokerage_cases c
+      WHERE c.id = brokerage_case_assignment_events.case_id
+        AND c.assigned_to = (SELECT auth.uid())
+    )
+    OR private.is_current_brokerage_supervisor(brokerage_case_assignment_events.case_id)
+  );
+
+REVOKE ALL ON TABLE public.brokerage_case_assignment_events FROM anon, authenticated;
+GRANT SELECT ON TABLE public.brokerage_case_assignment_events TO authenticated;
+
+
 
 
 CREATE OR REPLACE FUNCTION private.prevent_brokerage_assignment_event_mutation()
