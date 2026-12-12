@@ -1,0 +1,107 @@
+{
+  "doctype": "DocType",
+  "name": "EGID Brokerage Payment Receipt",
+  "module": "EGID Brokerage",
+  "custom": 0,
+  "istable": 0,
+  "track_changes": 1,
+  "autoname": "format:EGID-RCP-{#####}",
+  "title_field": "receipt_reference",
+  "fields": [
+    {
+      "fieldname": "receipt_reference",
+      "label": "Receipt Reference",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "commission",
+      "label": "Commission",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "EGID Brokerage Commission",
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "amount",
+      "label": "Received Amount",
+      "fieldtype": "Currency",
+      "reqd": 1,
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "currency",
+      "label": "Currency",
+      "fieldtype": "Select",
+      "reqd": 1,
+      "options": "EGP\nUSD\nEUR",
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "payment_reference",
+      "label": "Bank Transfer Reference",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "evidence_url",
+      "label": "Receipt Evidence URL",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "received_on",
+      "label": "Received On",
+      "fieldtype": "Datetime",
+      "reqd": 1,
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "recorded_by",
+      "label": "Recorded By",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "User",
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "notes",
+      "label": "Notes",
+      "fieldtype": "Small Text",
+      "reqd": 0
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "report": 1,
+      "permlevel": 0
+    },
+    {
+      "role": "EGID Finance Officer",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "report": 1,
+      "permlevel": 0,
+      "delete": 0
+    },
+    {
+      "role": "EGID Read Only Auditor",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "report": 1,
+      "permlevel": 0
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "is_submittable": 0
+}
