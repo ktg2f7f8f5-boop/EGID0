@@ -10,7 +10,7 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
     def test_customer_portal_route_is_installed_and_authenticated(self):
         app_root = Path(__file__).resolve().parents[1]
         route_root = app_root / "www"
-        self.assertTrue((route_root / "egid-portal.py").is_file())
+        self.assertTrue((route_root / "egid_portal.py").is_file())
         page = (route_root / "egid-portal.html").read_text()
         controller = (route_root / "egid-portal.py").read_text()
         self.assertIn("get_my_egid_portal_overview", page)
