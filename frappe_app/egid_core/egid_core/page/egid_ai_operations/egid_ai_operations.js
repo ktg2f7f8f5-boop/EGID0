@@ -205,6 +205,8 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
         const html = `<div class="egid-worker-grid">
             <div><strong>${__("Worker switch")}</strong><div>${esc(enabled ? __("Enabled") : __("Disabled by configuration"))}</div></div>
             <div><strong>${__("Execution adapter")}</strong><div>${esc(status.execution_backend || "not_verified")}</div></div>
+            <div><strong>${__("Configured providers")}</strong><div>${esc(status.configured_provider_count || 0)} / 4</div></div>
+            <div><strong>${__("Circuit breaker")}</strong><div>${esc((status.circuit_breaker || {}).state || "not_verified")}</div></div>
             <div><strong>${__("Active leases")}</strong><div>${esc(leases.leased || 0)}</div></div>
             <div><strong>${__("Retry queue")}</strong><div>${esc(leases.retry || 0)}</div></div>
             <div><strong>${__("Dead-letter tasks")}</strong><div>${esc(leases.dead_letter || 0)}</div></div>
