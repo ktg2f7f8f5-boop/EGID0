@@ -43,6 +43,26 @@ class DelegationTests(unittest.TestCase):
                 "human:test-manager", idempotency_key="request-key-0001"
             )
 
+    def test_legacy_task_database_migrates_idempotency_column(self):
+        legacy_path = os.path.join(self.temp.name, "legacy.sqlite3")
+        previous = os.environ["EGID_AGENT_AUDIT_DB"]
+        try:
+            os.environ["EGID_AGENT_AUDIT_DB"] = legacy_path
+            with sqlite3.connect(legacy_path) as db:
+                db.execute("""CREATE TABLE delegated_tasks (
+                    task_id TEXT PRIMARY KEY, task_type TEXT NOT NULL, title TEXT NOT NULL,
+                    description TEXT NOT NULL, requested_by TEXT NOT NULL,
+                    original_agent_id TEXT, assigned_agent_id TEXT, substitute_for_agent_id TEXT,
+                    status TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+                    result_summary TEXT NOT NULL DEFAULT ''
+                )""")
+            delegation.initialize_delegation()
+            with sqlite3.connect(legacy_path) as db:
+                columns = {row[1] for row in db.execute("PRAGMA table_info(delegated_tasks)")}
+            self.assertIn("idempotency_key", columns)
+        finally:
+            os.environ["EGID_AGENT_AUDIT_DB"] = previous
+
     def test_agent_cannot_create_tasks_as_a_human_requester(self):
         with self.assertRaises(ValueError):
             delegation.create_task("workflow_triage", "Agent-created task",
