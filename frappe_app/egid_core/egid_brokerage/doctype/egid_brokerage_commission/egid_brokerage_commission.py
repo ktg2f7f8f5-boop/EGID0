@@ -4,6 +4,8 @@ from frappe.model.document import Document
 
 class EGIDBrokerageCommission(Document):
     def validate(self):
+        if self.is_new() and (self.status != "Pending" or self.paid_on):
+            frappe.throw("New commissions must start as Pending and cannot be pre-paid.")
         deal = frappe.get_doc("EGID Brokerage Deal", self.deal)
         if deal.status != "Completed":
             frappe.throw("Commission can only be issued for a completed deal.")
