@@ -99,6 +99,9 @@ single case identifier; it does not expose arbitrary users' role membership.
 Assignment history has a monotonic identity sequence so the latest supervisor
 is deterministic even when timestamps collide.
 
-Run with `npm test`. This validates PostgreSQL behavior in an isolated
-compatibility harness, not against the live Supabase project. A separate
-staging Supabase test remains required before applying the migration live.
+Run with `npm test`. The suite also includes a Supabase JS client transport test
+that verifies the RPC URL, HTTP method, payload contract, response parsing, and
+server-side authorization error propagation using a local HTTP stub. These
+checks validate PostgreSQL behavior in an isolated compatibility harness and
+the client-to-PostgREST request contract, not a live staging deployment. A
+separate staging Supabase test remains required before applying the migration live.
