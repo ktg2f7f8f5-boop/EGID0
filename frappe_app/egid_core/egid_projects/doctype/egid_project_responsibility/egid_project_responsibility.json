@@ -44,6 +44,11 @@
       "options": "User"
     },
     {
+      "fieldname": "client_responsible_name",
+      "label": "Client Internal Responsible Contact",
+      "fieldtype": "Data"
+    },
+    {
       "fieldname": "external_provider_section",
       "label": "External Provider Verification",
       "fieldtype": "Section Break"
