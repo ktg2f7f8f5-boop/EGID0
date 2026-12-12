@@ -673,7 +673,7 @@ const DATA = {
     { a: 'تفاوض', aEn: 'Negotiation', o: 'الأطراف', oEn: 'Parties', d: '3–14 يوماً', dEn: '3–14 Days', r: 'محضر نقاط', rEn: 'Term Sheet', plan: ['جولات عبر المنصة', 'توثيق الاتفاق'], planEn: ['Platform negotiation rounds', 'Document terms'] },
     { a: 'عرض رسمي', aEn: 'Official Offer', o: 'الإدارة', oEn: 'Management', d: '1–5 أيام', dEn: '1–5 Days', r: 'وثيقة عرض', rEn: 'Offer Document', plan: ['صياغة العرض', 'مراجعة', 'إصدار'], planEn: ['Draft offer', 'Legal review', 'Issue offer'] },
     { a: 'تعاقد', aEn: 'Contracting', o: 'أطراف + إدارة', oEn: 'Parties + Mgmt', d: '5–20 يوماً', dEn: '5–20 Days', r: 'عقد + تفويض POA', rEn: 'Contract + POA', plan: ['مسودة', 'مراجعة قانونية', 'توقيع'], planEn: ['Draft contract', 'Legal sign-off', 'Digital POA'] },
-    { a: 'عمولة', aEn: 'Commission', o: 'الإدارة', oEn: 'Management', d: '1–7 أيام', dEn: '1–7 Days', r: 'تسوية (2.5% / نصف شهر)', rEn: 'Settlement (2.5% / 0.5mo)', plan: ['احتساب العمولة', 'إصدار فاتورة VAT (وفق القانون)', 'تسجيل سداد'], planEn: ['Calculate brokerage', 'Issue VAT (وفق القانون) invoice', 'Record payment'] },
+    { a: 'عمولة', aEn: 'Commission', o: 'الإدارة', oEn: 'Management', d: '1–7 أيام', dEn: '1–7 Days', r: 'احتساب العمولة وفق التفويض المعتمد', rEn: 'Commission per approved mandate', plan: ['احتساب العمولة', 'إصدار فاتورة VAT (وفق القانون)', 'تسجيل سداد'], planEn: ['Calculate brokerage', 'Issue VAT (وفق القانون) invoice', 'Record payment'] },
     { a: 'إغلاق', aEn: 'Closing', o: 'الإدارة', oEn: 'Management', d: '1–3 أيام', dEn: '1–3 Days', r: 'إغلاق + أرشفة', rEn: 'Closed & Archived', plan: ['مراجعة المخرجات', 'قفل الصفقة'], planEn: ['Audit deliverables', 'Close deal'] },
     { a: 'ربط مشروع', aEn: 'Project Link', o: 'إدارة / مستثمر', oEn: 'Mgmt / Investor', d: '1–2 يوم', dEn: '1–2 Days', r: 'ملف PRJ مرتبط', rEn: 'Linked PRJ File', plan: ['إنشاء المشروع', 'فتح المراحل'], planEn: ['Create project', 'Activate stages'] }
   ],
@@ -738,11 +738,11 @@ const DATA = {
   ],
   finance: [
     { desc: 'دراسة جدوى وتقييم أصل (ضريبة القيمة المضافة وفق القانون)', amount: 25000, status: 'مدفوعة ✓' },
-    { desc: 'عمولة وساطة صناعية (2.5% بيع / نصف شهر إيجار)', amount: 246250, status: 'قيد التسوية' }
+    { desc: 'عمولة وساطة صناعية وفق الاتفاق المعتمد', amount: 246250, status: 'قيد التسوية' }
   ],
   glossary: [
     { ar: 'رخصة التشغيل الصناعية', en: 'Industrial Operating License (IDA)', desc: 'تصريح مزاولة النشاط الصناعي وفق قانون 15 لسنة 2017.' },
-    { ar: 'وساطة البيع (2.5%) والإيجار (نصف شهر)', en: 'Brokerage Fee Rules', desc: 'النسب التجارية (تجريبية) للوساطة الصناعية و15% للاستشارات + ضريبة القيمة المضافة وفق القانون.' },
+    { ar: 'عمولة الوساطة الصناعية', en: 'Industrial Brokerage Commission', desc: 'تُحدد عمولة الوساطة وفق التفويض والاتفاق المعتمد. عمولة الاستشارة 15% منفصلة عن تكلفة الخدمة.' },
     { ar: 'النسبة البنائية (65%) والردود (35%)', en: '65% Buildable & 35% Setbacks', desc: 'المعيار الهندسي للمساحات الصناعية واشتراطات الحماية المدنية.' },
     { ar: 'الاعتماد المؤقت للمشرفين (14 مرحلة)', en: 'Supervisor Provisional & 14-Stage Asset Verification', desc: 'حفظ تعديلات المشرفين في طابور pending_owner بانتظار اعتماد المالك النهائي.' }
   ]
@@ -950,9 +950,7 @@ function view(name, arg) {
     const landCost = area * 4516;
     const buildCost = buildable * 8500;
     const buyTotal = landCost + buildCost;
-    const commSale = Math.round(buyTotal * 0.025);
-    const vatSale = Math.round(commSale * 0.14);
-    const leaseYr = Math.round(area * 110 * 12);
+        const leaseYr = Math.round(area * 110 * 12);
     const contractYr = Math.round(buildCost * 0.32);
     return { h: `
       <div class="hdr">🧮 ${isAr?'حاسبة المرافق الهندسية والجدوى الثلاثية':'Engineering Utilities & 3-Way Feasibility'}</div>
@@ -970,7 +968,7 @@ function view(name, arg) {
         <div class="cell"><span>${isAr?'النسبة البنائية (تجريبية) (65%)':'Buildable Footprint (65%)'}</span><span class="val">${buildable.toLocaleString()} م²</span></div>
         <div class="cell"><span>${isAr?'الردود والاشتراطات (35%)':'Setbacks & Civil Defense (35%)'}</span><span class="val">${setbacks.toLocaleString()} م²</span></div>
         <div class="cell"><span>${isAr?'احتياج المياه والصرف التقديري':'Est. Water & Drainage'}</span><span class="val">${water} م³/يوم</span></div>
-        <div class="cell"><span>${isAr?'حوافز قانون الاستثمار 72':'Law 72 Tax Incentives'}</span><span class="val">30%–50%</span></div>
+        <div class="cell"><span>${isAr?'حوافز قانون الاستثمار 72':'Law 72 Tax Incentives'}</span><span class="val">تُراجع حسب النشاط والاشتراطات الرسمية</span></div>
       </div>
       <div class="card">
         <h3>📊 ${isAr?'المقارنة الاقتصادية الثلاثية':'3-Way Economic Comparison'}</h3>
@@ -984,9 +982,8 @@ function view(name, arg) {
         </table>
       </div>
       <div class="card">
-        <h3>🧾 ${isAr?'حاسبة العمولة والفاتورة الضريبية (ضريبة القيمة المضافة وفق القانون)':'Brokerage & VAT (وفق القانون) Invoice'}</h3>
-        <p>${isAr?`عمولة البيع 2.5%: <b>${commSale.toLocaleString()} ج.م</b> · ضريبة وفق القانون: <b>${vatSale.toLocaleString()} ج.م</b> · الإجمالي: <b>${(commSale+vatSale).toLocaleString()} ج.م</b>`:`2.5% Sale Fee: <b>${commSale.toLocaleString()} EGP</b> · VAT (وفق القانون): <b>${vatSale.toLocaleString()} EGP</b>`}</p>
-        <button class="btn sec" id="btn-gen-inv" data-amt="${commSale}">🧾 ${isAr?'إصدار فاتورة مرجعية EGID-INV':'Generate Reference Invoice'}</button>
+        <h3>🧾 ${isAr?'العمولات والفوترة':'Commission & Invoicing'}</h3>
+        <p>${isAr?'لا تُحسب عمولة الوساطة كنسبة افتراضية. يُرجع إلى التفويض والاتفاق المعتمد وسجل الصفقة. عمولة الاستشارة 15% منفصلة عن تكلفة الخدمة. لا تُنشأ فاتورة أو ضريبة تقديرية قبل مراجعة إعدادات ERPNext المالية والضريبية.':'Brokerage commission is not assumed as a default percentage. Use the approved mandate, agreement and deal record. The 15% consultation commission is separate from service cost. No invoice or estimated tax is generated before ERPNext finance and tax settings are validated.'}</p>
       </div>` };
   }
 
@@ -1120,7 +1117,7 @@ function view(name, arg) {
 
   if (name === 'consult') return { h: `
     <div class="hdr">${t('fees')}</div>
-    <div class="group"><div class="cell"><span>${isAr?'وساطة البيع':'Sale Brokerage'}</span><span class="val">${isAr ? 'وفق التفويض المعتمد' : 'Per approved mandate'}</span></div><div class="cell"><span>${isAr?'وساطة الإيجار':'Lease Brokerage'}</span><span class="val">${isAr?'نصف شهر':'0.5 Month'}</span></div><div class="cell"><span>${isAr?'الاستشارات':'Consulting'}</span><span class="val">${isAr ? '15% عمولة استشارة منفصلة عن تكلفة الخدمة' : '15% consultation commission, separate from service cost'}</span></div></div>
+    <div class="group"><div class="cell"><span>${isAr?'وساطة البيع':'Sale Brokerage'}</span><span class="val">${isAr ? 'وفق التفويض المعتمد' : 'Per approved mandate'}</span></div><div class="cell"><span>${isAr?'وساطة الإيجار':'Lease Brokerage'}</span><span class="val">${isAr ? 'وفق الاتفاق المعتمد' : 'Per approved agreement'}</span></div><div class="cell"><span>${isAr?'الاستشارات':'Consulting'}</span><span class="val">${isAr ? '15% عمولة استشارة منفصلة عن تكلفة الخدمة' : '15% consultation commission, separate from service cost'}</span></div></div>
     <div class="hdr">${isAr?'حجز موعد (3 فترات ثابتة بدون تكرار)':'Book Slot (3 Fixed Slots)'}</div>
     <div class="card">
       <div style="display:grid;gap:8px;">
@@ -1639,7 +1636,7 @@ DATA.supply.forEach((s, i) => {
   s.originEn = i === 0 ? 'Egypt / Germany' : 'KSA / Egypt';
 });
 DATA.finance.forEach((f, i) => {
-  f.descEn = i === 0 ? 'Feasibility Study & Valuation (Statutory VAT)' : 'Industrial Brokerage (2.5% Sale / 0.5mo Lease)';
+  f.descEn = i === 0 ? 'Feasibility Study & Valuation (tax treatment to be reviewed)' : 'Industrial Brokerage (per approved agreement)';
   f.statusEn = i === 0 ? 'Paid ✓' : 'Pending Settlement';
 });
 DATA.glossary.forEach((g, i) => {
@@ -2235,12 +2232,12 @@ view = function(name, arg) {
 
   if (name === 'consult') return { h: `
     <div class="hdr">${t('fees')}</div>
-    <div class="group"><div class="cell"><span>${isAr ? 'وساطة البيع' : 'Sale Brokerage'}</span><span class="val">2.5%</span></div><div class="cell"><span>${isAr ? 'وساطة الإيجار' : 'Lease Brokerage'}</span><span class="val">${isAr ? 'وفق الاتفاق المعتمد' : 'Per approved agreement'}</span></div><div class="cell"><span>${isAr ? 'الاستشارات' : 'Consulting'}</span><span class="val">15% (+VAT (وفق القانون))</span></div></div>
+    <div class="group"><div class="cell"><span>${isAr ? 'وساطة البيع' : 'Sale Brokerage'}</span><span class="val">2.5%</span></div><div class="cell"><span>${isAr ? 'وساطة الإيجار' : 'Lease Brokerage'}</span><span class="val">${isAr ? 'وفق الاتفاق المعتمد' : 'Per approved agreement'}</span></div><div class="cell"><span>${isAr ? 'الاستشارات' : 'Consulting'}</span><span class="val">15% عمولة استشارة منفصلة عن تكلفة الخدمة</span></div></div>
     <div class="hdr">${isAr ? 'حجز موعد (3 فترات ثابتة بدون تكرار)' : 'Book Slot (3 Fixed Slots)'}</div>
     <div class="card">
       <div style="display:grid;gap:8px;">
         <select id="bk-svc" class="v9-in"><option value="Feasibility">${isAr ? 'دراسة جدوى' : 'Feasibility Study'}</option><option value="IDA Licences">${isAr ? 'تراخيص IDA' : 'IDA Licences'}</option><option value="Site Inspection">${isAr ? 'معاينة موقع' : 'Site Inspection'}</option></select>
-        <input id="bk-dt" type="date" value="2026-12-10" class="v9-in" />
+        <input id="bk-dt" type="date" value="" class="v9-in" />
         <select id="bk-sl" class="v9-in"><option value="07:00–10:00 AM">${isAr ? 'صباحاً: 07:00 – 10:00 ص' : 'Morning: 07:00 – 10:00 AM'}</option><option value="01:00–03:00 PM">${isAr ? 'ظهراً: 01:00 – 03:00 ظ' : 'Noon: 01:00 – 03:00 PM'}</option><option value="07:00–10:00 PM">${isAr ? 'مساءً: 07:00 – 10:00 م' : 'Evening: 07:00 – 10:00 PM'}</option></select>
       </div>
       <button class="btn" id="btn-book-slot">✅ ${isAr ? 'تأكيد الحجز وإرسال للاعتماد' : 'Book & Send for Approval'}</button>
@@ -2873,8 +2870,8 @@ ${sheets}
     brokerage: {
       arT: '⚖️ لائحة الوساطة والعمولات (تجريبي)',
       enT: '⚖️ Brokerage & Commission Rules',
-      arB: 'عمولة البيع: 2.5% · عمولة الإيجار: نصف شهر · الاستشارات: 15% · تخضع الفواتير لضريبة القيمة المضافة وفق القانون وفق الفوترة الإلكترونية.',
-      enB: 'Sale Brokerage: 2.5% · Lease Brokerage: 0.5 Month · Consulting: 15% · All invoices apply VAT (وفق القانون).'
+      arB: 'تُحدد عمولة الوساطة وفق التفويض والاتفاق المعتمد. عمولة الاستشارة 15% منفصلة عن تكلفة الخدمة. تُراجع المعاملة الضريبية عند إعداد الفاتورة.',
+      enB: 'Brokerage commission follows the approved mandate/agreement. The 15% consultation commission is separate from service cost. Tax treatment is reviewed when invoicing.'
     },
     disclaimer: {
       arT: '⚠️ إخلاء المسؤولية المرجعي',
@@ -3202,7 +3199,7 @@ const GEMINI_SESSION_KEY = 'egid_v15_gemini_key';
         <h2>2. ${isAr ? 'القواعد التجارية والمالية (ضريبة القيمة المضافة وفق القانون)' : 'Commercial & Financial Rules (Statutory VAT)'}</h2>
         <table><thead><tr><th>${isAr?'البند':'Item'}</th><th>${isAr?'القيمة':'Amount / Rate'}</th></tr></thead>
         <tbody>
-          <tr><td>${isAr?'وساطة البيع / الإيجار / الاستشارات':'Sale / Lease / Consulting'}</td><td>2.5% / 0.5 mo / 15% (+VAT (وفق القانون))</td></tr>
+          <tr><td>${isAr?'وساطة البيع / الإيجار / الاستشارات':'Sale / Lease / Consulting'}</td><td>حسب التفويض / حسب الاتفاق / 15% عمولة استشارة منفصلة</td></tr>
           <tr><td>${isAr?'النسبة البنائية / الردود':'Buildable / Setbacks'}</td><td>65% / 35%</td></tr>
           ${DATA.finance.map(f=>`<tr><td>${esc(isAr?f.desc:(f.descEn||f.desc))}</td><td>${f.amount.toLocaleString()} EGP (${esc(isAr?f.status:(f.statusEn||f.status))})</td></tr>`).join('')}
         </tbody></table>
