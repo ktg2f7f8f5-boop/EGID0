@@ -91,7 +91,8 @@
       getAgentSupervision: () => request("egid_core.api.v1.ai_operations.list_agent_supervision"),
       getHumanReviewQueue: (filters) => request("egid_core.api.v1.ai_operations.list_human_review_queue", filters || {}),
       assignAgentManager: (input) => request("egid_core.api.v1.ai_operations.assign_agent_manager", input, "POST"),
-      reviewAgentTask: (input) => request("egid_core.api.v1.ai_operations.review_agent_task", input, "POST")
+      reviewAgentTask: (input) => request("egid_core.api.v1.ai_operations.review_agent_task", input, "POST"),
+      getAgentTaskExecutionResults: (input) => request("egid_core.api.v1.ai_operations.get_agent_task_execution_results", input)
     });
   }
 
