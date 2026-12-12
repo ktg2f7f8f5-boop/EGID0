@@ -76,7 +76,7 @@
     const area = areaValue == null ? "" : Number(areaValue).toLocaleString();
     const name = (isArabic() ? row.title_ar : row.title_en) || row.asset_title || row.name;
     return {
-      id: row.name, name, nameEn: name,
+      id: row.name, name, nameEn: row.title_en || row.asset_title || row.name,
       gov: row.governorate || "", govEn: row.governorate || "",
       city: row.city || "", cityEn: row.city || "",
       sector: row.industrial_zone || "", sectorEn: row.industrial_zone || "",
@@ -85,7 +85,7 @@
       op: transactionAr[row.transaction_type] || row.transaction_type || "",
       opEn: row.transaction_type || "",
       area: area ? area + " م²" : tr("غير محدد","Not provided"),
-      areaNum: row.area_sqm == null ? null : Number(row.area_sqm),
+      areaNum: areaValue == null ? null : Number(areaValue),
       price: row.asking_price == null ? tr("السعر غير مدرج","Price not listed") : Number(row.asking_price).toLocaleString() + " " + (row.currency || "EGP"),
       power: tr("غير متاح","Not provided"),
       struct: tr("غير محدد","Not specified"),
