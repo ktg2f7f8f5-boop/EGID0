@@ -82,6 +82,11 @@ def list_published(start=0, page_length=20, city=None, asset_type=None):
         start=start,
         page_length=page_length,
     )
+    # A submitted expiry date is only a claim until an EGID reviewer verifies it.
+    # Keep it out of the public catalogue unless the licence review is complete.
+    for row in rows:
+        if row.get("license_status") not in ("valid", "renewed"):
+            row["license_expiry_date"] = None
     return {"items": rows, "start": start, "page_length": page_length}
 
 
