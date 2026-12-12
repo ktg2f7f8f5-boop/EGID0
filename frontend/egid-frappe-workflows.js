@@ -146,7 +146,15 @@
       transaction_type: document.getElementById("na-op")?.value || null,
       location_address: (document.getElementById("na-location-address")?.value || "").trim() || null,
       google_maps_url: (document.getElementById("na-location-url")?.value || "").trim() || null,
-      description: (document.getElementById("na-description")?.value || "").trim() || null
+      title_ar: (document.getElementById("na-title-ar")?.value || "").trim() || null,
+      title_en: (document.getElementById("na-title-en")?.value || "").trim() || null,
+      land_area_sqm: document.getElementById("na-land-area")?.value || null,
+      built_area_sqm: document.getElementById("na-built-area")?.value || null,
+      asking_price: document.getElementById("na-asking-price")?.value || null,
+      currency: document.getElementById("na-currency")?.value || "EGP",
+      license_expiry_date: document.getElementById("na-license-expiry")?.value || null,
+      description_ar: (document.getElementById("na-description-ar")?.value || "").trim() || null,
+      description_en: (document.getElementById("na-description-en")?.value || "").trim() || null
     };
     if (!form.asset_title || !form.city) {
       notify(tr("أدخل اسم الأصل والمدينة قبل الإرسال.","Enter the asset name and city before submitting."));
