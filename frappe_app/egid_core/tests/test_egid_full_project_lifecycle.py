@@ -91,7 +91,7 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
                 responsibility="EGID",
                 requirement_status="Required",
                 facility_activity="Food Manufacturing",
-                stage="Licensing",
+                stage="Pre-Feasibility",
                 estimated_cost=25000,
                 currency="EGP",
             )
