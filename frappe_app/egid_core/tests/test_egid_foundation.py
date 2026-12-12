@@ -393,6 +393,13 @@ class TestEGIDFoundation(FrappeTestCase):
             self.assertIsNotNone(allowed, method)
             self.assertEqual(set(allowed), {"POST"}, method)
 
+    def test_reference_only_commission_invoicing_fails_closed(self):
+        from egid_core.api.v1.brokerage import issue_commission_invoice
+
+        with patch("frappe.get_roles", return_value=["EGID Finance Officer"]):
+            with self.assertRaises(frappe.ValidationError):
+                issue_commission_invoice("EGID-COM-TEST", "INV-REFERENCE-ONLY")
+
     def test_service_catalog_doc_type_and_governed_fields_are_installed(self):
         self.assertTrue(frappe.db.exists("DocType", "EGID Service Catalog Item"))
         meta = frappe.get_meta("EGID Service Catalog Item")
