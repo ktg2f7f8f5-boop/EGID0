@@ -78,6 +78,37 @@ def initialize_registry():
             evidence_ref TEXT,
             created_at TEXT NOT NULL
         )""")
+        db.execute("""CREATE TABLE IF NOT EXISTS agent_supervision (
+            agent_id TEXT PRIMARY KEY REFERENCES agent_registry(agent_id),
+            manager_id TEXT,
+            backup_manager_id TEXT,
+            escalation_authority TEXT NOT NULL DEFAULT 'egid_owner_and_senior_management',
+            scope TEXT NOT NULL DEFAULT 'full_agent_workflow_review',
+            assigned_by TEXT,
+            assignment_reason TEXT,
+            effective_at TEXT,
+            updated_at TEXT NOT NULL
+        )""")
+        db.execute("""CREATE TABLE IF NOT EXISTS agent_supervision_audit (
+            event_id TEXT PRIMARY KEY,
+            agent_id TEXT NOT NULL REFERENCES agent_registry(agent_id),
+            manager_id TEXT NOT NULL,
+            backup_manager_id TEXT,
+            escalation_authority TEXT NOT NULL,
+            scope TEXT NOT NULL,
+            assigned_by TEXT NOT NULL,
+            reason TEXT NOT NULL,
+            effective_at TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        )""")
+        db.execute("""CREATE TRIGGER IF NOT EXISTS supervision_audit_no_update
+            BEFORE UPDATE ON agent_supervision_audit BEGIN
+            SELECT RAISE(ABORT, 'supervision audit is append-only');
+        END""")
+        db.execute("""CREATE TRIGGER IF NOT EXISTS supervision_audit_no_delete
+            BEFORE DELETE ON agent_supervision_audit BEGIN
+            SELECT RAISE(ABORT, 'supervision audit is append-only');
+        END""")
         for agent_id, name, purpose in INITIAL_AGENTS:
             db.execute("""INSERT OR IGNORE INTO agent_registry
               (agent_id,display_name,purpose,status,version,internal_only,
@@ -110,8 +141,14 @@ def transition_agent(agent_id: str, target: str, actor: str, reason: str,
         current = row["status"]
         if target not in ALLOWED_TRANSITIONS[current]:
             raise ValueError(f"Transition {current} -> {target} is not allowed.")
-        if target == "active" and not evidence_ref.strip():
-            raise ValueError("Activation requires a human approval and certification evidence reference.")
+        if target == "active":
+            if not evidence_ref.strip():
+                raise ValueError("Activation requires a human approval and certification evidence reference.")
+            supervision = db.execute(
+                "SELECT manager_id FROM agent_supervision WHERE agent_id=?", (agent_id,)
+            ).fetchone()
+            if supervision is None or not supervision["manager_id"]:
+                raise ValueError("Activation requires an assigned direct human manager. Owner/senior-management escalation remains the fallback, not a substitute for direct supervision.")
         db.execute("""UPDATE agent_registry SET status=?,updated_at=?,last_transition_id=?
                       WHERE agent_id=? AND status=?""",
                    (target, now, event_id, agent_id, current))
@@ -135,4 +172,87 @@ def lifecycle_history(agent_id: str):
         rows = db.execute("""SELECT event_id,agent_id,from_status,to_status,actor,
             reason,evidence_ref,created_at FROM agent_lifecycle_audit
             WHERE agent_id=? ORDER BY created_at,event_id""", (agent_id,)).fetchall()
+    return [dict(row) for row in rows]
+
+
+
+def get_agent_supervision(agent_id: str):
+    initialize_registry()
+    with _connect() as db:
+        exists = db.execute("SELECT 1 FROM agent_registry WHERE agent_id=?",
+                            (agent_id,)).fetchone()
+        if exists is None:
+            raise KeyError("Agent not found.")
+        row = db.execute("""SELECT agent_id,manager_id,backup_manager_id,
+            escalation_authority,scope,assigned_by,assignment_reason,effective_at,updated_at
+            FROM agent_supervision WHERE agent_id=?""", (agent_id,)).fetchone()
+    if row is None:
+        return {"agent_id": agent_id, "manager_id": None, "backup_manager_id": None,
+                "escalation_authority": "egid_owner_and_senior_management",
+                "scope": "full_agent_workflow_review", "assignment_status": "unassigned_default_escalation"}
+    result = dict(row)
+    result["assignment_status"] = "assigned" if result["manager_id"] else "unassigned_default_escalation"
+    return result
+
+
+def list_agent_supervision():
+    initialize_registry()
+    with _connect() as db:
+        ids = db.execute("SELECT agent_id FROM agent_registry ORDER BY agent_id").fetchall()
+    return [get_agent_supervision(row["agent_id"]) for row in ids]
+
+
+def assign_human_manager(agent_id: str, manager_id: str, assigned_by: str,
+                         reason: str, scope: str = "full_agent_workflow_review",
+                         backup_manager_id: str = ""):
+    initialize_registry()
+    manager_id = manager_id.strip()
+    backup_manager_id = backup_manager_id.strip()
+    assigned_by = assigned_by.strip()
+    reason = reason.strip()
+    scope = scope.strip()
+    if not manager_id.startswith("human:") or len(manager_id) <= 6:
+        raise ValueError("manager_id must identify a human principal using the human:<id> format.")
+    if backup_manager_id and (not backup_manager_id.startswith("human:") or len(backup_manager_id) <= 6):
+        raise ValueError("backup_manager_id must identify a human principal using the human:<id> format.")
+    if manager_id == backup_manager_id and backup_manager_id:
+        raise ValueError("Direct and backup managers must be different human principals.")
+    if not assigned_by.startswith("human:") or len(assigned_by) <= 6:
+        raise ValueError("assigned_by must be an authenticated human principal using the human:<id> format.")
+    if len(reason) < 3 or len(scope) < 3:
+        raise ValueError("A meaningful reason and review scope are required.")
+    now = datetime.now(timezone.utc).isoformat()
+    event_id = str(uuid.uuid4())
+    with _connect() as db:
+        if not db.execute("SELECT 1 FROM agent_registry WHERE agent_id=?", (agent_id,)).fetchone():
+            raise KeyError("Agent not found.")
+        db.execute("""INSERT INTO agent_supervision
+            (agent_id,manager_id,backup_manager_id,escalation_authority,scope,
+             assigned_by,assignment_reason,effective_at,updated_at)
+            VALUES(?,?,?,'egid_owner_and_senior_management',?,?,?,?,?)
+            ON CONFLICT(agent_id) DO UPDATE SET manager_id=excluded.manager_id,
+             backup_manager_id=excluded.backup_manager_id,scope=excluded.scope,
+             assigned_by=excluded.assigned_by,assignment_reason=excluded.assignment_reason,
+             effective_at=excluded.effective_at,updated_at=excluded.updated_at""",
+            (agent_id, manager_id, backup_manager_id or None, scope,
+             assigned_by, reason, now, now))
+        db.execute("""INSERT INTO agent_supervision_audit
+            (event_id,agent_id,manager_id,backup_manager_id,escalation_authority,
+             scope,assigned_by,reason,effective_at,created_at)
+            VALUES(?,?,?,?,'egid_owner_and_senior_management',?,?,?,?,?)""",
+            (event_id, agent_id, manager_id, backup_manager_id or None,
+             scope, assigned_by, reason, now, now))
+    return {"event_id": event_id, **get_agent_supervision(agent_id),
+            "reason": reason, "created_at": now}
+
+
+def human_supervision_history(agent_id: str):
+    initialize_registry()
+    with _connect() as db:
+        if not db.execute("SELECT 1 FROM agent_registry WHERE agent_id=?", (agent_id,)).fetchone():
+            raise KeyError("Agent not found.")
+        rows = db.execute("""SELECT event_id,agent_id,manager_id,backup_manager_id,
+            escalation_authority,scope,assigned_by,reason,effective_at,created_at
+            FROM agent_supervision_audit WHERE agent_id=? ORDER BY created_at,event_id""",
+            (agent_id,)).fetchall()
     return [dict(row) for row in rows]
