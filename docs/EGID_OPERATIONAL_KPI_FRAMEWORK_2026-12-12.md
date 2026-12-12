@@ -53,3 +53,7 @@
 - Dashboard shows missing data explicitly; missing is not zero.
 - Monthly operating review covers trend, root cause, corrective action, owner, due date, and closure evidence.
 - Quarterly review retires vanity metrics and checks that KPIs do not reward unsafe shortcuts.
+
+## Periodic monitoring and reporting extension
+
+The fixed cadence, report contracts, audience controls, data-integrity requirements and activation gates are specified in [EGID Data Intelligence, Monitoring and Fixed Reporting System](EGID_DATA_INTELLIGENCE_MONITORING_AND_FIXED_REPORTING_2026-12-12.md). The machine-readable schedule is `agent-runtime/policies/reporting-cadence.yaml`. KPI definitions in this framework remain inactive until their source events/DocTypes, owners, permissions and reconciliation checks are implemented. No scheduled report is currently claimed to be live.
