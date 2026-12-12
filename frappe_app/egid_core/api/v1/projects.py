@@ -113,6 +113,35 @@ def _validate_project_manager(project_manager):
         frappe.throw("يجب أن يحمل مدير المشروع دور EGID Project Manager.")
 
 
+def _get_project_dashboard_filters(user, roles):
+    """Build the least-privilege dashboard scope for the current EGID roles."""
+    if roles.intersection({
+        "System Manager", "EGID Project Manager",
+        "EGID Verification Officer", "EGID Read Only Auditor",
+    }):
+        return {}
+
+    has_brokerage = "EGID Brokerage Officer" in roles
+    has_finance = "EGID Finance Officer" in roles
+    if has_brokerage and has_finance:
+        # A user holding both domain roles must see the union of their own
+        # assignments, not only the first matching domain.
+        assigned = frappe.get_all(
+            "EGID Project",
+            or_filters=[
+                ["EGID Project", "brokerage_officer", "=", user],
+                ["EGID Project", "finance_officer", "=", user],
+            ],
+            pluck="name",
+        )
+        return {"name": ["in", assigned or ["__egid_no_assigned_project__"]]}
+    if has_brokerage:
+        return {"brokerage_officer": user}
+    if has_finance:
+        return {"finance_officer": user}
+    frappe.throw("لا تملك صلاحية عرض لوحة المشروعات.", frappe.PermissionError)
+
+
 @frappe.whitelist(methods=["GET"])
 def get_egid_project_overview():
     """Return a bounded, role-scoped project dashboard without exposing private notes."""
@@ -121,15 +150,7 @@ def get_egid_project_overview():
     if user == "Guest":
         frappe.throw("يلزم تسجيل الدخول لعرض لوحة المشروعات.", frappe.PermissionError)
 
-    filters = {}
-    if roles.intersection({"System Manager", "EGID Project Manager", "EGID Verification Officer", "EGID Read Only Auditor"}):
-        pass
-    elif "EGID Brokerage Officer" in roles:
-        filters["brokerage_officer"] = user
-    elif "EGID Finance Officer" in roles:
-        filters["finance_officer"] = user
-    else:
-        frappe.throw("لا تملك صلاحية عرض لوحة المشروعات.", frappe.PermissionError)
+    filters = _get_project_dashboard_filters(user, roles)
 
     statuses = ["Draft", "Under Review", "Active", "On Hold", "Completed", "Cancelled", "Archived"]
     status_totals = {
