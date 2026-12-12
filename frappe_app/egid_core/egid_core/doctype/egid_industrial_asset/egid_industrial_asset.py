@@ -62,8 +62,18 @@ class EGIDIndustrialAsset(Document):
         coordinate_statuses = ("Not Provided", "Submitted", "Verified", "Rejected")
         if self.coordinate_status and self.coordinate_status not in coordinate_statuses:
             frappe.throw("Unsupported coordinate review status.")
-        has_latitude = self.latitude is not None
-        has_longitude = self.longitude is not None
+        # MariaDB/Frappe may materialize an unset Float field as 0.0.
+        # Treat the untouched 0/0 pair as empty only while the review status
+        # is still Not Provided and no coordinate evidence source exists.
+        # Explicitly submitted 0/0 remains valid when marked Submitted and sourced.
+        coordinates_are_unset_defaults = (
+            self.coordinate_status == "Not Provided"
+            and not self.coordinate_source
+            and self.latitude in (None, "", 0, 0.0)
+            and self.longitude in (None, "", 0, 0.0)
+        )
+        has_latitude = self.latitude not in (None, "") and not coordinates_are_unset_defaults
+        has_longitude = self.longitude not in (None, "") and not coordinates_are_unset_defaults
         if has_latitude != has_longitude:
             frappe.throw("Latitude and longitude must be supplied together.")
         if has_latitude and (not math.isfinite(self.latitude) or not (-90 <= self.latitude <= 90)):
