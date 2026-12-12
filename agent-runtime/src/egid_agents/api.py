@@ -5,6 +5,7 @@ import os
 import time
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request, Header
+from egid_agents.registry import _connect
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
@@ -97,6 +98,7 @@ async def require_human_admin(
     principal: str = Header(default="", alias="X-EGID-Principal"),
     timestamp: str = Header(default="", alias="X-EGID-Timestamp"),
     signature: str = Header(default="", alias="X-EGID-Signature"),
+    nonce: str = Header(default="", alias="X-EGID-Nonce"),
 ):
     """Authenticate service token and a short-lived HMAC-signed human principal from trusted Frappe."""
     await _auth(credentials, "EGID_AGENT_ADMIN_TOKEN")
@@ -109,10 +111,22 @@ async def require_human_admin(
         raise HTTPException(401, "Missing or invalid human identity timestamp.")
     if abs(int(time.time()) - issued) > 60:
         raise HTTPException(401, "Human identity assertion expired.")
-    message = f"{timestamp}:{principal}:{request.method}:{request.url.path}"
+    if len(nonce) < 20 or len(nonce) > 128:
+        raise HTTPException(401, "Missing or invalid one-time identity nonce.")
+    message = f"{timestamp}:{nonce}:{principal}:{request.method}:{request.url.path}"
     expected = hmac.new(secret.encode(), message.encode(), hashlib.sha256).hexdigest()
     if not hmac.compare_digest(signature, expected):
         raise HTTPException(401, "Invalid trusted human identity assertion.")
+    try:
+        with _connect() as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS trusted_proxy_nonces (
+                nonce TEXT PRIMARY KEY, expires_at INTEGER NOT NULL
+            )""")
+            db.execute("DELETE FROM trusted_proxy_nonces WHERE expires_at < ?", (int(time.time()),))
+            db.execute("INSERT INTO trusted_proxy_nonces(nonce,expires_at) VALUES(?,?)",
+                       (nonce, issued + 120))
+    except Exception:
+        raise HTTPException(401, "Human identity assertion was already used or could not be verified.")
     return principal
 
 
