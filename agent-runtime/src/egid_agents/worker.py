@@ -74,6 +74,7 @@ def initialize_worker():
             lease_expires_at INTEGER NOT NULL,
             heartbeat_at TEXT NOT NULL,
             attempt_count INTEGER NOT NULL DEFAULT 0,
+            retry_count INTEGER NOT NULL DEFAULT 0,
             next_attempt_at INTEGER NOT NULL DEFAULT 0,
             state TEXT NOT NULL CHECK(state IN ('leased','completed','retry','dead_letter')),
             last_error TEXT NOT NULL DEFAULT '',
@@ -81,6 +82,9 @@ def initialize_worker():
             updated_at TEXT NOT NULL
         )""")
         columns = {row[1] for row in db.execute("PRAGMA table_info(worker_task_leases)").fetchall()}
+        if "retry_count" not in columns:
+            db.execute("ALTER TABLE worker_task_leases ADD COLUMN retry_count INTEGER NOT NULL DEFAULT 0")
+            db.execute("UPDATE worker_task_leases SET retry_count=attempt_count WHERE attempt_count>0")
         if "next_attempt_at" not in columns:
             db.execute("ALTER TABLE worker_task_leases ADD COLUMN next_attempt_at INTEGER NOT NULL DEFAULT 0")
         db.execute("CREATE INDEX IF NOT EXISTS idx_worker_lease_expiry ON worker_task_leases(state,lease_expires_at,next_attempt_at)")
@@ -216,7 +220,7 @@ def claim_task(worker_id=WORKER_ID):
             return None
         if not _circuit_allows_claim(db, now):
             return None
-        expired = db.execute("""SELECT l.task_id,l.attempt_count,t.status,t.assigned_agent_id,l.state
+        expired = db.execute("""SELECT l.task_id,l.attempt_count,l.retry_count,t.status,t.assigned_agent_id,l.state
             FROM worker_task_leases l JOIN delegated_tasks t USING(task_id)
             WHERE (l.state='retry' AND l.next_attempt_at <= ?) OR (l.state='leased' AND l.lease_expires_at < ?)
             ORDER BY l.updated_at LIMIT 1""", (now, now)).fetchone()
@@ -225,14 +229,15 @@ def claim_task(worker_id=WORKER_ID):
                 db.execute("UPDATE worker_task_leases SET state='completed',updated_at=? WHERE task_id=?",
                            (_now_iso(), expired["task_id"]))
                 return None
-            if expired["attempt_count"] >= MAX_ATTEMPTS:
+            if expired["retry_count"] >= MAX_ATTEMPTS:
                 db.execute("""UPDATE worker_task_leases SET state='dead_letter',
                     last_error='Lease expired; retry limit reached',updated_at=?
                     WHERE task_id=?""", (_now_iso(), expired["task_id"]))
                 task_to_fail = (expired["task_id"], expired["status"], expired["assigned_agent_id"])
             else:
                 db.execute("""UPDATE worker_task_leases SET worker_id=?,lease_token=?,
-                    lease_expires_at=?,heartbeat_at=?,attempt_count=attempt_count+1,next_attempt_at=0,
+                    lease_expires_at=?,heartbeat_at=?,attempt_count=attempt_count+1,
+                    retry_count=retry_count+1,next_attempt_at=0,
                     state='leased',last_error='Previous lease expired or retry delay elapsed',updated_at=?
                     WHERE task_id=?""",
                     (worker_id, token, now + LEASE_SECONDS, _now_iso(), _now_iso(), expired["task_id"]))
@@ -250,8 +255,8 @@ def claim_task(worker_id=WORKER_ID):
                 return None
             db.execute("""INSERT INTO worker_task_leases
                 (task_id,worker_id,lease_token,lease_expires_at,heartbeat_at,
-                 attempt_count,state,created_at,updated_at)
-                VALUES(?,?,?,?,?,1,'leased',?,?)""",
+                 attempt_count,retry_count,state,created_at,updated_at)
+                VALUES(?,?,?,?,?,1,1,'leased',?,?)""",
                 (task["task_id"], worker_id, token, now + LEASE_SECONDS,
                  _now_iso(), _now_iso(), _now_iso()))
             return {"task": dict(task), "lease_token": token, "attempt": 1, "reclaimed": False}
@@ -386,16 +391,16 @@ def fail_claim(claim, error, worker_id=WORKER_ID):
     message = f"{type(error).__name__}: {str(error)[:500]}"
     with _connect() as db:
         db.execute("BEGIN IMMEDIATE")
-        lease = db.execute("""SELECT attempt_count,lease_token,lease_expires_at FROM worker_task_leases
+        lease = db.execute("""SELECT attempt_count,retry_count,lease_token,lease_expires_at FROM worker_task_leases
             WHERE task_id=? AND worker_id=?""", (task_id, worker_id)).fetchone()
         if not lease or lease["lease_token"] != token or lease["lease_expires_at"] <= _now_epoch():
             return {"accepted": False, "reason": "lease_lost"}
-        if isinstance(error, SensitiveTaskContextError) or lease["attempt_count"] >= MAX_ATTEMPTS:
+        if isinstance(error, SensitiveTaskContextError) or lease["retry_count"] >= MAX_ATTEMPTS:
             db.execute("""UPDATE worker_task_leases SET state='dead_letter',last_error=?,updated_at=?
                 WHERE task_id=?""", (message, _now_iso(), task_id))
             terminal = True
         else:
-            delay = min(300, 5 * (2 ** max(0, lease["attempt_count"] - 1)))
+            delay = min(300, 5 * (2 ** max(0, lease["retry_count"] - 1)))
             db.execute("""UPDATE worker_task_leases SET state='retry',last_error=?,
                 next_attempt_at=?,updated_at=? WHERE task_id=?""",
                 (message, _now_epoch() + delay, _now_iso(), task_id))
