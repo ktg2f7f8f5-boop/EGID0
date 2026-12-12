@@ -43,7 +43,8 @@ async function harness() {
       status text NOT NULL DEFAULT 'submitted'
     );
     INSERT INTO public.service_requests(id,requester_user_id) VALUES ('${ids.request}','${ids.client}');
-    GRANT SELECT ON public.service_requests TO authenticated;
+    GRANT SELECT, UPDATE ON public.service_requests TO authenticated;
+    UPDATE public.service_requests SET assigned_user_id = '${ids.assigned}' WHERE id = '${ids.request}';
 
     CREATE TABLE public.bookings (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
