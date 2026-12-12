@@ -9,7 +9,23 @@ class EGIDBrokerageCommission(Document):
             frappe.throw("Commission can only be issued for a completed deal.")
         if self.commission_amount is None or self.commission_amount <= 0:
             frappe.throw("Commission amount must be greater than zero.")
-        receipts = frappe.get_all("EGID Brokerage Payment Receipt", filters={"commission": self.name}, fields=["amount", "currency"])
+
+        previous = self.get_doc_before_save() if not self.is_new() else None
+        if previous and previous.status != self.status:
+            payment_settlement = getattr(frappe.flags, "egid_brokerage_payment_settlement", False)
+            invoice_transition = (
+                previous.status == "Pending"
+                and self.status == "Invoiced"
+                and (frappe.has_role("EGID Finance Officer") or frappe.has_role("System Manager"))
+            )
+            if not payment_settlement and not invoice_transition:
+                frappe.throw("Commission status changes must use the finance workflow.")
+
+        receipts = frappe.get_all(
+            "EGID Brokerage Payment Receipt",
+            filters={"commission": self.name},
+            fields=["amount", "currency"],
+        )
         total = sum((row.amount or 0) for row in receipts)
         if any(row.currency != self.currency for row in receipts):
             frappe.throw("Receipt currency must match the commission currency.")
