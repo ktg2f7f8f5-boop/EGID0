@@ -211,5 +211,6 @@
   "sequence_id": 12,
   "shortcuts": [],
   "title": "EGID Projects",
-  "type": "Workspace"
+  "type": "Workspace",
+  "standard": 1
 }
