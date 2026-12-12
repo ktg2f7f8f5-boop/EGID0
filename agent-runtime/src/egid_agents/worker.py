@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 from egid_agents.registry import _connect, list_agents
 from egid_agents.delegation import initialize_delegation, update_task_status, get_task
 from egid_agents.crew import run_four_model_review, provider_readiness
+from egid_agents.agent_profiles import get_agent_profile
 
 LEASE_SECONDS = max(60, int(os.getenv("EGID_WORKER_LEASE_SECONDS", "300")))
 HEARTBEAT_SECONDS = max(10, min(LEASE_SECONDS // 3, int(os.getenv("EGID_WORKER_HEARTBEAT_SECONDS", "30"))))
@@ -308,6 +309,7 @@ def execute_claim(claim, worker_id=WORKER_ID):
     agent = agents.get(agent_id)
     if not agent or agent["status"] != "active":
         raise RuntimeError("Assigned agent is no longer Active; execution is blocked.")
+    profile = get_agent_profile(agent_id)
     if task["status"] == "assigned":
         update_task_status(task_id, "in_progress", agent_id, "Durable worker claimed task",
                            "Execution started by the advisory worker.")
