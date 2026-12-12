@@ -124,3 +124,13 @@ Added API security regression tests for denied unrelated principals and allowed 
 **Scope limitation:** authorization tests exercise the API route functions with controlled test fixtures and mocks; they do not establish live Frappe role resolution, a deployed runtime identity-proxy exchange, or live database integration. The trusted proxy's HMAC contract remains separately tested. No live Frappe or Supabase instance was used.
 
 The branch remains isolated from `main`; `EGID1` was not accessed or modified.
+
+
+### Personal GPT assistant readiness — implementation
+
+- Added authenticated `assistant.get_status` endpoint. It reports only whether the OpenAI secret is configured, the server-selected model, and the curated knowledge-pack version; it never returns credentials.
+- The endpoint explicitly reports `upstream_verified: false`. Configuration presence is not misrepresented as a successful OpenAI connection; only a successful `assistant.ask` response confirms the upstream request path.
+- Added the Frappe client method and a frontend readiness check. The assistant now distinguishes static preview, unauthenticated session, missing server secret, configured-but-not-yet-verified state, and server/session errors.
+- Added regression assertions and updated deployment instructions.
+- Default model remains `gpt-6.2-astra`, which is shown in current OpenAI API documentation for the Responses API.
+- **Pending verification:** CI for this commit. **Not exercised:** live Frappe deployment, production secret provisioning, authenticated browser session, and live OpenAI API request. Those require the EGID server environment and administrator-managed secret; no credential is embedded in the repository.
