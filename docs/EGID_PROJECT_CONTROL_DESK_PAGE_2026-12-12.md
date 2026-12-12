@@ -25,7 +25,8 @@ Brokerage and Finance Officers receive only the records assigned to their respec
 
 ## Interaction and safety
 - Refresh re-requests the server overview.
-- New Project opens the standard Frappe DocType form; create permission and validation remain server-side.
+- New Project is shown only to System Managers, EGID Project Managers and EGID Verification Officers, matching the DocType create roles; create permission and validation remain server-side.
+- Brokerage/Finance Officers and Read Only Auditors retain their permitted overview without being offered a create action.
 - Project titles link to the native DocType form.
 - All rendered record values are HTML-escaped.
 - A failed request displays an error state and does not mutate project data.
