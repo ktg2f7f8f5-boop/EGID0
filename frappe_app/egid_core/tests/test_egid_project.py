@@ -20,6 +20,7 @@ class TestEGIDProject(FrappeTestCase):
 
     def test_project_workflow_apis_are_post_only(self):
         for method in (
+            "get_egid_project_overview",
             "create_egid_project",
             "create_project_from_service_request",
             "create_project_from_brokerage_deal",
@@ -33,7 +34,8 @@ class TestEGIDProject(FrappeTestCase):
             self.assertTrue(callable(fn), method)
             allowed = frappe.allowed_http_methods_for_whitelisted_func.get(fn)
             self.assertIsNotNone(allowed, method)
-            self.assertEqual(set(allowed), {"POST"}, method)
+            expected_methods = {"GET"} if method == "get_egid_project_overview" else {"POST"}
+            self.assertEqual(set(allowed), expected_methods, method)
 
     def test_project_reference_allowlist_includes_brokerage_lifecycle(self):
         from egid_core.egid_projects.doctype.egid_project.egid_project import REFERENCE_DOCTYPES
