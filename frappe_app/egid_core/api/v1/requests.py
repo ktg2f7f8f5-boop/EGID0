@@ -107,3 +107,130 @@ def confirm_service_cost(name, service_cost, confirmation_file):
     doc.service_cost_confirmed_on = frappe.utils.now_datetime()
     doc.save()
     return {"name": doc.name, "service_cost": doc.service_cost, "service_cost_confirmed": 1}
+
+
+
+def _get_owned_consultation(name):
+    doc = frappe.get_doc("EGID Service Request", name)
+    if doc.request_type != "Consultation":
+        frappe.throw("هذا الطلب ليس طلب استشارة.")
+    if "System Manager" not in frappe.get_roles() and "EGID Project Manager" not in frappe.get_roles():
+        if doc.requested_by != frappe.session.user:
+            frappe.throw("لا يمكنك الوصول إلى هذا الطلب.", frappe.PermissionError)
+    return doc
+
+
+@frappe.whitelist(methods=["POST"])
+def request_consultation_slot(name, requested_datetime):
+    _require_any_role(CLIENT_ROLES)
+    doc = _get_owned_consultation(name)
+    if doc.requested_by != frappe.session.user:
+        frappe.throw("لا يمكنك تعديل هذا الطلب.", frappe.PermissionError)
+    slot = frappe.utils.get_datetime(requested_datetime)
+    if slot <= frappe.utils.now_datetime():
+        frappe.throw("يجب اختيار موعد مستقبلي.")
+    doc.requested_consultation_datetime = slot
+    doc.consultation_duration_minutes = 60
+    doc.consultation_appointment_status = "Requested"
+    doc.consultation_payment_status = "Awaiting Reference"
+    doc.save(ignore_permissions=True)
+    return {"name": doc.name, "appointment_status": doc.consultation_appointment_status,
+            "requested_datetime": str(doc.requested_consultation_datetime),
+            "duration_minutes": 60,
+            "notice": "هذا طلب موعد مبدئي وليس تأكيداً للحجز."}
+
+
+@frappe.whitelist(methods=["POST"])
+def set_consultation_fee(name, fee_amount):
+    _require_any_role({"System Manager", "EGID Project Manager", "EGID Finance Officer"})
+    amount = frappe.utils.flt(fee_amount)
+    if amount <= 0:
+        frappe.throw("يجب تحديد رسوم استشارة أكبر من صفر.")
+    doc = _get_owned_consultation(name)
+    doc.consultation_fee_amount = amount
+    doc.consultation_fee_rate = 15
+    doc.save(ignore_permissions=True)
+    return {"name": doc.name, "consultation_fee_amount": amount,
+            "consultation_fee_rate": 15}
+
+
+@frappe.whitelist(methods=["POST"])
+def submit_consultation_transfer_reference(name, transfer_reference):
+    _require_any_role(CLIENT_ROLES)
+    reference = (transfer_reference or "").strip()
+    if not reference or len(reference) < 4:
+        frappe.throw("أدخل مرجع التحويل البنكي الصحيح.")
+    doc = _get_owned_consultation(name)
+    if doc.requested_by != frappe.session.user:
+        frappe.throw("لا يمكنك تعديل هذا الطلب.", frappe.PermissionError)
+    if not doc.consultation_fee_amount or doc.consultation_fee_amount <= 0:
+        frappe.throw("لم تُحدد رسوم الاستشارة بعد.")
+    if doc.consultation_appointment_status not in ("Requested", "Awaiting Payment Review"):
+        frappe.throw("لا يمكن تسجيل مرجع التحويل في الحالة الحالية.")
+    doc.consultation_transfer_reference = reference
+    doc.consultation_payment_status = "Under Review"
+    doc.consultation_appointment_status = "Awaiting Payment Review"
+    doc.save(ignore_permissions=True)
+    return {"name": doc.name, "payment_status": doc.consultation_payment_status,
+            "appointment_status": doc.consultation_appointment_status}
+
+
+@frappe.whitelist(methods=["POST"])
+def review_consultation_payment(name, approved, review_note=None):
+    _require_any_role({"System Manager", "EGID Project Manager", "EGID Finance Officer"})
+    doc = _get_owned_consultation(name)
+    if not doc.consultation_transfer_reference:
+        frappe.throw("لا يوجد مرجع تحويل لمراجعته.")
+    if str(approved).lower() in ("1", "true", "yes"):
+        doc.consultation_payment_status = "Approved"
+        doc.consultation_appointment_status = "Requested"
+    else:
+        doc.consultation_payment_status = "Rejected"
+        doc.consultation_appointment_status = "Awaiting Payment Review"
+    doc.consultation_payment_reviewed_by = frappe.session.user
+    doc.consultation_payment_reviewed_on = frappe.utils.now_datetime()
+    if review_note:
+        doc.internal_notes = (doc.internal_notes or "") + "\\n" + review_note
+    doc.save(ignore_permissions=True)
+    return {"name": doc.name, "payment_status": doc.consultation_payment_status,
+            "appointment_status": doc.consultation_appointment_status}
+
+
+@frappe.whitelist(methods=["POST"])
+def confirm_consultation_appointment(name):
+    _require_any_role({"System Manager", "EGID Project Manager"})
+    doc = _get_owned_consultation(name)
+    if doc.consultation_payment_status != "Approved":
+        frappe.throw("لا يمكن تأكيد الموعد قبل اعتماد الدفع يدوياً.")
+    if not doc.requested_consultation_datetime:
+        frappe.throw("لا يوجد موعد مطلوب لتأكيده.")
+    if doc.consultation_event:
+        frappe.throw("يوجد حدث تقويم مرتبط بهذا الحجز بالفعل.")
+    starts_on = frappe.utils.get_datetime(doc.requested_consultation_datetime)
+    ends_on = starts_on + timedelta(minutes=60)
+    conflicts = frappe.get_all("Event", filters=[
+        ["starts_on", "<", ends_on],
+        ["ends_on", ">", starts_on],
+        ["status", "!=", "Cancelled"],
+    ], fields=["name"], limit=1)
+    if conflicts:
+        frappe.throw("الفترة المطلوبة تتعارض مع حدث آخر في التقويم. اختر موعداً آخر.")
+    event = frappe.get_doc({
+        "doctype": "Event",
+        "subject": "استشارة EGID: " + (doc.subject or doc.name),
+        "event_type": "Private",
+        "starts_on": starts_on,
+        "ends_on": ends_on,
+        "status": "Open",
+        "description": "موعد استشارة مؤكد بعد مراجعة مرجع التحويل واعتماده يدوياً. رسوم الاستشارة مستقلة عن تكلفة أي خدمة لاحقة.",
+        "reference_doctype": "EGID Service Request",
+        "reference_docname": doc.name,
+    })
+    event.insert(ignore_permissions=True)
+    doc.consultation_duration_minutes = 60
+    doc.consultation_event = event.name
+    doc.consultation_appointment_status = "Confirmed"
+    doc.save(ignore_permissions=True)
+    return {"name": doc.name, "appointment_status": "Confirmed",
+            "event": event.name, "starts_on": str(starts_on),
+            "ends_on": str(ends_on), "duration_minutes": 60}
