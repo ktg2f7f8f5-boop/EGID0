@@ -129,9 +129,17 @@ def create_project_from_service_request(service_request, project_title, project_
                                         project_summary=None, project_manager=None):
     """Create one canonical project and link the originating service request."""
     _require_project_manager_staff()
+    locked_request = frappe.db.sql(
+        """SELECT project_reference FROM `tabEGID Service Request`
+        WHERE name = %s FOR UPDATE""",
+        service_request,
+        as_dict=True,
+    )
+    if not locked_request:
+        frappe.throw("طلب الخدمة غير موجود.")
+    if locked_request[0].project_reference:
+        frappe.throw("طلب الخدمة مرتبط بالفعل بمشروع: {0}".format(locked_request[0].project_reference))
     request = frappe.get_doc("EGID Service Request", service_request)
-    if request.project_reference:
-        frappe.throw("طلب الخدمة مرتبط بالفعل بمشروع: {0}".format(request.project_reference))
     _validate_project_manager(project_manager)
     if not request.contact_phone and not request.contact_email:
         frappe.throw("لا تتوفر بيانات تواصل كافية في طلب الخدمة.")
@@ -164,13 +172,26 @@ def create_project_from_brokerage_deal(brokerage_deal, project_title, project_ty
     """Convert a completed industrial brokerage deal into a development project."""
     _require_project_manager_staff()
     _validate_project_manager(project_manager)
+    locked_deal = frappe.db.sql(
+        """SELECT name FROM `tabEGID Brokerage Deal`
+        WHERE name = %s FOR UPDATE""",
+        brokerage_deal,
+    )
+    if not locked_deal:
+        frappe.throw("صفقة الوساطة غير موجودة.")
+    existing_project_link = frappe.db.sql(
+        """SELECT parent FROM `tabEGID Project Reference`
+        WHERE parenttype = 'EGID Project'
+          AND reference_type = 'Brokerage Deal'
+          AND reference_name = %s
+        LIMIT 1 FOR UPDATE""",
+        brokerage_deal,
+    )
+    if existing_project_link:
+        frappe.throw("تم تحويل صفقة الوساطة هذه إلى مشروع من قبل.")
     deal = frappe.get_doc("EGID Brokerage Deal", brokerage_deal)
     if deal.status != "Completed":
         frappe.throw("لا يمكن إنشاء مشروع تنفيذي من صفقة وساطة قبل إتمامها.")
-    if frappe.db.exists("EGID Project Reference", {
-        "reference_type": "Brokerage Deal", "reference_name": deal.name
-    }):
-        frappe.throw("تم تحويل صفقة الوساطة هذه إلى مشروع من قبل.")
     client = frappe.db.get_value(
         "User", deal.client, ["full_name", "email", "mobile_no"], as_dict=True
     ) or {}
