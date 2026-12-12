@@ -8,7 +8,7 @@ REQUEST_STAFF_ROLES = {
     "EGID Finance Officer",
 }
 
-COMMENT_CUSTOMER_ROLES = {"EGID Client"}
+COMMENT_CUSTOMER_ROLES = {"EGID Client", "EGID Expert"}
 COMMENT_STAFF_ROLES = {
     "System Manager", "EGID Verification Officer", "EGID Brokerage Officer",
     "EGID Project Manager", "EGID Finance Officer", "EGID Read Only Auditor",

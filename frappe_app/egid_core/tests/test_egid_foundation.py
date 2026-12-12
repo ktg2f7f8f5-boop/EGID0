@@ -204,11 +204,15 @@ class TestEGIDFoundation(FrappeTestCase):
                 "reference_name": "EGID-TEST-RECORD",
                 "comment_type": "Comment",
             })
-            with patch("frappe.get_roles", return_value=["EGID Client"]):
-                self.assertFalse(
-                    egid_comment_has_permission(comment, "read", "egid.client@example.test"),
-                    doctype,
-                )
+            for external_role, email in (
+                ("EGID Client", "egid.client@example.test"),
+                ("EGID Expert", "egid.expert@example.test"),
+            ):
+                with patch("frappe.get_roles", return_value=[external_role]):
+                    self.assertFalse(
+                        egid_comment_has_permission(comment, "read", email),
+                        f"{doctype}: {external_role}",
+                    )
             with patch("frappe.get_roles", return_value=["EGID Project Manager"]):
                 self.assertIsNone(
                     egid_comment_has_permission(comment, "read", "egid.staff@example.test"),

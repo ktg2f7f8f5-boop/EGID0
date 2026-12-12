@@ -18,7 +18,7 @@ Use Frappe's native document timeline and field permissions. Do not build a para
 ## 2. Comments — discussion attached to a record
 
 - Use Frappe's native `Comment` records for staff-only discussion on Desk documents.
-- Frappe's native Comment permission normally follows read access to the referenced document. EGID adds a deny-only `Comment.has_permission` hook for `EGID Client` accounts on customer-readable `EGID Asset Inquiry` and `EGID Service Request` records, preventing staff timeline entries from leaking through native timeline/comment APIs.
+- Frappe's native Comment permission normally follows read access to the referenced document. EGID adds a deny-only `Comment.has_permission` hook for `EGID Client` and `EGID Expert` accounts on customer-readable `EGID Asset Inquiry` and `EGID Service Request` records, preventing staff timeline entries from leaking through native timeline/comment APIs.
 - For other records, Frappe's native Comment controller continues to enforce read access to the referenced document; the EGID hook never grants permission.
 - Customer-visible messages remain in the explicitly designed EGID request communication flow; do not mix them with internal Desk comments.
 - Do not expose a generic comment-insert endpoint to portal users. Any future portal message action must validate identity, document ownership, audience and allowed state on the server.
