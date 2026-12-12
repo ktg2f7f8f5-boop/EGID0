@@ -90,6 +90,7 @@
       updateInquiry: (input) => request("egid_core.api.v1.assets.update_inquiry", input, "POST"),
       getAssistantStatus: () => request("egid_core.api.v1.assistant.get_status"),
       askAssistant: (input) => request("egid_core.api.v1.assistant.ask", input, "POST"),
+      askGeminiAssistant: (input) => request("egid_core.api.v1.assistant.ask_gemini", input, "POST"),
       getAgentSupervision: () => request("egid_core.api.v1.ai_operations.list_agent_supervision"),
       getHumanReviewQueue: (filters) => request("egid_core.api.v1.ai_operations.list_human_review_queue", filters || {}),
       assignAgentManager: (input) => request("egid_core.api.v1.ai_operations.assign_agent_manager", input, "POST"),
