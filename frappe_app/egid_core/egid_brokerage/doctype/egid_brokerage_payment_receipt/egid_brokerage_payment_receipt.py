@@ -42,7 +42,11 @@ class EGIDBrokeragePaymentReceipt(Document):
         )
         if commission.status == "Paid":
             commission.paid_on = frappe.utils.now_datetime()
-        commission.save(ignore_permissions=True)
+        frappe.flags.egid_brokerage_payment_settlement = True
+        try:
+            commission.save(ignore_permissions=True)
+        finally:
+            frappe.flags.egid_brokerage_payment_settlement = False
 
     def on_trash(self):
         frappe.throw("Payment receipts are append-only and cannot be deleted.")
