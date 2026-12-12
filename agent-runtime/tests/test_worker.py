@@ -108,10 +108,13 @@ class WorkerTests(unittest.TestCase):
         with sqlite3.connect(os.environ["EGID_AGENT_AUDIT_DB"]) as db:
             db.execute("UPDATE delegated_tasks SET description=? WHERE task_id=?",
                        ("Contact the owner at private.person@example.test", self.task["task_id"]))
+        queued = delegation.get_task(self.task["task_id"])
+        with self.assertRaises(worker.SensitiveTaskContextError):
+            worker.validate_task_context(queued)
         with patch.object(worker, "run_four_model_review") as model_call:
             outcome = worker.run_once("worker-sensitive")
-        self.assertTrue(outcome["claimed"])
-        self.assertTrue(outcome["failure"]["dead_letter"])
+        self.assertTrue(outcome["claimed"], outcome)
+        self.assertTrue(outcome["failure"]["dead_letter"], outcome)
         model_call.assert_not_called()
         task = delegation.get_task(self.task["task_id"])
         self.assertEqual(task["status"], "failed")
