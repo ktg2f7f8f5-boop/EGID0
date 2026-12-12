@@ -39,8 +39,9 @@ jobs:
           docker run -d --name egid-redis-cache --network egid-runtime-test redis:7-alpine
           docker run -d --name egid-redis-queue --network egid-runtime-test redis:7-alpine
           for attempt in $(seq 1 60); do
-            state="$(docker inspect --format='{{.State.Health.Status}}' egid-db 2>/dev/null || true)"
-            if [ "$state" = "healthy" ]; then break; fi
+            if docker exec egid-db mariadb-admin ping -h 127.0.0.1 -uroot -pegid_ci_root --silent >/dev/null 2>&1; then
+              break
+            fi
             if [ "$attempt" -eq 60 ]; then docker logs egid-db; exit 1; fi
             sleep 2
           done
