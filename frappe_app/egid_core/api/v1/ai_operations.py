@@ -129,3 +129,31 @@ def review_agent_task(task_id, decision, reason):
 @frappe.whitelist(methods=["GET"])
 def worker_operations_status():
     return _runtime_request("GET", "/v1/ops/workers")
+
+
+@frappe.whitelist(methods=["GET"])
+def eligible_agents_for_task(task_type, exclude_agent_id=None):
+    task_type = str(task_type or "").strip()
+    if not task_type:
+        frappe.throw(_("Task type is required."))
+    return _runtime_request(
+        "GET", "/v1/ops/tasks/eligible-agents",
+        params={"task_type": task_type, "exclude_agent_id": str(exclude_agent_id or "")},
+    )
+
+
+@frappe.whitelist(methods=["POST"])
+def assign_agent_task(task_id, agent_id, reason, substitute_for_agent_id=None):
+    task_id = str(task_id or "").strip()
+    agent_id = str(agent_id or "").strip()
+    reason = str(reason or "").strip()
+    if not task_id or not agent_id or len(reason) < 3:
+        frappe.throw(_("Task, eligible agent and assignment reason are required."))
+    return _runtime_request(
+        "POST", "/v1/ops/tasks/" + quote(task_id, safe="") + "/assign",
+        payload={
+            "agent_id": agent_id,
+            "reason": reason,
+            "substitute_for_agent_id": str(substitute_for_agent_id or ""),
+        },
+    )
