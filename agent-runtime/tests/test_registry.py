@@ -1,5 +1,6 @@
 """Unit tests for the internal agent registry state machine."""
 import os
+import sqlite3
 import tempfile
 import unittest
 
