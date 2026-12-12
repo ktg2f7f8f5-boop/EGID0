@@ -23,13 +23,13 @@ STATUS_TRANSITIONS = {
     "Archived": set(),
 }
 PROJECT_LINK_ROLES = {
-    "Service Request": {"System Manager", "EGID Project Manager", "EGID Verification Officer"},
-    "Industrial Asset": {"System Manager", "EGID Project Manager", "EGID Verification Officer"},
-    "License Compliance Record": {"System Manager", "EGID Project Manager", "EGID Verification Officer"},
-    "Asset Inquiry": {"System Manager", "EGID Project Manager", "EGID Verification Officer", "EGID Brokerage Officer"},
-    "Brokerage Case": {"System Manager", "EGID Project Manager", "EGID Brokerage Officer"},
-    "Brokerage Mandate": {"System Manager", "EGID Project Manager", "EGID Brokerage Officer"},
-    "Brokerage Deal": {"System Manager", "EGID Project Manager", "EGID Brokerage Officer"},
+    "EGID Service Request": {"System Manager", "EGID Project Manager", "EGID Verification Officer"},
+    "EGID Industrial Asset": {"System Manager", "EGID Project Manager", "EGID Verification Officer"},
+    "EGID License Compliance Record": {"System Manager", "EGID Project Manager", "EGID Verification Officer"},
+    "EGID Asset Inquiry": {"System Manager", "EGID Project Manager", "EGID Verification Officer", "EGID Brokerage Officer"},
+    "EGID Brokerage Case": {"System Manager", "EGID Project Manager", "EGID Brokerage Officer"},
+    "EGID Brokerage Mandate": {"System Manager", "EGID Project Manager", "EGID Brokerage Officer"},
+    "EGID Brokerage Deal": {"System Manager", "EGID Project Manager", "EGID Brokerage Officer"},
     "CRM Lead": {"System Manager", "EGID Project Manager", "EGID Verification Officer", "EGID Brokerage Officer"},
     "CRM Deal": {"System Manager", "EGID Project Manager", "EGID Brokerage Officer"},
     "CRM Organization": {"System Manager", "EGID Project Manager", "EGID Verification Officer", "EGID Brokerage Officer"},
@@ -40,13 +40,13 @@ PROJECT_LINK_ROLES = {
     "Event": {"System Manager", "EGID Project Manager", "EGID Verification Officer", "EGID Brokerage Officer", "EGID Finance Officer"},
 }
 REFERENCE_TYPES = {
-    "Service Request": "EGID Service Request",
-    "Industrial Asset": "EGID Industrial Asset",
-    "License Compliance Record": "EGID License Compliance Record",
-    "Brokerage Case": "EGID Brokerage Case",
-    "Brokerage Mandate": "EGID Brokerage Mandate",
-    "Brokerage Deal": "EGID Brokerage Deal",
-    "Asset Inquiry": "EGID Asset Inquiry",
+    "EGID Service Request": "EGID Service Request",
+    "EGID Industrial Asset": "EGID Industrial Asset",
+    "EGID License Compliance Record": "EGID License Compliance Record",
+    "EGID Brokerage Case": "EGID Brokerage Case",
+    "EGID Brokerage Mandate": "EGID Brokerage Mandate",
+    "EGID Brokerage Deal": "EGID Brokerage Deal",
+    "EGID Asset Inquiry": "EGID Asset Inquiry",
     "CRM Lead": "CRM Lead",
     "CRM Deal": "CRM Deal",
     "CRM Organization": "CRM Organization",
@@ -82,14 +82,14 @@ def _require_project_link_access(reference_type, project, user=None, roles=None)
     if roles.intersection({"System Manager", "EGID Project Manager"}):
         return
     if "EGID Verification Officer" in roles and reference_type in {
-        "Service Request", "Industrial Asset", "License Compliance Record",
-        "Asset Inquiry", "CRM Lead", "CRM Organization", "Task", "Event",
+        "EGID Service Request", "EGID Industrial Asset", "EGID License Compliance Record",
+        "EGID Asset Inquiry", "CRM Lead", "CRM Organization", "Task", "Event",
     }:
         return
     if (
         "EGID Brokerage Officer" in roles
         and reference_type in {
-            "Asset Inquiry", "Brokerage Case", "Brokerage Mandate", "Brokerage Deal",
+            "EGID Asset Inquiry", "EGID Brokerage Case", "EGID Brokerage Mandate", "EGID Brokerage Deal",
             "CRM Lead", "CRM Deal", "CRM Organization", "Task", "Event",
         }
         and project.brokerage_officer == user
@@ -288,7 +288,7 @@ def create_project_from_service_request(service_request, project_title, project_
         "project_summary": project_summary or request.request_details,
         "project_manager": project_manager,
         "references": [{
-            "reference_type": "Service Request",
+            "reference_type": "EGID Service Request",
             "reference_name": request.name,
             "relationship": "Originating Request",
         }],
@@ -347,13 +347,13 @@ def create_project_from_brokerage_deal(brokerage_deal, project_title, project_ty
         "project_summary": summary,
         "project_manager": project_manager,
         "references": [
-            {"reference_type": "Brokerage Deal", "reference_name": deal.name,
+            {"reference_type": "EGID Brokerage Deal", "reference_name": deal.name,
              "relationship": "Originating Deal"},
-            {"reference_type": "Brokerage Case", "reference_name": deal.brokerage_case,
+            {"reference_type": "EGID Brokerage Case", "reference_name": deal.brokerage_case,
              "relationship": "Supporting Record"},
-            {"reference_type": "Brokerage Mandate", "reference_name": deal.mandate,
+            {"reference_type": "EGID Brokerage Mandate", "reference_name": deal.mandate,
              "relationship": "Supporting Record"},
-            {"reference_type": "Industrial Asset", "reference_name": deal.industrial_asset,
+            {"reference_type": "EGID Industrial Asset", "reference_name": deal.industrial_asset,
              "relationship": "Project Asset"},
         ],
     })
@@ -376,7 +376,7 @@ def add_project_reference(project, reference_type, reference_name,
     _require_project_link_access(reference_type, doc)
     if doc.project_status in ("Cancelled", "Archived"):
         frappe.throw("لا يمكن إضافة روابط جديدة إلى مشروع ملغى أو مؤرشف.")
-    if reference_type in ("Service Request", "License Compliance Record"):
+    if reference_type in ("EGID Service Request", "EGID License Compliance Record"):
         existing_project = frappe.db.get_value(doctype, reference_name, "project_reference")
         if existing_project and existing_project != doc.name:
             frappe.throw("السجل مرتبط بالفعل بمشروع آخر: {0}".format(existing_project))
@@ -391,7 +391,7 @@ def add_project_reference(project, reference_type, reference_name,
     })
     doc.save(ignore_permissions=True)
     # Keep legacy textual references synchronized while the domain cutover is staged.
-    if reference_type in ("Service Request", "License Compliance Record"):
+    if reference_type in ("EGID Service Request", "EGID License Compliance Record"):
         linked_record.project_reference = doc.name
         linked_record.save(ignore_permissions=True)
     return {"project": doc.name, "reference_type": reference_type,
