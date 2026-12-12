@@ -94,3 +94,24 @@ test("published standalone entry point resolves and pre-caches every first-party
     assert.ok(cachedPaths.includes("./" + asset.replace(/^\.\//, "")), "offline shell must cache " + asset);
   }
 });
+
+
+test("every static inline click handler resolves to a first-party runtime function", async () => {
+  const runtimePaths = [
+    "frontend/egid-frappe-client.js",
+    "frontend/egid-frappe-workflows.js",
+    "frontend/egid-gpt-assistant.js",
+    "frontend/egid-assistant-hub.js",
+  ];
+  const runtime = [html, ...await Promise.all(runtimePaths.map(path =>
+    readFile(new URL("../" + path, import.meta.url), "utf8")
+  ))].join("\\n");
+  const handlers = [...html.matchAll(/\\bonclick\\s*=\\s*["']\\s*([A-Za-z_$][\\w$]*)\\s*\\(/gi)]
+    .map(match => match[1]);
+  assert.ok(handlers.length > 0, "expected interactive controls");
+  for (const name of new Set(handlers)) {
+    const escaped = name.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
+    const declaration = new RegExp("(?:function\\\\s+" + escaped + "\\\\s*\\\\(|window\\\\." + escaped + "\\\\s*=)");
+    assert.match(runtime, declaration, "click handler must resolve: " + name);
+  }
+});
