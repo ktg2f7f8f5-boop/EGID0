@@ -12,10 +12,12 @@ after_migrate = "egid_core.install.after_migrate"
 
 # Customer records are owner-scoped; authorized EGID staff use controlled queues.
 permission_query_conditions = {
+    "EGID Project": "egid_core.permissions.egid_project_query",
     "EGID Asset Inquiry": "egid_core.permissions.asset_inquiry_query",
     "EGID Service Request": "egid_core.permissions.service_request_query",
 }
 has_permission = {
+    "EGID Project": "egid_core.permissions.egid_project_has_permission",
     "EGID Asset Inquiry": "egid_core.permissions.asset_inquiry_has_permission",
     "EGID Service Request": "egid_core.permissions.service_request_has_permission",
     # Deny customer access to staff timeline entries on customer-readable records.
