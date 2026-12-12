@@ -138,8 +138,9 @@ def create_task(task_type: str, title: str, description: str, requested_by: str,
     initialize_delegation()
     if task_type not in TASK_CAPABILITIES:
         raise ValueError("Unsupported task type.")
-    if not title.strip() or not requested_by.strip():
-        raise ValueError("Task title and requester are required.")
+    requested_by = requested_by.strip()
+    if not title.strip() or not requested_by.startswith("human:") or len(requested_by) <= 6:
+        raise ValueError("Task title and authenticated human requester are required.")
     task_id, now = str(uuid.uuid4()), _now()
     with _connect() as db:
         db.execute("""INSERT INTO delegated_tasks
@@ -183,6 +184,8 @@ def assign_task(task_id: str, agent_id: str, actor_id: str, reason: str,
             assignable = True
         if not assignable or (review and review["review_status"] == "confirmed"):
             raise ValueError("Task is not in an assignable state or has already been confirmed.")
+        previous_manager_id = review["manager_id"] if review else None
+        previous_backup_manager_id = review["backup_manager_id"] if review else None
         permitted_reviewers = ({review["manager_id"], review["backup_manager_id"]} if review
                                else {supervision["manager_id"], supervision.get("backup_manager_id")})
         if actor_id not in permitted_reviewers and actor_id not in owners:
@@ -206,6 +209,8 @@ def assign_task(task_id: str, agent_id: str, actor_id: str, reason: str,
           (str(uuid.uuid4()), task_id, previous, agent_id, actor_id,
            reason.strip(), now, json.dumps({"required_capability": required,
            "substitute_for_agent_id": substitute_for_agent_id.strip() or None,
+           "previous_manager_id": previous_manager_id,
+           "previous_backup_manager_id": previous_backup_manager_id,
            "human_manager_id": supervision["manager_id"],
            "backup_manager_id": supervision.get("backup_manager_id")})))
         db.execute("""INSERT INTO task_human_reviews
