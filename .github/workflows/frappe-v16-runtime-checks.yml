@@ -57,9 +57,9 @@ jobs:
             set -euo pipefail
             node --version
             npm --version
-            npm install --global --allow-scripts=yarn yarn@1.22.22
-            command -v yarn
-            yarn --version
+            npm install --global --prefix /usr/local --allow-scripts=yarn yarn@1.22.22
+            test -x /usr/local/bin/yarn
+            /usr/local/bin/yarn --version
           '
 
       - name: Install EGID app into disposable Bench
@@ -74,6 +74,8 @@ jobs:
           docker exec -u frappe egid-backend bash -lc '
             set -euo pipefail
             cd /home/frappe/frappe-bench
+            command -v yarn
+            yarn --version
             ./env/bin/pip install -e apps/egid_core
             bench get-app --branch version-16 crm https://github.com/frappe/crm
             bench build --app crm
