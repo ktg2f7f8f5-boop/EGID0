@@ -1,0 +1,48 @@
+import frappe
+from frappe.model.document import Document
+
+CONSENT_TEXT = "أوافق على حفظ رقم الهاتف وموعد التواصل للرد على طلبي، وفق سياسة الخصوصية وقانون حماية البيانات رقم 151 لسنة 2020."
+PROVIDER_ACK = "إذا اخترت جهة خارجية: أفهم أنها لن تبدأ العمل قبل توقيع اتفاق مكتوب بيني وبينها."
+PRIVACY_POLICY_VERSION = "2026-12-12"
+
+
+class EGIDServiceRequest(Document):
+    def validate(self):
+        if not self.contact_phone and not self.contact_email:
+            frappe.throw("يرجى إدخال رقم هاتف أو بريد إلكتروني واحد على الأقل.")
+        if not self.contact_data_consent:
+            frappe.throw("يلزم تسجيل الموافقة الصريحة على حفظ بيانات التواصل للرد على الطلب.")
+        if self.service_catalog_item:
+            service = frappe.get_doc("EGID Service Catalog Item", self.service_catalog_item)
+            if service.publication_status != "Published":
+                frappe.throw("لا يمكن طلب خدمة غير منشورة.")
+            if service.availability_status not in ("متاحة", "متاحة بشروط", "إحالة إلى مقدم خارجي معتمد"):
+                frappe.throw("الخدمة غير متاحة لاستقبال الطلبات حالياً.")
+            if service.external_provider_allowed:
+                self.external_provider_selected = 1
+        if self.external_provider_selected and not self.external_provider_agreement_signed:
+            if self.status == "In Progress":
+                frappe.throw("لا يجوز بدء العمل لدى جهة خارجية قبل توقيع اتفاق مكتوب.")
+        if self.service_cost_confirmed:
+            if not self.service_cost or self.service_cost <= 0:
+                frappe.throw("يجب تحديد تكلفة صحيحة قبل تأكيدها كتابياً.")
+            if not self.service_cost_confirmed_on:
+                self.service_cost_confirmed_on = frappe.utils.now_datetime()
+        if self.request_type == "Consultation":
+            self.consultation_fee_rate = 15
+        else:
+            self.consultation_fee_rate = 0
+        if self.is_new():
+            self.status = "Received"
+            self.requested_by = frappe.session.user
+            self.consent_text = CONSENT_TEXT
+            self.consent_timestamp = frappe.utils.now_datetime()
+            self.privacy_policy_version = PRIVACY_POLICY_VERSION
+            self.consent_purpose = "الرد على الطلب والتواصل بشأنه فقط"
+            self.provider_agreement_acknowledgment = PROVIDER_ACK
+            if self.external_provider_selected:
+                self.external_provider_agreement_signed = 0
+
+    def before_insert(self):
+        if frappe.session.user == "Guest":
+            frappe.throw("يلزم تسجيل الدخول لإرسال الطلب في هذه المرحلة.", frappe.PermissionError)
