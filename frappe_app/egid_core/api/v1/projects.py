@@ -113,6 +113,53 @@ def _validate_project_manager(project_manager):
         frappe.throw("يجب أن يحمل مدير المشروع دور EGID Project Manager.")
 
 
+@frappe.whitelist(methods=["GET"])
+def get_egid_project_overview():
+    """Return a bounded, role-scoped project dashboard without exposing private notes."""
+    user = frappe.session.user
+    roles = set(frappe.get_roles(user))
+    if user == "Guest":
+        frappe.throw("يلزم تسجيل الدخول لعرض لوحة المشروعات.", frappe.PermissionError)
+
+    filters = {}
+    if roles.intersection({"System Manager", "EGID Project Manager", "EGID Verification Officer"}):
+        pass
+    elif "EGID Brokerage Officer" in roles:
+        filters["brokerage_officer"] = user
+    elif "EGID Finance Officer" in roles:
+        filters["finance_officer"] = user
+    else:
+        frappe.throw("لا تملك صلاحية عرض لوحة المشروعات.", frappe.PermissionError)
+
+    statuses = ["Draft", "Under Review", "Active", "On Hold", "Completed", "Cancelled", "Archived"]
+    status_totals = {
+        status: frappe.db.count("EGID Project", {**filters, "project_status": status})
+        for status in statuses
+    }
+    stage_totals = {
+        stage: frappe.db.count("EGID Project", {**filters, "project_stage": stage})
+        for stage in STAGE_ORDER
+    }
+    projects = frappe.get_all(
+        "EGID Project",
+        filters=filters,
+        fields=[
+            "name", "project_title", "project_type", "project_stage",
+            "project_status", "priority", "project_manager",
+            "target_start_date", "target_completion_date", "modified",
+        ],
+        order_by="modified desc",
+        limit_page_length=10,
+    )
+    return {
+        "total_projects": sum(status_totals.values()),
+        "status_totals": status_totals,
+        "stage_totals": stage_totals,
+        "recent_projects": projects,
+        "scope": "all" if not filters else "assigned",
+    }
+
+
 @frappe.whitelist(methods=["POST"])
 def create_egid_project(project_title, project_type, client_name, company_name=None,
                         client_phone=None, client_email=None, project_summary=None,
