@@ -18,12 +18,16 @@ class EGIDServiceRequest(Document):
                 frappe.throw("لا يمكن طلب خدمة غير منشورة.")
             if service.availability_status not in ("متاحة", "متاحة بشروط", "إحالة إلى مقدم خارجي معتمد"):
                 frappe.throw("الخدمة غير متاحة لاستقبال الطلبات حالياً.")
-        if self.external_provider_selected and not self.external_provider_agreement_signed:
-            if self.status == "In Progress":
-                frappe.throw("لا يجوز بدء العمل لدى جهة خارجية قبل توقيع اتفاق مكتوب.")
+        if self.external_provider_selected and self.status == "In Progress":
+            if not self.external_provider_agreement_signed or not self.provider_agreement_file:
+                frappe.throw("لا يجوز بدء العمل لدى جهة خارجية قبل توقيع وإرفاق الاتفاق المكتوب.")
+        if self.external_provider_agreement_signed and not self.provider_agreement_file:
+            frappe.throw("يلزم إرفاق نسخة الاتفاق المكتوب قبل اعتماد توقيعه.")
         if self.service_cost_confirmed:
             if not self.service_cost or self.service_cost <= 0:
                 frappe.throw("يجب تحديد تكلفة صحيحة قبل تأكيدها كتابياً.")
+            if not self.service_cost_confirmation_file:
+                frappe.throw("يلزم إرفاق مستند تأكيد التكلفة المكتوب.")
             if not self.service_cost_confirmed_on:
                 self.service_cost_confirmed_on = frappe.utils.now_datetime()
         self.consultation_fee_rate = 15 if self.request_type == "Consultation" else 0
