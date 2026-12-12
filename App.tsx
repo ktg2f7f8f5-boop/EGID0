@@ -1053,8 +1053,23 @@ export default function App() {
         target_date:requestTargetDate||null,
         status:'submitted',
       }).select('id,project_id,service_type,subject,status,responsibility_owner,assigned_user_id,estimated_cost,currency,target_date,created_at').single()
-      if (error) throw error
-      if (data) setMyRequests(current=>[data,...current])
+      let savedRequest=data
+      if(error) {
+        const missingLinkageColumns=error.code==='42703'||error.code==='PGRST204'
+        const hasLinkageInput=Boolean(requestProjectId||requestResponsibility!=='deferred'||requestEstimatedCost.trim()||requestTargetDate)
+        if(!missingLinkageColumns||hasLinkageInput) {
+          if(missingLinkageColumns)setNotice(isAr?'حقول ربط الطلب بالمشروع لم تُفعّل على قاعدة Staging بعد. لم يتم حفظ الطلب؛ طبّق ترحيل Service Request Linkage أولاً.':'Service request linkage is not enabled on Staging yet. The request was not saved; apply the Service Request Linkage migration first.')
+          throw error
+        }
+        const legacy=await supabase.from('service_requests').insert({
+          requester_user_id:session.user.id,service_type:serviceType,subject:requestSubject.trim(),
+          details:requestDetails.trim()||null,preferred_language:lang,status:'submitted',
+        }).select('id,service_type,subject,status,created_at').single()
+        if(legacy.error)throw legacy.error
+        savedRequest=legacy.data
+        setNotice(isAr?'تم حفظ الطلب الأساسي. حقول الربط الجديدة لم تُفعّل بعد على قاعدة البيانات.':'Basic request saved. New linkage fields are not enabled in the database yet.')
+      }
+      if (savedRequest) setMyRequests(current=>[savedRequest,...current])
       setRequestOpen(false)
       setRequestSubject('')
       setRequestDetails('')
