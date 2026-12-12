@@ -10,16 +10,18 @@ class TestEGIDProject(FrappeTestCase):
         self.assertTrue(frappe.db.exists("DocType", "EGID Project"))
         self.assertTrue(frappe.db.exists("DocType", "EGID Project Reference"))
         self.assertTrue(frappe.db.exists("DocType", "EGID Project Milestone"))
+        self.assertTrue(frappe.db.exists("DocType", "EGID Project Responsibility"))
         meta = frappe.get_meta("EGID Project")
         for fieldname in (
             "project_title", "project_type", "project_stage", "project_status",
             "client_name", "client_phone", "client_email", "client_user", "project_manager",
             "project_owner", "brokerage_officer", "finance_officer",
-            "references", "milestones", "estimated_investment",
+            "references", "milestones", "responsibilities", "estimated_investment",
         ):
             self.assertIsNotNone(meta.get_field(fieldname), fieldname)
         self.assertEqual(meta.get_field("references").options, "EGID Project Reference")
         self.assertEqual(meta.get_field("milestones").options, "EGID Project Milestone")
+        self.assertEqual(meta.get_field("responsibilities").options, "EGID Project Responsibility")
 
     def test_native_desk_module_exposes_project_lifecycle_records(self):
         from egid_core.config.egid_projects import get_data as get_project_module_data
@@ -378,3 +380,36 @@ class TestEGIDProject(FrappeTestCase):
         ):
             with self.assertRaises(frappe.PermissionError):
                 fn()
+
+
+    def test_project_responsibility_requires_vetted_and_contracted_external_provider(self):
+        from egid_core.egid_projects.doctype.egid_project_responsibility.egid_project_responsibility import (
+            EGIDProjectResponsibility,
+        )
+        doc = EGIDProjectResponsibility({
+            "doctype": "EGID Project Responsibility",
+            "service_area": "Engineering & Design",
+            "requirement_status": "Required",
+            "responsibility": "External Approved Party",
+            "external_provider_name": "مكتب هندسي للاختبار",
+            "external_provider_verified": 0,
+            "external_agreement_signed": 0,
+            "status": "Not Started",
+        })
+        with self.assertRaises(frappe.ValidationError):
+            doc.validate()
+
+    def test_project_responsibility_rejects_negative_cost(self):
+        from egid_core.egid_projects.doctype.egid_project_responsibility.egid_project_responsibility import (
+            EGIDProjectResponsibility,
+        )
+        doc = EGIDProjectResponsibility({
+            "doctype": "EGID Project Responsibility",
+            "service_area": "Feasibility & Consulting",
+            "requirement_status": "Required",
+            "responsibility": "EGID",
+            "status": "Not Started",
+            "estimated_cost": -1,
+        })
+        with self.assertRaises(frappe.ValidationError):
+            doc.validate()
