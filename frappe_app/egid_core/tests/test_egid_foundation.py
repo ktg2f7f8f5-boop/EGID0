@@ -33,6 +33,28 @@ class TestEGIDFoundation(FrappeTestCase):
         self.assertIsNotNone(field)
         self.assertEqual(field.permlevel, 1)
 
+    def test_internal_brokerage_and_finance_notes_use_field_permissions(self):
+        protected = {
+            "EGID Brokerage Case": ("qualification_notes", "EGID Brokerage Officer"),
+            "EGID Brokerage Mandate": ("internal_notes", "EGID Brokerage Officer"),
+            "EGID Brokerage Commission": ("internal_notes", "EGID Finance Officer"),
+        }
+        for doctype, (fieldname, authorized_role) in protected.items():
+            meta = frappe.get_meta(doctype)
+            field = meta.get_field(fieldname)
+            self.assertIsNotNone(field, f"{doctype}.{fieldname}")
+            self.assertEqual(field.permlevel, 1, f"{doctype}.{fieldname}")
+            allowed = [
+                p for p in meta.permissions
+                if p.role == authorized_role and p.permlevel == 1
+            ]
+            self.assertTrue(any(p.read and p.write for p in allowed), doctype)
+            auditor = [
+                p for p in meta.permissions
+                if p.role == "EGID Read Only Auditor" and p.permlevel == 1
+            ]
+            self.assertFalse(any(p.read or p.write for p in auditor), doctype)
+
     def test_customer_inquiry_does_not_grant_client_read_access(self):
         meta = frappe.get_meta("EGID Asset Inquiry")
         client_permissions = [p for p in meta.permissions if p.role == "EGID Client"]
