@@ -432,33 +432,31 @@ export default function App() {
       supabase.from('industrial_properties').select('id,reference_code,title_ar,title_en,property_type,transaction_type,governorate,city,industrial_zone,address_text,google_maps_url,plot_number,block_number,plot_length_m,plot_width_m,building_height_m,clear_height_m,building_structure_type,electrical_capacity_kva,electrical_connection_status,water_status,drainage_status,natural_gas_status,telecom_status,fire_safety_status,fire_safety_notes,ownership_status,ownership_reference,building_permit_status,building_permit_reference,land_area_sqm,built_area_sqm,asking_price,currency,description_ar,description_en,verification_status,listing_status,license_status,license_expiry_date,created_at').order('created_at',{ascending:false}).limit(100),
     ]).then(async ([requests,projects,bookings,payments,expertRows,brokerageCases,mandates,viewings,offers,deals,commissions,auditLogs,propertyRows]) => {
       if (!live) return
-      let requestResult=requests
-      if(requests.error && (requests.error.code==='42703'||requests.error.code==='PGRST204')) {
+      let requestRows=requests.data
+      let requestError=requests.error
+      if(requestError && (requestError.code==='42703'||requestError.code==='PGRST204')) {
         const legacyRequests=await supabase!.from('service_requests')
           .select('id,subject,service_type,status,created_at')
           .order('created_at',{ascending:false}).limit(30)
         if(!legacyRequests.error) {
-          requestResult={
-            ...requests,
-            data:legacyRequests.data?.map(item=>({
-              ...item,
-              project_id:null,
-              responsibility_owner:'deferred',
-              assigned_user_id:null,
-              estimated_cost:null,
-              currency:'EGP',
-              target_date:null,
-            }))??null,
-            error:null,
-          }
+          requestRows=legacyRequests.data?.map(item=>({
+            ...item,
+            project_id:null,
+            responsibility_owner:'deferred',
+            assigned_user_id:null,
+            estimated_cost:null,
+            currency:'EGP',
+            target_date:null,
+          }))??null
+          requestError=null
         }
       }
       if (!live) return
-      const failed = [requestResult,projects,bookings,payments,expertRows,brokerageCases,mandates,viewings,offers,deals,commissions,auditLogs,propertyRows].some(result => result.error)
+      const failed = [requestError,projects.error,bookings.error,payments.error,expertRows.error,brokerageCases.error,mandates.error,viewings.error,offers.error,deals.error,commissions.error,auditLogs.error,propertyRows.error].some(Boolean)
       if (failed) {
         setNotice(isAr ? 'تعذر تحميل بعض بيانات لوحة الإدارة. راجع صلاحيات الجداول وسجل الأخطاء.' : 'Some admin data could not be loaded. Review table permissions and error logs.')
       }
-      setAdminRequests(requestResult.data||[]);setAdminProjects(projects.data||[])
+      setAdminRequests(requestRows||[]);setAdminProjects(projects.data||[])
       setAdminBookings(bookings.data||[]);setAdminPayments(payments.data||[]);setAdminExperts(expertRows.data||[])
       setAdminBrokerageCases(brokerageCases.data||[]);setAdminBrokerageMandates(mandates.data||[])
       setAdminBrokerageViewings(viewings.data||[]);setAdminBrokerageOffers(offers.data||[])
