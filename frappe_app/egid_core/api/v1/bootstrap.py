@@ -60,9 +60,7 @@ def get_context():
         # Public catalogue access is intentionally available to guests.
         "read_published_assets": True,
         "submit_asset": authenticated,
-        "create_inquiry": authenticated and bool(role_set.intersection({
-            "EGID Client", "EGID Brokerage Officer", "System Manager"
-        })),
+        "create_inquiry": authenticated,
         "review_assets": bool(role_set.intersection({"System Manager", "EGID Verification Officer"})),
         "manage_inquiries": bool(role_set.intersection({"System Manager", "EGID Brokerage Officer"})),
         "view_projects": bool(role_set.intersection({
