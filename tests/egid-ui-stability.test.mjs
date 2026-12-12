@@ -15,6 +15,8 @@ test("mobile layout protects safe areas, dynamic viewport and horizontal overflo
   assert.match(css, /100dvh/);
   assert.match(css, /overflow-x:hidden/);
   assert.match(css, /overscroll-behavior:contain/);
+  assert.match(css, /scrollbar-gutter:stable/);
+  assert.match(css, /overflow-anchor:none/);
 });
 
 test("layout has compact landscape and responsive narrow-screen rules", () => {
