@@ -1,5 +1,6 @@
 """Tests for role learning metadata, task eligibility and audited substitution."""
 import os
+import sqlite3
 import tempfile
 import unittest
 
@@ -81,6 +82,16 @@ class DelegationTests(unittest.TestCase):
         self.assertEqual(by_id["brokerage"]["completed"], 1)
         self.assertEqual(by_id["brokerage"]["substitutions"], 1)
         self.assertEqual(report["totals"]["substitutions"], 1)
+
+    def test_task_audit_events_are_append_only(self):
+        task = delegation.create_task("workflow_triage", "Triage", "Check queue", "human-admin")
+        with sqlite3.connect(os.environ["EGID_AGENT_AUDIT_DB"]) as db:
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE task_assignment_audit SET reason='tampered' WHERE task_id=?",
+                           (task["task_id"],))
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("DELETE FROM task_assignment_audit WHERE task_id=?",
+                           (task["task_id"],))
 
     def test_completion_requires_summary_and_preserves_actor_and_time(self):
         self._activate("seo_intelligence")
