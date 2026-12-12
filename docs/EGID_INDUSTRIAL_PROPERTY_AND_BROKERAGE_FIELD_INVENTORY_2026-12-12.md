@@ -12,7 +12,7 @@ This inventory was derived from:
 - `DOMAIN_REQUIREMENTS.md` and `DOMAIN-ENTITIES.md`.
 - Current Frappe `EGID Industrial Asset` DocType and API as a separate prototype.
 
-**Important schema limitation:** the tracked Supabase migrations in this repository do not define the complete `industrial_properties` or brokerage table schemas used by the React app. The UI code proves which columns it currently requests or writes; it does not prove all database constraints, indexes, RLS policies, triggers, or hidden columns. Those require a live schema export and policy review before production.
+**Initial schema limitation:** the tracked migration files in this repository do not contain the complete original definitions for every `industrial_properties` and brokerage table. A live Supabase catalog inspection was therefore performed on 12 December 2026 for the eight core tables, including columns, nullability, checks, foreign keys, RLS policies, triggers and row counts. The appendix below records those findings. This is a point-in-time engineering audit, not a production security certification.
 
 Field status labels:
 - **UI-used:** explicitly selected, inserted, or updated by current React code.
@@ -220,7 +220,75 @@ Do not treat the historical planning rate as a supplier quote. If a planning sen
 
 These are scenario estimates, not a budget approval, vendor offer, or commitment. Re-estimate after the live schema/RLS audit and acceptance criteria are frozen.
 
-## 8. Acceptance gate
+
+
+## 9. Live Supabase catalog verification — 12 December 2026
+
+Project `EGID0` (`pijmlbzwbwldsqdsgrsx`) reported `ACTIVE_HEALTHY` during this read-only inspection. No DDL, data update, migration application or policy change was performed.
+
+### 9.1 Row counts at inspection
+
+| Table | Rows |
+|---|---:|
+| `industrial_properties` | 3 |
+| `property_owners` | 0 |
+| `brokerage_cases` | 0 |
+| `brokerage_mandates` | 0 |
+| `brokerage_viewings` | 0 |
+| `brokerage_offers` | 0 |
+| `brokerage_deals` | 0 |
+| `brokerage_commissions` | 0 |
+
+Zero rows means the business workflows have not yet been exercised with persisted live test cases in these tables.
+
+### 9.2 Confirmed schema and constraints
+
+- `industrial_properties`: 25 columns including UUID, reference code, bilingual titles/descriptions, property/transaction type, governorate/city/zone, address, geography, land/building areas, asking price/currency, verification/publication states, creator/timestamps, license status/expiry and Google Maps URL. Unique reference code; positive land area; non-negative built area and asking price; enumerated status/type checks.
+- `property_owners`: property ID, optional owner user/company IDs, ownership type, verification status and timestamp. A check requires at least one of owner user/company. Property FK cascades on property deletion.
+- `brokerage_cases`: property ID, client user ID, assigned staff user ID, request type, JSONB requirements, status and timestamps. Status values are new, qualified, viewing, offer, negotiation, won, lost and cancelled.
+- `brokerage_mandates`: property/client, mandate type, exclusivity, commission basis/value, start/end dates and status. Status values are draft, active, expired, terminated and completed.
+- `brokerage_viewings`: case ID, scheduled timestamp, location notes, status, creator and timestamp. Status values are scheduled, completed, cancelled and no_show.
+- `brokerage_offers`: case ID, submitter, amount/currency, Arabic/English terms and status. Status values are submitted, countered, accepted, rejected and withdrawn.
+- `brokerage_deals`: case ID, agreed amount/currency, close timestamp, agreement reference and status. Unique constraint on case ID currently permits at most one deal per case.
+- `brokerage_commissions`: deal ID, optional payer user, amount/currency, due date and status.
+
+The full live catalog remains the authoritative reference for exact types and constraints; this summary intentionally omits unrelated platform tables.
+
+### 9.3 Confirmed RLS policies
+
+- All eight tables had RLS enabled.
+- Public/anonymous access is not granted to the brokerage workflow tables.
+- `industrial_properties` permits public SELECT only for active + verified listings; platform admins can manage records.
+- `property_owners` and `brokerage_mandates` are platform-admin-only.
+- `brokerage_cases` permits a client to create a new, unassigned case for themselves; clients can read their own cases; platform admins can update/delete.
+- `brokerage_viewings` is admin-managed, with case-client scoped reads.
+- `brokerage_offers` allows a client to submit an offer only for their own case and as `submitted`; reads are case-client scoped; admins can update.
+- `brokerage_deals` permits case-client scoped reads and admin management.
+- `brokerage_commissions` is platform-admin-only.
+
+These policies are useful baseline controls, but the staff model is currently platform-admin centric rather than a full assigned-broker/supervisor resource scope. Do not infer that ordinary brokerage staff already have least-privilege row access.
+
+### 9.4 Audit and workflow gaps confirmed
+
+- Existing coarse audit triggers were present on industrial properties, brokerage cases and brokerage deals.
+- No corresponding audit triggers were found on property owners, mandates, viewings, offers or commissions.
+- The existing `private.write_audit_log()` records actor, operation, table and record ID, but not before/after snapshots or a structured review reason.
+- Several lifecycle transitions are guarded by frontend status checks and compare-and-set updates. These do not replace server-side transition rules, separation of duties, or immutable event history.
+- The UI allows a commission amount only when positive, but the current database check permits zero. Align database and UI validation before financial workflows are enabled.
+- Brokerage tables have no real rows at inspection, so positive/negative row-scope behavior and full lifecycle E2E tests remain unproven.
+
+### 9.5 Audit-history remediation prepared
+
+A development migration has been added:
+`supabase/migrations/20261212120000_brokerage_audit_event_history_v1.sql`
+
+It creates a restricted audit-event table with before/after row snapshots and triggers across all eight property/brokerage tables. A static migration test was added. **The migration has not been applied to the connected Supabase project.** Before applying it, review retention, access, sensitive JSON fields, function ownership and restore strategy, then test on an isolated database.
+
+### 9.6 Separate critical database security finding
+
+The same Supabase catalog response reported `public.spatial_ref_sys` with RLS disabled. This remains a critical security finding and a production blocker. No remediation was applied. Do not enable RLS blindly: it can break required extension metadata reads, and any policy must be deliberately designed and tested with the extension owner. The connected project also previously reported PostGIS SECURITY DEFINER function exposure; re-run the current Security Advisor before any production release.
+
+## 10. Acceptance gate
 
 The stage is not complete until:
 - Every required property and brokerage field has a defined type, validation, owner, visibility, and lifecycle rule.
