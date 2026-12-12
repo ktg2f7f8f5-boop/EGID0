@@ -31,7 +31,7 @@ class TestEGIDConsultationBookingLocks(FrappeTestCase):
 
     def test_booking_mutex_doctype_is_not_customer_writable(self):
         meta = frappe.get_meta("EGID Consultation Day Lock")
-        self.assertTrue(meta.issingle is False)
+        self.assertFalse(meta.issingle)
         self.assertEqual(meta.get_field("lock_date").fieldtype, "Date")
         roles = {row.role for row in meta.permissions}
         self.assertNotIn("EGID Client", roles)
