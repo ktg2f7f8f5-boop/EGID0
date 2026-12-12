@@ -69,3 +69,9 @@ class EGIDProject(Document):
             ):
                 if not getattr(frappe.flags, "egid_project_workflow_action", False):
                     frappe.throw("تغيير حالة المشروع أو مرحلته يتم حصرياً من خلال إجراءات دورة العمل المعتمدة.")
+            if previous and (
+                self.brokerage_officer != previous.brokerage_officer
+                or self.finance_officer != previous.finance_officer
+            ):
+                if not getattr(frappe.flags, "egid_project_domain_owner_action", False):
+                    frappe.throw("تغيير مسؤولي الوساطة والمالية يتم حصرياً من خلال إجراء الإسناد المعتمد.")
