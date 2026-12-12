@@ -138,8 +138,14 @@ BEGIN
       USING ERRCODE = 'check_violation';
   END IF;
 
-  IF NOT private.has_egid_role(p_supervisor_user_id, 'brokerage_supervisor') THEN
-    RAISE EXCEPTION 'Direct supervisor must hold the brokerage_supervisor role'
+  IF NOT private.has_egid_role(p_supervisor_user_id, 'brokerage_supervisor')
+     AND NOT private.has_egid_role(p_supervisor_user_id, 'platform_owner')
+     AND NOT private.has_egid_role(p_supervisor_user_id, 'platform_admin')
+     AND NOT EXISTS (
+       SELECT 1 FROM public.platform_ownership po
+       WHERE po.user_id = p_supervisor_user_id
+     ) THEN
+    RAISE EXCEPTION 'Direct supervisor must be a brokerage supervisor or platform owner/admin'
       USING ERRCODE = 'check_violation';
   END IF;
 
