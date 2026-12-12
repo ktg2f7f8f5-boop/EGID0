@@ -18,6 +18,7 @@ class TestEGIDFoundation(FrappeTestCase):
             "EGID Client",
             "EGID Verification Officer",
             "EGID Brokerage Officer",
+            "EGID Finance Officer",
             "EGID Read Only Auditor",
             "EGID AI Operations Manager",
             "EGID AI Agent Supervisor",
