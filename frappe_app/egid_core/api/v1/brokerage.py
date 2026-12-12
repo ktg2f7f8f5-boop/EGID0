@@ -181,7 +181,13 @@ def transition_brokerage_case(name, status, transition_notes=None):
     if status == "Assigned" and not doc.assigned_broker:
         frappe.throw("A broker must be assigned before the case can return to Assigned.")
     doc.status = status
+    result = _save_workflow_action(doc)
     if transition_notes:
-        existing = doc.qualification_notes or ""
-        doc.qualification_notes = (existing + "\\n" + transition_notes).strip()
-    return _save_workflow_action(doc)
+        frappe.get_doc({
+            "doctype": "Comment",
+            "comment_type": "Comment",
+            "reference_doctype": "EGID Brokerage Case",
+            "reference_name": doc.name,
+            "content": frappe.utils.escape_html(transition_notes),
+        }).insert(ignore_permissions=True)
+    return result
