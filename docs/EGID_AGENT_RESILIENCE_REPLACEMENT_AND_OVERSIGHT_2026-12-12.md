@@ -1,0 +1,113 @@
+# EGID Agent Resilience, Replacement and Oversight Standard
+
+**Date:** 12 December 2026  
+**Status:** Architecture baseline — implementation gates remain open  
+**Scope:** EGID0 only. EGID1 and `main` are out of scope.
+
+## 1. Binding design rule
+
+Every specialist agent is a replaceable, versioned component. No agent owns the platform, the task queue, policy enforcement, or another agent's identity. Agent failure, retirement, upgrade, or provider outage must not cause unrelated EGID services or healthy agents to stop.
+
+This standard applies equally to the AI Governance and Oversight Supervisor. It is not a single point of failure and is not the enforcement authority for security policy.
+
+## 2. Separation of control planes
+
+1. **Agent registry:** stable logical `agent_id`, immutable version records, purpose, lifecycle state, owner, compatibility contract and evidence references.
+2. **Task plane:** durable task records, idempotency keys, leases, retry policy, deadlines, queue state and routing policy. Tasks must not be stored only in an agent's memory.
+3. **Policy plane:** server-side deny-by-default permissions, independent of model output and supervisor availability.
+4. **Execution plane:** isolated workers/adapters with bounded time, concurrency, cost and tool scopes.
+5. **Audit plane:** append-only lifecycle, routing, tool, review and approval events, stored separately from disposable worker state.
+6. **Human review plane:** named human owner/reviewer/approver; no agent approves its own consequential output.
+
+## 3. Lifecycle and replacement protocol
+
+Lifecycle remains: Draft → Testing → Approved → Active → Paused/Maintenance → Retired. Retired versions are immutable and cannot be reactivated. A replacement receives a new version or successor identity.
+
+A safe replacement uses a staged cutover:
+- register successor version without changing the active route;
+- run contract, permission, quality, security and load tests in isolation;
+- compare outputs against a fixed evaluation set and preserve disagreements;
+- approve the exact version, configuration digest and tool-scope manifest;
+- route a small canary share of eligible tasks;
+- verify outcome, latency, cost, error and policy metrics;
+- gradually shift traffic, then drain old in-flight work;
+- retain rollback route to the prior non-retired version until cutover acceptance;
+- retire the predecessor only after reconciliation and human approval.
+
+A version change invalidates prior approval if its model, prompt, tools, permissions, configuration or evaluation baseline changes.
+
+## 4. Failure containment and continuity
+
+- Worker crash: lease expires; task is retried with bounded backoff or returned to a durable review queue.
+- Provider outage: use only a pre-approved compatible provider adapter; otherwise queue the task. Never silently switch to an unapproved provider.
+- Agent unavailable: route only to a pre-approved substitute that declares the same task contract and sufficient permissions; otherwise hold for human assignment.
+- Repeated failure or policy violation: circuit-break the affected agent/version and alert the human owner.
+- Duplicate delivery: idempotency key prevents duplicate side effects. Since agents are advisory-only, all future side-effect tools must additionally enforce server-side idempotency.
+- Partial completion: checkpoint task progress and resume from the last verified checkpoint; do not assume an interrupted model call completed.
+- Supervisor outage: hard policy checks, permission denial, audit capture and human escalation continue independently. Advisory monitoring may be delayed; enforcement must not.
+- Audit store unavailable: fail closed for privileged or externally consequential operations; buffer only bounded, encrypted, non-secret operational telemetry where explicitly approved.
+
+No failover is permitted to a less-qualified agent, broader permission set, or unapproved provider.
+
+## 5. Oversight supervisor boundary
+
+The supervisor may inspect agent registry metadata, task traces, evidence references, evaluation results and policy-decision logs. It may produce alerts, risk assessments and suspension recommendations.
+
+It cannot:
+- grant or expand permissions;
+- approve its own status or another agent's activation;
+- waive mandatory policy checks;
+- publish content, contact customers, spend funds, or alter business records;
+- delete or rewrite audit history;
+- become a mandatory synchronous dependency for every task.
+
+Predefined technical circuit breakers may quarantine an agent version when objective limits are crossed. Reinstatement requires a human approval record and successful re-test.
+
+## 6. Data and audit retention
+
+Retirement/de-registration removes an agent from routing, not from historical evidence. Preserve version manifests, approvals, task references, audit events and report digests under an approved retention schedule. Deletion of personal or regulated data must follow the applicable retention and deletion policy without erasing required non-personal audit integrity records. Never log secrets or raw sensitive customer content.
+
+## 7. Minimum version contract
+
+Each agent version must declare:
+- stable logical agent ID and immutable version;
+- input/output schema and compatibility version;
+- purpose, owner and supported task classes;
+- permitted tools and data scopes;
+- prohibited actions and human approval gates;
+- provider/model adapter and configuration digest;
+- timeout, retry, concurrency and cost limits;
+- evaluation suite/version and acceptance evidence;
+- rollback target and deprecation date.
+
+## 8. Release gates and tests
+
+Before production worker orchestration is enabled, demonstrate:
+1. idempotent registration and immutable version history;
+2. concurrent lifecycle updates cannot overwrite each other;
+3. retired versions cannot be reactivated;
+4. replacement canary and rollback preserve task ownership and audit continuity;
+5. worker/provider outage does not block unrelated agents;
+6. no task is routed to an incompatible or broader-permission substitute;
+7. supervisor outage does not disable policy enforcement;
+8. circuit breaker and human reinstatement work as specified;
+9. retries do not duplicate side effects;
+10. audit retention survives worker replacement and agent retirement.
+
+## 9. Current implementation truth
+
+The current Agent Runtime registry is a metadata/lifecycle MVP backed by SQLite. It seeds specialist roles in Draft and exposes admin-authenticated lifecycle metadata endpoints. It does **not** yet provision or stop workers, maintain durable task queues, route/fail over tasks, provide immutable version manifests, implement circuit breakers, or guarantee tamper-resistant audit storage. This document is a binding design target, not a claim that those runtime capabilities are already live.
+
+The registry currently adds these Draft roles: Research, Reverse Engineering and Growth Intelligence; Reverse Engineering and Applied Research; Market and Competitor Intelligence; SEO Intelligence; Marketing and Growth; AI Governance and Oversight Supervisor.
+
+## 10. Delivery sequence
+
+1. Harden registry with immutable version records, optimistic concurrency and lifecycle audit integrity.
+2. Add task contract and durable queue with idempotency, leases, retries and dead-letter/review queue.
+3. Add policy gateway independent of agent/supervisor availability.
+4. Add isolated worker adapters and provider abstraction.
+5. Implement canary routing, circuit breaker, compatibility checks and rollback.
+6. Add independent oversight dashboards/alerts and human review controls.
+7. Run failure-injection and recovery tests before any production activation.
+
+All new roles remain Draft/advisory-only until their individual evidence and human approval gates pass.
