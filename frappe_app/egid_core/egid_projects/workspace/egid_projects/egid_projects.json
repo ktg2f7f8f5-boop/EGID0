@@ -13,6 +13,16 @@
     {
       "hidden": 0,
       "is_query_report": 0,
+      "label": "Project Control Dashboard",
+      "link_count": 0,
+      "link_to": "egid-project-control",
+      "link_type": "Page",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "hidden": 0,
+      "is_query_report": 0,
       "label": "Project Portfolio",
       "link_count": 3,
       "onboard": 0,
