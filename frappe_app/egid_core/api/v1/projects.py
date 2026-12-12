@@ -259,6 +259,8 @@ def add_project_reference(project, reference_type, reference_name,
         frappe.throw("نوع السجل المرتبط غير معتمد.")
     if not frappe.db.exists(doctype, reference_name):
         frappe.throw("السجل المراد ربطه غير موجود.")
+    linked_record = frappe.get_doc(doctype, reference_name)
+    linked_record.check_permission("read")
     doc = frappe.get_doc("EGID Project", project)
     _require_project_link_access(reference_type, doc)
     if doc.project_status in ("Cancelled", "Archived"):
@@ -279,9 +281,8 @@ def add_project_reference(project, reference_type, reference_name,
     doc.save(ignore_permissions=True)
     # Keep legacy textual references synchronized while the domain cutover is staged.
     if reference_type in ("Service Request", "License Compliance Record"):
-        linked = frappe.get_doc(doctype, reference_name)
-        linked.project_reference = doc.name
-        linked.save(ignore_permissions=True)
+        linked_record.project_reference = doc.name
+        linked_record.save(ignore_permissions=True)
     return {"project": doc.name, "reference_type": reference_type,
             "reference_name": reference_name}
 
