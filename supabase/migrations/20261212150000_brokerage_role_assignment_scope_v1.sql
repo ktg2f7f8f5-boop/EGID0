@@ -41,6 +41,7 @@ GRANT EXECUTE ON FUNCTION private.has_current_egid_role(text) TO authenticated;
 
 CREATE TABLE IF NOT EXISTS public.brokerage_case_assignment_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_no bigint GENERATED ALWAYS AS IDENTITY UNIQUE,
   case_id uuid NOT NULL REFERENCES public.brokerage_cases(id) ON DELETE RESTRICT,
   broker_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
   supervisor_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
@@ -51,7 +52,7 @@ CREATE TABLE IF NOT EXISTS public.brokerage_case_assignment_events (
 );
 
 CREATE INDEX IF NOT EXISTS brokerage_case_assignment_events_case_history_idx
-  ON public.brokerage_case_assignment_events (case_id, created_at DESC, id DESC);
+  ON public.brokerage_case_assignment_events (case_id, event_no DESC);
 CREATE INDEX IF NOT EXISTS brokerage_case_assignment_events_broker_idx
   ON public.brokerage_case_assignment_events (broker_user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS brokerage_case_assignment_events_supervisor_idx
@@ -76,7 +77,7 @@ AS $function$
         SELECT 1
         FROM public.brokerage_case_assignment_events newer
         WHERE newer.case_id = current_assignment.case_id
-          AND (newer.created_at, newer.id) > (current_assignment.created_at, current_assignment.id)
+          AND newer.event_no > current_assignment.event_no
       )
   );
 $function$;
