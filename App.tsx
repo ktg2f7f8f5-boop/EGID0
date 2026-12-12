@@ -87,6 +87,12 @@ export default function App() {
   const [serviceType,setServiceType] = useState('general')
   const [requestSubject,setRequestSubject] = useState('')
   const [requestDetails,setRequestDetails] = useState('')
+  const [requestProjectId,setRequestProjectId] = useState('')
+  const [requestResponsibility,setRequestResponsibility] = useState('deferred')
+  const [requestEstimatedCost,setRequestEstimatedCost] = useState('')
+  const [requestCurrency,setRequestCurrency] = useState('EGP')
+  const [requestTargetDate,setRequestTargetDate] = useState('')
+  const [adminRequestAssignees,setAdminRequestAssignees] = useState<Record<string,string>>({})
   const [requestBusy,setRequestBusy] = useState(false)
   const [myRequests,setMyRequests] = useState<any[]>([])
   const [myProjects,setMyProjects] = useState<any[]>([])
@@ -344,7 +350,7 @@ export default function App() {
     let live = true
     setMyRequests([])
     void supabase.from('service_requests')
-      .select('id,service_type,subject,status,created_at')
+      .select('id,project_id,service_type,subject,status,responsibility_owner,assigned_user_id,estimated_cost,currency,target_date,created_at')
       .eq('requester_user_id',session.user.id)
       .order('created_at',{ascending:false})
       .limit(50)
@@ -408,7 +414,7 @@ export default function App() {
     setAdminLoading(true)
     setAdminRequests([]);setAdminProjects([]);setAdminBookings([]);setAdminPayments([]);setAdminExperts([]);setAdminBrokerageCases([]);setAdminProperties([]);setAdminBrokerageMandates([]);setAdminBrokerageViewings([]);setAdminBrokerageOffers([]);setAdminBrokerageDeals([]);setAdminBrokerageCommissions([]);setAdminAuditLogs([])
     void Promise.all([
-      supabase.from('service_requests').select('id,subject,service_type,status,created_at').order('created_at',{ascending:false}).limit(30),
+      supabase.from('service_requests').select('id,project_id,subject,service_type,status,responsibility_owner,assigned_user_id,estimated_cost,currency,target_date,created_at').order('created_at',{ascending:false}).limit(30),
       supabase.from('projects').select('id,project_code,title_ar,title_en,status,google_maps_url,created_at').order('created_at',{ascending:false}).limit(30),
       supabase.from('bookings').select('id,client_user_id,starts_at,duration_minutes,session_amount,currency,booking_status,payment_status,created_at').order('created_at',{ascending:false}).limit(30),
       supabase.from('payments').select('id,booking_id,payer_user_id,amount,currency,reference_text,status,created_at').order('created_at',{ascending:false}).limit(50),
@@ -673,16 +679,17 @@ export default function App() {
     }
     setBookingBusy(true)
     try {
-      const {data,error}=await supabase.from('bookings').insert({
-        client_user_id:session.user.id,
-        starts_at:selectedDate.toISOString(),
-        duration_minutes:60,
-        commission_rate:15,
-        payment_status:'awaiting_transfer',
-        booking_status:'requested',
-      }).select('id,starts_at,duration_minutes,booking_status,payment_status,created_at').single()
+      const {data,error}=await supabase.rpc('create_booking_atomic',{
+        p_starts_at:selectedDate.toISOString(),
+        p_duration_minutes:60,
+        p_expert_user_id:null,
+        p_service_type:'consultation',
+        p_resource_key:'egid_consultation',
+        p_commission_rate:15,
+      })
       if(error) throw error
-      if(data)setMyBookings(current=>[data,...current])
+      const booking=Array.isArray(data)?data[0]:data
+      if(booking)setMyBookings(current=>[{...booking,created_at:booking.created_at||new Date().toISOString()},...current])
       setBookingOpen(false);setBookingStartsAt('')
       setNotice(isAr?'تم إرسال طلب الحجز. يظل غير مؤكد حتى مراجعة الإدارة للتحويل البنكي.':'Booking request submitted. It remains unconfirmed until management verifies the bank transfer.')
     } catch {
@@ -1003,9 +1010,24 @@ export default function App() {
   async function adminUpdateBrokerageCommission(item:any,nextStatus:string) {
     const allowed:Record<string,string[]>={pending:['invoiced','paid','waived','disputed'],invoiced:['paid','waived','disputed'],disputed:['paid','waived']}
     if(!supabase || !adminAccess || !allowed[item.status]?.includes(nextStatus))return
+    if(nextStatus==='paid') {
+      const paymentReference=window.prompt(isAr?'أدخل مرجع التحويل البنكي':'Enter bank transfer reference')?.trim()||''
+      if(paymentReference.length<4){setNotice(isAr?'يلزم مرجع دفع صحيح (4 أحرف على الأقل).':'A valid payment reference (at least 4 characters) is required.');return}
+      const evidenceReference=window.prompt(isAr?'أدخل مرجع مستند الإثبات المحفوظ داخليًا (لا تضع رابطًا عامًا)':'Enter the internal evidence document reference (do not use a public URL)')?.trim()||''
+      if(evidenceReference.length<4){setNotice(isAr?'يلزم مرجع مستند إثبات صحيح.':'A valid evidence reference is required.');return}
+      const {data,error}=await supabase.rpc('record_brokerage_commission_payment',{
+        p_commission_id:item.id,p_amount:Number(item.commission_amount),p_currency:item.currency,
+        p_payment_reference:paymentReference,p_evidence_reference:evidenceReference,p_received_at:new Date().toISOString(),
+      })
+      if(error){setNotice((isAr?'مسار إثبات التحصيل غير متاح بعد. يلزم تطبيق ترحيلات 12 ديسمبر على Staging أولاً. ':'Commission evidence RPC is not available yet. Apply the December 12 migrations to Staging first. ')+error.message);return}
+      const {data:updated,error:reloadError}=await supabase.from('brokerage_commissions').select('id,status').eq('id',item.id).single()
+      if(reloadError){setNotice(isAr?'تم تسجيل إثبات الدفع؛ تعذر تحديث العرض. أعد تحميل لوحة الإدارة.':'Payment evidence recorded; status refresh failed. Reload the admin dashboard.');return}
+      setAdminBrokerageCommissions(rows=>rows.map(row=>row.id===item.id?{...row,status:updated.status}:row))
+      setNotice(isAr?'تم تسجيل إثبات التحصيل عبر سجل الدفعات.':'Payment evidence recorded in the commission ledger.')
+      return
+    }
     const {data,error}=await supabase.from('brokerage_commissions').update({status:nextStatus})
-      .eq('id',item.id).eq('status',item.status)
-      .select('id,status').maybeSingle()
+      .eq('id',item.id).eq('status',item.status).select('id,status').maybeSingle()
     if(error){setNotice(isAr?'تعذر تحديث حالة العمولة.':'Could not update commission status.');return}
     if(!data){setNotice(isAr?'تغيرت حالة العمولة بالفعل. حدّث لوحة الإدارة.':'Commission status changed elsewhere. Refresh the admin dashboard.');return}
     setAdminBrokerageCommissions(rows=>rows.map(row=>row.id===data.id?{...row,status:data.status}:row))
@@ -1024,13 +1046,19 @@ export default function App() {
         subject:requestSubject.trim(),
         details:requestDetails.trim() || null,
         preferred_language:lang,
+        project_id:requestProjectId||null,
+        responsibility_owner:requestResponsibility,
+        estimated_cost:requestEstimatedCost.trim()?Number(requestEstimatedCost):null,
+        currency:requestCurrency,
+        target_date:requestTargetDate||null,
         status:'submitted',
-      }).select('id,service_type,subject,status,created_at').single()
+      }).select('id,project_id,service_type,subject,status,responsibility_owner,assigned_user_id,estimated_cost,currency,target_date,created_at').single()
       if (error) throw error
       if (data) setMyRequests(current=>[data,...current])
       setRequestOpen(false)
       setRequestSubject('')
       setRequestDetails('')
+      setRequestProjectId('');setRequestResponsibility('deferred');setRequestEstimatedCost('');setRequestCurrency('EGP');setRequestTargetDate('')
       setNotice(isAr?'تم استلام طلبك وإرساله إلى إدارة EGID للمراجعة.':'Your request has been submitted to EGID for review.')
       setSection('requests')
     } catch {
@@ -1190,7 +1218,7 @@ export default function App() {
         {section==='admin' && <PageTitle eyebrow="OWNER CONTROL CENTER" title={t.admin} subtitle={isAr?'لوحة تشغيل داخلية لإدارة الطلبات والمشروعات والحجوزات واعتماد الخبراء.':'Private operations dashboard for requests, projects, bookings and expert approvals.'}>
           {!session ? <EmptyPanel title={t.admin} text={isAr?'سجّل الدخول بحساب المالك أو مدير المنصة المعتمد.':'Sign in with an approved platform owner or admin account.'} onClick={()=>requestLogin()} action={t.signIn}/> : adminLoading ? <div className="empty-state">{isAr?'جارٍ التحقق من الصلاحيات وتحميل لوحة الإدارة…':'Verifying permissions and loading the admin dashboard…'}</div> : !adminAccess ? <div className="admin-lock"><div className="lock-large">⌑</div><span className="eyebrow">OWNER CONTROL CENTER</span><h2>{isAr?'وصول مقيد':'Restricted access'}</h2><p>{isAr?'هذا القسم مخصص لحساب المالك أو مدير المنصة الذي تمنحه الإدارة صلاحية صريحة.':'This area is restricted to a platform owner or an explicitly authorized platform admin.'}</p><div className="owner-status"><span className="status-dot warning"/>{isAr?'لا توجد صلاحية إدارية لهذا الحساب.':'This account has no admin privileges.'}</div></div> : <>
             <div className="admin-queue-tools"><label className="admin-queue-search">{isAr?'بحث في الطلبات والمشروعات':'Search requests and projects'}<input type="search" value={adminQueueQuery} onChange={event=>setAdminQueueQuery(event.target.value)} placeholder={isAr?'العنوان أو نوع الخدمة أو كود المشروع…':'Subject, service type or project code…'}/></label><label className="admin-queue-status">{isAr?'تصفية الحالة':'Filter status'}<select value={adminQueueStatus} onChange={event=>setAdminQueueStatus(event.target.value)}><option value="all">{isAr?'كل الحالات':'All statuses'}</option>{adminQueueStatuses.map(status=><option key={status} value={status}>{status}</option>)}</select></label><button className="outline-button" type="button" onClick={()=>{setAdminQueueQuery('');setAdminQueueStatus('all')}}>{isAr?'مسح التصفية':'Clear filters'}</button></div><div className="admin-queue-result-note">{isAr?'النتائج الظاهرة: الطلبات':'Visible results: requests'} {filteredAdminRequests.length}/{adminRequests.length} • {isAr?'المشروعات':'projects'} {filteredAdminProjects.length}/{adminProjects.length}</div><div className="metrics-grid"><Metric icon="↗" label={isAr?'طلبات الخدمات':'Service requests'} value={String(adminRequests.length).padStart(2,'0')} tone="blue"/><Metric icon="▤" label={isAr?'ملفات المشروعات':'Projects'} value={String(adminProjects.length).padStart(2,'0')} tone="gold"/><Metric icon="◷" label={isAr?'الحجوزات':'Bookings'} value={String(adminBookings.length).padStart(2,'0')} tone="green"/><Metric icon="✦" label={isAr?'طلبات الخبراء':'Expert applications'} value={String(adminExperts.length).padStart(2,'0')} tone="violet"/></div>
-            <section className="admin-section"><h2>{isAr?'طلبات الخدمات':'Service requests'}</h2>{filteredAdminRequests.map(item=><div className="request-item" key={item.id}><article className="request-row"><div><strong>{item.subject}</strong><small>{item.service_type} • {item.status}</small></div>{item.status==='submitted'&&<button className="outline-button" onClick={()=>adminUpdate('service_requests',item.id,item.status,{status:'under_review'})}>{isAr?'بدء المراجعة':'Start review'}</button>}</article><RequestMessages requestId={item.id} userId={session.user.id} lang={lang} adminMode/></div>)}{!filteredAdminRequests.length&&<p className="empty-state">{isAr?'لا توجد طلبات.':'No requests.'}</p>}</section>
+            <section className="admin-section"><h2>{isAr?'طلبات الخدمات':'Service requests'}</h2>{filteredAdminRequests.map(item=><div className="request-item" key={item.id}><article className="request-row"><div><strong>{item.subject}</strong><small>{item.service_type} • {item.status} • {item.responsibility_owner||'deferred'} • {item.estimated_cost??'—'} {item.currency||'EGP'} • {item.target_date||'—'}</small><small>{isAr?'المشروع':'Project'}: {item.project_id||'—'} • {isAr?'المسؤول':'Assigned'}: {item.assigned_user_id||'—'}</small></div><div className="admin-actions">{item.status==='submitted'&&<button className="outline-button" onClick={()=>adminUpdate('service_requests',item.id,item.status,{status:'under_review'})}>{isAr?'بدء المراجعة':'Start review'}</button>}<input aria-label={isAr?'معرف المسؤول المكلف':'Assigned user UUID'} maxLength={36} placeholder={isAr?'UUID المسؤول':'Assignee UUID'} value={adminRequestAssignees[item.id]??item.assigned_user_id??''} onChange={event=>setAdminRequestAssignees(rows=>({...rows,[item.id]:event.target.value}))}/><button className="outline-button" onClick={()=>{const id=adminRequestAssignees[item.id]?.trim();if(!id){setNotice(isAr?'أدخل معرّف المستخدم المكلف.':'Enter the assigned user UUID.');return}void adminUpdate('service_requests',item.id,item.status,{assigned_user_id:id})}}>{isAr?'حفظ الإسناد':'Save assignment'}</button></div></article><RequestMessages requestId={item.id} userId={session.user.id} lang={lang} adminMode/></div>)}{!filteredAdminRequests.length&&<p className="empty-state">{isAr?'لا توجد طلبات.':'No requests.'}</p>}</section>
             <section className="admin-section"><h2>{isAr?'ملفات المشروعات':'Project files'}</h2>{filteredAdminProjects.map(item=><article className="request-row" key={item.id}><div><strong>{item.title_ar}</strong><small>{item.project_code||item.status}</small></div>{item.status==='submitted'&&<button className="outline-button" onClick={()=>adminUpdate('projects',item.id,item.status,{status:'under_review'})}>{isAr?'بدء المراجعة':'Start review'}</button>}</article>)}{!filteredAdminProjects.length&&<p className="empty-state">{isAr?'لا توجد مشروعات.':'No projects.'}</p>}</section>
             <section className="admin-section"><h2>{isAr?'طلبات انضمام الخبراء':'Expert applications'}</h2>{adminExperts.map(item=><article className="request-row" key={item.id}><div><strong>{item.headline_ar||item.headline_en}</strong><small>{item.experience_years||0} {isAr?'سنة خبرة':'years'} • {item.approval_status}</small></div>{item.approval_status!=='approved'&&<div className="admin-actions"><button className="outline-button" onClick={()=>adminUpdate('expert_profiles',item.id,item.approval_status,{approval_status:'approved',public_visible:true})}>{isAr?'اعتماد':'Approve'}</button><button className="outline-button" onClick={()=>adminUpdate('expert_profiles',item.id,item.approval_status,{approval_status:'rejected',public_visible:false})}>{isAr?'رفض':'Reject'}</button></div>}</article>)}{!adminExperts.length&&<p className="empty-state">{isAr?'لا توجد طلبات خبراء.':'No expert applications.'}</p>}</section>
             <section className="admin-section"><div className="request-toolbar"><h2>{isAr?'سجل العقارات الصناعية':'Industrial property inventory'}</h2><button className="primary" onClick={()=>openPropertyEditor()}>{isAr?'إضافة عقار':'Add property'}</button></div>{adminProperties.map(item=><article className="request-row property-admin-row" key={item.id}><div><strong>{item.title_ar} {item.reference_code&&`• ${item.reference_code}`}</strong><small>{item.city||'—'} • {item.industrial_zone||'—'} • {item.verification_status} / {item.listing_status} • {item.license_status||'under_review'}</small></div><button className="outline-button" onClick={()=>openPropertyEditor(item)}>{isAr?'تعديل ومراجعة':'Edit & review'}</button></article>)}{!adminProperties.length&&<p className="empty-state">{isAr?'لا توجد سجلات عقارية بعد.':'No property records yet.'}</p>}</section>
@@ -1359,6 +1387,10 @@ export default function App() {
           <form onSubmit={submitRequest}>
             <label>{isAr?'نوع الخدمة':'Service type'}<select value={serviceType} onChange={e=>setServiceType(e.target.value)}>{catalogServices.map(item=><option key={item.key} value={item.key}>{isAr?item.ar:item.en}</option>)}<option value="general">{isAr?'استفسار عام':'General inquiry'}</option></select></label>
             <label>{isAr?'عنوان الطلب':'Request subject'}<input required maxLength={160} value={requestSubject} onChange={e=>setRequestSubject(e.target.value)} /></label>
+            <label>{isAr?'ربط الطلب بملف مشروع (اختياري)':'Link to a project (optional)'}<select value={requestProjectId} onChange={e=>setRequestProjectId(e.target.value)}><option value="">{isAr?'طلب مستقل':'Standalone request'}</option>{myProjects.map(project=><option key={project.id} value={project.id}>{project.title_ar||project.project_code||project.id}</option>)}</select></label>
+            <label>{isAr?'جهة مسؤولية التنفيذ':'Execution responsibility'}<select value={requestResponsibility} onChange={e=>setRequestResponsibility(e.target.value)}><option value="egid">EGID</option><option value="client">{isAr?'فريق العميل':'Client team'}</option><option value="external_provider">{isAr?'جهة خارجية':'External provider'}</option><option value="not_required">{isAr?'غير مطلوب':'Not required'}</option><option value="deferred">{isAr?'مؤجل':'Deferred'}</option></select></label>
+            <div className="form-grid"><label>{isAr?'التكلفة التقديرية (اختياري)':'Estimated cost (optional)'}<input type="number" min="0" step="0.01" value={requestEstimatedCost} onChange={e=>setRequestEstimatedCost(e.target.value)}/></label><label>{isAr?'العملة':'Currency'}<select value={requestCurrency} onChange={e=>setRequestCurrency(e.target.value)}><option value="EGP">EGP</option><option value="USD">USD</option><option value="EUR">EUR</option></select></label></div>
+            <label>{isAr?'التاريخ المستهدف (اختياري)':'Target date (optional)'}<input type="date" value={requestTargetDate} onChange={e=>setRequestTargetDate(e.target.value)}/></label>
             <label>{isAr?'تفاصيل الطلب':'Request details'}<textarea maxLength={5000} rows={4} value={requestDetails} onChange={e=>setRequestDetails(e.target.value)} placeholder={isAr?'اكتب وصفًا مختصرًا لاحتياجك…':'Briefly describe what you need…'} /></label>
             <p className="form-footnote">{isAr?'لا ترفق صورًا أو ملفات. يمكنك إضافة ملاحظة صوتية خاصة أسفل الطلب بعد إرساله.':'Do not attach images or files. Voice notes will be added through a dedicated channel later.'}</p>
             <button className="primary dialog-submit" type="submit" disabled={requestBusy}>{requestBusy?(isAr?'جارٍ الإرسال…':'Submitting…'):(isAr?'إرسال الطلب':'Submit request')}</button>
