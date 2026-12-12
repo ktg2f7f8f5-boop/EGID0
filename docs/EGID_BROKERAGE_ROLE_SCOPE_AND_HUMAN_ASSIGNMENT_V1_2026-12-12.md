@@ -35,7 +35,7 @@ Roles are additive and do not imply that a user is automatically staffed, assign
 1. Every active brokerage case assigned to an agent must have a named direct human supervisor.
 2. A brokerage supervisor may assign an approved brokerage agent only under their own supervision.
 3. Platform owner/admin may make an exceptional assignment but must still name a direct brokerage supervisor.
-4. The agent and direct supervisor must be different human accounts.
+4. The agent and direct supervisor must be different human accounts. The supervisor may hold `brokerage_supervisor`; the platform owner/admin may serve directly as the human escalation supervisor when no separate supervisor is assigned.
 5. Assignment requires a reason and is recorded as a new append-only event.
 6. Reassignment changes the case's current `assigned_to` and appends a new event; historical events are retained.
 7. A closed case (`won`, `lost`, `cancelled`) cannot be reassigned.
