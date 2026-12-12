@@ -692,8 +692,9 @@ export default function App() {
       if(booking)setMyBookings(current=>[{...booking,created_at:booking.created_at||new Date().toISOString()},...current])
       setBookingOpen(false);setBookingStartsAt('')
       setNotice(isAr?'تم إرسال طلب الحجز. يظل غير مؤكد حتى مراجعة الإدارة للتحويل البنكي.':'Booking request submitted. It remains unconfirmed until management verifies the bank transfer.')
-    } catch {
-      setNotice(isAr?'تعذر إرسال طلب الحجز. تحقق من الاتصال وصلاحيات الحساب.':'Could not submit booking. Check connection and permissions.')
+    } catch (error:any) {
+      const missingAtomicRpc=error?.code==='PGRST202'||error?.code==='42883'||/create_booking_atomic.*(not found|schema cache)/i.test(error?.message||'')
+      setNotice(missingAtomicRpc?(isAr?'إنشاء الحجز الآمن غير مفعّل على قاعدة البيانات بعد. يلزم تطبيق ترحيل Booking Concurrency على Staging أولاً؛ لم نستخدم إدراجًا مباشرًا قد يسمح بتضارب المواعيد.':'Atomic booking is not enabled in the database yet. Apply the Booking Concurrency migration to Staging first; no direct insert fallback was used.'):(isAr?'تعذر إرسال طلب الحجز. تحقق من الاتصال وصلاحيات الحساب.':'Could not submit booking. Check connection and permissions.'))
     } finally {setBookingBusy(false)}
   }
 
@@ -1040,6 +1041,7 @@ export default function App() {
     if (!supabase || !session?.user?.id) return
     setRequestBusy(true)
     try {
+      let usedLegacyRequestSchema=false
       const {data,error} = await supabase.from('service_requests').insert({
         requester_user_id:session.user.id,
         service_type:serviceType,
@@ -1067,14 +1069,14 @@ export default function App() {
         }).select('id,service_type,subject,status,created_at').single()
         if(legacy.error)throw legacy.error
         savedRequest=legacy.data
-        setNotice(isAr?'تم حفظ الطلب الأساسي. حقول الربط الجديدة لم تُفعّل بعد على قاعدة البيانات.':'Basic request saved. New linkage fields are not enabled in the database yet.')
+        usedLegacyRequestSchema=true
       }
       if (savedRequest) setMyRequests(current=>[savedRequest,...current])
       setRequestOpen(false)
       setRequestSubject('')
       setRequestDetails('')
       setRequestProjectId('');setRequestResponsibility('deferred');setRequestEstimatedCost('');setRequestCurrency('EGP');setRequestTargetDate('')
-      setNotice(isAr?'تم استلام طلبك وإرساله إلى إدارة EGID للمراجعة.':'Your request has been submitted to EGID for review.')
+      setNotice(usedLegacyRequestSchema?(isAr?'تم حفظ الطلب الأساسي. حقول الربط الجديدة لم تُفعّل بعد على قاعدة البيانات.':'Basic request saved. New linkage fields are not enabled in the database yet.'):(isAr?'تم استلام طلبك وإرساله إلى إدارة EGID للمراجعة.':'Your request has been submitted to EGID for review.'))
       setSection('requests')
     } catch {
       setNotice(isAr?'تعذر إرسال الطلب. تحقق من الاتصال وصلاحيات الحساب.':'Request failed. Check the connection and account permissions.')
