@@ -139,11 +139,11 @@ The curated team capability catalogue and admin-only task ledger are documented 
 - `POST /v1/ops/tasks/{task_id}/status`: record task progress/outcome.
 - `GET /v1/ops/tasks` and `GET /v1/ops/tasks/{task_id}`: retrieve task history and attribution.
 
-This is a task coordination/audit MVP only. It does not launch workers, autonomously detect outages, or execute agent work. Only Active agents with an exact capability match can be assigned. Every assignment and status update is timestamped in UTC and retains the actual actor. No agent can self-grant skills or permissions.
+The assignment ledger remains the control plane. The colocated worker process now polls assigned tasks through a durable SQLite lease table, executes the bounded four-provider advisory review, records a result digest, and hands every output to the assigned human manager. This worker is not a general autonomous agent runtime: it does not invoke write tools, contact customers, publish, spend, or make business decisions. Only Active agents with a direct human manager and an exact capability match can be assigned. Every assignment and status update is timestamped in UTC and retains the actual actor. No agent can self-grant skills or permissions.
 
 ### Task execution quality report
 
-- `GET /v1/ops/reports/task-performance`: aggregate assignments, completed/failed outcomes, substitutions, completion rate, and measured processing duration by actual assigned agent.
+- `GET /v1/ops/reports/task-performance`: aggregate assignments, completed/failed outcomes, substitutions, completion rate, and measured processing duration by actual assigned agent.\n- `GET /v1/ops/workers`: authenticated worker heartbeat, lease counts, retry settings, and process health.
 - Optional `start_utc` and `end_utc` filter immutable UTC audit-event timestamps.
 - The report separates the original/preferred agent from the substitute that actually executed the task. It reports sample sizes and does not infer missing telemetry.
 - These are operational quality indicators, not automated personnel rankings or agent lifecycle decisions. Consequential decisions require human review.
@@ -183,3 +183,29 @@ The page and bridge require a deployed Frappe site plus a privately deployed run
 - A task's manager and backup are snapshotted when the task is assigned. Agent completion moves the review state to pending; it does not equal manager confirmation.
 - The model-review decision endpoint also requires the signed human assertion and records decided_by. Legacy review databases are migrated to add that attribution column.
 - HMAC assertions include a one-time nonce, timestamp, human principal, HTTP method and route. The runtime consumes each nonce once in the persistent audit database and rejects expired or replayed assertions.
+
+
+## Durable advisory worker — implemented, deployment-gated
+
+The runtime now includes:
+- `egid_agents.worker`: dedicated polling loop with durable SQLite leases, atomic task claims, lease renewal, stale-worker fencing, bounded exponential retry, retry exhaustion/dead-letter state, and human-review handoff.
+- `egid_agents.supervisor`: runs the API and optional worker in the same container and persistent volume. It restarts a crashed worker with bounded backoff; API failure terminates the container so the host restart policy can recover it.
+- `worker_task_leases`: lease owner/token, expiry, heartbeat, attempt count, retry time and terminal state.
+- `worker_execution_results`: per-attempt advisory report JSON and SHA-256 digest.
+- `worker_heartbeats`: process health and task counters.
+- `GET /v1/ops/workers`: private admin-only worker/lease status.
+
+The execution adapter is intentionally the existing four-provider advisory review engine, not a claim that each of the 17 role definitions has an independent specialist implementation. A task is processed only after a human explicitly assigns an Active, capability-matched agent with a direct human manager. Provider partial failure is preserved in the output. A completed worker run creates a pending manager review; it never confirms itself.
+
+### Enablement and hosting
+
+- The worker is **off by default**. Keep `EGID_WORKER_ENABLED=false` until all four provider credentials, data handling rules, runtime secrets and persistent storage are verified.
+- To enable in the private runtime host, set `EGID_WORKER_ENABLED=true` in the same service that runs the API. Do not deploy API and worker as separate services while using SQLite: they must share the same database file and persistent `/data` volume.
+- Use one Railway service rooted at `/agent-runtime`, the existing `railway.toml`, and a persistent volume mounted at `/data`. The container supervisor starts the API and, when enabled, the worker.
+- Configure `EGID_WORKER_LEASE_SECONDS`, `EGID_WORKER_HEARTBEAT_SECONDS`, `EGID_WORKER_POLL_SECONDS`, and `EGID_WORKER_MAX_ATTEMPTS` only in the private host variable panel. Defaults are conservative and bounded.
+- The runtime uses four model providers and may incur API usage charges. Review provider budgets and rate limits before enabling. Do not enable a public Telegram webhook as a task trigger.
+- A dead-letter task is surfaced as a failed task requiring human review. The manager/owner decides whether to correct, reassign, or close it. The worker never autonomously approves or reassigns a task.
+
+### Remaining production gates
+
+The worker code and isolated tests are in the repository, but no Railway service, volume, provider key, private Frappe bridge, or production traffic has been provisioned by these commits. The worker remains disabled until those external resources are configured. SQLite audit triggers provide application-level append-only controls, not cryptographic tamper-proofing; production requires external audit shipping and tested backups.
