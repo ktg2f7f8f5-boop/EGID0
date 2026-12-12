@@ -47,3 +47,11 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
         self.assertEqual(context.customer_name, "Client Name")
         self.assertEqual(context.customer_email, "client@example.test")
         self.assertEqual(context.show_sidebar, False)
+
+
+    def test_customer_portal_is_registered_in_native_portal_menu(self):
+        items = frappe.get_hooks("standard_portal_menu_items")
+        egid_items = [item for item in items if item.get("route") == "/egid-portal"]
+        self.assertEqual(len(egid_items), 1)
+        self.assertEqual(egid_items[0].get("role"), "EGID Client")
+        self.assertEqual(egid_items[0].get("reference_doctype"), "EGID Service Request")

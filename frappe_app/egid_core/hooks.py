@@ -27,3 +27,14 @@ has_permission = {
 # Frappe Desk is the primary staff/administration interface. Frappe Web Portal is
 # the default customer/expert experience. React is outside the current target
 # implementation scope; do not add parallel frontend workflows or duplicate ownership.
+
+# Add the customer workspace to Frappe's native portal navigation. The menu
+# remains restricted to the EGID Client role and counts only readable requests.
+standard_portal_menu_items = [
+    {
+        "title": "بوابة EGID / My EGID",
+        "route": "/egid-portal",
+        "reference_doctype": "EGID Service Request",
+        "role": "EGID Client",
+    }
+]
