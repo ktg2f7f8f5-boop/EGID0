@@ -102,6 +102,10 @@ def _runtime_request(method, path, payload=None, params=None):
         frappe.log_error(title="EGID agent runtime returned non-JSON content")
         frappe.throw(_("The private EGID agent runtime returned an invalid response."),
                      frappe.NetworkError)
+    if not isinstance(data, dict):
+        frappe.log_error(title="EGID agent runtime returned an unexpected JSON shape")
+        frappe.throw(_("The private EGID agent runtime returned an invalid response."),
+                     frappe.NetworkError)
     if not response.ok:
         status = response.status_code
         detail = data.get("detail") or data.get("message") or _("Runtime request failed.")
