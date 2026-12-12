@@ -43,11 +43,17 @@ The ten module directories are architectural scaffolding unless a module's DocTy
 
 ## 4. Runtime and data ownership — important
 
-The passing GitHub workflow is **static, contract and frontend-build validation**. It is not a live Frappe installation test.
+The passing static workflow #673 remains **static, contract and frontend-build validation**. A separate disposable Frappe v16 runtime workflow has now progressed beyond image startup and application installation in earlier attempts, but its full runtime gate is **not yet passed**.
+
+Runtime investigation established:
+
+- MariaDB 11.8 and Redis start successfully, and the official `frappe/erpnext:v16.63.0` image starts successfully.
+- `bench new-site` installed the EGID app and `bench migrate` completed successfully in an earlier attempt.
+- The test site initially had `allow_tests` disabled; the workflow now enables it explicitly.
+- Runtime checks exposed an incorrect app package staging root and misplaced test package. The workflow now stages the Frappe Python package under `apps/egid_core/egid_core`, and the tests/smoke module now live under `frappe_app/egid_core/tests`.
+- The latest runtime attempt (#19) was cancelled before the install/test step completed; it does not establish a pass. The corrected package layout still requires a fresh uninterrupted runtime run.
 
 As of this readiness record:
-
-- No disposable Frappe v16 Bench/MariaDB staging site has been provisioned by this repository work.
 - No live Frappe API endpoint or authenticated reverse-proxy connection has been verified.
 - GitHub Pages is a static preview and cannot execute authenticated Frappe session/CSRF workflows.
 - The current React preview continues to use Supabase as its authoritative writer for the domains documented in `docs/EGID_DATA_OWNERSHIP_AND_INTEGRATION_CONTRACT_2026-12-12.md`.
@@ -58,7 +64,7 @@ As of this readiness record:
 
 These are the remaining engineering gates, in order:
 
-1. **Frappe v16 runtime gate:** install the app into a disposable Frappe v16 Bench and MariaDB site; run `install-app`, `migrate`, and Frappe's test runner.
+1. **Frappe v16 runtime gate:** rerun the corrected package layout in a disposable Frappe v16 Bench and MariaDB site; confirm `install-app`, `migrate`, `allow_tests`, the Frappe test runner and the post-install smoke check all pass.
 2. **Permission gate:** exercise guest, customer, verification officer, brokerage officer, auditor and system manager identities, including negative cross-customer and cross-role access.
 3. **Portal/Desk gate:** browser E2E tests for Arabic/English, RTL/LTR, mobile layout, customer portal and staff Desk.
 4. **Business lifecycle gate:** implement and test the remaining CRM, brokerage, service, project, finance and compliance domains; do not call a module complete based on its scaffold.
@@ -78,4 +84,4 @@ These are the remaining engineering gates, in order:
 
 ## 7. Resume point
 
-Resume from branch `EGID-UNIFIED-FRAPPE-CORE`, source commit `0742d59005abe6148b9b7b7fe02c4715c80aa3a4`. The last verified static/build result is workflow #652. The next meaningful proof is a real Frappe v16 + MariaDB staging install; do not label the app production-ready before that gate passes.
+Resume from branch `EGID-UNIFIED-FRAPPE-CORE`, latest working commit `72d6afbc21baf549a96559ce9f67cfb658281449`. Static/build validation #673 passed. The next proof is an uninterrupted Frappe v16 + MariaDB runtime run against the corrected package root and test location; do not label the app production-ready before that gate passes.
