@@ -31,7 +31,11 @@ def asset_inquiry_has_permission(doc, user=None, permission_type=None):
     if "EGID Client" not in roles:
         return False
     if permission_type == "read":
-        return bool(doc and doc.get("requested_by") == user)
+        # At DocType level defer to the EGID Client read grant; the owner
+        # check is mandatory once Frappe supplies a concrete document.
+        if doc is None:
+            return None
+        return doc.get("requested_by") == user
     # Customers may submit inquiries through the controlled EGID API, but
     # cannot edit, delete, or otherwise mutate an existing inquiry directly.
     return False
