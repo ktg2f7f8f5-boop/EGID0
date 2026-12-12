@@ -88,6 +88,32 @@ class AgentRegistryTests(unittest.TestCase):
             registry.assign_human_manager("brokerage", "human:manager-1", "human:owner-1",
                                            "Invalid backup", backup_manager_id="human:manager-1")
 
+    def test_task_creation_idempotency_returns_existing_task_and_rejects_payload_reuse(self):
+        first = delegation.create_task(
+            "asset_review", "Verify industrial asset", "Check title and utility evidence",
+            "human:requester-1", preferred_agent_id="industrial_asset",
+            idempotency_key="asset-review-2026-001"
+        )
+        repeated = delegation.create_task(
+            "asset_review", "Verify industrial asset", "Check title and utility evidence",
+            "human:requester-1", preferred_agent_id="industrial_asset",
+            idempotency_key="asset-review-2026-001"
+        )
+        self.assertEqual(first["task_id"], repeated["task_id"])
+        self.assertEqual(first["status"], "queued")
+        self.assertEqual(len(repeated["events"]), 1)
+        with self.assertRaises(delegation.IdempotencyConflictError):
+            delegation.create_task(
+                "asset_review", "Different asset request", "Different payload",
+                "human:requester-1", preferred_agent_id="industrial_asset",
+                idempotency_key="asset-review-2026-001"
+            )
+        tasks = delegation.list_tasks(limit=20)
+        self.assertEqual(
+            len([task for task in tasks if task.get("idempotency_key") == "asset-review-2026-001"]),
+            1
+        )
+
     def test_backup_manager_change_transfers_open_review_even_when_direct_manager_is_unchanged(self):
         registry.list_agents()
         delegation.initialize_delegation()
