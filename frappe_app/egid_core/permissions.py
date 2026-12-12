@@ -8,6 +8,13 @@ REQUEST_STAFF_ROLES = {
     "EGID Finance Officer",
 }
 
+COMMENT_CUSTOMER_ROLES = {"EGID Client"}
+COMMENT_STAFF_ROLES = {
+    "System Manager", "EGID Verification Officer", "EGID Brokerage Officer",
+    "EGID Project Manager", "EGID Finance Officer", "EGID Read Only Auditor",
+}
+CUSTOMER_READABLE_DOCTYPES = {"EGID Asset Inquiry", "EGID Service Request"}
+
 
 def _roles(user):
     if not user or user == "Guest":
@@ -63,3 +70,21 @@ def service_request_has_permission(doc, user=None, ptype=None):
             return None
         return doc.get("requested_by") == user
     return False
+
+def egid_comment_has_permission(doc, ptype="read", user=None, debug=False):
+    """Hide internal timeline comments from customer accounts on owner-readable records."""
+    if ptype != "read":
+        return None
+
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if (
+        roles.intersection(COMMENT_CUSTOMER_ROLES)
+        and not roles.intersection(COMMENT_STAFF_ROLES)
+        and doc.get("reference_doctype") in CUSTOMER_READABLE_DOCTYPES
+    ):
+        return False
+
+    # Defer to Frappe's native Comment controller, which checks read access to the
+    # referenced document. This hook never grants access.
+    return None

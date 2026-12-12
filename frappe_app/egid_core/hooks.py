@@ -18,6 +18,8 @@ permission_query_conditions = {
 has_permission = {
     "EGID Asset Inquiry": "egid_core.permissions.asset_inquiry_has_permission",
     "EGID Service Request": "egid_core.permissions.service_request_has_permission",
+    # Deny customer access to staff timeline entries on customer-readable records.
+    "Comment": "egid_core.permissions.egid_comment_has_permission",
 }
 
 # Frappe Desk is the primary staff/administration interface. Frappe Web Portal is

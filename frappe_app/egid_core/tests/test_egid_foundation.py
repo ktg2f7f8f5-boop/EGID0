@@ -77,6 +77,45 @@ class TestEGIDFoundation(FrappeTestCase):
                 native_timeline_doctype,
             )
 
+
+    def test_internal_timeline_comments_are_hidden_from_customer_accounts(self):
+        from egid_core.permissions import egid_comment_has_permission
+
+        hook_methods = frappe.get_hooks("has_permission").get("Comment", [])
+        self.assertTrue(
+            any("egid_comment_has_permission" in method for method in hook_methods),
+            "EGID Comment permission hook must be registered",
+        )
+
+        for doctype in ("EGID Asset Inquiry", "EGID Service Request"):
+            comment = frappe._dict({
+                "doctype": "Comment",
+                "reference_doctype": doctype,
+                "reference_name": "EGID-TEST-RECORD",
+                "comment_type": "Comment",
+            })
+            with patch("frappe.get_roles", return_value=["EGID Client"]):
+                self.assertFalse(
+                    egid_comment_has_permission(comment, "read", "egid.client@example.test"),
+                    doctype,
+                )
+            with patch("frappe.get_roles", return_value=["EGID Project Manager"]):
+                self.assertIsNone(
+                    egid_comment_has_permission(comment, "read", "egid.staff@example.test"),
+                    doctype,
+                )
+
+        unrelated = frappe._dict({
+            "doctype": "Comment",
+            "reference_doctype": "EGID Brokerage Case",
+            "reference_name": "EGID-TEST-CASE",
+            "comment_type": "Comment",
+        })
+        with patch("frappe.get_roles", return_value=["EGID Client"]):
+            self.assertIsNone(
+                egid_comment_has_permission(unrelated, "read", "egid.client@example.test")
+            )
+
     def test_internal_brokerage_and_finance_notes_use_field_permissions(self):
         protected = {
             "EGID Brokerage Case": ("qualification_notes", "EGID Brokerage Officer"),
