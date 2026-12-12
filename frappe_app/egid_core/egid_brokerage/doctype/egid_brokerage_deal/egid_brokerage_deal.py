@@ -9,6 +9,9 @@ class EGIDBrokerageDeal(Document):
         previous = self.get_doc_before_save() if not self.is_new() else None
         if previous and any(previous.get(field) != self.get(field) for field in ("status", "closed_on")) and not getattr(frappe.flags, "egid_brokerage_workflow_action", False):
             frappe.throw("Deal completion and status changes must use the EGID brokerage workflow.")
+        mandate = frappe.get_doc("EGID Brokerage Mandate", self.mandate)
+        if mandate.status != "Active":
+            frappe.throw("A deal can only be opened under an active approved mandate.")
         offer = frappe.get_doc("EGID Brokerage Offer", self.accepted_offer)
         if offer.status != "Accepted":
             frappe.throw("A deal must reference an accepted offer.")
