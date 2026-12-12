@@ -12,7 +12,7 @@ test('only the request owner may insert inbound messages; official replies use a
   assert.ok(policy.includes('sender_user_id = (SELECT auth.uid())'));
   assert.ok(policy.includes('sr.requester_user_id = (SELECT auth.uid())'));
   assert.equal(policy.includes('private.is_platform_admin()'), false);
-  assert.equal(/OR\\s+private\\.is_platform_admin\\s*\\(/i.test(policy), false);
+  assert.equal(/OR\s+private\.is_platform_admin\s*\(/i.test(policy), false);
   const ui = await read('../RequestMessages.tsx');
   assert.match(ui, /create_official_reply/);
   assert.match(ui, /update_official_reply/);
