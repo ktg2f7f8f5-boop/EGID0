@@ -9,5 +9,12 @@ def get_data():
             "label": _("EGID Core"),
             "color": "blue",
             "icon": "octicon octicon-briefcase",
+            "links": [
+                {
+                    "label": _("AI Operations"),
+                    "type": "page",
+                    "name": "egid-ai-operations",
+                }
+            ],
         }
     ]
