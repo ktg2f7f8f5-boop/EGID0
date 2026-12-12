@@ -212,3 +212,14 @@ The execution adapter is intentionally the existing four-provider advisory revie
 ### Remaining production gates
 
 The worker code and isolated tests are in the repository, but no Railway service, volume, provider key, private Frappe bridge, or production traffic has been provisioned by these commits. The worker remains disabled until those external resources are configured. SQLite audit triggers provide application-level append-only controls, not cryptographic tamper-proofing; production requires external audit shipping and tested backups.
+
+
+### Worker execution hardening — latest
+
+- Each of the 17 registered role IDs now contributes its reviewed mission, required deliverables and boundaries to the task prompt. This shapes advisory output only; it does not create independent model identities or grant tools.
+- Completion is fenced and atomic: the worker validates its current lease token, owner, expiry, assigned agent, task state and human-review assignment, then commits task completion, the pending manager-review event and lease completion in one SQLite transaction. A stale worker cannot mark a task complete after a lease transfer.
+- `/health` now checks that the runtime storage schema can be initialized and accessed. It returns HTTP 503 if storage is unavailable, and reports a degraded worker readiness state if the worker is enabled but no model provider is configured. It continues to report that human review is mandatory and external actions are disabled.
+- The container declares `/data` as its persistent data mount. The hosting platform must still attach a durable private volume at `/data`; a Docker VOLUME declaration alone does not provision persistence.
+- Added isolated tests for stale-worker completion fencing, role-specific prompt constraints, storage-aware health, and worker readiness gating.
+
+The runtime remains deployment-gated. Do not set EGID_WORKER_ENABLED=true until a private persistent volume, provider credentials, trusted Frappe identity bridge, backups and monitoring have been verified. A green CI run is not evidence that these external production dependencies exist.
