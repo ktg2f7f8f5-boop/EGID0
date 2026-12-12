@@ -42,6 +42,8 @@ test("public industrial asset projection exposes approved bilingual fields but n
   assert.match(projection, /"title_ar", "title_en", "description_ar", "description_en"/);
   assert.match(projection, /"license_status", "license_expiry_date"/);
   assert.doesNotMatch(projection, /internal_notes|ownership_reference|building_permit_reference/);
+  assert.match(projection, /row\.get\("license_status"\) not in \("valid", "renewed"\)/);
+  assert.match(projection, /row\["license_expiry_date"\] = None/);
 });
 
 
