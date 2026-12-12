@@ -1,0 +1,38 @@
+# EGID Project Control Desk Page
+
+## Purpose
+The native Frappe Desk page `egid-project-control` gives authorized EGID staff a bounded overview of the central industrial-project lifecycle. It is a presentation layer over the existing project API and DocTypes; it does not create a second project store or bypass domain workflows.
+
+## Navigation
+- Workspace: **EGID Projects**
+- Module: **EGID Projects**
+- Page route: `/app/egid-project-control`
+- Primary action: create a new `EGID Project`
+- Workspace links retain the native DocType list and form views for projects, milestones, references, service requests, service catalog, compliance, brokerage, ERPNext invoices, payments, tasks and events.
+
+## Data contract
+The page calls only:
+`egid_core.api.v1.projects.get_egid_project_overview` using GET.
+
+The server remains authoritative for:
+- authentication and role checks;
+- project visibility scope;
+- aggregate counts by status and lifecycle stage;
+- the ten most recently modified projects;
+- exclusion of private/internal notes and unrelated client data.
+
+Brokerage and Finance Officers receive only the records assigned to their respective project domain. Project Managers, Verification Officers and System Managers receive the portfolio scope permitted by the API. The page itself does not accept filters that can widen this scope.
+
+## Interaction and safety
+- Refresh re-requests the server overview.
+- New Project opens the standard Frappe DocType form; create permission and validation remain server-side.
+- Project titles link to the native DocType form.
+- All rendered record values are HTML-escaped.
+- A failed request displays an error state and does not mutate project data.
+- No client-side status transition, assignment, payment or approval is implemented here; those actions must use their dedicated POST APIs.
+
+## Compatibility
+Implemented as a standard Frappe Page (JSON, JS and CSS) under `frappe_app/egid_core/page/egid_project_control/`. It uses Frappe Desk APIs and theme variables, with no React dependency and no separate database.
+
+## Validation
+The Frappe test suite checks page metadata, role allowlist, dashboard API binding, GET usage, create action and Workspace navigation. Runtime installation and migration tests must pass on the current branch before the page is considered runtime-verified.
