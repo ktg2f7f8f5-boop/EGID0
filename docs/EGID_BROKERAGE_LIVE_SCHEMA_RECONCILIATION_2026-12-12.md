@@ -85,3 +85,16 @@ The live database currently has the older `private.write_audit_log()` triggers o
 ## Deferred PostGIS advisory
 
 The live database advisor reports that `public.spatial_ref_sys` has RLS disabled. This is a critical database security advisory. It was not changed in this inspection. Because GIS/PostGIS work is deferred, do not apply a blanket RLS change without first defining the required read policy; close this advisory before enabling GIS/PostGIS production workflows.
+
+
+## Commission receipt ledger — branch-only addition (2026-12-12)
+
+A new migration, `20261212160000_brokerage_commission_payment_ledger_v1.sql`, adds an append-only payment-event ledger and a finance/platform-admin-only recording function.
+
+- Each receipt requires a positive amount, matching currency, payment reference, evidence reference, receipt timestamp and authenticated recording actor.
+- Partial receipts are supported and remain visible as separate immutable events.
+- The database function locks the commission row, rejects overpayment and marks the commission `paid` only when the accumulated evidenced receipts exactly equal the commission amount.
+- Direct anonymous/authenticated table writes are revoked; finance/platform admins receive read access through RLS, while the SECURITY DEFINER function is the controlled write path.
+- The integration test covers partial settlement, exact settlement, unauthorized actor, mismatched currency, malformed evidence, overpayment, append-only behavior and anonymous denial.
+
+**Release boundary:** this migration and its RPC are branch-only. The existing React commission controls have not yet been switched to the new RPC, and the live Supabase database has not been changed. Do not treat the new ledger as operational until staging migration, RPC tests, frontend integration and cross-role RLS tests pass.
