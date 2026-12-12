@@ -1,4 +1,5 @@
 """Durable worker queue, lease ownership, retry and human-review tests."""
+import json
 import os
 import sqlite3
 import tempfile
@@ -82,7 +83,7 @@ class WorkerTests(unittest.TestCase):
         claim = worker.claim_task("worker-one")
         providers = [
             {"provider": name, "model": "test-model", "status": "completed",
-             "report": f"{name} evidence-based advisory output", "error": ""}
+             "report": (("x" * 15000) if name == "gemini" else f"{name} evidence-based advisory output"), "error": ""}
             for name in ("gemini", "claude", "grok", "deepseek")
         ]
         result = {"status": "awaiting_admin_review", "providers": providers,
@@ -97,10 +98,14 @@ class WorkerTests(unittest.TestCase):
         with sqlite3.connect(os.environ["EGID_AGENT_AUDIT_DB"]) as db:
             lease = db.execute("SELECT state FROM worker_task_leases WHERE task_id=?",
                                (self.task["task_id"],)).fetchone()
-            stored = db.execute("SELECT result_sha256 FROM worker_execution_results WHERE task_id=?",
+            stored = db.execute("SELECT result_sha256,result_json FROM worker_execution_results WHERE task_id=?",
                                 (self.task["task_id"],)).fetchone()
         self.assertEqual(lease[0], "completed")
         self.assertEqual(stored[0], outcome["result_sha256"])
+        persisted = json.loads(stored[1])
+        gemini = next(item for item in persisted["providers"] if item["provider"] == "gemini")
+        self.assertEqual(len(gemini["report"]), 12000)
+        self.assertTrue(gemini["report_truncated"])
 
     def test_provider_circuit_breaker_blocks_queue_until_half_open_probe(self):
         for _ in range(worker.CIRCUIT_FAILURE_THRESHOLD):
