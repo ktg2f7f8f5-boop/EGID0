@@ -122,7 +122,7 @@ def get_egid_project_overview():
         frappe.throw("يلزم تسجيل الدخول لعرض لوحة المشروعات.", frappe.PermissionError)
 
     filters = {}
-    if roles.intersection({"System Manager", "EGID Project Manager", "EGID Verification Officer"}):
+    if roles.intersection({"System Manager", "EGID Project Manager", "EGID Verification Officer", "EGID Read Only Auditor"}):
         pass
     elif "EGID Brokerage Officer" in roles:
         filters["brokerage_officer"] = user
