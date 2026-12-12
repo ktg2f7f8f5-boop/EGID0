@@ -63,6 +63,7 @@
       chat.scrollTop = chat.scrollHeight;
     }
     if (input) input.focus();
+    refreshAssistantStatus();
   }
 
 
