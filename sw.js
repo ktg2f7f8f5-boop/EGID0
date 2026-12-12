@@ -1,5 +1,5 @@
 // EGID Service Worker — app shell cache. Bump CACHE_VERSION with each release.
-const CACHE_VERSION = 'egid-v23-cairo-woff2-route-fixes';
+const CACHE_VERSION = 'egid-v24-map-polish-20261212';
 const SHELL = [
   './',
   './index.html',
@@ -9,7 +9,9 @@ const SHELL = [
   './icon-512-maskable.png',
   './apple-touch-icon-180.png',
   './frontend/egid-mobile-polish.css',
+  './frontend/egid-map-polish.css',
   './frontend/egid-frappe-client.js',
+  './frontend/egid-map-polish.js',
   './frontend/egid-frappe-workflows.js',
   './frontend/egid-gpt-assistant.js',
   './frontend/egid-assistant-hub.js',
