@@ -57,6 +57,10 @@ jobs:
             set -euo pipefail
             node --version
             npm --version
+            NODE_BIN="$(command -v node)"
+            test -x "$NODE_BIN"
+            install -m 0755 "$NODE_BIN" /usr/local/bin/node
+            /usr/local/bin/node --version
             npm install --global --prefix /usr/local --allow-scripts=yarn yarn@1.22.22
             test -x /usr/local/bin/yarn
             /usr/local/bin/yarn --version
@@ -73,7 +77,10 @@ jobs:
           docker exec -u root egid-backend chown -R frappe:"$(docker exec egid-backend id -gn frappe)" /home/frappe/frappe-bench/apps/egid_core
           docker exec -u frappe egid-backend bash -lc '
             set -euo pipefail
+            export PATH="/usr/local/bin:$PATH"
             cd /home/frappe/frappe-bench
+            command -v node
+            node --version
             command -v yarn
             yarn --version
             ./env/bin/pip install -e apps/egid_core
