@@ -617,3 +617,32 @@ class TestEGIDFoundation(FrappeTestCase):
             },
             fields=["amount", "currency"],
         )
+
+    def test_finance_role_cannot_manually_mark_commission_invoiced(self):
+        from egid_core.egid_brokerage.doctype.egid_brokerage_commission.egid_brokerage_commission import (
+            EGIDBrokerageCommission,
+        )
+
+        commission = EGIDBrokerageCommission({
+            "doctype": "EGID Brokerage Commission",
+            "name": "EGID-COM-TEST-INVOICE-GUARD",
+            "deal": "EGID-DAL-TEST",
+            "status": "Invoiced",
+            "commission_amount": 100,
+            "base_amount": 1000,
+            "commission_basis": "Fixed",
+            "commission_value_snapshot": 100,
+            "currency": "EGP",
+        })
+        commission.is_new = lambda: False
+        commission.get_doc_before_save = lambda: SimpleNamespace(status="Pending")
+        deal = SimpleNamespace(status="Completed", currency="EGP", agreed_amount=1000)
+
+        with (
+            patch("frappe.get_roles", return_value=["EGID Finance Officer"]),
+            patch("frappe.get_doc", return_value=deal),
+            patch("frappe.get_all", return_value=[]),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                commission.validate()
+
