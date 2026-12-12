@@ -282,7 +282,7 @@ These policies are useful baseline controls, but the staff model is currently pl
 A development migration has been added:
 `supabase/migrations/20261212120000_brokerage_audit_event_history_v1.sql`
 
-It creates a restricted audit-event table with before/after row snapshots and triggers across all eight property/brokerage tables. A static migration test was added. **The migration has not been applied to the connected Supabase project.** Before applying it, review retention, access, sensitive JSON fields, function ownership and restore strategy, then test on an isolated database.
+It creates a restricted audit-event table with before/after row snapshots and triggers across all eight property/brokerage tables. UPDATE/DELETE on audit events is rejected by a database trigger for ordinary application paths; this is append-only at the database application boundary, not cryptographic tamper-proof storage against a database owner/superuser. Actor identity is stored without an auth-user foreign key so account deletion cannot rewrite historical attribution. Static migration tests cover these controls. **The migration has not been applied to the connected Supabase project.** Before applying it, review retention, access, sensitive JSON fields, function ownership and restore strategy, then test on an isolated database.
 
 A second development migration, `supabase/migrations/20261212123000_brokerage_status_and_amount_guards_v1.sql`, adds server-side allowed-transition guards for cases, mandates, viewings, offers, deals and commissions, and changes offer/deal/commission amounts from non-negative to strictly positive. The React deal form was aligned to reject zero. This migration is also committed only and has not been applied to the connected project.
 
