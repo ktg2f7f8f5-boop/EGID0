@@ -47,7 +47,7 @@ class EGIDBrokerageCommission(Document):
             invoice_transition = (
                 previous.status == "Pending"
                 and self.status == "Invoiced"
-                and (frappe.has_role("EGID Finance Officer") or frappe.has_role("System Manager"))
+                and ({"EGID Finance Officer", "System Manager"} & set(frappe.get_roles()))
             )
             if not payment_settlement and not invoice_transition:
                 frappe.throw("Commission status changes must use the finance workflow.")
