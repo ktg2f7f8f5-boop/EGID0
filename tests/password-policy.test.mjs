@@ -61,3 +61,18 @@ test('applies the stricter preflight only to signup, not existing sign-in input'
   assert.match(app, /signInWithPassword\(\{email:authEmail\.trim\(\),password:authPassword\}\)/)
   assert.match(app, /At least 12 characters/)
 })
+ 
+test('counts Unicode code points rather than UTF-16 code units', () => {
+  assert.equal(evaluatePasswordPolicy('Abcdef1!😀abc').valid, true);
+  assert.equal(evaluatePasswordPolicy('Abcdef1!😀ab').checks.minLength, false);
+});
+
+test('accepts the documented backslash, quote, and backtick symbols', () => {
+  for (const symbol of ['\\\\', '"', "'", '`']) {
+    assert.equal(evaluatePasswordPolicy('Abcdef1' + symbol + 'ghij').checks.symbol, true);
+  }
+});
+
+test('does not treat emoji as a required punctuation symbol', () => {
+  assert.equal(evaluatePasswordPolicy('Abcdef1😀ghij').checks.symbol, false);
+});

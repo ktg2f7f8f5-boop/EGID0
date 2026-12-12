@@ -51,6 +51,18 @@ P0-2 and P0-3 implementation work follows establishment of P0-1. Preliminary rea
 - Gate 5 — Integrated staging sign-off: end-to-end acceptance before any main-branch merge.
 
 ## Eight-branch audit inventory
+
+| Branch (reviewed against `EGID-UNIFIED-FRAPPE-CORE` at `8f56f1ca300307e7378ecf6d1c426c50d827134d`) | Decision | Rationale / retained scope |
+|---|---|---|
+| `fix/egid0-vite-pages-deployment` | Archive; no port | `base: './'` and `public/.nojekyll` already exist on the active branch; old Pages workflow and docs are not required. |
+| `security/remediation-phase-1` | Port three password tests only | Unicode code-point length, backslash/quote/backtick symbols, and emoji-not-punctuation; do not replace `App.tsx` or CI workflow. |
+| `codex/egid0-p0-hardening` | Selective port | 30k context limit, prioritized file selection, workflow-only `.github` access, conservative secret detection, and focused tests; no wholesale `api.py` or agent runtime replacement. |
+| `codex/egid0-controlled-implementation` | Port client-only message policy with new timestamp | `20261212170000_restore_client_only_message_insert.sql`; no PostGIS migration; security-contract test targets final policy. |
+| `feature/ui-foundation-dark-light-dictionary-contact` | Defer to P1 review | No `App.tsx` wholesale merge; review `UiFoundation` and CSS only if integration gaps are confirmed. |
+| `feature/full-platform-demo-fixtures-20261207` | Keep isolated / no product merge | Standalone synthetic demo fixture only; do not merge HTML into React product path. |
+| `publish/egid0-preview-20261207` | Retain documentation selectively | `EGID0_MASTER_PRODUCT_AND_OPERATING_SPEC_AR.md` is a P1 reference candidate; standalone preview HTML is not product code. |
+| `architecture/egid0-structure-v2` (`8035de9`, 0 ahead) | Archive after ref check | No commits ahead of baseline; no file port indicated by compare. |
+
 - `fix/egid0-vite-pages-deployment`
 - `security/remediation-phase-1`
 - `codex/egid0-p0-hardening`

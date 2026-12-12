@@ -6,12 +6,17 @@ import vm from 'node:vm';
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('only the request owner may insert inbound messages; official replies use a separate workflow', async () => {
-  const sql = await read('../supabase/migrations/20261203214102_egid0_official_reply_approval_gate_v2.sql');
-  const policy = sql.split('create policy messages_client_create')[1]?.split(');')[0] || '';
-  assert.ok(policy.length > 0, 'client insert policy exists');
-  assert.ok(policy.includes('sr.requester_user_id = (select auth.uid())'));
+  const sql = await read('../supabase/migrations/20261212170000_restore_client_only_message_insert.sql');
+  const policy = sql.split('CREATE POLICY messages_scoped_create')[1]?.split(';')[0] || '';
+  assert.ok(policy.length > 0, 'final client-only insert policy exists');
+  assert.ok(policy.includes('sender_user_id = (SELECT auth.uid())'));
+  assert.ok(policy.includes('sr.requester_user_id = (SELECT auth.uid())'));
   assert.equal(policy.includes('private.is_platform_admin()'), false);
-  assert.ok(sql.includes('create table if not exists public.official_replies'));
+  assert.equal(/OR\\s+private\\.is_platform_admin\\s*\\(/i.test(policy), false);
+  const ui = await read('../RequestMessages.tsx');
+  assert.match(ui, /create_official_reply/);
+  assert.match(ui, /update_official_reply/);
+  assert.match(ui, /send_official_reply/);
 });
 
 test('request messaging is text-only, request-scoped, and uses authenticated identity', async () => {
