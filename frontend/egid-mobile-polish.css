@@ -78,3 +78,15 @@ html[dir=rtl] .bub.me,html[dir=ltr] .bub.me{margin-inline-start:auto;margin-inli
 @media(max-width:390px){.topbar{padding-inline:8px!important}.topbar .ttl{max-width:52px!important}.page{padding-inline:10px}.egid-ai-provider button{padding:8px 5px;font-size:11px}.egid-ai-compose{grid-template-columns:minmax(0,1fr) 64px}.egid-ai-compose button{padding-inline:8px}}
 @media(orientation:landscape) and (max-height:560px){.topbar{padding-block:2px!important}.tabs{min-height:36px}.page{padding-bottom:calc(48px + env(safe-area-inset-bottom))!important}.sheet{max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 4px)!important}.egid-ai-chat{max-height:25dvh;min-height:80px}.egid-ai-privacy{display:none}}
 @media(min-width:700px){.sheet{inset-inline-start:50%!important;inset-inline-end:auto!important;width:min(680px,calc(100vw - 32px));transform:translate(-50%,105%)!important;border-radius:18px 18px 0 0}.sheet.show{transform:translate(-50%,0)!important}html[dir=rtl] .sheet{transform:translate(50%,105%)!important}html[dir=rtl] .sheet.show{transform:translate(50%,0)!important}}
+
+
+/* Respect device-level motion preferences and reduce visual jitter for sensitive users. */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{
+    scroll-behavior:auto!important;
+    animation-duration:.01ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:.01ms!important;
+    transition-delay:0ms!important;
+  }
+}
