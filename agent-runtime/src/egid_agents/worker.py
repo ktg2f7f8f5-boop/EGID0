@@ -14,7 +14,7 @@ import uuid
 from datetime import datetime, timezone
 
 from egid_agents.registry import _connect, list_agents
-from egid_agents.delegation import update_task_status, get_task
+from egid_agents.delegation import initialize_delegation, update_task_status, get_task
 from egid_agents.crew import run_four_model_review, provider_readiness
 
 LEASE_SECONDS = max(60, int(os.getenv("EGID_WORKER_LEASE_SECONDS", "300")))
@@ -61,6 +61,7 @@ def _now_iso():
 
 
 def initialize_worker():
+    initialize_delegation()
     with _connect() as db:
         db.execute("""CREATE TABLE IF NOT EXISTS worker_task_leases (
             task_id TEXT PRIMARY KEY REFERENCES delegated_tasks(task_id),
