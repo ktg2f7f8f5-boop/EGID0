@@ -11,7 +11,7 @@ class TestFrappeCRMIntegration(FrappeTestCase):
     def test_core_crm_doctypes_and_fields_exist(self):
         expected = {
             "CRM Lead": ("first_name", "email", "mobile_no", "organization", "status", "lead_owner"),
-            "CRM Deal": ("deal_name", "deal_owner", "status"),
+            "CRM Deal": ("organization", "deal_owner", "status"),
             "CRM Organization": ("organization_name",),
         }
         for doctype, fields in expected.items():
