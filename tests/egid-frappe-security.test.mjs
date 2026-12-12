@@ -28,3 +28,31 @@ test("public listing remains restricted to verified and published assets", () =>
   assert.match(list, /"verification_status": "Verified"/);
   assert.match(list, /"publication_status": "Published"/);
 });
+
+const bootstrap = await readFile(new URL("../frappe_app/egid_core/api/v1/bootstrap.py", import.meta.url), "utf8");
+const health = await readFile(new URL("../frappe_app/egid_core/api/v1/health.py", import.meta.url), "utf8");
+const assistant = await readFile(new URL("../frappe_app/egid_core/api/v1/assistant.py", import.meta.url), "utf8");
+
+function assertHttpMethod(source, functionName, method, allowGuest = false) {
+  const escaped = functionName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = source.match(new RegExp("@frappe\\.whitelist\\(([^)]*)\\)\\s*def " + escaped + "\\s*\\("));
+  assert.ok(match, "explicit whitelist decorator exists for " + functionName);
+  assert.match(match[1], new RegExp('methods=\\["' + method + '"\\]'));
+  if (allowGuest) assert.match(match[1], /allow_guest=True/);
+  else assert.doesNotMatch(match[1], /allow_guest=True/);
+}
+
+test("Frappe read endpoints are GET-only and guest access is explicit", () => {
+  assertHttpMethod(api, "list_published", "GET", true);
+  assertHttpMethod(api, "list_review_queue", "GET");
+  assertHttpMethod(api, "list_inquiries", "GET");
+  assertHttpMethod(bootstrap, "get_context", "GET", true);
+  assertHttpMethod(health, "get_health", "GET", true);
+});
+
+test("all Frappe state-changing asset and inquiry endpoints are POST-only", () => {
+  for (const name of ["submit_asset", "submit_inquiry", "review_asset", "update_inquiry", "publish_asset", "pause_asset_publication"]) {
+    assertHttpMethod(api, name, "POST");
+  }
+  assertHttpMethod(assistant, "ask", "POST");
+});
