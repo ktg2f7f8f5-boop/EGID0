@@ -187,14 +187,15 @@ async def review_audit(review_id: str):
     return record
 
 
-@app.post("/v1/agent/reviews/{review_id}/decision", dependencies=[Depends(require_admin_token)])
-async def review_decision(review_id: str, payload: DecisionRequest):
+@app.post("/v1/agent/reviews/{review_id}/decision", dependencies=[Depends(require_human_admin)])
+async def review_decision(review_id: str, payload: DecisionRequest,
+                          actor: str = Depends(require_human_admin)):
     if get_review_audit(review_id) is None:
         raise HTTPException(404, "Review not found.")
-    if not save_decision(review_id, payload.decision, payload.reason):
+    if not save_decision(review_id, payload.decision, payload.reason, actor):
         raise HTTPException(409, "A decision is already recorded for this review.")
     return {"review_id": review_id, "decision": payload.decision,
-            "execution_authorized": False,
+            "decided_by": actor, "execution_authorized": False,
             "message": "Decision recorded only. No code or platform action was executed."}
 
 
