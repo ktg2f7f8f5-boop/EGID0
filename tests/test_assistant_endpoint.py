@@ -93,6 +93,8 @@ class AssistantEndpointTests(unittest.TestCase):
         self.env_patch = patch.dict("os.environ", {
             "OPENAI_API_KEY": "",
             "OPENAI_MODEL": "",
+            "GEMINI_API_KEY": "",
+            "GEMINI_MODEL": "",
         })
         self.env_patch.start()
 
@@ -117,6 +119,7 @@ class AssistantEndpointTests(unittest.TestCase):
         self.assertEqual(result["knowledge_version"], "test-knowledge-v1")
         self.assertFalse(result["upstream_verified"])
         self.assertNotIn("server-secret", repr(result))
+        self.assertFalse(result["gemini_configured"])
 
     def test_ask_rejects_guest_before_upstream_call(self):
         self.frappe.session.user = "Guest"
@@ -172,6 +175,32 @@ class AssistantEndpointTests(unittest.TestCase):
         self.assertEqual(self.frappe.local.response["http_status_code"], 504)
         self.assertNotIn("answer", result)
 
+    def test_gemini_requires_server_secret_and_never_accepts_a_client_key(self):
+        result = self.endpoint.ask_gemini("Explain EGID")
+        self.assertEqual(result["code"], "gemini_not_configured")
+        self.assertEqual(self.frappe.local.response["http_status_code"], 503)
+        self.requests.post.assert_not_called()
+
+    def test_gemini_uses_server_secret_header_and_curated_knowledge(self):
+        self.frappe.conf["gemini_api_key"] = "gemini-server-secret"
+        self.requests.post.return_value = FakeResponse(payload={"candidates": [{"content": {"parts": [{"text": "Gemini EGID answer"}]}}]})
+        result = self.endpoint.ask_gemini("What is the next step?", history=[{"role": "user", "content": "Earlier"}], page_context={"route": "brokerage", "language": "en"})
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["answer"], "Gemini EGID answer")
+        args, kwargs = self.requests.post.call_args
+        self.assertIn("/models/gemini-2.5-flash:generateContent", args[0])
+        self.assertEqual(kwargs["headers"]["x-goog-api-key"], "gemini-server-secret")
+        self.assertNotIn("gemini-server-secret", args[0])
+        self.assertEqual(kwargs["json"]["contents"], [{"role": "user", "parts": [{"text": "Earlier"}]}, {"role": "user", "parts": [{"text": "What is the next step?"}]}])
+        self.assertIn("APPROVED EGID KNOWLEDGE BASE", kwargs["json"]["systemInstruction"]["parts"][0]["text"])
+        self.knowledge.get_assistant_knowledge.assert_called_once_with("en", "brokerage")
+        self.assertEqual(kwargs["timeout"], (5, 35))
+
+    def test_gemini_rejects_guest_before_upstream_call(self):
+        self.frappe.session.user = "Guest"
+        result = self.endpoint.ask_gemini("Question")
+        self.assertEqual(result["code"], "authentication_required")
+        self.requests.post.assert_not_called()
 
 if __name__ == "__main__":
     unittest.main()
