@@ -210,6 +210,25 @@ class DelegatedTaskVisibilityTests(unittest.IsolatedAsyncioTestCase):
                 result = await get_delegated_task("task-other", "human:egid-owner")
         self.assertEqual(result["task"]["task_id"], "task-other")
 
+    async def test_assigned_manager_can_read_execution_evidence(self):
+        from egid_agents.api import get_task_execution_results
+        evidence = {"task_id": "task-assigned", "results": [{"integrity_verified": True}]}
+        with patch("egid_agents.api.get_task", return_value=self.assigned):
+            with patch("egid_agents.api.execution_results_for_task", return_value=evidence):
+                result = await get_task_execution_results("task-assigned", "human:manager-one")
+        self.assertEqual(result["results"], evidence["results"])
+        self.assertTrue(result["human_review_required"])
+        self.assertFalse(result["external_actions_enabled"])
+
+    async def test_unassigned_manager_cannot_read_execution_evidence(self):
+        from egid_agents.api import get_task_execution_results
+        with patch("egid_agents.api.get_task", return_value=self.other):
+            with patch("egid_agents.api.execution_results_for_task") as evidence:
+                with self.assertRaises(HTTPException) as caught:
+                    await get_task_execution_results("task-other", "human:manager-one")
+        self.assertEqual(caught.exception.status_code, 403)
+        evidence.assert_not_called()
+
     async def test_manager_cannot_read_cross_agent_performance_report(self):
         with patch("egid_agents.api.task_performance_report") as report:
             with self.assertRaises(HTTPException) as caught:
