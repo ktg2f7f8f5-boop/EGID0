@@ -96,18 +96,20 @@ Before production worker orchestration is enabled, demonstrate:
 
 ## 9. Current implementation truth
 
-The current Agent Runtime registry is a metadata/lifecycle MVP backed by SQLite. It seeds specialist roles in Draft and exposes admin-authenticated lifecycle metadata endpoints. It does **not** yet provision or stop workers, maintain durable task queues, route/fail over tasks, provide immutable version manifests, implement circuit breakers, or guarantee tamper-resistant audit storage. This document is a binding design target, not a claim that those runtime capabilities are already live.
+The current Agent Runtime remains a SQLite-backed registry/lifecycle control plane, with all 17 roles seeded in Draft. A colocated advisory worker and process supervisor are now implemented behind the explicit EGID_WORKER_ENABLED=false-by-default switch. The worker supports atomic task claims, SQLite leases, heartbeats, stale-lease fencing, bounded exponential retries, dead-letter routing, a provider-pool closed/open/half-open circuit breaker, and mandatory manager review. Role-specific prompt profiles define mission, deliverables and boundaries, but the execution adapter is the shared four-provider advisory review engine; the 17 roles are not yet 17 independent specialist runtimes. The Frappe operations page exposes worker health and manager-authorized task substitution.
+
+Still missing before production: external runtime/Frappe deployment, persistent-volume provisioning and restore drills, provider credentials and data-processing review, real human identities, external tamper-resistant audit shipping, immutable agent-version manifests, idempotency keys, independent per-agent worker pools, automatic cross-agent substitution, staged canary cutover/rollback, and broad failure-injection proving that unrelated roles continue during isolated failures. The process supervisor is a colocated process manager, not an independent highly available control plane. This document remains the binding design target and does not claim that production infrastructure is live.
 
 The registry currently adds these Draft roles: Research, Reverse Engineering and Growth Intelligence; Reverse Engineering and Applied Research; Market and Competitor Intelligence; SEO Intelligence; Marketing and Growth; AI Governance and Oversight Supervisor.
 
 ## 10. Delivery sequence
 
 1. Harden registry with immutable version records, optimistic concurrency and lifecycle audit integrity.
-2. Add task contract and durable queue with idempotency, leases, retries and dead-letter/review queue.
-3. Add policy gateway independent of agent/supervisor availability.
-4. Add isolated worker adapters and provider abstraction.
-5. Implement canary routing, circuit breaker, compatibility checks and rollback.
-6. Add independent oversight dashboards/alerts and human review controls.
-7. Run failure-injection and recovery tests before any production activation.
+2. Add task idempotency keys, explicit task-data classification, and stronger durable queue transaction guarantees.
+3. Add a policy gateway independent of agent/supervisor availability and isolate failure domains per role/provider.
+4. Add truly independent specialist worker adapters beyond the current shared four-provider review engine.
+5. Implement pre-authorized automatic substitute selection, compatibility checks, staged canary routing and rollback.
+6. Add external audit shipping, backup/restore drills and independent oversight alerts.
+7. Run broad failure-injection and recovery tests before any production activation.
 
 All new roles remain Draft/advisory-only until their individual evidence and human approval gates pass.
