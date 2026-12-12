@@ -15,7 +15,7 @@ test("brokerage role model extends only the observed role constraint with explic
 
 test("case assignment requires an authenticated human, approved agent and direct supervisor", () => {
   assert.match(migration, /v_actor uuid := auth\.uid\(\)/);
-  assert.match(migration, /ur\.user_id = p_broker_user_id AND ur\.role = 'brokerage_agent'/);
+  assert.match(migration, /ur\.user_id = p_broker_user_id[\s\S]{0,120}ur\.role = 'brokerage_agent'[\s\S]{0,80}pr\.account_status = 'active'/);
   assert.match(migration, /ur\.user_id = p_supervisor_user_id[\s\S]{0,100}ur\.role IN \('brokerage_supervisor', 'platform_owner', 'platform_admin'\)/);
   assert.match(migration, /p_supervisor_user_id <> v_actor/);
   assert.match(migration, /length\(btrim\(p_reason\)\) < 8/);
@@ -35,8 +35,9 @@ test("assignment history is append-only and read-scoped", () => {
   assert.match(migration, /BEFORE UPDATE OR DELETE ON public\.brokerage_case_assignment_events/);
   assert.match(migration, /GRANT SELECT ON TABLE public\.brokerage_case_assignment_events TO authenticated/);
   assert.match(migration, /REVOKE ALL ON TABLE public\.brokerage_case_assignment_events FROM anon, authenticated/);
-  assert.match(migration, /broker_user_id = \(SELECT auth\.uid\(\)\)/);
-  assert.match(migration, /supervisor_user_id = \(SELECT auth\.uid\(\)\)/);
+  assert.match(migration, /private\.is_current_brokerage_supervisor\(p_case_id uuid\)/);
+  assert.match(migration, /event_no bigint GENERATED ALWAYS AS IDENTITY UNIQUE/);
+  assert.match(migration, /private\.is_current_brokerage_supervisor\(brokerage_case_assignment_events\.case_id\)/);
 });
 
 test("brokerage staff receive scoped read access only; no direct write policy is added", () => {
