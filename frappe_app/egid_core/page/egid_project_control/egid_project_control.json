@@ -4,7 +4,7 @@
   "page_name": "egid-project-control",
   "title": "EGID Project Control",
   "module": "EGID Projects",
-  "standard": 1,
+  "standard": "Yes",
   "system_page": 0,
   "roles": [
     {
@@ -22,5 +22,6 @@
     {
       "role": "EGID Finance Officer"
     }
-  ]
+  ],
+  "icon": "chart-line"
 }
