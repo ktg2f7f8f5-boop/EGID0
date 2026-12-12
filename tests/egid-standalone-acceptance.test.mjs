@@ -52,6 +52,14 @@ test("standalone route renderer includes all declared operational views", () => 
   assert.match(body, /class="lock"/, "unknown routes have a locked fallback");
 });
 
+test("guest can browse the supply directory in read-only mode", () => {
+  const drawer = functionBody(html, "buildDrawer");
+  const guest = html.match(/guest:\s*\{[^}]+\}/)?.[0] || "";
+  assert.ok(guest.includes("'supply'"), "guest role can view supply");
+  assert.ok(drawer.includes("'supply'"), "supply is exposed in the drawer");
+  assert.match(html, /canSubmit:\s*false/);
+});
+
 test("navigation checks the current role before rendering a route", () => {
   const body = functionBody(html, "go");
   assert.match(body, /if\s*\(!canSee\(viewName\)\)/);
