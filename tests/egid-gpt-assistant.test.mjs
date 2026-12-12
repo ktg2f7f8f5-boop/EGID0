@@ -99,8 +99,8 @@ test("assistant exposes authenticated non-secret readiness without claiming upst
 test("unified assistant hub provides offline local knowledge and server-backed GPT/Gemini only", async () => {
   const hub = await readFile(new URL("../frontend/egid-assistant-hub.js", import.meta.url), "utf8");
   assert.match(hub, /function localAnswer/);
-  assert.match(hub, /api\\.askAssistant\\(payload\\)/);
-  assert.match(hub, /api\\.askGeminiAssistant\\(payload\\)/);
+  assert.match(hub, /api\.askAssistant\(payload\)/);
+  assert.match(hub, /api\.askGeminiAssistant\(payload\)/);
   assert.doesNotMatch(hub, /OPENAI_API_KEY|GEMINI_API_KEY/, "provider secrets must never be embedded in the hub");
   assert.doesNotMatch(hub, /AIza[A-Za-z0-9_-]{20,}/);
   assert.match(client, /askGeminiAssistant/);
@@ -113,6 +113,6 @@ test("iPhone safe areas, dynamic viewport and assistant controls are included", 
   assert.match(css, /100dvh/);
   assert.match(css, /orientation:landscape/);
   assert.match(css, /egid-ai-compose/);
-  assert.match(html, /frontend\\/egid-mobile-polish\\.css/);
-  assert.match(html, /frontend\\/egid-assistant-hub\\.js/);
+  assert.match(html, /frontend\/egid-mobile-polish\.css/);
+  assert.match(html, /frontend\/egid-assistant-hub\.js/);
 });
