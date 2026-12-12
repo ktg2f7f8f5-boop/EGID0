@@ -129,3 +129,60 @@ def record_commission_receipt(commission, amount, currency, payment_reference, e
         "commission_status": updated.status,
         "commission_amount": updated.commission_amount,
     }
+
+@frappe.whitelist()
+def qualify_brokerage_case(name, qualification_notes=None):
+    """Qualify a new brokerage case after its linked inquiry and asset checks."""
+    _require_role("EGID Brokerage Officer", "System Manager")
+    doc = frappe.get_doc("EGID Brokerage Case", name)
+    if doc.status != "New":
+        frappe.throw("Only new brokerage cases can be qualified.")
+    if not (qualification_notes or doc.qualification_notes):
+        frappe.throw("Qualification notes are required.")
+    if qualification_notes:
+        doc.qualification_notes = qualification_notes
+    doc.status = "Qualified"
+    return _save_workflow_action(doc)
+
+
+@frappe.whitelist()
+def assign_brokerage_case(name, broker):
+    """Assign a qualified case to an enabled EGID brokerage officer."""
+    _require_role("EGID Brokerage Officer", "System Manager")
+    doc = frappe.get_doc("EGID Brokerage Case", name)
+    if doc.status not in ("Qualified", "Assigned"):
+        frappe.throw("Only qualified or already assigned cases can be reassigned.")
+    if not broker or not frappe.db.exists("User", broker):
+        frappe.throw("A valid broker user is required.")
+    if not frappe.db.get_value("User", broker, "enabled"):
+        frappe.throw("The selected broker account is disabled.")
+    if "EGID Brokerage Officer" not in frappe.get_roles(broker) and "System Manager" not in frappe.get_roles(broker):
+        frappe.throw("The selected user does not have an EGID brokerage role.")
+    doc.assigned_broker = broker
+    doc.status = "Assigned"
+    return _save_workflow_action(doc)
+
+
+@frappe.whitelist()
+def transition_brokerage_case(name, status, transition_notes=None):
+    """Apply an explicitly allowed brokerage case lifecycle transition."""
+    _require_role("EGID Brokerage Officer", "System Manager")
+    allowed = {
+        "Qualified": {"On Hold", "Lost"},
+        "Assigned": {"Viewing", "Offer", "Negotiation", "On Hold", "Lost"},
+        "Viewing": {"Offer", "Negotiation", "On Hold", "Lost"},
+        "Offer": {"Negotiation", "Won", "On Hold", "Lost"},
+        "Negotiation": {"Won", "On Hold", "Lost"},
+        "On Hold": {"Qualified", "Assigned", "Lost"},
+    }
+    doc = frappe.get_doc("EGID Brokerage Case", name)
+    if status not in allowed.get(doc.status, set()):
+        frappe.throw("Invalid brokerage case status transition.")
+    if status == "Assigned" and not doc.assigned_broker:
+        frappe.throw("A broker must be assigned before the case can return to Assigned.")
+    doc.status = status
+    if transition_notes:
+        existing = doc.qualification_notes or ""
+        doc.qualification_notes = (existing + "\\n" + transition_notes).strip()
+    return _save_workflow_action(doc)
+\n
