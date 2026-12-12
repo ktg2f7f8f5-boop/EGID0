@@ -16,7 +16,7 @@ def _require_any_role(roles):
 def create_service_request(request_type, subject, contact_name, contact_phone=None,
                            contact_email=None, company_name=None, preferred_channel="Phone",
                            preferred_contact_window="Flexible", service_catalog_item=None,
-                           project=None, request_details=None, contact_data_consent=0):
+                           project_reference=None, request_details=None, contact_data_consent=0):
     _require_any_role(CLIENT_ROLES)
     if str(contact_data_consent).lower() not in ("1", "true", "yes"):
         frappe.throw("يلزم قبول موافقة الخصوصية قبل إرسال الطلب.")
@@ -33,7 +33,7 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
         "preferred_channel": preferred_channel,
         "preferred_contact_window": preferred_contact_window,
         "service_catalog_item": service_catalog_item,
-        "project": project,
+        "project_reference": project_reference,
         "request_details": request_details,
         "contact_data_consent": 1,
     })
