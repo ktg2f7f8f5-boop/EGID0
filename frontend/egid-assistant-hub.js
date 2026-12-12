@@ -168,5 +168,5 @@
     if (locale === lastLocale) return;
     lastLocale = locale;
     if (document.getElementById("egid-ai-hub-chat")) render();
-.observe(document.documentElement,{attributes:true,attributeFilter:["lang","dir"]});
+  }).observe(document.documentElement,{attributes:true,attributeFilter:["lang","dir"]});
 })(window,document);
