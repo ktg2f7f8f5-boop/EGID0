@@ -178,8 +178,8 @@ class WorkerTests(unittest.TestCase):
     def test_dead_letter_after_retry_limit_creates_human_failure_review(self):
         claim = worker.claim_task("worker-one")
         with sqlite3.connect(os.environ["EGID_AGENT_AUDIT_DB"]) as db:
-            db.execute("UPDATE worker_task_leases SET attempt_count=? WHERE task_id=?",
-                       (worker.MAX_ATTEMPTS, self.task["task_id"]))
+            db.execute("UPDATE worker_task_leases SET attempt_count=?,retry_count=? WHERE task_id=?",
+                       (worker.MAX_ATTEMPTS, worker.MAX_ATTEMPTS, self.task["task_id"]))
         failed = worker.fail_claim(claim, RuntimeError("repeated provider outage"), "worker-one")
         self.assertTrue(failed["dead_letter"])
         task = delegation.get_task(self.task["task_id"])
