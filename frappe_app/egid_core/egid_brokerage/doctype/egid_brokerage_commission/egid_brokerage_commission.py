@@ -3,6 +3,25 @@ from frappe.model.document import Document
 
 
 class EGIDBrokerageCommission(Document):
+    def before_insert(self):
+        deal = frappe.get_doc("EGID Brokerage Deal", self.deal)
+        mandate = frappe.get_doc("EGID Brokerage Mandate", deal.mandate)
+        if deal.status != "Completed" or mandate.status != "Completed":
+            frappe.throw("Commission snapshots require a completed deal and mandate.")
+        self.base_amount = deal.agreed_amount
+        self.currency = deal.currency
+        self.commission_basis = mandate.commission_basis
+        self.commission_value_snapshot = mandate.commission_value
+        if mandate.commission_basis == "Percentage":
+            expected_amount = round(float(deal.agreed_amount) * float(mandate.commission_value) / 100, 2)
+        elif mandate.commission_basis == "Fixed":
+            expected_amount = round(float(mandate.commission_value), 2)
+        else:
+            frappe.throw("Mandate commission basis must be Percentage or Fixed.")
+        if self.commission_amount and round(float(self.commission_amount), 2) != expected_amount:
+            frappe.throw("Commission amount must match the approved mandate snapshot.")
+        self.commission_amount = expected_amount
+
     def validate(self):
         if self.is_new() and (self.status != "Pending" or self.paid_on):
             frappe.throw("New commissions must start as Pending and cannot be pre-paid.")
