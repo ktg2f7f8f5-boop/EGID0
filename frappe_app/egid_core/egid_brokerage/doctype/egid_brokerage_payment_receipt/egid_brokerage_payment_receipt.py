@@ -2,7 +2,7 @@ import frappe
 from frappe.model.document import Document
 
 
-class EgidBrokeragePaymentReceipt(Document):
+class EGIDBrokeragePaymentReceipt(Document):
     def validate(self):
         if self.amount is None or self.amount <= 0:
             frappe.throw("Receipt amount must be greater than zero.")
