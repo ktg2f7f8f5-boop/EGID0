@@ -30,22 +30,23 @@ class HumanProxyIdentityTests(unittest.IsolatedAsyncioTestCase):
             os.environ.pop(key, None)
         self.temp.cleanup()
 
-    def _headers(self, query=b"", body=b""):
-        target = self.path + (("?" + query.decode("ascii")) if query else "")
+    def _headers(self, query=b"", body=b"", method="POST", path=None):
+        target = (path or self.path) + (("?" + query.decode("ascii")) if query else "")
         digest = hashlib.sha256(body).hexdigest()
-        message = f"{self.timestamp}:{self.nonce}:{self.principal}:POST:{target}:{digest}"
+        message = f"{self.timestamp}:{self.nonce}:{self.principal}:{method}:{target}:{digest}"
         return hmac.new(
             os.environ["EGID_TRUSTED_PROXY_SECRET"].encode(),
             message.encode(), hashlib.sha256
         ).hexdigest()
 
-    async def _verify(self, signature=None, timestamp=None, nonce=None, query=b"", body=b""):
+    async def _verify(self, signature=None, timestamp=None, nonce=None, query=b"", body=b"", method="POST", path=None):
+        request_path = path or self.path
         async def receive_body():
             return body
         request = SimpleNamespace(
-            method="POST",
-            url=SimpleNamespace(path=self.path),
-            scope={"raw_path": self.path.encode("ascii"), "query_string": query},
+            method=method,
+            url=SimpleNamespace(path=request_path),
+            scope={"raw_path": request_path.encode("ascii"), "query_string": query},
             body=receive_body,
         )
         credentials = HTTPAuthorizationCredentials(
@@ -78,6 +79,18 @@ class HumanProxyIdentityTests(unittest.IsolatedAsyncioTestCase):
         signature = self._headers(body=b'{"decision":"confirm"}')
         with self.assertRaises(HTTPException) as caught:
             await self._verify(signature=signature, body=b'{"decision":"escalate"}')
+        self.assertEqual(caught.exception.status_code, 401)
+
+    async def test_http_method_is_bound_to_human_assertion(self):
+        signature = self._headers(method="GET")
+        with self.assertRaises(HTTPException) as caught:
+            await self._verify(signature=signature, method="POST")
+        self.assertEqual(caught.exception.status_code, 401)
+
+    async def test_path_is_bound_to_human_assertion(self):
+        signature = self._headers(path=self.path + "/unexpected")
+        with self.assertRaises(HTTPException) as caught:
+            await self._verify(signature=signature)
         self.assertEqual(caught.exception.status_code, 401)
 
     async def test_invalid_signature_is_rejected(self):
