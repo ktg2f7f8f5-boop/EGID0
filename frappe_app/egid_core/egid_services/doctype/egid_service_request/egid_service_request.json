@@ -274,6 +274,12 @@
       "read_only": 1
     },
     {
+      "fieldname": "consultation_payment_review_note",
+      "label": "Payment Review Note",
+      "fieldtype": "Small Text",
+      "permlevel": 1
+    },
+    {
       "fieldname": "consultation_appointment_status",
       "label": "Appointment Status",
       "fieldtype": "Select",
