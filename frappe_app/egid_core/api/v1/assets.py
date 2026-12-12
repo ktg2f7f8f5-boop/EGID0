@@ -292,7 +292,7 @@ def list_review_queue(start=0, page_length=20, verification_status="Pending Revi
         "EGID Industrial Asset",
         filters={"verification_status": verification_status, "publication_status": "Unpublished"},
         fields=["name", "asset_title", "asset_type", "governorate", "city",
-                "industrial_zone", "area_sqm", "transaction_type", "submitted_by",
+                "industrial_zone", "area_sqm", "transaction_type", "submitted_by", "license_status", "license_expiry_date",
                 "verification_status", "publication_status", "creation", "modified"],
         order_by="creation asc",
         start=start,
