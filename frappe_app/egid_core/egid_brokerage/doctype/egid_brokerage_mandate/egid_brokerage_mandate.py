@@ -4,6 +4,11 @@ from frappe.model.document import Document
 
 class EGIDBrokerageMandate(Document):
     def validate(self):
+        case = frappe.get_doc("EGID Brokerage Case", self.brokerage_case)
+        if case.industrial_asset != self.industrial_asset or case.client != self.client:
+            frappe.throw("Mandate asset and client must match its brokerage case.")
+        if case.status in ("New", "Lost", "On Hold"):
+            frappe.throw("Mandates require a qualified and active brokerage case.")
         if self.is_new() and (self.status != "Draft" or self.approved_by or self.approved_on):
             frappe.throw("New mandates must start as Draft and cannot be pre-approved.")
         previous = self.get_doc_before_save() if not self.is_new() else None
