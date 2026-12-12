@@ -1,0 +1,108 @@
+"""Durable worker queue, lease ownership, retry and human-review tests."""
+import os
+import sqlite3
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from egid_agents import delegation, registry, worker
+
+
+class WorkerTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        os.environ["EGID_AGENT_AUDIT_DB"] = os.path.join(self.temp.name, "worker.sqlite3")
+        registry.initialize_registry()
+        delegation.initialize_delegation()
+        worker.initialize_worker()
+        registry.transition_agent("industrial_asset", "testing", "human:test-admin", "Test")
+        registry.transition_agent("industrial_asset", "approved", "human:test-admin", "Test passed", "TEST")
+        registry.assign_human_manager(
+            "industrial_asset", "human:test-manager", "human:test-owner", "Test supervisor"
+        )
+        registry.transition_agent("industrial_asset", "active", "human:test-admin", "Approved for isolated test", "APPROVAL")
+        self.task = delegation.create_task(
+            "asset_review", "Worker test task", "Analyze sanitized asset metadata only.",
+            "human:test-admin"
+        )
+        delegation.assign_task(
+            self.task["task_id"], "industrial_asset", "human:test-admin", "Approved test assignment"
+        )
+
+    def tearDown(self):
+        os.environ.pop("EGID_AGENT_AUDIT_DB", None)
+        self.temp.cleanup()
+
+    def test_claim_is_atomic_and_only_one_worker_owns_lease(self):
+        first = worker.claim_task("worker-one")
+        second = worker.claim_task("worker-two")
+        self.assertEqual(first["task"]["task_id"], self.task["task_id"])
+        self.assertIsNone(second)
+        self.assertFalse(worker.renew_lease(self.task["task_id"], "wrong-token", "worker-one"))
+        self.assertTrue(worker.renew_lease(self.task["task_id"], first["lease_token"], "worker-one"))
+
+    def test_failed_attempt_enters_backoff_then_can_be_reclaimed(self):
+        first = worker.claim_task("worker-one")
+        failed = worker.fail_claim(first, RuntimeError("provider timeout"), "worker-one")
+        self.assertTrue(failed["accepted"])
+        self.assertFalse(failed["dead_letter"])
+        with sqlite3.connect(os.environ["EGID_AGENT_AUDIT_DB"]) as db:
+            db.execute("UPDATE worker_task_leases SET next_attempt_at=0 WHERE task_id=?",
+                       (self.task["task_id"],))
+        second = worker.claim_task("worker-two")
+        self.assertEqual(second["attempt"], 2)
+        self.assertTrue(second["reclaimed"])
+        self.assertFalse(worker.renew_lease(self.task["task_id"], first["lease_token"], "worker-one"))
+        self.assertTrue(worker.renew_lease(self.task["task_id"], second["lease_token"], "worker-two"))
+
+    def test_expired_lease_reclaims_with_new_token(self):
+        first = worker.claim_task("worker-one")
+        with sqlite3.connect(os.environ["EGID_AGENT_AUDIT_DB"]) as db:
+            db.execute("UPDATE worker_task_leases SET lease_expires_at=0 WHERE task_id=?",
+                       (self.task["task_id"],))
+        second = worker.claim_task("worker-two")
+        self.assertEqual(second["attempt"], 2)
+        self.assertNotEqual(first["lease_token"], second["lease_token"])
+
+    def test_four_provider_result_is_saved_and_human_review_remains_pending(self):
+        claim = worker.claim_task("worker-one")
+        providers = [
+            {"provider": name, "model": "test-model", "status": "completed",
+             "report": f"{name} evidence-based advisory output", "error": ""}
+            for name in ("gemini", "claude", "grok", "deepseek")
+        ]
+        result = {"status": "awaiting_admin_review", "providers": providers,
+                  "human_review_required": True, "execution_authorized": False}
+        with patch.object(worker, "run_four_model_review", return_value=result):
+            outcome = worker.execute_claim(claim, "worker-one")
+        self.assertEqual(outcome["status"], "awaiting_admin_review")
+        task = delegation.get_task(self.task["task_id"])
+        self.assertEqual(task["status"], "completed")
+        self.assertEqual(task["human_review"]["review_status"], "pending")
+        self.assertEqual(task["human_review"]["manager_id"], "human:test-manager")
+        with sqlite3.connect(os.environ["EGID_AGENT_AUDIT_DB"]) as db:
+            lease = db.execute("SELECT state FROM worker_task_leases WHERE task_id=?",
+                               (self.task["task_id"],)).fetchone()
+            stored = db.execute("SELECT result_sha256 FROM worker_execution_results WHERE task_id=?",
+                                (self.task["task_id"],)).fetchone()
+        self.assertEqual(lease[0], "completed")
+        self.assertEqual(stored[0], outcome["result_sha256"])
+
+    def test_dead_letter_after_retry_limit_creates_human_failure_review(self):
+        claim = worker.claim_task("worker-one")
+        with sqlite3.connect(os.environ["EGID_AGENT_AUDIT_DB"]) as db:
+            db.execute("UPDATE worker_task_leases SET attempt_count=? WHERE task_id=?",
+                       (worker.MAX_ATTEMPTS, self.task["task_id"]))
+        failed = worker.fail_claim(claim, RuntimeError("repeated provider outage"), "worker-one")
+        self.assertTrue(failed["dead_letter"])
+        task = delegation.get_task(self.task["task_id"])
+        self.assertEqual(task["status"], "failed")
+        self.assertEqual(task["human_review"]["review_status"], "pending")
+        with sqlite3.connect(os.environ["EGID_AGENT_AUDIT_DB"]) as db:
+            state = db.execute("SELECT state FROM worker_task_leases WHERE task_id=?",
+                               (self.task["task_id"],)).fetchone()[0]
+        self.assertEqual(state, "dead_letter")
+
+
+if __name__ == "__main__":
+    unittest.main()
