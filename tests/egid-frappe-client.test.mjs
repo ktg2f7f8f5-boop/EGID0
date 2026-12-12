@@ -191,3 +191,24 @@ test("EGID shell loads the Frappe adapter and shows truthful backend readiness s
   assert.match(html, /setState\("offline"\)/);
   assert.match(html, /setInterval\(check, 60000\)/);
 });
+
+
+test("Frappe client exposes human-supervised AI operations endpoints", async () => {
+  const calls = [];
+  const client = loadClient(async (url, init) => {
+    calls.push({ url: String(url), init });
+    return { ok: true, json: async () => ({ message: { ok: true } }) };
+  });
+  await client.getAgentSupervision();
+  await client.getHumanReviewQueue({ limit: 25 });
+  await client.assignAgentManager({ agent_id: "seo_intelligence", manager_user: "manager@example.com", scope: "SEO review", reason: "Assign owner" });
+  await client.reviewAgentTask({ task_id: "task-123", decision: "confirm", reason: "Evidence verified" });
+  assert.ok(calls[0].url.includes("ai_operations.list_agent_supervision"));
+  assert.ok(calls[1].url.includes("ai_operations.list_human_review_queue"));
+  assert.equal(new URL(calls[1].url).searchParams.get("limit"), "25");
+  assert.ok(calls[2].url.includes("ai_operations.assign_agent_manager"));
+  assert.equal(calls[2].init.method, "POST");
+  assert.ok(calls[3].url.includes("ai_operations.review_agent_task"));
+  assert.equal(calls[3].init.method, "POST");
+  assert.equal(calls[3].init.headers["X-Frappe-CSRF-Token"], "test-csrf");
+});
