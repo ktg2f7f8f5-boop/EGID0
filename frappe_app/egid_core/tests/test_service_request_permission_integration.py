@@ -632,7 +632,10 @@ class TestServiceRequestPermissionIntegration(FrappeTestCase):
 
         frappe.set_user(self.customer_one)
         with self.assertRaises(frappe.ValidationError):
-            create_consultation_booking(starts_at=now_datetime() - timedelta(minutes=1))
+            create_consultation_booking(
+                starts_at=now_datetime() - timedelta(minutes=1),
+                idempotency_key="egid-test-future-date-key-0001",
+            )
 
     def test_customer_cannot_set_session_amount_or_review_payment(self):
         booking = self._create_booking(self.customer_one)

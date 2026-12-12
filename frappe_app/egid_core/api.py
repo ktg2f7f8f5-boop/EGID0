@@ -395,6 +395,13 @@ def submit_payment_reference(booking, reference_text):
     if flt(booking_doc.session_amount) <= 0:
         frappe.throw(_("The session amount must be set by EGID Operations before submitting a transfer reference."))
 
+    active_reference = frappe.db.exists("Payment Reference", {
+        "booking": booking_name,
+        "status": ["in", ["Submitted", "Verified"]],
+    })
+    if active_reference:
+        frappe.throw(_("An active payment reference already exists for this booking."))
+
     fingerprint = _payment_reference_fingerprint(booking_name, reference_text)
     if frappe.db.exists("Payment Reference", {"reference_fingerprint": fingerprint}):
         frappe.throw(_("This transfer reference has already been submitted for this booking, including a rejected submission."))

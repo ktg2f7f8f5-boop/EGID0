@@ -19,6 +19,12 @@ class PaymentReference(frappe.model.document.Document):
         if self.is_new():
             if booking.booking_status != "Requested" or booking.payment_status != "Awaiting Transfer":
                 frappe.throw(_("A transfer reference can only be submitted for a requested booking awaiting transfer."))
+            active_reference = frappe.db.exists("Payment Reference", {
+                "booking": self.booking,
+                "status": ["in", ["Submitted", "Verified"]],
+            })
+            if active_reference:
+                frappe.throw(_("An active payment reference already exists for this booking."))
             normalized = " ".join((self.reference_text or "").split()).casefold()
             self.reference_fingerprint = hashlib.sha256(
                 f"{self.booking}\x1f{normalized}".encode("utf-8")
