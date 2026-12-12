@@ -3,7 +3,7 @@
 
 ## Objective
 
-Deliver the smallest safe control plane for internal EGID agents: a human-administered registry, lifecycle state machine, and review/audit trail. This MVP manages agent metadata and lifecycle state only; it does not start workers or grant execution permissions.
+Deliver a safe control plane for internal EGID agents: human-administered registry, lifecycle state machine, direct/backup supervision, manager review, and an optional bounded advisory worker. Lifecycle metadata does not itself activate a worker; execution requires an explicit task assignment, an Active agent, a direct human manager, configured provider credentials and EGID_WORKER_ENABLED=true.
 
 ## Existing baseline discovered
 
@@ -70,7 +70,7 @@ Activation requires both a human approval/certification evidence reference and a
 - No API for self-granting tools, changing role permissions, or deleting audit records.
 - No direct customer communication, publishing, financial action, official reply, or decision authority.
 - Existing tool allowlists remain deny-by-default.
-- No registry status is interpreted as runtime readiness until a worker supervisor and health checks are implemented.
+- Registry status alone is never interpreted as runtime readiness. Worker enablement, process heartbeat, provider readiness and lease health are separate signals exposed by the authenticated worker status endpoint.
 
 ## Acceptance tests required
 
@@ -84,13 +84,19 @@ Activation requires both a human approval/certification evidence reference and a
 8. Retired agent cannot be reactivated.
 9. No lifecycle endpoint launches a worker or executes business actions.
 10. Registry/audit persistence survives service restart when mounted volume is configured.
+11. Atomic task claim prevents two workers from owning the same lease.
+12. Expired leases are fenced and reclaimed with bounded retries.
+13. Provider circuit breaker opens and permits only a half-open recovery probe.
+14. Successful execution always creates pending human review; the worker cannot approve itself.
+15. Sensitive task context is blocked and redacted before model-provider submission.
 
 ## Explicitly not in MVP
 
-- Production worker process supervisor, durable execution queue, leases, retries, circuit breaker and health monitoring.
+- Production deployment, private Frappe/runtime connectivity, provider credentials and real manager identities.
 - Model/provider switching UI and live provider routing controls.
+- Automatic cross-agent substitution, staged agent-version cutover and rollback.
 - Automatic agent creation, self-modification, self-approval, or automatic retirement.
-- Production deployment, live customer data, and external audit-log shipping.
+- External tamper-resistant audit shipping and production restore drills.
 
 The manager-owned review queue and Frappe Desk operations page are implemented as an API-backed MVP, but still require a deployed Frappe site, private runtime, and configured secrets before operational use.
 
@@ -118,9 +124,9 @@ The Reverse Engineering and Applied Research Analyst is seeded as a Draft regist
 
 ## Replaceability and oversight standard
 
-The registry now seeds six additional logical roles in Draft: Research, Reverse Engineering and Growth Intelligence; Reverse Engineering and Applied Research; Market and Competitor Intelligence; SEO Intelligence; Marketing and Growth; and AI Governance and Oversight Supervisor. This is metadata registration only, not worker deployment or activation.
+The registry now seeds six additional logical roles in Draft: Research, Reverse Engineering and Growth Intelligence; Reverse Engineering and Applied Research; Market and Competitor Intelligence; SEO Intelligence; Marketing and Growth; and AI Governance and Oversight Supervisor. These roles remain in Draft. Role-specific advisory execution profiles exist, but they do not constitute separate model instances or authorize activation.
 
-The required successor-version, task continuity, independent policy plane, audit retention, supervisor-outage behavior, staged cutover and rollback design is defined in [EGID_AGENT_RESILIENCE_REPLACEMENT_AND_OVERSIGHT_2026-12-12.md](EGID_AGENT_RESILIENCE_REPLACEMENT_AND_OVERSIGHT_2026-12-12.md). Worker failover, durable queues, immutable version manifests, circuit breakers and rollback are still implementation gaps and must pass failure-injection tests before production use.
+The required successor-version, task continuity, independent policy plane, audit retention, supervisor-outage behavior, staged cutover and rollback design is defined in [EGID_AGENT_RESILIENCE_REPLACEMENT_AND_OVERSIGHT_2026-12-12.md](EGID_AGENT_RESILIENCE_REPLACEMENT_AND_OVERSIGHT_2026-12-12.md). Durable task leases, bounded retries, a provider circuit breaker and a colocated process supervisor are now implemented with isolated tests. Automatic cross-agent substitution, immutable agent-version manifests, staged cutover/rollback and broader failure-injection tests remain gaps before production use.
 
 ## Data intelligence and fixed reporting extension
 
@@ -143,4 +149,22 @@ The Frappe Desk page is named **EGID AI Operations**. It provides manager assign
 
 The runtime bridge is server-to-server. The browser never receives the runtime admin token or HMAC secret. The Frappe site must privately configure egid_agent_runtime_url, egid_agent_admin_token and egid_agent_proxy_secret; the runtime must privately configure the matching EGID_AGENT_ADMIN_TOKEN and EGID_TRUSTED_PROXY_SECRET. Explicit owner and operations-admin principal allowlists must be provisioned with real Frappe user IDs. No real human manager identities have been invented or preassigned.
 
-**Deployment boundary:** the page, bridge and runtime endpoints are committed to the repository and covered by static/runtime CI as those runs complete. They are not yet a live operational system: no Frappe site, private runtime host, secret exchange, SSO deployment, production audit shipping or worker processes have been provisioned in this branch. GitHub Pages remains a static preview only.
+**Deployment boundary:** the page, bridge, worker and runtime endpoints are committed to the repository. The worker is disabled by default. No Frappe site, private runtime host, secret exchange, real provider credentials, production audit shipping or production worker process has been provisioned in this branch. GitHub Pages remains a static preview only.
+
+## Implemented extension — Durable advisory task execution
+
+The runtime now includes a separate worker loop and process supervisor:
+- Atomic task claims backed by SQLite leases and unique lease tokens.
+- Lease heartbeats, expiry detection and stale-worker fencing.
+- Bounded retries with exponential backoff and a dead-letter state.
+- Provider-pool circuit breaker with closed/open/half-open recovery.
+- Worker process restart with bounded backoff, colocated with the API so both use the same persistent SQLite volume.
+- Versioned advisory profiles for all 17 registered roles. Profiles define role mission, expected deliverables and hard boundaries; they do not grant tools or create independent specialist model instances.
+- The execution adapter uses the existing four-provider advisory review engine. It preserves partial-provider outcomes and records result JSON plus SHA-256 digest.
+- Sensitive contact, identity, banking and secret-like patterns are detected locally; flagged task text is redacted and sent to manager review without provider submission.
+- Every successful execution moves to the assigned human manager's review queue. Failure exhaustion and quarantine also create human review items.
+- GET /v1/ops/workers and the Frappe Desk health panel report worker switch, heartbeat, leases, retries, dead-letter counts and circuit state.
+
+The worker is disabled by default and requires explicit private-host configuration. It processes only explicitly assigned tasks for Active agents with direct human managers. It cannot communicate with customers, publish, spend, write production data or approve results. The same runtime service and persistent /data volume must host API and worker while SQLite is used; do not split them into services with separate volumes.
+
+**Not yet production-ready:** no external hosting, volume, provider keys, real human principals, deployed Frappe bridge, production audit export or disaster-recovery drill has been configured by these code changes. The regex data guard is defense-in-depth, not a substitute for human data minimization and approved provider data-processing terms.
