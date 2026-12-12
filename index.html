@@ -3513,16 +3513,16 @@ window.egidMapView = function(isAr){
   const rows = list.map(a => {
     const g = window.EGID_GEO[a.id];
     const nm = isAr ? (a.name || a.id) : (a.nameEn || a.name || a.id);
-    return '<div style="display:flex;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)"><span>' + nm + '</span><small style="color:var(--sec)">' + (g ? (isAr ? 'موقع موثق' : 'Verified location') : (isAr ? 'لا توجد إحداثيات موثقة' : 'No verified coordinates')) + (g ? '<div style="width:100%;font-size:12px">' + window.egidDirHtml(g, a.id) + '</div>' : '') + '</small></div>';
+    return '<div style="display:flex;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)"><span>' + nm + '</span><small style="color:var(--sec)">' + (g ? (isAr ? 'إحداثيات مسجلة — تحتاج مراجعة' : 'Coordinates recorded — review required') : (isAr ? 'لا توجد إحداثيات موثقة' : 'No verified coordinates')) + (g ? '<div style="width:100%;font-size:12px">' + window.egidDirHtml(g, a.id) + '</div>' : '') + '</small></div>';
   }).join('');
   const seen = new Set(list.map(a => a.id));
   const extraRows = Object.keys(window.EGID_GEO).filter(id => !seen.has(id)).map(id => {
     const g = window.EGID_GEO[id];
     const nm = id === 'AST-LAND-2' ? (isAr ? 'القطعة 2 — منطقة الإسكان الأخضر بحدائق العاشر' : 'Plot 2 — Green Housing, Hadaek El-Obour') : id;
-    return '<div style="padding:10px 12px;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px"><span>' + nm + '</span><small style="color:var(--sec)">' + (isAr ? 'موقع موثق — قيد التحقق' : 'Verified location — under verification') + '</small></div><div style="font-size:12px;margin-top:4px">' + window.egidDirHtml(g, id) + '</div></div>';
+    return '<div style="padding:10px 12px;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px"><span>' + nm + '</span><small style="color:var(--sec)">' + (isAr ? 'إحداثيات مسجلة — قيد التحقق' : 'Coordinates recorded — under verification') + '</small></div><div style="font-size:12px;margin-top:4px">' + window.egidDirHtml(g, id) + '</div></div>';
   }).join('');
   return { ttl: isAr ? 'الخريطة' : 'Map', h:
-    '<div class="card" style="margin:8px 0"><h3>' + (isAr ? 'الأصول على الخريطة' : 'Assets on the map') + '</h3><p>' + (isAr ? 'تُعرض فقط المواقع الموثقة. غيرها لا يظهر بموقع مختلق.' : 'Only verified locations are shown. Others are not placed on an invented point.') + '</p></div>' +
+    '<div class="card" style="margin:8px 0"><h3>' + (isAr ? 'الأصول على الخريطة' : 'Assets on the map') + '</h3><p>' + (isAr ? 'تُعرض النقاط ذات الإحداثيات المسجلة مع بيان مصدرها وحالة مراجعتها. غيرها لا يظهر بموقع مختلق.' : 'Only recorded coordinate points are shown with their source and review state. Other assets are not placed at invented locations.') + '</p></div>' +
     '<div style="display:flex;gap:8px;margin:6px 0"><button class="chip on" data-base="sat">' + (isAr ? 'قمر صناعي' : 'Satellite') + '</button><button class="chip" data-base="street">' + (isAr ? 'شوارع' : 'Streets') + '</button></div>' +
     '<div id="egid-map" style="height:56vh;border-radius:16px;overflow:hidden;border:1px solid var(--gold2)"></div>' +
     '<div class="group" style="margin-top:10px">' + extraRows + rows + '</div>' };
@@ -3540,7 +3540,7 @@ window.egidInitMap = function(){
     if (window._egidMap) { window._egidMap.remove(); window._egidMap = null; }
     const map = window.L.map(el, { zoomControl: true });
     const sat = window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Satellite © Esri' });
-    const st  = window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: '© OpenStreetMap' });
+    const st  = window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Map data © Esri, HERE, Garmin, FAO, NOAA, USGS' });
     sat.addTo(map); window._egidMap = map; window._egidLayers = { sat: sat, street: st };
     const pts = [];
     Object.keys(window.EGID_GEO).forEach(function(id){
@@ -3708,7 +3708,7 @@ window.egidSetBase = function(which){
       if (el._leaflet_map) { el._leaflet_map.remove(); }
       const m = window.L.map(el, { zoomControl: true });
       const sat = window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Satellite © Esri' });
-      const st  = window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: '© OpenStreetMap' });
+      const st  = window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Map data © Esri, HERE, Garmin, FAO, NOAA, USGS' });
       sat.addTo(m);
       window.L.marker([g.lat, g.lng]).addTo(m).bindPopup('<b>' + id + '</b>');
       m.setView([g.lat, g.lng], 17);
