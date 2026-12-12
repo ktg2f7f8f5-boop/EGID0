@@ -21,6 +21,9 @@
     },
     {
       "role": "EGID Finance Officer"
+    },
+    {
+      "role": "EGID Read Only Auditor"
     }
   ],
   "icon": "chart-line"
