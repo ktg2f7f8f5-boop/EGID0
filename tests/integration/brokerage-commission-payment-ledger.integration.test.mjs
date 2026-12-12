@@ -35,6 +35,9 @@ async function record(db,amount,options={}) {
 }
 test("partial evidenced receipts settle commission only at exact full amount",async()=>{
  const db=await setup(); try {
+  await asUser(db,ids.owner,"authenticated",async()=>{
+   await assert.rejects(db.query("UPDATE public.brokerage_commissions SET status = 'paid' WHERE id = $1",[ids.commission]),/exact matching receipt evidence/i);
+  });
   await asUser(db,ids.finance,"authenticated",async()=>{
    await record(db,10000,{reference:"BANK-REF-001",evidence:"private://receipt-001"});
    assert.equal((await db.query("SELECT status FROM public.brokerage_commissions WHERE id=$1",[ids.commission])).rows[0].status,"invoiced");
