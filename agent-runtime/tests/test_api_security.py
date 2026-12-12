@@ -1,0 +1,82 @@
+"""Tests for signed, replay-resistant human identity assertions from Frappe."""
+import hashlib
+import hmac
+import os
+import tempfile
+import time
+import unittest
+from types import SimpleNamespace
+
+from fastapi import HTTPException
+from fastapi.security import HTTPAuthorizationCredentials
+
+from egid_agents.api import require_human_admin
+
+
+class HumanProxyIdentityTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        os.environ["EGID_AGENT_AUDIT_DB"] = os.path.join(self.temp.name, "audit.sqlite3")
+        os.environ["EGID_AGENT_ADMIN_TOKEN"] = "test-admin-token"
+        os.environ["EGID_TRUSTED_PROXY_SECRET"] = "test-proxy-secret-with-sufficient-entropy"
+        self.principal = "human:manager@example.test"
+        self.timestamp = str(int(time.time()))
+        self.nonce = "test-nonce-value-long-enough-123456"
+        self.path = "/v1/ops/agents/seo_intelligence/supervision"
+
+    def tearDown(self):
+        for key in ("EGID_AGENT_AUDIT_DB", "EGID_AGENT_ADMIN_TOKEN", "EGID_TRUSTED_PROXY_SECRET"):
+            os.environ.pop(key, None)
+        self.temp.cleanup()
+
+    def _headers(self):
+        message = f"{self.timestamp}:{self.nonce}:{self.principal}:POST:{self.path}"
+        signature = hmac.new(
+            os.environ["EGID_TRUSTED_PROXY_SECRET"].encode(),
+            message.encode(), hashlib.sha256
+        ).hexdigest()
+        return signature
+
+    async def _verify(self, signature=None, timestamp=None, nonce=None):
+        request = SimpleNamespace(
+            method="POST",
+            url=SimpleNamespace(path=self.path),
+        )
+        credentials = HTTPAuthorizationCredentials(
+            scheme="Bearer", credentials="test-admin-token"
+        )
+        return await require_human_admin(
+            request=request,
+            credentials=credentials,
+            principal=self.principal,
+            timestamp=timestamp or self.timestamp,
+            signature=signature if signature is not None else self._headers(),
+            nonce=nonce or self.nonce,
+        )
+
+    async def test_signed_human_identity_is_accepted_once(self):
+        self.assertEqual(await self._verify(), self.principal)
+        with self.assertRaises(HTTPException) as caught:
+            await self._verify()
+        self.assertEqual(caught.exception.status_code, 401)
+
+    async def test_invalid_signature_is_rejected(self):
+        with self.assertRaises(HTTPException) as caught:
+            await self._verify(signature="0" * 64)
+        self.assertEqual(caught.exception.status_code, 401)
+
+    async def test_expired_assertion_is_rejected(self):
+        expired = str(int(time.time()) - 180)
+        with self.assertRaises(HTTPException) as caught:
+            await self._verify(timestamp=expired)
+        self.assertEqual(caught.exception.status_code, 401)
+
+    async def test_missing_proxy_secret_fails_closed(self):
+        os.environ.pop("EGID_TRUSTED_PROXY_SECRET")
+        with self.assertRaises(HTTPException) as caught:
+            await self._verify()
+        self.assertEqual(caught.exception.status_code, 503)
+
+
+if __name__ == "__main__":
+    unittest.main()
