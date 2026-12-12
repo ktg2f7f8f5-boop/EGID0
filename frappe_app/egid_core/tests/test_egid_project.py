@@ -102,7 +102,6 @@ class TestEGIDProject(FrappeTestCase):
         self.assertIn('type: "GET"', script)
         self.assertIn('frappe.new_doc("EGID Project")', script)
         self.assertIn("canCreateProject", script)
-        self.assertIn('"EGID Read Only Auditor"', script) if False else None
         self.assertIn('"EGID Verification Officer"', script)
         self.assertIn("egid-project-control", {
             row.link_to for row in workspace.links
