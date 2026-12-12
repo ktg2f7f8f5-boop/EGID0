@@ -252,10 +252,13 @@ def assign_task(task_id: str, agent_id: str, actor_id: str, reason: str,
             WHERE type='table' AND name='worker_task_leases'""").fetchone()
         if worker_table:
             worker_columns = {row[1] for row in db.execute("PRAGMA table_info(worker_task_leases)").fetchall()}
+            if "retry_count" not in worker_columns:
+                db.execute("ALTER TABLE worker_task_leases ADD COLUMN retry_count INTEGER NOT NULL DEFAULT 0")
+                db.execute("UPDATE worker_task_leases SET retry_count=attempt_count WHERE attempt_count>0")
             if "next_attempt_at" not in worker_columns:
                 db.execute("ALTER TABLE worker_task_leases ADD COLUMN next_attempt_at INTEGER NOT NULL DEFAULT 0")
             db.execute("""UPDATE worker_task_leases SET worker_id='',lease_token='',
-                lease_expires_at=0,heartbeat_at=?,attempt_count=0,next_attempt_at=0,
+                lease_expires_at=0,heartbeat_at=?,retry_count=0,next_attempt_at=0,
                 state='retry',last_error='Requeued by authorized human reassignment',updated_at=?
                 WHERE task_id=?""", (now, now, task_id))
         db.execute("""INSERT INTO task_human_reviews
