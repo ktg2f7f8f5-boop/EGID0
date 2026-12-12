@@ -97,7 +97,7 @@ class DelegationTests(unittest.TestCase):
                                                    "Finished", "Evidence-backed result")
         self.assertEqual(completed["human_review"]["review_status"], "pending")
         self.assertEqual(completed["human_review"]["manager_id"], "human:test-manager")
-        queue = delegation.list_human_review_queue()
+        queue = delegation.list_human_review_queue(reviewer_id="human:test-manager")
         self.assertEqual([x["task_id"] for x in queue], [task["task_id"]])
         with self.assertRaises(PermissionError):
             delegation.review_task(task["task_id"], "human:other-manager", "confirm", "Not assigned")
@@ -105,7 +105,7 @@ class DelegationTests(unittest.TestCase):
                                            "confirm", "Output and evidence verified")
         self.assertEqual(reviewed["human_review"]["review_status"], "confirmed")
         self.assertEqual(reviewed["human_review"]["reviewer_id"], "human:test-manager")
-        self.assertEqual(delegation.list_human_review_queue(), [])
+        self.assertEqual(delegation.list_human_review_queue(reviewer_id="human:test-manager"), [])
 
 
     def test_open_human_reviews_transfer_when_agent_manager_changes(self):
