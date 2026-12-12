@@ -86,3 +86,20 @@ Commits:
 The registry initialization now creates SQLite triggers that reject UPDATE and DELETE operations against `agent_lifecycle_audit`. A regression test records a lifecycle transition, attempts both forms of mutation, expects database integrity errors, and verifies the original history row remains present.
 
 **CI status at log authoring:** pending for the new commits. The previous Agent Runtime run [48959334709](https://github.com/ktg2f7f8f5-boop/EGID0/actions/runs/48959334709) completed successfully, including the container build and colocated API/worker supervisor smoke test. The current change must pass a fresh run before this guard is marked verified.
+
+
+### 5. Immutable lifecycle audit verification — commit d26c0685
+
+The regression test initially failed because its test module omitted the `sqlite3` import. The import was added in commit `d26c0685ddd3ee530a8dfa61c4a72e5c49951208`; no runtime policy was relaxed to resolve the failure.
+
+**Verified CI for commit `d26c0685ddd3ee530a8dfa61c4a72e5c49951208`:**
+
+- Agent Runtime CI [48960152802](https://github.com/ktg2f7f8f5-boop/EGID0/actions/runs/48960152802) — success. Confirmed steps: Python compilation, registry unit tests, API import, runtime container build, and colocated API/worker supervisor smoke test.
+- Static checks [48960152812](https://github.com/ktg2f7f8f5-boop/EGID0/actions/runs/48960152812) — success. Confirmed steps: Agent Runtime unit/recovery tests, DocType JSON validation, frontend adapter syntax, EGID UI smoke tests, and Vite preview build.
+- GitHub Pages [48960151900](https://github.com/ktg2f7f8f5-boop/EGID0/actions/runs/48960151900) — success. Build, artifact upload, and deployment jobs completed.
+
+The lifecycle audit immutability test is included in the passing Agent Runtime registry unit-test step.
+
+**Scope limitation:** these CI checks validate the repository's automated tests and container/supervisor smoke environment. They do not establish a live Frappe deployment, live Supabase transaction coverage, or production readiness. The brokerage transport test remains mocked as documented above.
+
+The branch head was verified as `d26c0685ddd3ee530a8dfa61c4a72e5c49951208`. No merge to `main`, and no access or changes to `EGID1`.
