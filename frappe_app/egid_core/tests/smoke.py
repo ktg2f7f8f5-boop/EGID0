@@ -3,7 +3,12 @@ import frappe
 
 def verify_installation():
     """Small post-test smoke check for the disposable Frappe v16 site."""
-    expected = ("EGID Industrial Asset", "EGID Asset Inquiry")
+    expected = (
+        "EGID Industrial Asset", "EGID Asset Inquiry",
+        "EGID Brokerage Mandate", "EGID Brokerage Viewing",
+        "EGID Brokerage Offer", "EGID Brokerage Deal",
+        "EGID Brokerage Commission", "EGID Brokerage Payment Receipt",
+    )
     missing = [name for name in expected if not frappe.db.exists("DocType", name)]
     if missing:
         raise RuntimeError("Missing EGID DocTypes: " + ", ".join(missing))
