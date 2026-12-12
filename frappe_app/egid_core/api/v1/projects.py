@@ -163,6 +163,12 @@ def add_project_reference(project, reference_type, reference_name,
     if not frappe.db.exists(doctype, reference_name):
         frappe.throw("السجل المراد ربطه غير موجود.")
     doc = frappe.get_doc("EGID Project", project)
+    if doc.project_status in ("Cancelled", "Archived"):
+        frappe.throw("لا يمكن إضافة روابط جديدة إلى مشروع ملغى أو مؤرشف.")
+    if reference_type in ("Service Request", "License Compliance Record"):
+        existing_project = frappe.db.get_value(doctype, reference_name, "project_reference")
+        if existing_project and existing_project != doc.name:
+            frappe.throw("السجل مرتبط بالفعل بمشروع آخر: {0}".format(existing_project))
     if any(row.reference_type == reference_type and row.reference_name == reference_name
            for row in doc.references):
         frappe.throw("السجل مرتبط بالمشروع بالفعل.")
