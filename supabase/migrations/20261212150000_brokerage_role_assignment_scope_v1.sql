@@ -72,22 +72,37 @@ CREATE POLICY brokerage_assignment_events_scoped_read
       WHERE c.id = brokerage_case_assignment_events.case_id
         AND c.assigned_to = (SELECT auth.uid())
     )
-    OR EXISTS (
-      SELECT 1
-      FROM public.brokerage_case_assignment_events current_assignment
-      WHERE current_assignment.case_id = brokerage_case_assignment_events.case_id
-        AND current_assignment.supervisor_user_id = (SELECT auth.uid())
-        AND NOT EXISTS (
-          SELECT 1
-          FROM public.brokerage_case_assignment_events newer
-          WHERE newer.case_id = current_assignment.case_id
-            AND (newer.created_at, newer.id) > (current_assignment.created_at, current_assignment.id)
-        )
-    )
+    OR private.is_current_brokerage_supervisor(brokerage_case_assignment_events.case_id)
   );
 
 REVOKE ALL ON TABLE public.brokerage_case_assignment_events FROM anon, authenticated;
 GRANT SELECT ON TABLE public.brokerage_case_assignment_events TO authenticated;
+
+-- RLS-safe current-supervisor predicate avoids recursive policy evaluation.
+CREATE OR REPLACE FUNCTION private.is_current_brokerage_supervisor(p_case_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public, auth, pg_temp
+AS $function$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.brokerage_case_assignment_events current_assignment
+    WHERE current_assignment.case_id = p_case_id
+      AND current_assignment.supervisor_user_id = auth.uid()
+      AND NOT EXISTS (
+        SELECT 1
+        FROM public.brokerage_case_assignment_events newer
+        WHERE newer.case_id = current_assignment.case_id
+          AND (newer.created_at, newer.id) > (current_assignment.created_at, current_assignment.id)
+      )
+  );
+$function$;
+
+REVOKE ALL ON FUNCTION private.is_current_brokerage_supervisor(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION private.is_current_brokerage_supervisor(uuid) TO authenticated;
+
 
 CREATE OR REPLACE FUNCTION private.prevent_brokerage_assignment_event_mutation()
 RETURNS trigger
@@ -198,18 +213,7 @@ BEGIN
 
   IF NOT private.is_platform_admin()
      AND v_current_broker_user_id IS NOT NULL
-     AND NOT EXISTS (
-       SELECT 1
-       FROM public.brokerage_case_assignment_events current_assignment
-       WHERE current_assignment.case_id = p_case_id
-         AND current_assignment.supervisor_user_id = v_actor
-         AND NOT EXISTS (
-           SELECT 1
-           FROM public.brokerage_case_assignment_events newer
-           WHERE newer.case_id = current_assignment.case_id
-             AND (newer.created_at, newer.id) > (current_assignment.created_at, current_assignment.id)
-         )
-     ) THEN
+     AND NOT private.is_current_brokerage_supervisor(p_case_id) THEN
     RAISE EXCEPTION 'Supervisor may only reassign cases under their current direct supervision'
       USING ERRCODE = 'insufficient_privilege';
   END IF;
@@ -245,18 +249,7 @@ CREATE POLICY brokerage_cases_assigned_staff_read
   FOR SELECT TO authenticated
   USING (
     assigned_to = (SELECT auth.uid())
-    OR EXISTS (
-      SELECT 1
-      FROM public.brokerage_case_assignment_events e
-      WHERE e.case_id = brokerage_cases.id
-        AND e.supervisor_user_id = (SELECT auth.uid())
-        AND NOT EXISTS (
-          SELECT 1
-          FROM public.brokerage_case_assignment_events newer
-          WHERE newer.case_id = e.case_id
-            AND (newer.created_at, newer.id) > (e.created_at, e.id)
-        )
-    )
+    OR private.is_current_brokerage_supervisor(brokerage_cases.id)
   );
 
 DROP POLICY IF EXISTS brokerage_viewings_assigned_staff_read ON public.brokerage_viewings;
@@ -265,23 +258,12 @@ CREATE POLICY brokerage_viewings_assigned_staff_read
   FOR SELECT TO authenticated
   USING (
     EXISTS (
-      SELECT 1 FROM public.brokerage_cases c
+      SELECT 1
+      FROM public.brokerage_cases c
       WHERE c.id = brokerage_viewings.case_id
-        AND (
-          c.assigned_to = (SELECT auth.uid())
-          OR EXISTS (
-            SELECT 1
-            FROM public.brokerage_case_assignment_events e
-            WHERE e.case_id = c.id
-              AND e.supervisor_user_id = (SELECT auth.uid())
-              AND NOT EXISTS (
-                SELECT 1 FROM public.brokerage_case_assignment_events newer
-                WHERE newer.case_id = e.case_id
-                  AND (newer.created_at, newer.id) > (e.created_at, e.id)
-              )
-          )
-        )
+        AND c.assigned_to = (SELECT auth.uid())
     )
+    OR private.is_current_brokerage_supervisor(brokerage_viewings.case_id)
   );
 
 DROP POLICY IF EXISTS brokerage_offers_assigned_staff_read ON public.brokerage_offers;
@@ -290,23 +272,12 @@ CREATE POLICY brokerage_offers_assigned_staff_read
   FOR SELECT TO authenticated
   USING (
     EXISTS (
-      SELECT 1 FROM public.brokerage_cases c
+      SELECT 1
+      FROM public.brokerage_cases c
       WHERE c.id = brokerage_offers.case_id
-        AND (
-          c.assigned_to = (SELECT auth.uid())
-          OR EXISTS (
-            SELECT 1
-            FROM public.brokerage_case_assignment_events e
-            WHERE e.case_id = c.id
-              AND e.supervisor_user_id = (SELECT auth.uid())
-              AND NOT EXISTS (
-                SELECT 1 FROM public.brokerage_case_assignment_events newer
-                WHERE newer.case_id = e.case_id
-                  AND (newer.created_at, newer.id) > (e.created_at, e.id)
-              )
-          )
-        )
+        AND c.assigned_to = (SELECT auth.uid())
     )
+    OR private.is_current_brokerage_supervisor(brokerage_offers.case_id)
   );
 
 DROP POLICY IF EXISTS brokerage_deals_assigned_staff_read ON public.brokerage_deals;
@@ -315,23 +286,12 @@ CREATE POLICY brokerage_deals_assigned_staff_read
   FOR SELECT TO authenticated
   USING (
     EXISTS (
-      SELECT 1 FROM public.brokerage_cases c
+      SELECT 1
+      FROM public.brokerage_cases c
       WHERE c.id = brokerage_deals.case_id
-        AND (
-          c.assigned_to = (SELECT auth.uid())
-          OR EXISTS (
-            SELECT 1
-            FROM public.brokerage_case_assignment_events e
-            WHERE e.case_id = c.id
-              AND e.supervisor_user_id = (SELECT auth.uid())
-              AND NOT EXISTS (
-                SELECT 1 FROM public.brokerage_case_assignment_events newer
-                WHERE newer.case_id = e.case_id
-                  AND (newer.created_at, newer.id) > (e.created_at, e.id)
-              )
-          )
-        )
+        AND c.assigned_to = (SELECT auth.uid())
     )
+    OR private.is_current_brokerage_supervisor(brokerage_deals.case_id)
   );
 
 -- Finance may inspect commission records, but cannot alter them through this policy.
