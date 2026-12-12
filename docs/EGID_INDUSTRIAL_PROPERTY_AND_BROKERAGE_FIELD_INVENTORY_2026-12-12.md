@@ -302,3 +302,23 @@ The stage is not complete until:
 - No duplicate source-of-truth writes exist across Supabase and Frappe.
 
 No merge to `main`, no change to EGID1, and no production activation is authorized by this planning document.
+
+
+## 9.7 Technical/legal property editor — development implementation
+
+The development branch now includes an additive first-pass field set in:
+- `supabase/migrations/20261212140000_industrial_property_technical_legal_fields_v1.sql`
+- `App.tsx` administrator property editor and its admin-only record projections.
+- `tests/industrial-property-technical-fields.test.mjs`
+
+Added fields:
+- Plot identity: plot number and block number.
+- Dimensions: plot length/width, building height and clear height.
+- Structure: steel, reinforced concrete, mixed, other or unknown.
+- Utilities: electrical capacity and connection status, water, drainage, natural gas and telecom status.
+- Fire safety: recorded status and internal notes.
+- Legal evidence tracking: ownership status/reference and building-permit status/reference.
+
+All new fields are nullable where appropriate or default to `unknown`; unknown is not interpreted as absent, available, compliant or legally verified. Numeric measurements must be positive when supplied. The UI intentionally does not assume a rectangular plot area from length × width because parcel geometry may be irregular. Internal evidence references are excluded from the public property projection; this is not a document vault and does not authorize raw document URLs.
+
+**Deployment state:** migration is committed to the development branch only and has not been applied to the live Supabase project. Until the migration is applied and schema cache refreshed in a controlled staging environment, the new editor fields cannot be considered live/persisted. The live database, RLS, audit behavior and real property records have not been altered by this change.
