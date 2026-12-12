@@ -69,6 +69,41 @@
       "in_list_view": 0
     },
     {
+      "fieldname": "reconciliation_status",
+      "label": "Reconciliation Status",
+      "fieldtype": "Select",
+      "options": "Pending Reconciliation\nReconciled\nRejected",
+      "default": "Pending Reconciliation",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "payment_entry",
+      "label": "ERPNext Payment Entry",
+      "fieldtype": "Link",
+      "options": "Payment Entry",
+      "read_only": 1
+    },
+    {
+      "fieldname": "allocation_reference",
+      "label": "ERPNext Allocation Reference",
+      "fieldtype": "Data",
+      "read_only": 1
+    },
+    {
+      "fieldname": "reconciled_by",
+      "label": "Reconciled By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1
+    },
+    {
+      "fieldname": "reconciled_on",
+      "label": "Reconciled On",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    },
+    {
       "fieldname": "notes",
       "label": "Notes",
       "fieldtype": "Small Text",
