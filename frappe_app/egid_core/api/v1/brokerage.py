@@ -97,16 +97,19 @@ def complete_deal(name, agreement_reference=None):
 
 
 @frappe.whitelist(methods=["POST"])
-def issue_commission_invoice(name, invoice_reference):
+def issue_commission_invoice(name, invoice_reference=None):
+    """Fail closed until the ERPNext Sales Invoice integration is implemented.
+
+    A free-text reference is not an accounting invoice and must never move an
+    EGID commission into Invoiced. The replacement action will create and link
+    a Draft ERPNext Sales Invoice with idempotency and Finance validation.
+    """
     _require_role("EGID Finance Officer", "System Manager")
-    if not invoice_reference:
-        frappe.throw("An invoice reference is required.")
-    doc = frappe.get_doc("EGID Brokerage Commission", name)
-    if doc.status != "Pending":
-        frappe.throw("Only pending commissions can be invoiced.")
-    doc.status = "Invoiced"
-    doc.invoice_reference = invoice_reference
-    return _save_workflow_action(doc)
+    frappe.throw(
+        "ERPNext invoice integration is not enabled. Do not mark this commission "
+        "Invoiced using a reference only; use the verified ERPNext invoice workflow "
+        "when it becomes available."
+    )
 
 
 @frappe.whitelist(methods=["POST"])
