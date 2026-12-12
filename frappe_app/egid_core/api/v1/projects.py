@@ -26,6 +26,9 @@ REFERENCE_TYPES = {
     "Service Request": "EGID Service Request",
     "Industrial Asset": "EGID Industrial Asset",
     "License Compliance Record": "EGID License Compliance Record",
+    "Brokerage Case": "EGID Brokerage Case",
+    "Brokerage Mandate": "EGID Brokerage Mandate",
+    "Brokerage Deal": "EGID Brokerage Deal",
 }
 
 
