@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: egid0-agent-runtime
+    name: egid0-agent-runtime-preview
     runtime: docker
     plan: free
     rootDir: agent-runtime
@@ -12,3 +12,7 @@ services:
         value: "8080"
       - key: EGID_AGENT_AUDIT_DB
         value: /tmp/egid0-agent-audit.sqlite3
+      - key: EGID_WORKER_ENABLED
+        value: "false"
+
+# Preview-only: ephemeral filesystem, no worker execution, no production customer data.
