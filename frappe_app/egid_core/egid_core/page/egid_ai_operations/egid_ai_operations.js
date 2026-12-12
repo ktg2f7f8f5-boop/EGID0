@@ -82,6 +82,8 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
     }
 
     function renderAgents(items) {
+        const canAssignManagers = frappe.user.has_role("System Manager") ||
+            frappe.user.has_role("EGID AI Operations Manager");
         const html = items.map((item) => {
             const assigned = item.manager_id;
             const status = assigned ? __("Manager assigned") : __("Owner / senior management fallback — direct manager required");
@@ -93,9 +95,9 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
                 <div class="text-muted small">${__("Direct manager")}: ${esc(item.manager_id || __("Not assigned"))}</div>
                 <div class="text-muted small">${__("Backup manager")}: ${esc(item.backup_manager_id || __("Not assigned"))}</div>
                 <div class="text-muted small">${__("Escalation")}: ${esc(item.escalation_authority)}</div>
-                <button class="btn btn-xs btn-default egid-assign-manager" data-agent="${esc(item.agent_id)}">
+                ${canAssignManagers ? `<button class="btn btn-xs btn-default egid-assign-manager" data-agent="${esc(item.agent_id)}">
                     ${assigned ? __("Change manager") : __("Assign manager")}
-                </button>
+                </button>` : ""}
             </div>`;
         }).join("");
         root.find(".egid-agent-list").html(html || `<p class="text-muted">${__("No agents registered.")}</p>`);
