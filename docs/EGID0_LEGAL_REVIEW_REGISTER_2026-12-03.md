@@ -92,3 +92,18 @@ When the Legal Data Hunter quota is available, research in this order:
 8. IP, confidentiality, trade secrets, and industrial-property data.
 
 For each issue: legislation first, then high-court case law where available, then official regulator/ministry doctrine; run contrary/exception searches and temporal checks; resolve every cited reference. Never infer current law from an unverified summary.
+
+
+## 8. Client agreement and pre-onboarding gate — added 2026-12-12
+
+A working client agreement has been drafted at `docs/EGID_CLIENT_AGREEMENT_DRAFT_AR_EN_2026-12-12.md`. It is an internal draft only and must not be presented as a final contract or used for signature until Egyptian counsel reviews and approves the legal entity identity, service role, brokerage mandate, commission, payment/funds flow, privacy, electronic acceptance, liability, dispute, and tax clauses.
+
+**Mandatory operating rule:** no new live client engagement is activated until the approved agreement version and applicable service/brokerage annex are linked to the client and service record, the authorized EGID approver is recorded, and client acceptance evidence is retained. Any exception requires documented legal and management approval; no UI-only checkbox may bypass the server-side gate.
+
+Related operating controls:
+- `docs/EGID_OPERATIONAL_KPI_FRAMEWORK_2026-12-12.md` — 100% agreement and mandate completeness gates.
+- `docs/EGID_HUMAN_REVIEW_STANDARD_2026-12-12.md` — human approval and separation of duties.
+- `docs/EGID_BACKUP_AND_DISASTER_RECOVERY_PLAN_2026-12-12.md` — backup/restore release gate.
+- `docs/EGID_CONTROLLED_EXPANSION_PLAN_2026-12-12.md` — phased go/no-go expansion.
+
+This addition does not close any legal issue in Sections 2–7 above. The legal register remains open until source-verified counsel sign-off is recorded.
