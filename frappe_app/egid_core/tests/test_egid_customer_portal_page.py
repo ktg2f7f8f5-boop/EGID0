@@ -12,7 +12,7 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
         route_root = app_root / "www"
         self.assertTrue((route_root / "egid_portal.py").is_file())
         page = (route_root / "egid-portal.html").read_text()
-        controller = (route_root / "egid-portal.py").read_text()
+        controller = (route_root / "egid_portal.py").read_text()
         self.assertIn("get_my_egid_portal_overview", page)
         self.assertIn("EGID Client", controller)
         self.assertIn("frappe.PermissionError", controller)
@@ -22,12 +22,12 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
     def test_customer_portal_route_context_rejects_guest_and_non_client(self):
         from egid_core.www import egid_portal
 
-        with patch.object(frappe.session, "user", "Guest"):
+        with patch.dict(frappe.session, {"user": "Guest"}):
             with self.assertRaises(frappe.PermissionError):
                 egid_portal.get_context(frappe._dict())
 
         with (
-            patch.object(frappe.session, "user", "finance@example.test"),
+            patch.dict(frappe.session, {"user": "finance@example.test"}),
             patch("egid_core.www.egid_portal.frappe.get_roles", return_value=["EGID Finance Officer"]),
         ):
             with self.assertRaises(frappe.PermissionError):
@@ -37,7 +37,7 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
         from egid_core.www import egid_portal
 
         with (
-            patch.object(frappe.session, "user", "client@example.test"),
+            patch.dict(frappe.session, {"user": "client@example.test"}),
             patch("egid_core.www.egid_portal.frappe.get_roles", return_value=["EGID Client"]),
             patch("egid_core.www.egid_portal.frappe.db.get_value", side_effect=["Client Name", "client@example.test"]),
         ):
