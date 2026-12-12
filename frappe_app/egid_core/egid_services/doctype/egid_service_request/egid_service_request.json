@@ -7,7 +7,7 @@
   "track_changes": 1,
   "autoname": "naming_series:",
   "title_field": "subject",
-  "search_fields": "request_number,subject,contact_name,contact_phone,contact_email",
+  "search_fields": "subject,contact_name,contact_phone,contact_email",
   "fields": [
     {
       "fieldname": "naming_series",
