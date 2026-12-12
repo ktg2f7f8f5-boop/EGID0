@@ -6,7 +6,7 @@
 
 Every Frappe-to-runtime operations request carries both:
 - the private runtime bearer token, held only in Frappe server configuration; and
-- a short-lived HMAC assertion for the authenticated Frappe human principal, including HTTP method, exact request path, timestamp and one-time nonce.
+- a short-lived HMAC assertion for the authenticated Frappe human principal, including HTTP method, exact raw path and query string, SHA-256 digest of the exact JSON request body, timestamp and one-time nonce.
 
 The runtime rejects missing secrets, invalid signatures, expired assertions and replayed nonces.
 
