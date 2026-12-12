@@ -114,6 +114,11 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
         const html = items.map((task) => {
             const review = task.human_review || {};
             const buttons = review.review_status === "pending" || review.review_status === "returned" || review.review_status === "escalated";
+            const principal = "human:" + frappe.session.user;
+            const isAssignedReviewer = review.manager_id === principal || review.backup_manager_id === principal;
+            const isOperationsAdmin = frappe.user.has_role("System Manager") ||
+                frappe.user.has_role("EGID AI Operations Manager");
+            const canEscalate = isAssignedReviewer || isOperationsAdmin;
             return `<div class="egid-ops-item">
                 <div class="egid-ops-item-head"><strong>${esc(task.title)}</strong>
                     <span class="indicator-pill orange">${esc(review.review_status)}</span></div>
@@ -121,9 +126,9 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
                 <div class="text-muted small">${__("Agent")}: ${esc(task.assigned_agent_id)}</div>
                 <div class="text-muted small">${__("Responsible manager")}: ${esc(review.manager_id)}</div>
                 <p>${esc(task.result_summary || task.description || __("No summary supplied"))}</p>
-                ${buttons ? `<div class="egid-review-actions">
-                    <button class="btn btn-xs btn-primary" data-task="${esc(task.task_id)}" data-decision="confirm">${__("Confirm")}</button>
-                    <button class="btn btn-xs btn-default" data-task="${esc(task.task_id)}" data-decision="return">${__("Return")}</button>
+                ${buttons && canEscalate ? `<div class="egid-review-actions">
+                    ${isAssignedReviewer ? `<button class="btn btn-xs btn-primary" data-task="${esc(task.task_id)}" data-decision="confirm">${__("Confirm")}</button>
+                    <button class="btn btn-xs btn-default" data-task="${esc(task.task_id)}" data-decision="return">${__("Return")}</button>` : ""}
                     <button class="btn btn-xs btn-warning" data-task="${esc(task.task_id)}" data-decision="escalate">${__("Escalate")}</button>
                 </div>` : ""}
             </div>`;
