@@ -11,7 +11,8 @@
  "page_name": "egid-ai-operations",
  "roles": [
   {"role": "System Manager"},
-  {"role": "EGID AI Operations Manager"}
+  {"role": "EGID AI Operations Manager"},
+  {"role": "EGID AI Agent Supervisor"}
  ],
  "standard": "Yes",
  "title": "EGID AI Operations"
