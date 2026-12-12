@@ -135,7 +135,7 @@ The curated team capability catalogue and admin-only task ledger are documented 
 - `GET /v1/ops/agents/role-catalog`: team roles and reviewed capabilities.
 - `GET /v1/ops/tasks/eligible-agents?task_type=...`: Active, capability-matched candidates.
 - `POST /v1/ops/tasks`: create a durable task record.
-- `POST /v1/ops/tasks/{task_id}/assign`: explicit human/admin assignment or substitution.
+- `POST /v1/ops/tasks/{task_id}/assign`: assignment or substitution restricted to the task's direct manager, backup manager, or configured owner principal. Operations administrators cannot reassign another manager's task.
 - `POST /v1/ops/tasks/{task_id}/status`: record task progress/outcome.
 - `GET /v1/ops/tasks` and `GET /v1/ops/tasks/{task_id}`: retrieve task history and attribution.
 
