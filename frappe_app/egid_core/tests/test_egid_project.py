@@ -21,6 +21,7 @@ class TestEGIDProject(FrappeTestCase):
         for method in (
             "create_egid_project",
             "create_project_from_service_request",
+            "create_project_from_brokerage_deal",
             "add_project_reference",
             "transition_egid_project",
             "assign_egid_project_manager",
