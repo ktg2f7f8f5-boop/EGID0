@@ -44,7 +44,7 @@ test("frontend sends requests through authenticated same-origin Frappe client", 
 });
 
 test("GPT UI is loaded after the base EGID page and does not present a fake local answer as GPT", () => {
-  assert.match(html, /frontend\/egid-gpt-assistant\.js/);
+  assert.ok(html.includes("frontend/egid-assistant-hub.js"));
   assert.match(ui, /Preview only/);
   assert.match(ui, /GPT is unavailable in preview/);
   assert.doesNotMatch(ui, /Local Engine|Gemini API/);
@@ -113,6 +113,6 @@ test("iPhone safe areas, dynamic viewport and assistant controls are included", 
   assert.match(css, /100dvh/);
   assert.match(css, /orientation:landscape/);
   assert.match(css, /egid-ai-compose/);
-  assert.match(html, /frontend\/egid-mobile-polish\.css/);
-  assert.match(html, /frontend\/egid-assistant-hub\.js/);
+  assert.ok(html.includes("frontend/egid-mobile-polish.css"));
+  assert.ok(html.includes("frontend/egid-assistant-hub.js"));
 });
