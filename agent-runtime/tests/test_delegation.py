@@ -1,0 +1,73 @@
+"""Tests for role learning metadata, task eligibility and audited substitution."""
+import os
+import tempfile
+import unittest
+
+from egid_agents import delegation, registry
+
+
+class DelegationTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        os.environ["EGID_AGENT_AUDIT_DB"] = os.path.join(self.temp.name, "audit.sqlite3")
+        registry.initialize_registry()
+        delegation.initialize_delegation()
+
+    def tearDown(self):
+        os.environ.pop("EGID_AGENT_AUDIT_DB", None)
+        self.temp.cleanup()
+
+    def _activate(self, agent_id):
+        registry.transition_agent(agent_id, "testing", "human-admin", "Start isolated tests")
+        registry.transition_agent(agent_id, "approved", "human-admin", "Contract tests passed", "TEST-1")
+        registry.transition_agent(agent_id, "active", "human-admin", "Human-approved test activation", "APPROVAL-1")
+
+    def test_role_catalog_exposes_team_functions_without_self_grant(self):
+        catalog = delegation.role_catalog()
+        self.assertEqual(len(catalog), 17)
+        self.assertTrue(all(x["self_grant_allowed"] is False for x in catalog))
+        self.assertIn("market_research", next(x for x in catalog
+                      if x["agent_id"] == "research_growth_intelligence")["capabilities"])
+
+    def test_cross_agent_substitution_is_audited(self):
+        self._activate("industrial_asset")
+        self._activate("brokerage")
+        task = delegation.create_task("asset_review", "Review asset data", "Check completeness", "human-admin",
+                                      preferred_agent_id="industrial_asset")
+        delegation.assign_task(task["task_id"], "industrial_asset", "human-admin", "Primary assignment")
+        delegation.update_task_status(task["task_id"], "failed", "industrial_asset", "Worker unavailable")
+        candidates = delegation.eligible_agents("asset_review", exclude_agent_id="industrial_asset")
+        self.assertIn("brokerage", {x["agent_id"] for x in candidates})
+        reassigned = delegation.assign_task(task["task_id"], "brokerage", "human-admin",
+                                            "Cover primary agent outage",
+                                            substitute_for_agent_id="industrial_asset")
+        self.assertEqual(reassigned["assigned_agent_id"], "brokerage")
+        self.assertEqual(reassigned["substitute_for_agent_id"], "industrial_asset")
+        self.assertEqual(reassigned["status"], "assigned")
+        self.assertEqual(reassigned["events"][-1]["event_type"], "assigned")
+        self.assertEqual(reassigned["events"][-1]["to_agent_id"], "brokerage")
+
+    def test_draft_or_incompatible_agent_cannot_receive_task(self):
+        task = delegation.create_task("market_research", "Market brief", "Public sources only", "human-admin")
+        with self.assertRaises(ValueError):
+            delegation.assign_task(task["task_id"], "market_competitor_intelligence", "human-admin", "Try draft")
+        self._activate("industrial_asset")
+        with self.assertRaises(ValueError):
+            delegation.assign_task(task["task_id"], "industrial_asset", "human-admin", "Wrong skill")
+
+    def test_completion_requires_summary_and_preserves_actor_and_time(self):
+        self._activate("seo_intelligence")
+        task = delegation.create_task("seo_review", "SEO review", "Review metadata", "human-admin")
+        delegation.assign_task(task["task_id"], "seo_intelligence", "human-admin", "Assigned")
+        delegation.update_task_status(task["task_id"], "in_progress", "seo_intelligence", "Started")
+        with self.assertRaises(ValueError):
+            delegation.update_task_status(task["task_id"], "completed", "seo_intelligence", "Done")
+        result = delegation.update_task_status(task["task_id"], "completed", "seo_intelligence",
+                                               "Completed review", "Found technical and content issues.")
+        self.assertEqual(result["status"], "completed")
+        self.assertTrue(result["events"][-1]["occurred_at"])
+        self.assertEqual(result["events"][-1]["actor_id"], "seo_intelligence")
+
+
+if __name__ == "__main__":
+    unittest.main()
