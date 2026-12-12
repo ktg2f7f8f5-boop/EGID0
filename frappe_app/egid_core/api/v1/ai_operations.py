@@ -135,6 +135,16 @@ def assign_agent_manager(agent_id, manager_user, backup_manager_user=None, scope
                             payload=payload)
 
 
+@frappe.whitelist(methods=["GET"])
+def get_agent_task_execution_results(task_id):
+    task_id = str(task_id or "").strip()
+    if not task_id:
+        frappe.throw(_("Task ID is required."))
+    return _runtime_request(
+        "GET", "/v1/ops/tasks/" + quote(task_id, safe="") + "/execution-results",
+    )
+
+
 @frappe.whitelist(methods=["POST"])
 def review_agent_task(task_id, decision, reason):
     task_id = str(task_id or "").strip()
