@@ -60,7 +60,8 @@
     {
       "fieldname": "qualification_notes",
       "label": "Qualification Notes",
-      "fieldtype": "Small Text"
+      "fieldtype": "Small Text",
+      "permlevel": 1
     },
     {
       "fieldname": "status",
@@ -101,6 +102,18 @@
       "role": "EGID Read Only Auditor",
       "read": 1,
       "report": 1
+    },
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "permlevel": 1
+    },
+    {
+      "role": "EGID Brokerage Officer",
+      "read": 1,
+      "write": 1,
+      "permlevel": 1
     }
   ],
   "sort_field": "modified",
