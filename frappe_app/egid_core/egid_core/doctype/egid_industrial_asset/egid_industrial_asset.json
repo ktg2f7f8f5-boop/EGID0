@@ -75,6 +75,58 @@
       "description": "Optional HTTPS Google Maps link. No map/GIS integration is required."
     },
     {
+      "fieldname": "coordinate_section",
+      "label": "Geographic Coordinates & Review",
+      "fieldtype": "Section Break",
+      "description": "Coordinates remain private until verified by an EGID reviewer."
+    },
+    {
+      "fieldname": "latitude",
+      "label": "Latitude",
+      "fieldtype": "Float",
+      "precision": "7"
+    },
+    {
+      "fieldname": "longitude",
+      "label": "Longitude",
+      "fieldtype": "Float",
+      "precision": "7"
+    },
+    {
+      "fieldname": "coordinate_source",
+      "label": "Coordinate Source",
+      "fieldtype": "Select",
+      "options": "\nOwner supplied pin\nGoogle Maps shared location\nEGID field survey\nOfficial GIS reference\nSupporting document"
+    },
+    {
+      "fieldname": "coordinate_status",
+      "label": "Coordinate Review Status",
+      "fieldtype": "Select",
+      "options": "Not Provided\nSubmitted\nVerified\nRejected",
+      "default": "Not Provided",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "coordinate_reviewed_by",
+      "label": "Coordinate Reviewed By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1
+    },
+    {
+      "fieldname": "coordinate_reviewed_on",
+      "label": "Coordinate Reviewed On",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    },
+    {
+      "fieldname": "coordinate_review_note",
+      "label": "Coordinate Review Note",
+      "fieldtype": "Small Text",
+      "permlevel": 1
+    },
+    {
       "fieldname": "submitted_by",
       "label": "Submitted By",
       "fieldtype": "Link",
