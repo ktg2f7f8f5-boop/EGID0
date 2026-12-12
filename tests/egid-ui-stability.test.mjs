@@ -51,6 +51,22 @@ test("offline EGID assistant explains consultations, commissions, consent and li
   assert.match(assistant, /Verify the current stage from the project record/);
 });
 
+test("legacy fixed commission, tax and browser-key assistant paths are absent from the preview", () => {
+  assert.doesNotMatch(html, /2\.5%|0\.5 Month|0\.5mo|نصف شهر/);
+  assert.doesNotMatch(html, /btn-gen-inv|gem-key-in|apiKey:\s*sKey/);
+  assert.doesNotMatch(html, /30%–50%/);
+});
+
+test("all inline scripts in the standalone EGID page parse without syntax errors", () => {
+  const scripts = [...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)]
+    .map(match => match[1])
+    .filter(source => source.trim());
+  assert.ok(scripts.length > 0, "standalone page should contain its application scripts");
+  for (let i = 0; i < scripts.length; i += 1) {
+    assert.doesNotThrow(() => new Function(scripts[i]), `inline script ${i + 1} should parse`);
+  }
+});
+
 test("assistant history is bounded to prevent unbounded tab memory growth", () => {
   assert.match(assistant, /MAX_LOCAL_HISTORY_ITEMS = 40/);
   assert.match(assistant, /history\.splice\(0, history\.length - MAX_LOCAL_HISTORY_ITEMS\)/);
