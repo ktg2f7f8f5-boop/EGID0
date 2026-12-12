@@ -74,9 +74,10 @@ def _get_project(name):
     return project
 
 
-def _require_project_link_access(reference_type, project):
-    roles = set(frappe.get_roles())
-    if frappe.session.user == "Guest":
+def _require_project_link_access(reference_type, project, user=None, roles=None):
+    user = user or frappe.session.user
+    roles = set(frappe.get_roles(user) if roles is None else roles)
+    if user == "Guest":
         frappe.throw("غير مصرح بربط هذا النوع من السجلات بالمشروع.", frappe.PermissionError)
     if roles.intersection({"System Manager", "EGID Project Manager"}):
         return
@@ -91,13 +92,13 @@ def _require_project_link_access(reference_type, project):
             "Asset Inquiry", "Brokerage Case", "Brokerage Mandate", "Brokerage Deal",
             "CRM Lead", "CRM Deal", "CRM Organization", "Task", "Event",
         }
-        and project.brokerage_officer == frappe.session.user
+        and project.brokerage_officer == user
     ):
         return
     if (
         "EGID Finance Officer" in roles
         and reference_type in {"Sales Invoice", "Purchase Invoice", "Payment Entry", "Task", "Event"}
-        and project.finance_officer == frappe.session.user
+        and project.finance_officer == user
     ):
         return
     frappe.throw("غير مصرح بربط هذا النوع من السجلات بهذا المشروع أو لم يتم إسناده إليك.", frappe.PermissionError)
