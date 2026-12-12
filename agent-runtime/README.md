@@ -53,6 +53,12 @@ The internal agent registry and lifecycle metadata API is available to the separ
 - `GET /v1/ops/agents`: list the seeded internal agent roles and lifecycle states.
 - `POST /v1/ops/agents/{agent_id}/lifecycle`: record a validated human lifecycle transition. Body fields: `status`, `reason`, and optional `evidence_ref`. Moving to `active` requires an evidence reference.
 - `GET /v1/ops/agents/{agent_id}/history`: read lifecycle audit events.
+- `GET /v1/ops/agents/supervision`: list the human supervision route for every registered agent.
+- `GET /v1/ops/agents/{agent_id}/supervision`: read direct manager, backup manager and escalation authority.
+- `POST /v1/ops/agents/{agent_id}/supervision`: assign or change the direct human manager. Body fields: `manager_id` (`human:<id>`), optional `backup_manager_id` (`human:<id>`), `scope`, and `reason`.
+- `GET /v1/ops/agents/{agent_id}/supervision/history`: read append-only manager assignment history.
+
+An unassigned agent defaults to escalation to the EGID owner and senior management, but that default is not a replacement for a direct manager. Transition to `active` is blocked until a direct human manager is assigned. The assigning actor must be an authenticated human principal configured as `EGID_AGENT_ADMIN_ACTOR=human:<id>`; the current static admin-token integration does not itself establish human identity, so SSO/JWT integration remains a production gate. Supervision audit events are protected from ordinary application-level UPDATE/DELETE operations, not claimed to be cryptographically tamper-proof.
 
 These endpoints manage metadata only. They do not provision, start, stop, or delete worker processes and do not grant tools. All seeded agents start in Draft, have no direct customer-contact authority, and have no decision authority. Retired entries are archived logically and cannot be reactivated. The configured audit actor is `EGID_AGENT_ADMIN_ACTOR`; production SSO-backed actor identity and tamper-resistant external audit shipping remain required before production.
 
