@@ -72,8 +72,14 @@ def initialize_delegation():
               ('queued','assigned','in_progress','completed','failed','needs_human_review')),
             created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL,
-            result_summary TEXT NOT NULL DEFAULT ''
+            result_summary TEXT NOT NULL DEFAULT '',
+            idempotency_key TEXT
         )""")
+        task_columns = {row[1] for row in db.execute("PRAGMA table_info(delegated_tasks)").fetchall()}
+        if "idempotency_key" not in task_columns:
+            db.execute("ALTER TABLE delegated_tasks ADD COLUMN idempotency_key TEXT")
+        db.execute("""CREATE UNIQUE INDEX IF NOT EXISTS idx_delegated_tasks_idempotency
+            ON delegated_tasks(idempotency_key) WHERE idempotency_key IS NOT NULL""")
         db.execute("""CREATE TABLE IF NOT EXISTS task_assignment_audit (
             event_id TEXT PRIMARY KEY,
             task_id TEXT NOT NULL REFERENCES delegated_tasks(task_id),
@@ -134,26 +140,49 @@ def eligible_agents(task_type: str, exclude_agent_id: str = ""):
 
 
 def create_task(task_type: str, title: str, description: str, requested_by: str,
-                preferred_agent_id: str = ""):
+                preferred_agent_id: str = "", idempotency_key: str = ""):
     initialize_delegation()
     if task_type not in TASK_CAPABILITIES:
         raise ValueError("Unsupported task type.")
     requested_by = requested_by.strip()
-    if not title.strip() or not requested_by.startswith("human:") or len(requested_by) <= 6:
+    title = title.strip()
+    description = description.strip()
+    idempotency_key = idempotency_key.strip()
+    if not title or not requested_by.startswith("human:") or len(requested_by) <= 6:
         raise ValueError("Task title and authenticated human requester are required.")
+    if idempotency_key and not 8 <= len(idempotency_key) <= 128:
+        raise ValueError("Idempotency key must contain 8-128 characters.")
     task_id, now = str(uuid.uuid4()), _now()
+    existing_task_id = None
     with _connect() as db:
-        db.execute("""INSERT INTO delegated_tasks
-          (task_id,task_type,title,description,requested_by,original_agent_id,status,created_at,updated_at)
-          VALUES(?,?,?,?,?,?,'queued',?,?)""",
-          (task_id, task_type, title.strip(), description.strip(), requested_by.strip(),
-           preferred_agent_id.strip() or None, now, now))
-        db.execute("""INSERT INTO task_assignment_audit
-          (event_id,task_id,event_type,from_agent_id,to_agent_id,actor_id,reason,occurred_at,metadata_json)
-          VALUES(?,?, 'created', NULL, ?, ?, ?, ?, '{}')""",
-          (str(uuid.uuid4()), task_id, preferred_agent_id.strip() or None,
-           requested_by.strip(), "Task registered; awaiting eligible assignment.", now))
-    return get_task(task_id)
+        db.execute("BEGIN IMMEDIATE")
+        if idempotency_key:
+            existing = db.execute("SELECT * FROM delegated_tasks WHERE idempotency_key=?",
+                                  (idempotency_key,)).fetchone()
+            if existing:
+                same_request = (
+                    existing["task_type"] == task_type
+                    and existing["title"] == title
+                    and existing["description"] == description
+                    and existing["requested_by"] == requested_by
+                    and existing["original_agent_id"] == (preferred_agent_id.strip() or None)
+                )
+                if not same_request:
+                    raise ValueError("Idempotency key was already used for a different task request.")
+                existing_task_id = existing["task_id"]
+        if existing_task_id is None:
+            db.execute("""INSERT INTO delegated_tasks
+              (task_id,task_type,title,description,requested_by,original_agent_id,status,
+               created_at,updated_at,idempotency_key)
+              VALUES(?,?,?,?,?,?,'queued',?,?,?)""",
+              (task_id, task_type, title, description, requested_by,
+               preferred_agent_id.strip() or None, now, now, idempotency_key or None))
+            db.execute("""INSERT INTO task_assignment_audit
+              (event_id,task_id,event_type,from_agent_id,to_agent_id,actor_id,reason,occurred_at,metadata_json)
+              VALUES(?,?, 'created', NULL, ?, ?, ?, ?, '{}')""",
+              (str(uuid.uuid4()), task_id, preferred_agent_id.strip() or None,
+               requested_by, "Task registered; awaiting eligible assignment.", now))
+    return get_task(existing_task_id or task_id)
 
 
 def assign_task(task_id: str, agent_id: str, actor_id: str, reason: str,
