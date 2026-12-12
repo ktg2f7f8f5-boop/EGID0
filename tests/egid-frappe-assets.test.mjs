@@ -87,3 +87,14 @@ test("industrial asset coordinates are submitted as unverified evidence and only
   assert.match(document, /coordinate_statuses/);
   assert.match(document, /New assets cannot contain pre-verified coordinates/);
 });
+
+
+test("coordinate submission UI and reviewer action are wired to authenticated Frappe endpoints", async () => {
+  const workflows = await readFile(new URL("../frontend/egid-frappe-workflows.js", import.meta.url), "utf8");
+  const client = await readFile(new URL("../frontend/egid-frappe-client.js", import.meta.url), "utf8");
+  assert.match(workflows, /na-latitude/);
+  assert.match(workflows, /na-longitude/);
+  assert.match(workflows, /data-egid-coordinate-review/);
+  assert.match(workflows, /reviewAssetCoordinates/);
+  assert.match(client, /egid_core\.api\.v1\.assets\.review_asset_coordinates/);
+});
