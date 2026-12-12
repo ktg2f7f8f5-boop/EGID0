@@ -172,8 +172,8 @@ class TestEGIDFoundation(FrappeTestCase):
             "comment_type": "Comment",
         })
         with (
+            patch("frappe.get_hooks", return_value=egid_comment_hooks),
             patch("frappe.get_roles", return_value=["System Manager"]),
-            patch("frappe.has_permission", return_value=True),
         ):
             self.assertTrue(has_controller_permissions(
                 crm_comment, "read", user="Administrator"
