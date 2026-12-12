@@ -46,8 +46,11 @@ def asset_inquiry_has_permission(doc, user=None, ptype=None):
     if "EGID Client" not in roles:
         return False
     if ptype == "read":
+        # A customer may read only a concrete document proven to be theirs.
+        # Deny doctype-level/list permission so the generic role grant cannot
+        # expose every inquiry before the owner-scoped document check runs.
         if doc is None:
-            return None
+            return False
         return doc.get("requested_by") == user
     return False
 
