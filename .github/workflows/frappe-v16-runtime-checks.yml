@@ -59,7 +59,7 @@ jobs:
           set -euo pipefail
           docker exec egid-backend mkdir -p /home/frappe/frappe-bench/apps/egid_core
           docker exec egid-backend mkdir -p /home/frappe/frappe-bench/apps/egid_core/egid_core
-docker cp frappe_app/egid_core/. egid-backend:/home/frappe/frappe-bench/apps/egid_core/egid_core/
+          docker cp frappe_app/egid_core/. egid-backend:/home/frappe/frappe-bench/apps/egid_core/egid_core/
           docker cp frappe_app/setup.py egid-backend:/home/frappe/frappe-bench/apps/egid_core/setup.py
           docker exec -u root egid-backend chown -R frappe:"$(docker exec egid-backend id -gn frappe)" /home/frappe/frappe-bench/apps/egid_core
           docker exec -u frappe egid-backend bash -lc '
