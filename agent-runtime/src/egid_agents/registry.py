@@ -101,6 +101,14 @@ def initialize_registry():
             effective_at TEXT NOT NULL,
             created_at TEXT NOT NULL
         )""")
+        db.execute("""CREATE TRIGGER IF NOT EXISTS lifecycle_audit_no_update
+            BEFORE UPDATE ON agent_lifecycle_audit BEGIN
+            SELECT RAISE(ABORT, 'Agent lifecycle audit is append-only');
+        END""")
+        db.execute("""CREATE TRIGGER IF NOT EXISTS lifecycle_audit_no_delete
+            BEFORE DELETE ON agent_lifecycle_audit BEGIN
+            SELECT RAISE(ABORT, 'Agent lifecycle audit is append-only');
+        END""")
         db.execute("""CREATE TRIGGER IF NOT EXISTS supervision_audit_no_update
             BEFORE UPDATE ON agent_supervision_audit BEGIN
             SELECT RAISE(ABORT, 'supervision audit is append-only');
