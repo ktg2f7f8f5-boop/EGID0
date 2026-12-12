@@ -82,3 +82,15 @@ test("server page context ignores user-controlled headings and accepts only allo
   assert.match(endpoint, /return \{"route": route, "title": "", "language": language\}/);
   assert.doesNotMatch(endpoint, /CURRENT EGID PAGE TITLE/);
 });
+
+
+test("assistant exposes authenticated non-secret readiness without claiming upstream connectivity", () => {
+  assert.match(endpoint, /def get_status\(\):/);
+  assert.match(endpoint, /frappe\.session\.user == "Guest"/);
+  assert.match(endpoint, /"configured": bool\(api_key\)/);
+  assert.match(endpoint, /"upstream_verified": False/);
+  assert.match(endpoint, /"knowledge_version"/);
+  assert.match(client, /getAssistantStatus: \(\) => request\("egid_core\.api\.v1\.assistant\.get_status"\)/);
+  assert.match(ui, /refreshAssistantStatus\(\)/);
+  assert.match(ui, /OpenAI connectivity is not yet verified/);
+});
