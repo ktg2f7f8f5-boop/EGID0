@@ -1,3 +1,5 @@
+> **Publication-state correction — 2026-12-12:** This audit records an earlier publication state. The current `main` branch contains a GitHub Pages workflow that builds the Vite `dist/` artifact; do not assume the old 896 KB standalone root HTML remains the active Pages entrypoint. A successful workflow is not browser acceptance. The legacy standalone file remains a historical/reference artifact, and the v29/RC6 HTML/ZIP remain frozen feature references. Do not change Pages source or publish a replacement without explicit release approval.
+
 # EGID React Frontend Route Parity Audit
 
 Audit date: 2026-12-12

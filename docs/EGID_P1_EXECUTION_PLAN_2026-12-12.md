@@ -1,3 +1,5 @@
+> **Architecture precedence update — 2026-12-12:** This plan was written as a React/Vite public-route and SEO delivery track. Accepted ADR-002 now defines Frappe v16 Desk/Portal as the primary application and operating shell, with React reserved for approved specialist surfaces. Treat the React route/SEO tasks below as preview/public-surface work only; they do not authorize a second admin system, duplicate business rules, or Supabase as the long-term target source of truth. Existing Supabase-backed preview functions remain transitional until domain-by-domain cutover acceptance.
+
 # EGID P1 — Unified React Application and Public SEO Delivery Plan
 
 **Branch:** `EGID-UNIFIED-FRAPPE-CORE`  
