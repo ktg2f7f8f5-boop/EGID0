@@ -103,3 +103,24 @@ The lifecycle audit immutability test is included in the passing Agent Runtime r
 **Scope limitation:** these CI checks validate the repository's automated tests and container/supervisor smoke environment. They do not establish a live Frappe deployment, live Supabase transaction coverage, or production readiness. The brokerage transport test remains mocked as documented above.
 
 The branch head was verified as `d26c0685ddd3ee530a8dfa61c4a72e5c49951208`. No merge to `main`, and no access or changes to `EGID1`.
+
+### 6. Human mutation authorization hardening — commits bdbd6166 and 9436e318
+
+The API previously authenticated a signed Frappe human principal but did not consistently verify that the principal was authorized for the specific mutation. The following route-level authorization checks are now enforced:
+
+- Agent lifecycle changes: only that agent's assigned direct manager, backup manager, or a configured EGID owner may change lifecycle state.
+- Agent supervision reassignment: only a configured EGID owner or authorized oversight principal may change direct/backup manager assignments.
+- Delegated task status changes: only the task's assigned direct manager, backup manager, or a configured EGID owner may change task status.
+- Operations oversight administrators retain cross-agent visibility and escalation authority, but do not gain blanket confirmation or mutation rights.
+
+Added API security regression tests for denied unrelated principals and allowed assigned manager/backup-manager actions. Existing human-review rules and the human approval boundary remain unchanged.
+
+**Verified CI for branch head `9436e3183e6f171b4cfb4fea3e504fbcac613e26`:**
+
+- Agent Runtime CI [48961308371](https://github.com/ktg2f7f8f5-boop/EGID0/actions/runs/48961308371) — success, including Python compilation, registry tests, API import, runtime container build, and colocated API/worker supervisor smoke test.
+- Static checks [48961308274](https://github.com/ktg2f7f8f5-boop/EGID0/actions/runs/48961308274) — success, including Agent Runtime unit/recovery tests (including API security regressions), DocType validation, frontend adapter syntax, EGID UI smoke tests, and Vite preview build.
+- GitHub Pages [48961307141](https://github.com/ktg2f7f8f5-boop/EGID0/actions/runs/48961307141) — build, artifact upload, and deployment succeeded.
+
+**Scope limitation:** authorization tests exercise the API route functions with controlled test fixtures and mocks; they do not establish live Frappe role resolution, a deployed runtime identity-proxy exchange, or live database integration. The trusted proxy's HMAC contract remains separately tested. No live Frappe or Supabase instance was used.
+
+The branch remains isolated from `main`; `EGID1` was not accessed or modified.
