@@ -31,6 +31,15 @@ class EGIDServiceRequest(Document):
             if not self.service_cost_confirmed_on:
                 self.service_cost_confirmed_on = frappe.utils.now_datetime()
         self.consultation_fee_rate = 15 if self.request_type == "Consultation" else 0
+        if self.request_type == "Consultation":
+            self.consultation_duration_minutes = 60
+            if self.consultation_appointment_status in ("Requested", "Awaiting Payment Review", "Confirmed") and not self.requested_consultation_datetime:
+                frappe.throw("يجب تحديد التاريخ والوقت المطلوبين للاستشارة.")
+            if self.consultation_appointment_status == "Confirmed":
+                if self.consultation_payment_status != "Approved" or not self.consultation_event:
+                    frappe.throw("لا يمكن تأكيد موعد الاستشارة قبل مراجعة الدفع واعتماده وإنشاء حدث التقويم.")
+        elif self.consultation_appointment_status not in (None, "", "Not Requested"):
+            frappe.throw("حقول حجز الاستشارة متاحة لطلبات الاستشارة فقط.")
         if self.is_new():
             self.status = "Received"
             self.requested_by = frappe.session.user
