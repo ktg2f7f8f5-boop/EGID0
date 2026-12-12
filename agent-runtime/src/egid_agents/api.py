@@ -115,7 +115,12 @@ async def require_human_admin(
         raise HTTPException(401, "Human identity assertion expired.")
     if len(nonce) < 20 or len(nonce) > 128:
         raise HTTPException(401, "Missing or invalid one-time identity nonce.")
-    message = f"{timestamp}:{nonce}:{principal}:{request.method}:{request.url.path}"
+    raw_path = request.scope.get("raw_path", request.url.path.encode("ascii")).decode("ascii")
+    raw_query = request.scope.get("query_string", b"").decode("ascii")
+    request_target = raw_path + (("?" + raw_query) if raw_query else "")
+    body = await request.body()
+    body_digest = hashlib.sha256(body).hexdigest()
+    message = f"{timestamp}:{nonce}:{principal}:{request.method}:{request_target}:{body_digest}"
     expected = hmac.new(secret.encode(), message.encode(), hashlib.sha256).hexdigest()
     if not hmac.compare_digest(signature, expected):
         raise HTTPException(401, "Invalid trusted human identity assertion.")
