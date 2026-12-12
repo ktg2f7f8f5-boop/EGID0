@@ -46,7 +46,7 @@
   function updateAdminEntry(ctx) {
     let button = document.getElementById("egidFrappeAdminEntry");
     const allowed = Boolean(ctx && ctx.authenticated && ctx.capabilities &&
-      ["review_assets","manage_inquiries","view_projects","manage_projects","manage_licenses","manage_brokerage","review_consultation_payments","manage_ai_operations"].some(key => ctx.capabilities[key]));
+      ["review_assets","manage_inquiries","manage_projects","manage_licenses","manage_brokerage","review_consultation_payments","manage_ai_operations"].some(key => ctx.capabilities[key]));
     if (!button && document.querySelector(".topbar .tools")) {
       button = document.createElement("button");
       button.id = "egidFrappeAdminEntry";
@@ -344,7 +344,7 @@
     const matrix = ctx.permission_matrix || {};
     const rows = Object.entries(matrix).map(([doctype, perms]) => {
       const label = DOCTYPE_LABELS[doctype] || [doctype,doctype];
-      return `<tr><td>${esc(tr(label[0],label[1]))}</td>${["read","create","write","delete"].map(action =>
+      return `<tr><td>${esc(tr(label[0],label[1]))}</td>${["read","create","write","delete","submit","cancel"].map(action =>
         `<td style="text-align:center;color:${perms[action] ? "var(--ok-bright)" : "var(--red)"}">${perms[action] ? "✓" : "—"}</td>`
       ).join("")}</tr>`;
     }).join("");
@@ -356,10 +356,10 @@
       <h4 style="margin:14px 0 6px">${tr("صلاحيات سجلات Frappe","Frappe DocType permissions")}</h4>
       <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">
         <thead><tr><th style="text-align:start;padding:7px">${tr("السجل","Record")}</th>
-        <th>R</th><th>C</th><th>W</th><th>D</th></tr></thead>
+        <th>R</th><th>C</th><th>W</th><th>D</th><th>S</th><th>X</th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
-      <p class="note" style="margin-top:10px">${tr("R قراءة · C إنشاء · W تعديل · D حذف. قد تضيف واجهات التشغيل قيوداً أدق على مستوى السجل أو الإجراء أو نطاق الإسناد؛ والمنع على الخادم هو المرجع النهائي.","R read · C create · W write · D delete. Workflow endpoints may enforce stricter record-, action- or assignment-level rules; server-side denial is authoritative.")}</p>
+      <p class="note" style="margin-top:10px">${tr("R قراءة · C إنشاء · W تعديل · D حذف · S اعتماد · X إلغاء. قد تضيف واجهات التشغيل قيوداً أدق على مستوى السجل أو الإجراء أو نطاق الإسناد؛ والمنع على الخادم هو المرجع النهائي.","R read · C create · W write · D delete · S submit · X cancel. Workflow endpoints may enforce stricter record-, action- or assignment-level rules; server-side denial is authoritative.")}</p>
     </div>`;
   }
   function openPermissionPanel() {
@@ -410,7 +410,7 @@
     if (projectTab) projectTab.hidden = !ctx.authenticated || !caps.view_projects;
     const operationsButton = document.getElementById("egidFrappeAdminEntry");
     if (operationsButton) operationsButton.hidden = !ctx.authenticated ||
-      !["review_assets","manage_inquiries","view_projects","manage_projects","manage_licenses","manage_brokerage","review_consultation_payments","manage_ai_operations"].some(key => caps[key]);
+      !["review_assets","manage_inquiries","manage_projects","manage_licenses","manage_brokerage","review_consultation_payments","manage_ai_operations"].some(key => caps[key]);
   }
   function installPermissionEntry() {
     const tools = document.querySelector(".topbar .tools");
