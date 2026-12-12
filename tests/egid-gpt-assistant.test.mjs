@@ -91,6 +91,6 @@ test("assistant exposes authenticated non-secret readiness without claiming upst
   assert.match(endpoint, /"upstream_verified": False/);
   assert.match(endpoint, /"knowledge_version"/);
   assert.match(client, /getAssistantStatus: \(\) => request\("egid_core\.api\.v1\.assistant\.get_status"\)/);
-  assert.match(ui, /refreshAssistantStatus\(\)/);
+  assert.ok(ui.includes("    refreshAssistantStatus();"), "assistant opening must run the server readiness check");
   assert.match(ui, /OpenAI connectivity is not yet verified/);
 });
