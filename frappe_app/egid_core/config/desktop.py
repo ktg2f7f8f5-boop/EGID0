@@ -16,5 +16,12 @@ def get_data():
                     "name": "egid-ai-operations",
                 }
             ],
-        }
+        },
+        {
+            "module_name": "EGID Projects",
+            "type": "module",
+            "label": _("EGID Projects"),
+            "color": "blue",
+            "icon": "octicon octicon-project",
+        },
     ]
