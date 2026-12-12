@@ -103,7 +103,7 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
                 title: __("Reassign task to an eligible substitute"),
                 fields: [
                     {fieldname: "agent_id", label: __("Substitute agent"), fieldtype: "Select",
-                        options: options.map((item) => item.label + "\\n" + item.value).join("\\n"), reqd: 1},
+                        options: options.map((item) => item.label).join("\n"), reqd: 1},
                     {fieldname: "reason", label: __("Substitution reason"), fieldtype: "Small Text", reqd: 1}
                 ],
                 primary_action_label: __("Reassign task"),
