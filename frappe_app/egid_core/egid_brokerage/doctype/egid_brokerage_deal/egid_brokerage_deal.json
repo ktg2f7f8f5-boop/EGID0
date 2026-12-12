@@ -1,0 +1,130 @@
+{
+  "doctype": "DocType",
+  "name": "EGID Brokerage Deal",
+  "module": "EGID Brokerage",
+  "custom": 0,
+  "istable": 0,
+  "track_changes": 1,
+  "autoname": "format:EGID-DAL-{#####}",
+  "title_field": "deal_reference",
+  "fields": [
+    {
+      "fieldname": "deal_reference",
+      "label": "Deal Reference",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "brokerage_case",
+      "label": "Brokerage Case",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "mandate",
+      "label": "Mandate",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "EGID Brokerage Mandate",
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "accepted_offer",
+      "label": "Accepted Offer",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "EGID Brokerage Offer",
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "industrial_asset",
+      "label": "Industrial Asset",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "EGID Industrial Asset",
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "client",
+      "label": "Client",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "options": "User",
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "agreed_amount",
+      "label": "Agreed Amount",
+      "fieldtype": "Currency",
+      "reqd": 1,
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "currency",
+      "label": "Currency",
+      "fieldtype": "Select",
+      "reqd": 1,
+      "options": "EGP\nUSD\nEUR",
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "agreement_reference",
+      "label": "Agreement Reference",
+      "fieldtype": "Data",
+      "reqd": 0,
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "closed_on",
+      "label": "Closed On",
+      "fieldtype": "Datetime",
+      "reqd": 0,
+      "in_list_view": 0
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "reqd": 1,
+      "options": "Pending\nCompleted\nCancelled",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "notes",
+      "label": "Notes",
+      "fieldtype": "Small Text",
+      "reqd": 0
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "report": 1,
+      "permlevel": 0
+    },
+    {
+      "role": "EGID Brokerage Officer",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "report": 1,
+      "permlevel": 0
+    },
+    {
+      "role": "EGID Read Only Auditor",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "report": 1,
+      "permlevel": 0
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "is_submittable": 0
+}
