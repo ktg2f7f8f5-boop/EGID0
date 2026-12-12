@@ -90,3 +90,26 @@ html[dir=rtl] .bub.me,html[dir=ltr] .bub.me{margin-inline-start:auto;margin-inli
     transition-delay:0ms!important;
   }
 }
+
+
+/* Bounded multiline fields: typing and manual resizing must never expand a sheet or page without limit. */
+:where(textarea, .cms-area) {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  max-height: min(34dvh, 260px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  resize: vertical;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+:where(.sheet textarea, .dialog textarea, .cms-area) {
+  max-height: min(32dvh, 220px);
+}
+:where(.sheet, .dialog) {
+  min-width: 0;
+  overscroll-behavior: contain;
+}
