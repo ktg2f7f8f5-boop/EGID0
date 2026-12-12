@@ -867,6 +867,15 @@ function canSee(p) {
 }
 
 function go(viewName, arg, push = true) {
+  const assistantRouteMap = {
+    home:"home", opps:"opps", opp:"asset", asset:"asset", addAsset:"addAsset",
+    services:"services", svc:"services", projects:"project", project:"project",
+    stage:"project", deal:"brokerage", brokerage:"brokerage", consult:"consult",
+    licensing:"lic", lic:"lic", experts:"experts", export:"export", comms:"comms",
+    settings:"settings", acc:"settings", finance:"finance", requests:"requests",
+    admin:"admin", workspace:"workspace"
+  };
+  window.EGID_CURRENT_ROUTE = assistantRouteMap[viewName] || "";
   if (!canSee(viewName)) {
     toastM(LANG==='ar' ? `🔒 مسار معزول عن دور «${(ROLE_MATRIX[state.role]||{}).label || state.role}»` : '🔒 Restricted for current role');
     return;
