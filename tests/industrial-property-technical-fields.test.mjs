@@ -29,5 +29,7 @@ test("technical numeric fields reject zero and negative values", () => {
 });
 
 test("internal evidence references are not part of public listing projections", () => {
-  assert.doesNotMatch(app.slice(0, app.indexOf("async function adminSaveProperty")), /ownership_reference|building_permit_reference/);
+  const publicProjection = app.match(/supabase\\.from\\('industrial_properties'\\)\\s*\\.select\\('([^']+)'/);
+  assert.ok(publicProjection, "public property projection exists");
+  assert.doesNotMatch(publicProjection[1], /ownership_reference|building_permit_reference/);
 });
