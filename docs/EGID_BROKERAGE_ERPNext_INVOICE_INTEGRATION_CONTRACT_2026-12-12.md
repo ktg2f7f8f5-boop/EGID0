@@ -5,7 +5,7 @@
 
 ## 1. Current verified boundary
 
-The EGID brokerage commission is the operational source record for the agreed brokerage fee. It snapshots the completed deal amount, currency, approved mandate basis, rate/fixed value, and calculated commission. The current `issue_commission_invoice` action only records a free-text invoice reference and moves the commission to `Invoiced`; it does not create or link an ERPNext Sales Invoice. That reference must not be represented as an ERPNext invoice.
+The EGID brokerage commission is the operational source record for the agreed brokerage fee. It snapshots the completed deal amount, currency, approved mandate basis, rate/fixed value, and calculated commission. The former reference-only `issue_commission_invoice` behavior has been disabled fail-closed: it now rejects the action and cannot move a commission to `Invoiced`. The ERPNext-backed replacement remains pending runtime validation and accounting configuration. A free-text reference is not an ERPNext invoice.
 
 The deal and mandate currently identify the client by a Frappe `User` link. A User is not an ERPNext `Customer`. Do not infer or auto-create an accounting party from a login account.
 
