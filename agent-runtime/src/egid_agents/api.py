@@ -19,7 +19,7 @@ from egid_agents.registry import (list_agents, transition_agent, lifecycle_histo
 from egid_agents.delegation import (role_catalog, eligible_agents, create_task, assign_task,
     update_task_status, get_task, list_tasks, task_performance_report,
     list_human_review_queue, review_task, IdempotencyConflictError)
-from egid_agents.worker import worker_status
+from egid_agents.worker import worker_status, execution_results_for_task
 
 load_dotenv()
 app = FastAPI(title="EGID0 Four-Model Review API", version="0.4.0")
@@ -345,6 +345,21 @@ async def get_delegated_task(task_id: str, reviewer: str = Depends(require_human
         return {"task": task, "worker_status": worker_status()}
     except KeyError as exc:
         raise HTTPException(404, str(exc).strip("'"))
+
+
+@app.get("/v1/ops/tasks/{task_id}/execution-results")
+async def get_task_execution_results(task_id: str, reviewer: str = Depends(require_human_admin)):
+    try:
+        task = get_task(task_id)
+    except KeyError as exc:
+        raise HTTPException(404, str(exc).strip("'"))
+    if not _can_view_task(reviewer, task):
+        raise HTTPException(403, "Execution evidence is restricted to the assigned manager, backup manager, or authorized EGID oversight.")
+    try:
+        evidence = execution_results_for_task(task_id)
+    except KeyError as exc:
+        raise HTTPException(404, str(exc).strip("'"))
+    return {**evidence, "human_review_required": True, "external_actions_enabled": False}
 
 
 @app.get("/v1/ops/reports/task-performance")
