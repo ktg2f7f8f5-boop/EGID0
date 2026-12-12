@@ -75,3 +75,51 @@
   else start();
   window.addEventListener('pageshow',scheduleRefresh);
 })();
+
+
+/* Live Frappe asset markers: only the server's published/verified projection is mapped. */
+(function(){
+  'use strict';
+  const originalInit = window.egidInitMap;
+  if (typeof originalInit !== 'function' || originalInit._egidLiveWrapped) return;
+  const wrapped = function(){
+    originalInit();
+    if (!window.EGID_API_BASE || !window.EGIDFrappeClient || !window.L) return;
+    let client;
+    try { client = window.EGIDFrappeClient.create({ basePath: window.EGID_API_BASE }); }
+    catch (_) { return; }
+    Promise.resolve(client.listPublishedAssets({ page_length: 50 })).then(function(result){
+      const map = window._egidMap;
+      if (!map || !window.L) return;
+      if (window._egidLiveAssetLayer) map.removeLayer(window._egidLiveAssetLayer);
+      const layer = window.L.layerGroup();
+      const bounds = [];
+      (result && result.items || []).forEach(function(asset){
+        const lat = Number(asset.latitude), lng = Number(asset.longitude);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
+        const marker = window.L.marker([lat,lng]);
+        const popup = document.createElement('div');
+        const heading = document.createElement('strong');
+        heading.textContent = asset.asset_title || asset.name || 'EGID asset';
+        popup.appendChild(heading);
+        const details = document.createElement('div');
+        details.textContent = [asset.city,asset.industrial_zone,asset.asset_type].filter(Boolean).join(' · ');
+        popup.appendChild(details);
+        const state = document.createElement('small');
+        state.textContent = isArabic() ? 'موقع معتمد من مراجعة EGID' : 'EGID-reviewed coordinates';
+        popup.appendChild(state);
+        marker.bindPopup(popup);
+        marker.addTo(layer);
+        bounds.push([lat,lng]);
+      });
+      layer.addTo(map);
+      window._egidLiveAssetLayer = layer;
+      if (bounds.length) map.fitBounds(bounds,{padding:[28,28],maxZoom:15});
+      scheduleRefresh();
+    }).catch(function(error){
+      window.dispatchEvent(new CustomEvent('egid:map-data-unavailable',{detail:{message:error && error.message || 'Unavailable'}}));
+    });
+  };
+  wrapped._egidLiveWrapped = true;
+  window.egidInitMap = wrapped;
+})();
