@@ -4,6 +4,8 @@ from frappe.model.document import Document
 
 class EGIDBrokerageViewing(Document):
     def validate(self):
+        if self.is_new() and (self.status != "Scheduled" or self.completed_by or self.completed_on):
+            frappe.throw("New viewings must start as Scheduled.")
         previous = self.get_doc_before_save() if not self.is_new() else None
         if previous and any(previous.get(field) != self.get(field) for field in ("status", "completed_by", "completed_on")) and not getattr(frappe.flags, "egid_brokerage_workflow_action", False):
             frappe.throw("Viewing status changes must use the EGID brokerage workflow.")
