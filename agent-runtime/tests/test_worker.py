@@ -130,6 +130,10 @@ class WorkerTests(unittest.TestCase):
         task = delegation.get_task(self.task["task_id"])
         self.assertEqual(task["status"], "failed")
         self.assertEqual(task["human_review"]["review_status"], "pending")
+        self.assertNotIn("@example.test", task["description"])
+        self.assertEqual(task["title"], "[QUARANTINED: sensitive content removed]")
+        self.assertIn("sensitive_context_quarantined",
+                      [event["event_type"] for event in task["events"]])
 
     def test_dead_letter_after_retry_limit_creates_human_failure_review(self):
         claim = worker.claim_task("worker-one")
