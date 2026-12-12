@@ -21,7 +21,7 @@ ALTER TABLE public.user_roles
     ])
   );
 
-CREATE OR REPLACE FUNCTION private.has_egid_role(p_user_id uuid, p_role text)
+CREATE OR REPLACE FUNCTION private.has_current_egid_role(p_role text)
 RETURNS boolean
 LANGUAGE sql
 STABLE
@@ -31,13 +31,13 @@ AS $function$
   SELECT EXISTS (
     SELECT 1
     FROM public.user_roles ur
-    WHERE ur.user_id = p_user_id
+    WHERE ur.user_id = auth.uid()
       AND ur.role = p_role
   );
 $function$;
 
-REVOKE ALL ON FUNCTION private.has_egid_role(uuid, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION private.has_egid_role(uuid, text) TO authenticated;
+REVOKE ALL ON FUNCTION private.has_current_egid_role(text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION private.has_current_egid_role(text) TO authenticated;
 
 CREATE TABLE IF NOT EXISTS public.brokerage_case_assignment_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -126,21 +126,26 @@ BEGIN
   END IF;
 
   IF NOT private.is_platform_admin() THEN
-    IF NOT private.has_egid_role(v_actor, 'brokerage_supervisor')
+    IF NOT private.has_current_egid_role('brokerage_supervisor')
        OR p_supervisor_user_id <> v_actor THEN
       RAISE EXCEPTION 'Only an assigned brokerage supervisor or platform administrator may assign cases'
         USING ERRCODE = 'insufficient_privilege';
     END IF;
   END IF;
 
-  IF NOT private.has_egid_role(p_broker_user_id, 'brokerage_agent') THEN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.user_roles ur
+    WHERE ur.user_id = p_broker_user_id AND ur.role = 'brokerage_agent'
+  ) THEN
     RAISE EXCEPTION 'Target user is not an approved brokerage agent'
       USING ERRCODE = 'check_violation';
   END IF;
 
-  IF NOT private.has_egid_role(p_supervisor_user_id, 'brokerage_supervisor')
-     AND NOT private.has_egid_role(p_supervisor_user_id, 'platform_owner')
-     AND NOT private.has_egid_role(p_supervisor_user_id, 'platform_admin')
+  IF NOT EXISTS (
+       SELECT 1 FROM public.user_roles ur
+       WHERE ur.user_id = p_supervisor_user_id
+         AND ur.role IN ('brokerage_supervisor', 'platform_owner', 'platform_admin')
+     )
      AND NOT EXISTS (
        SELECT 1 FROM public.platform_ownership po
        WHERE po.user_id = p_supervisor_user_id
@@ -289,7 +294,7 @@ DROP POLICY IF EXISTS brokerage_commissions_finance_read ON public.brokerage_com
 CREATE POLICY brokerage_commissions_finance_read
   ON public.brokerage_commissions
   FOR SELECT TO authenticated
-  USING (private.has_egid_role((SELECT auth.uid()), 'finance'));
+  USING (private.has_current_egid_role('finance'));
 
 COMMENT ON TABLE public.brokerage_case_assignment_events IS
   'Append-only human assignment history. Current broker is brokerage_cases.assigned_to; current direct supervisor is the latest event.';
