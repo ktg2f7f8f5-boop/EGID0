@@ -13,8 +13,11 @@ def _db():
     conn.execute("""CREATE TABLE IF NOT EXISTS review_audit (
         review_id TEXT PRIMARY KEY, created_at TEXT NOT NULL,
         report_sha256 TEXT NOT NULL, status TEXT NOT NULL,
-        decision TEXT, reason TEXT, decided_at TEXT
+        decision TEXT, reason TEXT, decided_at TEXT, decided_by TEXT
     )""")
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(review_audit)").fetchall()}
+    if "decided_by" not in columns:
+        conn.execute("ALTER TABLE review_audit ADD COLUMN decided_by TEXT")
     conn.commit()
     return conn
 
