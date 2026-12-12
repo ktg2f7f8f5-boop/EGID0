@@ -30,16 +30,19 @@ def create_review_audit(review: dict):
 
 def get_review_audit(review_id: str):
     with _db() as db:
-        row = db.execute("SELECT review_id,created_at,report_sha256,status,decision,reason,decided_at "
+        row = db.execute("SELECT review_id,created_at,report_sha256,status,decision,reason,decided_at,decided_by "
                          "FROM review_audit WHERE review_id=?", (review_id,)).fetchone()
     if not row:
         return None
-    return dict(zip(("review_id","created_at","report_sha256","status","decision","reason","decided_at"), row))
+    return dict(zip(("review_id","created_at","report_sha256","status","decision","reason","decided_at","decided_by"), row))
 
 
-def save_decision(review_id: str, decision: str, reason: str):
+def save_decision(review_id: str, decision: str, reason: str, actor_id: str):
+    if not actor_id.startswith("human:"):
+        raise ValueError("Decision must be attributed to an authenticated human principal.")
     with _db() as db:
-        cur = db.execute("UPDATE review_audit SET decision=?,reason=?,decided_at=? "
+        cur = db.execute("UPDATE review_audit SET decision=?,reason=?,decided_at=?,decided_by=? "
                          "WHERE review_id=? AND decision IS NULL",
-                         (decision, reason[:2000], datetime.now(timezone.utc).isoformat(), review_id))
+                         (decision, reason[:2000], datetime.now(timezone.utc).isoformat(),
+                          actor_id, review_id))
         return cur.rowcount == 1
