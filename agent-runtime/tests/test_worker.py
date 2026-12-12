@@ -88,6 +88,20 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(lease[0], "completed")
         self.assertEqual(stored[0], outcome["result_sha256"])
 
+    def test_provider_circuit_breaker_blocks_queue_until_half_open_probe(self):
+        for _ in range(worker.CIRCUIT_FAILURE_THRESHOLD):
+            worker._record_circuit_failure(RuntimeError("provider pool unavailable"))
+        self.assertEqual(worker.worker_status()["circuit_breaker"]["state"], "open")
+        self.assertIsNone(worker.claim_task("worker-blocked"))
+        with sqlite3.connect(os.environ["EGID_AGENT_AUDIT_DB"]) as db:
+            db.execute("""UPDATE worker_circuit_breakers SET open_until=0
+                WHERE circuit_id='advisory_provider_pool'""")
+        probe = worker.claim_task("worker-probe")
+        self.assertIsNotNone(probe)
+        self.assertEqual(worker.worker_status()["circuit_breaker"]["state"], "half_open")
+        worker._record_circuit_success()
+        self.assertEqual(worker.worker_status()["circuit_breaker"]["state"], "closed")
+
     def test_dead_letter_after_retry_limit_creates_human_failure_review(self):
         claim = worker.claim_task("worker-one")
         with sqlite3.connect(os.environ["EGID_AGENT_AUDIT_DB"]) as db:
