@@ -19,14 +19,14 @@ async function setup() {
  STABLE
  SECURITY DEFINER
  SET search_path = pg_catalog, public, auth, pg_temp
- AS $
+ AS $$
    SELECT EXISTS (
      SELECT 1
      FROM public.user_roles ur
      WHERE ur.user_id = auth.uid()
        AND ur.role = p_role
    );
- $;
+ $$;
  GRANT USAGE ON SCHEMA auth, private TO anon, authenticated;
  GRANT EXECUTE ON FUNCTION auth.uid(), private.is_platform_admin(), private.has_current_egid_role(text) TO anon, authenticated;
  CREATE TABLE public.brokerage_deals (id uuid PRIMARY KEY);
