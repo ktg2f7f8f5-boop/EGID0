@@ -156,16 +156,17 @@
     }
   }
   function open() { render(); }
+  try { window.sessionStorage.removeItem("egid_v15_gemini_key"); } catch (_storageError) {}
+  window.saveSessionGeminiKey = function () { statusText(tr("أوقفنا تخزين مفاتيح Gemini داخل المتصفح. يجب ضبط المفتاح سرّيًا على خادم EGID.","Browser-side Gemini keys are disabled. Configure the secret on the EGID server.")); };
   window.sendAiMessage = send;
   window.EGIDGPTAssistant = Object.freeze({open:open,send:send});
   const button = document.getElementById("aiBtn");
   if (button) button.onclick = open;
+  let lastLocale = document.documentElement.lang + "|" + document.documentElement.dir;
   new MutationObserver(() => {
-    const input = document.getElementById("egid-ai-hub-input");
-    if (input) input.placeholder = tr("اكتب سؤالك...","Ask a question...");
-    document.querySelectorAll("[data-prompt]").forEach(button => {
-      const key = button.dataset.prompt;
-      button.textContent = key === "explain" ? tr("اشرح الصفحة الحالية","Explain this page") : key === "next" ? tr("ما الخطوة التالية؟","What is next?") : tr("ما البيانات المطلوبة؟","Required information");
-    });
-  }).observe(document.documentElement,{attributes:true,attributeFilter:["lang","dir"]});
+    const locale = document.documentElement.lang + "|" + document.documentElement.dir;
+    if (locale === lastLocale) return;
+    lastLocale = locale;
+    if (document.getElementById("egid-ai-hub-chat")) render();
+.observe(document.documentElement,{attributes:true,attributeFilter:["lang","dir"]});
 })(window,document);
