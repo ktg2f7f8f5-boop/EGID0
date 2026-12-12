@@ -90,7 +90,7 @@ jobs:
             cd /home/frappe/frappe-bench
             bench --site egid.local migrate
             bench --site egid.local set-config allow_tests true
-            python -c "import egid_core, pkgutil; print(\"EGID_PACKAGE\", egid_core.__file__); print(\"EGID_TESTS\", [m.name for m in pkgutil.iter_modules(egid_core.__path__)])"
+            ./env/bin/python -c "import egid_core, pkgutil; print(\"EGID_PACKAGE\", egid_core.__file__); print(\"EGID_TESTS\", [m.name for m in pkgutil.iter_modules(egid_core.__path__)])"
             bench --site egid.local run-tests --app egid_core
             bench --site egid.local execute egid_core.tests.smoke.verify_installation
           '
