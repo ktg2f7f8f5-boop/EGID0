@@ -114,7 +114,7 @@ def _get_owned_consultation(name):
     doc = frappe.get_doc("EGID Service Request", name)
     if doc.request_type != "Consultation":
         frappe.throw("هذا الطلب ليس طلب استشارة.")
-    if "System Manager" not in frappe.get_roles() and "EGID Project Manager" not in frappe.get_roles():
+    if not set(frappe.get_roles()).intersection({"System Manager", "EGID Project Manager", "EGID Finance Officer"}):
         if doc.requested_by != frappe.session.user:
             frappe.throw("لا يمكنك الوصول إلى هذا الطلب.", frappe.PermissionError)
     return doc
@@ -190,7 +190,7 @@ def review_consultation_payment(name, approved, review_note=None):
     doc.consultation_payment_reviewed_by = frappe.session.user
     doc.consultation_payment_reviewed_on = frappe.utils.now_datetime()
     if review_note:
-        doc.internal_notes = (doc.internal_notes or "") + "\\n" + review_note
+        doc.consultation_payment_review_note = review_note
     doc.save(ignore_permissions=True)
     return {"name": doc.name, "payment_status": doc.consultation_payment_status,
             "appointment_status": doc.consultation_appointment_status}
