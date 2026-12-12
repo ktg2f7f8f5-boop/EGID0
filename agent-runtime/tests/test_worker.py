@@ -98,8 +98,13 @@ class WorkerTests(unittest.TestCase):
         ]
         result = {"status": "awaiting_admin_review", "providers": providers,
                   "human_review_required": True, "execution_authorized": False}
-        with patch.object(worker, "run_four_model_review", return_value=result):
+        with patch.object(worker, "run_four_model_review", return_value=result) as model_call:
             outcome = worker.execute_claim(claim, "worker-one")
+        prompt = model_call.call_args.args[0]
+        profile = agent_profiles.get_agent_profile("industrial_asset")
+        self.assertIn(profile["mission"], prompt)
+        self.assertIn(profile["deliverables"], prompt)
+        self.assertIn(profile["boundaries"], prompt)
         self.assertEqual(outcome["status"], "awaiting_admin_review")
         task = delegation.get_task(self.task["task_id"])
         self.assertEqual(task["status"], "completed")
@@ -123,6 +128,40 @@ class WorkerTests(unittest.TestCase):
             with self.assertRaises(sqlite3.IntegrityError):
                 db.execute("DELETE FROM worker_execution_results WHERE task_id=?",
                            (self.task["task_id"],))
+
+    def test_stale_worker_cannot_commit_completion_after_lease_changes(self):
+        claim = worker.claim_task("worker-one")
+        providers = [
+            {"provider": name, "model": "test-model", "status": "completed",
+             "report": f"{name} advisory output", "error": ""}
+            for name in ("gemini", "claude", "grok", "deepseek")
+        ]
+        result = {"status": "awaiting_admin_review", "providers": providers,
+                  "human_review_required": True, "execution_authorized": False}
+        original_save = worker._save_result
+
+        def save_then_transfer(task_id, attempt, worker_id, lease_token, payload):
+            digest = original_save(task_id, attempt, worker_id, lease_token, payload)
+            with sqlite3.connect(os.environ["EGID_AGENT_AUDIT_DB"]) as db:
+                db.execute("UPDATE worker_task_leases SET lease_token='new-owner-token' WHERE task_id=?",
+                           (task_id,))
+            return digest
+
+        with patch.object(worker, "run_four_model_review", return_value=result), \
+             patch.object(worker, "_save_result", side_effect=save_then_transfer):
+            with self.assertRaises(RuntimeError):
+                worker.execute_claim(claim, "worker-one")
+        task = delegation.get_task(self.task["task_id"])
+        self.assertEqual(task["status"], "in_progress")
+        self.assertEqual(task["human_review"]["review_status"], "awaiting_agent_result")
+        with sqlite3.connect(os.environ["EGID_AGENT_AUDIT_DB"]) as db:
+            lease = db.execute("SELECT state,lease_token FROM worker_task_leases WHERE task_id=?",
+                               (self.task["task_id"],)).fetchone()
+            saved = db.execute("SELECT COUNT(*) FROM worker_execution_results WHERE task_id=?",
+                               (self.task["task_id"],)).fetchone()[0]
+        self.assertEqual(lease[0], "leased")
+        self.assertEqual(lease[1], "new-owner-token")
+        self.assertEqual(saved, 1)
 
     def test_provider_circuit_breaker_blocks_queue_until_half_open_probe(self):
         for _ in range(worker.CIRCUIT_FAILURE_THRESHOLD):
