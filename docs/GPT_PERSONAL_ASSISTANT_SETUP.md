@@ -4,6 +4,7 @@
 
 The EGID interface includes a bilingual personal-assistant panel. In live mode it sends authenticated requests to the Frappe endpoint:
 
+- `egid_core.api.v1.assistant.get_status` — authenticated, non-secret configuration/readiness status.
 - `egid_core.api.v1.assistant.ask`
 - OpenAI Responses API: `POST https://api.openai.com/v1/responses`
 
@@ -73,3 +74,15 @@ Before production:
 - verify the end-to-end workflow against a staging Frappe/MariaDB deployment.
 
 Do not treat the public preview's local admin panel as evidence of a secure owner login.
+
+
+## Readiness status behavior
+
+The frontend first checks the authenticated Frappe session, then calls
+`egid_core.api.v1.assistant.get_status`. This endpoint reports whether the
+server-side OpenAI key is configured and returns the configured model and
+knowledge-pack version. It never returns the key. It deliberately reports
+`upstream_verified: false`: configuration presence is not proof of a working
+OpenAI connection. Only a successful authenticated `assistant.ask` response
+confirms the live request path. In the static GitHub Pages preview, no GPT
+request is made and the UI explicitly remains in preview mode.
