@@ -337,3 +337,5 @@ The client brokerage request form now captures structured qualification attribut
 The form validates numeric ranges and rejects inverted minimum/maximum values. Missing values remain null/unspecified. The request remains `new` on submission and is not an offer, mandate, or contractual commitment. The client-facing intake does not accept property images or legal documents.
 
 The change is compatible with the existing case table shape and is committed to the development branch. It does not create a broker assignment, seller mandate, viewing, offer, deal or commission automatically. Those records require explicit internal workflow actions and their own authorization checks.
+
+The administrator brokerage queue also displays these qualification attributes alongside each case, so staff can triage using the submitted structured facts rather than opening only the free-text notes. Visibility remains subject to the existing admin queue access rules.
