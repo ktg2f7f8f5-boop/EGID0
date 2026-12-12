@@ -537,3 +537,52 @@ class TestEGIDFoundation(FrappeTestCase):
         doc.status = "In Progress"
         with self.assertRaises(frappe.ValidationError):
             doc.validate()
+
+
+    def test_brokerage_receipt_evidence_requires_erpnext_reconciliation_fields(self):
+        meta = frappe.get_meta("EGID Brokerage Payment Receipt")
+        self.assertEqual(
+            meta.get_field("reconciliation_status").default,
+            "Pending Reconciliation",
+        )
+        for fieldname in (
+            "payment_entry", "allocation_reference", "reconciled_by", "reconciled_on",
+        ):
+            field = meta.get_field(fieldname)
+            self.assertIsNotNone(field, fieldname)
+            self.assertEqual(field.read_only, 1, fieldname)
+
+    def test_unreconciled_brokerage_receipts_do_not_settle_commission(self):
+        from egid_core.egid_brokerage.doctype.egid_brokerage_commission.egid_brokerage_commission import (
+            EGIDBrokerageCommission,
+        )
+
+        commission = EGIDBrokerageCommission({
+            "doctype": "EGID Brokerage Commission",
+            "name": "EGID-COM-TEST",
+            "deal": "EGID-DAL-TEST",
+            "status": "Pending",
+            "commission_amount": 100,
+            "base_amount": 1000,
+            "commission_basis": "Fixed",
+            "commission_value_snapshot": 100,
+            "currency": "EGP",
+        })
+        commission.is_new = lambda: False
+        commission.get_doc_before_save = lambda: None
+        deal = SimpleNamespace(status="Completed", currency="EGP", agreed_amount=1000)
+
+        with (
+            patch("frappe.get_doc", return_value=deal),
+            patch("frappe.get_all", return_value=[]) as get_all,
+        ):
+            commission.validate()
+
+        get_all.assert_called_once_with(
+            "EGID Brokerage Payment Receipt",
+            filters={
+                "commission": "EGID-COM-TEST",
+                "reconciliation_status": "Reconciled",
+            },
+            fields=["amount", "currency"],
+        )
