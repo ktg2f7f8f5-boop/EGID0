@@ -8,6 +8,8 @@ The accepted target and staged migration rules are documented in `docs/ADR-002-F
 
 ## Current implementation status
 
+The latest verified repository state and remaining release gates are recorded in [`docs/CURRENT_READINESS_2026-12-12.md`](../docs/CURRENT_READINESS_2026-12-12.md). This record distinguishes passing static/build checks from the still-required live Frappe v16/MariaDB runtime validation.
+
 The app currently contains a small first vertical slice, not a complete EGID ERP:
 
 - **EGID Industrial Asset** — industrial land, factories, warehouses, workshops, projects and opportunities; manual location and optional Google Maps share URL; verification and publication are separate.
