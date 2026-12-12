@@ -261,9 +261,12 @@ async def register_delegated_task(payload: TaskCreateRequest, actor: str = Depen
 
 @app.post("/v1/ops/tasks/{task_id}/assign")
 async def assign_delegated_task(task_id: str, payload: TaskAssignmentRequest, actor: str = Depends(require_human_admin)):
+    owner_ids = [x.strip() for x in os.getenv("EGID_AGENT_OWNER_PRINCIPALS", "").split(",") if x.strip()]
     try:
         task = assign_task(task_id, payload.agent_id, actor, payload.reason,
-                           payload.substitute_for_agent_id)
+                           payload.substitute_for_agent_id, owner_ids)
+    except PermissionError as exc:
+        raise HTTPException(403, str(exc))
     except KeyError as exc:
         raise HTTPException(404, str(exc).strip("'"))
     except ValueError as exc:
