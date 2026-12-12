@@ -4,10 +4,11 @@
 
 EGID0 is an independent test/build repository. EGID1 is not a dependency and must not be edited from this workflow.
 
-- Frontend: React 19 + TypeScript + Vite 7.
-- Runtime data/authentication: Supabase project EGID0.
-- Languages: Arabic/English; the document root switches RTL/LTR at runtime.
-- Browser credentials: Supabase URL and publishable/anon key only. Never expose a service-role key, database password, JWT signing secret, or other server secret through a `VITE_*` variable.
+- **Target application:** Frappe Framework v16, with Frappe Desk for staff and Frappe Web Portal for customers/experts.
+- **Current transition state:** the React 19 + TypeScript + Vite 7 + Supabase preview remains a legacy reference/build artifact only. Do not add new EGID product workflows to it.
+- **Data migration:** Supabase remains the current writer only for domains not yet formally cut over. Frappe becomes the authoritative writer domain-by-domain after migration, reconciliation, permission, rollback and acceptance gates. Never dual-write.
+- **Languages:** Arabic/English with RTL/LTR across Desk, Portal, forms, reports and exports.
+- **Browser credentials in the legacy preview:** Supabase URL and publishable/anon key only. Never expose a service-role key, database password, JWT signing secret, or other server secret through a `VITE_*` variable.
 
 ## Source map
 
