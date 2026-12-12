@@ -87,6 +87,38 @@ class DelegationTests(unittest.TestCase):
         self.assertEqual(by_id["brokerage"]["substitutions"], 1)
         self.assertEqual(report["totals"]["substitutions"], 1)
 
+    def test_completed_task_requires_assigned_manager_confirmation(self):
+        self._activate("industrial_asset")
+        task = delegation.create_task("asset_review", "Manager review", "Verify output", "human-admin",
+                                      preferred_agent_id="industrial_asset")
+        delegation.assign_task(task["task_id"], "industrial_asset", "human-admin", "Assigned for review")
+        delegation.update_task_status(task["task_id"], "in_progress", "industrial_asset", "Started")
+        completed = delegation.update_task_status(task["task_id"], "completed", "industrial_asset",
+                                                   "Finished", "Evidence-backed result")
+        self.assertEqual(completed["human_review"]["review_status"], "pending")
+        self.assertEqual(completed["human_review"]["manager_id"], "human:test-manager")
+        queue = delegation.list_human_review_queue()
+        self.assertEqual([x["task_id"] for x in queue], [task["task_id"]])
+        with self.assertRaises(PermissionError):
+            delegation.review_task(task["task_id"], "human:other-manager", "confirm", "Not assigned")
+        reviewed = delegation.review_task(task["task_id"], "human:test-manager",
+                                           "confirm", "Output and evidence verified")
+        self.assertEqual(reviewed["human_review"]["review_status"], "confirmed")
+        self.assertEqual(reviewed["human_review"]["reviewer_id"], "human:test-manager")
+        self.assertEqual(delegation.list_human_review_queue(), [])
+
+    def test_manager_can_return_work_to_review_queue(self):
+        self._activate("industrial_asset")
+        task = delegation.create_task("asset_review", "Return work", "Check output", "human-admin")
+        delegation.assign_task(task["task_id"], "industrial_asset", "human-admin", "Assigned")
+        delegation.update_task_status(task["task_id"], "in_progress", "industrial_asset", "Started")
+        delegation.update_task_status(task["task_id"], "completed", "industrial_asset",
+                                      "Finished", "Draft result")
+        returned = delegation.review_task(task["task_id"], "human:test-manager",
+                                           "return", "Evidence is incomplete; revise")
+        self.assertEqual(returned["status"], "needs_human_review")
+        self.assertEqual(returned["human_review"]["review_status"], "returned")
+
     def test_task_audit_events_are_append_only(self):
         task = delegation.create_task("workflow_triage", "Triage", "Check queue", "human-admin")
         with sqlite3.connect(os.environ["EGID_AGENT_AUDIT_DB"]) as db:
