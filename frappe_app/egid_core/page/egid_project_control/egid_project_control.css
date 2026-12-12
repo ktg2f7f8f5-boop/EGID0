@@ -1,0 +1,12 @@
+.egid-project-control { display: grid; gap: 18px; }
+.egid-project-control__intro { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.egid-project-control__intro h3, .egid-project-control h4 { margin-top: 0; }
+.egid-project-control__intro p, .egid-project-control__status { color: var(--text-muted); }
+.egid-project-control__metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.egid-project-control__metric, .egid-project-control__grid > section { padding: 16px; border: 1px solid var(--border-color); border-radius: var(--border-radius-md); background: var(--card-bg); }
+.egid-project-control__metric { display: grid; gap: 8px; }
+.egid-project-control__metric strong { font-size: 28px; }
+.egid-project-control__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.egid-project-control__count { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border-color); }
+.egid-project-control__recent { min-width: 0; }
+@media (max-width: 600px) { .egid-project-control__intro { flex-direction: column; } }
