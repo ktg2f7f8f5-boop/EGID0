@@ -25,7 +25,7 @@
       "fieldname": "relationship",
       "label": "Relationship",
       "fieldtype": "Select",
-      "options": "Originating Request\nProject Asset\nLicense / Approval\nSupporting Record",
+      "options": "Originating Request\nOriginating Opportunity\nOriginating Deal\nProject Asset\nLicense / Approval\nSupporting Record",
       "default": "Supporting Record",
       "reqd": 1
     },
