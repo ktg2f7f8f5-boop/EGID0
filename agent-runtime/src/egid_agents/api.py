@@ -12,6 +12,7 @@ from egid_agents.flow import EGIDAdvisoryFlow
 from egid_agents.github_reader import discover_repository
 from egid_agents.telegram import router as telegram_router
 from egid_agents.registry import list_agents, transition_agent, lifecycle_history
+from egid_agents.delegation import (role_catalog, eligible_agents, create_task, assign_task, update_task_status, get_task, list_tasks)
 
 load_dotenv()
 app = FastAPI(title="EGID0 Four-Model Review API", version="0.4.0")
@@ -33,6 +34,25 @@ class AgentLifecycleRequest(BaseModel):
     status: str = Field(pattern="^(draft|testing|approved|active|paused|maintenance|retired)$")
     reason: str = Field(min_length=3, max_length=2000)
     evidence_ref: str = Field(default="", max_length=500)
+
+
+class TaskCreateRequest(BaseModel):
+    task_type: str = Field(min_length=2, max_length=80)
+    title: str = Field(min_length=3, max_length=200)
+    description: str = Field(default="", max_length=8000)
+    preferred_agent_id: str = Field(default="", max_length=100)
+
+
+class TaskAssignmentRequest(BaseModel):
+    agent_id: str = Field(min_length=2, max_length=100)
+    reason: str = Field(min_length=3, max_length=2000)
+    substitute_for_agent_id: str = Field(default="", max_length=100)
+
+
+class TaskStatusRequest(BaseModel):
+    status: str = Field(pattern="^(in_progress|completed|failed|needs_human_review)$")
+    reason: str = Field(min_length=3, max_length=2000)
+    result_summary: str = Field(default="", max_length=8000)
 
 
 class DecisionRequest(BaseModel):
@@ -153,5 +173,70 @@ async def update_agent_lifecycle(agent_id: str, payload: AgentLifecycleRequest):
 async def get_agent_lifecycle_history(agent_id: str):
     try:
         return {"events": lifecycle_history(agent_id)}
+    except KeyError as exc:
+        raise HTTPException(404, str(exc).strip("'"))
+
+
+@app.get("/v1/ops/agents/role-catalog", dependencies=[Depends(require_admin_token)])
+async def get_agent_role_catalog():
+    return {"roles": role_catalog(), "self_grant_allowed": False}
+
+
+@app.get("/v1/ops/tasks/eligible-agents", dependencies=[Depends(require_admin_token)])
+async def get_eligible_task_agents(task_type: str, exclude_agent_id: str = ""):
+    try:
+        return {"task_type": task_type,
+                "eligible_agents": eligible_agents(task_type, exclude_agent_id)}
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+
+
+@app.post("/v1/ops/tasks", dependencies=[Depends(require_admin_token)])
+async def register_delegated_task(payload: TaskCreateRequest):
+    actor = os.getenv("EGID_AGENT_ADMIN_ACTOR", "configured_egid_admin")
+    try:
+        task = create_task(payload.task_type, payload.title, payload.description,
+                           actor, payload.preferred_agent_id)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    return {"task": task, "worker_execution_enabled": False}
+
+
+@app.post("/v1/ops/tasks/{task_id}/assign", dependencies=[Depends(require_admin_token)])
+async def assign_delegated_task(task_id: str, payload: TaskAssignmentRequest):
+    actor = os.getenv("EGID_AGENT_ADMIN_ACTOR", "configured_egid_admin")
+    try:
+        task = assign_task(task_id, payload.agent_id, actor, payload.reason,
+                           payload.substitute_for_agent_id)
+    except KeyError as exc:
+        raise HTTPException(404, str(exc).strip("'"))
+    except ValueError as exc:
+        raise HTTPException(409, str(exc))
+    return {"task": task, "worker_execution_enabled": False,
+            "message": "Assignment recorded only; no agent worker was started."}
+
+
+@app.post("/v1/ops/tasks/{task_id}/status", dependencies=[Depends(require_admin_token)])
+async def update_delegated_task_status(task_id: str, payload: TaskStatusRequest):
+    actor = os.getenv("EGID_AGENT_ADMIN_ACTOR", "configured_egid_admin")
+    try:
+        task = update_task_status(task_id, payload.status, actor, payload.reason,
+                                  payload.result_summary)
+    except KeyError as exc:
+        raise HTTPException(404, str(exc).strip("'"))
+    except ValueError as exc:
+        raise HTTPException(409, str(exc))
+    return {"task": task, "worker_execution_enabled": False}
+
+
+@app.get("/v1/ops/tasks", dependencies=[Depends(require_admin_token)])
+async def get_delegated_tasks(status: str = "", limit: int = 100):
+    return {"tasks": list_tasks(status, limit), "worker_execution_enabled": False}
+
+
+@app.get("/v1/ops/tasks/{task_id}", dependencies=[Depends(require_admin_token)])
+async def get_delegated_task(task_id: str):
+    try:
+        return {"task": get_task(task_id), "worker_execution_enabled": False}
     except KeyError as exc:
         raise HTTPException(404, str(exc).strip("'"))
