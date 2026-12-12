@@ -1,0 +1,261 @@
+{
+  "doctype": "DocType",
+  "name": "EGID Service Request",
+  "module": "EGID Services",
+  "custom": 0,
+  "istable": 0,
+  "track_changes": 1,
+  "autoname": "naming_series:",
+  "title_field": "subject",
+  "search_fields": "request_number,subject,contact_name,contact_phone,contact_email",
+  "fields": [
+    {
+      "fieldname": "naming_series",
+      "label": "Naming Series",
+      "fieldtype": "Select",
+      "options": "EGID-REQ-.YYYY.-",
+      "default": "EGID-REQ-.YYYY.-",
+      "reqd": 1
+    },
+    {
+      "fieldname": "request_number",
+      "label": "Request Number",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "unique": 1
+    },
+    {
+      "fieldname": "request_type",
+      "label": "Request Type",
+      "fieldtype": "Select",
+      "options": "Service Request\nConsultation\nIndustrial Opportunity",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "subject",
+      "label": "Subject",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "service_catalog_item",
+      "label": "Requested Service",
+      "fieldtype": "Link",
+      "options": "EGID Service Catalog Item"
+    },
+    {
+      "fieldname": "project",
+      "label": "Related EGID Project",
+      "fieldtype": "Link",
+      "options": "EGID Project"
+    },
+    {
+      "fieldname": "contact_section",
+      "label": "Contact Details",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "contact_name",
+      "label": "Contact Name",
+      "fieldtype": "Data",
+      "reqd": 1
+    },
+    {
+      "fieldname": "company_name",
+      "label": "Company",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "contact_phone",
+      "label": "Phone",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "contact_email",
+      "label": "Email",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "preferred_channel",
+      "label": "Preferred Contact Channel",
+      "fieldtype": "Select",
+      "options": "Phone\nEmail\nWhatsApp",
+      "reqd": 1,
+      "default": "Phone"
+    },
+    {
+      "fieldname": "preferred_contact_window",
+      "label": "Preferred Contact Window",
+      "fieldtype": "Select",
+      "options": "07:00–10:00\n13:00–15:00\n19:00–22:00\nFlexible",
+      "default": "Flexible"
+    },
+    {
+      "fieldname": "request_details",
+      "label": "Request Details",
+      "fieldtype": "Text"
+    },
+    {
+      "fieldname": "ownership_section",
+      "label": "Ownership and Workflow",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "requested_by",
+      "label": "Requested By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1
+    },
+    {
+      "fieldname": "assigned_to",
+      "label": "Assigned To",
+      "fieldtype": "Link",
+      "options": "User"
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "options": "Received\nUnder Review\nContacting\nQualified\nAssigned\nIn Progress\nCompleted\nClosed\nRejected",
+      "default": "Received",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "follow_up_event",
+      "label": "Internal Follow-up Event",
+      "fieldtype": "Link",
+      "options": "Event",
+      "read_only": 1
+    },
+    {
+      "fieldname": "consent_section",
+      "label": "Privacy and Consent",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "contact_data_consent",
+      "label": "Consent to Store Contact Details for This Request",
+      "fieldtype": "Check",
+      "default": 0,
+      "reqd": 1
+    },
+    {
+      "fieldname": "consent_text",
+      "label": "Consent Text Snapshot",
+      "fieldtype": "Small Text",
+      "read_only": 1
+    },
+    {
+      "fieldname": "consent_timestamp",
+      "label": "Consent Timestamp",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    },
+    {
+      "fieldname": "privacy_policy_version",
+      "label": "Privacy Policy Version",
+      "fieldtype": "Data",
+      "read_only": 1
+    },
+    {
+      "fieldname": "consent_purpose",
+      "label": "Consent Purpose",
+      "fieldtype": "Data",
+      "read_only": 1
+    },
+    {
+      "fieldname": "provider_section",
+      "label": "External Provider Controls",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "external_provider_selected",
+      "label": "External Provider Selected",
+      "fieldtype": "Check",
+      "default": 0
+    },
+    {
+      "fieldname": "external_provider_agreement_signed",
+      "label": "Written Agreement Signed",
+      "fieldtype": "Check",
+      "default": 0
+    },
+    {
+      "fieldname": "provider_agreement_acknowledgment",
+      "label": "Provider Agreement Acknowledgment",
+      "fieldtype": "Small Text",
+      "read_only": 1
+    },
+    {
+      "fieldname": "service_cost",
+      "label": "Confirmed Service Cost",
+      "fieldtype": "Currency"
+    },
+    {
+      "fieldname": "service_cost_confirmed",
+      "label": "Service Cost Confirmed in Writing",
+      "fieldtype": "Check",
+      "default": 0
+    },
+    {
+      "fieldname": "service_cost_confirmed_on",
+      "label": "Cost Confirmation Date",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    },
+    {
+      "fieldname": "consultation_fee_rate",
+      "label": "Consultation Fee Rate (%)",
+      "fieldtype": "Percent",
+      "read_only": 1
+    },
+    {
+      "fieldname": "internal_notes",
+      "label": "Internal Notes",
+      "fieldtype": "Small Text",
+      "permlevel": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1,
+      "export": 1,
+      "share": 1
+    },
+    {
+      "role": "EGID Project Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Client",
+      "read": 1,
+      "create": 1
+    },
+    {
+      "role": "EGID Read Only Auditor",
+      "read": 1,
+      "report": 1
+    },
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "permlevel": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "is_submittable": 0
+}
