@@ -30,6 +30,16 @@ class EGIDBrokerageCommission(Document):
             frappe.throw("Commission can only be issued for a completed deal.")
         if self.commission_amount is None or self.commission_amount <= 0:
             frappe.throw("Commission amount must be greater than zero.")
+        if self.commission_basis == "Percentage":
+            expected_amount = round(float(self.base_amount) * float(self.commission_value_snapshot) / 100, 2)
+        elif self.commission_basis == "Fixed":
+            expected_amount = round(float(self.commission_value_snapshot), 2)
+        else:
+            frappe.throw("Commission basis snapshot is missing or invalid.")
+        if round(float(self.commission_amount), 2) != expected_amount:
+            frappe.throw("Commission amount cannot differ from the mandate snapshot.")
+        if self.currency != deal.currency or round(float(self.base_amount), 2) != round(float(deal.agreed_amount), 2):
+            frappe.throw("Commission base amount and currency must match the closed deal.")
 
         previous = self.get_doc_before_save() if not self.is_new() else None
         if previous and previous.status != self.status:
