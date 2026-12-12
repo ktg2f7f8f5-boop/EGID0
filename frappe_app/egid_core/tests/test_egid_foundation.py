@@ -240,3 +240,61 @@ class TestEGIDFoundation(FrappeTestCase):
 
         self.assertEqual(receipt.receipt_reference, receipt.name)
         self.assertNotEqual(receipt.receipt_reference, receipt.payment_reference)
+
+
+    def test_service_request_doctype_has_consent_and_lifecycle_controls(self):
+        self.assertTrue(frappe.db.exists("DocType", "EGID Service Request"))
+        meta = frappe.get_meta("EGID Service Request")
+        for fieldname in (
+            "request_type", "service_catalog_item", "project", "contact_name",
+            "contact_phone", "contact_email", "preferred_channel",
+            "preferred_contact_window", "requested_by", "assigned_to", "status",
+            "contact_data_consent", "consent_timestamp", "privacy_policy_version",
+            "consent_purpose", "external_provider_selected",
+            "external_provider_agreement_signed", "service_cost_confirmed",
+            "follow_up_event",
+        ):
+            self.assertIsNotNone(meta.get_field(fieldname), fieldname)
+        self.assertEqual(meta.get_field("internal_notes").permlevel, 1)
+
+    def test_service_request_workflow_apis_are_post_only(self):
+        for method in (
+            "create_service_request", "transition_service_request",
+            "confirm_external_provider_agreement", "confirm_service_cost",
+        ):
+            fn = frappe.get_attr(f"egid_core.api.v1.requests.{method}")
+            self.assertTrue(callable(fn), method)
+            allowed = frappe.allowed_http_methods_for_whitelisted_func.get(fn)
+            self.assertIsNotNone(allowed, method)
+            self.assertEqual(set(allowed), {"POST"}, method)
+
+    def test_service_request_customer_permissions_are_owner_scoped(self):
+        from egid_core.permissions import (
+            service_request_has_permission, service_request_query,
+        )
+        owner = "egid.owner@example.test"
+        own = frappe._dict({"doctype": "EGID Service Request", "requested_by": owner})
+        other = frappe._dict({"doctype": "EGID Service Request", "requested_by": "other@example.test"})
+        with patch("frappe.get_roles", return_value=["EGID Client"]):
+            self.assertTrue(service_request_has_permission(own, owner, "read"))
+            self.assertFalse(service_request_has_permission(other, owner, "read"))
+            self.assertFalse(service_request_has_permission(own, owner, "write"))
+            self.assertIn(owner, service_request_query(owner))
+
+    def test_service_request_requires_consent_and_blocks_external_start_without_agreement(self):
+        from egid_core.egid_services.doctype.egid_service_request.egid_service_request import EGIDServiceRequest
+        doc = EGIDServiceRequest({
+            "doctype": "EGID Service Request",
+            "request_type": "Service Request",
+            "subject": "طلب اختبار",
+            "contact_name": "عميل اختبار",
+            "contact_phone": "01000000000",
+            "contact_data_consent": 0,
+        })
+        with self.assertRaises(frappe.ValidationError):
+            doc.validate()
+        doc.contact_data_consent = 1
+        doc.external_provider_selected = 1
+        doc.status = "In Progress"
+        with self.assertRaises(frappe.ValidationError):
+            doc.validate()
