@@ -81,7 +81,7 @@ def set_service_availability(name, availability_status, reason=None):
     doc = frappe.get_doc("EGID Service Catalog Item", name)
     doc.availability_status = availability_status
     if reason:
-        doc.review_notes = reason
+        doc.availability_reason = reason
     if availability_status in ("متوقفة مؤقتًا", "غير متاحة حاليًا", "قيد الإعداد"):
         doc.publication_status = "Archived"
         doc.indexing_status = "Noindex"
