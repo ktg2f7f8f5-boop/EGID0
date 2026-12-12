@@ -72,3 +72,25 @@ test("owner console includes a clearly disconnected human-supervision and agent-
   assert.match(html, /Direct manager|المدير المباشر/);
   assert.match(html, /GET \/v1\/ops\/reviews\/human-queue/);
 });
+
+
+test("published standalone entry point resolves and pre-caches every first-party runtime asset", async () => {
+  const localScripts = [...html.matchAll(/<script\\b[^>]*src=["']([^"']+)["'][^>]*>/gi)]
+    .map(match => match[1])
+    .filter(path => !/^(?:[a-z]+:|\\/\\/)/i.test(path));
+  const localStyles = [...html.matchAll(/<link\\b(?=[^>]*rel=["']stylesheet["'])[^>]*href=["']([^"']+)["'][^>]*>/gi)]
+    .map(match => match[1])
+    .filter(path => !/^(?:[a-z]+:|\\/\\/)/i.test(path));
+  assert.ok(localScripts.length >= 4, "expected the four first-party runtime scripts");
+  assert.ok(localStyles.includes("frontend/egid-mobile-polish.css"));
+  for (const asset of [...localScripts, ...localStyles]) {
+    await readFile(new URL("../" + asset.replace(/^\\.\\//, ""), import.meta.url));
+  }
+
+  const shell = serviceWorker.match(/const SHELL = \\[([\\s\\S]*?)\\];/);
+  assert.ok(shell, "expected a static app-shell cache list");
+  const cachedPaths = [...shell[1].matchAll(/'([^']+)'/g)].map(match => match[1]);
+  for (const asset of [...localScripts, ...localStyles]) {
+    assert.ok(cachedPaths.includes("./" + asset.replace(/^\\.\\//, "")), "offline shell must cache " + asset);
+  }
+});
