@@ -75,3 +75,23 @@ test("publishing guidance matches the actual standalone Pages entry point and st
   assert.match(publishGuide, /ليست/);
   assert.doesNotMatch(publishGuide, /استبدل ملف.*pages-preview\.yml/);
 });
+ 
+test("service worker forces update checks, activates new shell and removes obsolete caches", async () => {
+  const sw = await readFile(new URL("../sw.js", import.meta.url), "utf8");
+  assert.match(sw, /const CACHE_VERSION\s*=\s*['"]egid-v21-pwa-refresh-font-fallback['"]/);
+  assert.match(sw, /self\.skipWaiting\(\)/);
+  assert.match(sw, /self\.clients\.claim\(\)/);
+  assert.match(sw, /keys\.filter\(\(key\)\s*=>\s*key\s*!==\s*CACHE_VERSION\)/);
+  assert.match(html, /register\(['"]sw\.js['"],\s*\{\s*updateViaCache:\s*['"]none['"]\s*\}\)/);
+  assert.match(html, /registration\.update\(\)/);
+  assert.match(html, /hadController/);
+  assert.match(html, /controllerchange/);
+});
+
+test("Arabic typography has local system fallback independent of Google Fonts", async () => {
+  const mobileCss = await readFile(new URL("../frontend/egid-mobile-polish.css", import.meta.url), "utf8");
+  const fallback = /'Tahoma'\s*,\s*'Segoe UI'\s*,\s*Arial\s*,\s*sans-serif/;
+  assert.match(html, fallback);
+  assert.match(mobileCss, fallback);
+  assert.match(html, /fonts\.googleapis\.com/);
+});
