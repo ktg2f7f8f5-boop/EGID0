@@ -42,8 +42,8 @@ def _runtime_config():
 def _runtime_request(method, path, payload=None, params=None):
     """Call the private runtime without forwarding credentials across redirects.
 
-    Only GET requests are retried. Mutating POST requests are never replayed
-    automatically because the downstream operation may already have committed.
+    Only GET requests are retried. Mutating POST requests are never replayed automatically
+    because the downstream operation may already have committed.
     """
     _require_operations_access()
     base, token, secret = _runtime_config()
