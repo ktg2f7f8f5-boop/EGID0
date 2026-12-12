@@ -1,0 +1,98 @@
+name: EGID Frappe v16 runtime validation
+
+on:
+  push:
+    branches:
+      - EGID-UNIFIED-FRAPPE-CORE
+  pull_request:
+    branches:
+      - EGID-UNIFIED-FRAPPE-CORE
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: egid-frappe-v16-runtime-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frappe-v16-runtime:
+    name: Install and test EGID on Frappe v16 + MariaDB 11.8
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start isolated database and Redis services
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker network create egid-runtime-test
+          docker run -d --name egid-db --network egid-runtime-test \
+            -e MARIADB_ROOT_PASSWORD=egid_ci_root \
+            mariadb:11.8 \
+            --character-set-server=utf8mb4 \
+            --collation-server=utf8mb4_unicode_ci \
+            --skip-character-set-client-handshake \
+            --innodb-snapshot-isolation=OFF
+          docker run -d --name egid-redis-cache --network egid-runtime-test redis:7-alpine
+          docker run -d --name egid-redis-queue --network egid-runtime-test redis:7-alpine
+          for attempt in $(seq 1 60); do
+            state="$(docker inspect --format='{{.State.Health.Status}}' egid-db 2>/dev/null || true)"
+            if [ "$state" = "healthy" ]; then break; fi
+            if [ "$attempt" -eq 60 ]; then docker logs egid-db; exit 1; fi
+            sleep 2
+          done
+          docker exec egid-redis-cache redis-cli ping | grep -q PONG
+          docker exec egid-redis-queue redis-cli ping | grep -q PONG
+
+      - name: Start official Frappe v16 runtime image
+        run: |
+          docker run -d --name egid-backend --network egid-runtime-test \
+            --entrypoint bash frappe/erpnext:v16.63.0 -lc "sleep infinity"
+
+      - name: Install EGID app into disposable Bench
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec egid-backend mkdir -p /home/frappe/frappe-bench/apps/egid_core
+          docker cp frappe_app/. egid-backend:/home/frappe/frappe-bench/apps/egid_core/
+          docker exec -u root egid-backend chown -R frappe:frappe /home/frappe/frappe-bench/apps/egid_core
+          docker exec -u frappe egid-backend bash -lc '
+            set -euo pipefail
+            cd /home/frappe/frappe-bench
+            ./env/bin/pip install -e apps/egid_core
+            printf "\negid_core\n" >> sites/apps.txt
+            bench set-config -g db_host egid-db
+            bench set-config -gp db_port 3306
+            bench set-config -g redis_cache redis://egid-redis-cache:6379
+            bench set-config -g redis_queue redis://egid-redis-queue:6379
+            bench set-config -g redis_socketio redis://egid-redis-queue:6379
+            bench set-config -gp socketio_port 9000
+            bench new-site --no-mariadb-socket \
+              --mariadb-user-host-login-scope="%" \
+              --db-root-username=root \
+              --db-root-password=egid_ci_root \
+              --admin-password=egid_ci_admin \
+              --install-app egid_core \
+              egid.local
+          '
+
+      - name: Run Frappe migrations and app tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec -u frappe egid-backend bash -lc '
+            set -euo pipefail
+            cd /home/frappe/frappe-bench
+            bench --site egid.local migrate
+            bench --site egid.local run-tests --app egid_core
+            bench --site egid.local execute egid_core.tests.smoke.verify_installation
+          '
+
+      - name: Capture runtime diagnostics on failure
+        if: failure()
+        run: |
+          docker logs egid-db || true
+          docker logs egid-backend || true
