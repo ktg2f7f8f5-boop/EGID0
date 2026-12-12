@@ -275,7 +275,7 @@ class TestEGIDFoundation(FrappeTestCase):
             ]
             self.assertFalse(any(p.read or p.write for p in auditor), doctype)
 
-    def test_client_role_is_denied_inquiry_reads_by_frappe_permission_engine(self):
+    def test_client_inquiry_reads_are_owner_scoped_by_frappe_permission_engine(self):
         email = "egid.permission.client@example.test"
         if frappe.db.exists("User", email):
             frappe.delete_doc("User", email, force=1, ignore_permissions=True)
@@ -293,15 +293,25 @@ class TestEGIDFoundation(FrappeTestCase):
         self.assertTrue(frappe.has_permission(
             "EGID Asset Inquiry", "create", user=email
         ))
-        self.assertFalse(frappe.has_permission(
+        # Frappe requires doctype-level read for list queries; the query hook
+        # narrows those rows, while if_owner + the controller hook protect forms.
+        self.assertTrue(frappe.has_permission(
             "EGID Asset Inquiry", "read", user=email
         ))
         self.assertFalse(frappe.has_permission(
             "EGID Asset Inquiry", "write", user=email
         ))
 
-        own = frappe.get_doc({"doctype": "EGID Asset Inquiry", "requested_by": email})
-        other = frappe.get_doc({"doctype": "EGID Asset Inquiry", "requested_by": "another.client@example.test"})
+        own = frappe.get_doc({
+            "doctype": "EGID Asset Inquiry",
+            "requested_by": email,
+            "owner": email,
+        })
+        other = frappe.get_doc({
+            "doctype": "EGID Asset Inquiry",
+            "requested_by": "another.client@example.test",
+            "owner": "another.client@example.test",
+        })
         from egid_core.permissions import (
             asset_inquiry_has_permission, asset_inquiry_query,
         )
