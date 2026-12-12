@@ -1,3 +1,5 @@
+import json
+
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
@@ -42,6 +44,41 @@ class TestEGIDProject(FrappeTestCase):
 
         modules = {item["module_name"] for item in get_desktop_data()}
         self.assertIn("EGID Projects", modules)
+
+    def test_standard_project_workspace_is_installed_and_links_lifecycle_records(self):
+        self.assertTrue(frappe.db.exists("Workspace", "EGID Projects"))
+        workspace = frappe.get_doc("Workspace", "EGID Projects")
+        self.assertEqual(workspace.module, "EGID Projects")
+        self.assertEqual(workspace.type, "Workspace")
+        self.assertTrue(workspace.public)
+        self.assertTrue(workspace.standard)
+
+        required_roles = {
+            "System Manager", "EGID Project Manager", "EGID Verification Officer",
+            "EGID Brokerage Officer", "EGID Finance Officer", "EGID Read Only Auditor",
+        }
+        self.assertTrue(required_roles.issubset({row.role for row in workspace.roles}))
+
+        required_links = {
+            "EGID Project", "EGID Project Milestone", "EGID Project Reference",
+            "EGID Service Request", "EGID Service Catalog Item",
+            "EGID License Compliance Record", "EGID Brokerage Case",
+            "EGID Brokerage Mandate", "EGID Brokerage Deal",
+            "Sales Invoice", "Purchase Invoice", "Payment Entry", "Task", "Event",
+        }
+        actual_links = {
+            row.link_to for row in workspace.links
+            if row.type == "Link" and row.link_type == "DocType"
+        }
+        self.assertTrue(required_links.issubset(actual_links))
+
+        blocks = json.loads(workspace.content or "[]")
+        card_names = {
+            block.get("data", {}).get("card_name")
+            for block in blocks if block.get("type") == "card"
+        }
+        card_breaks = {row.label for row in workspace.links if row.type == "Card Break"}
+        self.assertEqual(card_names, card_breaks)
 
     def test_project_workflow_apis_are_post_only(self):
         for method in (
