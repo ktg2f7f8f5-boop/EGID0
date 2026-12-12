@@ -163,6 +163,45 @@ class TestEGIDFoundation(FrappeTestCase):
             self.assertIsNotNone(allowed, method)
             self.assertEqual(set(allowed), {"POST"}, method)
 
+    def test_service_catalog_doc_type_and_governed_fields_are_installed(self):
+        self.assertTrue(frappe.db.exists("DocType", "EGID Service Catalog Item"))
+        meta = frappe.get_meta("EGID Service Catalog Item")
+        for fieldname in (
+            "service_code", "title_ar", "title_en", "description_ar",
+            "description_en", "availability_status", "publication_status",
+            "indexing_status", "canonical_path", "meta_description_ar",
+            "requires_technical_review", "requires_legal_review",
+            "reviewed_by", "published_by", "availability_reason",
+        ):
+            self.assertIsNotNone(meta.get_field(fieldname), fieldname)
+        self.assertEqual(meta.get_field("review_notes").permlevel, 1)
+
+    def test_service_catalog_starts_draft_and_noindex(self):
+        item = frappe.get_doc({
+            "doctype": "EGID Service Catalog Item",
+            "service_code": "egid_test_service_catalog",
+            "title_ar": "خدمة اختبار EGID",
+            "category_ar": "اختبار",
+            "description_ar": "وصف اختباري لا يستخدم في النشر.",
+            "limitations_ar": "بيانات اختبار اصطناعية.",
+            "availability_status": "قيد الإعداد",
+        })
+        item.insert(ignore_permissions=True)
+        self.assertEqual(item.publication_status, "Draft")
+        self.assertEqual(item.indexing_status, "Noindex")
+        self.assertEqual(item.written_agreement_required, 1)
+
+    def test_service_catalog_workflow_api_is_registered_and_post_only(self):
+        for method in (
+            "submit_service_for_review", "review_service_catalog_item",
+            "publish_service_catalog_item", "set_service_availability",
+        ):
+            fn = frappe.get_attr(f"egid_core.api.v1.content.{method}")
+            self.assertTrue(callable(fn), method)
+            allowed = frappe.allowed_http_methods_for_whitelisted_func.get(fn)
+            self.assertIsNotNone(allowed, method)
+            self.assertEqual(set(allowed), {"POST"}, method)
+
     def test_commission_snapshot_fields_are_server_managed(self):
         meta = frappe.get_meta("EGID Brokerage Commission")
         for fieldname in ("base_amount", "commission_basis", "commission_value_snapshot"):
