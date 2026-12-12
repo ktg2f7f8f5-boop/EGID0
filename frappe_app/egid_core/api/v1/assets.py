@@ -1,4 +1,5 @@
 import frappe
+import math
 from frappe import _
 from frappe.utils import cint
 from frappe.utils import strip_html
@@ -167,7 +168,7 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
             number = float(value)
         except (TypeError, ValueError):
             frappe.throw(_("%(field)s must be a valid number.", {"field": label}))
-        if number < minimum or number > maximum:
+        if not math.isfinite(number) or number < minimum or number > maximum:
             frappe.throw(_("%(field)s is outside the valid geographic range.", {"field": label}))
         return number
 
@@ -245,7 +246,7 @@ def review_asset_coordinates(asset, decision, latitude=None, longitude=None, sou
             longitude_value = float(longitude_value)
         except (TypeError, ValueError):
             frappe.throw(_("Both valid coordinates are required before verification."))
-        if not (-90 <= latitude_value <= 90 and -180 <= longitude_value <= 180):
+        if not (math.isfinite(latitude_value) and math.isfinite(longitude_value) and -90 <= latitude_value <= 90 and -180 <= longitude_value <= 180):
             frappe.throw(_("Coordinates are outside the valid geographic range."))
         allowed_sources = (
             "Owner supplied pin", "Google Maps shared location", "EGID field survey",
