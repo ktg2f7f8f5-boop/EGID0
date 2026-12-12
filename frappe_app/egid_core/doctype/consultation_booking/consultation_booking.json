@@ -1,0 +1,152 @@
+{
+  "doctype": "DocType",
+  "name": "Consultation Booking",
+  "module": "EGID Core",
+  "custom": 0,
+  "autoname": "format:EG-BOOK-{####}",
+  "title_field": "client_user",
+  "search_fields": "client_user,booking_status",
+  "track_changes": 1,
+  "engine": "InnoDB",
+  "fields": [
+    {
+      "fieldname": "idempotency_key_hash",
+      "label": "Idempotency Key Hash",
+      "fieldtype": "Data",
+      "hidden": 1,
+      "read_only": 1,
+      "unique": 1
+    },
+    {
+      "fieldname": "request_fingerprint",
+      "label": "Request Fingerprint",
+      "fieldtype": "Data",
+      "hidden": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "client_user",
+      "label": "Client User",
+      "fieldtype": "Link",
+      "options": "User",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "organization",
+      "label": "Organization",
+      "fieldtype": "Link",
+      "options": "Organization"
+    },
+    {
+      "fieldname": "expert_provider",
+      "label": "Expert Provider",
+      "fieldtype": "Link",
+      "options": "Expert Provider"
+    },
+    {
+      "fieldname": "starts_at",
+      "label": "Starts At",
+      "fieldtype": "Datetime",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "duration_minutes",
+      "label": "Duration (Minutes)",
+      "fieldtype": "Int",
+      "default": "60"
+    },
+    {
+      "fieldname": "session_amount",
+      "label": "Session Amount",
+      "fieldtype": "Currency",
+      "default": "0"
+    },
+    {
+      "fieldname": "currency",
+      "label": "Currency",
+      "fieldtype": "Select",
+      "options": "EGP\nUSD\nEUR",
+      "default": "EGP"
+    },
+    {
+      "fieldname": "booking_status",
+      "label": "Booking Status",
+      "fieldtype": "Select",
+      "options": "Requested\nConfirmed\nCancelled\nCompleted",
+      "default": "Requested",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "payment_status",
+      "label": "Payment Status",
+      "fieldtype": "Select",
+      "options": "Awaiting Transfer\nVerified\nRejected",
+      "default": "Awaiting Transfer",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "internal_notes",
+      "label": "Internal Notes",
+      "fieldtype": "Small Text",
+      "permlevel": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1,
+      "export": 1,
+      "share": 1
+    },
+    {
+      "role": "EGID Operations",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 0,
+      "report": 1,
+      "export": 1
+    },
+    {
+      "role": "EGID Finance",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0,
+      "report": 1,
+      "export": 1
+    },
+    {
+      "role": "EGID Customer",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0,
+      "if_owner": 0
+    },
+    {
+      "role": "EGID Operations",
+      "permlevel": 1,
+      "read": 1,
+      "write": 1,
+      "create": 0,
+      "delete": 0
+    },
+    {
+      "role": "EGID Finance",
+      "permlevel": 1,
+      "read": 1,
+      "write": 1,
+      "create": 0,
+      "delete": 0
+    }
+  ]
+}
