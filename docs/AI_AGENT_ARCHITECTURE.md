@@ -1,3 +1,5 @@
+> **Current policy override — 12 December 2026:** This document contains earlier channel/autonomy exploration. For the current EGID AI agent layer, the binding policy is `docs/EGID_AI_CONSTITUTION_2026-12-12.md`. Specialist agents are internal workforce-quality and operations tools only; they do not independently contact customers, investors, asset owners, or experts, and have no approval or decision authority. External voice, telephone, WhatsApp, and email agent channels described below are not authorized by the current constitution and must not be activated under this architecture without a separate explicit owner-approved policy revision. The current delivery target is the internal Agent Registry, Lifecycle Manager, and Human Review Center MVP.
+
 # EGID0 Live Agent Architecture
 
 **Status:** Approved architecture baseline; implementation is staged and external provider activation remains gated.
