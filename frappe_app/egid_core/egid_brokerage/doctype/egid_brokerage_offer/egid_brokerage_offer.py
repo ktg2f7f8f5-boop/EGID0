@@ -2,7 +2,7 @@ import frappe
 from frappe.model.document import Document
 
 
-class EgidBrokerageOffer(Document):
+class EGIDBrokerageOffer(Document):
     def validate(self):
         if self.amount is None or self.amount <= 0:
             frappe.throw("Offer amount must be greater than zero.")
