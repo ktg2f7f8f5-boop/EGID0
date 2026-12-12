@@ -368,12 +368,10 @@
     }
     if (typeof window.showSheet === "function") window.showSheet(tr("صلاحيات الحساب","Account permissions"), `<div class="card">${tr("جارٍ قراءة صلاحيات Frappe...","Loading Frappe permissions...")}</div>`);
     getContext(true).then(ctx => {
-      const sheet = document.querySelector(".sheet");
-      const body = sheet && (sheet.querySelector(".sheet-body") || sheet.querySelector(".sheet-content") || sheet);
+      const body = document.getElementById("sheetBody");
       if (body) body.innerHTML = permissionPanelMarkup(ctx);
     }).catch(error => {
-      const sheet = document.querySelector(".sheet");
-      const body = sheet && (sheet.querySelector(".sheet-body") || sheet.querySelector(".sheet-content") || sheet);
+      const body = document.getElementById("sheetBody");
       if (body) body.innerHTML = `<div class="card">${tr("تعذر قراءة الصلاحيات: ","Could not load permissions: ")}${esc(error.message || "Unavailable")}</div>`;
     });
   }
