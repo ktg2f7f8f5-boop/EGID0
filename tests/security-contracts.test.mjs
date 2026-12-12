@@ -256,26 +256,26 @@ test('deal completion and commission updates use conditional status transitions'
 });
 
 
-test('brokerage case assignment validates target admin and uses compare-and-set', async () => {
+test('brokerage case assignment requires an approved agent, direct supervisor and server-side compare-and-set', async () => {
   const app = await read('../App.tsx');
   const start = app.indexOf('async function adminAssignBrokerageCase');
   const end = app.indexOf('async function adminScheduleBrokerageViewing', start);
   assert.ok(start >= 0 && end > start, 'brokerage assignment handler exists');
   const handler = app.slice(start, end);
-  assert.match(handler, /uuidPattern\.test\(targetUserId\)/);
-  assert.match(handler, /from\('platform_ownership'\)/);
-  assert.match(handler, /from\('user_roles'\)/);
-  assert.match(handler, /\['platform_owner','platform_admin'\]/);
-  assert.match(handler, /if\(ownership\.error \|\| role\.error\)/);
-  assert.match(handler, /if\(!ownership\.data && !role\.data\)/);
-  assert.match(handler, /\.eq\('id',item\.id\)/);
-  assert.match(handler, /\.eq\('assigned_to',item\.assigned_to\)/);
-  assert.match(handler, /\.is\('assigned_to',null\)/);
-  assert.match(handler, /\.select\('id,assigned_to'\)/);
-  assert.match(handler, /if\(!data\)/);
-  assert.match(app, /adminAssigneeDrafts\[item\.id\]/);
-  assert.match(app, /adminAssignBrokerageCase\(event,item\)/);
+  assert.match(handler, /uuidPattern\.test\(brokerUserId\)/);
+  assert.match(handler, /uuidPattern\.test\(supervisorUserId\)/);
+  assert.match(handler, /brokerUserId===supervisorUserId/);
+  assert.match(handler, /reason\.length<8/);
+  assert.match(handler, /supabase\.rpc\('assign_brokerage_case'/);
+  assert.match(handler, /p_broker_user_id:brokerUserId/);
+  assert.match(handler, /p_supervisor_user_id:supervisorUserId/);
+  assert.match(handler, /p_expected_broker_user_id:item\.assigned_to\?\?null/);
+  assert.match(handler, /if\(error\)/);
+  assert.match(app, /adminSupervisorDrafts\[item\.id\]/);
+  assert.match(app, /adminAssignmentReasonDrafts\[item\.id\]/);
+  assert.match(app, /Direct human supervisor ID/);
 });
+
 
 
 test('brokerage mandate creation is draft-only and verifies active client and property', async () => {
