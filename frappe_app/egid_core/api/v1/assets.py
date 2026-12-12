@@ -72,7 +72,7 @@ def list_published(start=0, page_length=20, city=None, asset_type=None):
         fields=[
             "name", "asset_title", "asset_type", "governorate", "city",
             "industrial_zone", "area_sqm", "transaction_type", "description",
-            "location_address", "google_maps_url",
+            "location_address", "google_maps_url", "latitude", "longitude", "coordinate_source", "coordinate_status",
             "title_ar", "title_en", "description_ar", "description_en",
             "land_area_sqm", "built_area_sqm", "asking_price", "currency",
             "license_status", "license_expiry_date",
@@ -87,6 +87,10 @@ def list_published(start=0, page_length=20, city=None, asset_type=None):
     for row in rows:
         if row.get("license_status") not in ("valid", "renewed"):
             row["license_expiry_date"] = None
+        if row.get("coordinate_status") != "Verified":
+            row["latitude"] = None
+            row["longitude"] = None
+            row["coordinate_source"] = None
     return {"items": rows, "start": start, "page_length": page_length}
 
 
@@ -96,7 +100,7 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
                  location_address=None, google_maps_url=None, title_ar=None,
                  title_en=None, description_ar=None, description_en=None,
                  land_area_sqm=None, built_area_sqm=None, asking_price=None,
-                 currency="EGP", license_expiry_date=None):
+                 currency="EGP", license_expiry_date=None, latitude=None, longitude=None, coordinate_source=None):
     """Authenticated client submission. New assets are always unpublished and pending review."""
     if frappe.session.user == "Guest":
         frappe.throw(_("Please sign in before submitting an industrial opportunity."), frappe.PermissionError)
@@ -155,6 +159,32 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
     if land_area_value == 0:
         frappe.throw(_("Land area must be greater than zero when supplied."))
     _validate_maps_url(google_maps_url)
+
+    def optional_coordinate(value, label, minimum, maximum):
+        if value in (None, ""):
+            return None
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            frappe.throw(_("%(field)s must be a valid number.", {"field": label}))
+        if number < minimum or number > maximum:
+            frappe.throw(_("%(field)s is outside the valid geographic range.", {"field": label}))
+        return number
+
+    latitude_value = optional_coordinate(latitude, _("Latitude"), -90, 90)
+    longitude_value = optional_coordinate(longitude, _("Longitude"), -180, 180)
+    if (latitude_value is None) != (longitude_value is None):
+        frappe.throw(_("Latitude and longitude must be supplied together."))
+    coordinate_source = _clean_text(coordinate_source, _("Coordinate source"), 80)
+    allowed_coordinate_sources = (
+        "Owner supplied pin", "Google Maps shared location", "EGID field survey",
+        "Official GIS reference", "Supporting document",
+    )
+    if latitude_value is not None and coordinate_source not in allowed_coordinate_sources:
+        frappe.throw(_("Choose a supported coordinate source."))
+    if latitude_value is None:
+        coordinate_source = None
+
     doc = frappe.get_doc({
         "doctype": "EGID Industrial Asset",
         "asset_title": asset_title,
@@ -178,6 +208,10 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
         "license_expiry_date": license_expiry_date or None,
         "location_address": location_address,
         "google_maps_url": google_maps_url,
+        "latitude": latitude_value,
+        "longitude": longitude_value,
+        "coordinate_source": coordinate_source,
+        "coordinate_status": "Submitted" if latitude_value is not None else "Not Provided",
         "submitted_by": frappe.session.user,
         "verification_status": "Pending Review",
         "publication_status": "Unpublished",
@@ -186,6 +220,56 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
     doc.insert(ignore_permissions=True)
     return {"name": doc.name, "verification_status": doc.verification_status,
             "publication_status": doc.publication_status}
+
+
+@frappe.whitelist(methods=["POST"])
+def review_asset_coordinates(asset, decision, latitude=None, longitude=None, source=None, note=None):
+    """Only EGID reviewers may verify or reject coordinate evidence for a property."""
+    roles = frappe.get_roles()
+    if not ("System Manager" in roles or "EGID Verification Officer" in roles):
+        frappe.throw(_("You are not authorized to review industrial coordinates."), frappe.PermissionError)
+
+    asset = _clean_text(asset, _("Asset"), 140, required=True)
+    decision = _clean_text(decision, _("Coordinate decision"), 16, required=True)
+    if decision not in ("Verified", "Rejected"):
+        frappe.throw(_("Unsupported coordinate review decision."))
+
+    doc = frappe.get_doc("EGID Industrial Asset", asset)
+    note = _clean_text(note, _("Coordinate review note"), MAX_TEXT_LENGTH)
+    if decision == "Verified":
+        latitude_value = doc.latitude if latitude in (None, "") else latitude
+        longitude_value = doc.longitude if longitude in (None, "") else longitude
+        source_value = doc.coordinate_source if not source else _clean_text(source, _("Coordinate source"), 80)
+        try:
+            latitude_value = float(latitude_value)
+            longitude_value = float(longitude_value)
+        except (TypeError, ValueError):
+            frappe.throw(_("Both valid coordinates are required before verification."))
+        if not (-90 <= latitude_value <= 90 and -180 <= longitude_value <= 180):
+            frappe.throw(_("Coordinates are outside the valid geographic range."))
+        allowed_sources = (
+            "Owner supplied pin", "Google Maps shared location", "EGID field survey",
+            "Official GIS reference", "Supporting document",
+        )
+        if source_value not in allowed_sources:
+            frappe.throw(_("Choose a supported coordinate source."))
+        doc.latitude = latitude_value
+        doc.longitude = longitude_value
+        doc.coordinate_source = source_value
+        doc.coordinate_status = "Verified"
+    else:
+        doc.coordinate_status = "Rejected"
+
+    doc.coordinate_reviewed_by = frappe.session.user
+    doc.coordinate_reviewed_on = frappe.utils.now_datetime()
+    doc.coordinate_review_note = note
+    _save_asset_workflow(doc)
+    return {
+        "name": doc.name,
+        "coordinate_status": doc.coordinate_status,
+        "coordinate_reviewed_by": doc.coordinate_reviewed_by,
+        "coordinate_reviewed_on": doc.coordinate_reviewed_on,
+    }
 
 
 @frappe.whitelist(methods=["POST"])
