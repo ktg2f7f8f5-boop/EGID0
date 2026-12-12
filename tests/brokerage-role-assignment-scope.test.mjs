@@ -15,12 +15,19 @@ test("brokerage role model extends only the observed role constraint with explic
 
 test("case assignment requires an authenticated human, approved agent and direct supervisor", () => {
   assert.match(migration, /v_actor uuid := auth\.uid\(\)/);
-  assert.match(migration, /private\.has_egid_role\(p_broker_user_id, 'brokerage_agent'\)/);
-  assert.match(migration, /private\.has_egid_role\(p_supervisor_user_id, 'brokerage_supervisor'\)/);
+  assert.match(migration, /ur\.user_id = p_broker_user_id AND ur\.role = 'brokerage_agent'/);
+  assert.match(migration, /ur\.user_id = p_supervisor_user_id[\s\S]{0,100}ur\.role IN \('brokerage_supervisor', 'platform_owner', 'platform_admin'\)/);
   assert.match(migration, /p_supervisor_user_id <> v_actor/);
   assert.match(migration, /length\(btrim\(p_reason\)\) < 8/);
   assert.match(migration, /FOR UPDATE/);
   assert.match(migration, /Closed brokerage cases cannot be reassigned/);
+});
+
+test("role lookup cannot enumerate arbitrary users' role membership", () => {
+  assert.match(migration, /private\.has_current_egid_role\(p_role text\)/);
+  assert.match(migration, /ur\.user_id = auth\.uid\(\)/);
+  assert.doesNotMatch(migration, /has_egid_role\(p_user_id uuid/);
+  assert.match(migration, /private\.has_current_egid_role\('finance'\)/);
 });
 
 test("assignment history is append-only and read-scoped", () => {
