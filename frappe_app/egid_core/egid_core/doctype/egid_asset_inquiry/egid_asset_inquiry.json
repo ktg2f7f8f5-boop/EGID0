@@ -82,6 +82,7 @@
     },
     {
       "role": "EGID Client",
+      "read": 1,
       "create": 1,
       "permlevel": 0
     },
