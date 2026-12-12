@@ -16,7 +16,7 @@ jobs:
   frappe-v16-runtime:
     name: Install and test EGID on Frappe v16 + MariaDB 11.8
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -62,6 +62,8 @@ jobs:
             set -euo pipefail
             cd /home/frappe/frappe-bench
             ./env/bin/pip install -e apps/egid_core
+            bench get-app --branch version-16 crm https://github.com/frappe/crm
+            bench build --app crm
             printf "\negid_core\n" >> sites/apps.txt
             bench set-config -g db_host egid-db
             bench set-config -gp db_port 3306
@@ -76,6 +78,7 @@ jobs:
               --admin-password=egid_ci_admin \
               --install-app egid_core \
               egid.local
+            bench --site egid.local install-app crm
           '
 
       - name: Run Frappe migrations and app tests
@@ -89,6 +92,7 @@ jobs:
             bench --site egid.local set-config allow_tests true
             ./env/bin/python -c "import egid_core, pkgutil; print(\"EGID_PACKAGE\", egid_core.__file__); print(\"EGID_TESTS\", [m.name for m in pkgutil.iter_modules(egid_core.__path__)])"
             bench --site egid.local run-tests --app egid_core
+            bench --site egid.local run-tests --app crm
             bench --site egid.local execute egid_core.tests.smoke.verify_installation
           '
 
