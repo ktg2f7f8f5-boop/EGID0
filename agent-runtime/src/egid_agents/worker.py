@@ -337,6 +337,16 @@ def execute_claim(claim, worker_id=WORKER_ID):
             "Do not perform or claim external actions."
         )
         result = run_four_model_review(request, "")
+        result = dict(result)
+        bounded_providers = []
+        for provider_result in result.get("providers", []):
+            item = dict(provider_result)
+            report_text = str(item.get("report") or "")
+            item["report_truncated"] = len(report_text) > 12000
+            item["report"] = report_text[:12000]
+            item["error"] = str(item.get("error") or "")[:300]
+            bounded_providers.append(item)
+        result["providers"] = bounded_providers
         if lost.is_set():
             raise RuntimeError("Lease lost during model execution; result was not committed.")
         if result["status"] == "review_unavailable":
