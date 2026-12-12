@@ -85,6 +85,54 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
         }, labels[decision], __("Record decision"));
     }
 
+    function reassignTask(task) {
+        call("eligible_agents_for_task", {
+            task_type: task.task_type,
+            exclude_agent_id: task.assigned_agent_id || ""
+        }).then((response) => {
+            const candidates = (response.message || response).eligible_agents || [];
+            if (!candidates.length) {
+                frappe.msgprint(__("No other Active agent currently has the required capability and a direct human manager."));
+                return;
+            }
+            const options = candidates.map((item) => ({
+                label: item.display_name + " (" + item.agent_id + ")",
+                value: item.agent_id
+            }));
+            const dialog = new frappe.ui.Dialog({
+                title: __("Reassign task to an eligible substitute"),
+                fields: [
+                    {fieldname: "agent_id", label: __("Substitute agent"), fieldtype: "Select",
+                        options: options.map((item) => item.label + "\\n" + item.value).join("\\n"), reqd: 1},
+                    {fieldname: "reason", label: __("Substitution reason"), fieldtype: "Small Text", reqd: 1}
+                ],
+                primary_action_label: __("Reassign task"),
+                primary_action(values) {
+                    const selected = options.find((item) => item.label === values.agent_id || item.value === values.agent_id);
+                    if (!selected) {
+                        frappe.msgprint(__("Select a valid eligible agent."));
+                        return;
+                    }
+                    dialog.disable_primary_action();
+                    call("assign_agent_task", {
+                        task_id: task.task_id,
+                        agent_id: selected.value,
+                        reason: values.reason,
+                        substitute_for_agent_id: task.assigned_agent_id || ""
+                    }).then(() => {
+                        dialog.hide();
+                        frappe.show_alert({message: __("Task reassigned to the selected agent"), indicator: "green"});
+                        refresh();
+                    }).catch(() => dialog.enable_primary_action());
+                }
+            });
+            dialog.show();
+            dialog.set_value("agent_id", options[0].value);
+        }).catch(() => {
+            frappe.msgprint(__("Unable to load eligible substitutes from the private runtime."));
+        });
+    }
+
     function renderAgents(items) {
         const canAssignManagers = frappe.user.has_role("System Manager") ||
             frappe.user.has_role("EGID AI Operations Manager");
@@ -132,15 +180,20 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
                 <p>${esc(task.result_summary || task.description || __("No summary supplied"))}</p>
                 ${buttons && canEscalate ? `<div class="egid-review-actions">
                     ${isAssignedReviewer ? `<button class="btn btn-xs btn-primary" data-task="${esc(task.task_id)}" data-decision="confirm">${__("Confirm")}</button>
-                    <button class="btn btn-xs btn-default" data-task="${esc(task.task_id)}" data-decision="return">${__("Return")}</button>` : ""}
+                    <button class="btn btn-xs btn-default" data-task="${esc(task.task_id)}" data-decision="return">${__("Return")}</button>
+                    <button class="btn btn-xs btn-info egid-reassign-task" data-task="${esc(task.task_id)}">${__("Reassign")}</button>` : ""}
                     <button class="btn btn-xs btn-warning" data-task="${esc(task.task_id)}" data-decision="escalate">${__("Escalate")}</button>
                 </div>` : ""}
             </div>`;
         }).join("");
         root.find(".egid-review-list").html(html || `<p class="text-muted">${__("No tasks awaiting human review.")}</p>`);
-        root.find(".egid-review-actions button").on("click", function () {
+        root.find(".egid-review-actions button[data-decision]").on("click", function () {
             const task = items.find((x) => x.task_id === $(this).attr("data-task"));
             if (task) reviewTask(task, $(this).attr("data-decision"));
+        });
+        root.find(".egid-reassign-task").on("click", function () {
+            const task = items.find((x) => x.task_id === $(this).attr("data-task"));
+            if (task) reassignTask(task);
         });
     }
 
