@@ -2,6 +2,8 @@ import frappe
 from frappe.model.document import Document
 
 
+# Dynamic Link fields store canonical Frappe DocType names. Keep legacy
+# short labels accepted at API boundaries, but validate both representations.
 REFERENCE_DOCTYPES = {
     "Service Request": "EGID Service Request",
     "Industrial Asset": "EGID Industrial Asset",
@@ -10,6 +12,13 @@ REFERENCE_DOCTYPES = {
     "Brokerage Mandate": "EGID Brokerage Mandate",
     "Brokerage Deal": "EGID Brokerage Deal",
     "Asset Inquiry": "EGID Asset Inquiry",
+    "EGID Service Request": "EGID Service Request",
+    "EGID Industrial Asset": "EGID Industrial Asset",
+    "EGID License Compliance Record": "EGID License Compliance Record",
+    "EGID Brokerage Case": "EGID Brokerage Case",
+    "EGID Brokerage Mandate": "EGID Brokerage Mandate",
+    "EGID Brokerage Deal": "EGID Brokerage Deal",
+    "EGID Asset Inquiry": "EGID Asset Inquiry",
     "CRM Lead": "CRM Lead",
     "CRM Deal": "CRM Deal",
     "CRM Organization": "CRM Organization",
