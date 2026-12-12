@@ -6,4 +6,14 @@ export default defineConfig({
   // repository subpath and on an independently hosted root domain.
   base: './',
   plugins: [react()],
+  // Keep the legacy preview as the root entry while exposing the React
+  // application independently at /app/ until route and browser acceptance.
+  build: {
+    rollupOptions: {
+      input: {
+        legacy: 'index.html',
+        app: 'app/index.html',
+      },
+    },
+  },
 })
