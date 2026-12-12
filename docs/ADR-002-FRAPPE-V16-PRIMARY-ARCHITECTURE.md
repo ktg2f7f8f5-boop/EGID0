@@ -11,14 +11,14 @@ Frappe Framework v16 is the primary EGID application shell and operational inter
 
 - **Staff and administration:** Frappe Desk is the default and authoritative staff interface.
 - **Customers and external experts:** Frappe Web Portal is the default customer-facing interface, branded as EGID and delivered in Arabic/English RTL/LTR.
-- **React:** retained as an optional specialist frontend only where a documented UX/performance requirement cannot be met adequately by Frappe Portal/Desk. It is not a second administration system and must not own duplicate business workflows.
+- **React:** excluded from the current target architecture and implementation scope. Frappe Desk and Frappe Web Portal provide the staff and customer experiences. The existing React/Supabase preview is legacy reference material during migration only; no new product capability is to be built in React. Reconsider React only through a separately approved architecture exception backed by a proven Frappe limitation.
 - **ERP/application backend:** Frappe v16 application services, permissions, workflows, background jobs and APIs.
 - **Target transactional system of record:** Frappe DocTypes on MariaDB, domain by domain after controlled migration and acceptance.
 - **Agent Runtime:** separate execution/agent metadata store; no canonical customer, asset, deal, payment or project records. Human approval remains mandatory for consequential business changes.
 
 ## 2. Transition state — do not confuse target with current runtime
 
-The current React preview still reads/writes Supabase tables directly. The current data ownership contract remains in force until each domain completes a controlled cutover. Therefore:
+The legacy React preview still reads/writes Supabase tables directly and is retained only as a migration/reference surface until the equivalent Frappe Portal workflows pass acceptance. The current data ownership contract remains in force until each domain completes a controlled cutover. Therefore:
 
 1. Supabase remains the current authoritative writer for the already-live preview domains until a specific domain cutover is approved and tested.
 2. Frappe DocTypes already present are prototypes/target implementation until the corresponding domain is migrated.
@@ -50,7 +50,7 @@ The existing industrial asset and inquiry DocTypes remain in their current locat
 
 ## 4. Five logical layers
 
-1. **Experience:** Frappe Desk, Frappe Web Portal, branded EGID website; optional React specialty surfaces.
+1. **Experience:** Frappe Desk, Frappe Web Portal and branded EGID website, using Frappe's native UI and supported frontend components.
 2. **Domain modules:** CRM, Assets, Brokerage, Services, Projects, Finance, Compliance and Operations.
 3. **Shared platform:** identity, RBAC, workflow, audit, documents, notifications, bilingual dictionary and integration adapters.
 4. **AI orchestration:** Agent Runtime, scoped tools, evidence, queues and human review; agents advise and draft, humans approve.
@@ -107,7 +107,7 @@ Until a Frappe v16 Bench/MariaDB Staging environment exists and these gates pass
 - Do not modify EGID1.
 - Do not merge this branch into main without release-gate acceptance.
 - Do not mutate Supabase production or perform a live data cutover under this ADR.
-- Do not add a second parallel React admin application.
+- Do not add React as a parallel frontend or administration application during the current architecture phase.
 - Do not activate GIS/PostGIS as a prerequisite for the core modules.
 - Do not put secrets or private runtime credentials in Git or browser code.
 
