@@ -63,7 +63,7 @@ test("client asset submissions cannot self-verify or self-publish", () => {
 });
 
 test("published assets must be paused before a new review decision", () => {
-  const review = api.slice(api.indexOf("def review_asset"), api.indexOf("def _require_any_role"));
+  const review = api.slice(api.indexOf("def review_asset("), api.indexOf("def _require_any_role"));
   assert.match(review, /if doc\.publication_status == "Published"/);
   assert.match(review, /Pause publication before changing a published asset review/);
   assert.match(review, /decision not in \("Verified", "Rejected"\)/);
