@@ -42,6 +42,9 @@ async function setup() {
  // Keep application roles narrow; only the non-login function owner receives
  // the table privileges required by the payment RPC and its guard trigger.
  await db.exec(`
+  -- Supabase migrations create SECURITY DEFINER functions under the postgres owner,
+  -- which bypasses RLS. Model that function-owner boundary without widening app roles.
+  ALTER ROLE egid_payment_ledger_owner BYPASSRLS;
   GRANT USAGE ON SCHEMA public, private, auth TO egid_payment_ledger_owner;
   GRANT EXECUTE ON FUNCTION auth.uid() TO egid_payment_ledger_owner;
   GRANT SELECT, UPDATE ON public.brokerage_commissions TO egid_payment_ledger_owner;
