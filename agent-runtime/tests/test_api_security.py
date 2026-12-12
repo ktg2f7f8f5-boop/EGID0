@@ -241,3 +241,33 @@ class DelegatedTaskVisibilityTests(unittest.IsolatedAsyncioTestCase):
             result = await get_task_performance_report(reviewer="human:ops-admin")
         self.assertEqual(result["tasks"], 2)
         report.assert_called_once()
+
+
+class HumanReviewQueueScopeTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        os.environ["EGID_AGENT_OWNER_PRINCIPALS"] = "human:egid-owner"
+        os.environ["EGID_AGENT_SUPERVISION_ADMIN_PRINCIPALS"] = "human:ops-admin"
+
+    def tearDown(self):
+        os.environ.pop("EGID_AGENT_OWNER_PRINCIPALS", None)
+        os.environ.pop("EGID_AGENT_SUPERVISION_ADMIN_PRINCIPALS", None)
+
+    async def test_manager_queue_is_limited_to_assigned_reviews(self):
+        from egid_agents.api import get_human_review_queue
+        with patch("egid_agents.api.list_human_review_queue",
+                   return_value=[{"task_id": "assigned-task"}]) as queue:
+            result = await get_human_review_queue(limit=25, reviewer="human:assigned-manager")
+        queue.assert_called_once_with(25, "human:assigned-manager", False)
+        self.assertEqual(result["view_scope"], "assigned_reviews_only")
+        self.assertTrue(result["review_required"])
+        self.assertFalse(result["automated_approval"])
+
+    async def test_owner_and_oversight_can_read_all_reviews(self):
+        from egid_agents.api import get_human_review_queue
+        for principal in ("human:egid-owner", "human:ops-admin"):
+            with patch("egid_agents.api.list_human_review_queue",
+                       return_value=[{"task_id": "any-task"}]) as queue:
+                result = await get_human_review_queue(limit=50, reviewer=principal)
+            queue.assert_called_once_with(50, principal, True)
+            self.assertEqual(result["view_scope"], "all_reviews")
+            self.assertFalse(result["automated_approval"])
