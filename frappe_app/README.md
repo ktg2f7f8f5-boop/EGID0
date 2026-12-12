@@ -21,7 +21,7 @@ EGID Core is an independent custom Frappe app. EGID remains the customer-facing 
 | EGID Project Manager | Yes | Future project operations |
 | EGID Consultant | Yes | Future consulting operations |
 | EGID Expert | No | External expert profile / portal |
-| EGID Read Only Auditor | Yes | Read-only audit access (DocType permissions still need final audit) |
+| EGID Read Only Auditor | Yes | Read-only audit access (DocType permissions still need final audit) |\n| EGID AI Operations Manager | Yes | Assign agent managers and view operations across the registry |\n| EGID AI Agent Supervisor | Yes | Review only tasks and agents assigned to that human principal |
 
 Roles are provisioned idempotently at install. Do not grant internal roles to customers.
 
@@ -53,7 +53,7 @@ The EGID Core module includes a restricted **EGID AI Operations** Desk page for:
 - viewing manager-owned task outputs awaiting review;
 - confirming, returning, or escalating a task with a recorded human reason.
 
-The page is accessible only to System Manager and EGID AI Operations Manager. The app provisions the latter role idempotently.
+The page is accessible to System Manager, EGID AI Operations Manager, and EGID AI Agent Supervisor. The app provisions both EGID roles idempotently. Supervisors see only agents and review items assigned to their Frappe user principal; only System Manager and EGID AI Operations Manager can assign or change managers.
 
 ### Private runtime connection
 
@@ -67,6 +67,6 @@ Configure the following keys in the Frappe site's private `site_config.json` (ne
 }
 ```
 
-Set matching `EGID_AGENT_ADMIN_TOKEN` and `EGID_TRUSTED_PROXY_SECRET` in the runtime host's secret manager. The Frappe bridge signs the logged-in Frappe user, timestamp, HTTP method and route using HMAC-SHA256. The runtime rejects privileged writes without a valid, unexpired signed human principal. The browser receives neither runtime secret. Configure the owner/senior-management allowlist in the runtime as `EGID_AGENT_OWNER_PRINCIPALS=human:user@example.com,...`; only real, authorized Frappe user IDs may be listed.
+Set matching `EGID_AGENT_ADMIN_TOKEN` and `EGID_TRUSTED_PROXY_SECRET` in the runtime host's secret manager. The Frappe bridge signs the logged-in Frappe user, timestamp, HTTP method and route using HMAC-SHA256. The runtime rejects privileged writes without a valid, unexpired signed human principal. The browser receives neither runtime secret. Configure the owner/senior-management allowlist in the runtime as `EGID_AGENT_OWNER_PRINCIPALS=human:user@example.com,...`; optionally configure `EGID_AGENT_SUPERVISION_ADMIN_PRINCIPALS` for authorized AI Operations administrators who may view all supervision records and review queues. Only real, authorized Frappe user IDs may be listed.
 
 The Desk page is an operational interface, not evidence of a deployed runtime. Until a Frappe site and private runtime are provisioned and connected, the page will report the connection as unavailable. GitHub Pages is a static preview and cannot perform these operations.
