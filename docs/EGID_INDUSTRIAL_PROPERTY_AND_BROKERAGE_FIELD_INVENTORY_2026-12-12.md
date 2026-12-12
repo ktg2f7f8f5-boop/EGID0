@@ -284,6 +284,8 @@ A development migration has been added:
 
 It creates a restricted audit-event table with before/after row snapshots and triggers across all eight property/brokerage tables. A static migration test was added. **The migration has not been applied to the connected Supabase project.** Before applying it, review retention, access, sensitive JSON fields, function ownership and restore strategy, then test on an isolated database.
 
+A second development migration, `supabase/migrations/20261212123000_brokerage_status_and_amount_guards_v1.sql`, adds server-side allowed-transition guards for cases, mandates, viewings, offers, deals and commissions, and changes offer/deal/commission amounts from non-negative to strictly positive. The React deal form was aligned to reject zero. This migration is also committed only and has not been applied to the connected project.
+
 ### 9.6 Separate critical database security finding
 
 The same Supabase catalog response reported `public.spatial_ref_sys` with RLS disabled. This remains a critical security finding and a production blocker. No remediation was applied. Do not enable RLS blindly: it can break required extension metadata reads, and any policy must be deliberately designed and tested with the extension owner. The connected project also previously reported PostGIS SECURITY DEFINER function exposure; re-run the current Security Advisor before any production release.
