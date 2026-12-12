@@ -63,6 +63,11 @@ def _require_project_staff():
         frappe.throw("غير مصرح بتنفيذ هذا الإجراء.", frappe.PermissionError)
 
 
+def _require_project_manager_staff():
+    if frappe.session.user == "Guest" or not set(frappe.get_roles()).intersection({"System Manager", "EGID Project Manager"}):
+        frappe.throw("يلزم مدير مشروعات EGID أو مدير النظام لإنشاء مشروع من طلب خدمة.", frappe.PermissionError)
+
+
 def _get_project(name):
     project = frappe.get_doc("EGID Project", name)
     project.check_permission("write")
@@ -123,7 +128,7 @@ def create_egid_project(project_title, project_type, client_name, company_name=N
 def create_project_from_service_request(service_request, project_title, project_type,
                                         project_summary=None, project_manager=None):
     """Create one canonical project and link the originating service request."""
-    _require_project_staff()
+    _require_project_manager_staff()
     request = frappe.get_doc("EGID Service Request", service_request)
     if request.project_reference:
         frappe.throw("طلب الخدمة مرتبط بالفعل بمشروع: {0}".format(request.project_reference))
@@ -148,7 +153,7 @@ def create_project_from_service_request(service_request, project_title, project_
     })
     doc.insert()
     request.project_reference = doc.name
-    request.save()
+    request.save(ignore_permissions=True)
     return {"name": doc.name, "service_request": request.name,
             "project_status": doc.project_status, "project_stage": doc.project_stage}
 
