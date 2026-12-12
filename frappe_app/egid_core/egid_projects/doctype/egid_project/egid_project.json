@@ -90,6 +90,20 @@
       "options": "User"
     },
     {
+      "fieldname": "brokerage_officer",
+      "label": "Assigned Brokerage Officer",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1
+    },
+    {
+      "fieldname": "finance_officer",
+      "label": "Assigned Finance Officer",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1
+    },
+    {
       "fieldname": "project_owner",
       "label": "Created By / Owner",
       "fieldtype": "Link",
