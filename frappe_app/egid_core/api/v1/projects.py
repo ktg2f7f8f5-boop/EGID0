@@ -445,3 +445,104 @@ def assign_egid_project_manager(project, project_manager):
     doc.project_manager = project_manager
     doc.save()
     return {"name": doc.name, "project_manager": doc.project_manager}
+
+
+MILESTONE_ROLES = {
+    "System Manager", "EGID Project Manager", "EGID Verification Officer",
+    "EGID Brokerage Officer", "EGID Finance Officer",
+}
+MILESTONE_TRANSITIONS = {
+    "Not Started": {"In Progress", "Deferred"},
+    "In Progress": {"Blocked", "Completed", "Deferred"},
+    "Blocked": {"In Progress", "Deferred"},
+    "Deferred": {"Not Started", "In Progress"},
+    "Completed": set(),
+}
+
+
+def _validate_milestone_assignee(user):
+    if not user:
+        return
+    if not frappe.db.exists("User", user) or not frappe.db.get_value("User", user, "enabled"):
+        frappe.throw("المسؤول المحدد غير موجود أو حسابه غير نشط.")
+    roles = set(frappe.get_roles(user))
+    if not roles.intersection(MILESTONE_ROLES):
+        frappe.throw("يجب أن يحمل المسؤول دوراً تشغيلياً معتمداً في EGID.")
+
+
+def _validate_milestone_transition(current_status, next_status):
+    if next_status not in MILESTONE_TRANSITIONS.get(current_status, set()):
+        frappe.throw("انتقال حالة المعلم غير مسموح به.")
+
+
+@frappe.whitelist(methods=["POST"])
+def add_egid_project_milestone(project, milestone_title, lifecycle_stage,
+                               target_date=None, responsible_user=None,
+                               milestone_note=None):
+    """Add an accountable milestone to an active EGID project."""
+    _require_project_staff()
+    title = (milestone_title or "").strip()
+    if not title or len(title) > 140:
+        frappe.throw("اسم المعلم مطلوب وبحد أقصى 140 حرفاً.")
+    if lifecycle_stage not in STAGE_ORDER:
+        frappe.throw("مرحلة المعلم غير معتمدة.")
+    doc = _get_project(project)
+    if doc.project_status in ("Cancelled", "Completed", "Archived"):
+        frappe.throw("لا يمكن إضافة معالم إلى مشروع ملغى أو مكتمل أو مؤرشف.")
+    if STAGE_ORDER.index(lifecycle_stage) < STAGE_ORDER.index(doc.project_stage):
+        frappe.throw("لا يمكن إضافة معلم إلى مرحلة سابقة للمشروع.")
+    if lifecycle_stage == "Closed":
+        frappe.throw("مرحلة الإغلاق لا تقبل معالم تشغيلية جديدة.")
+    _validate_milestone_assignee(responsible_user)
+    if any(
+        row.milestone_title.strip().casefold() == title.casefold()
+        and row.lifecycle_stage == lifecycle_stage
+        for row in doc.milestones
+    ):
+        frappe.throw("يوجد معلم بالاسم والمرحلة نفسيهما في هذا المشروع.")
+    row = doc.append("milestones", {
+        "milestone_title": title,
+        "lifecycle_stage": lifecycle_stage,
+        "target_date": target_date,
+        "responsible_user": responsible_user,
+        "milestone_note": milestone_note,
+        "status": "Not Started",
+    })
+    doc.save()
+    return {
+        "project": doc.name, "milestone": row.name,
+        "status": row.status, "lifecycle_stage": row.lifecycle_stage,
+    }
+
+
+@frappe.whitelist(methods=["POST"])
+def update_egid_project_milestone(project, milestone, status=None,
+                                  target_date=None, responsible_user=None,
+                                  milestone_note=None):
+    """Update an existing milestone using a validated, forward-only status flow."""
+    _require_project_staff()
+    doc = _get_project(project)
+    if doc.project_status in ("Cancelled", "Completed", "Archived"):
+        frappe.throw("لا يمكن تعديل معالم مشروع ملغى أو مكتمل أو مؤرشف.")
+    row = next((item for item in doc.milestones if item.name == milestone), None)
+    if not row:
+        frappe.throw("المعلم غير موجود ضمن هذا المشروع.")
+    if status:
+        _validate_milestone_transition(row.status, status)
+        row.status = status
+        if status == "Completed":
+            row.completed_on = frappe.utils.getdate()
+        else:
+            row.completed_on = None
+    if target_date is not None:
+        row.target_date = target_date
+    if responsible_user is not None:
+        _validate_milestone_assignee(responsible_user)
+        row.responsible_user = responsible_user
+    if milestone_note is not None:
+        row.milestone_note = milestone_note
+    doc.save()
+    return {
+        "project": doc.name, "milestone": row.name,
+        "status": row.status, "completed_on": row.completed_on,
+    }
