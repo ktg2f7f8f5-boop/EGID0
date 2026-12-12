@@ -110,7 +110,7 @@ def issue_commission_invoice(name, invoice_reference):
 
 
 @frappe.whitelist()
-def record_commission_receipt(commission, amount, currency, payment_reference, evidence_url, received_on=None):
+def record_commission_receipt(commission, amount, currency, payment_reference, evidence_file, received_on=None):
     _require_role("EGID Finance Officer", "System Manager")
     doc = frappe.get_doc({
         "doctype": "EGID Brokerage Payment Receipt",
@@ -118,7 +118,7 @@ def record_commission_receipt(commission, amount, currency, payment_reference, e
         "amount": amount,
         "currency": currency,
         "payment_reference": payment_reference,
-        "evidence_url": evidence_url,
+        "evidence_file": evidence_file,
         "received_on": received_on or frappe.utils.now_datetime(),
     })
     doc.insert()
