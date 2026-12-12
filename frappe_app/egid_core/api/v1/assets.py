@@ -191,7 +191,7 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
 @frappe.whitelist(methods=["POST"])
 def review_asset_license(asset, decision, expiry_date=None, notes=None):
     """Record a human-reviewed licence evidence state; clients cannot self-verify it."""
-    if not (frappe.has_role("System Manager") or frappe.has_role("EGID Verification Officer")):
+    if not ("System Manager" in frappe.get_roles() or "EGID Verification Officer" in frappe.get_roles()):
         frappe.throw(_("You are not authorized to review industrial licences."), frappe.PermissionError)
     asset = _clean_text(asset, _("Asset"), 140, required=True)
     decision = _clean_text(decision, _("Licence decision"), 32, required=True)
@@ -255,7 +255,7 @@ def submit_inquiry(asset, subject, contact_name, contact_phone, contact_email=No
 @frappe.whitelist(methods=["POST"])
 def review_asset(asset, decision, notes=None):
     """Record a verification decision; publication remains a separate privileged action."""
-    if not (frappe.has_role("System Manager") or frappe.has_role("EGID Verification Officer")):
+    if not ("System Manager" in frappe.get_roles() or "EGID Verification Officer" in frappe.get_roles()):
         frappe.throw(_("You are not authorized to review industrial assets."), frappe.PermissionError)
     asset = _clean_text(asset, _("Asset"), 140, required=True)
     decision = _clean_text(decision, _("Decision"), 24, required=True)
@@ -279,7 +279,7 @@ def review_asset(asset, decision, notes=None):
 
 
 def _require_any_role(*roles):
-    if not any(frappe.has_role(role) for role in roles):
+    if not any(role in frappe.get_roles() for role in roles):
         frappe.throw(_("You are not authorized to access this EGID operation."),
                      frappe.PermissionError)
 
@@ -369,7 +369,7 @@ def update_inquiry(inquiry, status=None, assigned_to=None):
 @frappe.whitelist(methods=["POST"])
 def publish_asset(asset):
     """Publish only a verified asset after a separate reviewer decision."""
-    if not (frappe.has_role("System Manager") or frappe.has_role("EGID Verification Officer")):
+    if not ("System Manager" in frappe.get_roles() or "EGID Verification Officer" in frappe.get_roles()):
         frappe.throw(_("You are not authorized to publish industrial assets."), frappe.PermissionError)
     asset = _clean_text(asset, _("Asset"), 140, required=True)
 
