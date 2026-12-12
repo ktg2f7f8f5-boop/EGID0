@@ -68,3 +68,9 @@ test("financial guard migration safely replaces both legacy and v1 checks", () =
     assert.ok(guards.includes("DROP CONSTRAINT IF EXISTS " + name), "missing safe drop for " + name);
   }
 });
+
+test("brokerage audit event rows reject update and delete mutations", () => {
+  assert.match(migration, /private\.prevent_brokerage_audit_mutation\(\)/);
+  assert.match(migration, /BEFORE UPDATE OR DELETE ON public\.brokerage_audit_events/);
+  assert.match(migration, /append-only; % is not permitted/);
+});
