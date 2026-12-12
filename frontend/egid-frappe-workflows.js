@@ -46,7 +46,7 @@
   function updateAdminEntry(ctx) {
     let button = document.getElementById("egidFrappeAdminEntry");
     const allowed = Boolean(ctx && ctx.authenticated && ctx.capabilities &&
-      ["review_assets","manage_inquiries","manage_projects","manage_licenses","manage_brokerage","review_consultation_payments","manage_ai_operations"].some(key => ctx.capabilities[key]));
+      ["review_assets","manage_inquiries"].some(key => ctx.capabilities[key]));
     if (!button && document.querySelector(".topbar .tools")) {
       button = document.createElement("button");
       button.id = "egidFrappeAdminEntry";
