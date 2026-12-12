@@ -246,16 +246,28 @@ test('admin deal creation is tied to an accepted offer and validates the unique 
   assert.match(handler,/from\('brokerage_deals'\)\.insert/);
   assert.match(handler,/agreed_amount:agreedAmount/);
 });
-test('deal completion and commission updates use conditional status transitions', async () => {
+test('deal completion uses compare-and-set while commission transitions use server-authoritative RPCs', async () => {
   const app = await read('../App.tsx');
-  for (const fn of ['adminUpdateBrokerageDeal','adminUpdateBrokerageCommission']) {
-    const start = app.indexOf('async function '+fn);
-    const next = app.indexOf('\n  async function ',start+10);
-    const handler = app.slice(start,next>start?next:app.length);
-    assert.match(handler,/\.eq\('status',item\.status\)/);
-    assert.match(handler,/\.maybeSingle\(\)/);
-    assert.match(handler,/if\(!data\)/);
-  }
+
+  const dealStart = app.indexOf('async function adminUpdateBrokerageDeal');
+  const dealEnd = app.indexOf('\n  async function ', dealStart + 10);
+  assert.ok(dealStart >= 0 && dealEnd > dealStart, 'deal status handler exists');
+  const dealHandler = app.slice(dealStart, dealEnd);
+  assert.match(dealHandler,/\.eq\('status',item\.status\)/);
+  assert.match(dealHandler,/\.maybeSingle\(\)/);
+  assert.match(dealHandler,/if\(!data\)/);
+
+  const commissionStart = app.indexOf('async function adminUpdateBrokerageCommission');
+  const commissionEnd = app.indexOf('\n  async function ', commissionStart + 10);
+  assert.ok(commissionStart >= 0 && commissionEnd > commissionStart, 'commission status handler exists');
+  const commissionHandler = app.slice(commissionStart, commissionEnd);
+  assert.match(commissionHandler,/\.rpc\('record_brokerage_commission_payment'/);
+  assert.match(commissionHandler,/\.rpc\('transition_brokerage_commission_status'/);
+  assert.match(commissionHandler,/p_expected_status:item\.status/);
+  assert.match(commissionHandler,/p_reason:transitionReason/);
+  assert.match(commissionHandler,/if\(error\)/);
+  assert.doesNotMatch(commissionHandler,/from\('brokerage_commissions'\)\.update\(/);
+
   assert.match(app,/adminCreateBrokerageCommission\(event,item\)/);
   assert.match(app,/adminUpdateBrokerageDeal\(item,'completed'\)/);
 });
