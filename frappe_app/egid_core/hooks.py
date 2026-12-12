@@ -10,5 +10,6 @@ after_install = "egid_core.install.after_install"
 # Frappe runs this hook after site migrations; keep EGID operational roles deterministic.
 after_migrate = "egid_core.install.after_migrate"
 
-# The approved customer experience remains a separate frontend. Frappe Desk is the
-# operational back office and authoritative application layer.
+# Frappe Desk is the primary staff/administration interface. Frappe Web Portal is
+# the default customer/expert experience; optional React surfaces must use the
+# documented Frappe API contract and must not duplicate domain ownership.
