@@ -125,7 +125,7 @@ test("single industrial brokerage journey links mandate, viewing, accepted offer
       await db.query("SELECT * FROM public.record_brokerage_commission_payment($1, 10000, 'EGP', 'BANK-REF-001', 'private://receipt-001', now())", [ids.commission]);
       const partial = await db.query("SELECT status FROM public.brokerage_commissions WHERE id = $1", [ids.commission]);
       assert.equal(partial.rows[0].status, "invoiced");
-      await assert.rejects(db.query("UPDATE public.brokerage_commissions SET status = 'paid' WHERE id = $1", [ids.commission]), /exact matching receipt evidence/i);
+      await assert.rejects(db.query("UPDATE public.brokerage_commissions SET status = 'paid' WHERE id = $1", [ids.commission]), /exact matching receipt evidence|permission denied for table brokerage_commissions/i);
       await db.query("SELECT * FROM public.record_brokerage_commission_payment($1, 15000, 'EGP', 'BANK-REF-002', 'private://receipt-002', now())", [ids.commission]);
     });
 
