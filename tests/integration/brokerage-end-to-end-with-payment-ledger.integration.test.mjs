@@ -79,6 +79,7 @@ async function setup() {
       currency char(3) NOT NULL DEFAULT 'EGP', due_date date,
       status text NOT NULL DEFAULT 'pending', created_at timestamptz NOT NULL DEFAULT now()
     );
+    GRANT SELECT, UPDATE ON public.brokerage_commissions TO authenticated;
     INSERT INTO auth.users (id) VALUES ('00000000-0000-4000-8000-000000000001'), ('00000000-0000-4000-8000-000000000002'), ('00000000-0000-4000-8000-000000000003');
     INSERT INTO public.user_roles (user_id, role) VALUES ('00000000-0000-4000-8000-000000000002', 'finance'), ('00000000-0000-4000-8000-000000000003', 'client');
   `);
