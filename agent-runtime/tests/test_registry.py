@@ -38,6 +38,10 @@ class AgentRegistryTests(unittest.TestCase):
         registry.transition_agent("industrial_asset", "approved", "test-admin", "Tests passed", "QA-42")
         with self.assertRaises(ValueError):
             registry.transition_agent("industrial_asset", "active", "test-admin", "Activate")
+        registry.assign_human_manager(
+            "industrial_asset", "human:manager-1", "human:owner-1",
+            "Assign accountable manager"
+        )
         event = registry.transition_agent(
             "industrial_asset", "active", "test-admin", "Approved pilot", "APPROVAL-7"
         )
