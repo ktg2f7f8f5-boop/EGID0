@@ -1,0 +1,145 @@
+{
+  "doctype": "DocType",
+  "name": "Project Task",
+  "module": "EGID Core",
+  "custom": 0,
+  "is_submittable": 0,
+  "track_changes": 1,
+  "autoname": "format:EG-TASK-{####}",
+  "title_field": "task_title",
+  "search_fields": "task_title,project,phase",
+  "fields": [
+    {
+      "fieldname": "task_title",
+      "label": "Task Title",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "project",
+      "label": "Industrial Project",
+      "fieldtype": "Link",
+      "reqd": 1,
+      "in_list_view": 1,
+      "options": "Industrial Project"
+    },
+    {
+      "fieldname": "phase",
+      "label": "Project Phase",
+      "fieldtype": "Link",
+      "in_list_view": 1,
+      "options": "Project Phase"
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "reqd": 1,
+      "in_list_view": 1,
+      "options": "Open\nIn Progress\nWaiting\nBlocked\nCompleted\nCancelled",
+      "default": "Open"
+    },
+    {
+      "fieldname": "priority",
+      "label": "Priority",
+      "fieldtype": "Select",
+      "reqd": 1,
+      "options": "Low\nNormal\nHigh\nUrgent",
+      "default": "Low"
+    },
+    {
+      "fieldname": "responsible_party",
+      "label": "Responsible Party",
+      "fieldtype": "Select",
+      "reqd": 1,
+      "options": "EGID\nClient Internal Team\nExternal Party\nDeferred / Not Required",
+      "default": "EGID"
+    },
+    {
+      "fieldname": "assigned_to",
+      "label": "Assigned To",
+      "fieldtype": "Link",
+      "options": "User"
+    },
+    {
+      "fieldname": "start_date",
+      "label": "Start Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "due_date",
+      "label": "Due Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "completion_note",
+      "label": "Completion Note",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "internal_notes",
+      "label": "Internal Notes",
+      "fieldtype": "Small Text",
+      "permlevel": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    },
+    {
+      "role": "EGID Operations",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 0
+    },
+    {
+      "role": "EGID Brokerage",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0
+    },
+    {
+      "role": "EGID Finance",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0
+    },
+    {
+      "role": "EGID Expert Manager",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0
+    },
+    {
+      "role": "EGID Customer",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0
+    },
+    {
+      "role": "System Manager",
+      "permlevel": 1,
+      "read": 1,
+      "write": 1
+    },
+    {
+      "role": "EGID Operations",
+      "permlevel": 1,
+      "read": 1,
+      "write": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC"
+}

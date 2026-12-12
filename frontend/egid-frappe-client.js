@@ -1,0 +1,103 @@
+/* EGID Frappe API client — same-origin session integration.
+ * Do not put API keys, passwords, owner codes or session tokens in this file.
+ * It is safe to load in the static preview: no requests are sent until a
+ * same-origin Frappe base path is explicitly configured.
+ */
+(function (global) {
+  "use strict";
+
+  function readCookie(name) {
+    const prefix = name + "=";
+    const entry = document.cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith(prefix));
+    if (!entry) return "";
+    try {
+      return decodeURIComponent(entry.slice(prefix.length));
+    } catch (_decodeError) {
+      // A malformed cookie must never be forwarded as a CSRF credential.
+      return "";
+    }
+  }
+
+  function createClient(options) {
+    const config = options || {};
+    const baseUrl = new URL(config.basePath || "/", global.location.origin);
+    if (baseUrl.origin !== global.location.origin || baseUrl.search || baseUrl.hash) {
+      throw new TypeError("Frappe basePath must be a same-origin path without query or fragment");
+    }
+    const base = baseUrl.pathname.replace(/\/+$/, "");
+    const requestedTimeout = Number(config.timeoutMs || 15000);
+    const timeoutMs = Number.isFinite(requestedTimeout) ? Math.min(Math.max(requestedTimeout, 1000), 60000) : 15000;
+
+    async function request(methodPath, args, httpMethod) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), timeoutMs);
+      const method = httpMethod || "GET";
+      const url = new URL(base + "/api/method/" + methodPath, global.location.origin);
+      const headers = { Accept: "application/json" };
+      const init = {
+        method,
+        headers,
+        credentials: "same-origin",
+        signal: controller.signal
+      };
+
+      if (method === "GET" && args) {
+        Object.entries(args).forEach(([key, value]) => {
+          if (value !== undefined && value !== null && value !== "") url.searchParams.set(key, String(value));
+        });
+      } else if (method !== "GET") {
+        headers["Content-Type"] = "application/json";
+        const csrf = readCookie("csrf_token");
+        if (!csrf) {
+          clearTimeout(timeout);
+          throw new Error("Missing Frappe CSRF token or invalid CSRF cookie; write request was blocked");
+        }
+        headers["X-Frappe-CSRF-Token"] = csrf;
+        init.body = JSON.stringify(args || {});
+      }
+
+      try {
+        const response = await fetch(url.toString(), init);
+        let payload;
+        try {
+          payload = await response.json();
+        } catch (_parseError) {
+          throw new Error("EGID service returned a non-JSON response");
+        }
+        if (!response.ok) {
+          const error = new Error(payload.exception || payload.message || "EGID service request failed");
+          error.status = response.status;
+          error.payload = payload;
+          throw error;
+        }
+        return payload.message !== undefined ? payload.message : payload;
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+
+    return Object.freeze({
+      getHealth: () => request("egid_core.api.v1.health.get_health"),
+      getContext: () => request("egid_core.api.v1.bootstrap.get_context"),
+      listPublishedAssets: (filters) => request("egid_core.api.v1.assets.list_published", filters || {}),
+      submitIndustrialAsset: (input) => request("egid_core.api.v1.assets.submit_asset", input, "POST"),
+      submitAssetInquiry: (input) => request("egid_core.api.v1.assets.submit_inquiry", input, "POST"),
+      reviewAsset: (input) => request("egid_core.api.v1.assets.review_asset", input, "POST"),
+      reviewAssetLicense: (input) => request("egid_core.api.v1.assets.review_asset_license", input, "POST"),
+      publishAsset: (input) => request("egid_core.api.v1.assets.publish_asset", input, "POST"),
+      listReviewQueue: (filters) => request("egid_core.api.v1.assets.list_review_queue", filters || {}),
+      listInquiries: (filters) => request("egid_core.api.v1.assets.list_inquiries", filters || {}),
+      updateInquiry: (input) => request("egid_core.api.v1.assets.update_inquiry", input, "POST"),
+      getAssistantStatus: () => request("egid_core.api.v1.assistant.get_status"),
+      askAssistant: (input) => request("egid_core.api.v1.assistant.ask", input, "POST"),
+      askGeminiAssistant: (input) => request("egid_core.api.v1.assistant.ask_gemini", input, "POST"),
+      getAgentSupervision: () => request("egid_core.api.v1.ai_operations.list_agent_supervision"),
+      getHumanReviewQueue: (filters) => request("egid_core.api.v1.ai_operations.list_human_review_queue", filters || {}),
+      assignAgentManager: (input) => request("egid_core.api.v1.ai_operations.assign_agent_manager", input, "POST"),
+      reviewAgentTask: (input) => request("egid_core.api.v1.ai_operations.review_agent_task", input, "POST"),
+      getAgentTaskExecutionResults: (input) => request("egid_core.api.v1.ai_operations.get_agent_task_execution_results", input)
+    });
+  }
+
+  global.EGIDFrappeClient = Object.freeze({ create: createClient });
+})(window);

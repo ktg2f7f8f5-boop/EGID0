@@ -1,0 +1,1 @@
+"""EGID Services Frappe module."""

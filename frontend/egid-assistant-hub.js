@@ -1,0 +1,172 @@
+/* EGID Assistant Hub: honest local knowledge + server-side GPT/Gemini only. */
+(function (window, document) {
+  "use strict";
+  const history = [];
+  let provider = "local";
+  let busy = false;
+  const isAr = () => (document.documentElement.lang || "ar").toLowerCase().startsWith("ar");
+  const tr = (ar, en) => isAr() ? ar : en;
+  const routeTitles = {
+    home:["الرئيسية","Home"],opps:["الفرص الصناعية","Industrial opportunities"],asset:["تفاصيل الأصل","Asset details"],
+    addAsset:["إضافة أصل صناعي","Submit an industrial asset"],services:["الخدمات","Services"],project:["المشروع","Project"],
+    workspace:["مساحة العمل","Workspace"],consult:["الاستشارات","Consultations"],lic:["التراخيص","Licensing"],
+    admin:["الإدارة","Administration"],experts:["الخبراء","Experts"],export:["التصدير","Export"],
+    comms:["التواصل","Communications"],settings:["الإعدادات","Settings"],finance:["التمويل","Finance"],
+    brokerage:["الوساطة","Brokerage"],requests:["الطلبات","Requests"]
+  };
+  function pageContext() {
+    const route = typeof window.EGID_CURRENT_ROUTE === "string" ? window.EGID_CURRENT_ROUTE : "home";
+    const pair = routeTitles[route] || routeTitles.home;
+    return {route:route,title:pair[isAr()?0:1],language:isAr()?"ar":"en"};
+  }
+  function localAnswer(question) {
+    const q = String(question || "").toLowerCase();
+    const p = pageContext();
+    const pairs = [
+      {keys:["egid","بوابة مصر","المنصة","platform","what is"],ar:"EGID هي منظومة مُدارة لدورة حياة الاستثمار الصناعي، وليست سوق إعلانات مفتوحًا. تبدأ الرحلة من الفرصة والعقار الصناعي، ثم التحقق والوساطة والطلب والخدمات وتأسيس المشروع وصولًا إلى التشغيل والتوسع. نشر الأصول يخضع لمراجعة EGID.",en:"EGID is a managed industrial-investment lifecycle platform, not an open listings marketplace. The journey connects industrial opportunities and property with verification, brokerage, requests, services, project setup, operation and expansion. Asset publication is subject to EGID review."},
+      {keys:["عقار","أصل","فرصة","property","asset","opportunity","brokerage","وساطة"],ar:"مسار الوساطة يبدأ بتسجيل بيانات الأصل، ثم مراجعة EGID والتحقق من المستندات والبيانات، وبعدها يمكن اعتماد النشر. يلي ذلك الاستفسار والمعاينة والتفاوض وإدارة الصفقة وفق الصلاحيات. لا تعتبر بيانات المعاينة أو الأمثلة بيانات عقار معتمدة.",en:"The brokerage workflow starts with submitting property details, followed by EGID review and evidence checks. Only then can publication be approved. Inquiries, visits, negotiation and deal handling follow under controlled permissions. Preview examples are not verified property records."},
+      {keys:["البيانات","المستندات","مطلوب","requirements","documents","information"],ar:"لإعداد ملف أصل صناعي، جهّز: نوع الأصل، المحافظة والمدينة والمنطقة الصناعية، العنوان أو الموقع، المساحة، نوع المعاملة (بيع/إيجار/استثمار)، السعر والعملة إن توفرا، وصفًا عربيًا وإنجليزيًا، ومستندات الملكية أو التخصيص والترخيص والمرافق عند توفرها. تُراجع المستندات بشريًا، ولا تعني إضافتها اعتمادها.",en:"For an industrial asset record, prepare: asset type, governorate, city and industrial zone, address or location, area, transaction type (sale/lease/investment), asking price and currency if available, Arabic and English descriptions, and ownership/allocation, licence and utilities evidence where available. Documents require human review; uploading them does not certify them."},
+      {keys:["الخطوة التالية","بعد ذلك","next step","what next","التالي"],ar:"الخطوة التالية تعتمد على الصفحة: في صفحة الفرص راجع تفاصيل الأصل وحالة التحقق؛ في إضافة أصل أكمل الحقول المتاحة وأرسل للمراجعة؛ في المشروع حدّد المرحلة الحالية والخدمات المطلوبة ومسؤولية كل خدمة. أي إجراء اعتماد أو نشر يظل خاضعًا لموظف EGID المخوّل.",en:"The next step depends on the page: in Opportunities, review the asset details and verification state; in Submit Asset, complete available fields and submit for review; in Project, identify the current stage, required services and each service owner. Approval and publication remain restricted to authorized EGID staff."},
+      {keys:["خدمات","service","engineering","هندسة","ترخيص","licensing","finance","تمويل","logistics","لوجست"],ar:"تشمل مجالات الخدمة: الجدوى والاستشارات، التراخيص، الهندسة والتصميم والإنشاء، خطوط الإنتاج، القانون والمحاسبة والضرائب والتمويل، المشتريات، العمالة واللوجستيات، التسويق والتوزيع والتصدير، والإشراف والتشغيل والتوسع. توافر كل خدمة وحالتها يجب التحقق منهما داخل سجل EGID.",en:"Service domains include feasibility and consulting, licensing, engineering/design/construction, production lines, legal/accounting/tax/finance, procurement, workforce and logistics, marketing/distribution/export, and supervision/operation/expansion. Availability and status must be checked in EGID records."},
+      {keys:["ai","ذكاء اصطناعي","وكيل","agent","مساعد"],ar:"مساعدو EGID أدوات دعم داخلية لتحليل المعرفة والعمليات وتحسين الجودة. لا يعتمدون العقارات أو المستندات ولا ينشرون الأصول أو ينفذون قرارات حساسة بصورة مستقلة؛ تظل المراجعة والاعتمادات بيد المسؤول البشري.",en:"EGID assistants support internal knowledge, operations and quality. They do not independently verify property, approve documents, publish assets or execute sensitive decisions. Human owners retain review and approval authority."}
+    ];
+    const hit = pairs.find(item => item.keys.some(key => q.includes(key)));
+    if (hit) return isAr() ? hit.ar : hit.en;
+    const title = (routeTitles[p.route] || routeTitles.home)[isAr()?0:1];
+    return isAr()
+      ? "المعرفة المحلية تعمل دون اتصال خارجي، لكنها لا تحتوي إجابة موثقة لهذا السؤال بعد. أنت في صفحة «"+title+"». جرّب السؤال عن EGID أو الوساطة أو بيانات الأصل أو الخدمات، أو اختر GPT/Gemini بعد ربط خادم EGID وإعداد المزود على الخادم."
+      : "The offline knowledge pack does not yet contain a verified answer to this question. Current page: \""+title+"\". Ask about EGID, brokerage, asset requirements or services, or select GPT/Gemini after connecting EGID Frappe and configuring the provider server-side.";
+  }
+  function append(role, content) {
+    const chat = document.getElementById("egid-ai-hub-chat");
+    if (!chat) return null;
+    const bubble = document.createElement("div");
+    bubble.className = "bub " + (role === "user" ? "me" : "bot");
+    bubble.textContent = content;
+    chat.appendChild(bubble);
+    chat.scrollTop = chat.scrollHeight;
+    return bubble;
+  }
+  function statusText(text) {
+    const node = document.getElementById("egid-ai-hub-status");
+    if (node) node.textContent = text;
+  }
+  function render() {
+    const title = tr("المساعد الشخصي — EGID", "EGID Personal Assistant");
+    const body = '<div class="egid-ai-provider" role="group" aria-label="'+tr("اختيار المساعد","Choose assistant")+'">'+
+      '<button type="button" data-provider="local" class="'+(provider==="local"?"sel":"")+'">🧠 '+tr("محلي","Local")+'</button>'+
+      '<button type="button" data-provider="openai" class="'+(provider==="openai"?"sel":"")+'">⚡ GPT</button>'+
+      '<button type="button" data-provider="gemini" class="'+(provider==="gemini"?"sel":"")+'">✨ Gemini</button></div>'+
+      '<p id="egid-ai-hub-status" class="note" role="status">'+(provider==="local"?tr("المعرفة المحلية متاحة داخل المعاينة؛ لا تحتاج مفتاح API.","Local knowledge is available in preview; no API key is needed."):tr("جارٍ فحص إعداد الخادم...","Checking server configuration..."))+'</p>'+
+      '<div class="egid-ai-quick"><button type="button" data-prompt="explain">'+tr("اشرح الصفحة الحالية","Explain this page")+'</button><button type="button" data-prompt="next">'+tr("ما الخطوة التالية؟","What is next?")+'</button><button type="button" data-prompt="requirements">'+tr("ما البيانات المطلوبة؟","Required information")+'</button></div>'+
+      '<div id="egid-ai-hub-chat" class="egid-ai-chat" aria-live="polite"><div class="bub bot">'+tr("مرحبًا، أنا مساعد EGID. اختر المحرك. يعمل المحرك المحلي الآن بمعرفة EGID المضمّنة؛ أما GPT وGemini فيحتاجان خادمًا متصلًا وإعدادًا سريًا للمزود.","Welcome to EGID Assistant. Choose a provider. Local mode uses the bundled EGID knowledge pack; GPT and Gemini require a connected server and a private provider secret.")+'</div></div>'+
+      '<div class="egid-ai-compose"><textarea id="egid-ai-hub-input" rows="2" maxlength="4000" placeholder="'+tr("اكتب سؤالك...","Ask a question...")+'"></textarea><button id="egid-ai-hub-send" type="button">'+tr("إرسال","Send")+'</button></div>'+
+      '<p class="egid-ai-privacy">'+tr("لا تدخل كلمات مرور أو مفاتيح API أو بيانات دفع. لا يطّلع المساعد المحلي على سجلات الحساب؛ وتُرسل أسئلة GPT/Gemini إلى المزود عبر خادم EGID بعد التحقق من تسجيل الدخول.","Do not enter passwords, API keys or payment data. Local mode does not access account records. GPT/Gemini prompts are sent to the provider through EGID after server-side authentication.")+'</p>';
+    if (typeof window.showSheet === "function") window.showSheet(title, body);
+    const chat = document.getElementById("egid-ai-hub-chat");
+    history.forEach(item => {
+      const bubble = document.createElement("div");
+      bubble.className = "bub " + (item.role === "user" ? "me" : "bot");
+      bubble.textContent = item.content;
+      chat.appendChild(bubble);
+    });
+    chat.scrollTop = chat.scrollHeight;
+    document.querySelectorAll("[data-provider]").forEach(button => button.addEventListener("click", async () => {
+      provider = button.dataset.provider;
+      render();
+    }));
+    document.querySelectorAll("[data-prompt]").forEach(button => button.addEventListener("click", () => {
+      const prompts = {
+        explain:tr("اشرح الصفحة الحالية والغرض منها وطريقة استخدامها.","Explain the current page, its purpose and how to use it."),
+        next:tr("ما الخطوة التالية المناسبة في الصفحة الحالية؟","What is the next appropriate step on this page?"),
+        requirements:tr("ما البيانات والمستندات المطلوبة في هذه المرحلة؟","What information and documents are required at this stage?")
+      };
+      send(prompts[button.dataset.prompt]);
+    }));
+    const input = document.getElementById("egid-ai-hub-input");
+    document.getElementById("egid-ai-hub-send").addEventListener("click", () => send());
+    input.addEventListener("keydown", event => {
+      if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); send(); }
+    });
+    if (provider !== "local") checkProvider();
+  }
+  async function getClient() {
+    const basePath = String(window.EGID_API_BASE || "").trim();
+    if (!basePath || !window.EGIDFrappeClient) throw new Error(tr("خادم EGID غير مربوط في هذه المعاينة.","EGID Frappe server is not connected in this preview."));
+    const api = window.EGIDFrappeClient.create({basePath:basePath,timeoutMs:40000});
+    const context = await api.getContext();
+    if (!context || !context.authenticated) throw new Error(tr("يلزم تسجيل الدخول إلى EGID.","Sign in to EGID first."));
+    return api;
+  }
+  async function checkProvider() {
+    try {
+      const api = await getClient();
+      const status = await api.getAssistantStatus();
+      if (provider === "openai") statusText(status && status.configured
+        ? tr("إعداد GPT موجود؛ لم يتم تأكيد الاتصال إلا بعد نجاح أول إجابة.","GPT is configured; connectivity is confirmed only after a successful answer.")
+        : tr("خادم EGID متصل، لكن مفتاح OpenAI غير مضبوط على الخادم.","EGID is connected, but the OpenAI secret is not configured server-side."));
+      else statusText(status && status.gemini_configured
+        ? tr("إعداد Gemini موجود؛ لم يتم تأكيد الاتصال إلا بعد نجاح أول إجابة.","Gemini is configured; connectivity is confirmed only after a successful answer.")
+        : tr("خادم EGID متصل، لكن مفتاح Gemini غير مضبوط على الخادم.","EGID is connected, but the Gemini secret is not configured server-side."));
+    } catch (error) { statusText(error.message || tr("تعذر التحقق من الخادم.","Could not verify the server.")); }
+  }
+  async function send(suggested) {
+    if (busy) return;
+    const input = document.getElementById("egid-ai-hub-input");
+    const sendButton = document.getElementById("egid-ai-hub-send");
+    const message = String(suggested || (input && input.value) || "").trim();
+    if (!message) return;
+    busy = true;
+    if (input) { input.value = ""; input.disabled = true; }
+    if (sendButton) sendButton.disabled = true;
+    history.push({role:"user",content:message});
+    append("user",message);
+    const wait = append("assistant",tr("جارٍ إعداد الإجابة...","Preparing answer..."));
+    try {
+      let answer;
+      if (provider === "local") answer = localAnswer(message);
+      else {
+        const api = await getClient();
+        const payload = {message:message,history:history.slice(-9,-1),page_context:pageContext()};
+        const result = provider === "openai" ? await api.askAssistant(payload) : await api.askGeminiAssistant(payload);
+        if (!result || result.ok !== true || typeof result.answer !== "string") {
+          const error = new Error(result && result.message || tr("لم تُرجع الخدمة إجابة صالحة.","The provider returned no valid answer."));
+          error.code = result && result.code;
+          throw error;
+        }
+        answer = result.answer;
+      }
+      if (wait) wait.textContent = answer;
+      history.push({role:"assistant",content:answer});
+      statusText(provider === "local" ? tr("المحرك المحلي يعمل — معرفة EGID المضمّنة فقط.","Local engine active — bundled EGID knowledge only.") : tr("وصل رد فعلي من المزود عبر خادم EGID.","A live provider response was received through EGID."));
+    } catch (error) {
+      if (wait) wait.remove();
+      const messageText = error.code === "assistant_not_configured"
+        ? tr("مفتاح OpenAI غير مضبوط على الخادم.","OpenAI secret is not configured on the server.")
+        : error.code === "gemini_not_configured"
+          ? tr("مفتاح Gemini غير مضبوط على الخادم.","Gemini secret is not configured on the server.")
+          : (error.message || tr("تعذر الاتصال بالمساعد.","Assistant connection failed."));
+      append("assistant",messageText);
+      statusText(messageText);
+      history.pop();
+    } finally {
+      busy = false;
+      if (input) { input.disabled = false; input.focus(); }
+      if (sendButton) sendButton.disabled = false;
+    }
+  }
+  function open() { render(); }
+  try { window.sessionStorage.removeItem("egid_v15_gemini_key"); } catch (_storageError) {}
+  window.saveSessionGeminiKey = function () { statusText(tr("أوقفنا تخزين مفاتيح Gemini داخل المتصفح. يجب ضبط المفتاح سرّيًا على خادم EGID.","Browser-side Gemini keys are disabled. Configure the secret on the EGID server.")); };
+  window.sendAiMessage = send;
+  window.EGIDGPTAssistant = Object.freeze({open:open,send:send});
+  const button = document.getElementById("aiBtn");
+  if (button) button.onclick = open;
+  let lastLocale = document.documentElement.lang + "|" + document.documentElement.dir;
+  new MutationObserver(() => {
+    const locale = document.documentElement.lang + "|" + document.documentElement.dir;
+    if (locale === lastLocale) return;
+    lastLocale = locale;
+    if (document.getElementById("egid-ai-hub-chat")) render();
+  }).observe(document.documentElement,{attributes:true,attributeFilter:["lang","dir"]});
+})(window,document);

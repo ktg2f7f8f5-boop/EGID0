@@ -1,0 +1,146 @@
+{
+  "doctype": "DocType",
+  "name": "Investor Profile",
+  "module": "EGID Core",
+  "custom": 0,
+  "is_submittable": 0,
+  "track_changes": 1,
+  "autoname": "format:EG-INV-{####}",
+  "title_field": "investor_name",
+  "search_fields": "investor_name,organization,preferred_sector",
+  "fields": [
+    {
+      "fieldname": "investor_name",
+      "label": "Investor Name",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "organization",
+      "label": "Organization",
+      "fieldtype": "Link",
+      "options": "Organization"
+    },
+    {
+      "fieldname": "investor_type",
+      "label": "Investor Type",
+      "fieldtype": "Select",
+      "reqd": 1,
+      "options": "Individual\nCompany\nInstitutional\nForeign Investor",
+      "default": "Individual"
+    },
+    {
+      "fieldname": "preferred_sector",
+      "label": "Preferred Sector",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "preferred_cities",
+      "label": "Preferred Cities",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "investment_capacity_min",
+      "label": "Minimum Investment Capacity",
+      "fieldtype": "Currency"
+    },
+    {
+      "fieldname": "investment_capacity_max",
+      "label": "Maximum Investment Capacity",
+      "fieldtype": "Currency"
+    },
+    {
+      "fieldname": "currency",
+      "label": "Currency",
+      "fieldtype": "Link",
+      "options": "Currency"
+    },
+    {
+      "fieldname": "funding_status",
+      "label": "Funding Readiness",
+      "fieldtype": "Select",
+      "in_list_view": 1,
+      "options": "Not Assessed\nSelf Funded\nFinancing Required\nProof Pending\nVerified",
+      "default": "Not Assessed"
+    },
+    {
+      "fieldname": "confidentiality_level",
+      "label": "Confidentiality",
+      "fieldtype": "Select",
+      "reqd": 1,
+      "options": "Standard\nConfidential\nHighly Confidential",
+      "default": "Standard"
+    },
+    {
+      "fieldname": "relationship_manager",
+      "label": "Relationship Manager",
+      "fieldtype": "Link",
+      "options": "User"
+    },
+    {
+      "fieldname": "internal_notes",
+      "label": "Internal Notes",
+      "fieldtype": "Small Text",
+      "permlevel": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    },
+    {
+      "role": "EGID Operations",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 0
+    },
+    {
+      "role": "EGID Finance",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0
+    },
+    {
+      "role": "EGID Expert Manager",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0
+    },
+    {
+      "role": "EGID Finance",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0
+    },
+    {
+      "role": "EGID Customer",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0
+    },
+    {
+      "role": "System Manager",
+      "permlevel": 1,
+      "read": 1,
+      "write": 1
+    },
+    {
+      "role": "EGID Operations",
+      "permlevel": 1,
+      "read": 1,
+      "write": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC"
+}

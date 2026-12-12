@@ -1,13 +1,9 @@
-# Claude Code Instructions — EGID0
+# EGID0 implementation instructions
 
-Read `AI_WORK_PROTOCOL.md` first, then read the project charter, implementation baseline, domain requirements, module map, security baseline, acceptance criteria, and current readiness/ execution-plan documents that exist in this repository.
+Read `AGENTS.md` first, then `docs/ADR-002-FRAPPE-V16-PRIMARY-ARCHITECTURE.md` and `docs/EGID_RECONCILIATION_STATUS_2026-12-12.md`.
 
-You are the implementation and audit agent for EGID0. Follow `AI_WORK_PROTOCOL.md` as mandatory instructions. Continue from the current authorized branch `audit/initial-baseline`; do not switch to or modify `main`. Never access or modify EGID1.
+Continue only on the explicitly authorized reconciliation branch `codex/egid-core-preservation-reconcile` unless the owner authorizes another branch. Preserve `main`, EGID1, the original `EGID-UNIFIED-FRAPPE-CORE` branch, and the frozen v29/RC6 reference files.
 
-Start by inspecting repository status and recent commits, then inspect the existing `CLAUDE_HANDOFF.md`. Do not assume prior tasks are complete merely because they are described in a handoff. Verify repository state and actual test output.
+Frappe v16 is the primary application and business-logic target; Frappe Desk/Portal are the default operating surfaces. React is a specialist UI only where approved. Supabase remains transitional for existing preview domains until an explicit per-domain cutover. Never introduce dual writes.
 
-Perform the audit and safe code-only fixes within the authorized branch. Do not perform live Supabase, production, deployment, secret, user, role, or storage changes. Do not merge.
-
-At the end of each session, write a dated report under `reports/ai/`, commit it with any safe fixes, and leave a GitHub PR comment if a PR already exists. Include exact commit SHA, changed paths, findings, commands and test outcomes, unresolved risks, and the next action needed from the owner.
-
-If access, environment, or permissions prevent a task, stop that part and document the precise blocker instead of guessing or claiming success.
+Do not merge, deploy, execute live migrations, change production services, or expose secrets. Use isolated MariaDB/PGlite tests and record exact evidence. Keep all pull requests Draft until the reconciliation and acceptance gates are complete.
