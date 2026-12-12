@@ -97,6 +97,12 @@ def initialize_worker():
             created_at TEXT NOT NULL,
             PRIMARY KEY(task_id,attempt)
         )""")
+        db.execute("""CREATE TRIGGER IF NOT EXISTS prevent_worker_result_update
+            BEFORE UPDATE ON worker_execution_results
+            BEGIN SELECT RAISE(ABORT, 'worker execution evidence is append-only'); END""")
+        db.execute("""CREATE TRIGGER IF NOT EXISTS prevent_worker_result_delete
+            BEFORE DELETE ON worker_execution_results
+            BEGIN SELECT RAISE(ABORT, 'worker execution evidence is append-only'); END""")
         db.execute("""CREATE TABLE IF NOT EXISTS worker_circuit_breakers (
             circuit_id TEXT PRIMARY KEY,
             state TEXT NOT NULL CHECK(state IN ('closed','open','half_open')),
