@@ -122,3 +122,15 @@ The binding design target for independent agent versions, staged replacement, fa
 ## Reporting cadence (design baseline)
 
 The proposed fixed reporting schedule and safeguards are defined in `policies/reporting-cadence.yaml`, with full metric, audience, privacy, integrity and activation requirements in [the reporting specification](../docs/EGID_DATA_INTELLIGENCE_MONITORING_AND_FIXED_REPORTING_2026-12-12.md). This file is not an active scheduler; source adapters, durable scheduling, report storage/versioning, role access and human review must be implemented and tested before live reporting.
+
+## Cross-agent learning and task substitution
+
+The curated team capability catalogue and admin-only task ledger are documented in [the team learning and substitution policy](../docs/EGID_AGENT_TEAM_LEARNING_AND_TASK_SUBSTITUTION_2026-12-12.md) and `policies/agent-capabilities.yaml`. The runtime exposes:
+- `GET /v1/ops/agents/role-catalog`: team roles and reviewed capabilities.
+- `GET /v1/ops/tasks/eligible-agents?task_type=...`: Active, capability-matched candidates.
+- `POST /v1/ops/tasks`: create a durable task record.
+- `POST /v1/ops/tasks/{task_id}/assign`: explicit human/admin assignment or substitution.
+- `POST /v1/ops/tasks/{task_id}/status`: record task progress/outcome.
+- `GET /v1/ops/tasks` and `GET /v1/ops/tasks/{task_id}`: retrieve task history and attribution.
+
+This is a task coordination/audit MVP only. It does not launch workers, autonomously detect outages, or execute agent work. Only Active agents with an exact capability match can be assigned. Every assignment and status update is timestamped in UTC and retains the actual actor. No agent can self-grant skills or permissions.
