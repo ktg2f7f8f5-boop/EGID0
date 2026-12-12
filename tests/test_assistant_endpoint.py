@@ -49,6 +49,7 @@ class AssistantEndpointTests(unittest.TestCase):
         self.frappe.local = types.SimpleNamespace(response={})
         self.frappe.flags = types.SimpleNamespace()
         self.frappe.conf = {}
+        self.frappe._ = lambda message, params=None: message % params if params else message
         self.frappe.PermissionError = FrappeError
         self.frappe.NetworkError = FrappeError
         self.frappe.ValidationError = FrappeError
