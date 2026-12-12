@@ -145,7 +145,12 @@ def assign_task(task_id: str, agent_id: str, actor_id: str, reason: str,
         raise KeyError("Agent not found.")
     if agents[agent_id]["status"] != "active":
         raise ValueError("Only an Active agent can receive an operational assignment.")
+    if not actor_id.strip() or not reason.strip():
+        raise ValueError("Assignment actor and reason are required.")
+    if substitute_for_agent_id.strip() == agent_id:
+        raise ValueError("A substitute must be a different agent from the agent being covered.")
     with _connect() as db:
+        db.execute("BEGIN IMMEDIATE")
         task = db.execute("SELECT * FROM delegated_tasks WHERE task_id=?", (task_id,)).fetchone()
         if task is None:
             raise KeyError("Task not found.")
@@ -155,6 +160,11 @@ def assign_task(task_id: str, agent_id: str, actor_id: str, reason: str,
         if required not in ROLE_CAPABILITIES.get(agent_id, set()):
             raise ValueError("Agent capability contract does not cover this task type.")
         previous = task["assigned_agent_id"]
+        covered_agent = substitute_for_agent_id.strip()
+        if covered_agent and covered_agent not in {
+            previous, task["original_agent_id"]
+        }:
+            raise ValueError("Substitution target must match the original or previous assignee.")
         now = _now()
         db.execute("""UPDATE delegated_tasks SET assigned_agent_id=?,substitute_for_agent_id=?,
           status='assigned',updated_at=? WHERE task_id=?""",
@@ -173,12 +183,17 @@ def update_task_status(task_id: str, status: str, actor_id: str, reason: str,
     initialize_delegation()
     if status not in TASK_STATES - {"queued", "assigned"}:
         raise ValueError("Unsupported task status transition.")
+    if not actor_id.strip() or not reason.strip():
+        raise ValueError("Status actor and reason are required.")
     with _connect() as db:
+        db.execute("BEGIN IMMEDIATE")
         task = db.execute("SELECT * FROM delegated_tasks WHERE task_id=?", (task_id,)).fetchone()
         if task is None:
             raise KeyError("Task not found.")
         if task["status"] not in {"assigned", "in_progress"}:
             raise ValueError("Only assigned or in-progress tasks may change execution status.")
+        if task["status"] == "assigned" and status not in {"in_progress", "failed", "needs_human_review"}:
+            raise ValueError("An assigned task must start before it can be completed.")
         if not task["assigned_agent_id"]:
             raise ValueError("Task has no assigned agent.")
         if status == "completed" and not result_summary.strip():
