@@ -88,6 +88,12 @@ class TestEGIDFoundation(FrappeTestCase):
         self.assertTrue(asset_inquiry_has_permission(own, email, "read"))
         self.assertFalse(asset_inquiry_has_permission(other, email, "read"))
         self.assertFalse(asset_inquiry_has_permission(own, email, "write"))
+        self.assertTrue(frappe.has_permission(
+            "EGID Asset Inquiry", "read", doc=own, user=email
+        ))
+        self.assertFalse(frappe.has_permission(
+            "EGID Asset Inquiry", "read", doc=other, user=email
+        ))
         self.assertIn(email, asset_inquiry_query(email))
 
     def test_customer_inquiry_read_is_enabled_for_owner_scoped_access(self):
