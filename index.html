@@ -1610,7 +1610,7 @@ document.getElementById('langBtn').onclick = toggleLang;
 
 function histGo(i) { if (i < 0 || i >= hist.length) return; hi = i; const h = hist[hi]; render(h.view, h.arg, false); chrome(); tabsMark(h.view); }
 
-// Unified RTL/LTR swipe handler initialized in v12 patch below.
+// Swipe navigation is consolidated in frontend/egid-navigation-polish.js.
 
 function toastM(m) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 1700); }
 
