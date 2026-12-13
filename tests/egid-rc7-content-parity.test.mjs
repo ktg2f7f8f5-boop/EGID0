@@ -14,6 +14,7 @@ const portalHtml = read("frappe_app/egid_core/www/egid-portal.html");
 const assetReviewPage = read("frappe_app/egid_core/egid_core/page/egid_asset_review/egid_asset_review.js");
 const assetReviewPageJson = JSON.parse(read("frappe_app/egid_core/egid_core/page/egid_asset_review/egid_asset_review.json"));
 const projectWorkspace = read("frappe_app/egid_core/config/egid_projects.py");
+const workflowSource = read(".github/workflows/egid-unified-core-checks.yml");
 const styles = read("frappe_app/egid_core/public/css/egid-portal-rc7-catalog.css");
 const register = read("docs/EGID_RC7_TO_V16_CONTENT_PARITY_REGISTER_2026-12-13.md");
 const stageDoctype = read("frappe_app/egid_core/egid_projects/doctype/egid_project_stage_template/egid_project_stage_template.json");
@@ -182,7 +183,7 @@ test("native Desk page provides restricted human CAD calibration and boundary re
   assert.match(assetReviewPage, /At least four well-distributed/);
   assert.match(assetReviewPage, /Google\/Apple pin as a control point/);
   assert.match(assetReviewPage, /Calculated - Pending Review/);
-  assert.match(assetReviewPage, /publication remains a separate gate/i);
+  assert.match(assetReviewPage, /Publishing remains a separate gate/i);
   assert.match(projectWorkspace, /egid-asset-review/);
   assert.match(wfSource, /egid_asset_review\/egid_asset_review\.js/);
 });
