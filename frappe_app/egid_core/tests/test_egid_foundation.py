@@ -829,7 +829,7 @@ class TestEGIDFoundation(FrappeTestCase):
         with (
             patch("egid_core.install.ensure_roles"),
             patch("egid_core.install.ensure_plot18_reference_draft") as seed,
-            patch("egid_core.install.frappe.db.exists", return_value=False),
+            patch("egid_core.install.frappe.db.exists", side_effect=[True, False]),
         ):
             install.after_migrate()
 
