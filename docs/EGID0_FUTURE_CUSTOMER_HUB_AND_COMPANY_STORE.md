@@ -82,16 +82,17 @@ These are design concepts, not claims that corresponding DocTypes exist. Before 
 The machine-readable registry is `frappe_app/egid_core/config/egid_future_modules.json`.
 
 While the Company Store is in experimental preview:
-- Do not register new customer routes or portal menu items.
-- Do not add new customer-facing tabs, buttons, cards, product links, or store navigation.
-- Do not expose public or guest APIs for these modules.
+- Preserve the existing central **حسابي** destination and all current account functions; do not hide, disable, replace, or demote it.
+- Keep the Store preview reachable only from **المزيد** using the existing role-aware navigation gate; do not add it as a primary bottom tab or expose it as a live commerce destination.
+- The Store preview may show only illustrative product categories and clearly labelled preview/coming-soon states. It must not show fabricated supplier identities, real-looking offers, unverified prices, stock, or product claims.
+- Do not expose public or guest APIs for Store data or enable operational inquiries.
 - Do not create DocTypes, seed records, sample products, supplier accounts, or operational workflows for them.
 - Do not schedule jobs, notifications, emails, or supplier onboarding for them.
 - Do not publish catalogue content or accept product orders.
 - Do not change the current `/egid-portal` behavior.
 - Keep existing approved customer and project capabilities working normally.
 
-The registry is intentionally declarative and is not wired into runtime hooks or route registration. A disabled flag is not an authorization mechanism; when implementation begins, server-side role, owner-scope, and publication checks are mandatory.
+The registry records the activation boundaries; the existing Account destination and the role-gated Store preview are already wired in the current static V16 preview. The Store preview is not wired to live Frappe catalogue APIs. A disabled operational feature flag is not an authorization mechanism; before any live Store implementation, server-side role, owner-scope, supplier verification, and publication checks are mandatory.
 
 ## 6. Activation gates
 
@@ -112,8 +113,8 @@ Activation requires a separately recorded EGID decision and all of the following
 | Capability | Status | Customer visibility | Runtime implementation |
 |---|---|---|---|
 | Existing EGID customer portal | Existing capability; preserve | Current authenticated portal | Existing implementation |
-| Existing Account destination | Active | Existing central Account entry | Existing capability; preserve |
-| Company Product Store | Experimental preview under More | Visible as illustrative categories only | No operational catalogue/API/orders |
+| Existing Account destination | Active and vital | Prominent central bottom-navigation entry | Existing capability; preserve and continue testing |
+| Company Product Store | Experimental preview under More | Visible under More as illustrative categories only | No live catalogue/API/inquiries/orders |
 | Supplier self-service publication | Not in scope | Hidden | Not implemented |
 | Product checkout/payment | Not in scope for initial store | Hidden | Not implemented |
 
