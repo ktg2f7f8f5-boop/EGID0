@@ -133,9 +133,14 @@ def _live_public_catalog_context(message):
         services = (get_published_service_catalog(start=0, page_length=100) or {}).get("items", [])
         assets = (list_published(start=0, page_length=50) or {}).get("items", [])
     except Exception:
-        frappe.logger("egid_assistant").warning(
-            "Live public catalog context could not be loaded for assistant request."
-        )
+        # Logging must never turn a safe catalog fallback into an assistant failure.
+        try:
+            logger = frappe.logger("egid_assistant")
+            warning = getattr(logger, "warning", None)
+            if callable(warning):
+                warning("Live public catalog context could not be loaded for assistant request.")
+        except Exception:
+            pass
         return (
             "LIVE PUBLIC CATALOG: unavailable for this request. Do not claim current "
             "service or opportunity availability; use the approved reference knowledge "
