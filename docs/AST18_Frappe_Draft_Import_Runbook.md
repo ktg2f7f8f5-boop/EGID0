@@ -124,3 +124,8 @@ Units and CRS remain Unknown. The provisional shoelace area of 2,184.83 m² and 
 7. Only after an authorized survey reviewer signs off may a separate controlled action mark the boundary Verified and make it eligible for spatial publication.
 
 The calibration engine performs a 2D affine least-squares fit and computes area/perimeter in the target projected plane. It does not infer an EPSG code, perform an unverified datum shift, or convert projected coordinates to WGS84. The geographic pin remains a separate reference point until a trusted CRS transformation is configured.
+
+
+### Legacy v29 NUCA converter — retained as provenance only
+
+The frozen v29 artifact contains an older approximate converter anchored at drawing coordinates E=379615, N=3342180 and the v30 reference pin 30.2045494, 31.7491197. It applies fixed linear divisors (96,100 and 110,850) to estimate longitude/latitude offsets. This is not a documented projection, datum transformation, or multi-point calibration. It is preserved as historical evidence only and must not be used to georeference the AST-18 boundary or as a substitute for the required four surveyed control points.
