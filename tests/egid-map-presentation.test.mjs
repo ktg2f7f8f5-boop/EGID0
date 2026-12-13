@@ -25,8 +25,8 @@ test("map interaction preserves coordinate provenance and avoids false plot-boun
   assert.match(js, /control\.scale/);
   assert.match(js, /window\.EGID_GEO = \{\}/);
   assert.match(js, /listPublishedAssets/);
-  assert.match(js, /No published assets with verified coordinates/);
-  assert.match(js, /not connected to Frappe/);
+  assert.match(js, /no published assets with verified coordinates are available yet/);
+  assert.match(js, /Base-map preview only/);
 });
 
 test("static preview keeps the base map when Frappe is not connected", () => {
