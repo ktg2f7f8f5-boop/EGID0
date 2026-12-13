@@ -9,6 +9,7 @@ const content = read("frappe_app/egid_core/api/v1/rc7_content.py");
 const api = read("frappe_app/egid_core/api/v1/rc7_catalog.py");
 const hooks = read("frappe_app/egid_core/hooks.py");
 const portal = read("frappe_app/egid_core/public/js/egid-portal-rc7-catalog.js");
+const portalHtml = read("frappe_app/egid_core/www/egid-portal.html");
 const styles = read("frappe_app/egid_core/public/css/egid-portal-rc7-catalog.css");
 const register = read("docs/EGID_RC7_TO_V16_CONTENT_PARITY_REGISTER_2026-12-13.md");
 const stageDoctype = read("frappe_app/egid_core/egid_projects/doctype/egid_project_stage_template/egid_project_stage_template.json");
@@ -151,4 +152,13 @@ test("native portal re-renders bilingual opportunity, service and journey conten
   assert.match(portal, /if \(lastAssets\.length\) renderAssets\(lastAssets\)/);
   assert.match(portal, /if \(lastServices\.length\) renderServices\(lastServices\)/);
   assert.match(portal, /if \(lastReference\) renderReference\(lastReference\)/);
+});
+
+test("native Frappe map draws cadastral polygons only after calibration and boundary approval", () => {
+  assert.match(portalHtml, /asset\.cad_calibration_status === "Approved"/);
+  assert.match(portalHtml, /asset\.cad_boundary_review_status === "Verified"/);
+  assert.match(portalHtml, /asset\.cad_map_vertices_json/);
+  assert.match(portalHtml, /window\.L\.polygon\(coordinates/);
+  assert.match(portalHtml, /mapState\.polygons\.clearLayers\(\)/);
+  assert.match(portalHtml, /Parcel polygons appear only after CAD calibration and boundary review are approved/);
 });
