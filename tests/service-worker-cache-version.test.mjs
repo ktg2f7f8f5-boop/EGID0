@@ -4,18 +4,19 @@ import { readFile } from "node:fs/promises";
 
 const serviceWorker = await readFile(new URL("../sw.js", import.meta.url), "utf8");
 
-test("PWA shell cache version is bumped for the map and mobile form release", () => {
+test("PWA shell cache version is bumped for the force-refresh release", () => {
   const match = serviceWorker.match(/const CACHE_VERSION = '([^']+)'/);
   assert.ok(match, "expected a versioned service-worker cache");
-  // Update this release marker together with CACHE_VERSION on each shell release.
-  assert.equal(match[1], "egid-v26-map-and-mobile-form-refresh-20261213");
-  assert.notEqual(match[1], "egid-v25-coordinate-review-map-live-20261212");
+  assert.equal(match[1], "egid-v27-force-latest-refresh-20261213");
+  assert.match(serviceWorker, /new Request\(path, \{ cache: 'reload' \}\)/);
+  assert.match(serviceWorker, /fetch\(new Request\(request, \{ cache: 'no-store' \}\)\)/);
 });
 
-test("service worker removes previous shell caches after activation", () => {
-  assert.match(serviceWorker, /keys\.filter\(\(key\) => key !== CACHE_VERSION\)/);
+test("service worker removes only previous EGID shell caches after activation", () => {
+  assert.match(serviceWorker, /key\.startsWith\(CACHE_PREFIX\) && key !== CACHE_VERSION/);
   assert.match(serviceWorker, /caches\.delete\(key\)/);
   assert.match(serviceWorker, /self\.clients\.claim\(\)/);
+  assert.doesNotMatch(serviceWorker, /keys\.filter\(\(key\) => key !== CACHE_VERSION\)/);
 });
 
 test("new shell version still installs all first-party map and mobile assets", () => {
