@@ -217,7 +217,7 @@
     if (typeof window.showSheet === "function") window.showSheet(tr("المساعد الشخصي — EGID","EGID Personal Guide"),body);
     mount();
     const status = document.getElementById("egid-guide-data-status");
-    if (status && remoteCatalog) status.textContent = tr("تم تحميل محتوى الأقسام والمراحل والمسارات؛ الخدمات المنشورة المتاحة: "+remotePublishedServices.length,"Section, stage and workflow content loaded; published available services: "+remotePublishedServices.length);
+    if (status && remoteCatalog) status.textContent = tr("تم تحميل الأقسام والمراحل والمسارات؛ المحتوى المرجعي يظل غير معتمد حتى مراجعة EGID. الخدمات المنشورة المتاحة: "+remotePublishedServices.length,"Sections, stages and workflows loaded; reference content remains unapproved until EGID review. Published available services: "+remotePublishedServices.length) + (remoteCatalog.content_status ? " · " + remoteCatalog.content_status : "");
     loadRemoteCatalog();
   }
   function renderCatalog() {
