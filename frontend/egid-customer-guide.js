@@ -370,10 +370,13 @@
     installStyles();
     const internal = window.EGIDGPTAssistant || null;
     window.EGIDInternalAssistant = internal;
+    const openInternal = internal && typeof internal.open === "function"
+      ? (...args) => internal.open.apply(internal,args) : function(){};
+    window.sendAiMessage = (...args) => openInternal(...args);
     window.EGIDGPTAssistant = Object.freeze(Object.assign({}, internal || {}, {
       open:openGuide,
-      openInternal:internal && typeof internal.open === "function" ? (...args) => internal.open.apply(internal,args) : function(){},
-      send:internal && typeof internal.send === "function" ? (...args) => internal.send.apply(internal,args) : function(){}
+      openInternal,
+      send:(...args) => openInternal(...args)
     }));
     const button = document.getElementById("aiBtn");
     if (button) {
