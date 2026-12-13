@@ -97,6 +97,7 @@ Implemented on the PR #88 feature branch (not merged or deployed):
 - A V29-inspired quick navigation strip links to actual V16 customer portal sections. On mobile it is fixed above the iPhone safe area; on larger screens it remains in normal page flow.
 - The guide and navigation labels update when the portal language changes.
 - The internal assistant knowledge builder now consumes the same RC7 source, including the nine top-level sections and their V16 route availability, while excluding unapproved duration/cost/risk assumptions.
+- The staff-only GPT/Gemini request context now also receives a bounded, per-request snapshot from the same public published-service and verified-opportunity projections shown to customers; private inquiries, drafts and internal review notes are excluded.
 - Tests cover the RC7 section directory, guide search, intent synonyms, route availability, navigation and CAD publication gates. The CI workflow now syntax-checks the native portal enhancement script.
 
 Still outstanding before acceptance:
