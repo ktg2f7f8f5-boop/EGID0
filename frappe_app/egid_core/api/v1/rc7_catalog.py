@@ -6,7 +6,7 @@ from frappe.utils import cint, strip_html
 from egid_core.api.v1.rc7_content import (
     CONTENT_STATUS,
     CONTENT_VERSION,
-    DEMO_CONTENT_EXCLUDED,
+    DEMO_CONTENT_EXCLUDED,\n    GUIDE_SECTIONS,
     OPERATING_WORKFLOWS,
     OPTIONAL_STAGES,
     PROJECT_STAGES,
@@ -92,7 +92,7 @@ def get_reference_catalog(include_internal_fields=0):
         "published_project_stages": published_stages,
         "optional_project_stages": OPTIONAL_STAGES,
         "published_operating_workflows": published_workflows,
-        "service_categories": SERVICE_CATEGORIES,
+        "service_categories": SERVICE_CATEGORIES,\n        "guide_sections": GUIDE_SECTIONS,
         "operating_workflows": OPERATING_WORKFLOWS,
         "demo_content_excluded": DEMO_CONTENT_EXCLUDED,
         "notice": (
