@@ -119,3 +119,97 @@ class TestEGIDRC7Catalog(FrappeTestCase):
         self.assertIn("grid-template-columns:repeat(auto-fit", css)
         self.assertNotIn("localStorage", js)
         self.assertNotIn("service_role", js)
+
+
+    def test_stage_and_workflow_template_doctypes_are_installed_and_governed(self):
+        self.assertTrue(frappe.db.exists("DocType", "EGID Project Stage Template"))
+        self.assertTrue(frappe.db.exists("DocType", "EGID Operating Workflow Template"))
+        stage_meta = frappe.get_meta("EGID Project Stage Template")
+        workflow_meta = frappe.get_meta("EGID Operating Workflow Template")
+        for fieldname in (
+            "template_code", "sequence", "is_optional", "title_ar", "title_en",
+            "required_documents_json", "tasks_json", "mapped_lifecycle_stage",
+            "mapping_status", "publication_status", "review_status",
+        ):
+            self.assertIsNotNone(stage_meta.get_field(fieldname), fieldname)
+        for fieldname in (
+            "workflow_code", "title_ar", "title_en", "participants_reference",
+            "scope_reference", "steps_json", "publication_status", "review_status",
+        ):
+            self.assertIsNotNone(workflow_meta.get_field(fieldname), fieldname)
+        self.assertEqual(stage_meta.get_field("reference_cost").permlevel, 1)
+        self.assertEqual(stage_meta.get_field("reference_duration").permlevel, 1)
+
+    def test_project_template_import_creates_18_stages_and_7_workflows_as_drafts(self):
+        from egid_core.api.v1 import rc7_catalog
+
+        with (
+            patch.dict(frappe.session, {"user": "project-manager@example.test"}),
+            patch("egid_core.api.v1.rc7_catalog.frappe.get_roles", return_value=["EGID Project Manager"]),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                rc7_catalog.seed_rc7_project_templates()
+
+        fake_doc = frappe._dict(name="RC7-TEMPLATE", insert=lambda **kwargs: None)
+        with (
+            patch.dict(frappe.session, {"user": "admin@example.test"}),
+            patch("egid_core.api.v1.rc7_catalog.frappe.get_roles", return_value=["System Manager"]),
+            patch("egid_core.api.v1.rc7_catalog.frappe.db.get_value", return_value=None),
+            patch("egid_core.api.v1.rc7_catalog.frappe.get_doc", return_value=fake_doc) as get_doc,
+        ):
+            result = rc7_catalog.seed_rc7_project_templates()
+
+        self.assertEqual(result["stage_templates_created_count"], 18)
+        self.assertEqual(result["workflow_templates_created_count"], 7)
+        self.assertEqual(result["publication_status"], "Draft")
+        self.assertEqual(result["indexing_status"], "Noindex")
+        self.assertEqual(result["mapping_status"], "Pending Review")
+        self.assertEqual(get_doc.call_count, 25)
+        first_stage = get_doc.call_args_list[0].args[0]
+        self.assertEqual(first_stage["doctype"], "EGID Project Stage Template")
+        self.assertEqual(first_stage["publication_status"], "Draft")
+        self.assertEqual(first_stage["mapping_status"], "Pending Review")
+        self.assertEqual(first_stage["indexing_status"], "Noindex")
+
+    def test_stage_template_cannot_be_approved_before_v16_mapping_is_approved(self):
+        from egid_core.api.v1 import rc7_catalog
+
+        stage = frappe._dict(
+            name="RC7-STAGE-01",
+            publication_status="Draft",
+            review_status="Pending Review",
+            mapping_status="Pending Review",
+            save=lambda **kwargs: None,
+        )
+        with (
+            patch.dict(frappe.session, {"user": "admin@example.test"}),
+            patch("egid_core.api.v1.rc7_catalog.frappe.get_roles", return_value=["System Manager"]),
+            patch("egid_core.api.v1.rc7_catalog.frappe.get_doc", return_value=stage),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                rc7_catalog.review_rc7_reference_template(
+                    "EGID Project Stage Template", stage.name, "Approved"
+                )
+
+    def test_stage_mapping_approval_does_not_change_canonical_project_lifecycle(self):
+        from egid_core.api.v1 import rc7_catalog
+
+        saved = []
+        stage = frappe._dict(
+            name="RC7-STAGE-01",
+            publication_status="Draft",
+            mapped_lifecycle_stage="Opportunity",
+            mapping_status="Pending Review",
+            review_notes="",
+            save=lambda **kwargs: saved.append(True),
+        )
+        with (
+            patch.dict(frappe.session, {"user": "admin@example.test"}),
+            patch("egid_core.api.v1.rc7_catalog.frappe.get_roles", return_value=["System Manager"]),
+            patch("egid_core.api.v1.rc7_catalog.frappe.get_doc", return_value=stage),
+        ):
+            result = rc7_catalog.approve_rc7_stage_mapping(stage.name, "Approved")
+
+        self.assertEqual(result["mapping_status"], "Approved")
+        self.assertTrue(result["project_lifecycle_unchanged"])
+        self.assertEqual(saved, [True])
