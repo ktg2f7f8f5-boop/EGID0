@@ -188,7 +188,7 @@ test("submitted reference pins retain both Google and Apple navigation links wit
 
 test("PWA release refresh invalidates stale EGID caches without deleting other app caches", async () => {
   const serviceWorker = await readFile(new URL("../sw.js", import.meta.url), "utf8");
-  assert.match(serviceWorker, /egid-v27-force-latest-refresh-20261213/);
+  assert.match(serviceWorker, /egid-v29-customer-guide-navigation-20261213/);
   assert.match(serviceWorker, /new Request\(path, \{ cache: 'reload' \}\)/);
   assert.match(serviceWorker, /key\.startsWith\(CACHE_PREFIX\) && key !== CACHE_VERSION/);
   assert.match(serviceWorker, /fetch\(new Request\(request, \{ cache: 'no-store' \}\)\)/);
