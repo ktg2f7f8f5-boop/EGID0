@@ -213,3 +213,34 @@ class TestEGIDRC7Catalog(FrappeTestCase):
         self.assertEqual(result["mapping_status"], "Approved")
         self.assertTrue(result["project_lifecycle_unchanged"])
         self.assertEqual(saved, [True])
+
+
+    def test_stage_template_publication_requires_both_content_and_mapping_approval(self):
+        from egid_core.api.v1 import rc7_catalog
+
+        stage = frappe._dict(
+            name="RC7-STAGE-01",
+            publication_status="Approved",
+            review_status="Approved",
+            mapping_status="Pending Review",
+            indexing_status="Noindex",
+            save=lambda **kwargs: None,
+            add_comment=lambda *args, **kwargs: None,
+        )
+        with (
+            patch.dict(frappe.session, {"user": "admin@example.test"}),
+            patch("egid_core.api.v1.rc7_catalog.frappe.get_roles", return_value=["System Manager"]),
+            patch("egid_core.api.v1.rc7_catalog.frappe.get_doc", return_value=stage),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                rc7_catalog.publish_rc7_reference_template(
+                    "EGID Project Stage Template", stage.name
+                )
+
+            stage.mapping_status = "Approved"
+            result = rc7_catalog.publish_rc7_reference_template(
+                "EGID Project Stage Template", stage.name
+            )
+
+        self.assertEqual(result["publication_status"], "Published")
+        self.assertEqual(result["indexing_status"], "Noindex")
