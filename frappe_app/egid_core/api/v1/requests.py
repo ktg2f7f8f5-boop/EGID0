@@ -184,7 +184,7 @@ def request_consultation_slot(name, requested_datetime):
 @frappe.whitelist(methods=["POST"])
 def set_consultation_fee(name, fee_amount, currency="EGP", due_date=None):
     _require_any_role({"System Manager", "EGID Project Manager", "EGID Finance Officer"})
-    amount = frappe.utils.flt(fee_amount)
+    amount = round(frappe.utils.flt(fee_amount), 2)
     if amount <= 0:
         frappe.throw("يجب تحديد رسوم استشارة أكبر من صفر.")
     if currency not in ("EGP", "USD", "EUR"):
