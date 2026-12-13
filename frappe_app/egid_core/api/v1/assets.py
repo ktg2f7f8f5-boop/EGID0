@@ -610,6 +610,8 @@ def calculate_asset_cad_calibration(asset_name, source_crs, target_crs,
     try:
         controls = json.loads(control_points_json)
         vertices = json.loads(vertices_json)
+        if not isinstance(controls, list) or len(controls) < 4:
+            frappe.throw(_("At least 4 well-distributed survey control points are required for a redundant calibration check."))
         calibration = calibrate_affine(controls)
         if source_units == "Millimeters":
             scale = 0.001
