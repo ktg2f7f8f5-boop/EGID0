@@ -1,0 +1,97 @@
+# EGID0 — Canonical Execution & Integration Policy
+
+**Status:** Governing project instruction  
+**Effective date:** 2026-12-13  
+**Canonical repository:** `ktg2f7f8f5-boop/EGID0`  
+**Canonical integration branch:** `EGID-UNIFIED-FRAPPE-CORE`  
+**Target:** Frappe Framework v16 + Frappe CRM v16 + ERPNext v16  
+**Primary UI:** Existing native EGID V16 portal/Desk implementation (HTML, CSS and Vanilla JavaScript)
+
+## 1. Absolute repository boundary
+
+1. All implementation, integration, fixes, tests, documentation and release preparation for this work must be committed inside **EGID0**.
+2. Do not create, update, merge into, or publish working branches in any repository outside EGID0.
+3. Do not modify EGID1. Do not treat EGID3 as an implementation target.
+4. Other repositories and supplied artifacts may be read strictly as reference/evidence when needed to identify a missing capability. Their code is not authoritative until reviewed, adapted and tested in EGID0.
+5. Do not create new branches for routine integration. Continue on the existing `EGID-UNIFIED-FRAPPE-CORE` branch and use only existing EGID0 branches/PRs where necessary.
+6. Do not merge into `main`, deploy production, change hosting/domain, or alter external production data as part of this integration without separate explicit authorization.
+
+## 2. Authority and source-of-truth order
+
+When documents, branches, prototypes or code disagree, apply this order:
+
+1. This policy for repository boundaries and execution rules.
+2. The accepted V16 implementation and its current Frappe DocTypes, APIs, permissions, workflows and tests.
+3. The fixed RC7 reference and its V16 parity registers for approved product content, workflows and visual/interaction requirements.
+4. The V29 reference for selective navigation and interaction improvements only.
+5. Other EGID0 PRs and branches as candidate implementation work, after conflict and regression review.
+6. External repository branches and static prototypes as read-only evidence, never as direct deployment sources.
+
+A document describing an implementation is not proof that the implementation exists. A file, endpoint, DocType or passing static test is not proof that the end-to-end user journey works.
+
+## 3. Architecture and interface invariants
+
+- Frappe v16 is the target application and operational system of record.
+- Keep the existing EGID V16 interface and its identity. Do not replace it with V4, a static demo, or a parallel application.
+- No React, JSX, Vite React app, duplicate router, duplicate database, browser-local operational persistence, or dual-write path may be introduced.
+- Use native Frappe Desk for staff and the existing Frappe Web Portal for customers/experts.
+- Preserve Arabic/English, RTL/LTR, responsive/mobile safe areas, light/dark theme, print/export, role-aware navigation and the existing visual language.
+- Preserve Frappe permissions, owner scoping, approval gates, audit history and publication controls. UI visibility is never an authorization boundary.
+- Industrial brokerage remains the core entry point. EGID controls verification and publication; this is not an open self-service marketplace.
+- Do not invent prices, commissions, durations, coordinates, measurements, approvals, live providers or service availability.
+- GIS/PostGIS enhancements must not block delivery of unrelated core functions. Unverified geometry must remain visibly unverified.
+
+## 4. Integration rule: preserve and adapt, never copy blindly
+
+For every candidate feature or asset:
+
+1. Identify its source file, commit, purpose and evidence.
+2. Check whether EGID0 already has the same capability under a different DocType, API or workflow.
+3. Reuse the existing EGID0 implementation where it is sound; do not create duplicate endpoints, records, roles, routes or state machines.
+4. Port only the missing behavior and required content, adapting naming, schema, permissions, audit and UI integration to `egid_core`.
+5. Add/update focused unit, contract, static and Frappe runtime tests.
+6. Verify Arabic/English and role boundaries, plus the full user journey where practical.
+7. Record the source, destination, adaptation, test evidence and residual gap in the parity register.
+8. Keep draft content unpublished until an authorized human reviewer approves it.
+
+Do not merge a PR solely because it is green. Inspect changed files, shared-file overlap, merge base, workflow results and runtime effects first. Resolve overlaps deliberately; preserve newer accepted behavior and combine compatible changes.
+
+## 5. Required delivery order
+
+1. Establish a clean, reproducible Frappe v16 installation/migration/runtime baseline.
+2. Complete the V16 customer journey from entry and opportunity discovery through inquiry, project, service request, consultation, brokerage and follow-up.
+3. Reconcile RC7 content: stages, optional extensions, services, workflows, opportunity detail, CAD/map evidence, dictionaries and document templates.
+4. Integrate the customer guide and internal assistant with canonical Frappe data and strict public/staff separation.
+5. Add missing expert availability, session booking and notifications only after mapping them to existing request/consultation records and avoiding duplicate booking systems.
+6. Complete administration, review queues, audit, reporting, bilingual print/export and mobile/browser acceptance.
+7. Validate a complete lifecycle journey with test accounts and isolated test data.
+8. Only then prepare a release candidate and a separately authorized deployment.
+
+## 6. Definition of done
+
+A capability is **implemented** only when the required UI, server API, DocType/data model, permission checks, workflow transitions, error/empty/loading states and tests exist.
+
+A capability is **runtime-verified** only when it has passed the relevant Frappe v16 + MariaDB installation/migration and runtime tests, plus a representative end-to-end journey.
+
+A release is **ready to operate** only when runtime verification, client/staff role tests, bilingual/browser acceptance, backup/recovery and operational configuration are complete. GitHub Pages success proves only a static preview build/deployment; it does not prove that Frappe, MariaDB, workers, authentication or production services are running.
+
+Use explicit statuses everywhere: `Implemented`, `Runtime verified`, `Pending review`, `Unavailable`, `Coming soon`, `Blocked`, or `Not in scope`. Never label a feature complete based only on a reference document or code presence.
+
+## 7. Immediate integration register
+
+- PR #90 was merged into `EGID-UNIFIED-FRAPPE-CORE` on 2026-12-13. Its merge commit is recorded in GitHub; its post-merge static, Frappe runtime and Pages workflows must be checked to completion before treating the merge as validated.
+- PR #86 remains unmerged. It adds a bilingual 15-service catalogue, draft-only idempotent seed, public published-service projection, client integration and tests. Four files overlap with PR #90: `frappe_app/egid_core/install.py`, `frontend/egid-frappe-client.js`, `frontend/egid-frappe-workflows.js`, and `tests/egid-frappe-assets.test.mjs`. Integrate the non-overlapping files and reconcile these four shared files manually against the current branch. Do not force-merge the stale PR head.
+- EGID3 expert-session and availability work is reference material only until its DocTypes, roles, notifications, booking constraints and tests are adapted to the existing EGID0 request/consultation model. Do not copy a parallel application or create duplicate booking records.
+- The fixed RC7 and V16 parity documents remain requirements registers, not evidence that every listed capability is complete.
+
+## 8. Change control and reporting
+
+Before any merge or release, record:
+- target EGID0 branch and exact base/head commit SHAs;
+- changed files and overlap resolution;
+- workflow run URLs and final conclusions;
+- runtime test scope and result;
+- known gaps and blockers;
+- whether the action changes a preview, test environment or production system.
+
+Do not report success while a workflow is running. Do not claim live operation without a confirmed Frappe site and database. Keep all progress and evidence inside EGID0 documentation and commit history.
