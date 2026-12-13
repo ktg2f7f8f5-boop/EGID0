@@ -117,15 +117,24 @@
   }
 
   function renderReference(data) {
+    const publishedStages = data.published_project_stages || [];
+    const usePublishedStages = publishedStages.length > 0;
+    const visibleStages = usePublishedStages ? publishedStages : (data.project_stages || []);
+    const notice = section.querySelector(".egid-portal__reference-notice");
+    if (notice) notice.textContent = usePublishedStages
+      ? t("تظهر المراحل التي راجعتها EGID واعتمدت نشرها. حالة مشروعك الفعلية تظهر من ملف المشروع.", "These stages were reviewed and published by EGID. Your live project state remains in your project record.")
+      : t("المراحل التالية محتوى مرجعي قيد مراجعة واعتماد EGID. لا تمثل حالة مشروعك الفعلية أو مددًا أو تكاليف أو موافقات حكومية.", "The following stages are RC7 reference content pending EGID review. They do not represent your live project status, durations, costs or government approvals.");
     const stages = section.querySelector("#egid-v16-project-stages");
-    stages.innerHTML = (data.project_stages || []).map((s) => `<article class="egid-portal__stage-card">
-      <span class="egid-portal__stage-number">${safe(s.number)}</span>
+    stages.innerHTML = visibleStages.map((s) => `<article class="egid-portal__stage-card">
+      <span class="egid-portal__stage-number">${safe(s.number || s.sequence)}</span>
       <div><h3>${safe(language() === "ar" ? s.title_ar : s.title_en)}</h3>
       <p>${safe(language() === "ar" ? s.description_ar : s.description_en)}</p>
-      <small>${t("محتوى مرجعي — قيد المراجعة", "Reference content — pending review")}</small></div>
+      <small>${usePublishedStages ? t("محتوى منشور بعد المراجعة", "Published after review") : t("محتوى مرجعي — قيد المراجعة", "Reference content — pending review")}</small></div>
     </article>`).join("");
-    section.querySelector("#egid-v16-optional-stages").innerHTML = (data.optional_project_stages || []).map((s) => `<article class="egid-portal__stage-card"><div><h3>${safe(language() === "ar" ? s.title_ar : s.title_en)}</h3><p>${safe(s.description_ar)}</p></div></article>`).join("");
-    section.querySelector("#egid-v16-workflows").innerHTML = (data.operating_workflows || []).map((w) => `<article class="egid-portal__workflow-card"><h3>${safe(language() === "ar" ? w.title_ar : w.title_en)}</h3><p>${safe(w.scope)}</p><ol>${(w.steps || []).map(step => `<li>${safe(step)}</li>`).join("")}</ol><small>${t("مسار مرجعي — لا يغير سير العمل الفعلي", "Reference workflow — does not change live workflow")}</small></article>`).join("");
+    section.querySelector("#egid-v16-optional-stages").innerHTML = (data.optional_project_stages || []).map((s) => `<article class="egid-portal__stage-card"><div><h3>${safe(language() === "ar" ? s.title_ar : s.title_en)}</h3><p>${safe(s.description_ar)}</p><small>${t("امتداد اختياري — قيد الاعتماد", "Optional extension — pending review")}</small></div></article>`).join("");
+    const publishedWorkflows = data.published_operating_workflows || [];
+    const visibleWorkflows = publishedWorkflows.length ? publishedWorkflows : (data.operating_workflows || []);
+    section.querySelector("#egid-v16-workflows").innerHTML = visibleWorkflows.map((w) => `<article class="egid-portal__workflow-card"><h3>${safe(language() === "ar" ? w.title_ar : w.title_en)}</h3><p>${safe(w.scope || w.scope_reference)}</p><ol>${(w.steps || []).map(step => `<li>${safe(step)}</li>`).join("")}</ol><small>${publishedWorkflows.length ? t("مسار منشور بعد المراجعة", "Published after review") : t("مسار مرجعي — لا يغير سير العمل الفعلي", "Reference workflow — does not change live workflow")}</small></article>`).join("");
   }
 
   function call(method, args, done, fail) {
