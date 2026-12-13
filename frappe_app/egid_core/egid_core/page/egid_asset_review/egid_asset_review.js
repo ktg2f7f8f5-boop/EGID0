@@ -69,6 +69,42 @@ frappe.pages["egid-asset-review"].on_page_load = function (wrapper) {
             labels + '</svg><div class="small text-muted">' + sides + '</div></div>';
     }
 
+    function calibrationEvidence(asset) {
+        if (!asset.cad_transformed_vertices_json) return "";
+        let points = [], controls = [], residuals = [], mapPoints = [];
+        try { points = JSON.parse(asset.cad_transformed_vertices_json || "[]"); } catch (_) { points = []; }
+        try { controls = JSON.parse(asset.cad_control_points_json || "[]"); } catch (_) { controls = []; }
+        try { residuals = JSON.parse(asset.cad_control_residuals_json || "[]"); } catch (_) { residuals = []; }
+        try { mapPoints = JSON.parse(asset.cad_map_vertices_json || "[]"); } catch (_) { mapPoints = []; }
+        if (!Array.isArray(points) || points.length < 3 || points.some(p => !Number.isFinite(Number(p.x)) || !Number.isFinite(Number(p.y)))) {
+            return '<div class="alert alert-warning">' + __("Calibration result is incomplete; inspect the server record.") + '</div>';
+        }
+        const xs = points.map(p => Number(p.x)), ys = points.map(p => Number(p.y));
+        const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+        const scale = Math.min(240 / Math.max(maxX-minX,0.001),140 / Math.max(maxY-minY,0.001));
+        const mapped = points.map(p => ({x:35+(Number(p.x)-minX)*scale,y:15+(maxY-Number(p.y))*scale}));
+        const path = mapped.map((p,i)=>(i?"L":"M")+p.x.toFixed(2)+","+p.y.toFixed(2)).join(" ")+" Z";
+        const labels = mapped.map((p,i)=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="3" fill="#16a34a"/><text x="'+(p.x+5)+'" y="'+(p.y-5)+'" font-size="10" fill="currentColor">P'+(i+1)+'</text>').join("");
+        const sides = points.map((p,i)=>{
+            const n=points[(i+1)%points.length];
+            return '<span class="label label-success">P'+(i+1)+' → P'+(((i+1)%points.length)+1)+': '+Math.hypot(Number(n.x)-Number(p.x),Number(n.y)-Number(p.y)).toFixed(3)+' m</span>';
+        }).join(" ");
+        const controlRows = controls.map((p,i)=>{
+            const residual = Number(residuals[i]);
+            return '<tr><td>'+esc(p.id || ("CP"+(i+1)))+'</td><td>'+esc(p.source_x)+', '+esc(p.source_y)+'</td><td>'+esc(p.target_x)+', '+esc(p.target_y)+'</td><td>'+(Number.isFinite(residual)?residual.toFixed(4):"—")+' m</td></tr>';
+        }).join("");
+        const wgsRows = mapPoints.map((p,i)=>'<span>P'+(i+1)+': '+esc(p.latitude)+', '+esc(p.longitude)+'</span>').join("");
+        return '<div class="panel panel-success egid-cad-calibration-evidence"><div class="panel-heading"><strong>'+__("Calculated CAD geometry — pending human decision")+'</strong></div><div class="panel-body">' +
+            '<p>'+__("Area")+': <b>'+esc(asset.cad_measured_area_sqm)+' m²</b> · '+__("Perimeter")+': <b>'+esc(asset.cad_perimeter_m)+' m</b></p>' +
+            '<p>'+__("Target CRS")+': <b>'+esc(asset.cad_target_crs)+'</b> · '+__("Method")+': '+esc(asset.cad_calibration_method)+'</p>' +
+            '<p>RMS: <b>'+esc(asset.cad_rms_error_m)+' m</b> · '+__("Maximum residual")+': <b>'+esc(asset.cad_max_residual_m)+' m</b> · '+__("Control points")+': '+esc(asset.cad_control_points_count)+'</p>' +
+            '<svg viewBox="0 0 320 180" role="img" aria-label="'+esc(__("Transformed parcel geometry preview"))+'" style="width:100%;max-height:210px;border:1px solid var(--border-color);border-radius:8px;background:var(--card-bg)"><path d="'+path+'" fill="rgba(22,163,74,.10)" stroke="#16a34a" stroke-width="2"/>'+labels+'</svg>' +
+            '<div class="small text-muted">'+sides+'</div>' +
+            '<details><summary>'+__("Control-point residual evidence")+'</summary><div class="table-responsive"><table class="table table-bordered table-condensed"><thead><tr><th>'+__("Point")+'</th><th>'+__("Source CAD X/Y")+'</th><th>'+__("Survey target X/Y")+'</th><th>'+__("Residual")+'</th></tr></thead><tbody>'+controlRows+'</tbody></table></div></details>' +
+            (wgsRows ? '<details><summary>'+__("Transformed WGS84 vertices")+'</summary><div class="small">'+wgsRows+'</div></details>' : '') +
+            '<p class="text-warning small">'+__("Calculation is not approval. Approve only after checking the CAD source, CRS, units, control distribution and residuals.")+'</p></div></div>';
+    }
+
     function openCalibration(asset) {
         const blankControls = [
             {id:"CP1",source_x:null,source_y:null,target_x:null,target_y:null},
@@ -170,6 +206,7 @@ frappe.pages["egid-asset-review"].on_page_load = function (wrapper) {
         if (apple) links.append($('<a target="_blank" rel="noopener noreferrer"></a>').attr("href",apple).text("Apple Maps"));
         node.append(links);
         node.append($(sourceSketch(asset)));
+        node.append($(calibrationEvidence(asset)));
         const evidence = $('<div class="small text-muted"></div>').text(
             __("Source CRS") + ": " + (asset.cad_source_crs || __("Unknown")) +
             " · " + __("Units") + ": " + (asset.cad_source_units || __("Unknown")) +
