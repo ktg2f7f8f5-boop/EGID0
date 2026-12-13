@@ -8,7 +8,7 @@ Create one internal Frappe record for Plot 18 using the available Google Maps re
 
 ## Preconditions
 
-1. Merge the AST-18 draft-registration change after static and Frappe v16 + MariaDB runtime checks pass.
+1. Confirm the merged AST-18 change has passed static checks and the official Frappe v16 + MariaDB runtime workflow.
 2. Deploy the matching EGID Core app version to the intended Frappe site and run the normal Frappe migration.
 3. Sign in as a System Manager or EGID Verification Officer.
 4. Confirm that the site is the EGID0/Frappe environment, not EGID1.
@@ -96,20 +96,7 @@ The EGID Industrial Asset record now includes a controlled CAD evidence section:
 - Transformed projected vertices, calculated area and perimeter.
 - Separate calibration and parcel-boundary review statuses.
 
-### AST-18 raw vertices
-
-The four points are stored as source drawing coordinates only:
-
-```json
-[
-  {"id":"P1","x":8007.104,"y":3081.595},
-  {"id":"P2","x":8041.712,"y":3033.151},
-  {"id":"P3","x":8071.001,"y":3054.801},
-  {"id":"P4","x":8036.296,"y":3103.808}
-]
-```
-
-Units and CRS remain Unknown. The provisional shoelace area of 2,184.83 m² and perimeter calculated from these values are not official measurements until units and drawing scale are confirmed.
+The four raw vertices and their evidence limitations are listed once in **Boundary evidence still required** above. Their units and CRS remain Unknown; no area or perimeter derived from them is an approved survey measurement.
 
 ### Calibration requirements
 
