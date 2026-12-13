@@ -646,3 +646,73 @@ class TestEGIDFoundation(FrappeTestCase):
             with self.assertRaises(frappe.ValidationError):
                 commission.validate()
 
+
+
+    def test_plot18_reference_code_is_unique_and_indexed(self):
+        field = frappe.get_meta("EGID Industrial Asset").get_field("asset_reference_code")
+        self.assertIsNotNone(field)
+        self.assertTrue(field.unique)
+        self.assertTrue(field.in_list_view)
+
+    def test_plot18_draft_creation_is_reviewer_only_and_never_publishes(self):
+        from unittest.mock import MagicMock
+        from egid_core.api.v1 import assets
+
+        draft = MagicMock()
+        draft.name = "EGID-AST-00018"
+        draft.coordinate_status = "Submitted"
+        draft.verification_status = "Pending Review"
+        draft.publication_status = "Unpublished"
+        with (
+            patch("egid_core.api.v1.assets.frappe.get_roles",
+                  return_value=["EGID Verification Officer"]),
+            patch("egid_core.api.v1.assets.frappe.db.get_value", return_value=None),
+            patch("egid_core.api.v1.assets.frappe.get_doc", return_value=draft) as get_doc,
+        ):
+            result = assets.create_plot18_reference_draft()
+
+        payload = get_doc.call_args.args[0]
+        self.assertEqual(payload["asset_reference_code"], "AST-18")
+        self.assertEqual(payload["latitude"], 30.2045514)
+        self.assertEqual(payload["longitude"], 31.7491324)
+        self.assertEqual(payload["coordinate_status"], "Submitted")
+        self.assertEqual(payload["verification_status"], "Pending Review")
+        self.assertEqual(payload["publication_status"], "Unpublished")
+        self.assertIn("not represent a verified cadastral boundary", payload["description_en"])
+        self.assertIn("CRS, datum, units", payload["internal_notes"])
+        draft.insert.assert_called_once_with(ignore_permissions=True)
+        self.assertTrue(result["created"])
+        self.assertEqual(result["coordinate_status"], "Submitted")
+        self.assertEqual(result["verification_status"], "Pending Review")
+        self.assertEqual(result["publication_status"], "Unpublished")
+
+    def test_plot18_draft_creation_is_idempotent(self):
+        from unittest.mock import MagicMock
+        from egid_core.api.v1 import assets
+
+        existing = MagicMock()
+        existing.name = "EGID-AST-00018"
+        existing.coordinate_status = "Submitted"
+        existing.verification_status = "Pending Review"
+        existing.publication_status = "Unpublished"
+        with (
+            patch("egid_core.api.v1.assets.frappe.get_roles",
+                  return_value=["System Manager"]),
+            patch("egid_core.api.v1.assets.frappe.db.get_value",
+                  return_value="EGID-AST-00018"),
+            patch("egid_core.api.v1.assets.frappe.get_doc", return_value=existing) as get_doc,
+        ):
+            result = assets.create_plot18_reference_draft()
+
+        get_doc.assert_called_once_with("EGID Industrial Asset", "EGID-AST-00018")
+        self.assertFalse(result["created"])
+        existing.insert.assert_not_called()
+
+    def test_plot18_draft_creation_rejects_non_reviewers(self):
+        from egid_core.api.v1 import assets
+
+        with (
+            patch("egid_core.api.v1.assets.frappe.get_roles", return_value=["EGID Brokerage Officer"]),
+            self.assertRaises(frappe.PermissionError),
+        ):
+            assets.create_plot18_reference_draft()
