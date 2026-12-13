@@ -167,6 +167,11 @@ test("submitted reference pins retain both Google and Apple navigation links wit
   assert.match(workflowSource, /appleMapsUrl: row\.apple_maps_url/);
   assert.match(workflowSource, /item\.google_maps_url/);
   assert.match(workflowSource, /item\.apple_maps_url/);
+  assert.match(workflowSource, /function renderCadSourceSketch/);
+  assert.match(workflowSource, /stroke-dasharray="6 4"/);
+  assert.match(workflowSource, /Drawing units only — unconfirmed/);
+  assert.match(workflowSource, /maps\.google\.com\/maps\?q=/);
+  assert.match(workflowSource, /item\.latitude != null && item\.longitude != null/);
   assert.match(html, /a\.appleMapsUrl/);
   assert.match(html, /reference pin/);
   assert.match(html, /موقع مرجعي/);
