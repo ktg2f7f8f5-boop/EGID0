@@ -248,21 +248,6 @@ def record_consultation_payment(
             frappe.throw("يجب إرفاق مستند سداد خاص أو إفادة سداد خاصة.")
     if confirmation_type == "Manual Confirmation" and not (confirmation_note or "").strip():
         frappe.throw("يلزم كتابة سبب تأكيد السداد يدوياً.")
-    frappe.db.sql(
-        "SELECT name FROM `tabEGID Service Request` WHERE name = %s FOR UPDATE",
-        name,
-    )
-    doc.reload()
-    existing = frappe.get_all(
-        "EGID Consultation Payment Receipt",
-        filters={"service_request": name},
-        fields=["amount", "currency"],
-    )
-    if any(row.currency != currency for row in existing):
-        frappe.throw("سجلات الدفعات السابقة تحتوي على عملة غير مطابقة.")
-    total = round(sum((row.amount or 0) for row in existing) + amount, 2)
-    if total > round(float(doc.consultation_fee_amount), 2):
-        frappe.throw("إجمالي الدفعات سيتجاوز رسوم الاستشارة.")
     receipt = frappe.get_doc({
         "doctype": "EGID Consultation Payment Receipt",
         "service_request": name,
@@ -275,16 +260,7 @@ def record_consultation_payment(
         "confirmation_note": (confirmation_note or "").strip() or None,
     })
     receipt.insert(ignore_permissions=True)
-    doc.consultation_amount_paid = total
-    doc.consultation_remaining_balance = round(float(doc.consultation_fee_amount) - total, 2)
-    doc.consultation_payment_status = "Paid" if total == round(float(doc.consultation_fee_amount), 2) else "Partially Paid"
-    doc.consultation_payment_reviewed_by = frappe.session.user
-    doc.consultation_payment_reviewed_on = frappe.utils.now_datetime()
-    frappe.flags.egid_consultation_payment_action = True
-    try:
-        doc.save(ignore_permissions=True)
-    finally:
-        frappe.flags.egid_consultation_payment_action = False
+    doc = frappe.get_doc("EGID Service Request", name)
     return {
         "name": doc.name,
         "receipt": receipt.name,
