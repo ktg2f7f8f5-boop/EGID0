@@ -632,12 +632,74 @@
     }
   }, true);
 
+  let publishedServiceItems = [];
+
+  async function loadPublishedServiceItems() {
+    const response = await client().listPublishedServiceCatalog({ start: 0, page_length: 50 });
+    publishedServiceItems = Array.isArray(response && response.items) ? response.items : [];
+    return publishedServiceItems;
+  }
+
+  async function mountServiceCatalog() {
+    const page = document.querySelector("#main .page:last-child");
+    if (!page) return;
+    const staticList = page.querySelector(".group");
+    if (staticList) staticList.hidden = true;
+    let panel = page.querySelector("#egid-live-service-catalog");
+    if (!panel) {
+      panel = document.createElement("section");
+      panel.id = "egid-live-service-catalog";
+      page.appendChild(panel);
+    }
+    panel.innerHTML = `<div class="card"><h3>${tr("كتالوج خدمات EGID المعتمد","Approved EGID service catalogue")}</h3><p class="note">${tr("جارٍ تحميل الخدمات المنشورة والمعتمدة...","Loading published and approved services...")}</p></div>`;
+    try {
+      const items = await loadPublishedServiceItems();
+      if (!page.isConnected || !panel.isConnected) return;
+      if (!items.length) {
+        panel.innerHTML = `<div class="card"><h3>${tr("كتالوج خدمات EGID","EGID service catalogue")}</h3><p class="note">${tr("لا توجد خدمات منشورة ومتاحة حاليًا. تظهر الخدمة بعد اكتمال المراجعة البشرية وتأكيد الإتاحة والنشر.","No services are currently published and available. A service appears after human review, availability confirmation and publication.")}</p></div>`;
+        return;
+      }
+      panel.innerHTML = `<div class="card"><h3>${tr("كتالوج خدمات EGID المعتمد","Approved EGID service catalogue")}</h3><p class="note">${tr("المحتوى التالي مصدره سجل الخدمات في Frappe، ولا يعرض الأسعار أو المدد قبل اعتمادها.","This content comes from the Frappe service register. Prices and durations are not shown unless formally approved.")}</p></div><div class="group">${items.map(item => {
+        const title = isArabic() ? (item.title_ar || item.title_en) : (item.title_en || item.title_ar);
+        const description = isArabic() ? (item.description_ar || item.description_en) : (item.description_en || item.description_ar);
+        return `<div class="cell" data-go="svc" data-arg="${esc(item.service_code)}"><div style="flex:1;min-width:0"><b>${esc(title || item.service_code)}</b><div class="s">${esc(item.category_ar || "")}</div><p class="note">${esc(description || "")}</p><small class="bdg">${esc(item.availability_status || "")}</small></div><span class="chev">›</span></div>`;
+      }).join("")}</div>`;
+    } catch (error) {
+      if (page.isConnected && panel.isConnected) panel.innerHTML = `<div class="card"><h3>${tr("تعذر تحميل كتالوج الخدمات","Could not load service catalogue")}</h3><p class="note">${esc(error.message || "Unavailable")}</p></div>`;
+    }
+  }
+
+  async function mountServiceDetail(serviceCode) {
+    const page = document.querySelector("#main .page:last-child");
+    if (!page) return;
+    page.innerHTML = `<div class="card"><p class="note">${tr("جارٍ تحميل تفاصيل الخدمة...","Loading service details...")}</p></div>`;
+    try {
+      let items = publishedServiceItems;
+      if (!items.length) items = await loadPublishedServiceItems();
+      if (!page.isConnected) return;
+      const item = items.find(row => row.service_code === serviceCode);
+      if (!item) {
+        page.innerHTML = `<div class="card"><h3>${tr("الخدمة غير متاحة للنشر","Service is not available for publication")}</h3><p class="note">${tr("قد تكون الخدمة قيد الإعداد أو المراجعة أو متوقفة مؤقتًا.","The service may be in preparation, under review or temporarily paused.")}</p></div>`;
+        return;
+      }
+      const title = isArabic() ? (item.title_ar || item.title_en) : (item.title_en || item.title_ar);
+      const description = isArabic() ? (item.description_ar || item.description_en) : (item.description_en || item.description_ar);
+      const deliverables = isArabic() ? item.deliverables_ar : item.deliverables_ar;
+      page.innerHTML = `<div class="hdr">${esc(title || item.service_code)}</div><div class="card"><p>${esc(description || "")}</p><p class="note">${tr("حالة الإتاحة: ","Availability: ")}${esc(item.availability_status || "")}</p></div><div class="card"><h3>${tr("المخرجات المتوقعة","Expected deliverables")}</h3><p>${esc(deliverables || tr("تحدد المخرجات بعد تأهيل الطلب واعتماد النطاق.","Deliverables are defined after qualification and scope approval."))}</p></div><div class="card"><h3>${tr("حدود الخدمة","Service limitations")}</h3><p>${esc(item.limitations_ar || "")}</p></div>`;
+    } catch (error) {
+      if (page.isConnected) page.innerHTML = `<div class="card"><p class="note">${tr("تعذر تحميل تفاصيل الخدمة: ","Could not load service details: ")}${esc(error.message || "Unavailable")}</p></div>`;
+    }
+  }
+
   // Route protected actions through the real Frappe session in live mode.
   if (typeof window.render === "function") {
     const originalRender = window.render;
     window.render = function (name, arg, push) {
       originalRender(name, arg, push);
-      if (name === "admin" && configured()) mountAdmin();
+      if (!configured()) return;
+      if (name === "admin") mountAdmin();
+      if (name === "services") mountServiceCatalog();
+      if (name === "svc") mountServiceDetail(arg);
     };
   }
   if (typeof window.go === "function") {
@@ -655,6 +717,7 @@
   window.EGIDFrappeWorkflows = Object.freeze({
     getContext,
     refreshPublishedAssets,
+    listPublishedServiceCatalog: (filters) => client().listPublishedServiceCatalog(filters || {}),
     submitAsset: (payload) => client().submitIndustrialAsset(payload),
     submitInquiry: (payload) => client().submitAssetInquiry(payload),
     reviewAsset: (payload) => client().reviewAsset(payload),
