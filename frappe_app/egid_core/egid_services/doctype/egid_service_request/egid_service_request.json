@@ -276,7 +276,8 @@
       "fieldname": "consultation_transfer_reference",
       "label": "Bank Transfer Reference",
       "fieldtype": "Data",
-      "read_only": 1
+      "read_only": 1,
+      "permlevel": 2
     },
     {
       "fieldname": "consultation_payment_status",
