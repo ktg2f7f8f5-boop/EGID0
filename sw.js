@@ -1,5 +1,5 @@
 // EGID Service Worker — app shell cache. Bump CACHE_VERSION with each release.
-const CACHE_VERSION = 'egid-v25-coordinate-review-map-live-20261212';
+const CACHE_VERSION = 'egid-v26-map-and-mobile-form-refresh-20261213';
 const SHELL = [
   './',
   './index.html',
