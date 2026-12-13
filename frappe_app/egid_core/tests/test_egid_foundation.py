@@ -517,7 +517,7 @@ class TestEGIDFoundation(FrappeTestCase):
             "external_provider_agreement_signed", "provider_agreement_file",
             "provider_agreement_reference", "provider_agreement_signed_on",
             "service_cost_confirmed", "service_cost_confirmation_file", "follow_up_event", "requested_consultation_datetime",
-            "consultation_duration_minutes", "consultation_fee_amount", "consultation_fee_currency",
+            "consultation_duration_minutes", "consultation_fee_amount", "consultation_fee_currency", "consultation_due_date",
             "consultation_amount_paid", "consultation_remaining_balance",
             "consultation_transfer_reference", "consultation_payment_status",
             "consultation_payment_reviewed_by", "consultation_payment_reviewed_on",
