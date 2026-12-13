@@ -6,7 +6,7 @@ scope and workflows; live records and module flags must come from Frappe service
 from frappe import _
 
 
-EGID_KNOWLEDGE_VERSION = "2026-12-12.2"
+EGID_KNOWLEDGE_VERSION = "2026-12-13.2"
 
 EGID_KNOWLEDGE_AR = """
 هوية EGID:
@@ -168,8 +168,108 @@ PAGE_GUIDANCE = {
     "lic": "التراخيص: قدم إرشادًا عامًا وقائمة تحضير، وأكد أن الاشتراطات النهائية لدى الجهة الرسمية والمختص.",
     "admin": "الإدارة: اشرح مهام التشغيل فقط إذا كان المستخدم مخولًا، ولا تكشف بيانات داخلية.",
     "experts": "الخبراء: اشرح مسار التأهيل والمراجعة ولا تؤكد اعتماد خبير دون سجل خادم.",
+    "export": "التصدير: وضح خدمات التسويق والتوزيع والتصدير، وميّز بين الإرشاد العام والخدمات المنشورة والمتاحة.",
+    "comms": "التواصل: اشرح قنوات التواصل والطلبات الرسمية وحالة الرسائل المتاحة للحساب فقط.",
+    "settings": "الإعدادات: اشرح اللغة والثيم وإعدادات الحساب المتاحة دون طلب كلمات مرور أو رموز تحقق.",
+    "finance": "التمويل: وضح مسارات التمويل والمحاسبة والضرائب والإحالة للمختصين دون تقديم ضمان تمويل أو اعتماد مالي.",
+    "brokerage": "الوساطة: اشرح رحلة العرض والتحقق والتفويض والمعاينة والتفاوض والصفقة، ولا تؤكد عرضاً غير منشور.",
+    "requests": "الطلبات: اشرح إنشاء الطلب ومتابعة رقمه وحالته من السجل المصرح به فقط."
 }
 
+
+
+def _reference_catalog_knowledge(language="ar"):
+    """Build the assistant's RC7 knowledge from the canonical Frappe content source.
+
+    Reference stages/workflows remain explicitly pending review. Reference durations,
+    costs and risk estimates are deliberately excluded from assistant guidance.
+    """
+    from egid_core.api.v1.rc7_content import (
+        CONTENT_STATUS, GUIDE_SECTIONS, OPERATING_WORKFLOWS, OPTIONAL_STAGES,
+        PROJECT_STAGES, SERVICE_CATEGORIES,
+    )
+
+    english = str(language).lower().startswith("en")
+    lines = [
+        "RC7 REFERENCE CATALOG — " + CONTENT_STATUS,
+        ("All items below are reference content pending EGID review. Do not present "
+         "them as live availability, official legal requirements, authority SLAs, "
+         "approved costs, or the customer's actual project status.")
+        if english else
+        "كتالوج RC7 مرجعي قيد مراجعة EGID. لا تعرض أي بند أدناه باعتباره إتاحة تشغيلية "
+        "أو اشتراطاً قانونياً رسمياً أو مدة جهة حكومية أو تكلفة معتمدة أو حالة مشروع فعلية.",
+        "",
+        "PROJECT STAGES (13):" if english else "مراحل المشروع الأساسية (13):",
+    ]
+    for stage in PROJECT_STAGES:
+        title = stage.get("title_en" if english else "title_ar") or stage.get("title_ar")
+        description = stage.get("description_en" if english else "description_ar") or stage.get("description_ar")
+        lines.append(f'{stage["number"]}. {title} — {description}')
+        tasks = stage.get("tasks") or []
+        documents = stage.get("documents") or []
+        if tasks:
+            lines.append(("Tasks: " if english else "المهام: ") + "؛ ".join(tasks))
+        if documents:
+            lines.append(("Documents: " if english else "المستندات: ") + "؛ ".join(documents))
+    lines.extend(["", "OPTIONAL PROJECT EXTENSIONS (5):" if english else "الامتدادات الاختيارية للمشروع (5):"])
+    for stage in OPTIONAL_STAGES:
+        title = stage.get("title_en" if english else "title_ar") or stage.get("title_ar")
+        description = stage.get("description_en" if english else "description_ar") or stage.get("description_ar")
+        lines.append(f'{title} — {description}')
+    lines.extend(["", "EGID TOP-LEVEL SECTIONS (9) AND V16 CUSTOMER ROUTES:" if english else "أقسام EGID الرئيسية (9) وحالة مسارات العميل في V16:"])
+    for section in GUIDE_SECTIONS:
+        title = section.get("title_en" if english else "title_ar") or section.get("title_ar")
+        description = section.get("description_en" if english else "description_ar") or section.get("description_ar")
+        availability = section.get("availability_status") or ""
+        lines.append(f'{title} — {description} — {availability}')
+        if not section.get("target_id"):
+            lines.append(("No standalone customer route is enabled for this section yet." if english else "لا يوجد مسار مستقل مفعّل للعميل لهذا القسم حالياً."))
+    lines.extend(["", "SERVICE CATEGORIES (13):" if english else "فئات الخدمات (13):"])
+    for service in SERVICE_CATEGORIES:
+        title = service.get("title_en" if english else "title_ar") or service.get("title_ar")
+        description = service.get("description_en" if english else "description_ar") or service.get("description_ar")
+        lines.append(f'{title} — {description}')
+    lines.extend(["", "OPERATING WORKFLOWS (7):" if english else "مسارات التشغيل (7):"])
+    for workflow in OPERATING_WORKFLOWS:
+        title = workflow.get("title_en" if english else "title_ar") or workflow.get("title_ar")
+        scope = workflow.get("scope_en" if english else "scope_ar") or workflow.get("scope")
+        steps = workflow.get("steps") or []
+        lines.append(f'{title} — {scope or ""}')
+        if steps:
+            lines.append(("Steps: " if english else "الخطوات: ") + "؛ ".join(steps))
+    lines.extend([
+        "",
+        ("Only Frappe records with approved review/mapping and Published state can "
+         "be represented as published. Service availability must come from the live "
+         "published service endpoint. If a template is still pending review, say so.")
+        if english else
+        "لا توصف أي مرحلة أو مسار بأنه منشور إلا إذا كان سجل Frappe قد اجتاز المراجعة "
+        "واعتماد المطابقة وحالة Published. إتاحة الخدمة تؤخذ من واجهة الخدمات المنشورة "
+        "الحية فقط. إذا كان القالب قيد المراجعة فاذكر ذلك صراحةً.",
+    ])
+    return "\n".join(lines)
+
+
+def _navigation_guidance(language="ar"):
+    """Keep navigation guidance aligned with the V16 portal route vocabulary."""
+    if str(language).lower().startswith("en"):
+        return (
+            "V29-INSPIRED NAVIGATION RULES FOR THE V16 PORTAL: preserve the user's "
+            "current task context; explain the next destination before routing; use "
+            "the role-appropriate home, opportunities, projects, services, requests, "
+            "workspace, consultations, licensing, experts, export, communications, "
+            "finance, brokerage and settings areas. Never expose admin routes to "
+            "customers. Explain how to return to the prior page and avoid dead ends. "
+            "Do not claim a route is available unless it exists in the current V16 UI."
+        )
+    return (
+        "قواعد التنقل المستوحاة من V29 والمطبقة على V16: حافظ على سياق مهمة المستخدم، "
+        "واشرح وجهته التالية قبل توجيهه. استخدم مداخل الصفحة الرئيسية والفرص والمشروعات "
+        "والخدمات والطلبات ومساحة العمل والاستشارات والتراخيص والخبراء والتصدير والتواصل "
+        "والتمويل والوساطة والإعدادات بحسب صلاحية الدور. لا تعرض مداخل الإدارة للعميل. "
+        "اشرح كيفية الرجوع للصفحة السابقة وتجنب الطرق المسدودة. لا تؤكد وجود مسار إلا "
+        "إذا كان موجوداً فعلاً في واجهة V16 الحالية."
+    )
 
 def get_assistant_knowledge(language="ar", page_route=None):
     """Return approved product guidance plus route-specific instructions."""
@@ -190,7 +290,15 @@ def get_assistant_knowledge(language="ar", page_route=None):
             "lic": "Licensing: provide general preparation guidance; final requirements come from authorities and professionals.",
             "admin": "Admin: explain operational tasks only to authorized users; do not disclose internal data.",
             "experts": "Experts: explain vetting and never claim approval without a server record.",
+            "export": "Export: explain marketing, distribution and export support; distinguish guidance from published available services.",
+            "comms": "Communications: explain official contact channels and only the messages available to the signed-in account.",
+            "settings": "Settings: explain available language, theme and account preferences; never request passwords or OTPs.",
+            "finance": "Finance: explain finance, accounting and tax pathways and referrals without guaranteeing funding or financial approval.",
+            "brokerage": "Brokerage: explain offer review, mandate, viewing, negotiation and deal workflow; never claim an unpublished offer is live.",
+            "requests": "Requests: explain request submission and reference/status tracking only from records the account may access.",
         }.get(route)
     if page_note:
         base += "\n\nCURRENT PAGE GUIDANCE:\n" + page_note
+    base += "\n\n" + _navigation_guidance(language)
+    base += "\n\n" + _reference_catalog_knowledge(language)
     return base

@@ -120,3 +120,42 @@ test("iPhone safe areas, dynamic viewport and assistant controls are included", 
   assert.ok(html.includes("frontend/egid-mobile-polish.css"));
   assert.ok(html.includes("frontend/egid-assistant-hub.js"));
 });
+
+
+test("assistant knowledge is generated from the complete canonical RC7 catalog", () => {
+  assert.match(knowledge, /def _reference_catalog_knowledge\(language="ar"\):/);
+  assert.match(knowledge, /from egid_core\.api\.v1\.rc7_content import/);
+  assert.match(knowledge, /PROJECT_STAGES, SERVICE_CATEGORIES/);
+  assert.match(knowledge, /GUIDE_SECTIONS/);
+  assert.match(knowledge, /EGID TOP-LEVEL SECTIONS \(9\)/);
+  assert.match(knowledge, /OPTIONAL_STAGES/);
+  assert.match(knowledge, /OPERATING_WORKFLOWS/);
+  assert.match(knowledge, /PROJECT STAGES \(13\)/);
+  assert.match(knowledge, /OPTIONAL PROJECT EXTENSIONS \(5\)/);
+  assert.match(knowledge, /SERVICE CATEGORIES \(13\)/);
+  assert.match(knowledge, /OPERATING WORKFLOWS \(7\)/);
+  assert.match(knowledge, /Reference durations,/);
+  assert.match(knowledge, /def _navigation_guidance\(language="ar"\):/);
+  assert.match(knowledge, /V29-INSPIRED NAVIGATION RULES/);
+  assert.match(knowledge, /EGID_KNOWLEDGE_VERSION = "2026-12-13\.2"/);
+});
+
+test("assistant navigation guidance covers every V16 route and preserves customer role boundaries", () => {
+  for (const route of ["home", "opps", "asset", "addAsset", "services", "project", "workspace", "consult", "lic", "admin", "experts", "export", "comms", "settings", "finance", "brokerage", "requests"]) {
+    assert.match(endpoint, new RegExp('"'+route+'"'));
+  }
+  assert.match(knowledge, /لا تعرض مداخل الإدارة للعميل/);
+  assert.match(knowledge, /avoid dead ends/);
+});
+
+
+test("internal assistant receives a bounded live snapshot from public Frappe projections", () => {
+  assert.match(endpoint, /def _live_public_catalog_context\(message\):/);
+  assert.match(endpoint, /from \.assets import list_published/);
+  assert.match(endpoint, /from \.rc7_catalog import get_published_service_catalog/);
+  assert.match(endpoint, /LIVE PUBLIC Frappe CATALOG SNAPSHOT/);
+  assert.match(endpoint, /published_available_services/);
+  assert.match(endpoint, /published_verified_opportunities/);
+  assert.match(endpoint, /live_catalog = _live_public_catalog_context\(message\)/);
+  assert.match(endpoint, /Do not infer private records or unpublished service availability/);
+});

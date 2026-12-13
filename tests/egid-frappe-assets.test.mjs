@@ -152,3 +152,47 @@ test("live map draws parcel polygons only from the approved WGS84 API projection
   assert.match(map, /window\.L\.polygon/);
   assert.match(map, /WGS84 vertices after both CAD calibration and boundary approval/);
 });
+
+
+test("submitted reference pins retain both Google and Apple navigation links without implying verified geometry", () => {
+  const fields = new Map(schema.fields.map(field => [field.fieldname, field]));
+  assert.ok(fields.has("apple_maps_url"));
+  assert.equal(fields.get("apple_maps_url").read_only, 1);
+  assert.equal(fields.get("apple_maps_url").permlevel, 1);
+  const publicProjection = api.slice(api.indexOf("def list_published"), api.indexOf("def submit_asset"));
+  const reviewQueue = api.slice(api.indexOf("def list_review_queue"), api.indexOf("def list_inquiries"));
+  assert.match(publicProjection, /"apple_maps_url"/);
+  assert.match(reviewQueue, /"apple_maps_url"/);
+  assert.match(api, /"apple_maps_url": "https:\/\/maps\.apple\.com\/\?ll=30\.2045514,31\.7491324/);
+  const seed = api.slice(api.indexOf("def ensure_plot18_reference_draft"), api.indexOf("def create_plot18_reference_draft"));
+  assert.match(seed, /if existing:/);
+  assert.match(seed, /reference_defaults =/);
+  assert.match(seed, /if not doc\.get\(fieldname\):/);
+  assert.match(seed, /"latitude": 30\.2045514/);
+  assert.match(seed, /"longitude": 31\.7491324/);
+  assert.match(seed, /backfilled_fields/);
+  assert.match(seed, /_save_asset_workflow\(doc\)/);
+  assert.match(seed, /dtAsXnwoXrsTe8m46/);
+  assert.match(workflowSource, /appleMapsUrl: row\.apple_maps_url/);
+  assert.match(workflowSource, /item\.google_maps_url/);
+  assert.match(workflowSource, /item\.apple_maps_url/);
+  assert.match(workflowSource, /function renderCadSourceSketch/);
+  assert.match(workflowSource, /stroke-dasharray="6 4"/);
+  assert.match(workflowSource, /Drawing units only — unconfirmed/);
+  assert.match(workflowSource, /maps\.google\.com\/maps\?q=/);
+  assert.match(workflowSource, /item\.latitude != null && item\.longitude != null/);
+  assert.match(html, /a\.appleMapsUrl/);
+  assert.match(html, /reference pin/);
+  assert.match(html, /موقع مرجعي/);
+});
+
+test("PWA release refresh invalidates stale EGID caches without deleting other app caches", async () => {
+  const serviceWorker = await readFile(new URL("../sw.js", import.meta.url), "utf8");
+  assert.match(serviceWorker, /egid-v29-customer-guide-navigation-20261213/);
+  assert.match(serviceWorker, /new Request\(path, \{ cache: 'reload' \}\)/);
+  assert.match(serviceWorker, /key\.startsWith\(CACHE_PREFIX\) && key !== CACHE_VERSION/);
+  assert.match(serviceWorker, /fetch\(new Request\(request, \{ cache: 'no-store' \}\)\)/);
+  assert.match(serviceWorker, /self\.skipWaiting\(\)/);
+  assert.match(serviceWorker, /self\.clients\.claim\(\)/);
+  assert.doesNotMatch(serviceWorker, /keys\.filter\(\(key\) => key !== CACHE_VERSION\)/);
+});

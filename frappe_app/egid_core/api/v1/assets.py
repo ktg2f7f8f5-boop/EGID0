@@ -74,7 +74,7 @@ def list_published(start=0, page_length=20, city=None, asset_type=None):
         fields=[
             "name", "asset_title", "asset_type", "governorate", "city",
             "industrial_zone", "area_sqm", "transaction_type", "description",
-            "location_address", "google_maps_url", "latitude", "longitude", "coordinate_source", "coordinate_status",
+            "location_address", "google_maps_url", "apple_maps_url", "latitude", "longitude", "coordinate_source", "coordinate_status",
             "title_ar", "title_en", "description_ar", "description_en",
             "land_area_sqm", "built_area_sqm", "asking_price", "currency",
             "license_status", "license_expiry_date",
@@ -397,8 +397,10 @@ def list_review_queue(start=0, page_length=20, verification_status="Pending Revi
         filters={"verification_status": verification_status, "publication_status": "Unpublished"},
         fields=["name", "asset_title", "asset_type", "governorate", "city",
                 "industrial_zone", "area_sqm", "transaction_type", "submitted_by", "license_status", "license_expiry_date",
-                "latitude", "longitude", "coordinate_source", "coordinate_status",
+                "latitude", "longitude", "coordinate_source", "coordinate_status", "google_maps_url", "apple_maps_url",
                 "cad_source_vertices_json", "cad_source_crs", "cad_source_units", "cad_target_crs",
+                "cad_control_points_json", "cad_control_residuals_json", "cad_affine_parameters_json",
+                "cad_transformed_vertices_json", "cad_map_vertices_json",
                 "cad_calibration_status", "cad_calibration_method", "cad_control_points_count",
                 "cad_rms_error_m", "cad_max_residual_m", "cad_measured_area_sqm",
                 "cad_perimeter_m", "cad_boundary_review_status",
@@ -508,16 +510,8 @@ def pause_asset_publication(asset, reason=None):
 
 
 
-@frappe.whitelist(methods=["POST"])
-def create_plot18_reference_draft():
-    """Create the controlled AST-18 reference record as an unpublished, unverified draft."""
-    roles = frappe.get_roles()
-    if not ("System Manager" in roles or "EGID Verification Officer" in roles):
-        frappe.throw(
-            _("You are not authorized to create an EGID industrial asset draft."),
-            frappe.PermissionError,
-        )
-
+def ensure_plot18_reference_draft():
+    """Idempotently create AST-18 as an internal, unpublished and unverified draft."""
     reference_code = "AST-18"
     existing = frappe.db.get_value(
         "EGID Industrial Asset",
@@ -526,10 +520,49 @@ def create_plot18_reference_draft():
     )
     if existing:
         doc = frappe.get_doc("EGID Industrial Asset", existing)
+        # Backfill only empty reference fields. Preserve all reviewer-entered values,
+        # verification decisions, publication state and any previously corrected data.
+        reference_defaults = {
+            "google_maps_url": "https://maps.app.goo.gl/dtAsXnwoXrsTe8m46?g_st=ic",
+            "apple_maps_url": "https://maps.apple.com/?ll=30.2045514,31.7491324&q=AST-18%20reference%20pin",
+            "latitude": 30.2045514,
+            "longitude": 31.7491324,
+            "coordinate_source": "Google Maps shared location",
+            "coordinate_review_note": (
+                "Google reference pin resolved to 30.2045514, 31.7491324. "
+                "This is not a surveyed parcel centroid or approved boundary."
+            ),
+            "cad_source_vertices_json": json.dumps([
+                {"id": "P1", "x": 8007.104, "y": 3081.595},
+                {"id": "P2", "x": 8041.712, "y": 3033.151},
+                {"id": "P3", "x": 8071.001, "y": 3054.801},
+                {"id": "P4", "x": 8036.296, "y": 3103.808},
+            ]),
+            "cad_source_units": "Unknown",
+            "cad_calibration_status": "Evidence Required",
+            "cad_boundary_review_status": "Not Submitted",
+        }
+        backfilled = []
+        for fieldname, value in reference_defaults.items():
+            if not doc.get(fieldname):
+                doc.set(fieldname, value)
+                backfilled.append(fieldname)
+        if (
+            doc.latitude is not None
+            and doc.longitude is not None
+            and doc.coordinate_status in (None, "", "Not Provided")
+        ):
+            doc.coordinate_status = "Submitted"
+            backfilled.append("coordinate_status")
+        if backfilled:
+            _save_asset_workflow(doc)
         return {
             "name": doc.name,
             "created": False,
+            "backfilled_fields": backfilled,
             "coordinate_status": doc.coordinate_status,
+            "latitude": doc.latitude,
+            "longitude": doc.longitude,
             "verification_status": doc.verification_status,
             "publication_status": doc.publication_status,
         }
@@ -563,7 +596,8 @@ def create_plot18_reference_draft():
             "only and does not represent a verified cadastral boundary or proof of title."
         ),
         "location_address": "East Al-Robiki (Developers), 10th of Ramadan, Al-Sharqia, Egypt",
-        "google_maps_url": "https://maps.app.goo.gl/H2cSUKrJHyFkRFi46?g_st=ic",
+        "google_maps_url": "https://maps.app.goo.gl/dtAsXnwoXrsTe8m46?g_st=ic",
+        "apple_maps_url": "https://maps.apple.com/?ll=30.2045514,31.7491324&q=AST-18%20reference%20pin",
         "latitude": 30.2045514,
         "longitude": 31.7491324,
         "coordinate_source": "Google Maps shared location",
@@ -616,19 +650,50 @@ def create_plot18_reference_draft():
 
 
 @frappe.whitelist(methods=["POST"])
+def create_plot18_reference_draft():
+    """Reviewer-only API wrapper for the controlled AST-18 reference draft."""
+    roles = frappe.get_roles()
+    if not ("System Manager" in roles or "EGID Verification Officer" in roles):
+        frappe.throw(
+            _("You are not authorized to create an EGID industrial asset draft."),
+            frappe.PermissionError,
+        )
+    return ensure_plot18_reference_draft()
+
+
+@frappe.whitelist(methods=["POST"])
 def review_asset_cad_boundary(asset_name, decision, note=None):
     """Record a human EGID decision on a previously calculated CAD boundary."""
     _require_any_role("System Manager", "EGID Verification Officer")
     asset_name = _clean_text(asset_name, _("Asset"), 140, required=True)
     decision = _clean_text(decision, _("CAD boundary decision"), 16, required=True)
-    note = _clean_text(note, _("CAD review note"), MAX_TEXT_LENGTH)
+    note = _clean_text(note, _("CAD review note"), MAX_TEXT_LENGTH, required=True)
     if decision not in ("Approved", "Rejected"):
         frappe.throw(_("CAD boundary decision must be Approved or Rejected."))
     doc = frappe.get_doc("EGID Industrial Asset", asset_name)
     if doc.cad_calibration_status != "Calculated - Pending Review":
         frappe.throw(_("Only a calculated CAD calibration awaiting review can be decided."))
-    if not doc.cad_transformed_vertices_json or not doc.cad_affine_parameters_json:
-        frappe.throw(_("A complete CAD calibration result is required before boundary review."))
+    if doc.cad_source_units not in ("Meters", "Millimeters", "Feet") or not doc.cad_source_crs or not doc.cad_target_crs:
+        frappe.throw(_("Explicit CAD units and source/target CRS definitions are required before boundary review."))
+    if cint(doc.cad_control_points_count) < 4:
+        frappe.throw(_("At least four survey control points are required before boundary review."))
+    try:
+        control_points = json.loads(doc.cad_control_points_json or "[]")
+        residuals = json.loads(doc.cad_control_residuals_json or "[]")
+        transformed_vertices = json.loads(doc.cad_transformed_vertices_json or "[]")
+        map_vertices = json.loads(doc.cad_map_vertices_json or "[]")
+        rms_error = float(doc.cad_rms_error_m)
+        max_residual = float(doc.cad_max_residual_m)
+        if (not isinstance(control_points, list) or len(control_points) < 4
+                or not isinstance(residuals, list) or len(residuals) != len(control_points)
+                or not isinstance(transformed_vertices, list) or len(transformed_vertices) < 3
+                or not isinstance(map_vertices, list) or len(map_vertices) < 3
+                or not math.isfinite(rms_error) or rms_error < 0
+                or not math.isfinite(max_residual) or max_residual < 0
+                or any(not math.isfinite(float(value)) or float(value) < 0 for value in residuals)):
+            raise ValueError("Incomplete or invalid calibration evidence")
+    except (TypeError, ValueError, json.JSONDecodeError):
+        frappe.throw(_("Complete finite calibration, residual and transformed-boundary evidence is required."))
     doc.cad_calibration_status = decision
     doc.cad_boundary_review_status = "Verified" if decision == "Approved" else "Rejected"
     if note:

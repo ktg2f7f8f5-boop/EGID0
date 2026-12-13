@@ -675,6 +675,7 @@ class TestEGIDFoundation(FrappeTestCase):
         self.assertEqual(payload["asset_reference_code"], "AST-18")
         self.assertEqual(payload["latitude"], 30.2045514)
         self.assertEqual(payload["longitude"], 31.7491324)
+        self.assertEqual(payload["apple_maps_url"], "https://maps.apple.com/?ll=30.2045514,31.7491324&q=AST-18%20reference%20pin")
         self.assertEqual(payload["coordinate_status"], "Submitted")
         self.assertEqual(payload["verification_status"], "Pending Review")
         self.assertEqual(payload["publication_status"], "Unpublished")
@@ -820,3 +821,22 @@ class TestEGIDFoundation(FrappeTestCase):
                     {"x": 0, "y": 0}, {"x": 10, "y": 0}, {"x": 10, "y": 10}
                 ]),
             )
+
+
+    def test_after_migrate_seeds_plot18_as_private_draft(self):
+        from egid_core import install
+
+        with (
+            patch("egid_core.install.ensure_roles"),
+            patch("egid_core.api.v1.assets.ensure_plot18_reference_draft") as seed,
+            patch("egid_core.install.frappe.db.exists", side_effect=[True, False]),
+        ):
+            install.after_migrate()
+
+        seed.assert_called_once_with()
+
+    def test_apple_maps_reference_field_is_read_only_and_reviewer_scoped(self):
+        field = frappe.get_meta("EGID Industrial Asset").get_field("apple_maps_url")
+        self.assertIsNotNone(field)
+        self.assertEqual(field.read_only, 1)
+        self.assertEqual(field.permlevel, 1)

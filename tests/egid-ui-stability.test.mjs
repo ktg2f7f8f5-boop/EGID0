@@ -77,7 +77,7 @@ test("assistant history is bounded to prevent unbounded tab memory growth", () =
 });
 
 test("assistant knowledge is versioned and contains EGID's lifecycle, consent, payment and AI governance rules", () => {
-  assert.match(knowledge, /EGID_KNOWLEDGE_VERSION = "2026-12-12\.2"/);
+  assert.match(knowledge, /EGID_KNOWLEDGE_VERSION = "2026-12-13\.2"/);
   assert.match(knowledge, /المعمارية وحدود التشغيل المعتمدة/);
   assert.match(knowledge, /موافقة العميل الصريحة/);
   assert.match(knowledge, /مرجع التحويل البنكي نص توضيحي وليس إثبات دفع/);

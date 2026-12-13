@@ -37,7 +37,11 @@ def after_install():
 
 
 def after_migrate():
-    """Restore EGID roles and synchronize the native customer portal menu."""
+    """Restore EGID roles, seed the internal AST-18 reference, and sync the portal menu."""
     ensure_roles()
+    # Import lazily to avoid coupling app installation to API module initialization.
+    from egid_core.api.v1.assets import ensure_plot18_reference_draft
+    if frappe.db.exists("DocType", "EGID Industrial Asset"):
+        ensure_plot18_reference_draft()
     if frappe.db.exists("DocType", "Portal Settings"):
         frappe.get_single("Portal Settings").sync_menu()

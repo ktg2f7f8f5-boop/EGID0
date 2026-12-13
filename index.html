@@ -873,7 +873,7 @@ function go(viewName, arg, push = true) {
     services:"services", svc:"services", projects:"project", project:"project",
     stage:"project", deal:"brokerage", brokerage:"brokerage", consult:"consult",
     licensing:"lic", lic:"lic", experts:"experts", export:"export", comms:"comms",
-    settings:"settings", acc:"settings", finance:"finance", requests:"requests",
+    settings:"settings", acc:"settings", finance:"finance", fin:"finance", requests:"requests",
     admin:"admin", workspace:"workspace"
   };
   if (!canSee(viewName)) {
@@ -1031,7 +1031,7 @@ function view(name, arg) {
     return { h: `
       <input class="srch-inline" id="oppsSearch" placeholder="${isAr?'🔍 ابحث في الفرص الصناعية والمدن والقطاعات...':'🔍 Search opportunities, cities & sectors...'}"/>
       <div class="chips">${['all','مصنع','مخزن','أرض','جمالون','خرساني'].map(c => `<span class="chip ${filter===c?'on':''}" data-filter="${c}">${c==='all'?(isAr?'الكل':'All'):c}</span>`).join('')}</div>
-      <div class="group">${list.map(a => `<div class="cell" data-go="opp" data-arg="${esc(a.id)}"><div style="flex:1"><div>${esc(isAr?a.name:(a.nameEn||a.name))}</div><div class="s">${esc(isAr?a.city:(a.cityEn||a.city))} · ${esc(a.area)} · ${esc(a.struct||'')} · ${esc(a.price)} · <span class="v9-tag">${a.verificationStage||14}/14</span></div>${a.locationUrl ? `<div class="s">📍 ${esc(a.locationAddress|| (isAr?'رابط الموقع متاح':'Location link available'))}</div><div style="display:flex;gap:6px;margin-top:6px"><a class="v13-act-btn gold" data-map-link href="${esc(a.locationUrl)}" target="_blank" rel="noopener noreferrer">📍 ${isAr?'فتح الموقع':'Open Location'}</a><button class="v13-act-btn" data-map-copy="${esc(a.locationUrl)}">${isAr?'نسخ الرابط':'Copy Link'}</button></div>` : `<div class="s">${isAr?'الموقع غير مضاف':'Location not provided'}</div>`}</div><span class="chev">›</span></div>`).join('')}</div>
+      <div class="group">${list.map(a => `<div class="cell" data-go="opp" data-arg="${esc(a.id)}"><div style="flex:1"><div>${esc(isAr?a.name:(a.nameEn||a.name))}</div><div class="s">${esc(isAr?a.city:(a.cityEn||a.city))} · ${esc(a.area)} · ${esc(a.struct||'')} · ${esc(a.price)} · <span class="v9-tag">${a.verificationStage||14}/14</span></div>${a.locationUrl ? `<div class="s">📍 ${esc(a.locationAddress|| (isAr?'رابط الموقع متاح':'Location link available'))}</div><div style="display:flex;gap:6px;margin-top:6px"><a class="v13-act-btn gold" data-map-link href="${esc(a.locationUrl)}" target="_blank" rel="noopener noreferrer">📍 ${isAr?'فتح الموقع':'Open Location'}</a><button class="v13-act-btn" data-map-copy="${esc(a.locationUrl)}">${isAr?'نسخ الرابط':'Copy Link'}</button>${a.appleMapsUrl ? `<a class="v13-act-btn" href="${esc(a.appleMapsUrl)}" target="_blank" rel="noopener noreferrer">${isAr ? "فتح Apple Maps" : "Apple Maps"}${a.coordinateStatus !== "Verified" ? (isAr ? " · موقع مرجعي" : " · reference pin") : ""}</a>` : ""}</div>` : `<div class="s">${isAr?'الموقع غير مضاف':'Location not provided'}</div>`}</div><span class="chev">›</span></div>`).join('')}</div>
       ${cmp.length >= 2 ? `<div class="card"><h3>⚖️ ${isAr?'مقارنة الأصول المحددة':'Selected Assets Comparison'}</h3><table class="v9-tbl"><thead><tr><th>${isAr?'الأصل':'Asset'}</th><th>${isAr?'المساحة':'Area'}</th><th>${isAr?'السعر':'Price'}</th></tr></thead><tbody>${cmp.map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(x.area)}</td><td>${esc(x.price)}</td></tr>`).join('')}</tbody></table></div>`:''}
       <button class="btn sec" id="btn-submit-asset">➕ ${isAr?'تقديم أصل صناعي جديد (14 مرحلة اعتماد)':'Submit Industrial Asset (14-Stage)'}</button>
       <p class="note">${t('disc')}</p>` };
@@ -1062,7 +1062,7 @@ function view(name, arg) {
       </div>
       ${cadOpportunityDetails(a,isAr)}
       <p class="note" style="font-size:13.5px;color:var(--text);margin:10px 4px;">${esc(isAr?a.desc:(a.descEn||a.desc))}</p>
-       ${a.locationUrl ? `<a class="btn sec" data-map-link href="${esc(a.locationUrl)}" target="_blank" rel="noopener noreferrer">📍 ${isAr?'فتح الموقع على خرائط Google':'Open in Google Maps'}</a><button class="btn sec" data-map-copy="${esc(a.locationUrl)}">📋 ${isAr?'نسخ رابط الموقع':'Copy Location Link'}</button>` : '' }
+       ${a.locationUrl ? `<a class="btn sec" data-map-link href="${esc(a.locationUrl)}" target="_blank" rel="noopener noreferrer">📍 ${isAr?'فتح الموقع على خرائط Google':'Open in Google Maps'}</a><button class="btn sec" data-map-copy="${esc(a.locationUrl)}">📋 ${isAr?'نسخ رابط الموقع':'Copy Location Link'}</button>${a.appleMapsUrl ? `<a class="btn sec" href="${esc(a.appleMapsUrl)}" target="_blank" rel="noopener noreferrer"> ${isAr ? "فتح الموقع على خرائط Apple" : "Open in Apple Maps"}${a.coordinateStatus !== "Verified" ? (isAr ? " — موقع مرجعي" : " — reference pin") : ""}</a>` : ""}${a.appleMapsUrl && a.coordinateStatus !== "Verified" ? `<p class="note">${isAr ? "هذا رابط لموقع مرجعي مقدم، وليس حدوداً أو إحداثيات مساحية معتمدة." : "This is a submitted reference location, not an approved survey coordinate or parcel boundary."}</p>` : ""}` : '' }
        ${Number.isFinite(a.latitude) && Number.isFinite(a.longitude) ? `<div class="card"><b>${isAr?'إحداثيات الموقع المرجعي':'Reference coordinates'}</b><p class="note">${a.latitude.toFixed(7)}, ${a.longitude.toFixed(7)} · ${esc(a.coordinateSource||'')}</p><a class="btn sec" href="https://www.google.com/maps?q=${a.latitude},${a.longitude}" target="_blank" rel="noopener noreferrer">Google Maps</a> <a class="btn sec" href="https://maps.apple.com/?ll=${a.latitude},${a.longitude}" target="_blank" rel="noopener noreferrer">Apple Maps</a></div>` : (a.coordinateStatus && a.coordinateStatus !== "Not Provided" ? `<p class="note">${isAr?'حالة إحداثيات الموقع: ':'Coordinate status: '}${esc(a.coordinateStatus)} · ${esc(a.coordinateSource||'')}</p>` : '')}
       <button class="btn" data-add="${esc(a.id)}">🧰 ${isAr?'إضافة لمساحة العمل وطلب معاينة':'Add to Workspace & Inspect'}</button>
       <button class="btn sec" data-createdeal="${esc(a.id)}">🤝 ${isAr?'بدء صفقة وساطة على هذا الأصل':'Start Deal Room for This Asset'}</button>
@@ -1610,7 +1610,7 @@ document.getElementById('langBtn').onclick = toggleLang;
 
 function histGo(i) { if (i < 0 || i >= hist.length) return; hi = i; const h = hist[hi]; render(h.view, h.arg, false); chrome(); tabsMark(h.view); }
 
-// Unified RTL/LTR swipe handler initialized in v12 patch below.
+// Swipe navigation is consolidated in frontend/egid-navigation-polish.js.
 
 function toastM(m) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 1700); }
 
@@ -2503,32 +2503,7 @@ completeInPlaceAuth = function() {
 rerender();
 
 
-// Unified RTL/LTR Swipe Navigation (Single Listener, Map & Input Safe)
-(function initUnifiedSwipe() {
-  const m = document.getElementById('main');
-  if (!m) return;
-  let sx = 0, sy = 0, dx = 0, drag = false;
-  m.addEventListener('pointerdown', e => {
-    if (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
-    if (e.target.closest('input,textarea,select,.chips')) return;
-    const isRtl = document.documentElement.dir === 'rtl';
-    const onEdge = isRtl ? (e.clientX > m.clientWidth - 28) : (e.clientX < 28);
-    if (onEdge && hi > 0) { drag = true; sx = e.clientX; sy = e.clientY; dx = 0; }
-  }, { passive: true });
-  m.addEventListener('pointermove', e => {
-    if (!drag) return;
-    const dy = Math.abs(e.clientY - sy);
-    const isRtl = document.documentElement.dir === 'rtl';
-    dx = isRtl ? (sx - e.clientX) : (e.clientX - sx);
-    if (dy > Math.abs(dx) && dx < 20) { drag = false; return; }
-  }, { passive: true });
-  m.addEventListener('pointerup', () => {
-    if (!drag) return;
-    drag = false;
-    if (dx > m.clientWidth * 0.28) histGo(hi - 1);
-  }, { passive: true });
-  m.addEventListener('pointercancel', () => { drag = false; }, { passive: true });
-})();
+
 
 </script>
 
@@ -4894,6 +4869,8 @@ window.egidSetBase = function(which){
 <script src="frontend/egid-frappe-workflows.js"></script>
 <script src="frontend/egid-gpt-assistant.js"></script>
 <script src="frontend/egid-assistant-hub.js"></script>
+<script src="frontend/egid-customer-guide.js"></script>
+<script src="frontend/egid-navigation-polish.js"></script>
 <script src="frontend/egid-map-polish.js" defer></script>
 </body>
 </html>

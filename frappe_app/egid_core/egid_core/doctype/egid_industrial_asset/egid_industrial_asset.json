@@ -83,6 +83,14 @@
       "description": "Optional HTTPS Google Maps link. No map/GIS integration is required."
     },
     {
+      "fieldname": "apple_maps_url",
+      "label": "Apple Maps Reference Link",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "permlevel": 1,
+      "description": "Navigation link to the submitted reference pin. It is not evidence of a verified parcel boundary."
+    },
+    {
       "fieldname": "cad_section",
       "label": "CAD Measurement & Calibration",
       "fieldtype": "Section Break",

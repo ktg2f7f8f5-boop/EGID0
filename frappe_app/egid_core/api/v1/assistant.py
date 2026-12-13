@@ -119,6 +119,71 @@ def _load_page_context(page_context):
     return {"route": route, "title": "", "language": language}
 
 
+
+def _live_public_catalog_context(message):
+    """Attach a bounded snapshot from the same public projections used by customers.
+
+    This deliberately excludes private inquiries, draft assets, internal review notes,
+    unpublished services and any non-public customer data.
+    """
+    try:
+        from .assets import list_published
+        from .rc7_catalog import get_published_service_catalog
+
+        services = (get_published_service_catalog(start=0, page_length=100) or {}).get("items", [])
+        assets = (list_published(start=0, page_length=50) or {}).get("items", [])
+    except Exception:
+        # Logging must never turn a safe catalog fallback into an assistant failure.
+        try:
+            logger = frappe.logger("egid_assistant")
+            warning = getattr(logger, "warning", None)
+            if callable(warning):
+                warning("Live public catalog context could not be loaded for assistant request.")
+        except Exception:
+            pass
+        return (
+            "LIVE PUBLIC CATALOG: unavailable for this request. Do not claim current "
+            "service or opportunity availability; use the approved reference knowledge "
+            "only and direct staff to verify the live Frappe catalogue."
+        )
+
+    query_terms = [term for term in strip_html(message).lower().split() if len(term) > 1]
+
+    def select_relevant(rows, fields, limit):
+        scored = []
+        for row in rows:
+            public_row = {field: row.get(field) for field in fields if row.get(field) not in (None, "")}
+            searchable = " ".join(str(value).lower() for value in public_row.values())
+            score = sum(1 for term in query_terms if term in searchable)
+            scored.append((score, public_row))
+        scored.sort(key=lambda item: item[0], reverse=True)
+        return [row for score, row in scored[:limit] if score > 0] or [
+            row for _score, row in scored[:min(5, limit)]
+        ]
+
+    public_services = select_relevant(
+        services,
+        ["name", "service_code", "title_ar", "title_en", "category_ar", "category_en",
+         "description_ar", "description_en", "availability_status"],
+        8,
+    )
+    public_assets = select_relevant(
+        assets,
+        ["name", "asset_title", "title_ar", "title_en", "asset_type", "governorate",
+         "city", "industrial_zone", "area_sqm", "transaction_type", "asking_price",
+         "currency", "verification_status", "publication_status", "coordinate_status",
+         "cad_calibration_status", "cad_boundary_review_status"],
+        8,
+    )
+    return (
+        "LIVE PUBLIC Frappe CATALOG SNAPSHOT FOR THIS REQUEST (not a guarantee of future availability):\n"
+        + json.dumps({"published_available_services": public_services,
+                      "published_verified_opportunities": public_assets},
+                     ensure_ascii=False, default=str)
+        + "\nOnly describe records present in this snapshot as currently published. "
+          "Do not infer private records or unpublished service availability."
+    )
+
 def _load_history(history):
     if isinstance(history, str):
         try:
@@ -186,7 +251,9 @@ def ask(message, history=None, page_context=None):
         or "gpt-6.2-astra"
     )
     knowledge = get_assistant_knowledge(page["language"], page["route"])
-    instructions = EGID_ASSISTANT_INSTRUCTIONS + "\n\nAPPROVED EGID KNOWLEDGE BASE:\n" + knowledge
+    live_catalog = _live_public_catalog_context(message)
+    instructions = (EGID_ASSISTANT_INSTRUCTIONS + "\n\nAPPROVED EGID KNOWLEDGE BASE:\n" + knowledge
+                   + "\n\n" + live_catalog)
     # GPT-6.2 appends top-level instructions after input. Keep EGID policy and
     # curated knowledge in the first developer item so they remain the stable
     # instruction prefix ahead of all user-controlled conversation content.

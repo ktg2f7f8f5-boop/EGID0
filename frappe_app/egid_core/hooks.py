@@ -38,3 +38,7 @@ standard_portal_menu_items = [
         "role": "EGID Client",
     }
 ]
+
+# Additive portal enhancement: only mounts on the native EGID Frappe customer portal.
+web_include_js = ["/assets/egid_core/js/egid-portal-rc7-catalog.js"]
+web_include_css = ["/assets/egid_core/css/egid-portal-rc7-catalog.css"]
