@@ -178,7 +178,7 @@ def request_consultation_slot(name, requested_datetime):
 
 
 @frappe.whitelist(methods=["POST"])
-def set_consultation_fee(name, fee_amount, currency="EGP"):
+def set_consultation_fee(name, fee_amount, currency="EGP", due_date=None):
     _require_any_role({"System Manager", "EGID Project Manager", "EGID Finance Officer"})
     amount = frappe.utils.flt(fee_amount)
     if amount <= 0:
@@ -192,6 +192,7 @@ def set_consultation_fee(name, fee_amount, currency="EGP"):
         frappe.throw("لا يمكن خفض الرسوم إلى أقل من إجمالي الدفعات المسجلة.")
     doc.consultation_fee_amount = amount
     doc.consultation_fee_currency = currency
+    doc.consultation_due_date = due_date or doc.consultation_due_date
     doc.consultation_fee_rate = 15
     doc.consultation_remaining_balance = max(amount - (doc.consultation_amount_paid or 0), 0)
     if not (doc.consultation_amount_paid or 0):
@@ -202,7 +203,8 @@ def set_consultation_fee(name, fee_amount, currency="EGP"):
     finally:
         frappe.flags.egid_consultation_payment_action = False
     return {"name": doc.name, "consultation_fee_amount": amount,
-            "currency": currency, "consultation_fee_rate": 15}
+            "currency": currency, "due_date": doc.consultation_due_date,
+            "consultation_fee_rate": 15}
 
 
 @frappe.whitelist(methods=["POST"])
