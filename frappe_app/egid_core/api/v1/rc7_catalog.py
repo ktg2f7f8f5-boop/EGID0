@@ -44,12 +44,54 @@ def get_reference_catalog(include_internal_fields=0):
             })
         stages.append(item)
 
+    import json
+    published_stages = []
+    published_workflows = []
+    if frappe.db.exists("DocType", "EGID Project Stage Template"):
+        rows = frappe.get_all(
+            "EGID Project Stage Template",
+            filters={"publication_status": "Published", "review_status": "Approved",
+                     "mapping_status": "Approved", "is_optional": 0},
+            fields=["template_code", "sequence", "title_ar", "title_en",
+                    "description_ar", "description_en", "mapped_lifecycle_stage",
+                    "required_documents_json", "tasks_json", "completion_gate"],
+            order_by="sequence asc",
+            limit_page_length=50,
+        )
+        for row in rows:
+            row["number"] = row.get("sequence")
+            for fieldname in ("required_documents_json", "tasks_json"):
+                try:
+                    row[fieldname.replace("_json", "")] = json.loads(row.get(fieldname) or "[]")
+                except (TypeError, ValueError):
+                    row[fieldname.replace("_json", "")] = []
+            published_stages.append(row)
+    if frappe.db.exists("DocType", "EGID Operating Workflow Template"):
+        rows = frappe.get_all(
+            "EGID Operating Workflow Template",
+            filters={"publication_status": "Published", "review_status": "Approved"},
+            fields=["workflow_code", "title_ar", "title_en",
+                    "participants_reference", "scope_reference", "steps_json"],
+            order_by="workflow_code asc",
+            limit_page_length=50,
+        )
+        for row in rows:
+            try:
+                row["steps"] = json.loads(row.get("steps_json") or "[]")
+            except (TypeError, ValueError):
+                row["steps"] = []
+            row["scope"] = row.get("scope_reference")
+            row["participants"] = row.get("participants_reference")
+            published_workflows.append(row)
+
     return {
         "schema_version": CONTENT_VERSION,
         "source": {"name": SOURCE_NAME, "captured_on": SOURCE_CAPTURED_ON},
         "content_status": CONTENT_STATUS,
         "project_stages": stages,
+        "published_project_stages": published_stages,
         "optional_project_stages": OPTIONAL_STAGES,
+        "published_operating_workflows": published_workflows,
         "service_categories": SERVICE_CATEGORIES,
         "operating_workflows": OPERATING_WORKFLOWS,
         "demo_content_excluded": DEMO_CONTENT_EXCLUDED,
