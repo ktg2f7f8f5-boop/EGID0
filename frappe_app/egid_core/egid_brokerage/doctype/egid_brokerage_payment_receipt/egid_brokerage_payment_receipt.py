@@ -4,44 +4,41 @@ from frappe.model.document import Document
 
 class EGIDBrokeragePaymentReceipt(Document):
     def validate(self):
-        # The autoname is assigned before validate() during insert. Keep the
-        # internal receipt identifier separate from the bank transfer reference.
         if not self.receipt_reference:
             self.receipt_reference = self.name
-
         if self.amount is None or self.amount <= 0:
             frappe.throw("Receipt amount must be greater than zero.")
-        if not self.evidence_file:
-            frappe.throw("A private receipt evidence attachment is required.")
-        evidence_is_private = frappe.db.get_value(
-            "File", {"file_url": self.evidence_file}, "is_private"
-        )
-        if not evidence_is_private:
-            frappe.throw("Commission receipt evidence must be stored as a private file.")
+        if self.confirmation_type not in ("Settlement Document", "Settlement Statement", "Manual Confirmation"):
+            frappe.throw("Choose a supported settlement confirmation type.")
+        if self.confirmation_type in ("Settlement Document", "Settlement Statement") and not self.evidence_file:
+            frappe.throw("A private settlement document or statement is required.")
+        if self.confirmation_type == "Manual Confirmation" and not (self.confirmation_note or "").strip():
+            frappe.throw("A reasoned finance confirmation note is required.")
+        if self.evidence_file:
+            is_private = frappe.db.get_value("File", {"file_url": self.evidence_file}, "is_private")
+            if not is_private:
+                frappe.throw("Commission receipt evidence must be stored as a private file.")
         if self.is_new():
             if not ({"EGID Finance Officer", "System Manager"} & set(frappe.get_roles())):
                 frappe.throw("Only EGID Finance can record commission receipts.", frappe.PermissionError)
             self.recorded_by = frappe.session.user
             self.reconciliation_status = "Pending Reconciliation"
         else:
-            frappe.throw("Payment receipts are append-only and cannot be edited.")
-
-        # Serialize evidence intake per commission. This prevents duplicate
-        # evidence submissions from exceeding the agreed commission amount.
-        frappe.db.sql(
-            "SELECT name FROM `tabEGID Brokerage Commission` WHERE name = %s FOR UPDATE",
-            self.commission,
-        )
+            if not getattr(frappe.flags, "egid_brokerage_receipt_reconciliation", False):
+                frappe.throw("Payment receipts are append-only; only the reconciliation workflow may update their status.")
+            previous = self.get_doc_before_save()
+            allowed = {"reconciliation_status", "reconciled_by", "reconciled_on", "payment_entry", "allocation_reference"}
+            for field in self.meta.fields:
+                fieldname = field.fieldname
+                if fieldname and fieldname not in allowed and getattr(previous, fieldname, None) != getattr(self, fieldname, None):
+                    frappe.throw("Settlement receipt details are immutable after recording.")
+        frappe.db.sql("SELECT name FROM `tabEGID Brokerage Commission` WHERE name = %s FOR UPDATE", self.commission)
         commission = frappe.get_doc("EGID Brokerage Commission", self.commission)
         if commission.status not in ("Invoiced", "Partially Paid"):
             frappe.throw("Receipts can only be recorded against an invoiced commission.")
         if self.currency != commission.currency:
             frappe.throw("Receipt currency must match the commission currency.")
-        existing = frappe.get_all(
-            "EGID Brokerage Payment Receipt",
-            filters={"commission": self.commission},
-            fields=["amount"],
-        )
+        existing = frappe.get_all("EGID Brokerage Payment Receipt", filters={"commission": self.commission, "name": ["!=", self.name]}, fields=["amount"])
         total = sum((row.amount or 0) for row in existing)
         if total + self.amount > commission.commission_amount:
             frappe.throw("Receipt evidence would exceed the commission amount.")
