@@ -191,7 +191,13 @@
     button.type = "button";
     button.className = className || "egid-guide-result";
     button.textContent = label;
-    button.addEventListener("click", () => navigate(route));
+    const permitted = typeof window.canSee !== "function" || window.canSee(route || "home");
+    button.disabled = !permitted;
+    if (!permitted) {
+      button.setAttribute("aria-disabled","true");
+      button.title = tr("هذا القسم غير متاح وفق صلاحيات الحساب الحالي.","This section is unavailable for the current account role.");
+    }
+    button.addEventListener("click", () => { if (permitted) navigate(route); });
     return button;
   }
   function navigate(route) {
@@ -404,7 +410,7 @@
       .egid-guide-details summary{cursor:pointer;font-weight:700}
       .egid-guide-details h4,#egid-guide-results h4{margin:12px 0 6px;font-size:13px}
       .egid-guide-foot{border-top:1px solid var(--line);padding-top:8px}.egid-guide-detail{border-inline-start:2px solid var(--line);padding:5px 9px;margin:6px 0;font-size:12px;line-height:1.65}.egid-guide-detail ul{margin:4px 0;padding-inline-start:20px}
-      .egid-customer-guide button:focus-visible{outline:2px solid var(--gold,#bd9650);outline-offset:2px}
+      .egid-customer-guide button:focus-visible{outline:2px solid var(--gold,#bd9650);outline-offset:2px}.egid-customer-guide button:disabled{opacity:.48;cursor:not-allowed}
       @media(max-width:480px){.egid-guide-search{grid-template-columns:1fr}.egid-guide-search button{width:100%}.egid-customer-guide{max-height:72dvh}}
     `;
     document.head.appendChild(style);
