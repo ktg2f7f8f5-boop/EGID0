@@ -68,3 +68,10 @@ test("customer guidance distinguishes draft reference content from published ser
 test("customer search indexes each entry's keyword aliases as well as its title", () => {
   assert.match(guide, /itemSearch\(\[item\.ar,item\.en,item\.route,item\.keys\]\)/);
 });
+
+test("empty-search suggestions adapt to the active EGID section", () => {
+  assert.match(guide, /suggestions\[currentRoute\(\)\.route\]/);
+  assert.match(guide, /Compare industrial opportunities/);
+  assert.match(guide, /Review project stages and completion gates/);
+  assert.match(guide, /Explore financing options/);
+});
