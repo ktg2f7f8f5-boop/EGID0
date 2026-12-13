@@ -17,7 +17,7 @@ The newer branch matching the user's `uv4` reference is `codex/uv4-opportunity-g
 - PR #4 is still a draft and has not been merged.
 - The branch adds `frontend/egid-opportunity-gis.js` and loads it from both `index.html` and `site/index.html`.
 - It restores opportunity-card map links and a detail panel with a Google map, OSM link, P1–P4 sketch, point table and indicative dimensions.
-- The Pages workflow is restricted to pushes on `codex/egid3-phase3-foundation`; it does not publish the UV4 feature branch directly. The last successful Pages run is for the older base commit, not the UV4 branch.
+- The Pages workflow is restricted to pushes on `codex/egid3-phase3-foundation`; it does not publish the UV4 feature branch directly. The last successful Pages run is for the older base commit, not the UV4 branch. Review also found that the workflow uploaded only `site/`, while `site/index.html` referenced scripts in `./frontend/` and no `site/frontend/` files existed. PR #4 now stages the complete `frontend/` folder into `site/frontend/` and adds a guard before Pages upload, so the next deployment includes the scripts.
 - The UV4 PR now labels Plot 18's pin and P1–P4 data as reference/pending verification, draws the outline as indicative, and withholds local area calculation while CAD units are Unknown. Its static checks and Frappe integration checks must pass before merge and Pages deployment.
 
 ## 2. V4 content and interaction inventory
