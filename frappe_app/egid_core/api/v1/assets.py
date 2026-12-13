@@ -694,7 +694,7 @@ def calculate_asset_cad_calibration(asset_name, source_crs, target_crs,
                     and -90 <= latitude <= 90 and -180 <= longitude <= 180):
                 raise ValueError("Transformed parcel vertex is outside valid WGS84 bounds")
             map_vertices.append({"latitude": latitude, "longitude": longitude})
-    except (ValueError, TypeError, KeyError, json.JSONDecodeError) as exc:
+    except Exception as exc:
         frappe.throw(_("CAD calibration failed: {0}").format(str(exc)))
 
     doc = frappe.get_doc("EGID Industrial Asset", asset_name)
