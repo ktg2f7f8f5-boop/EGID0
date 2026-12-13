@@ -18,7 +18,7 @@ test("RC7 content reference preserves the complete top-level template counts", (
   assert.match(content, /PROJECT_STAGES\s*=\s*\[/);
   assert.match(content, /OPTIONAL_STAGES\s*=\s*\[/);
   assert.match(content, /SERVICE_CATEGORIES\s*=\s*\[/);
-  assert.match(content, /OPERATING_WORKFLOWS\s*=\s*\[/);
+  assert.match(content, /OPERATING_WORKFLOWS\s*=\s*\[/);\n  assert.match(content, /GUIDE_SECTIONS\s*=\s*\[/);
   assert.match(content, /CONTENT_STATUS\s*=\s*"Draft - EGID Review Required"/);
   assert.match(register, /\| Main project stages \| 13 \|/);
   assert.match(register, /\| Optional project extensions \| 5 \|/);
@@ -38,7 +38,7 @@ test("service import is draft-only, idempotent and privileged", () => {
 });
 
 test("public services and opportunities are sourced only from published Frappe records", () => {
-  assert.match(api, /"publication_status": "Published"/);
+  assert.match(api, /"guide_sections": GUIDE_SECTIONS/);\n  assert.match(api, /"publication_status": "Published"/);
   assert.match(api, /"availability_status": \["in", \["متاحة"/);
   assert.match(portal, /egid_core\.api\.v1\.assets\.list_published/);
   assert.match(portal, /egid_core\.api\.v1\.rc7_catalog\.get_published_service_catalog/);
@@ -93,4 +93,22 @@ test("V29-inspired quick navigation only links to real customer portal sections"
   assert.match(styles, /safe-area-inset-bottom/);
   assert.match(styles, /position:fixed/);
   assert.match(styles, /scroll-margin-top/);
+});
+
+
+test("all nine RC7 sections are searchable and only real V16 customer anchors are actionable", () => {
+  assert.match(content, /"code":"home"/);
+  assert.match(content, /"code":"projects"/);
+  assert.match(content, /"code":"market"/);
+  assert.match(content, /"code":"deal"/);
+  assert.match(content, /"code":"services"/);
+  assert.match(content, /"code":"licenses"/);
+  assert.match(content, /"code":"account"/);
+  assert.match(content, /"code":"request"/);
+  assert.match(content, /"code":"detail"/);
+  assert.match(portal, /guideCatalog\.pages = data\.guide_sections/);
+  assert.match(portal, /type === "page" \? \(item\.target_id \|\| ""\)/);
+  assert.match(portal, /No standalone customer page is enabled/);
+  assert.match(portal, /egid-portal-projects/);
+  assert.match(portal, /egid-portal-requests/);
 });
