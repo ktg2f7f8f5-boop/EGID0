@@ -306,7 +306,7 @@ def confirm_consultation_appointment(name):
         "starts_on": starts_on,
         "ends_on": ends_on,
         "status": "Open",
-        "description": "موعد استشارة مؤكد بعد مراجعة مرجع التحويل واعتماده يدوياً. رسوم الاستشارة مستقلة عن تكلفة أي خدمة لاحقة.",
+        "description": "موعد استشارة مؤكد بعد تسجيل سداد الرسوم بالكامل واعتماده بواسطة الإدارة المالية. رسوم الاستشارة مستقلة عن تكلفة أي خدمة لاحقة.",
         "reference_doctype": "EGID Service Request",
         "reference_docname": doc.name,
     })
