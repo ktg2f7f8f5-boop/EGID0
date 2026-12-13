@@ -60,11 +60,27 @@
     box.innerHTML = items.map((a) => {
       const title = a.title_ar || a.asset_title || a.title_en || a.name;
       const price = money(a.asking_price, a.currency);
-      const mapLink = a.google_maps_url ? `<a href="${safe(a.google_maps_url)}" target="_blank" rel="noopener noreferrer">${t("فتح الموقع المرجعي", "Open reference location")}</a>` : "";
+      const links = [];
+      if (a.google_maps_url) links.push(`<a href="${safe(a.google_maps_url)}" target="_blank" rel="noopener noreferrer">${t("Google Maps", "Google Maps")}</a>`);
+      if (a.apple_maps_url) links.push(`<a href="${safe(a.apple_maps_url)}" target="_blank" rel="noopener noreferrer">${t("Apple Maps", "Apple Maps")}</a>`);
+      if (a.coordinate_status === "Verified" && Number.isFinite(Number(a.latitude)) && Number.isFinite(Number(a.longitude))) {
+        const osm = `https://www.openstreetmap.org/?mlat=${encodeURIComponent(Number(a.latitude))}&mlon=${encodeURIComponent(Number(a.longitude))}#map=17/${encodeURIComponent(Number(a.latitude))}/${encodeURIComponent(Number(a.longitude))}`;
+        links.push(`<a href="${osm}" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>`);
+      }
+      const mapLink = links.join("");
       const polygonReady = a.cad_calibration_status === "Approved" && a.cad_boundary_review_status === "Verified" && !!a.cad_map_vertices_json;
       const boundary = polygonReady
         ? t("حدود القطعة المعايرة معتمدة", "Calibrated parcel boundary approved")
         : t("الحدود المساحية غير متاحة للعرض العام", "Surveyed parcel boundary is not publicly available");
+      const approvedGeometry = polygonReady ? (() => {
+        let points = [];
+        try { points = JSON.parse(a.cad_map_vertices_json || "[]"); } catch (_) { points = []; }
+        return `<div class="egid-portal__geometry-evidence"><b>${t("دليل الحدود المعتمدة", "Approved boundary evidence")}</b>
+          <p>${t("المساحة المعايرة", "Calibrated area")}: ${safe(a.cad_measured_area_sqm)} m² · ${t("المحيط", "Perimeter")}: ${safe(a.cad_perimeter_m)} m</p>
+          <p>${t("نظام الإحداثيات", "Target CRS")}: ${safe(a.cad_target_crs)} · ${t("وحدات الرسم", "Drawing units")}: ${safe(a.cad_source_units)}</p>
+          ${points.length ? `<div class="egid-portal__vertices">${points.map((p, i) => `<span>P${i + 1}: ${safe(Number(p.latitude).toFixed(7))}, ${safe(Number(p.longitude).toFixed(7))}</span>`).join("")}</div>` : ""}
+        </div>`;
+      })() : "";
       return `<article class="egid-portal__catalog-card">
         <div class="egid-portal__catalog-card-top"><span class="egid-portal__catalog-type">${safe(a.asset_type)}</span><span class="egid-portal__catalog-status-pill">${t("منشور بعد المراجعة", "Published after review")}</span></div>
         <h3>${safe(title)}</h3>
@@ -76,6 +92,7 @@
         </div>
         <p class="egid-portal__catalog-boundary">${safe(boundary)}</p>
         <div class="egid-portal__catalog-links">${mapLink}</div>
+        ${approvedGeometry}
         <details><summary>${t("تفاصيل الأصل", "Asset details")}</summary><p>${safe(a.description_ar || a.description_en || a.description)}</p>
           <dl><dt>${t("حالة الترخيص", "License status")}</dt><dd>${safe(a.license_status)}</dd>
           <dt>${t("مساحة الأرض", "Land area")}</dt><dd>${a.land_area_sqm == null ? t("غير متاح", "Unavailable") : safe(a.land_area_sqm) + " m²"}</dd>
