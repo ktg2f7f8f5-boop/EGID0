@@ -9,6 +9,7 @@ EGID_ROLES = {
     "EGID Verification Officer": True,
     "EGID Brokerage Officer": True,
     "EGID Finance Officer": True,
+    "EGID Owner": True,
     "EGID Project Manager": True,
     "EGID Consultant": True,
     "EGID Expert": False,
