@@ -85,6 +85,15 @@
         cadVertices = null;
       }
     } catch (_) { cadVertices = null; }
+    let cadMapVertices = null;
+    try {
+      const parsedMap = row.cad_map_vertices_json;
+      cadMapVertices = Array.isArray(parsedMap) ? parsedMap : (typeof parsedMap === "string" && parsedMap ? JSON.parse(parsedMap) : null);
+      if (!Array.isArray(cadMapVertices) || cadMapVertices.length < 3 ||
+          cadMapVertices.some(point => !Number.isFinite(Number(point.latitude)) || !Number.isFinite(Number(point.longitude)))) {
+        cadMapVertices = null;
+      }
+    } catch (_) { cadMapVertices = null; }
     return {
       id: row.name, name, nameEn: row.title_en || row.asset_title || row.name,
       gov: row.governorate || "", govEn: row.governorate || "",
@@ -120,6 +129,7 @@
       cadPerimeterM: row.cad_perimeter_m == null ? null : Number(row.cad_perimeter_m),
       cadBoundaryReviewStatus: row.cad_boundary_review_status || "Not Submitted",
       cadTransformedVertices: cadVertices,
+      cadMapVertices: cadMapVertices,
       verificationStage: 14,
       live: true
     };
