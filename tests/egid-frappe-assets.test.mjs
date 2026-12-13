@@ -136,3 +136,19 @@ test("opportunity detail renders reviewed parcel outline, side lengths, CRS and 
   assert.match(workflows, /cadMeasuredAreaSqm/);
   assert.match(workflows, /cadBoundaryReviewStatus/);
 });
+
+
+test("approved CAD boundary is transformed to WGS84 for the map and remains hidden before review", () => {
+  assert.match(api, /from pyproj import CRS, Transformer/);
+  assert.match(api, /Transformer\.from_crs\(target_definition, CRS\.from_epsg\(4326\), always_xy=True\)/);
+  assert.match(api, /cad_map_vertices_json/);
+  assert.match(api, /cad_calibration_status.*Approved/);
+  assert.match(api, /cad_boundary_review_status.*Verified/);
+});
+
+test("live map draws parcel polygons only from the approved WGS84 API projection", async () => {
+  const map = await readFile(new URL("../frontend/egid-map-polish.js", import.meta.url), "utf8");
+  assert.match(map, /asset\.cad_map_vertices_json/);
+  assert.match(map, /window\.L\.polygon/);
+  assert.match(map, /WGS84 vertices after both CAD calibration and boundary approval/);
+});
