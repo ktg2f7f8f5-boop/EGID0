@@ -8,8 +8,10 @@ class EGIDBrokeragePaymentReceipt(Document):
             self.receipt_reference = self.name
         if self.amount is None or self.amount <= 0:
             frappe.throw("Receipt amount must be greater than zero.")
-        if self.confirmation_type not in ("Settlement Document", "Settlement Statement", "Manual Confirmation"):
+        if self.confirmation_type and self.confirmation_type not in ("Settlement Document", "Settlement Statement", "Manual Confirmation"):
             frappe.throw("Choose a supported settlement confirmation type.")
+        if self.is_new() and not self.confirmation_type:
+            frappe.throw("A settlement confirmation type is required.")
         if self.confirmation_type in ("Settlement Document", "Settlement Statement") and not self.evidence_file:
             frappe.throw("A private settlement document or statement is required.")
         if self.confirmation_type == "Manual Confirmation" and not (self.confirmation_note or "").strip():
