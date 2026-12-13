@@ -81,6 +81,7 @@
       getContext: () => request("egid_core.api.v1.bootstrap.get_context"),
       getReferenceCatalog: () => request("egid_core.api.v1.rc7_catalog.get_reference_catalog"),
       getPublishedServiceCatalog: (filters) => request("egid_core.api.v1.rc7_catalog.get_published_service_catalog", filters || {}),
+      listPublishedServiceCatalog: (filters) => request("egid_core.api.v1.rc7_catalog.get_published_service_catalog", filters || {}),
       listPublishedAssets: (filters) => request("egid_core.api.v1.assets.list_published", filters || {}),
       submitIndustrialAsset: (input) => request("egid_core.api.v1.assets.submit_asset", input, "POST"),
       submitAssetInquiry: (input) => request("egid_core.api.v1.assets.submit_inquiry", input, "POST"),
