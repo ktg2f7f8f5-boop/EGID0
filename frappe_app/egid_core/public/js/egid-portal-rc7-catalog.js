@@ -339,7 +339,8 @@
           input.setAttribute("aria-label", ar ? "ابحث في أقسام ومحتوى EGID" : "Search EGID sections and content");
           guide.querySelector("#egid-guide-search").textContent = ar ? "ابحث" : "Search";
           const labels = ar ? ["الفرص الصناعية","الخدمات","مراحل المشروع","الخرائط والمعايرة"] : ["Opportunities","Services","Project stages","Maps & calibration"];
-          guide.querySelectorAll("[data-guide-query]").forEach((button,index)=>button.textContent=labels[index]);
+          const queries = ar ? ["الفرص الصناعية","الخدمات","مراحل المشروع","الخرائط والمعايرة"] : ["industrial opportunities","services","project stages","maps and calibration"];
+          guide.querySelectorAll("[data-guide-query]").forEach((button,index)=>{button.textContent=labels[index];button.dataset.guideQuery=queries[index];});
           searchGuide(input.value);
         }
         quickNav.querySelectorAll("a").forEach((link,index)=>{
