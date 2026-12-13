@@ -138,43 +138,13 @@ def record_commission_receipt(commission, amount, currency, payment_reference=No
 
 @frappe.whitelist(methods=["POST"])
 def reconcile_commission_receipt(name, reconciliation_status="Reconciled", reconciliation_note=None):
-    """Owner/Finance confirms an externally settled instalment; no payment is initiated."""
+    """Fail closed until ERPNext allocation validation and owner approval are implemented."""
     _require_role("EGID Finance Officer", "System Manager")
-    if reconciliation_status not in ("Reconciled", "Rejected"):
-        frappe.throw("Choose Reconciled or Rejected.")
-    receipt = frappe.get_doc("EGID Brokerage Payment Receipt", name)
-    if receipt.reconciliation_status != "Pending Reconciliation":
-        frappe.throw("Only pending settlement records can be reconciled.")
-    receipt.reconciliation_status = reconciliation_status
-    receipt.reconciled_by = frappe.session.user
-    receipt.reconciled_on = frappe.utils.now_datetime()
-    if reconciliation_note:
-        prior_note = (receipt.confirmation_note or "").strip()
-        receipt.confirmation_note = (prior_note + "\n" + reconciliation_note.strip()).strip()
-    frappe.flags.egid_brokerage_receipt_reconciliation = True
-    try:
-        receipt.save(ignore_permissions=True)
-    finally:
-        frappe.flags.egid_brokerage_receipt_reconciliation = False
-    commission = frappe.get_doc("EGID Brokerage Commission", receipt.commission)
-    if reconciliation_status == "Reconciled":
-        rows = frappe.get_all("EGID Brokerage Payment Receipt", filters={"commission": commission.name, "reconciliation_status": "Reconciled"}, fields=["amount", "currency"])
-        total = round(sum((row.amount or 0) for row in rows), 2)
-        if any(row.currency != commission.currency for row in rows):
-            frappe.throw("Receipt currency must match the commission currency.")
-        if total > commission.commission_amount:
-            frappe.throw("Reconciled receipts exceed the commission amount.")
-        next_status = "Paid" if total == commission.commission_amount else ("Partially Paid" if total > 0 else commission.status)
-        if next_status != commission.status:
-            commission.status = next_status
-            if next_status == "Paid":
-                commission.paid_on = frappe.utils.now_datetime()
-            frappe.flags.egid_brokerage_payment_settlement = True
-            try:
-                commission.save(ignore_permissions=True)
-            finally:
-                frappe.flags.egid_brokerage_payment_settlement = False
-    return {"receipt": receipt.name, "reconciliation_status": receipt.reconciliation_status, "commission": commission.name, "commission_status": commission.status}
+    frappe.throw(
+        "Receipt reconciliation is not enabled. It requires a submitted ERPNext "
+        "Payment Entry allocation check and separate EGID Owner approval. The receipt "
+        "will remain Pending Reconciliation and the commission balance will not change."
+    )
 
 @frappe.whitelist(methods=["POST"])
 def qualify_brokerage_case(name, qualification_notes=None):
