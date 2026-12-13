@@ -107,7 +107,8 @@ test("service worker forces update checks, activates new shell and removes obsol
   assert.match(sw, /const CACHE_VERSION\s*=\s*['"]egid-v\d+-[a-z0-9-]+['"]/i);
   assert.match(sw, /self\.skipWaiting\(\)/);
   assert.match(sw, /self\.clients\.claim\(\)/);
-  assert.match(sw, /keys\.filter\(\(key\)\s*=>\s*key\s*!==\s*CACHE_VERSION\)/);
+  assert.match(sw, /key\.startsWith\(CACHE_PREFIX\)\s*&&\s*key\s*!==\s*CACHE_VERSION/);
+  assert.doesNotMatch(sw, /keys\.filter\(\(key\)\s*=>\s*key\s*!==\s*CACHE_VERSION\)/);
   assert.match(html, /register\(['"]sw\.js['"],\s*\{\s*updateViaCache:\s*['"]none['"]\s*\}\)/);
   assert.match(html, /registration\.update\(\)/);
   assert.match(html, /hadController/);
