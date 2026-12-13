@@ -934,7 +934,16 @@ class TestEGIDFoundation(FrappeTestCase):
         receipt.paid_on = frappe.utils.now_datetime()
         receipt.confirmation_type = "Manual Confirmation"
         receipt.confirmation_note = "تم التحقق من السداد بواسطة الإدارة المالية."
-        with patch("frappe.get_roles", return_value=["EGID Finance Officer"]):
+        with (
+            patch("frappe.get_roles", return_value=["EGID Finance Officer"]),
+            patch("frappe.db.sql"),
+            patch("frappe.db.exists", return_value=False),
+            patch("frappe.get_doc", return_value=SimpleNamespace(
+                request_type="Consultation", consultation_fee_amount=100,
+                consultation_fee_currency="EGP",
+            )),
+            patch("frappe.get_all", return_value=[]),
+        ):
             receipt.validate()
         receipt.confirmation_note = ""
         with patch("frappe.get_roles", return_value=["EGID Finance Officer"]):
