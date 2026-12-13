@@ -47,7 +47,7 @@ def calibrate_affine(control_points):
     """Fit X=a*x+b*y+c, Y=d*x+e*y+f using >=3 non-collinear control pairs."""
     if not isinstance(control_points, list) or not 3 <= len(control_points) <= 100:
         raise ValueError("Provide between 3 and 100 survey control point pairs")
-    rows, target_x, target_y = [], [], []
+    source_points, target_x, target_y = [], [], []
     for index, point in enumerate(control_points, 1):
         if not isinstance(point, dict):
             raise ValueError(f"Control point {index} must be an object")
@@ -55,11 +55,18 @@ def calibrate_affine(control_points):
         y = _finite_number(point.get("source_y"), f"Control point {index} source_y")
         tx = _finite_number(point.get("target_x"), f"Control point {index} target_x")
         ty = _finite_number(point.get("target_y"), f"Control point {index} target_y")
-        rows.append([x, y, 1.0])
+        source_points.append((x, y))
         target_x.append(tx)
         target_y.append(ty)
-    ax, bx, cx = _fit_axis(rows, target_x)
-    ay, by, cy = _fit_axis(rows, target_y)
+    # Center source coordinates before forming normal equations. This materially
+    # improves numerical conditioning for CAD drawings with large grid offsets.
+    mean_x = sum(point[0] for point in source_points) / len(source_points)
+    mean_y = sum(point[1] for point in source_points) / len(source_points)
+    rows = [[x - mean_x, y - mean_y, 1.0] for x, y in source_points]
+    ax, bx, cx_centered = _fit_axis(rows, target_x)
+    ay, by, cy_centered = _fit_axis(rows, target_y)
+    cx = cx_centered - ax * mean_x - bx * mean_y
+    cy = cy_centered - ay * mean_x - by * mean_y
     residuals = []
     for row, tx, ty in zip(rows, target_x, target_y):
         predicted_x = ax * row[0] + bx * row[1] + cx
