@@ -25,7 +25,12 @@
       "meta_description_ar": "",
       "canonical_path": "",
       "reviewer": "",
-      "reviewed_at": null
+      "reviewed_at": null,
+      "title_en": "Industrial Project Development & Investment",
+      "category_en": "Business Development & Investment",
+      "description_en": "Coordinates the project journey from the initial idea and needs assessment through establishment, commissioning, operation and expansion.",
+      "deliverables_en": "Initial project brief; lifecycle roadmap; risk register; linked service plan.",
+      "limitations_en": "No guarantee of returns, financing, permits or approvals."
     },
     {
       "service_code": "feasibility_consulting",
@@ -47,7 +52,12 @@
       "meta_description_ar": "",
       "canonical_path": "",
       "reviewer": "",
-      "reviewed_at": null
+      "reviewed_at": null,
+      "title_en": "Industrial Feasibility Studies & Advisory",
+      "category_en": "Feasibility & Advisory",
+      "description_en": "Assesses market, technical scope, costs, cash flows and scenarios based on a defined scope and documented inputs.",
+      "deliverables_en": "Feasibility report; assumptions and sources; sensitivity analysis; recommendations and next steps.",
+      "limitations_en": "Estimates depend on the supplied inputs and do not guarantee profitability or financing."
     },
     {
       "service_code": "licensing_compliance",
@@ -69,7 +79,12 @@
       "meta_description_ar": "",
       "canonical_path": "",
       "reviewer": "",
-      "reviewed_at": null
+      "reviewed_at": null,
+      "title_en": "Licensing, Establishment & Compliance",
+      "category_en": "Licensing & Compliance",
+      "description_en": "Coordinates establishment, licensing, approvals, documents, deadlines and follow-up with competent authorities.",
+      "deliverables_en": "License matrix; document checklist; tracking and renewal register.",
+      "limitations_en": "EGID does not issue government permits and does not replace competent authorities or qualified legal advisers."
     },
     {
       "service_code": "engineering_design",
@@ -91,7 +106,12 @@
       "meta_description_ar": "",
       "canonical_path": "",
       "reviewer": "",
-      "reviewed_at": null
+      "reviewed_at": null,
+      "title_en": "Industrial Engineering & Design",
+      "category_en": "Engineering & Design",
+      "description_en": "Coordinates architectural, structural, electrical, mechanical, utilities and factory-layout design scopes.",
+      "deliverables_en": "Requirements brief; scope, drawings and specifications; review and approval register.",
+      "limitations_en": "Formal approvals and signatures must be provided by duly licensed and authorized engineers and offices."
     },
     {
       "service_code": "contracting_construction",
@@ -113,7 +133,12 @@
       "meta_description_ar": "",
       "canonical_path": "",
       "reviewer": "",
-      "reviewed_at": null
+      "reviewed_at": null,
+      "title_en": "Industrial Contracting, Construction & Fit-Out",
+      "category_en": "Contracting & Construction",
+      "description_en": "Qualifies contractors, compares bids, organizes scopes, bills of quantities, contracts, schedules, progress and handover.",
+      "deliverables_en": "Contractor qualification; bid comparison; scope and contract package; schedule; progress and handover records.",
+      "limitations_en": "External providers may start only after a written agreement defines scope, price and responsibilities."
     },
     {
       "service_code": "industrial_real_estate",
@@ -135,7 +160,12 @@
       "meta_description_ar": "",
       "canonical_path": "",
       "reviewer": "",
-      "reviewed_at": null
+      "reviewed_at": null,
+      "title_en": "Industrial Real Estate & Brokerage",
+      "category_en": "Industrial Real Estate",
+      "description_en": "Identifies, compares, inspects and negotiates industrial land, factories and facilities after offer-data review.",
+      "deliverables_en": "Asset file; comparison; site viewing; brokerage mandate; offer and negotiation record.",
+      "limitations_en": "Administrative review does not replace formal legal, title, survey or technical due diligence."
     },
     {
       "service_code": "production_lines",
@@ -157,7 +187,12 @@
       "meta_description_ar": "",
       "canonical_path": "",
       "reviewer": "",
-      "reviewed_at": null
+      "reviewed_at": null,
+      "title_en": "Production Lines, Machinery & Equipment",
+      "category_en": "Machinery & Production Lines",
+      "description_en": "Defines, compares, sources and coordinates installation of machinery and production lines, including capacity, warranty and maintenance review.",
+      "deliverables_en": "Technical specifications; technical and commercial comparison; supply, installation and commissioning plan.",
+      "limitations_en": "Condition, origin, conformity and compatibility must be verified before purchase."
     },
     {
       "service_code": "accounting_tax",
@@ -179,7 +214,12 @@
       "meta_description_ar": "",
       "canonical_path": "",
       "reviewer": "",
-      "reviewed_at": null
+      "reviewed_at": null,
+      "title_en": "Accounting, Tax & Obligations Management",
+      "category_en": "Accounting & Tax",
+      "description_en": "Organizes source documents, reporting, cost centers and tax requirements through qualified professionals.",
+      "deliverables_en": "Requirements checklist; reports; obligations calendar; review file.",
+      "limitations_en": "Tax filings and professional opinions must be prepared by qualified and authorized accountants or tax advisers."
     },
     {
       "service_code": "finance_readiness",
@@ -201,7 +241,12 @@
       "meta_description_ar": "",
       "canonical_path": "",
       "reviewer": "",
-      "reviewed_at": null
+      "reviewed_at": null,
+      "title_en": "Financing Readiness & Funding Coordination",
+      "category_en": "Finance & Investment",
+      "description_en": "Structures funding needs, uses, cash flows and supporting documents and connects clients with relevant parties when available.",
+      "deliverables_en": "Funding-needs model; cash-flow forecasts; project information pack; alternatives comparison.",
+      "limitations_en": "No guarantee of financing or returns; EGID does not collect investment funds."
     },
     {
       "service_code": "procurement_supply",
@@ -223,7 +268,12 @@
       "meta_description_ar": "",
       "canonical_path": "",
       "reviewer": "",
-      "reviewed_at": null
+      "reviewed_at": null,
+      "title_en": "Industrial Procurement & Supply",
+      "category_en": "Procurement & Supply Chain",
+      "description_en": "Defines materials and equipment, requests quotations, qualifies suppliers, compares prices and specifications, and tracks delivery and acceptance.",
+      "deliverables_en": "Specifications; supplier comparison; purchase-order package; delivery and quality record.",
+      "limitations_en": "Suppliers and products require appropriate due diligence before approval."
     },
     {
       "service_code": "human_resources",
@@ -245,7 +295,12 @@
       "meta_description_ar": "",
       "canonical_path": "",
       "reviewer": "",
-      "reviewed_at": null
+      "reviewed_at": null,
+      "title_en": "Industrial Human Resources & Workforce",
+      "category_en": "Human Resources",
+      "description_en": "Plans roles, skills, shifts, recruitment, training and operating workforce needs.",
+      "deliverables_en": "Organization chart; job descriptions; recruitment and training plan.",
+      "limitations_en": "Employment contracts and labor compliance are subject to current law and qualified review."
     },
     {
       "service_code": "logistics_transport",
@@ -267,7 +322,12 @@
       "meta_description_ar": "",
       "canonical_path": "",
       "reviewer": "",
-      "reviewed_at": null
+      "reviewed_at": null,
+      "title_en": "Industrial Transport, Logistics & Warehousing",
+      "category_en": "Logistics",
+      "description_en": "Coordinates transport, storage, handling and distribution based on product, site and operating schedule.",
+      "deliverables_en": "Logistics plan; provider comparison; cost and lead-time indicators.",
+      "limitations_en": "Responsibility, insurance and transport or storage terms must be set in a written agreement."
     },
     {
       "service_code": "marketing_sales_export",
@@ -289,7 +349,12 @@
       "meta_description_ar": "",
       "canonical_path": "",
       "reviewer": "",
-      "reviewed_at": null
+      "reviewed_at": null,
+      "title_en": "Industrial Marketing, Sales, Distribution & Export",
+      "category_en": "Marketing & Market Development",
+      "description_en": "Analyzes customers and markets, distribution channels, pricing, promotional materials and export requirements.",
+      "deliverables_en": "Market plan; sales channels; content plan; performance indicators.",
+      "limitations_en": "No guarantee of sales, product acceptance or export approvals."
     },
     {
       "service_code": "operations_maintenance",
@@ -311,7 +376,12 @@
       "meta_description_ar": "",
       "canonical_path": "",
       "reviewer": "",
-      "reviewed_at": null
+      "reviewed_at": null,
+      "title_en": "Operations, Maintenance & Performance Improvement",
+      "category_en": "Operations & Expansion",
+      "description_en": "Monitors production, quality, maintenance, energy and waste and identifies improvement and expansion opportunities.",
+      "deliverables_en": "Operating KPIs; maintenance plan; performance and improvement reports.",
+      "limitations_en": "Operational recommendations depend on accurate plant data and qualified technical review."
     },
     {
       "service_code": "legal_contracts",
@@ -333,7 +403,12 @@
       "meta_description_ar": "",
       "canonical_path": "",
       "reviewer": "",
-      "reviewed_at": null
+      "reviewed_at": null,
+      "title_en": "Legal Services & Contracts",
+      "category_en": "Legal & Contractual Services",
+      "description_en": "Coordinates contract review, powers of attorney, commercial agreements and legal documentation through qualified counsel.",
+      "deliverables_en": "Document checklist; draft and review coordination; contract and delegation register.",
+      "limitations_en": "Legal advice, opinions, signatures and representation must be provided by duly qualified and authorized legal professionals."
     }
   ]
 }
