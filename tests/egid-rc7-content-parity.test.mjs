@@ -36,7 +36,8 @@ test("service import is draft-only, idempotent and privileged", () => {
 });
 
 test("public services and opportunities are sourced only from published Frappe records", () => {
-  assert.match(api, /filters = \{"publication_status": "Published"\}/);
+  assert.match(api, /"publication_status": "Published"/);
+  assert.match(api, /"availability_status": \["in", \["متاحة"/);
   assert.match(portal, /egid_core\.api\.v1\.assets\.list_published/);
   assert.match(portal, /egid_core\.api\.v1\.rc7_catalog\.get_published_service_catalog/);
   assert.match(portal, /Only assets reviewed and published by EGID appear here/);
