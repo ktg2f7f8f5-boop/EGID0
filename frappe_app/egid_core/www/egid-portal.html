@@ -23,6 +23,15 @@
     .egid-portal__milestones{display:grid;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--egid-line)}
     .egid-portal__milestone{display:flex;justify-content:space-between;gap:10px;font-size:13px}.egid-portal__empty,.egid-portal__status{color:var(--egid-muted);padding:16px;text-align:center}
     .egid-portal__status[aria-live]{min-height:24px}.egid-portal__error{color:#a33}
+    .egid-portal__map-panel{background:var(--egid-card);border:1px solid var(--egid-line);border-radius:14px;padding:14px;overflow:hidden}
+    .egid-portal__map{width:100%;height:clamp(300px,52vh,520px);min-height:280px;border:1px solid var(--egid-line);border-radius:12px;background:var(--egid-bg);overflow:hidden}
+    .egid-portal__map-tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+    .egid-portal__map-tools button[aria-pressed="true"]{background:var(--egid-gold);border-color:var(--egid-gold);color:#172b46}
+    .egid-portal__map-note,.egid-portal__map-status{margin:9px 2px 2px;color:var(--egid-muted);font-size:12px;line-height:1.7}
+    .egid-portal__map-status{min-height:24px}
+    .egid-portal .leaflet-container{font:12px/1.5 inherit;border-radius:12px}
+    .egid-portal .leaflet-popup-content-wrapper,.egid-portal .leaflet-popup-tip{background:var(--egid-card);color:var(--egid-ink)}
+    @media(max-width:640px){.egid-portal__map{height:42vh;min-height:260px}.egid-portal__map-panel{padding:10px}}
     @media(max-width:640px){.egid-portal{padding-top:10px}.egid-portal__metrics{grid-template-columns:1fr 1fr}.egid-portal__hero{padding:20px}.egid-portal__item-head{display:block}.egid-portal__pill{margin-top:8px}}
     @media(prefers-color-scheme:dark){.egid-portal{--egid-ink:#e8edf5;--egid-muted:#aab7c8;--egid-line:#344459;--egid-bg:#111c2a;--egid-card:#19283a;color:var(--egid-ink)}.egid-portal__pill{background:#293b50;color:#e8edf5}.egid-portal__hero{background:linear-gradient(125deg,#101d2d,#213e5a)}}
   </style>
@@ -49,6 +58,18 @@
       <h2 class="egid-portal__section-title" data-i18n="my_requests">طلباتي</h2>
       <div class="egid-portal__list" id="egid-request-list"><div class="egid-portal__empty" data-i18n="loading">جارٍ التحميل…</div></div>
     </section>
+    <section>
+      <h2 class="egid-portal__section-title" data-i18n="industrial_map">خريطة المواقع الصناعية المنشورة</h2>
+      <div class="egid-portal__map-panel">
+        <div class="egid-portal__map-tools" aria-label="Map layers">
+          <button type="button" id="egid-map-satellite" data-i18n="map_satellite" aria-pressed="true">قمر صناعي</button>
+          <button type="button" id="egid-map-streets" data-i18n="map_streets" aria-pressed="false">شوارع</button>
+        </div>
+        <div id="egid-portal-map" class="egid-portal__map" role="application" aria-label="EGID industrial locations map"></div>
+        <div id="egid-portal-map-status" class="egid-portal__map-status" role="status" aria-live="polite" data-i18n="map_loading">جارٍ تحميل الخريطة…</div>
+        <p class="egid-portal__map-note" data-i18n="map_note">النقاط مواقع مرجعية بإحداثيات راجعتها EGID؛ لا تمثل حدوداً مساحية أو سند ملكية.</p>
+      </div>
+    </section>
   </div>
 </div>
 <script>
@@ -56,8 +77,8 @@
   const root = document.getElementById("egid-portal");
   if (!root || !window.frappe) return;
   const dictionaries = {
-    ar: {brand_sub:"بوابة مصر للتنمية الصناعية",logout:"تسجيل الخروج",welcome:"مرحباً، {{ customer_name | e }}",subtitle:"تابع طلباتك ومشروعاتك ومراحل التنفيذ من مكان واحد.",loading:"جارٍ تحميل بيانات حسابك…",requests_count:"طلباتك",projects_count:"مشروعاتك",milestones_count:"مراحل التنفيذ",my_projects:"مشروعاتي",my_requests:"طلباتي",no_projects:"لا توجد مشروعات مرتبطة بحسابك حتى الآن.",no_requests:"لا توجد طلبات مسجلة لحسابك حتى الآن.",request:"طلب",stage:"المرحلة",status:"الحالة",updated:"آخر تحديث",milestones:"مراحل المشروع",target:"الموعد المستهدف",no_milestones:"لم تُسجل مراحل تنفيذ بعد.",load_error:"تعذر تحميل البيانات. يرجى تحديث الصفحة أو التواصل مع EGID.",request_type:"نوع الطلب",consultation:"الاستشارة",appointment:"حالة الموعد",date_unknown:"غير محدد",refresh:"إعادة المحاولة"},
-    en: {brand_sub:"Egypt Gateway for Industrial Development",logout:"Sign out",welcome:"Welcome, {{ customer_name | e }}",subtitle:"Track your requests, projects and delivery milestones in one place.",loading:"Loading your account…",requests_count:"Your requests",projects_count:"Your projects",milestones_count:"Project milestones",my_projects:"My projects",my_requests:"My requests",no_projects:"No projects are linked to your account yet.",no_requests:"No requests are registered for your account yet.",request:"Request",stage:"Stage",status:"Status",updated:"Last updated",milestones:"Project milestones",target:"Target date",no_milestones:"No milestones have been recorded yet.",load_error:"We could not load your data. Refresh or contact EGID.",request_type:"Request type",consultation:"Consultation",appointment:"Appointment status",date_unknown:"Not specified",refresh:"Try again"}
+    ar: {brand_sub:"بوابة مصر للتنمية الصناعية",logout:"تسجيل الخروج",welcome:"مرحباً، {{ customer_name | e }}",subtitle:"تابع طلباتك ومشروعاتك ومراحل التنفيذ من مكان واحد.",loading:"جارٍ تحميل بيانات حسابك…",requests_count:"طلباتك",projects_count:"مشروعاتك",milestones_count:"مراحل التنفيذ",my_projects:"مشروعاتي",my_requests:"طلباتي",industrial_map:"خريطة المواقع الصناعية المنشورة",map_loading:"جارٍ تحميل الخريطة والمواقع المعتمدة…",map_satellite:"قمر صناعي",map_streets:"شوارع",map_note:"النقاط مواقع مرجعية بإحداثيات راجعتها EGID؛ لا تمثل حدوداً مساحية أو سند ملكية.",map_library_error:"تعذر تحميل مكتبة الخرائط. تحقق من الاتصال ثم أعد المحاولة.",map_tile_error:"تعذر تحميل بعض مربعات الخريطة؛ تحقق من الاتصال أو بدّل طبقة الخريطة.",map_data_error:"تعذر تحميل المواقع المنشورة من خادم EGID.",map_no_locations:"الخريطة متاحة، ولا توجد مواقع منشورة بإحداثيات معتمدة حتى الآن.",map_loaded:"تُعرض المواقع المنشورة التي اجتازت مراجعة الإحداثيات لدى EGID فقط.",no_projects:"لا توجد مشروعات مرتبطة بحسابك حتى الآن.",no_requests:"لا توجد طلبات مسجلة لحسابك حتى الآن.",request:"طلب",stage:"المرحلة",status:"الحالة",updated:"آخر تحديث",milestones:"مراحل المشروع",target:"الموعد المستهدف",no_milestones:"لم تُسجل مراحل تنفيذ بعد.",load_error:"تعذر تحميل البيانات. يرجى تحديث الصفحة أو التواصل مع EGID.",request_type:"نوع الطلب",consultation:"الاستشارة",appointment:"حالة الموعد",date_unknown:"غير محدد",refresh:"إعادة المحاولة"},
+    en: {brand_sub:"Egypt Gateway for Industrial Development",logout:"Sign out",welcome:"Welcome, {{ customer_name | e }}",subtitle:"Track your requests, projects and delivery milestones in one place.",loading:"Loading your account…",requests_count:"Your requests",projects_count:"Your projects",milestones_count:"Project milestones",my_projects:"My projects",my_requests:"My requests",industrial_map:"Published industrial locations",map_loading:"Loading the map and verified locations…",map_satellite:"Satellite",map_streets:"Streets",map_note:"Pins are reference locations with coordinates reviewed by EGID; they are not cadastral boundaries or proof of title.",map_library_error:"The map library could not load. Check the connection and retry.",map_tile_error:"Some map tiles could not load; check the connection or switch map layers.",map_data_error:"Published locations could not be loaded from EGID.",map_no_locations:"The map is available, but no published locations with verified coordinates are available yet.",map_loaded:"Only published locations with EGID-reviewed coordinates are displayed.",no_projects:"No projects are linked to your account yet.",no_requests:"No requests are registered for your account yet.",request:"Request",stage:"Stage",status:"Status",updated:"Last updated",milestones:"Project milestones",target:"Target date",no_milestones:"No milestones have been recorded yet.",load_error:"We could not load your data. Refresh or contact EGID.",request_type:"Request type",consultation:"Consultation",appointment:"Appointment status",date_unknown:"Not specified",refresh:"Try again"}
   };
   let language = (root.getAttribute("lang") || "ar").startsWith("ar") ? "ar" : "en";
   let lastData = null;
@@ -74,6 +95,7 @@
     });
     document.getElementById("egid-portal-language").textContent = language === "ar" ? "English" : "العربية";
     if (lastData) render(lastData);
+    if (mapState.statusKey) setMapStatus(mapState.statusKey);
   }
   function render(data) {
     lastData = data;
@@ -93,6 +115,125 @@
       <article class="egid-portal__item"><div class="egid-portal__item-head"><div><h3>${text("request")} · ${safe(request.subject || request.name)}</h3><div class="egid-portal__meta"><span>${text("request_type")}: ${safe(request.request_type)}</span><span>${text("updated")}: ${date(request.modified)}</span></div></div><span class="egid-portal__pill">${safe(request.status)}</span></div>
       ${request.requested_consultation_datetime ? `<div class="egid-portal__meta" style="margin-top:10px"><span>${text("appointment")}: ${safe(request.consultation_appointment_status)}</span><span>${text("consultation")}: ${date(request.requested_consultation_datetime)}</span></div>` : ""}</article>`).join("") : `<div class="egid-portal__empty">${text("no_requests")}</div>`;
   }
+  const mapState = { map:null, layers:null, markers:null, statusKey:"map_loading", tileError:false };
+  function setMapStatus(key) {
+    mapState.statusKey = key;
+    const node = document.getElementById("egid-portal-map-status");
+    if (node) node.textContent = text(key);
+  }
+  function loadLeaflet() {
+    if (window.L) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      if (!document.getElementById("egid-leaflet-css")) {
+        const link = document.createElement("link");
+        link.id = "egid-leaflet-css";
+        link.rel = "stylesheet";
+        link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+        document.head.appendChild(link);
+      }
+      let script = document.getElementById("egid-leaflet-js");
+      if (script) {
+        script.addEventListener("load", resolve, {once:true});
+        script.addEventListener("error", reject, {once:true});
+        if (window.L) resolve();
+        return;
+      }
+      script = document.createElement("script");
+      script.id = "egid-leaflet-js";
+      script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.appendChild(script);
+    });
+  }
+  function safePopup(asset) {
+    const wrapper = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = asset.title_ar || asset.title_en || asset.asset_title || asset.name || "EGID";
+    wrapper.appendChild(title);
+    const details = document.createElement("div");
+    details.textContent = [asset.city, asset.industrial_zone, asset.asset_type].filter(Boolean).join(" · ");
+    wrapper.appendChild(details);
+    const status = document.createElement("small");
+    status.textContent = text("map_loaded");
+    wrapper.appendChild(status);
+    return wrapper;
+  }
+  function drawPublishedAssets(items) {
+    const eligible = (items || []).filter(asset =>
+      asset.coordinate_status === "Verified" &&
+      asset.verification_status === "Verified" &&
+      asset.publication_status === "Published" &&
+      Number.isFinite(Number(asset.latitude)) &&
+      Number.isFinite(Number(asset.longitude)) &&
+      Number(asset.latitude) >= -90 && Number(asset.latitude) <= 90 &&
+      Number(asset.longitude) >= -180 && Number(asset.longitude) <= 180
+    );
+    if (mapState.markers) mapState.markers.clearLayers();
+    const bounds = [];
+    eligible.forEach(asset => {
+      const lat = Number(asset.latitude), lng = Number(asset.longitude);
+      window.L.marker([lat, lng]).bindPopup(safePopup(asset)).addTo(mapState.markers);
+      bounds.push([lat, lng]);
+    });
+    if (bounds.length) {
+      mapState.map.fitBounds(bounds, {padding:[28,28], maxZoom:15});
+      setMapStatus("map_loaded");
+    } else {
+      mapState.map.setView([26.8, 30.8], 5);
+      setMapStatus("map_no_locations");
+    }
+    requestAnimationFrame(() => mapState.map.invalidateSize({pan:false}));
+  }
+  function loadIndustrialMap() {
+    setMapStatus("map_loading");
+    loadLeaflet().then(() => {
+      const element = document.getElementById("egid-portal-map");
+      if (!element) return;
+      if (!mapState.map) {
+        mapState.map = window.L.map(element, {zoomControl:true, scrollWheelZoom:false});
+        const satellite = window.L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+          maxZoom:19, attribution:"Satellite © Esri"
+        });
+        const streets = window.L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+          maxZoom:19, attribution:"Map data © Esri, HERE, Garmin, FAO, NOAA, USGS"
+        });
+        [satellite, streets].forEach(layer => layer.on("tileerror", () => {
+          if (!mapState.tileError) { mapState.tileError = true; setMapStatus("map_tile_error"); }
+        }));
+        satellite.addTo(mapState.map);
+        mapState.layers = {satellite, streets};
+        mapState.markers = window.L.layerGroup().addTo(mapState.map);
+        mapState.map.setView([26.8, 30.8], 5);
+        document.getElementById("egid-map-satellite").addEventListener("click", () => {
+          mapState.map.removeLayer(mapState.layers.streets);
+          mapState.layers.satellite.addTo(mapState.map);
+          document.getElementById("egid-map-satellite").setAttribute("aria-pressed","true");
+          document.getElementById("egid-map-streets").setAttribute("aria-pressed","false");
+        });
+        document.getElementById("egid-map-streets").addEventListener("click", () => {
+          mapState.map.removeLayer(mapState.layers.satellite);
+          mapState.layers.streets.addTo(mapState.map);
+          document.getElementById("egid-map-satellite").setAttribute("aria-pressed","false");
+          document.getElementById("egid-map-streets").setAttribute("aria-pressed","true");
+        });
+      }
+      requestAnimationFrame(() => mapState.map.invalidateSize({pan:false}));
+      frappe.call({
+        method:"egid_core.api.v1.assets.list_published",
+        type:"GET",
+        args:{start:0, page_length:50},
+        callback:(response) => {
+          if (!response || !response.message || !Array.isArray(response.message.items)) {
+            setMapStatus("map_data_error");
+            return;
+          }
+          drawPublishedAssets(response.message.items);
+        },
+        error:() => setMapStatus("map_data_error")
+      });
+    }).catch(() => setMapStatus("map_library_error"));
+  }
   function load() {
     const status = document.getElementById("egid-portal-status");
     status.classList.remove("egid-portal__error");
@@ -110,6 +251,7 @@
   document.getElementById("egid-portal-language").addEventListener("click",()=>{language=language==="ar"?"en":"ar";applyLanguage();});
   applyLanguage();
   load();
+  loadIndustrialMap();
 })();
 </script>
 {% endblock %}
