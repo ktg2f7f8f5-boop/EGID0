@@ -34,6 +34,11 @@ class EGIDConsultationPaymentReceipt(Document):
         fee_currency = parent.consultation_fee_currency or "EGP"
         if self.currency != fee_currency:
             frappe.throw("Settlement currency must match the consultation fee currency.")
+        if self.settlement_reference and frappe.db.exists(
+            "EGID Consultation Payment Receipt",
+            {"service_request": self.service_request, "settlement_reference": self.settlement_reference},
+        ):
+            frappe.throw("This consultation settlement reference has already been recorded.")
         existing = frappe.get_all(
             "EGID Consultation Payment Receipt",
             filters={"service_request": self.service_request},
