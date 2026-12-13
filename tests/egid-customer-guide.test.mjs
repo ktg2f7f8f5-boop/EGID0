@@ -91,3 +91,9 @@ test("customer assistant suggestions and search results respect the active role'
   assert.match(guide, /matches = matches\.filter\(item => typeof window\.canSee !== "function" \|\| window\.canSee\(item\.route\)\)/);
   assert.match(guide, /window\.go\(target\)/);
 });
+
+test("catalog and quick-navigation buttons disable destinations unavailable to the current role", () => {
+  assert.match(guide, /const permitted = typeof window\.canSee !== "function" \|\| window\.canSee\(route \|\| "home"\)/);
+  assert.match(guide, /button\.disabled = !permitted/);
+  assert.match(guide, /if \(permitted\) navigate\(route\)/);
+});
