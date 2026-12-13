@@ -18,7 +18,7 @@ test("customer guide covers all project stages, optional extensions, services an
   assert.match(guide, /const optional = \[/);
   assert.match(guide, /const services = \[/);
   assert.match(guide, /const workflows = \[/);
-  assert.equal((guide.match(/\["[^"]+","[^"]+","(?:opps|services|projects|brokerage|consult|lic|finance|experts|export)","/g) || []).length >= 35, true);
+  assert.equal((guide.match(/\["[^"]+","[^"]+","(?:opps|opp|services|projects|deal|consult|lic|fin|export|workspace)","/g) || []).length >= 35, true);
 });
 
 test("guidance provides search, contextual routes and direct navigation", () => {
