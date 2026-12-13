@@ -717,6 +717,29 @@ class TestEGIDFoundation(FrappeTestCase):
         ):
             assets.create_plot18_reference_draft()
 
+
+    def test_industrial_asset_has_governed_cad_calibration_fields(self):
+        meta = frappe.get_meta("EGID Industrial Asset")
+        for fieldname in (
+            "cad_source_file", "cad_source_vertices_json", "cad_source_crs",
+            "cad_source_units", "cad_target_crs", "cad_control_points_json",
+            "cad_calibration_method", "cad_affine_parameters_json",
+            "cad_calibration_status", "cad_control_points_count",
+            "cad_rms_error_m", "cad_max_residual_m", "cad_measured_area_sqm",
+            "cad_perimeter_m", "cad_transformed_vertices_json",
+            "cad_boundary_review_status",
+        ):
+            self.assertIsNotNone(meta.get_field(fieldname), fieldname)
+        self.assertEqual(meta.get_field("cad_affine_parameters_json").read_only, 1)
+        self.assertEqual(meta.get_field("cad_calibration_status").read_only, 1)
+        self.assertEqual(meta.get_field("cad_transformed_vertices_json").read_only, 1)
+        for role in ("System Manager", "EGID Verification Officer"):
+            permissions = [
+                p for p in meta.permissions
+                if p.role == role and p.permlevel == 1
+            ]
+            self.assertTrue(any(p.read and p.write for p in permissions), role)
+
     def test_cad_affine_calibration_recovers_known_transform(self):
         from egid_core.api.v1.cad import calibrate_affine, transform_polygon
 
