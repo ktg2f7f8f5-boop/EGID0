@@ -285,4 +285,6 @@ def get_assistant_knowledge(language="ar", page_route=None):
         }.get(route)
     if page_note:
         base += "\n\nCURRENT PAGE GUIDANCE:\n" + page_note
+    base += "\\n\\n" + _navigation_guidance(language)
+    base += "\\n\\n" + _reference_catalog_knowledge(language)
     return base
