@@ -267,7 +267,49 @@
     const q = normalize(query);
     let matches = [];
     if (!q) {
-      matches = [
+      const suggestions = {
+        opps:[
+          {ar:"قارن بين الفرص الصناعية",en:"Compare industrial opportunities",route:"opps",keys:""},
+          {ar:"راجع الخرائط والأبعاد وحالة المعايرة",en:"Review maps, dimensions and calibration status",route:"opps",keys:""},
+          {ar:"اطلب معاينة أو استفسر عن فرصة",en:"Request a viewing or inquire about an opportunity",route:"opps",keys:""}
+        ],
+        asset:[
+          {ar:"تحقق من حالة الترخيص والمستندات",en:"Check licence and document status",route:"opps",keys:""},
+          {ar:"راجع الخرائط والأبعاد المعتمدة",en:"Review approved maps and dimensions",route:"opps",keys:""},
+          {ar:"تابع طلب الاستفسار المرتبط بالأصل",en:"Track the asset inquiry",route:"workspace",keys:""}
+        ],
+        services:[
+          {ar:"ابدأ بدراسة الجدوى وتحديد الاحتياج",en:"Start with feasibility and requirements",route:"consult",keys:""},
+          {ar:"استعرض التراخيص والهندسة وخطوط الإنتاج",en:"Explore licensing, engineering and production lines",route:"services",keys:""},
+          {ar:"ابحث عن مورد أو خبير مناسب",en:"Find a suitable supplier or expert",route:"consult",keys:""}
+        ],
+        project:[
+          {ar:"راجع مراحل المشروع وبوابات الإنجاز",en:"Review project stages and completion gates",route:"projects",keys:""},
+          {ar:"حدد مسؤولية EGID وفريقك ومقدمي الخدمات",en:"Assign EGID, internal-team and provider responsibilities",route:"projects",keys:""},
+          {ar:"حدد الخطوة التالية في التراخيص أو التجهيز",en:"Choose the next licensing or setup step",route:"lic",keys:""}
+        ],
+        lic:[
+          {ar:"استعرض التراخيص والموافقات",en:"Browse licences and approvals",route:"lic",keys:""},
+          {ar:"راجع المستندات المطلوبة للمرحلة",en:"Review stage document requirements",route:"projects",keys:""},
+          {ar:"اطلب إرشادًا من مختص",en:"Request specialist guidance",route:"consult",keys:""}
+        ],
+        finance:[
+          {ar:"استكشف خيارات التمويل",en:"Explore financing options",route:"fin",keys:""},
+          {ar:"اطلب إحالة لمختص محاسبة أو ضرائب",en:"Request an accounting or tax specialist",route:"fin",keys:""},
+          {ar:"راجع دراسة الجدوى والتدفقات المالية",en:"Review feasibility and cash flow",route:"consult",keys:""}
+        ],
+        brokerage:[
+          {ar:"راجع خطوات الوساطة والتفاوض",en:"Review brokerage and negotiation steps",route:"deal",keys:""},
+          {ar:"استكمل بيانات التفويض والمعاينة",en:"Complete mandate and viewing details",route:"deal",keys:""},
+          {ar:"استكشف فرصًا صناعية أخرى",en:"Explore other industrial opportunities",route:"opps",keys:""}
+        ],
+        consult:[
+          {ar:"اطلب استشارة أو دراسة جدوى",en:"Request a consultation or feasibility study",route:"consult",keys:""},
+          {ar:"استعرض الخبراء ومقدمي الخدمات",en:"Browse experts and service providers",route:"consult",keys:""},
+          {ar:"حدد خدمات تأسيس وتشغيل مشروعك",en:"Identify setup and operation services",route:"services",keys:""}
+        ]
+      };
+      matches = suggestions[currentRoute().route] || [
         {ar:"أبحث عن أرض أو مصنع أو مخزن",en:"Find land, a factory or warehouse",route:"opps",keys:""},
         {ar:"أريد تأسيس مشروع صناعي",en:"Set up an industrial project",route:"projects",keys:""},
         {ar:"أحتاج خدمة أو استشارة",en:"I need a service or consultation",route:"services",keys:""},
