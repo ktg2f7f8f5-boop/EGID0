@@ -31,8 +31,21 @@ class EGIDServiceRequest(Document):
             if not self.service_cost_confirmed_on:
                 self.service_cost_confirmed_on = frappe.utils.now_datetime()
         self.consultation_fee_rate = 15 if self.request_type == "Consultation" else 0
+        previous = self.get_doc_before_save() if not self.is_new() else None
+        if previous and not getattr(frappe.flags, "egid_consultation_payment_action", False):
+            protected = (
+                "consultation_amount_paid", "consultation_remaining_balance",
+                "consultation_payment_status", "consultation_payment_reviewed_by",
+                "consultation_payment_reviewed_on",
+            )
+            if any(getattr(previous, field) != getattr(self, field) for field in protected):
+                frappe.throw("Consultation settlement summaries can only be changed by the finance workflow.", frappe.PermissionError)
         if self.request_type == "Consultation":
             self.consultation_duration_minutes = 60
+            if self.consultation_fee_currency not in ("EGP", "USD", "EUR"):
+                frappe.throw("Consultation fee currency is invalid.")
+            if (self.consultation_amount_paid or 0) < 0 or (self.consultation_remaining_balance or 0) < 0:
+                frappe.throw("Consultation payment summary cannot be negative.")
             if self.consultation_appointment_status in ("Requested", "Awaiting Payment Review", "Confirmed") and not self.requested_consultation_datetime:
                 frappe.throw("يجب تحديد التاريخ والوقت المطلوبين للاستشارة.")
             if self.consultation_appointment_status == "Confirmed":
