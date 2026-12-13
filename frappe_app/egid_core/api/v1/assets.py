@@ -508,16 +508,8 @@ def pause_asset_publication(asset, reason=None):
 
 
 
-@frappe.whitelist(methods=["POST"])
-def create_plot18_reference_draft():
-    """Create the controlled AST-18 reference record as an unpublished, unverified draft."""
-    roles = frappe.get_roles()
-    if not ("System Manager" in roles or "EGID Verification Officer" in roles):
-        frappe.throw(
-            _("You are not authorized to create an EGID industrial asset draft."),
-            frappe.PermissionError,
-        )
-
+def ensure_plot18_reference_draft():
+    """Idempotently create AST-18 as an internal, unpublished and unverified draft."""
     reference_code = "AST-18"
     existing = frappe.db.get_value(
         "EGID Industrial Asset",
@@ -614,6 +606,18 @@ def create_plot18_reference_draft():
         "verification_status": doc.verification_status,
         "publication_status": doc.publication_status,
     }
+
+
+@frappe.whitelist(methods=["POST"])
+def create_plot18_reference_draft():
+    """Reviewer-only API wrapper for the controlled AST-18 reference draft."""
+    roles = frappe.get_roles()
+    if not ("System Manager" in roles or "EGID Verification Officer" in roles):
+        frappe.throw(
+            _("You are not authorized to create an EGID industrial asset draft."),
+            frappe.PermissionError,
+        )
+    return ensure_plot18_reference_draft()
 
 
 @frappe.whitelist(methods=["POST"])
