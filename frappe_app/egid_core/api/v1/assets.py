@@ -528,7 +528,6 @@ def create_plot18_reference_draft():
         "industrial_zone": "East Al-Robiki (Developers)",
         "area_sqm": 2180.95,
         "land_area_sqm": 2180.95,
-        "transaction_type": "Sale",
         "currency": "EGP",
         "description": (
             "Internal reference draft for AST-18. Sector recorded in the frozen reference: "
