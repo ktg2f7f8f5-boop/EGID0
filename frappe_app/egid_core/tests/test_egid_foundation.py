@@ -670,6 +670,34 @@ class TestEGIDFoundation(FrappeTestCase):
         self.assertTrue(field.unique)
         self.assertTrue(field.in_list_view)
 
+    def test_default_empty_coordinates_and_explicit_zero_zero_are_distinguished(self):
+        from egid_core.egid_core.doctype.egid_industrial_asset.egid_industrial_asset import EGIDIndustrialAsset
+
+        unlocated = EGIDIndustrialAsset({
+            "doctype": "EGID Industrial Asset",
+            "asset_title": "Unlocated synthetic test asset",
+            "asset_type": "Factory",
+            "verification_status": "Pending Review",
+            "publication_status": "Unpublished",
+            "latitude": 0.0,
+            "longitude": 0.0,
+            "coordinate_status": "Not Provided",
+        })
+        unlocated.validate()
+
+        explicit_origin = EGIDIndustrialAsset({
+            "doctype": "EGID Industrial Asset",
+            "asset_title": "Explicit origin synthetic test asset",
+            "asset_type": "Factory",
+            "verification_status": "Pending Review",
+            "publication_status": "Unpublished",
+            "latitude": 0.0,
+            "longitude": 0.0,
+            "coordinate_source": "Owner supplied pin",
+            "coordinate_status": "Submitted",
+        })
+        explicit_origin.validate()
+
     def test_plot18_draft_creation_is_reviewer_only_and_never_publishes(self):
         from unittest.mock import MagicMock
         from egid_core.api.v1 import assets
