@@ -247,8 +247,8 @@ def ask(message, history=None, page_context=None):
     )
     knowledge = get_assistant_knowledge(page["language"], page["route"])
     live_catalog = _live_public_catalog_context(message)
-    instructions = (EGID_ASSISTANT_INSTRUCTIONS + "\\n\\nAPPROVED EGID KNOWLEDGE BASE:\\n" + knowledge
-                   + "\\n\\n" + live_catalog)
+    instructions = (EGID_ASSISTANT_INSTRUCTIONS + "\n\nAPPROVED EGID KNOWLEDGE BASE:\n" + knowledge
+                   + "\n\n" + live_catalog)
     # GPT-6.2 appends top-level instructions after input. Keep EGID policy and
     # curated knowledge in the first developer item so they remain the stable
     # instruction prefix ahead of all user-controlled conversation content.
