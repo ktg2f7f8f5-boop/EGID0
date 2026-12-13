@@ -120,6 +120,7 @@ class TestEGIDFoundation(FrappeTestCase):
             ))
         self.assertNotIn("internal_notes", client_fields)
         self.assertNotIn("consultation_payment_review_note", client_fields)
+        self.assertNotIn("consultation_transfer_reference", client_fields)
 
         with patch("frappe.get_roles", return_value=["EGID Finance Officer"]):
             finance_fields = set(meta.get_permitted_fieldnames(
@@ -127,6 +128,7 @@ class TestEGIDFoundation(FrappeTestCase):
             ))
         self.assertNotIn("internal_notes", finance_fields)
         self.assertIn("consultation_payment_review_note", finance_fields)
+        self.assertIn("consultation_transfer_reference", finance_fields)
 
         with patch("frappe.get_roles", return_value=["EGID Project Manager"]):
             project_fields = set(meta.get_permitted_fieldnames(
@@ -134,6 +136,7 @@ class TestEGIDFoundation(FrappeTestCase):
             ))
         self.assertIn("internal_notes", project_fields)
         self.assertIn("consultation_payment_review_note", project_fields)
+        self.assertNotIn("consultation_transfer_reference", project_fields)
 
     def test_native_comment_permission_chain_denies_customer_timeline_reads(self):
         from frappe.permissions import has_controller_permissions
