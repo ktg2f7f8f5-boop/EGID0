@@ -8,6 +8,13 @@ class EGIDFinancePolicy(Document):
             frappe.throw("يلزم تحديد رمز السياسة واسمها.")
         if not self.policy_version or self.policy_version < 1:
             frappe.throw("رقم إصدار السياسة يجب أن يكون 1 أو أكثر.")
+        duplicate_version = frappe.db.exists("EGID Finance Policy", {
+            "policy_code": self.policy_code,
+            "policy_version": self.policy_version,
+            "name": ["!=", self.name or ""],
+        })
+        if duplicate_version:
+            frappe.throw("رقم الإصدار مستخدم بالفعل لهذا الرمز؛ استخدم إصداراً جديداً.")
         if self.policy_basis not in ("Percentage", "Fixed Amount"):
             frappe.throw("أساس قيمة السياسة غير معتمد.")
         if self.policy_value is None or self.policy_value < 0:
