@@ -208,3 +208,12 @@ test("Frappe v16 runtime smoke gate protects AST-18 and reviewer desk", () => {
   assert.match(runtimeSmoke, /AST-18 must not be calibrated or approved without survey evidence/);
   assert.match(runtimeSmoke, /Missing CAD evidence fields/);
 });
+
+test("CAD boundary decision requires documented human review and complete survey evidence", () => {
+  const review = assetApi.slice(assetApi.indexOf("def review_asset_cad_boundary"), assetApi.indexOf("def calculate_asset_cad_calibration"));
+  assert.match(review, /required=True/);
+  assert.match(review, /At least four survey control points/);
+  assert.match(review, /Explicit CAD units and source\/target CRS definitions/);
+  assert.match(review, /Complete finite calibration, residual and transformed-boundary evidence/);
+  assert.match(review, /doc\.add_comment\("Edit"/);
+});
