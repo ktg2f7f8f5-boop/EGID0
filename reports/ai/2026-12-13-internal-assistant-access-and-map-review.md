@@ -55,3 +55,13 @@ Existing controller validation already requires EGID assignees, client internal 
 3. Deploy an approved Frappe v16 site separately, configure provider secrets only in server-side secret storage, then verify authenticated staff GPT/Gemini responses.
 4. Confirm the customer-facing service model separately before exposing any assistant to client or external-expert accounts.
 5. Do not claim the GitHub Pages preview is connected to live Frappe records.
+
+## Browser smoke test — deployed static preview
+
+A live browser inspection of the current deployed GitHub Pages preview completed successfully (read-only; no forms submitted):
+
+- Home and Opportunities navigation loaded; the Projects tab loaded placeholder content. No broken navigation or visible JavaScript runtime errors were observed.
+- The preview explicitly displayed that Frappe is not connected, all displayed data are preliminary/demo data, and the current session is a guest with no real permissions.
+- The Opportunities page displayed seven static sample records and a map-entry card labelled satellite by default / verified locations only. These sample records are not live Frappe listings and must remain visibly identified as demo/unverified.
+- The browser run did not open the dedicated map route or verify the map tiles/base-layer switching. Therefore map tile rendering and live map behavior remain unverified in browser; the source-level checks confirm the Leaflet loader, Esri satellite/street layers, resize handling and explicit preview-only status.
+
