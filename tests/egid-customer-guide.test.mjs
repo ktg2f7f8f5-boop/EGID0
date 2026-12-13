@@ -11,7 +11,8 @@ const frappeClient = fs.readFileSync("frontend/egid-frappe-client.js", "utf8");
 test("customer guide is loaded after and preserves the internal assistant", () => {
   assert.ok(html.indexOf('frontend/egid-assistant-hub.js') < html.indexOf('frontend/egid-customer-guide.js'));
   assert.match(guide, /window\.EGIDInternalAssistant = internal/);
-  assert.match(guide, /openInternal:/);
+  assert.match(guide, /openInternal/);
+  assert.match(guide, /window\.sendAiMessage = \(\.\.\.args\) => openInternal\(\.\.\.args\)/);
   assert.match(guide, /button\.onclick = openGuide/);
 });
 
