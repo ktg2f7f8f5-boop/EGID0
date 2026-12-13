@@ -125,3 +125,16 @@ The founder-approved direction is recorded in `docs/EGID0_FUTURE_CUSTOMER_HUB_AN
 - Activation requires a separate explicit decision and completion of the mapping, security, bilingual UX, lifecycle, and Frappe v16 runtime acceptance gates in the future-modules design document.
 
 This is an architectural reservation and dormant configuration only. It does not claim that the Account Hub or Store is implemented or operating. No production deployment, external repository modification, or branch creation was performed.
+
+
+## 2026-12-14 financial boundary decision — external payment and collection only
+
+EGID is not a payment processor, collection channel, wallet, escrow service, or banking interface. All payments and collections occur outside EGID.
+
+- Prohibited in EGID: payment gateway/SDK integrations, checkout, payment links, card/bank forms, initiation of transfers, wallet balances, bank/card account identifiers, credentials, PINs, OTPs, CVVs, payment tokens, gateway sessions/webhooks, and sensitive payment-channel details.
+- Permitted customer-facing financial summary, subject to role and owner scope: amount due, amount paid, remaining balance, due date, and neutral status (unpaid/partially paid/paid/under review).
+- Authorized EGID staff may record/reconcile the outcome of an external payment. Changes must be audited with actor, timestamp, reason, and prior/new values. Customers have read-only access to their own summary.
+- Do not upload/store bank statements, card images, credentials, or sensitive payment evidence. Keep sensitive proof outside EGID; retain only a non-sensitive reconciliation reference when operationally necessary.
+- This boundary applies to brokerage, consultations, services, products, suppliers and all future commercial flows. A store inquiry or quotation must never imply in-platform checkout or collection.
+
+This is a security and privacy boundary, not merely a dormant feature flag. No payment-processing integration is authorized.
