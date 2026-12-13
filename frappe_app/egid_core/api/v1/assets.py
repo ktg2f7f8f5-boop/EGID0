@@ -569,7 +569,11 @@ def create_plot18_reference_draft():
         "internal_notes": (
             "Controlled import from the frozen v29/v30 reference audit. Recorded area: 2,180.95 m²; "
             "buildable ratio: 65%; recorded power: 300 kVA; sector: Food Industries. "
-            "Google pin: 30.2045514,31.7491324 (reference only). v30 candidate pin: "
+            "Legacy v29 NUCA converter anchor: E=379615, N=3342180 mapped to "
+            "30.2045494,31.7491197 using linear divisors 96100 and 110850. This is a "
+            "single approximate anchor/converter, not a documented CRS or a survey control "
+            "network; do not use it as a calibration by itself. Google pin: "
+            "30.2045514,31.7491324 (reference only). v30 candidate pin: "
             "30.2045494,31.7491197 (~1.24 m from Google). v19 candidate pin: "
             "30.2045033,31.7492350 (~11.22 m from Google). Candidate local CAD vertices "
             "assuming metres and perimeter order: P1 8007.104,3081.595; "
