@@ -162,7 +162,10 @@ def request_consultation_slot(name, requested_datetime):
     doc.requested_consultation_datetime = slot
     doc.consultation_duration_minutes = 60
     doc.consultation_appointment_status = "Requested"
-    doc.consultation_payment_status = "Awaiting Reference"
+    doc.consultation_payment_status = "Unpaid" if doc.consultation_fee_amount else "Not Required"
+    doc.consultation_remaining_balance = max(
+        (doc.consultation_fee_amount or 0) - (doc.consultation_amount_paid or 0), 0
+    )
     doc.save(ignore_permissions=True)
     return {"name": doc.name, "appointment_status": doc.consultation_appointment_status,
             "requested_datetime": str(doc.requested_consultation_datetime),
@@ -171,67 +174,121 @@ def request_consultation_slot(name, requested_datetime):
 
 
 @frappe.whitelist(methods=["POST"])
-def set_consultation_fee(name, fee_amount):
+def set_consultation_fee(name, fee_amount, currency="EGP"):
     _require_any_role({"System Manager", "EGID Project Manager", "EGID Finance Officer"})
     amount = frappe.utils.flt(fee_amount)
     if amount <= 0:
         frappe.throw("يجب تحديد رسوم استشارة أكبر من صفر.")
+    if currency not in ("EGP", "USD", "EUR"):
+        frappe.throw("عملة رسوم الاستشارة غير مدعومة.")
     doc = _get_owned_consultation(name)
+    if (doc.consultation_amount_paid or 0) > amount and doc.consultation_fee_currency == currency:
+        frappe.throw("لا يمكن خفض الرسوم إلى أقل من إجمالي الدفعات المسجلة.")
     doc.consultation_fee_amount = amount
+    doc.consultation_fee_currency = currency
     doc.consultation_fee_rate = 15
-    doc.save(ignore_permissions=True)
+    doc.consultation_remaining_balance = max(amount - (doc.consultation_amount_paid or 0), 0)
+    frappe.flags.egid_consultation_payment_action = True
+    try:
+        doc.save(ignore_permissions=True)
+    finally:
+        frappe.flags.egid_consultation_payment_action = False
     return {"name": doc.name, "consultation_fee_amount": amount,
-            "consultation_fee_rate": 15}
+            "currency": currency, "consultation_fee_rate": 15}
 
 
 @frappe.whitelist(methods=["POST"])
 def submit_consultation_transfer_reference(name, transfer_reference):
-    _require_any_role(CLIENT_ROLES)
-    reference = (transfer_reference or "").strip()
-    if not reference or len(reference) < 4:
-        frappe.throw("أدخل مرجع التحويل البنكي الصحيح.")
-    doc = _get_owned_consultation(name)
-    if doc.requested_by != frappe.session.user:
-        frappe.throw("لا يمكنك تعديل هذا الطلب.", frappe.PermissionError)
-    if not doc.consultation_fee_amount or doc.consultation_fee_amount <= 0:
-        frappe.throw("لم تُحدد رسوم الاستشارة بعد.")
-    if doc.consultation_appointment_status not in ("Requested", "Awaiting Payment Review"):
-        frappe.throw("لا يمكن تسجيل مرجع التحويل في الحالة الحالية.")
-    doc.consultation_transfer_reference = reference
-    doc.consultation_payment_status = "Under Review"
-    doc.consultation_appointment_status = "Awaiting Payment Review"
-    doc.save(ignore_permissions=True)
-    return {"name": doc.name, "payment_status": doc.consultation_payment_status,
-            "appointment_status": doc.consultation_appointment_status}
+    """Legacy compatibility endpoint: customers may not submit payment references."""
+    _require_any_role({"System Manager", "EGID Finance Officer"})
+    frappe.throw("Use the finance-only record_consultation_payment workflow; customer payment submissions are disabled.")
 
 
 @frappe.whitelist(methods=["POST"])
 def review_consultation_payment(name, approved, review_note=None):
-    _require_any_role({"System Manager", "EGID Project Manager", "EGID Finance Officer"})
-    doc = _get_owned_consultation(name)
-    if not doc.consultation_transfer_reference:
-        frappe.throw("لا يوجد مرجع تحويل لمراجعته.")
-    if str(approved).lower() in ("1", "true", "yes"):
-        doc.consultation_payment_status = "Approved"
-        doc.consultation_appointment_status = "Requested"
-    else:
-        doc.consultation_payment_status = "Rejected"
-        doc.consultation_appointment_status = "Awaiting Payment Review"
+    """Legacy compatibility endpoint; settlement must be recorded as an append-only receipt."""
+    _require_any_role({"System Manager", "EGID Finance Officer"})
+    frappe.throw("Use record_consultation_payment to record a verified instalment or manual Paid confirmation.")
+
+
+@frappe.whitelist(methods=["POST"])
+def record_consultation_payment(
+    name, amount, confirmation_type, currency="EGP",
+    evidence_file=None, settlement_reference=None, confirmation_note=None, paid_on=None
+):
+    """Record an externally settled consultation instalment; no payment is initiated here."""
+    _require_any_role({"System Manager", "EGID Finance Officer"})
+    doc = frappe.get_doc("EGID Service Request", name)
+    if doc.request_type != "Consultation":
+        frappe.throw("هذا الطلب ليس طلب استشارة.")
+    amount = round(frappe.utils.flt(amount), 2)
+    if amount <= 0:
+        frappe.throw("يجب أن تكون قيمة الدفعة أكبر من صفر.")
+    if not doc.consultation_fee_amount or doc.consultation_fee_amount <= 0:
+        frappe.throw("يجب تحديد رسوم الاستشارة أولاً.")
+    if currency != doc.consultation_fee_currency:
+        frappe.throw("عملة الدفعة يجب أن تطابق عملة رسوم الاستشارة.")
+    if confirmation_type not in ("Settlement Document", "Settlement Statement", "Manual Confirmation"):
+        frappe.throw("نوع إثبات السداد غير مدعوم.")
+    if confirmation_type in ("Settlement Document", "Settlement Statement"):
+        if not evidence_file or not frappe.db.get_value(
+            "File", {"file_url": evidence_file, "is_private": 1}, "name"
+        ):
+            frappe.throw("يجب إرفاق مستند سداد خاص أو إفادة سداد خاصة.")
+    if confirmation_type == "Manual Confirmation" and not (confirmation_note or "").strip():
+        frappe.throw("يلزم كتابة سبب تأكيد السداد يدوياً.")
+    frappe.db.sql(
+        "SELECT name FROM `tabEGID Service Request` WHERE name = %s FOR UPDATE",
+        name,
+    )
+    doc.reload()
+    existing = frappe.get_all(
+        "EGID Consultation Payment Receipt",
+        filters={"service_request": name},
+        fields=["amount", "currency"],
+    )
+    if any(row.currency != currency for row in existing):
+        frappe.throw("سجلات الدفعات السابقة تحتوي على عملة غير مطابقة.")
+    total = round(sum((row.amount or 0) for row in existing) + amount, 2)
+    if total > round(float(doc.consultation_fee_amount), 2):
+        frappe.throw("إجمالي الدفعات سيتجاوز رسوم الاستشارة.")
+    receipt = frappe.get_doc({
+        "doctype": "EGID Consultation Payment Receipt",
+        "service_request": name,
+        "amount": amount,
+        "currency": currency,
+        "paid_on": paid_on or frappe.utils.now_datetime(),
+        "confirmation_type": confirmation_type,
+        "evidence_file": evidence_file,
+        "settlement_reference": (settlement_reference or "").strip() or None,
+        "confirmation_note": (confirmation_note or "").strip() or None,
+    })
+    receipt.insert(ignore_permissions=True)
+    doc.consultation_amount_paid = total
+    doc.consultation_remaining_balance = round(float(doc.consultation_fee_amount) - total, 2)
+    doc.consultation_payment_status = "Paid" if total == round(float(doc.consultation_fee_amount), 2) else "Partially Paid"
     doc.consultation_payment_reviewed_by = frappe.session.user
     doc.consultation_payment_reviewed_on = frappe.utils.now_datetime()
-    if review_note:
-        doc.consultation_payment_review_note = review_note
-    doc.save(ignore_permissions=True)
-    return {"name": doc.name, "payment_status": doc.consultation_payment_status,
-            "appointment_status": doc.consultation_appointment_status}
+    frappe.flags.egid_consultation_payment_action = True
+    try:
+        doc.save(ignore_permissions=True)
+    finally:
+        frappe.flags.egid_consultation_payment_action = False
+    return {
+        "name": doc.name,
+        "receipt": receipt.name,
+        "amount_paid": doc.consultation_amount_paid,
+        "remaining_balance": doc.consultation_remaining_balance,
+        "payment_status": doc.consultation_payment_status,
+    }
 
 
 @frappe.whitelist(methods=["POST"])
 def confirm_consultation_appointment(name):
     _require_any_role({"System Manager", "EGID Project Manager"})
     doc = _get_owned_consultation(name)
-    if doc.consultation_payment_status != "Approved":
-        frappe.throw("لا يمكن تأكيد الموعد قبل اعتماد الدفع يدوياً.")
+    if doc.consultation_payment_status != "Paid":
+        frappe.throw("لا يمكن تأكيد الموعد قبل تسجيل سداد الرسوم بالكامل بواسطة الإدارة المالية.")
     if not doc.requested_consultation_datetime:
         frappe.throw("لا يوجد موعد مطلوب لتأكيده.")
     if doc.consultation_event:
