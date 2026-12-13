@@ -145,6 +145,28 @@
         marker.bindPopup(popup);
         marker.addTo(layer);
         bounds.push([lat,lng]);
+        // A parcel outline is drawn only when the server projection includes
+        // WGS84 vertices after both CAD calibration and boundary approval.
+        let mapVertices = null;
+        try {
+          const raw = asset.cad_map_vertices_json;
+          mapVertices = Array.isArray(raw) ? raw : (typeof raw === "string" && raw ? JSON.parse(raw) : null);
+        } catch (_) { mapVertices = null; }
+        if (Array.isArray(mapVertices) && mapVertices.length >= 3) {
+          const polygonPoints = mapVertices.map(point => [Number(point.latitude), Number(point.longitude)]);
+          const validPolygon = polygonPoints.every(point =>
+            Number.isFinite(point[0]) && Number.isFinite(point[1]) &&
+            point[0] >= -90 && point[0] <= 90 && point[1] >= -180 && point[1] <= 180
+          );
+          if (validPolygon) {
+            const polygon = window.L.polygon(polygonPoints, {
+              color: "#bd9650", weight: 2, fillColor: "#bd9650", fillOpacity: 0.16
+            });
+            polygon.bindPopup(popup.cloneNode(true));
+            polygon.addTo(layer);
+            polygonPoints.forEach(point => bounds.push(point));
+          }
+        }
       });
       layer.addTo(map);
       window._egidLiveAssetLayer = layer;
