@@ -8,7 +8,7 @@ const html = fs.readFileSync("index.html", "utf8");
 const worker = fs.readFileSync("sw.js", "utf8");
 
 test("V29 navigation enhancements are loaded after the V16 shell and guide", () => {
-  assert.ok(html.indexOf("frontend/egid-customer-guide.js") < html.indexOf("frontend/egid-navigation-polish.js"));
+  assert.ok(html.indexOf('<script src="frontend/egid-customer-guide.js">') < html.indexOf('<script src="frontend/egid-navigation-polish.js">'));
   assert.match(worker, /\.\/frontend\/egid-navigation-polish\.js/);
 });
 
