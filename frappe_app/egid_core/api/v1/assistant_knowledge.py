@@ -282,6 +282,12 @@ def get_assistant_knowledge(language="ar", page_route=None):
             "lic": "Licensing: provide general preparation guidance; final requirements come from authorities and professionals.",
             "admin": "Admin: explain operational tasks only to authorized users; do not disclose internal data.",
             "experts": "Experts: explain vetting and never claim approval without a server record.",
+            "export": "Export: explain marketing, distribution and export support; distinguish guidance from published available services.",
+            "comms": "Communications: explain official contact channels and only the messages available to the signed-in account.",
+            "settings": "Settings: explain available language, theme and account preferences; never request passwords or OTPs.",
+            "finance": "Finance: explain finance, accounting and tax pathways and referrals without guaranteeing funding or financial approval.",
+            "brokerage": "Brokerage: explain offer review, mandate, viewing, negotiation and deal workflow; never claim an unpublished offer is live.",
+            "requests": "Requests: explain request submission and reference/status tracking only from records the account may access.",
         }.get(route)
     if page_note:
         base += "\n\nCURRENT PAGE GUIDANCE:\n" + page_note
