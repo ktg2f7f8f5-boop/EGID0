@@ -487,3 +487,97 @@ def pause_asset_publication(asset, reason=None):
         detail = "{0} {1}".format(detail, reason)
     doc.add_comment("Edit", detail)
     return {"name": doc.name, "publication_status": doc.publication_status, "changed": True}
+
+
+
+@frappe.whitelist(methods=["POST"])
+def create_plot18_reference_draft():
+    """Create the controlled AST-18 reference record as an unpublished, unverified draft."""
+    roles = frappe.get_roles()
+    if not ("System Manager" in roles or "EGID Verification Officer" in roles):
+        frappe.throw(
+            _("You are not authorized to create an EGID industrial asset draft."),
+            frappe.PermissionError,
+        )
+
+    reference_code = "AST-18"
+    existing = frappe.db.get_value(
+        "EGID Industrial Asset",
+        {"asset_reference_code": reference_code},
+        "name",
+    )
+    if existing:
+        doc = frappe.get_doc("EGID Industrial Asset", existing)
+        return {
+            "name": doc.name,
+            "created": False,
+            "coordinate_status": doc.coordinate_status,
+            "verification_status": doc.verification_status,
+            "publication_status": doc.publication_status,
+        }
+
+    doc = frappe.get_doc({
+        "doctype": "EGID Industrial Asset",
+        "asset_reference_code": reference_code,
+        "asset_title": "قطعة أرض صناعية رقم 18 — شرق الروبيكي (مطورين)",
+        "title_ar": "قطعة أرض صناعية رقم 18 — شرق الروبيكي (مطورين)",
+        "title_en": "Plot 18 — East Al-Robiki (Developers)",
+        "asset_type": "Industrial Land",
+        "governorate": "Al-Sharqia",
+        "city": "10th of Ramadan",
+        "industrial_zone": "East Al-Robiki (Developers)",
+        "area_sqm": 2180.95,
+        "land_area_sqm": 2180.95,
+        "transaction_type": "Sale",
+        "currency": "EGP",
+        "description": (
+            "Internal reference draft for AST-18. Sector recorded in the frozen reference: "
+            "Food Industries. Google Maps pin is a location reference only; parcel corners "
+            "and cadastral boundary remain unverified."
+        ),
+        "description_ar": (
+            "مسودة داخلية للقطعة 18 بشرق الروبيكي (مطورين). النشاط المسجل في المرجع: "
+            "الصناعات الغذائية. دبوس Google لتحديد الموقع التقريبي فقط، ولا يمثل حدوداً "
+            "مساحية أو سند ملكية."
+        ),
+        "description_en": (
+            "Internal reference draft for Plot 18, East Al-Robiki (Developers). "
+            "The recorded sector is Food Industries. The Google pin is a location reference "
+            "only and does not represent a verified cadastral boundary or proof of title."
+        ),
+        "location_address": "East Al-Robiki (Developers), 10th of Ramadan, Al-Sharqia, Egypt",
+        "google_maps_url": "https://maps.app.goo.gl/H2cSUKrJHyFkRFi46?g_st=ic",
+        "latitude": 30.2045514,
+        "longitude": 31.7491324,
+        "coordinate_source": "Google Maps shared location",
+        "coordinate_status": "Submitted",
+        "coordinate_review_note": (
+            "Google reference pin resolved to 30.2045514, 31.7491324. "
+            "This is not a surveyed parcel centroid or approved boundary."
+        ),
+        "verification_status": "Pending Review",
+        "publication_status": "Unpublished",
+        "license_status": "under_review",
+        "internal_notes": (
+            "Controlled import from the frozen v29/v30 reference audit. Recorded area: 2,180.95 m²; "
+            "buildable ratio: 65%; recorded power: 300 kVA; sector: Food Industries. "
+            "Google pin: 30.2045514,31.7491324 (reference only). v30 candidate pin: "
+            "30.2045494,31.7491197 (~1.24 m from Google). v19 candidate pin: "
+            "30.2045033,31.7492350 (~11.22 m from Google). Candidate local CAD vertices "
+            "assuming metres and perimeter order: P1 8007.104,3081.595; "
+            "P2 8041.712,3033.151; P3 8071.001,3054.801; P4 8036.296,3103.808. "
+            "Their CRS, datum, units, axis order and control-point relationship are unknown. "
+            "Shoelace area is approximately 2,184.83 m² only under the metre/perimeter-order "
+            "assumption. Do not transform these vertices or publish a polygon until authoritative "
+            "DWG/DXF/survey CRS metadata and qualified review are supplied. "
+            "All source attributes remain unverified."
+        ),
+    })
+    doc.insert(ignore_permissions=True)
+    return {
+        "name": doc.name,
+        "created": True,
+        "coordinate_status": doc.coordinate_status,
+        "verification_status": doc.verification_status,
+        "publication_status": doc.publication_status,
+    }
