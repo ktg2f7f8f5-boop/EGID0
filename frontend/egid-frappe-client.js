@@ -80,6 +80,7 @@
       getHealth: () => request("egid_core.api.v1.health.get_health"),
       getContext: () => request("egid_core.api.v1.bootstrap.get_context"),
       listPublishedAssets: (filters) => request("egid_core.api.v1.assets.list_published", filters || {}),
+      listPublishedServiceCatalog: (filters) => request("egid_core.api.v1.content.list_published_service_catalog", filters || {}),
       submitIndustrialAsset: (input) => request("egid_core.api.v1.assets.submit_asset", input, "POST"),
       submitAssetInquiry: (input) => request("egid_core.api.v1.assets.submit_inquiry", input, "POST"),
       reviewAsset: (input) => request("egid_core.api.v1.assets.review_asset", input, "POST"),
