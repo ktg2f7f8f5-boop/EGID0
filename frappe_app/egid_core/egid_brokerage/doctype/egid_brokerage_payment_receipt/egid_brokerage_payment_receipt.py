@@ -34,8 +34,8 @@ class EGIDBrokeragePaymentReceipt(Document):
                     frappe.throw("Settlement receipt details are immutable after recording.")
         frappe.db.sql("SELECT name FROM `tabEGID Brokerage Commission` WHERE name = %s FOR UPDATE", self.commission)
         commission = frappe.get_doc("EGID Brokerage Commission", self.commission)
-        if commission.status not in ("Invoiced", "Partially Paid"):
-            frappe.throw("Receipts can only be recorded against an invoiced commission.")
+        if commission.status not in ("Pending", "Invoiced", "Partially Paid"):
+            frappe.throw("Receipts can only be recorded against an open commission.")
         if self.currency != commission.currency:
             frappe.throw("Receipt currency must match the commission currency.")
         existing = frappe.get_all("EGID Brokerage Payment Receipt", filters={"commission": self.commission, "name": ["!=", self.name]}, fields=["amount"])
