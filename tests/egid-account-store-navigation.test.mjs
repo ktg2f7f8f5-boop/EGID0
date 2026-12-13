@@ -33,5 +33,10 @@ test("Store preview contains category placeholders only, not supplier/product cl
   const storeView = html.slice(start, end);
   assert.match(storeView, /Coming soon|قريباً/);
   assert.match(storeView, /not real offers|ليست عروضاً حقيقية/);
-  assert.doesNotMatch(storeView, /SUPPLY_CATALOG|submitInquiry|checkout|payment/);
+  // Explanatory copy may explicitly say that checkout/payment are disabled.
+  // Guard against operational commerce wiring, not safety wording.
+  assert.doesNotMatch(storeView, /SUPPLY_CATALOG|submitInquiry|createOrder|placeOrder|checkoutForm|paymentForm|data-(?:checkout|payment|order|inquiry)=/i);
+  assert.doesNotMatch(storeView, /(?:EGID-|SKU[-_])\\w{4,}|(?:EGP|USD|EUR)\\s*[0-9]/);
+  assert.match(storeView, /Production & Packaging Lines|خطوط إنتاج وتعبئة/);
+  assert.match(storeView, /Coming soon|قريباً/);
 });
