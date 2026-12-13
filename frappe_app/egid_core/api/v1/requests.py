@@ -194,6 +194,8 @@ def set_consultation_fee(name, fee_amount, currency="EGP"):
     doc.consultation_fee_currency = currency
     doc.consultation_fee_rate = 15
     doc.consultation_remaining_balance = max(amount - (doc.consultation_amount_paid or 0), 0)
+    if not (doc.consultation_amount_paid or 0):
+        doc.consultation_payment_status = "Unpaid"
     frappe.flags.egid_consultation_payment_action = True
     try:
         doc.save(ignore_permissions=True)
