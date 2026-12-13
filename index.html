@@ -864,6 +864,7 @@ function completeInPlaceAuth() {
 
 function canSee(p) {
   const mat = ROLE_MATRIX[state.role] || ROLE_MATRIX.guest;
+  if (p === 'store') return mat.allow.includes('more');
   return mat.allow.includes(p);
 }
 
