@@ -944,3 +944,30 @@ class TestEGIDFoundation(FrappeTestCase):
         with patch("frappe.get_roles", return_value=["EGID Client"]):
             with self.assertRaises(frappe.PermissionError):
                 receipt.validate()
+
+
+    def test_consultation_receipt_after_insert_rolls_up_partial_installments(self):
+        receipt = frappe.new_doc("EGID Consultation Payment Receipt")
+        receipt.name = "EGID-CPR-TEST-0001"
+        receipt.service_request = "EGID-REQ-CONSULT-TEST"
+        receipt.recorded_by = "finance@example.test"
+        receipt.recorded_on = frappe.utils.now_datetime()
+        parent = SimpleNamespace(
+            consultation_fee_amount=100,
+            consultation_amount_paid=0,
+            consultation_remaining_balance=100,
+            consultation_payment_status="Unpaid",
+            consultation_payment_reviewed_by=None,
+            consultation_payment_reviewed_on=None,
+            save=Mock(),
+        )
+        with (
+            patch("frappe.get_doc", return_value=parent),
+            patch("frappe.get_all", return_value=[frappe._dict(amount=20), frappe._dict(amount=25)]),
+        ):
+            receipt.after_insert()
+        self.assertEqual(parent.consultation_amount_paid, 45)
+        self.assertEqual(parent.consultation_remaining_balance, 55)
+        self.assertEqual(parent.consultation_payment_status, "Partially Paid")
+        self.assertEqual(parent.consultation_payment_reviewed_by, receipt.recorded_by)
+        parent.save.assert_called_once_with(ignore_permissions=True)
