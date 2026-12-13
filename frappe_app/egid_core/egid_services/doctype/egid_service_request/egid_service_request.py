@@ -42,6 +42,8 @@ class EGIDServiceRequest(Document):
                 frappe.throw("Consultation settlement summaries can only be changed by the finance workflow.", frappe.PermissionError)
         if self.request_type == "Consultation":
             self.consultation_duration_minutes = 60
+            if not self.consultation_fee_currency:
+                self.consultation_fee_currency = "EGP"
             if self.consultation_fee_currency not in ("EGP", "USD", "EUR"):
                 frappe.throw("Consultation fee currency is invalid.")
             if (self.consultation_amount_paid or 0) < 0 or (self.consultation_remaining_balance or 0) < 0:
@@ -49,7 +51,7 @@ class EGIDServiceRequest(Document):
             if self.consultation_appointment_status in ("Requested", "Awaiting Payment Review", "Confirmed") and not self.requested_consultation_datetime:
                 frappe.throw("يجب تحديد التاريخ والوقت المطلوبين للاستشارة.")
             if self.consultation_appointment_status == "Confirmed":
-                if self.consultation_payment_status != "Paid" or not self.consultation_event:
+                if self.consultation_payment_status not in ("Paid", "Approved") or not self.consultation_event:
                     frappe.throw("لا يمكن تأكيد موعد الاستشارة قبل سداد الرسوم بالكامل واعتمادها بواسطة الإدارة المالية وإنشاء حدث التقويم.")
         elif self.consultation_appointment_status not in (None, "", "Not Requested"):
             frappe.throw("حقول حجز الاستشارة متاحة لطلبات الاستشارة فقط.")
