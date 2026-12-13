@@ -76,6 +76,15 @@
     const areaValue = row.land_area_sqm != null ? row.land_area_sqm : row.area_sqm;
     const area = areaValue == null ? "" : Number(areaValue).toLocaleString();
     const name = (isArabic() ? row.title_ar : row.title_en) || row.asset_title || row.name;
+    let cadVertices = null;
+    try {
+      const parsed = row.cad_transformed_vertices_json;
+      cadVertices = Array.isArray(parsed) ? parsed : (typeof parsed === "string" && parsed ? JSON.parse(parsed) : null);
+      if (!Array.isArray(cadVertices) || cadVertices.length < 3 ||
+          cadVertices.some(point => !Number.isFinite(Number(point.x)) || !Number.isFinite(Number(point.y)))) {
+        cadVertices = null;
+      }
+    } catch (_) { cadVertices = null; }
     return {
       id: row.name, name, nameEn: row.title_en || row.asset_title || row.name,
       gov: row.governorate || "", govEn: row.governorate || "",
@@ -95,6 +104,21 @@
       descEn: row.description_en || row.description || "",
       locationAddress: row.location_address || "",
       locationUrl: row.google_maps_url || "",
+      latitude: row.latitude == null ? null : Number(row.latitude),
+      longitude: row.longitude == null ? null : Number(row.longitude),
+      coordinateSource: row.coordinate_source || "",
+      coordinateStatus: row.coordinate_status || "Not Provided",
+      cadSourceCrs: row.cad_source_crs || "",
+      cadSourceUnits: row.cad_source_units || "Unknown",
+      cadCalibrationMethod: row.cad_calibration_method || "",
+      cadCalibrationStatus: row.cad_calibration_status || "Evidence Required",
+      cadControlPointsCount: row.cad_control_points_count == null ? null : Number(row.cad_control_points_count),
+      cadRmsErrorM: row.cad_rms_error_m == null ? null : Number(row.cad_rms_error_m),
+      cadMaxResidualM: row.cad_max_residual_m == null ? null : Number(row.cad_max_residual_m),
+      cadMeasuredAreaSqm: row.cad_measured_area_sqm == null ? null : Number(row.cad_measured_area_sqm),
+      cadPerimeterM: row.cad_perimeter_m == null ? null : Number(row.cad_perimeter_m),
+      cadBoundaryReviewStatus: row.cad_boundary_review_status || "Not Submitted",
+      cadTransformedVertices: cadVertices,
       verificationStage: 14,
       live: true
     };
