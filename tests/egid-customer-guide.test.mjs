@@ -86,3 +86,8 @@ test("published stage document requirements are displayed from the Frappe API fi
   assert.match(guide, /row\.documents \|\| row\.required_documents/);
   assert.match(guide, /Reference sections, stages and workflows loaded/);
 });
+
+test("customer assistant suggestions and search results respect the active role's route permissions", () => {
+  assert.match(guide, /matches = matches\.filter\(item => typeof window\.canSee !== "function" \|\| window\.canSee\(item\.route\)\)/);
+  assert.match(guide, /window\.go\(target\)/);
+});
