@@ -152,6 +152,13 @@
       "read_only": 1
     },
     {
+      "fieldname": "cad_control_residuals_json",
+      "label": "Per-Control Residuals (m)",
+      "fieldtype": "Code",
+      "options": "JSON",
+      "read_only": 1
+    },
+    {
       "fieldname": "cad_rms_error_m",
       "label": "Calibration RMS Residual (m)",
       "fieldtype": "Float",
