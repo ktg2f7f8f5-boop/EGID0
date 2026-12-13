@@ -1,31 +1,32 @@
 {
   "schema_version": 1,
-  "registry_status": "Dormant",
+  "registry_status": "Partially active",
   "activation_requires_explicit_approval": true,
-  "runtime_wired": false,
+  "runtime_wired": true,
   "modules": {
     "customer_account_hub": {
       "title_ar": "حسابي — المركز الموحد للعميل",
       "title_en": "My Account — Unified Customer Hub",
-      "status": "Coming soon",
-      "enabled": false,
-      "customer_visible": false,
-      "route_registered": false,
-      "portal_menu_registered": false,
-      "api_exposed": false,
+      "status": "Existing and active",
+      "enabled": true,
+      "customer_visible": true,
+      "route_registered": true,
+      "portal_menu_registered": true,
+      "api_exposed": true,
       "doctype_seed_enabled": false,
       "notifications_enabled": false,
       "preserve_existing_portal": "/egid-portal",
-      "integration_mode": "Compose existing owner-scoped EGID records; no duplicate customer or lifecycle records."
+      "integration_mode": "Compose existing owner-scoped EGID records; no duplicate customer or lifecycle records.",
+      "notes": "Existing Account destination and customer account functions are active; preserve the prominent central Account navigation. Extend by composing existing records; do not replace or duplicate."
     },
     "company_product_store": {
       "title_ar": "متجر الشركات",
       "title_en": "Company Product Store",
-      "status": "Coming soon",
-      "enabled": false,
-      "customer_visible": false,
-      "route_registered": false,
-      "portal_menu_registered": false,
+      "status": "Experimental preview",
+      "enabled": true,
+      "customer_visible": true,
+      "route_registered": true,
+      "portal_menu_registered": true,
       "api_exposed": false,
       "doctype_seed_enabled": false,
       "notifications_enabled": false,
@@ -33,7 +34,10 @@
       "publication_requires_egid_review": true,
       "checkout_enabled": false,
       "payment_processing_enabled": false,
-      "initial_commercial_flow": "Inquiry and request for quotation; controlled EGID review and negotiation."
+      "initial_commercial_flow": "Inquiry and request for quotation; controlled EGID review and negotiation.",
+      "experimental_preview_enabled": true,
+      "product_inquiries_enabled": false,
+      "notes": "Visible only as an illustrative category/browsing preview under More. No real supplier/product data, ordering, inquiries, checkout or payments."
     }
   }
 }
