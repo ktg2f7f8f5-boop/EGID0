@@ -24,6 +24,8 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
         self.assertIn('verification_status === "Verified"', page)
         self.assertIn('publication_status === "Published"', page)
         self.assertIn('tileerror', page)
+        self.assertIn('font-family:inherit;font-size:12px;line-height:1.5', page)
+        self.assertNotIn('font:12px/1.5 inherit', page)
         self.assertNotIn('service_role', page)
 
     def test_customer_portal_route_context_rejects_guest_and_non_client(self):
