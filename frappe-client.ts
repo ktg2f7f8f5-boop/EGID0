@@ -33,6 +33,7 @@ export type FrappeCatalogue = {
 export type FrappeServiceRequest = {
   name: string
   status: string
+  organization_ref: string | null
   correlation_id: string
 }
 
@@ -45,7 +46,7 @@ declare global {
   }
 }
 
-const configuredBaseUrl = (import.meta.env.VITE_FRAPPE_BASE_URL || '').trim().replace(/\/+$/, '')
+const configuredBaseUrl = (import.meta.env.VITE_FRAPPE_BASE_URL || '').trim().replace(/\\/+$/, '')
 
 export const frappeConfigured = configuredBaseUrl.length > 0
 
@@ -93,8 +94,12 @@ async function call<T>(
 
 export const frappePortal = {
   getPublicCatalogue: () => call<FrappeCatalogue>('get_public_catalogue', {}, 'GET'),
-  createServiceRequest: (input: { subject: string; request_type: string; details?: string }) =>
-    call<FrappeServiceRequest>('create_service_request', input, 'POST'),
+  createServiceRequest: (input: {
+    subject: string
+    request_type: string
+    details?: string
+    organization_ref?: string
+  }) => call<FrappeServiceRequest>('create_service_request', input, 'POST'),
   getMyServiceRequests: (limit = 30) =>
     call<Array<{ name: string; subject: string; request_type: string; status: string; creation: string; modified: string }>>('get_my_service_requests', { limit }, 'GET'),
 }

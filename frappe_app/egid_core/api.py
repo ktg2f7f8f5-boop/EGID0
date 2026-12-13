@@ -50,6 +50,32 @@ def get_public_catalogue():
     return {"properties": properties, "experts": experts}
 
 
+def _resolve_customer_organization(user, requested_organization=None):
+    """Resolve a customer request organization from active server-side memberships."""
+    memberships = frappe.get_all(
+        "Organization Member",
+        filters={"user": user, "is_active": 1},
+        pluck="organization",
+        limit_page_length=100,
+    )
+    organizations = sorted({name for name in memberships if name})
+
+    if requested_organization:
+        if requested_organization not in organizations:
+            frappe.throw(
+                _("You are not an active member of the selected organization."),
+                frappe.PermissionError,
+            )
+        return requested_organization
+
+    if len(organizations) > 1:
+        frappe.throw(
+            _("Select the organization for this request."),
+            frappe.ValidationError,
+        )
+    return organizations[0] if organizations else None
+
+
 def _enforce_customer_service_request_rate_limit(user):
     """Apply a per-authenticated-user quota using the shared site Redis cache.
 
@@ -87,7 +113,7 @@ def _enforce_customer_service_request_rate_limit(user):
 
 
 @frappe.whitelist(methods=["POST"])
-def create_service_request(subject, request_type, details=None):
+def create_service_request(subject, request_type, details=None, organization_ref=None):
     """Create a request owned by the logged-in user, never by caller-supplied identity."""
     user = frappe.session.user
     if not user or user == "Guest":
@@ -109,6 +135,10 @@ def create_service_request(subject, request_type, details=None):
     if len(details) > 5000:
         frappe.throw(_("Request details must not exceed 5000 characters."))
 
+    # Never trust a browser-supplied organization identifier. Resolve it only
+    # against active memberships belonging to the authenticated session user.
+    selected_organization = _resolve_customer_organization(user, organization_ref)
+
     user_doc = frappe.get_doc("User", user)
     requester_name = (user_doc.full_name or user).strip()[:140]
     requester_contact = (user_doc.email or user).strip()[:140]
@@ -118,6 +148,7 @@ def create_service_request(subject, request_type, details=None):
         "request_type": request_type,
         "requester_name": requester_name,
         "requester_contact": requester_contact,
+        "organization_ref": selected_organization,
         "status": "New",
         "internal_notes": "",
     })
@@ -138,7 +169,7 @@ def create_service_request(subject, request_type, details=None):
         summary="Customer portal submission",
         correlation_id=correlation_id,
     )
-    return {"name": doc.name, "status": doc.status, "correlation_id": correlation_id}
+    return {"name": doc.name, "status": doc.status, "organization_ref": doc.organization_ref, "correlation_id": correlation_id}
 
 
 @frappe.whitelist(methods=["GET"])

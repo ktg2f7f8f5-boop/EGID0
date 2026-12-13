@@ -31,6 +31,7 @@ test('Frappe customer request API derives ownership from authenticated session a
   assert.ok(api.includes('record_audit_event('))
   assert.ok(api.includes('action="Service Request Created"'))
   assert.ok(api.includes('correlation_id=correlation_id'))
+  assert.ok(api.includes('_resolve_customer_organization(user, organization_ref)'))
   const audit = await read('../frappe_app/egid_core/doctype/audit_event/audit_event.py')
   assert.ok(audit.includes('"doctype": "Audit Event"'))
   assert.ok(audit.includes('egid_audit_write_context'))
@@ -40,7 +41,7 @@ test('Frappe customer request API derives ownership from authenticated session a
   assert.ok(!api.includes('owner=owner'))
 })
 
-test('Frappe portal adapter uses GET for reads and POST for writes', async () => {
+test('Frappe portal adapter uses GET for reads, POST for writes, and exposes verified organization routing', async () => {
   const client = await read('../frappe-client.ts')
   assert.ok(client.includes('VITE_FRAPPE_BASE_URL'))
   assert.ok(client.includes("credentials: 'include'"))
@@ -49,7 +50,8 @@ test('Frappe portal adapter uses GET for reads and POST for writes', async () =>
   assert.ok(client.includes('create_service_request'))
   assert.ok(client.includes('get_my_service_requests'))
   assert.ok(client.includes('frappeConfigured'))
-  assert.ok(client.includes('correlation_id: string'))
+  assert.ok(client.includes('organization_ref: string | null'))
+  assert.ok(client.includes('organization_ref?: string'))
   assert.ok(client.includes("getPublicCatalogue: () => call<FrappeCatalogue>('get_public_catalogue', {}, 'GET')"))
   assert.ok(client.includes("call<FrappeServiceRequest>('create_service_request', input, 'POST')"))
   assert.ok(client.includes("{ limit }, 'GET')"))
