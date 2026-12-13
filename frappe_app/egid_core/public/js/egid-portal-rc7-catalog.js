@@ -18,6 +18,24 @@
   const section = document.createElement("section");
   section.className = "egid-portal__rc7-content";
   section.innerHTML = `
+    <div class="egid-portal__guide" id="egid-customer-guide">
+      <div class="egid-portal__section-head">
+        <h2>${t("المساعد الشخصي ودليل EGID", "EGID Personal Guide")}</h2>
+        <span class="egid-portal__source-pill">${t("بحث وإرشاد", "Search & guidance")}</span>
+      </div>
+      <p class="egid-portal__catalog-note">${t("ابحث عن فرصة أو خدمة أو مرحلة أو مسار. سيعرض الدليل المحتوى المنشور أو يوضح إن كان المحتوى مرجعياً قيد المراجعة.", "Search opportunities, services, stages or workflows. The guide distinguishes published content from reference material pending review.")}</p>
+      <div class="egid-portal__guide-search">
+        <input id="egid-guide-query" type="search" maxlength="160" autocomplete="off" placeholder="${t("مثال: أرض صناعية، ترخيص، خطوط إنتاج، تمويل، تصدير…", "Try: industrial land, licensing, production lines, finance, export…")}" aria-label="${t("ابحث في أقسام ومحتوى EGID", "Search EGID sections and content")}">
+        <button id="egid-guide-search" type="button">${t("ابحث", "Search")}</button>
+      </div>
+      <div class="egid-portal__guide-suggestions" aria-label="${t("اقتراحات بحث", "Suggested searches")}">
+        <button type="button" data-guide-query="${t("الفرص الصناعية", "industrial opportunities")}">${t("الفرص الصناعية", "Opportunities")}</button>
+        <button type="button" data-guide-query="${t("الخدمات", "services")}">${t("الخدمات", "Services")}</button>
+        <button type="button" data-guide-query="${t("مراحل المشروع", "project stages")}">${t("مراحل المشروع", "Project stages")}</button>
+        <button type="button" data-guide-query="${t("الخرائط والمعايرة", "maps and calibration")}">${t("الخرائط والمعايرة", "Maps & calibration")}</button>
+      </div>
+      <div id="egid-guide-results" class="egid-portal__guide-results" role="status" aria-live="polite">${t("ابدأ بالبحث أو اختر أحد الاقتراحات.", "Search or choose a suggested topic to get started.")}</div>
+    </div>
     <div class="egid-portal__section-head">
       <h2>${t("الفرص الصناعية المنشورة", "Published Industrial Opportunities")}</h2>
       <span class="egid-portal__source-pill">Frappe V16</span>
@@ -51,13 +69,68 @@
   if (metrics) metrics.after(section);
   else root.querySelector(".egid-portal__wrap")?.append(section);
 
+  const guideCatalog = {assets:[], services:[], stages:[], optional:[], workflows:[]};
+  const normalize = (value) => String(value || "").toLocaleLowerCase()
+    .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
+    .replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+  function guideItem(type, item, index, published) {
+    const ar = language() === "ar";
+    const title = type === "asset" ? (item.title_ar || item.asset_title || item.title_en || item.name)
+      : type === "service" ? (ar ? item.title_ar : (item.title_en || item.title_ar))
+      : (ar ? item.title_ar : (item.title_en || item.title_ar));
+    const description = type === "asset" ? (item.description_ar || item.description_en || item.description || "")
+      : type === "service" ? (ar ? item.description_ar : (item.description_en || item.description_ar))
+      : (ar ? item.description_ar : (item.description_en || item.description_ar));
+    const id = type + "-" + index;
+    return {type, id, title:title || t("محتوى EGID", "EGID content"), description:description || "",
+      status:published ? t("منشور ومتاح", "Published and available") : t("مرجع قيد المراجعة", "Reference pending review"),
+      search:normalize([title, description, item.category_ar, item.category_en, item.city, item.industrial_zone, item.asset_type, item.scope, ...(item.steps || []), ...(item.tasks || [])].join(" "))};
+  }
+  function searchGuide(query) {
+    const box = section.querySelector("#egid-guide-results");
+    const q = normalize(query);
+    if (!q) {
+      box.textContent = t("اكتب كلمة أو عبارة للبحث في الفرص والخدمات ومراحل المشروع ومسارات التشغيل.", "Enter a term to search opportunities, services, project stages and operating workflows.");
+      return;
+    }
+    const terms = q.split(/\\s+/).filter(Boolean);
+    const all = [
+      ...guideCatalog.assets.map((x,i)=>guideItem("asset",x,i,true)),
+      ...guideCatalog.services.map((x,i)=>guideItem("service",x,i,true)),
+      ...guideCatalog.stages.map((x,i)=>guideItem("stage",x,i,!!x._published)),
+      ...guideCatalog.optional.map((x,i)=>guideItem("optional",x,i,false)),
+      ...guideCatalog.workflows.map((x,i)=>guideItem("workflow",x,i,!!x._published))
+    ];
+    const matches = all.map(item => ({item,score:terms.reduce((n,term)=>n+(item.search.includes(term)?1:0),0)}))
+      .filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,8);
+    if (!matches.length) {
+      box.innerHTML = `<p>${t("لم نعثر على نتيجة منشورة تطابق بحثك. يمكنك مراجعة الأقسام الظاهرة أدناه أو التواصل مع EGID عبر القنوات الرسمية.", "No published result matched your search. Review the sections below or contact EGID through its official channels.")}</p>`;
+      return;
+    }
+    box.innerHTML = matches.map(({item}) => `<article class="egid-portal__guide-result">
+      <div><b>${safe(item.title)}</b><small>${safe(item.status)}</small><p>${safe(item.description)}</p></div>
+      <button type="button" data-guide-target="${safe(item.id)}">${t("اذهب إلى المحتوى", "View content")}</button>
+    </article>`).join("");
+    box.querySelectorAll("[data-guide-target]").forEach(button => button.addEventListener("click", () => {
+      const target = document.getElementById(button.dataset.guideTarget);
+      if (target) { target.scrollIntoView({behavior:"smooth",block:"center"}); target.setAttribute("tabindex","-1"); target.focus({preventScroll:true}); }
+    }));
+  }
+  const guideInput = section.querySelector("#egid-guide-query");
+  section.querySelector("#egid-guide-search").addEventListener("click",()=>searchGuide(guideInput.value));
+  guideInput.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();searchGuide(guideInput.value);}});
+  section.querySelectorAll("[data-guide-query]").forEach(button=>button.addEventListener("click",()=>{
+    guideInput.value=button.dataset.guideQuery;searchGuide(guideInput.value);
+  }));
+
   function renderAssets(items) {
     const box = section.querySelector("#egid-v16-opportunities");
     if (!items.length) {
       box.innerHTML = `<p class="egid-portal__catalog-status">${t("لا توجد فرص منشورة مطابقة حالياً.", "No matching published opportunities are available right now.")}</p>`;
       return;
     }
-    box.innerHTML = items.map((a) => {
+    guideCatalog.assets = items;\n    box.innerHTML = items.map((a, index) => {
       const title = a.title_ar || a.asset_title || a.title_en || a.name;
       const price = money(a.asking_price, a.currency);
       const links = [];
@@ -81,7 +154,7 @@
           ${points.length ? `<div class="egid-portal__vertices">${points.map((p, i) => `<span>P${i + 1}: ${safe(Number(p.latitude).toFixed(7))}, ${safe(Number(p.longitude).toFixed(7))}</span>`).join("")}</div>` : ""}
         </div>`;
       })() : "";
-      return `<article class="egid-portal__catalog-card">
+      return `<article id="asset-${index}" class="egid-portal__catalog-card">
         <div class="egid-portal__catalog-card-top"><span class="egid-portal__catalog-type">${safe(a.asset_type)}</span><span class="egid-portal__catalog-status-pill">${t("منشور بعد المراجعة", "Published after review")}</span></div>
         <h3>${safe(title)}</h3>
         <p>${safe([a.governorate, a.city, a.industrial_zone].filter(Boolean).join(" · "))}</p>
@@ -108,7 +181,7 @@
       box.innerHTML = `<p class="egid-portal__catalog-status">${t("لا توجد خدمات منشورة حالياً. هذا لا يعني أن الخدمات المرجعية غير موجودة؛ يلزم اعتمادها ونشرها من الإدارة.", "No services are currently published. Reference categories are not live until reviewed and published by EGID management.")}</p>`;
       return;
     }
-    box.innerHTML = items.map((s) => `<article class="egid-portal__catalog-card">
+    guideCatalog.services = items;\n    box.innerHTML = items.map((s, index) => `<article id="service-${index}" class="egid-portal__catalog-card">
       <div class="egid-portal__catalog-card-top"><span class="egid-portal__catalog-type">${safe(s.category_ar || s.category_en)}</span><span class="egid-portal__catalog-status-pill">${safe(s.availability_status)}</span></div>
       <h3>${safe(language() === "ar" ? s.title_ar : (s.title_en || s.title_ar))}</h3>
       <p>${safe(language() === "ar" ? s.description_ar : (s.description_en || s.description_ar))}</p>
@@ -117,7 +190,7 @@
   }
 
   function renderReference(data) {
-    const publishedStages = data.published_project_stages || [];
+    const publishedStages = data.published_project_stages || [];\n    guideCatalog.stages = (publishedStages.length ? publishedStages : (data.project_stages || [])).map((x)=>({...x,_published:publishedStages.length>0}));\n    guideCatalog.optional = data.optional_project_stages || [];
     const usePublishedStages = publishedStages.length > 0;
     const visibleStages = usePublishedStages ? publishedStages : (data.project_stages || []);
     const notice = section.querySelector(".egid-portal__reference-notice");
@@ -125,16 +198,16 @@
       ? t("تظهر المراحل التي راجعتها EGID واعتمدت نشرها. حالة مشروعك الفعلية تظهر من ملف المشروع.", "These stages were reviewed and published by EGID. Your live project state remains in your project record.")
       : t("المراحل التالية محتوى مرجعي قيد مراجعة واعتماد EGID. لا تمثل حالة مشروعك الفعلية أو مددًا أو تكاليف أو موافقات حكومية.", "The following stages are RC7 reference content pending EGID review. They do not represent your live project status, durations, costs or government approvals.");
     const stages = section.querySelector("#egid-v16-project-stages");
-    stages.innerHTML = visibleStages.map((s) => `<article class="egid-portal__stage-card">
+    stages.innerHTML = visibleStages.map((s, index) => `<article id="stage-${index}" class="egid-portal__stage-card">
       <span class="egid-portal__stage-number">${safe(s.number || s.sequence)}</span>
       <div><h3>${safe(language() === "ar" ? s.title_ar : s.title_en)}</h3>
       <p>${safe(language() === "ar" ? s.description_ar : s.description_en)}</p>
       <small>${usePublishedStages ? t("محتوى منشور بعد المراجعة", "Published after review") : t("محتوى مرجعي — قيد المراجعة", "Reference content — pending review")}</small></div>
     </article>`).join("");
     section.querySelector("#egid-v16-optional-stages").innerHTML = (data.optional_project_stages || []).map((s) => `<article class="egid-portal__stage-card"><div><h3>${safe(language() === "ar" ? s.title_ar : s.title_en)}</h3><p>${safe(s.description_ar)}</p><small>${t("امتداد اختياري — قيد الاعتماد", "Optional extension — pending review")}</small></div></article>`).join("");
-    const publishedWorkflows = data.published_operating_workflows || [];
+    const publishedWorkflows = data.published_operating_workflows || [];\n    guideCatalog.workflows = (publishedWorkflows.length ? publishedWorkflows : (data.operating_workflows || [])).map((x)=>({...x,_published:publishedWorkflows.length>0}));
     const visibleWorkflows = publishedWorkflows.length ? publishedWorkflows : (data.operating_workflows || []);
-    section.querySelector("#egid-v16-workflows").innerHTML = visibleWorkflows.map((w) => `<article class="egid-portal__workflow-card"><h3>${safe(language() === "ar" ? w.title_ar : w.title_en)}</h3><p>${safe(w.scope || w.scope_reference)}</p><ol>${(w.steps || []).map(step => `<li>${safe(step)}</li>`).join("")}</ol><small>${publishedWorkflows.length ? t("مسار منشور بعد المراجعة", "Published after review") : t("مسار مرجعي — لا يغير سير العمل الفعلي", "Reference workflow — does not change live workflow")}</small></article>`).join("");
+    section.querySelector("#egid-v16-workflows").innerHTML = visibleWorkflows.map((w, index) => `<article id="workflow-${index}" class="egid-portal__workflow-card"><h3>${safe(language() === "ar" ? w.title_ar : w.title_en)}</h3><p>${safe(w.scope || w.scope_reference)}</p><ol>${(w.steps || []).map(step => `<li>${safe(step)}</li>`).join("")}</ol><small>${publishedWorkflows.length ? t("مسار منشور بعد المراجعة", "Published after review") : t("مسار مرجعي — لا يغير سير العمل الفعلي", "Reference workflow — does not change live workflow")}</small></article>`).join("");
   }
 
   function call(method, args, done, fail) {
