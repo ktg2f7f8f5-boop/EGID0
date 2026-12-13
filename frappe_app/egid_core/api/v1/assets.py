@@ -645,6 +645,7 @@ def calculate_asset_cad_calibration(asset_name, source_crs, target_crs,
     doc.cad_calibration_status = "Calculated - Pending Review"
     doc.cad_control_points_count = calibration["control_points_count"]
     doc.cad_rms_error_m = calibration["rms_error_m"]
+    doc.cad_control_residuals_json = json.dumps(calibration["residuals_m"])
     doc.cad_max_residual_m = calibration["max_residual_m"]
     doc.cad_measured_area_sqm = measured["area_sqm"]
     doc.cad_perimeter_m = measured["perimeter_m"]
