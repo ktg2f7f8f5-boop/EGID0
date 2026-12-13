@@ -133,8 +133,10 @@ EGID is not a payment processor, collection channel, wallet, escrow service, or 
 
 - Prohibited in EGID: payment gateway/SDK integrations, checkout, payment links, card/bank forms, initiation of transfers, wallet balances, bank/card account identifiers, credentials, PINs, OTPs, CVVs, payment tokens, gateway sessions/webhooks, and sensitive payment-channel details.
 - Permitted customer-facing financial summary, subject to role and owner scope: amount due, amount paid, remaining balance, due date, and neutral status (unpaid/partially paid/paid/under review).
-- Authorized EGID staff may record/reconcile the outcome of an external payment. Changes must be audited with actor, timestamp, reason, and prior/new values. Customers have read-only access to their own summary.
-- Do not upload/store bank statements, card images, credentials, or sensitive payment evidence. Keep sensitive proof outside EGID; retain only a non-sensitive reconciliation reference when operationally necessary.
+- The owner (System Manager) and authorized EGID Finance Officers may record external settlements inside EGID: full or partial instalments, amount/date/currency, a settlement document or statement, or a documented manual confirmation such as "Paid". Multiple instalments must remain separate append-only records and roll up to amount paid and remaining balance.
+- Evidence files are permitted only when they are settlement receipts/statements relevant to the transaction, stored privately and visible only to authorized finance/owner roles. A manual confirmation without a file must include a reason/note and the recording actor/time.
+- Every entry and reconciliation must be audited with actor, timestamp, reason, and prior/new summary values. Customers have read-only access to their own financial summary and do not submit payment references or proof.
+- Continue to prohibit card images, full bank-account credentials, passwords, PINs, OTPs, CVVs, payment tokens, gateway sessions, and unrelated sensitive bank documents. Do not expose bank/card identifiers or credentials in customer views.
 - This boundary applies to brokerage, consultations, services, products, suppliers and all future commercial flows. A store inquiry or quotation must never imply in-platform checkout or collection.
 
 This is a security and privacy boundary, not merely a dormant feature flag. No payment-processing integration is authorized.
