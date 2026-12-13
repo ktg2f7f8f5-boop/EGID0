@@ -259,6 +259,12 @@
       "read_only": 1
     },
     {
+      "fieldname": "consultation_due_date",
+      "label": "Consultation Payment Due Date",
+      "fieldtype": "Date",
+      "read_only": 1
+    },
+    {
       "fieldname": "consultation_amount_paid",
       "label": "Consultation Amount Paid",
       "fieldtype": "Currency",
