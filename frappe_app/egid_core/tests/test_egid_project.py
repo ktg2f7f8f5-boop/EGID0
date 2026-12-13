@@ -41,6 +41,8 @@ class TestEGIDProject(FrappeTestCase):
             "EGID Service Request",
             "EGID License Compliance Record",
             "EGID Brokerage Deal",
+            "EGID Project Stage Template",
+            "EGID Operating Workflow Template",
         }.issubset(linked_doctypes))
         for doctype in linked_doctypes:
             self.assertTrue(frappe.db.exists("DocType", doctype), doctype)
@@ -68,6 +70,7 @@ class TestEGIDProject(FrappeTestCase):
             "EGID License Compliance Record", "EGID Brokerage Case",
             "EGID Brokerage Mandate", "EGID Brokerage Deal",
             "Sales Invoice", "Purchase Invoice", "Payment Entry", "Task", "Event",
+            "EGID Project Stage Template", "EGID Operating Workflow Template",
         }
         actual_links = {
             row.link_to for row in workspace.links
