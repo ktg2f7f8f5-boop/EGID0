@@ -75,3 +75,19 @@ class TestEGIDFinancePolicy(FrappeTestCase):
         })
         with self.assertRaises(frappe.ValidationError):
             doc.validate()
+
+    def test_duplicate_policy_version_is_rejected(self):
+        from egid_core.egid_finance.doctype.egid_finance_policy.egid_finance_policy import EGIDFinancePolicy
+        doc = EGIDFinancePolicy({
+            "doctype": "EGID Finance Policy",
+            "policy_code": "BROKERAGE_COMMISSION",
+            "policy_name": "Commission policy test",
+            "policy_version": 1,
+            "policy_basis": "Percentage",
+            "policy_value": 2.0,
+            "effective_from": "2026-01-01",
+            "status": "Draft",
+        })
+        with patch("egid_core.egid_finance.doctype.egid_finance_policy.egid_finance_policy.frappe.db.exists", return_value="EGID-FPOL-2026-00001"):
+            with self.assertRaises(frappe.ValidationError):
+                doc.validate()
