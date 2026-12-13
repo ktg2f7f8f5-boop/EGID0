@@ -481,6 +481,12 @@ class TestEGIDFoundation(FrappeTestCase):
             permissions = [p for p in meta.permissions if p.role == role]
             self.assertTrue(permissions, role)
             self.assertTrue(all(not p.delete for p in permissions), role)
+        with patch("frappe.get_roles", return_value=["EGID Finance Officer"]):
+            finance_fields = set(meta.get_permitted_fieldnames(user="finance@example.test", permission_type="read"))
+        with patch("frappe.get_roles", return_value=["EGID Read Only Auditor"]):
+            auditor_fields = set(meta.get_permitted_fieldnames(user="auditor@example.test", permission_type="read"))
+        self.assertIn("evidence_file", finance_fields)
+        self.assertNotIn("evidence_file", auditor_fields)
 
     def test_receipt_reference_defaults_to_generated_receipt_name(self):
         receipt = frappe.new_doc("EGID Brokerage Payment Receipt")
@@ -872,6 +878,12 @@ class TestEGIDFoundation(FrappeTestCase):
         auditor = [p for p in meta.permissions if p.role == "EGID Read Only Auditor"]
         self.assertTrue(auditor)
         self.assertTrue(all(p.read and not p.write and not p.create and not p.delete for p in auditor))
+        with patch("frappe.get_roles", return_value=["EGID Finance Officer"]):
+            finance_fields = set(meta.get_permitted_fieldnames(user="finance@example.test", permission_type="read"))
+        with patch("frappe.get_roles", return_value=["EGID Read Only Auditor"]):
+            auditor_fields = set(meta.get_permitted_fieldnames(user="auditor@example.test", permission_type="read"))
+        self.assertIn("evidence_file", finance_fields)
+        self.assertNotIn("evidence_file", auditor_fields)
 
     def test_customer_cannot_submit_consultation_payment_reference(self):
         from egid_core.api.v1.requests import (
