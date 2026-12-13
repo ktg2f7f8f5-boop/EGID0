@@ -249,6 +249,28 @@
       "fieldtype": "Currency"
     },
     {
+      "fieldname": "consultation_fee_currency",
+      "label": "Consultation Fee Currency",
+      "fieldtype": "Select",
+      "options": "EGP\nUSD\nEUR",
+      "default": "EGP",
+      "reqd": 1
+    },
+    {
+      "fieldname": "consultation_amount_paid",
+      "label": "Consultation Amount Paid",
+      "fieldtype": "Currency",
+      "read_only": 1,
+      "default": 0
+    },
+    {
+      "fieldname": "consultation_remaining_balance",
+      "label": "Consultation Remaining Balance",
+      "fieldtype": "Currency",
+      "read_only": 1,
+      "default": 0
+    },
+    {
       "fieldname": "consultation_transfer_reference",
       "label": "Bank Transfer Reference",
       "fieldtype": "Data"
@@ -257,7 +279,7 @@
       "fieldname": "consultation_payment_status",
       "label": "Payment Review Status",
       "fieldtype": "Select",
-      "options": "Not Required\nAwaiting Reference\nUnder Review\nApproved\nRejected",
+      "options": "Not Required\nUnpaid\nPartially Paid\nPaid\nAwaiting Reference\nUnder Review\nApproved\nRejected",
       "default": "Not Required"
     },
     {
