@@ -185,5 +185,5 @@ test("native Desk page provides restricted human CAD calibration and boundary re
   assert.match(assetReviewPage, /Calculated - Pending Review/);
   assert.match(assetReviewPage, /Publishing remains a separate gate/i);
   assert.match(projectWorkspace, /egid-asset-review/);
-  assert.match(wfSource, /egid_asset_review\/egid_asset_review\.js/);
+  assert.match(workflowSource, /egid_asset_review\/egid_asset_review\.js/);
 });
