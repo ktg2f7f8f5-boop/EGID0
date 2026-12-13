@@ -253,10 +253,29 @@
   if (languageButton) languageButton.addEventListener("click", () => {
     window.setTimeout(() => {
       if (root.dataset.rc7CatalogMounted === "1") {
-        // Rebuild localized labels after the native portal toggles its language.
         const current = section;
         current.querySelectorAll("[data-rc7-ar][data-rc7-en]").forEach((node) => {
           node.textContent = language() === "ar" ? node.dataset.rc7Ar : node.dataset.rc7En;
+        });
+        const ar = language() === "ar";
+        const guide = current.querySelector("#egid-customer-guide");
+        if (guide) {
+          guide.querySelector("h2").textContent = ar ? "المساعد الشخصي ودليل EGID" : "EGID Personal Guide";
+          guide.querySelector(".egid-portal__source-pill").textContent = ar ? "بحث وإرشاد" : "Search & guidance";
+          guide.querySelector(".egid-portal__catalog-note").textContent = ar
+            ? "ابحث عن فرصة أو خدمة أو مرحلة أو مسار. سيعرض الدليل المحتوى المنشور أو يوضح إن كان المحتوى مرجعياً قيد المراجعة."
+            : "Search opportunities, services, stages or workflows. The guide distinguishes published content from reference material pending review.";
+          const input = guide.querySelector("#egid-guide-query");
+          input.placeholder = ar ? "مثال: أرض صناعية، ترخيص، خطوط إنتاج، تمويل، تصدير…" : "Try: industrial land, licensing, production lines, finance, export…";
+          input.setAttribute("aria-label", ar ? "ابحث في أقسام ومحتوى EGID" : "Search EGID sections and content");
+          guide.querySelector("#egid-guide-search").textContent = ar ? "ابحث" : "Search";
+          const labels = ar ? ["الفرص الصناعية","الخدمات","مراحل المشروع","الخرائط والمعايرة"] : ["Opportunities","Services","Project stages","Maps & calibration"];
+          guide.querySelectorAll("[data-guide-query]").forEach((button,index)=>button.textContent=labels[index]);
+          searchGuide(input.value);
+        }
+        quickNav.querySelectorAll("a").forEach((link,index)=>{
+          const labels = ar ? ["الدليل","الفرص","الخدمات","المراحل","مشروعاتي","طلباتي","الخريطة"] : ["Guide","Opportunities","Services","Stages","Projects","Requests","Map"];
+          link.textContent = labels[index];
         });
       }
     }, 0);
