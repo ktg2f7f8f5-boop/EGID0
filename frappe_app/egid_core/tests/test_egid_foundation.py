@@ -871,10 +871,17 @@ class TestEGIDFoundation(FrappeTestCase):
         self.assertTrue(all(p.read and not p.write and not p.create and not p.delete for p in auditor))
 
     def test_customer_cannot_submit_consultation_payment_reference(self):
-        from egid_core.api.v1.requests import submit_consultation_transfer_reference
+        from egid_core.api.v1.requests import (
+            record_consultation_payment, submit_consultation_transfer_reference,
+        )
         with patch("frappe.get_roles", return_value=["EGID Client"]):
             with self.assertRaises(frappe.PermissionError):
                 submit_consultation_transfer_reference("EGID-REQ-TEST", "REFERENCE-123")
+            with self.assertRaises(frappe.PermissionError):
+                record_consultation_payment(
+                    "EGID-REQ-TEST", 100, "Manual Confirmation",
+                    confirmation_note="Customer cannot record this.",
+                )
 
 
     def test_brokerage_manual_settlement_confirmation_requires_a_reason_not_a_file(self):
