@@ -185,7 +185,7 @@ def _reference_catalog_knowledge(language="ar"):
     costs and risk estimates are deliberately excluded from assistant guidance.
     """
     from egid_core.api.v1.rc7_content import (
-        CONTENT_STATUS, OPERATING_WORKFLOWS, OPTIONAL_STAGES,
+        CONTENT_STATUS, GUIDE_SECTIONS, OPERATING_WORKFLOWS, OPTIONAL_STAGES,
         PROJECT_STAGES, SERVICE_CATEGORIES,
     )
 
@@ -216,6 +216,14 @@ def _reference_catalog_knowledge(language="ar"):
         title = stage.get("title_en" if english else "title_ar") or stage.get("title_ar")
         description = stage.get("description_en" if english else "description_ar") or stage.get("description_ar")
         lines.append(f'{title} — {description}')
+    lines.extend(["", "EGID TOP-LEVEL SECTIONS (9) AND V16 CUSTOMER ROUTES:" if english else "أقسام EGID الرئيسية (9) وحالة مسارات العميل في V16:"])
+    for section in GUIDE_SECTIONS:
+        title = section.get("title_en" if english else "title_ar") or section.get("title_ar")
+        description = section.get("description_en" if english else "description_ar") or section.get("description_ar")
+        availability = section.get("availability_status") or ""
+        lines.append(f'{title} — {description} — {availability}')
+        if not section.get("target_id"):
+            lines.append(("No standalone customer route is enabled for this section yet." if english else "لا يوجد مسار مستقل مفعّل للعميل لهذا القسم حالياً."))
     lines.extend(["", "SERVICE CATEGORIES (13):" if english else "فئات الخدمات (13):"])
     for service in SERVICE_CATEGORIES:
         title = service.get("title_en" if english else "title_ar") or service.get("title_ar")
