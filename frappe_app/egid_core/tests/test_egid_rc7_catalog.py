@@ -71,7 +71,10 @@ class TestEGIDRC7Catalog(FrappeTestCase):
         self.assertEqual(result["items"][0]["description_ar"], "وصف")
         self.assertNotIn("review_notes", result["items"][0])
         self.assertNotIn("published_by", result["items"][0])
-        self.assertEqual(get_all.call_args.kwargs["filters"], {"publication_status": "Published"})
+        self.assertEqual(get_all.call_args.kwargs["filters"], {
+            "publication_status": "Published",
+            "availability_status": ["in", ["متاحة", "متاحة بشروط", "إحالة إلى مقدم خارجي معتمد"]],
+        })
 
     def test_service_draft_import_is_system_manager_only_and_never_publishes(self):
         from egid_core.api.v1 import rc7_catalog
