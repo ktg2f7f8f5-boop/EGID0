@@ -716,3 +716,63 @@ class TestEGIDFoundation(FrappeTestCase):
             self.assertRaises(frappe.PermissionError),
         ):
             assets.create_plot18_reference_draft()
+
+    def test_cad_affine_calibration_recovers_known_transform(self):
+        from egid_core.api.v1.cad import calibrate_affine, transform_polygon
+
+        controls = [
+            {"source_x": 0, "source_y": 0, "target_x": 1000, "target_y": 2000},
+            {"source_x": 100, "source_y": 0, "target_x": 1200, "target_y": 2010},
+            {"source_x": 0, "source_y": 100, "target_x": 970, "target_y": 2200},
+            {"source_x": 100, "source_y": 100, "target_x": 1170, "target_y": 2210},
+        ]
+        result = calibrate_affine(controls)
+        self.assertAlmostEqual(result["rms_error_m"], 0.0, places=8)
+        self.assertEqual(result["control_points_count"], 4)
+        polygon = transform_polygon(
+            [{"x": 0, "y": 0}, {"x": 100, "y": 0},
+             {"x": 100, "y": 100}, {"x": 0, "y": 100}],
+            result["parameters"],
+        )
+        self.assertAlmostEqual(polygon["area_sqm"], 46000.0, places=5)
+        self.assertAlmostEqual(polygon["perimeter_m"], 860.0, places=5)
+        self.assertEqual(polygon["boundary_status"], "Pending Survey Review")
+
+    def test_cad_affine_calibration_rejects_collinear_controls(self):
+        from egid_core.api.v1.cad import calibrate_affine
+
+        controls = [
+            {"source_x": 0, "source_y": 0, "target_x": 0, "target_y": 0},
+            {"source_x": 1, "source_y": 1, "target_x": 2, "target_y": 2},
+            {"source_x": 2, "source_y": 2, "target_x": 4, "target_y": 4},
+        ]
+        with self.assertRaises(ValueError):
+            calibrate_affine(controls)
+
+    def test_cad_affine_calibration_rejects_non_finite_coordinates(self):
+        from egid_core.api.v1.cad import calibrate_affine
+
+        controls = [
+            {"source_x": 0, "source_y": 0, "target_x": 0, "target_y": 0},
+            {"source_x": 1, "source_y": 0, "target_x": 1, "target_y": 0},
+            {"source_x": 0, "source_y": 1, "target_x": 0, "target_y": 1},
+        ]
+        controls[1]["target_x"] = float("nan")
+        with self.assertRaises(ValueError):
+            calibrate_affine(controls)
+
+    def test_cad_calibration_endpoint_is_post_only_and_reviewer_guarded(self):
+        from egid_core.api.v1 import assets
+
+        allowed = frappe.allowed_http_methods_for_whitelisted_func.get(
+            assets.calculate_asset_cad_calibration
+        )
+        self.assertEqual(set(allowed), {"POST"})
+        with (
+            patch("egid_core.api.v1.assets.frappe.get_roles",
+                  return_value=["EGID Brokerage Officer"]),
+            self.assertRaises(frappe.PermissionError),
+        ):
+            assets.calculate_asset_cad_calibration(
+                "EGID-AST-TEST", "LOCAL", "EPSG:32636", "Meters", "[]", "[]"
+            )
