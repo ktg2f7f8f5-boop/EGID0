@@ -75,3 +75,14 @@ test("empty-search suggestions adapt to the active EGID section", () => {
   assert.match(guide, /Review project stages and completion gates/);
   assert.match(guide, /Explore financing options/);
 });
+
+test("assistant listens for backend configuration changes on window and retries the full catalog", () => {
+  assert.match(guide, /window\.addEventListener\("egid:backend-config-changed"/);
+  assert.match(guide, /remoteLoadStarted = false/);
+  assert.match(guide, /client\.getReferenceCatalog\(\)/);
+});
+
+test("published stage document requirements are displayed from the Frappe API field", () => {
+  assert.match(guide, /row\.documents \|\| row\.required_documents/);
+  assert.match(guide, /Reference sections, stages and workflows loaded/);
+});
