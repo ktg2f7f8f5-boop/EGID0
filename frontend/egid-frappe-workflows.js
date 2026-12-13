@@ -269,6 +269,7 @@
                   <input id="egid-cad-source-crs-${esc(item.name)}" placeholder="${tr("نظام إحداثيات ملف CAD / EPSG","CAD source CRS / EPSG")}" value="${esc(item.cad_source_crs || "")}"/>
                   <input id="egid-cad-target-crs-${esc(item.name)}" placeholder="${tr("النظام المسقط المستهدف / EPSG","Target projected CRS / EPSG")}" value="${esc(item.cad_target_crs || "")}"/>
                   <select id="egid-cad-units-${esc(item.name)}">
+                    <option value="" ${!["Meters","Millimeters","Feet"].includes(item.cad_source_units) ? "selected" : ""}>${tr("أكد وحدات الرسم أولاً","Confirm drawing units first")}</option>
                     ${["Meters","Millimeters","Feet"].map(unit => `<option value="${unit}" ${unit === item.cad_source_units ? "selected" : ""}>${unit}</option>`).join("")}
                   </select>
                 </div>
