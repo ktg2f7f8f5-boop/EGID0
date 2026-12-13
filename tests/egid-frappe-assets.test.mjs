@@ -98,3 +98,41 @@ test("coordinate submission UI and reviewer action are wired to authenticated Fr
   assert.match(workflows, /reviewAssetCoordinates/);
   assert.match(client, /egid_core\.api\.v1\.assets\.review_asset_coordinates/);
 });
+
+
+test("published opportunity projection carries CAD measurements and withholds unapproved parcel vertices", () => {
+  const projection = api.slice(api.indexOf("def list_published"), api.indexOf("def submit_asset"));
+  for (const field of ["cad_source_crs", "cad_target_crs", "cad_source_units", "cad_calibration_status", "cad_measured_area_sqm", "cad_perimeter_m", "cad_transformed_vertices_json"]) {
+    assert.ok(projection.includes('"'+field+'"'), "published projection missing "+field);
+  }
+  assert.match(projection, /cad_calibration_status.*Approved/);
+  assert.match(projection, /cad_boundary_review_status.*Verified/);
+  assert.match(projection, /cad_transformed_vertices_json.*None/);
+});
+
+test("review queue and authenticated UI expose CAD calibration and boundary review actions", async () => {
+  const workflows = await readFile(new URL("../frontend/egid-frappe-workflows.js", import.meta.url), "utf8");
+  const client = await readFile(new URL("../frontend/egid-frappe-client.js", import.meta.url), "utf8");
+  const queue = api.slice(api.indexOf("def list_review_queue"), api.indexOf("def list_inquiries"));
+  for (const field of ["cad_source_vertices_json", "cad_source_crs", "cad_target_crs", "cad_source_units", "cad_calibration_status"]) {
+    assert.ok(queue.includes('"'+field+'"'), "review queue missing "+field);
+  }
+  assert.match(api, /def calculate_asset_cad_calibration/);
+  assert.match(api, /def review_asset_cad_boundary/);
+  assert.match(workflows, /data-egid-cad-calibrate/);
+  assert.match(workflows, /data-egid-cad-review/);
+  assert.match(client, /calculate_asset_cad_calibration/);
+  assert.match(client, /review_asset_cad_boundary/);
+});
+
+test("opportunity detail renders reviewed parcel outline, side lengths, CRS and map links", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const workflows = await readFile(new URL("../frontend/egid-frappe-workflows.js", import.meta.url), "utf8");
+  assert.match(html, /cadOpportunityDetails/);
+  assert.match(html, /cadTransformedVertices/);
+  assert.match(html, /Target projected CRS/);
+  assert.match(html, /maps\.apple\.com/);
+  assert.match(workflows, /cadTargetCrs/);
+  assert.match(workflows, /cadMeasuredAreaSqm/);
+  assert.match(workflows, /cadBoundaryReviewStatus/);
+});
