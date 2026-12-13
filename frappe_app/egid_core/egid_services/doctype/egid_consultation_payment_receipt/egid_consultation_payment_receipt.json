@@ -54,17 +54,20 @@
     {
       "fieldname": "evidence_file",
       "label": "Private Settlement Evidence",
-      "fieldtype": "Attach"
+      "fieldtype": "Attach",
+      "permlevel": 1
     },
     {
       "fieldname": "settlement_reference",
       "label": "Non-sensitive Internal Reference",
-      "fieldtype": "Data"
+      "fieldtype": "Data",
+      "permlevel": 1
     },
     {
       "fieldname": "confirmation_note",
       "label": "Finance Confirmation Note",
-      "fieldtype": "Small Text"
+      "fieldtype": "Small Text",
+      "permlevel": 1
     },
     {
       "fieldname": "recorded_by",
@@ -108,6 +111,18 @@
       "report": 1,
       "delete": 0,
       "permlevel": 0
+    },
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "permlevel": 1
+    },
+    {
+      "role": "EGID Finance Officer",
+      "read": 1,
+      "write": 1,
+      "permlevel": 1
     }
   ],
   "sort_field": "paid_on",
