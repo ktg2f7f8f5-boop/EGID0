@@ -1,5 +1,5 @@
 // EGID Service Worker — app shell cache. Bump CACHE_VERSION with each release.
-const CACHE_VERSION = 'egid-v26-map-and-mobile-form-refresh-20261213';
+const CACHE_VERSION = 'egid-v28-customer-guide-navigation-20261213';
 const SHELL = [
   './',
   './index.html',
@@ -15,6 +15,7 @@ const SHELL = [
   './frontend/egid-frappe-workflows.js',
   './frontend/egid-gpt-assistant.js',
   './frontend/egid-assistant-hub.js',
+  './frontend/egid-customer-guide.js',
   './fonts/cairo-arabic-400-normal.woff2',
   './fonts/cairo-latin-400-normal.woff2',
   './fonts/cairo-latin-ext-400-normal.woff2',
