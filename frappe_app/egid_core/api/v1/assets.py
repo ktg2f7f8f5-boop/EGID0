@@ -518,10 +518,49 @@ def ensure_plot18_reference_draft():
     )
     if existing:
         doc = frappe.get_doc("EGID Industrial Asset", existing)
+        # Backfill only empty reference fields. Preserve all reviewer-entered values,
+        # verification decisions, publication state and any previously corrected data.
+        reference_defaults = {
+            "google_maps_url": "https://maps.app.goo.gl/dtAsXnwoXrsTe8m46?g_st=ic",
+            "apple_maps_url": "https://maps.apple.com/?ll=30.2045514,31.7491324&q=AST-18%20reference%20pin",
+            "latitude": 30.2045514,
+            "longitude": 31.7491324,
+            "coordinate_source": "Google Maps shared location",
+            "coordinate_review_note": (
+                "Google reference pin resolved to 30.2045514, 31.7491324. "
+                "This is not a surveyed parcel centroid or approved boundary."
+            ),
+            "cad_source_vertices_json": json.dumps([
+                {"id": "P1", "x": 8007.104, "y": 3081.595},
+                {"id": "P2", "x": 8041.712, "y": 3033.151},
+                {"id": "P3", "x": 8071.001, "y": 3054.801},
+                {"id": "P4", "x": 8036.296, "y": 3103.808},
+            ]),
+            "cad_source_units": "Unknown",
+            "cad_calibration_status": "Evidence Required",
+            "cad_boundary_review_status": "Not Submitted",
+        }
+        backfilled = []
+        for fieldname, value in reference_defaults.items():
+            if not doc.get(fieldname):
+                doc.set(fieldname, value)
+                backfilled.append(fieldname)
+        if (
+            doc.latitude is not None
+            and doc.longitude is not None
+            and doc.coordinate_status in (None, "", "Not Provided")
+        ):
+            doc.coordinate_status = "Submitted"
+            backfilled.append("coordinate_status")
+        if backfilled:
+            _save_asset_workflow(doc)
         return {
             "name": doc.name,
             "created": False,
+            "backfilled_fields": backfilled,
             "coordinate_status": doc.coordinate_status,
+            "latitude": doc.latitude,
+            "longitude": doc.longitude,
             "verification_status": doc.verification_status,
             "publication_status": doc.publication_status,
         }
@@ -555,7 +594,7 @@ def ensure_plot18_reference_draft():
             "only and does not represent a verified cadastral boundary or proof of title."
         ),
         "location_address": "East Al-Robiki (Developers), 10th of Ramadan, Al-Sharqia, Egypt",
-        "google_maps_url": "https://maps.app.goo.gl/H2cSUKrJHyFkRFi46?g_st=ic",
+        "google_maps_url": "https://maps.app.goo.gl/dtAsXnwoXrsTe8m46?g_st=ic",
         "apple_maps_url": "https://maps.apple.com/?ll=30.2045514,31.7491324&q=AST-18%20reference%20pin",
         "latitude": 30.2045514,
         "longitude": 31.7491324,
