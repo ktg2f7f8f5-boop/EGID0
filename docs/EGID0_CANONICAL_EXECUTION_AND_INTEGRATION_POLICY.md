@@ -110,3 +110,17 @@ Integrated on this branch:
 - Added Frappe runtime coverage for 15 bilingual records, idempotency and preservation of existing edits.
 
 Validation is pending on the latest branch head; do not mark this integration complete until static checks and Frappe v16 + MariaDB runtime tests pass. GitHub Pages remains a static preview only. No publication, production deployment, external repo changes or branch creation was performed.
+
+## 2026-12-14 architecture decision — dormant Customer Account Hub and Company Product Store
+
+The founder-approved direction is recorded in `docs/EGID0_FUTURE_CUSTOMER_HUB_AND_COMPANY_STORE.md` and the declarative registry `frappe_app/egid_core/config/egid_future_modules.json`.
+
+- Reserve the future unified **حسابي / My Account** hub as the prominent central customer destination, composing existing owner-scoped EGID records and capabilities without duplicating customer, project, request, consultation, brokerage, document or payment records.
+- Reserve the future curated **Company Product Store** for approved industrial/commercial company products, with EGID-controlled supplier/product review and inquiry/RFQ-first commercial flow.
+- Both future modules are **Coming soon / Dormant**: disabled, not customer-visible, not wired into runtime, and with no new routes, portal menu items, public APIs, DocTypes, seed data, notifications, checkout or payment processing.
+- Preserve the existing authenticated `/egid-portal` and its current behavior; the future Account Hub is not a replacement or a reason to interrupt the current portal.
+- Supplier self-service publication and open marketplace behavior are not allowed. Public product publication requires EGID review.
+- Added a Frappe test that asserts the registry remains dormant and the existing portal is preserved.
+- Activation requires a separate explicit decision and completion of the mapping, security, bilingual UX, lifecycle, and Frappe v16 runtime acceptance gates in the future-modules design document.
+
+This is an architectural reservation and dormant configuration only. It does not claim that the Account Hub or Store is implemented or operating. No production deployment, external repository modification, or branch creation was performed.
