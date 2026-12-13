@@ -35,7 +35,8 @@ The central **حسابي / My Account** destination is intended to consolidate:
 - Requested, active, completed, deferred, and unavailable services.
 - Customer-visible documents and evidence.
 - Official EGID messages and notifications.
-- Payment references, manually reviewed receipts, and customer-visible dues where enabled.
+- Customer-visible financial status summaries only: total due, total paid, remaining balance, due date, and a neutral status (unpaid/partially paid/paid/under review) where enabled. Values are recorded or reconciled by authorized EGID staff after an external payment/collection; the platform does not execute the transaction.
+- No bank account/card data, credentials, PINs, OTPs, CVVs, payment tokens, gateway sessions, or sensitive payment-channel details are collected, stored, displayed, or transmitted. Payment evidence and sensitive bank documents remain outside EGID; record only a non-sensitive internal reconciliation reference if required.
 - Favorites, preferences, language, and privacy controls.
 
 ### Data ownership and integration
@@ -68,7 +69,7 @@ Initial catalogue domains may include:
 - Suppliers cannot directly publish or alter public catalogue content.
 - Every public product/offer must have a review trail, publication status, owner, source evidence, and last verification date.
 - Unverified prices, stock, lead times, certifications, and warranties must be displayed as unavailable/not verified, never guessed.
-- No checkout, card processing, escrow, or automated settlement is implied by this dormant scope. Initial commercial flow is inquiry / request for quotation, EGID review, controlled negotiation, and documented agreement.
+- No checkout, payment link, payment gateway, card/bank transfer initiation, escrow, collection, or automated settlement is provided by EGID. All payments and collections take place outside the platform. EGID may display only the resulting non-sensitive accounting status: amount due, amount paid, remaining balance, due date, and reviewed status. Authorized staff update/reconcile these values with an audit trail; no financial credentials, bank/card identifiers, OTPs, CVVs, payment tokens, gateway data, or sensitive payment-channel details may enter EGID. Initial commercial flow is inquiry / request for quotation, EGID review, controlled negotiation, and documented agreement.
 - Any future order, delivery, installation, or commissioning workflow must be mapped to existing project/service/brokerage records before new records are designed.
 
 ### Conceptual future entities (not created in this dormant phase)
@@ -86,6 +87,9 @@ While the Company Store is in experimental preview:
 - Keep the Store preview reachable only from **المزيد** using the existing role-aware navigation gate; do not add it as a primary bottom tab or expose it as a live commerce destination.
 - The Store preview may show only illustrative product categories and clearly labelled preview/coming-soon states. It must not show fabricated supplier identities, real-looking offers, unverified prices, stock, or product claims.
 - Do not expose public or guest APIs for Store data or enable operational inquiries.
+- EGID must never process or collect payments or collections. No payment gateway/SDK, checkout, payment link, bank/card form, payment credential, OTP/CVV/token capture, or payment-channel integration is permitted.
+- Financial display is read-only for customers and limited to amount due, amount paid, remaining balance, due date, and reviewed status. Only authorized EGID staff may record/reconcile these values; every change requires actor, timestamp, reason, and audit history.
+- Do not upload/store bank statements, card images, payment credentials, or sensitive payment evidence. Keep sensitive proof outside EGID; optionally retain only a non-sensitive reconciliation reference.
 - Do not create DocTypes, seed records, sample products, supplier accounts, or operational workflows for them.
 - Do not schedule jobs, notifications, emails, or supplier onboarding for them.
 - Do not publish catalogue content or accept product orders.
@@ -116,6 +120,7 @@ Activation requires a separately recorded EGID decision and all of the following
 | Existing Account destination | Active and vital | Prominent central bottom-navigation entry | Existing capability; preserve and continue testing |
 | Company Product Store | Experimental preview under More | Visible under More as illustrative categories only | No live catalogue/API/inquiries/orders |
 | Supplier self-service publication | Not in scope | Hidden | Not implemented |
-| Product checkout/payment | Not in scope for initial store | Hidden | Not implemented |
+| Product checkout/payment | Prohibited inside EGID | Hidden | No gateway, checkout, payment links, or payment processing |
+| Financial status display | Allowed, controlled | Authorized customer sees summary only | Due/paid/remaining/date/status; staff reconciliation and audit only |
 
 No production deployment or external repository modification is authorized by this design decision.
