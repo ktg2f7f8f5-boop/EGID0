@@ -78,7 +78,7 @@ def list_published(start=0, page_length=20, city=None, asset_type=None):
             "title_ar", "title_en", "description_ar", "description_en",
             "land_area_sqm", "built_area_sqm", "asking_price", "currency",
             "license_status", "license_expiry_date",
-            "cad_source_crs", "cad_source_units", "cad_calibration_method", "cad_calibration_status",
+            "cad_source_crs", "cad_source_units", "cad_target_crs", "cad_calibration_method", "cad_calibration_status",
             "cad_control_points_count", "cad_rms_error_m", "cad_max_residual_m",
             "cad_measured_area_sqm", "cad_perimeter_m", "cad_boundary_review_status",
             "cad_transformed_vertices_json",
