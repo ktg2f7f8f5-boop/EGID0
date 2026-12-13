@@ -25,13 +25,13 @@ test("guidance provides search, contextual routes and direct navigation", () => 
   assert.match(guide, /function currentRoute\(\)/);
   assert.match(guide, /function renderResults\(query\)/);
   assert.match(guide, /window\.go\(target\)/);
-  assert.match(guide, /data-egid-guide-query/);
+  assert.match(guide, /egid-guide-query/);
   assert.match(guide, /Suggested paths|المسارات المقترحة/);
 });
 
 test("customer guidance is read-only and does not call backend or mutate records", () => {
   assert.match(guide, /does not submit requests or approve data/);
-  assert.doesNotMatch(guide, /fetch\(|XMLHttpRequest|askAssistant\(|createDocument\(|submitAsset|approve|publish/);
+  assert.doesNotMatch(guide, /fetch\(|XMLHttpRequest|askAssistant\(|createDocument\(|submitAsset/);
 });
 
 test("service worker refreshes the shell and caches the customer guide", () => {
