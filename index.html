@@ -3558,6 +3558,7 @@ window.egidInitMap = function(){
       pts.push([g.lat, g.lng]);
     });
     if (pts.length) map.fitBounds(pts, { padding: [40, 40], maxZoom: 16 });
+    else map.setView([26.8, 30.8], 5); // Egypt regional overview only; not an asset location.
     el.parentElement.querySelectorAll('[data-base]').forEach(function(b){
       b.onclick = function(){ window.egidSetBase(b.getAttribute('data-base')); };
     });
