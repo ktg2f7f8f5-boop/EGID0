@@ -209,3 +209,18 @@ V16 should use:
 - `public/js/egid-portal-rc7-catalog.js` and matching CSS: additive native portal sections for published opportunities, available services and the reference journey.
 - `tests/test_egid_rc7_catalog.py` and `tests/egid-rc7-content-parity.test.mjs`: runtime and static contracts.
 - This is an initial content/portal parity slice, not completion of every RC7 screen. Remaining modules are listed above and stay open until separately implemented and tested.
+
+
+## Frappe-managed template records added
+
+The first implementation slice now persists the stage/workflow templates in native Frappe DocTypes as well as retaining the versioned source definitions:
+
+- `EGID Project Stage Template`: 13 main stages + 5 optional extensions, source documents/tasks JSON, completion gate, proposed V16 lifecycle mapping and a separate mapping-review state. RC7 duration/cost/risk/source fields are permission level 1 and explicitly non-operational.
+- `EGID Operating Workflow Template`: seven workflow templates with participants, scope and ordered steps.
+- Both DocTypes are linked from the native EGID Projects Desk workspace.
+- `seed_rc7_project_templates` is System Manager-only and idempotently creates Draft / Noindex / Pending Review records.
+- `approve_rc7_stage_mapping` is a separate System Manager gate; it does not change any project record or canonical lifecycle state.
+- `review_rc7_reference_template` and `publish_rc7_reference_template` separate content review from publication. A stage template cannot publish until its V16 mapping is approved.
+- Public template projections include only Published + Approved workflow templates and Published + Approved + mapping-approved main stages.
+
+Optional stage templates are stored as draft extensions and are not added to the canonical project-stage enum. The canonical V16 project state machine remains unchanged.
