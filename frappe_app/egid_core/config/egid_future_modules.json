@@ -17,7 +17,27 @@
       "notifications_enabled": false,
       "preserve_existing_portal": "/egid-portal",
       "integration_mode": "Compose existing owner-scoped EGID records; no duplicate customer or lifecycle records.",
-      "notes": "Existing Account destination and customer account functions are active; preserve the prominent central Account navigation. Extend by composing existing records; do not replace or duplicate."
+      "notes": "Existing Account destination and customer account functions are active; preserve the prominent central Account navigation. Extend by composing existing records; do not replace or duplicate.",
+      "financial_display": {
+        "enabled": true,
+        "mode": "Read-only customer summary; staff-entered reconciliation only",
+        "fields": [
+          "amount_due",
+          "amount_paid",
+          "remaining_balance",
+          "due_date",
+          "status"
+        ],
+        "external_payment_and_collection_only": true,
+        "payment_processing": false,
+        "payment_gateway": false,
+        "checkout": false,
+        "collect_bank_or_card_data": false,
+        "collect_credentials_otp_cvv_or_tokens": false,
+        "store_sensitive_payment_evidence": false,
+        "customer_can_edit": false,
+        "staff_reconciliation_audited": true
+      }
     },
     "company_product_store": {
       "title_ar": "متجر الشركات",
@@ -37,7 +57,9 @@
       "initial_commercial_flow": "Inquiry and request for quotation; controlled EGID review and negotiation.",
       "experimental_preview_enabled": true,
       "product_inquiries_enabled": false,
-      "notes": "Visible only as an illustrative category/browsing preview under More. No real supplier/product data, ordering, inquiries, checkout or payments."
+      "notes": "Visible only as an illustrative category/browsing preview under More. No real supplier/product data, ordering, inquiries, checkout or payments. All payment and collection occur externally; EGID may only display reconciled non-sensitive due/paid/remaining/date/status summaries.",
+      "payment_gateway_enabled": false,
+      "external_payment_and_collection_only": true
     }
   }
 }
