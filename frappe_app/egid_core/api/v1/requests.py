@@ -162,10 +162,14 @@ def request_consultation_slot(name, requested_datetime):
     doc.requested_consultation_datetime = slot
     doc.consultation_duration_minutes = 60
     doc.consultation_appointment_status = "Requested"
-    doc.consultation_payment_status = "Unpaid" if doc.consultation_fee_amount else "Not Required"
-    doc.consultation_remaining_balance = max(
-        (doc.consultation_fee_amount or 0) - (doc.consultation_amount_paid or 0), 0
+    paid = doc.consultation_amount_paid or 0
+    due = doc.consultation_fee_amount or 0
+    doc.consultation_payment_status = (
+        "Paid" if due > 0 and paid >= due else
+        "Partially Paid" if paid > 0 else
+        "Unpaid" if due > 0 else "Not Required"
     )
+    doc.consultation_remaining_balance = max(due - paid, 0)
     frappe.flags.egid_consultation_payment_action = True
     try:
         doc.save(ignore_permissions=True)
@@ -186,6 +190,8 @@ def set_consultation_fee(name, fee_amount, currency="EGP", due_date=None):
     if currency not in ("EGP", "USD", "EUR"):
         frappe.throw("عملة رسوم الاستشارة غير مدعومة.")
     doc = _get_owned_consultation(name)
+    frappe.db.sql("SELECT name FROM `tabEGID Service Request` WHERE name = %s FOR UPDATE", name)
+    doc.reload()
     if (doc.consultation_amount_paid or 0) > 0 and doc.consultation_fee_currency != currency:
         frappe.throw("لا يمكن تغيير العملة بعد تسجيل أول دفعة.")
     if (doc.consultation_amount_paid or 0) > amount:
@@ -194,9 +200,12 @@ def set_consultation_fee(name, fee_amount, currency="EGP", due_date=None):
     doc.consultation_fee_currency = currency
     doc.consultation_due_date = due_date or doc.consultation_due_date
     doc.consultation_fee_rate = 15
-    doc.consultation_remaining_balance = max(amount - (doc.consultation_amount_paid or 0), 0)
-    if not (doc.consultation_amount_paid or 0):
-        doc.consultation_payment_status = "Unpaid"
+    paid = doc.consultation_amount_paid or 0
+    doc.consultation_remaining_balance = max(amount - paid, 0)
+    doc.consultation_payment_status = (
+        "Paid" if paid == amount else
+        "Partially Paid" if paid > 0 else "Unpaid"
+    )
     frappe.flags.egid_consultation_payment_action = True
     try:
         doc.save(ignore_permissions=True)
