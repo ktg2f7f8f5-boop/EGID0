@@ -165,6 +165,8 @@ test("submitted reference pins retain both Google and Apple navigation links wit
   assert.match(reviewQueue, /"apple_maps_url"/);
   assert.match(api, /"apple_maps_url": "https:\/\/maps\.apple\.com\/\?ll=30\.2045514,31\.7491324/);
   assert.match(workflowSource, /appleMapsUrl: row\.apple_maps_url/);
+  assert.match(workflowSource, /item\.google_maps_url/);
+  assert.match(workflowSource, /item\.apple_maps_url/);
   assert.match(html, /a\.appleMapsUrl/);
   assert.match(html, /reference pin/);
   assert.match(html, /موقع مرجعي/);
