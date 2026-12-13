@@ -11,6 +11,9 @@
 - Adds contextual search, quick routes, section browsing and direct navigation through the existing `go()` router.
 - Routes requests to existing V16 sections; role restrictions remain enforced by the existing `canSee()` guard.
 - Adds a service-worker cache version bump so older app-shell caches do not hide the new guide.
+- Ports the strongest V29 navigation behaviors additively: breadcrumb drill-down, duplicate-route suppression, stale-page removal on rerender, and bidirectional RTL/LTR swipe history.
+- Consolidates swipe handling into one pointer-event listener; form controls, buttons, maps and data tables are excluded from gestures to avoid interaction conflicts.
+- Keeps the existing V16 route/history and role checks; no second router or duplicate touch/pointer handlers.
 
 ## Safety and data rules
 
@@ -29,5 +32,5 @@
 
 ## Validation
 
-- Added static regression tests for assistant separation, content coverage, navigation, read-only behavior and service-worker cache invalidation.
+- Added static regression tests for assistant separation, content coverage, navigation, read-only behavior, V29 navigation parity and service-worker cache invalidation.
 - CI must pass before merge. Browser acceptance on iPhone, tablet and desktop remains required before release.
