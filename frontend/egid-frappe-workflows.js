@@ -136,6 +136,48 @@
     };
   }
 
+  function renderCadSourceSketch(item) {
+    let vertices = null;
+    try {
+      const raw = item.cad_source_vertices_json;
+      vertices = Array.isArray(raw) ? raw : (typeof raw === "string" && raw ? JSON.parse(raw) : null);
+    } catch (_) { vertices = null; }
+    if (!Array.isArray(vertices) || vertices.length < 3 || vertices.length > 50) return "";
+    const normalized = vertices.map((point, index) => ({
+      id: String(point.id || point.point || ("P" + (index + 1))),
+      x: Number(point.x != null ? point.x : point.easting),
+      y: Number(point.y != null ? point.y : point.northing)
+    }));
+    if (normalized.some(point => !Number.isFinite(point.x) || !Number.isFinite(point.y))) return "";
+    const xs = normalized.map(point => point.x), ys = normalized.map(point => point.y);
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+    const spanX = Math.max(maxX - minX, 0.001), spanY = Math.max(maxY - minY, 0.001);
+    const scale = Math.min(260 / spanX, 142 / spanY);
+    const points = normalized.map(point => ({
+      x: 28 + (point.x - minX) * scale,
+      y: 18 + (maxY - point.y) * scale
+    }));
+    const path = points.map((point, index) => (index ? "L" : "M") + point.x.toFixed(2) + "," + point.y.toFixed(2)).join(" ") + " Z";
+    const svg = '<svg viewBox="0 0 320 180" role="img" aria-label="' +
+      tr("رسم إرشادي غير معتمد لرؤوس CAD","Indicative unapproved CAD vertex sketch") +
+      '" style="width:100%;max-height:220px;background:var(--card);border:1px dashed var(--line);border-radius:12px">' +
+      '<path d="' + path + '" fill="rgba(189,150,80,.08)" stroke="#bd9650" stroke-width="2.5" stroke-dasharray="6 4"/>' +
+      points.map((point, index) => '<circle cx="' + point.x.toFixed(2) + '" cy="' + point.y.toFixed(2) + '" r="3.5" fill="#bd9650"/><text x="' + (point.x + 5).toFixed(2) + '" y="' + (point.y - 5).toFixed(2) + '" font-size="9" fill="currentColor">' + esc(normalized[index].id) + '</text>').join("") +
+      '</svg>';
+    const unitLabel = tr("وحدات الرسم فقط — غير مؤكدة","Drawing units only — unconfirmed");
+    const rows = normalized.map((point, index) => {
+      const next = normalized[(index + 1) % normalized.length];
+      const length = Math.hypot(next.x - point.x, next.y - point.y);
+      return '<div class="cell"><span>' + esc(point.id) + ' · X/Y</span><b class="val">' +
+        point.x.toFixed(3) + ' / ' + point.y.toFixed(3) + '</b><small>' +
+        tr("طول الضلع التالي: ","Next side length: ") + length.toFixed(3) + ' ' + unitLabel + '</small></div>';
+    }).join("");
+    return '<div class="card" style="margin:10px 0;background:var(--bg)"><b>📐 ' +
+      tr("مخطط CAD إرشادي — غير معتمد","Indicative CAD sketch — not approved") +
+      '</b><p class="note">' + tr("هذا رسم للرؤوس المحلية المدخلة فقط. لا يمثل حدوداً مساحية معتمدة ولا تُحوّل أطواله إلى أمتار قبل تأكيد وحدات الرسم ونظام الإحداثيات.","This sketch shows only the submitted local vertices. It is not an approved parcel boundary; do not treat side lengths as metres until drawing units and CRS are confirmed.") +
+      '</p>' + svg + '<div class="group" style="margin-top:8px">' + rows + '</div></div>';
+  }
+
   async function refreshPublishedAssets() {
     if (!configured()) return [];
     const response = await client().listPublishedAssets({ start: 0, page_length: 50 });
@@ -276,6 +318,13 @@
               ${item.google_maps_url ? `<a class="pill" href="${esc(item.google_maps_url)}" target="_blank" rel="noopener noreferrer">Google Maps · ${tr("موقع مرجعي","Reference pin")}</a>` : ""}
               ${item.apple_maps_url ? `<a class="pill" href="${esc(item.apple_maps_url)}" target="_blank" rel="noopener noreferrer">Apple Maps · ${tr("موقع مرجعي","Reference pin")}</a>` : ""}
             </div>
+            ${(item.coordinate_status === "Submitted" || item.coordinate_status === "Verified") && Number.isFinite(Number(item.latitude)) && Number.isFinite(Number(item.longitude)) ? `
+              <div class="card" style="margin:8px 0;background:var(--bg)">
+                <b>${tr("خريطة الموقع المرجعي","Reference location map")}</b>
+                <iframe title="${tr("خريطة موقع مرجعي غير معتمد","Unverified reference location map")}" src="https://maps.google.com/maps?q=${Number(item.latitude)},${Number(item.longitude)}&z=17&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" style="width:100%;height:220px;border:0;border-radius:10px"></iframe>
+                <p class="note">${tr("الدبوس مرجعي فقط ولا يثبت حدود القطعة.","The pin is a location reference only; it does not establish parcel boundaries.")}</p>
+              </div>` : ""}
+            ${renderCadSourceSketch(item)}
             ${item.cad_source_vertices_json ? `
               <div class="card" style="margin:10px 0;background:var(--bg)">
                 <b>📐 ${tr("معايرة أبعاد القطعة من ملف CAD","CAD parcel dimensions & calibration")}</b>
