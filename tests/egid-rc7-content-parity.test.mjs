@@ -124,3 +124,31 @@ test("customer guide expands common Arabic and English industrial intents", () =
   assert.match(portal, /workforce/);
   assert.match(portal, /calibration/);
 });
+
+test("native customer portal draws CAD parcel geometry and side dimensions only after both review gates", () => {
+  assert.match(portal, /a\.cad_calibration_status === "Approved"/);
+  assert.match(portal, /a\.cad_boundary_review_status === "Verified"/);
+  assert.match(portal, /a\.cad_transformed_vertices_json/);
+  assert.match(portal, /egid-portal__parcel-svg/);
+  assert.match(portal, /sideLabels/);
+  assert.match(portal, /length\.toFixed\(2\) m/);
+  assert.match(portal, /cad_map_vertices_json/);
+  assert.match(styles, /\.egid-portal__parcel-svg/);
+});
+
+test("customer portal map links are restricted to approved HTTPS map hosts", () => {
+  assert.match(portal, /const safeMapUrl =/);
+  assert.match(portal, /url\.protocol === "https:"/);
+  assert.match(portal, /allowedHosts\.includes\(url\.hostname\)/);
+  assert.match(portal, /safeMapUrl\(a\.google_maps_url\)/);
+  assert.match(portal, /safeMapUrl\(a\.apple_maps_url\)/);
+});
+
+test("native portal re-renders bilingual opportunity, service and journey content after language changes", () => {
+  assert.match(portal, /let lastAssets = \[\]/);
+  assert.match(portal, /let lastServices = \[\]/);
+  assert.match(portal, /let lastReference = null/);
+  assert.match(portal, /if \(lastAssets\.length\) renderAssets\(lastAssets\)/);
+  assert.match(portal, /if \(lastServices\.length\) renderServices\(lastServices\)/);
+  assert.match(portal, /if \(lastReference\) renderReference\(lastReference\)/);
+});
