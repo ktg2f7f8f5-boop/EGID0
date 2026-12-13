@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import vm from "node:vm";
 
 const nav = fs.readFileSync("frontend/egid-navigation-polish.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
@@ -38,4 +39,8 @@ test("swipe gestures ignore controls, forms, maps and horizontal data tables", (
   assert.match(nav, /input,textarea,select,button,a/);
   assert.match(nav, /leaflet-container/);
   assert.match(nav, /tbl-wrap/);
+});
+
+test("navigation JavaScript parses without syntax errors", () => {
+  assert.doesNotThrow(() => new vm.Script(nav));
 });
