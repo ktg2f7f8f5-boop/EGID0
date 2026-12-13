@@ -549,6 +549,15 @@ def create_plot18_reference_draft():
         "latitude": 30.2045514,
         "longitude": 31.7491324,
         "coordinate_source": "Google Maps shared location",
+        "cad_source_vertices_json": json.dumps([
+            {"id": "P1", "x": 8007.104, "y": 3081.595},
+            {"id": "P2", "x": 8041.712, "y": 3033.151},
+            {"id": "P3", "x": 8071.001, "y": 3054.801},
+            {"id": "P4", "x": 8036.296, "y": 3103.808},
+        ]),
+        "cad_source_units": "Unknown",
+        "cad_calibration_status": "Evidence Required",
+        "cad_boundary_review_status": "Not Submitted",
         "coordinate_status": "Submitted",
         "coordinate_review_note": (
             "Google reference pin resolved to 30.2045514, 31.7491324. "
