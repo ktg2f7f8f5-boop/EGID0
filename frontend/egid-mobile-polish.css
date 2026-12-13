@@ -113,3 +113,54 @@ html[dir=rtl] .bub.me,html[dir=ltr] .bub.me{margin-inline-start:auto;margin-inli
   min-width: 0;
   overscroll-behavior: contain;
 }
+
+/* Consistent, bounded form controls across the preview and all modal/sheet forms. */
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea){
+  box-sizing:border-box;
+  min-width:0;
+  max-width:100%;
+  font:inherit;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select){
+  min-height:42px;
+}
+:where(textarea, .cms-area){
+  width:100%;
+  min-height:88px;
+  max-height:min(32dvh,220px);
+  overflow-x:hidden;
+  overflow-y:auto;
+  resize:vertical;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+  scrollbar-gutter:stable;
+}
+:where(.sheet, .dialog){
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  max-width:100%;
+  max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px);
+  overflow:hidden;
+}
+:where(.sheet-body, .dialog-body){
+  min-height:0;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+:where(.sheet, .dialog) :where(button[type="submit"], .btn, .btn-g){
+  flex-shrink:0;
+}
+:where(input, select, textarea, button):focus-visible{
+  outline:2px solid var(--gold);
+  outline-offset:2px;
+}
+@media(max-width:520px){
+  :where(textarea, .cms-area){max-height:min(30dvh,190px);font-size:16px}
+  :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select){font-size:16px}
+}
