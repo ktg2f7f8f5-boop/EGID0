@@ -38,7 +38,7 @@ test("customer guidance is read-only and does not call backend or mutate records
 });
 
 test("service worker refreshes the shell and caches the customer guide", () => {
-  assert.match(worker, /egid-v28-customer-guide-navigation-20261213/);
+  assert.match(worker, /egid-v29-customer-guide-navigation-20261213/);
   assert.match(worker, /\.\/frontend\/egid-customer-guide\.js/);
 });
 
@@ -55,7 +55,7 @@ test("assistant hydrates full public EGID content and published services from Fr
   assert.match(guide, /remoteCatalog\.service_categories/);
   assert.match(guide, /remoteCatalog\.guide_sections/);
   assert.match(guide, /remoteCatalog\.operating_workflows/);
-  assert.match(guide, /published available services/);
+  assert.match(guide, /Published available services:/);
 });
 
 test("customer guidance distinguishes draft reference content from published service availability", () => {
