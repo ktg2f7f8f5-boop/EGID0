@@ -80,6 +80,7 @@ class TestEGIDFoundation(FrappeTestCase):
     def test_service_request_finance_review_note_has_separate_access_level(self):
         meta = frappe.get_meta("EGID Service Request")
         self.assertEqual(meta.get_field("internal_notes").permlevel, 1)
+        self.assertEqual(meta.get_field("consultation_transfer_reference").permlevel, 3)
         self.assertEqual(meta.get_field("consultation_payment_review_note").permlevel, 2)
 
         finance_base = [p for p in meta.permissions if p.role == "EGID Finance Officer" and p.permlevel == 0]
