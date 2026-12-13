@@ -61,7 +61,7 @@ Do not import V4's hard-coded commission percentages, tax/VAT assumptions, sampl
 | Brokerage and deal room | Native EGID Brokerage Case, Mandate, Viewing, Offer, Deal, Commission and Payment Receipt DocTypes/APIs and lifecycle tests | Keep the server-side workflow and permissions; do not copy V4's local state. |
 | Projects and journey | EGID Project, Milestone, Reference and Responsibility DocTypes; 13-stage lifecycle documented in EGID's master content | Continue closing evidence/history/checklist and responsibility-matrix gaps; avoid a second project store. |
 | Licensing and compliance | EGID License Compliance Record and controlled transitions/assignment | Expand verified authority requirements and evidence templates; never present EGID as the issuing authority. |
-| Service catalogue | Canonical Arabic catalogue has 15 service entries; all are Draft, Noindex and `قيد الإعداد`. Frappe has the Service Catalog Item DocType and human review/publication actions. | Preserve the 15 canonical entries. V4's 13 UI identifiers are a legacy presentation taxonomy, not permission to drop development, finance-readiness or legal-contract services. Seed missing records as drafts only; expose only approved, published and available entries. |
+| Service catalogue | Canonical catalogue has 15 service entries with Arabic and English content; all are Draft, Noindex and `قيد الإعداد`. Frappe has the Service Catalog Item DocType and human review/publication actions. | Preserve the 15 canonical entries. V4's 13 UI identifiers are a legacy presentation taxonomy, not permission to drop development, finance-readiness or legal-contract services. Seed missing records as drafts only; expose only approved, published and available entries. |
 | Consultations and experts | EGID Service Request includes 60-minute consultation, transfer reference and manual payment review; expert/service workflows exist in the core | Continue availability, booking, conflict, notification, audit and UI acceptance tests. No automatic payment approval. |
 | HR, community rooms, procurement/RFQ, B2B hosting | Represented in V4; no equivalent fully accepted transactional backend evidenced in the current core inventory | Treat as planned modules. Do not promote V4 sample candidates, rooms or suppliers to live records. Design DocTypes, ownership, moderation, retention and permissions before enabling. |
 | Finance, commissions and tax | EGID finance-policy registry and brokerage commission/receipt workflows; ERPNext invoice integration remains fail-closed until implemented | Never copy V4 hard-coded rates or mark a reference as an ERPNext invoice. Use approved policy versions and actual ERPNext documents. |
@@ -72,7 +72,7 @@ Do not import V4's hard-coded commission percentages, tax/VAT assumptions, sampl
 
 This branch adds the first safe content slice:
 
-- Package the existing canonical 15-service Arabic catalogue with the Frappe app.
+- Package the canonical 15-service Arabic/English catalogue with the Frappe app. The English translations remain Draft until editorial review.
 - Seed only missing records, idempotently, as `Draft`, `Noindex`, and `قيد الإعداد`.
 - Never overwrite an existing service record or its editorial/review/publication state during migration.
 - Add a guest-readable GET API that returns only published services in an explicitly available state and a strict public field allowlist.
