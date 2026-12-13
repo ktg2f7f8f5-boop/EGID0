@@ -115,7 +115,7 @@
     const publishedSequences = new Set((remoteCatalog.published_project_stages || []).map(row => Number(row.number || row.sequence)));
     (remoteCatalog.project_stages || []).filter(row => !publishedSequences.has(Number(row.number || row.sequence))).forEach(row =>
       add("project_stages",row,"projects",row.content_status || remoteCatalog.content_status,[
-        ...((row.documents || []).length ? [{ar:"المستندات المطلوبة",en:"Required documents",items:row.documents}] : []),
+        ...((row.documents || row.required_documents || []).length ? [{ar:"المستندات المطلوبة",en:"Required documents",items:(row.documents || row.required_documents)}] : []),
         ...((row.tasks || []).length ? [{ar:"المهام",en:"Tasks",items:row.tasks}] : []),
         ...(row.completion_gate ? [{ar:"بوابة الإنجاز",en:"Completion gate",text:row.completion_gate}] : [])
       ]));
@@ -175,7 +175,7 @@
       if (status) {
         const count = remotePublishedServices.length;
         status.textContent = remoteCatalog
-          ? tr("تم تحميل محتوى الأقسام والمراحل والمسارات؛ الخدمات المنشورة المتاحة: "+count,"Section, stage and workflow content loaded; published available services: "+count)
+          ? tr("تم تحميل المحتوى المرجعي للأقسام والمراحل والمسارات، وهو غير معتمد تشغيلياً حتى مراجعة EGID. الخدمات المنشورة المتاحة: "+count,"Reference sections, stages and workflows loaded; they are not operationally approved until EGID review. Published available services: "+count)
           : tr("تعذر تحميل كتالوج المعرفة الكامل؛ يعرض المساعد الفهرس المحلي فقط.","The full knowledge catalog could not be loaded; showing the local index only.");
       }
       const input = document.getElementById("egid-guide-query");
@@ -429,7 +429,7 @@
     window.EGIDCustomerGuide = Object.freeze({open:openGuide,navigate:navigate,search:renderResults});
   }
   install();
-  document.addEventListener("egid:backend-config-changed", () => {
+  window.addEventListener("egid:backend-config-changed", () => {
     remoteLoadStarted = false;
     loadRemoteCatalog();
   });
