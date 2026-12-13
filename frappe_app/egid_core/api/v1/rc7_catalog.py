@@ -137,3 +137,182 @@ def seed_rc7_service_catalog_drafts():
         "availability_status": "قيد الإعداد",
         "message": "No service was approved or published by this import.",
     }
+
+
+@frappe.whitelist(methods=["POST"])
+def seed_rc7_project_templates():
+    """Import RC7 stage and workflow templates as governed, unpublished Frappe records."""
+    if frappe.session.user == "Guest" or "System Manager" not in set(frappe.get_roles()):
+        frappe.throw(_("Only an EGID System Manager can import RC7 project templates."),
+                     frappe.PermissionError)
+
+    import json
+    from egid_core.api.v1.rc7_content import OPTIONAL_STAGES
+
+    stage_mapping = {
+        1: "Opportunity",
+        2: "Pre-Feasibility",
+        3: "Site Selection / Land / Facility Acquisition",
+        4: "Feasibility / Design & Engineering",
+        5: "Licensing",
+        6: "Construction & Installation",
+        7: "Procurement",
+        8: "Licensing / Pre-Operation",
+        9: "Operation",
+        10: "Pre-Operation",
+        11: "Operation",
+        12: "Operation",
+        13: "Expansion",
+    }
+    created_stages, existing_stages = [], []
+    stage_rows = [
+        {**row, "template_code": "RC7-STAGE-%02d" % row["number"],
+         "sequence": row["number"], "is_optional": 0,
+         "mapped_lifecycle_stage": stage_mapping[row["number"]]}
+        for row in PROJECT_STAGES
+    ]
+    stage_rows.extend([
+        {
+            "template_code": row["id"].replace("OPT-", "RC7-OPTIONAL-"),
+            "sequence": 100 + index,
+            "is_optional": 1,
+            "title_ar": row["title_ar"],
+            "title_en": row["title_en"],
+            "description_ar": row["description_ar"],
+            "description_en": row["description_en"],
+            "documents": [],
+            "tasks": [row["description_ar"]],
+            "completion_gate": "يحدد مدير المشروع بوابة الإنجاز بعد مراجعة نطاق المشروع.",
+            "owner_reference": "يحدد بعد المراجعة",
+            "authority_reference": "يحدد بعد المراجعة",
+            "mapped_lifecycle_stage": "Procurement / Operation / Expansion — mapping review required",
+            "reference_duration": "",
+            "reference_cost": "",
+            "reference_risk": "",
+            "source_label": SOURCE_NAME,
+            "source_url": "",
+        }
+        for index, row in enumerate(OPTIONAL_STAGES, start=1)
+    ])
+
+    for row in stage_rows:
+        code = row["template_code"]
+        found = frappe.db.get_value("EGID Project Stage Template", {"template_code": code}, "name")
+        if found:
+            existing_stages.append(found)
+            continue
+        doc = frappe.get_doc({
+            "doctype": "EGID Project Stage Template",
+            "template_code": code,
+            "sequence": row["sequence"],
+            "is_optional": row["is_optional"],
+            "title_ar": row["title_ar"],
+            "title_en": row.get("title_en"),
+            "description_ar": row["description_ar"],
+            "description_en": row.get("description_en"),
+            "owner_reference": row.get("owner_reference"),
+            "authority_reference": row.get("authority_reference"),
+            "required_documents_json": json.dumps(row.get("documents", []), ensure_ascii=False),
+            "tasks_json": json.dumps(row.get("tasks", []), ensure_ascii=False),
+            "completion_gate": row.get("completion_gate"),
+            "mapped_lifecycle_stage": row.get("mapped_lifecycle_stage"),
+            "mapping_status": "Pending Review",
+            "reference_duration": row.get("reference_duration"),
+            "reference_cost": row.get("reference_cost"),
+            "reference_risk": row.get("reference_risk"),
+            "source_label": row.get("source_label"),
+            "source_url": row.get("source_url"),
+            "publication_status": "Draft",
+            "indexing_status": "Noindex",
+            "review_status": "Pending Review",
+            "review_notes": "Imported from RC7; mapping, legal content, authority, cost and duration require EGID review.",
+        })
+        doc.insert(ignore_permissions=True)
+        created_stages.append(doc.name)
+
+    created_workflows, existing_workflows = [], []
+    for row in OPERATING_WORKFLOWS:
+        code = "RC7-" + row["code"]
+        found = frappe.db.get_value("EGID Operating Workflow Template", {"workflow_code": code}, "name")
+        if found:
+            existing_workflows.append(found)
+            continue
+        doc = frappe.get_doc({
+            "doctype": "EGID Operating Workflow Template",
+            "workflow_code": code,
+            "title_ar": row["title_ar"],
+            "title_en": row["title_en"],
+            "participants_reference": row["participants"],
+            "scope_reference": row["scope"],
+            "steps_json": json.dumps(row["steps"], ensure_ascii=False),
+            "publication_status": "Draft",
+            "indexing_status": "Noindex",
+            "review_status": "Pending Review",
+            "review_notes": "Imported from RC7; confirm ownership, handoffs, permissions and actual Frappe workflow before adoption.",
+        })
+        doc.insert(ignore_permissions=True)
+        created_workflows.append(doc.name)
+
+    return {
+        "created_stage_templates": created_stages,
+        "existing_stage_templates": existing_stages,
+        "created_workflow_templates": created_workflows,
+        "existing_workflow_templates": existing_workflows,
+        "stage_templates_created_count": len(created_stages),
+        "workflow_templates_created_count": len(created_workflows),
+        "publication_status": "Draft",
+        "indexing_status": "Noindex",
+        "mapping_status": "Pending Review",
+        "message": "No project workflow, stage mapping or public content was activated by this import.",
+    }
+
+
+@frappe.whitelist(methods=["POST"])
+def review_rc7_reference_template(doctype, name, decision, note=None):
+    """System Manager review gate for imported stage/workflow templates."""
+    if frappe.session.user == "Guest" or "System Manager" not in set(frappe.get_roles()):
+        frappe.throw(_("Only an EGID System Manager can review RC7 reference templates."),
+                     frappe.PermissionError)
+    allowed_doctypes = {"EGID Project Stage Template", "EGID Operating Workflow Template"}
+    if doctype not in allowed_doctypes:
+        frappe.throw(_("Unsupported reference template type."))
+    if decision not in ("Approved", "Rejected"):
+        frappe.throw(_("Decision must be Approved or Rejected."))
+
+    doc = frappe.get_doc(doctype, name)
+    if doc.publication_status not in ("Draft", "In Review"):
+        frappe.throw(_("Only draft or in-review reference templates can be reviewed."))
+    doc.review_status = decision
+    doc.publication_status = "Approved" if decision == "Approved" else "Archived"
+    if doctype == "EGID Project Stage Template" and decision == "Approved":
+        if doc.mapping_status != "Approved":
+            frappe.throw(_("The V16 lifecycle mapping must be approved separately before approving this stage template."))
+    if note:
+        doc.review_notes = note
+    doc.save(ignore_permissions=True)
+    doc.add_comment("Edit", _("RC7 reference template {0} by {1}.").format(
+        decision, frappe.session.user))
+    return {"name": doc.name, "doctype": doctype,
+            "review_status": doc.review_status, "publication_status": doc.publication_status}
+
+
+@frappe.whitelist(methods=["POST"])
+def approve_rc7_stage_mapping(name, decision, note=None):
+    """Approve/reject the proposed mapping without changing canonical project states."""
+    if frappe.session.user == "Guest" or "System Manager" not in set(frappe.get_roles()):
+        frappe.throw(_("Only an EGID System Manager can approve stage mappings."),
+                     frappe.PermissionError)
+    if decision not in ("Approved", "Rejected"):
+        frappe.throw(_("Mapping decision must be Approved or Rejected."))
+    doc = frappe.get_doc("EGID Project Stage Template", name)
+    if doc.publication_status not in ("Draft", "In Review"):
+        frappe.throw(_("Only an unpublished stage template can be mapped."))
+    if decision == "Approved" and not doc.mapped_lifecycle_stage:
+        frappe.throw(_("A V16 lifecycle mapping is required."))
+    doc.mapping_status = decision
+    if note:
+        existing = (doc.review_notes or "").strip()
+        doc.review_notes = (existing + "\\n" if existing else "") + note
+    doc.save(ignore_permissions=True)
+    return {"name": doc.name, "mapping_status": doc.mapping_status,
+            "project_lifecycle_unchanged": True}
