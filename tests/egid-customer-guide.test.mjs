@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const guide = fs.readFileSync("frontend/egid-customer-guide.js", "utf8");
+const html = fs.readFileSync("index.html", "utf8");
+const worker = fs.readFileSync("sw.js", "utf8");
+
+test("customer guide is loaded after and preserves the internal assistant", () => {
+  assert.ok(html.indexOf('frontend/egid-assistant-hub.js') < html.indexOf('frontend/egid-customer-guide.js'));
+  assert.match(guide, /window\.EGIDInternalAssistant = internal/);
+  assert.match(guide, /openInternal:/);
+  assert.match(guide, /button\.onclick = openGuide/);
+});
+
+test("customer guide covers all project stages, optional extensions, services and workflows", () => {
+  assert.match(guide, /const stages = \[/);
+  assert.match(guide, /const optional = \[/);
+  assert.match(guide, /const services = \[/);
+  assert.match(guide, /const workflows = \[/);
+  assert.equal((guide.match(/\["[^"]+","[^"]+","(?:opps|services|projects|brokerage|consult|lic|finance|experts|export)","/g) || []).length >= 35, true);
+});
+
+test("guidance provides search, contextual routes and direct navigation", () => {
+  assert.match(guide, /function currentRoute\(\)/);
+  assert.match(guide, /function renderResults\(query\)/);
+  assert.match(guide, /window\.go\(target\)/);
+  assert.match(guide, /data-egid-guide-query/);
+  assert.match(guide, /Suggested paths|المسارات المقترحة/);
+});
+
+test("customer guidance is read-only and does not call backend or mutate records", () => {
+  assert.match(guide, /does not submit requests or approve data/);
+  assert.doesNotMatch(guide, /fetch\(|XMLHttpRequest|askAssistant\(|createDocument\(|submitAsset|approve|publish/);
+});
+
+test("service worker refreshes the shell and caches the customer guide", () => {
+  assert.match(worker, /egid-v28-customer-guide-navigation-20261213/);
+  assert.match(worker, /\.\/frontend\/egid-customer-guide\.js/);
+});
