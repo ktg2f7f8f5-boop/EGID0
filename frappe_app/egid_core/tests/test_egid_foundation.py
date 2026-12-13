@@ -862,6 +862,9 @@ class TestEGIDFoundation(FrappeTestCase):
         finance = [p for p in meta.permissions if p.role == "EGID Finance Officer"]
         self.assertTrue(finance)
         self.assertTrue(any(p.read and p.create and not p.delete for p in finance))
+        self.assertEqual(meta.get_field("evidence_file").permlevel, 1)
+        self.assertEqual(meta.get_field("settlement_reference").permlevel, 1)
+        self.assertEqual(meta.get_field("confirmation_note").permlevel, 1)
         auditor = [p for p in meta.permissions if p.role == "EGID Read Only Auditor"]
         self.assertTrue(auditor)
         self.assertTrue(all(p.read and not p.write and not p.create and not p.delete for p in auditor))
