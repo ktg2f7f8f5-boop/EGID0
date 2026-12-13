@@ -76,6 +76,13 @@ def get_data():
                     "description": _("Completed industrial deals eligible for project conversion"),
                     "onboard": 0,
                 },
+                {
+                    "type": "page",
+                    "name": "egid-asset-review",
+                    "label": _("Industrial Asset & CAD Review"),
+                    "description": _("Restricted human review queue for industrial assets, CAD calibration and cadastral boundary approval"),
+                    "onboard": 0,
+                },
             ],
         },
     ]
