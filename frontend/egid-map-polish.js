@@ -83,17 +83,45 @@
   const originalInit = window.egidInitMap;
   /* Do not expose static or owner-submitted sample coordinates in the public preview. */
   window.EGID_GEO = {};
-  const mapUnavailable = function(message){
+
+  function isArabic(){
+    return (document.documentElement.lang || 'ar').toLowerCase().startsWith('ar');
+  }
+  function setMapStatus(message, unavailable){
     const el = document.getElementById('egid-map');
-    if (window._egidMap) { window._egidMap.remove(); window._egidMap = null; }
-    if (el) el.innerHTML = '<div style="padding:24px;text-align:center;color:var(--sec);line-height:1.8">' + message + '</div>';
-  };
-  if (typeof originalInit !== 'function' || originalInit._egidLiveWrapped) return;
+    if(!el) return;
+    let status = el.parentElement && el.parentElement.querySelector('.egid-map-status[data-map-status="main"]');
+    if(!status){
+      status = document.createElement('div');
+      status.className = 'egid-map-status';
+      status.dataset.mapStatus = 'main';
+      const footnote = el.nextElementSibling && el.nextElementSibling.classList.contains('egid-map-footnote')
+        ? el.nextElementSibling : el;
+      footnote.insertAdjacentElement('afterend', status);
+    }
+    status.textContent = message;
+    status.setAttribute('role', unavailable ? 'status' : 'note');
+    if(unavailable){
+      el.classList.add('egid-map-library-unavailable');
+      el.setAttribute('data-map-fallback', isArabic()
+        ? 'تعذر تحميل مكتبة الخريطة. تحقق من الاتصال ثم أعد فتح الصفحة.'
+        : 'Map library could not load. Check the connection and reopen this page.');
+    } else {
+      el.classList.remove('egid-map-library-unavailable');
+      el.removeAttribute('data-map-fallback');
+    }
+  }
+
   const loadLiveAssets = function(){
     if (!window.EGID_API_BASE || !window.EGIDFrappeClient || !window.L || !window._egidMap) return;
     let client;
     try { client = window.EGIDFrappeClient.create({ basePath: window.EGID_API_BASE }); }
-    catch (_) { return; }
+    catch (_) {
+      setMapStatus(isArabic()
+        ? 'تعذر تهيئة اتصال الخادم؛ الخريطة الأساسية ما زالت متاحة.'
+        : 'The server client could not be initialized; the base map remains available.', false);
+      return;
+    }
     Promise.resolve(client.listPublishedAssets({ page_length: 50 })).then(function(result){
       const map = window._egidMap;
       if (!map || !window.L) return;
@@ -112,8 +140,7 @@
         details.textContent = [asset.city,asset.industrial_zone,asset.asset_type].filter(Boolean).join(' · ');
         popup.appendChild(details);
         const state = document.createElement('small');
-        state.textContent = (document.documentElement.lang || 'ar').toLowerCase().startsWith('ar')
-          ? 'موقع معتمد من مراجعة EGID' : 'EGID-reviewed coordinates';
+        state.textContent = isArabic() ? 'موقع معتمد من مراجعة EGID' : 'EGID-reviewed coordinates';
         popup.appendChild(state);
         marker.bindPopup(popup);
         marker.addTo(layer);
@@ -124,36 +151,58 @@
       if (bounds.length) {
         map.fitBounds(bounds,{padding:[28,28],maxZoom:15});
         map.invalidateSize({pan:false});
+        setMapStatus(isArabic()
+          ? 'تُعرض المواقع المنشورة التي اجتازت مراجعة EGID فقط.'
+          : 'Only published locations reviewed by EGID are displayed.', false);
       } else {
-        mapUnavailable((document.documentElement.lang || 'ar').toLowerCase().startsWith('ar')
-          ? 'لا توجد مواقع منشورة بإحداثيات معتمدة حتى الآن.'
-          : 'No published assets with verified coordinates are available yet.');
+        setMapStatus(isArabic()
+          ? 'الخريطة الأساسية متاحة، ولا توجد مواقع منشورة بإحداثيات معتمدة حتى الآن.'
+          : 'The base map is available; no published assets with verified coordinates are available yet.', false);
       }
     }).catch(function(error){
-      mapUnavailable((document.documentElement.lang || 'ar').toLowerCase().startsWith('ar')
-        ? 'تعذر تحميل بيانات المواقع المعتمدة من خادم EGID.'
-        : 'Could not load verified locations from the EGID server.');
+      setMapStatus(isArabic()
+        ? 'تعذر تحميل بيانات المواقع المعتمدة من خادم EGID. الخريطة الأساسية ما زالت متاحة.'
+        : 'Could not load verified locations from EGID. The base map remains available.', false);
       window.dispatchEvent(new CustomEvent('egid:map-data-unavailable',{detail:{message:error && error.message || 'Unavailable'}}));
     });
   };
+
+  if (typeof originalInit !== 'function' || originalInit._egidLiveWrapped) return;
   const wrapped = function(){
-    if (!window.EGID_API_BASE || !window.EGIDFrappeClient) {
-      mapUnavailable((document.documentElement.lang || 'ar').toLowerCase().startsWith('ar')
-        ? 'معاينة الخرائط غير متصلة بقاعدة Frappe. ستظهر المواقع بعد ربط الخادم واعتماد الإحداثيات.'
-        : 'The map preview is not connected to Frappe. Locations will appear after the server is connected and coordinates are reviewed.');
-      return;
-    }
-    if (window.L) {
+    const initialize = function(){
       originalInit();
-      loadLiveAssets();
-    } else if (typeof window.egidLoadLeaflet === 'function') {
-      window.egidLoadLeaflet(function(error){
-        if (error || !window.L) { originalInit(); return; }
-        originalInit();
+      requestAnimationFrame(function(){
+        if (!window._egidMap) {
+          setMapStatus(isArabic()
+            ? 'تعذر إنشاء الخريطة. تحقق من تحميل مكتبة الخرائط والاتصال.'
+            : 'The map could not be initialized. Check the map library and connection.', true);
+          return;
+        }
+        if (!window.EGID_API_BASE || !window.EGIDFrappeClient) {
+          setMapStatus(isArabic()
+            ? 'هذه معاينة للخريطة الأساسية فقط؛ المواقع الحية ستظهر بعد ربط خادم Frappe واعتماد الإحداثيات.'
+            : 'Base-map preview only. Live locations will appear after Frappe is connected and coordinates are approved.', false);
+          return;
+        }
         loadLiveAssets();
       });
+    };
+    if (window.L) {
+      initialize();
+    } else if (typeof window.egidLoadLeaflet === 'function') {
+      window.egidLoadLeaflet(function(error){
+        if (error || !window.L) {
+          setMapStatus(isArabic()
+            ? 'تعذر تحميل مكتبة الخريطة. تحقق من الاتصال ثم أعد فتح الصفحة.'
+            : 'Could not load the map library. Check the connection and reopen the page.', true);
+          return;
+        }
+        initialize();
+      });
     } else {
-      originalInit();
+      setMapStatus(isArabic()
+        ? 'مكتبة الخرائط غير مهيأة في هذه الصفحة.'
+        : 'The map library is not configured on this page.', true);
     }
   };
   wrapped._egidLiveWrapped = true;
