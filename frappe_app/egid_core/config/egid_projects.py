@@ -35,6 +35,20 @@ def get_data():
                     "description": _("Typed links to records owned by EGID domain modules"),
                     "onboard": 0,
                 },
+                {
+                    "type": "doctype",
+                    "name": "EGID Project Stage Template",
+                    "label": _("Project Stage Templates"),
+                    "description": _("Governed RC7 stage content mapped to canonical V16 lifecycle stages"),
+                    "onboard": 0,
+                },
+                {
+                    "type": "doctype",
+                    "name": "EGID Operating Workflow Template",
+                    "label": _("Operating Workflow Templates"),
+                    "description": _("Governed reference workflows for industrial service delivery"),
+                    "onboard": 0,
+                },
             ],
         },
         {
