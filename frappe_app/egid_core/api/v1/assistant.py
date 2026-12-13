@@ -285,12 +285,9 @@ def ask(message, history=None, page_context=None):
 @frappe.whitelist(methods=["POST"])
 def ask_gemini(message, history=None, page_context=None):
     """Authenticated Gemini assistant; provider credentials remain server-side."""
-    if frappe.session.user == "Guest":
-        return _assistant_error(
-            "authentication_required",
-            _("Sign in to use your personal EGID assistant."),
-            401,
-        )
+    access_error = _require_internal_assistant_access()
+    if access_error:
+        return access_error
 
     message = _clean_message(message, _("Message"), MAX_MESSAGE_CHARS)
     history_items = _load_history(history)
