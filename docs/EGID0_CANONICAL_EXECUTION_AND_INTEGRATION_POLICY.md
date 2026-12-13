@@ -115,12 +115,13 @@ Validation is pending on the latest branch head; do not mark this integration co
 
 The founder-approved direction is recorded in `docs/EGID0_FUTURE_CUSTOMER_HUB_AND_COMPANY_STORE.md` and the declarative registry `frappe_app/egid_core/config/egid_future_modules.json`.
 
-- Reserve the future unified **حسابي / My Account** hub as the prominent central customer destination, composing existing owner-scoped EGID records and capabilities without duplicating customer, project, request, consultation, brokerage, document or payment records.
-- Reserve the future curated **Company Product Store** for approved industrial/commercial company products, with EGID-controlled supplier/product review and inquiry/RFQ-first commercial flow.
-- Both future modules are **Coming soon / Dormant**: disabled, not customer-visible, not wired into runtime, and with no new routes, portal menu items, public APIs, DocTypes, seed data, notifications, checkout or payment processing.
-- Preserve the existing authenticated `/egid-portal` and its current behavior; the future Account Hub is not a replacement or a reason to interrupt the current portal.
+- The existing **حسابي / My Account** destination is active and vital; preserve its prominent central bottom-navigation position and all current account functions. Future consolidation must compose existing owner-scoped EGID records without duplicating customer, project, request, consultation, brokerage, document or payment records.
+- The **Company Product Store** is an experimental preview reachable from **المزيد** only, using the existing role-aware navigation gate. Its preview may show illustrative categories and clear preview/coming-soon labels; operational catalogue APIs, supplier/product records, inquiries, orders, checkout and payment processing remain disabled.
+- Do not treat Account and Store as equally dormant: Account is active; Store is preview-only. No new primary tab is authorized for Store.
+- Preserve the existing authenticated `/egid-portal` and its current behavior; the Account destination does not replace or interrupt the portal.
 - Supplier self-service publication and open marketplace behavior are not allowed. Public product publication requires EGID review.
-- Added a Frappe test that asserts the registry remains dormant and the existing portal is preserved.
+- Added a Frappe test that asserts Account remains active, Store remains preview-only, and the existing portal is preserved.
+- Confirmed the static V16 shell already places Account in the center of the five-item bottom navigation and lists Store under More; `canSee("store")` inherits the role's More permission. Added focused static regression coverage for this behavior.
 - Activation requires a separate explicit decision and completion of the mapping, security, bilingual UX, lifecycle, and Frappe v16 runtime acceptance gates in the future-modules design document.
 
 This is an architectural reservation and dormant configuration only. It does not claim that the Account Hub or Store is implemented or operating. No production deployment, external repository modification, or branch creation was performed.
