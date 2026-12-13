@@ -94,6 +94,13 @@
       "fieldtype": "Attach"
     },
     {
+      "fieldname": "cad_source_vertices_json",
+      "label": "Original CAD Vertices (Uncalibrated)",
+      "fieldtype": "Code",
+      "options": "JSON",
+      "description": "Raw source drawing coordinates. Never interpret as GPS until calibrated against survey controls."
+    },
+    {
       "fieldname": "cad_source_crs",
       "label": "Source CAD CRS",
       "fieldtype": "Data",
