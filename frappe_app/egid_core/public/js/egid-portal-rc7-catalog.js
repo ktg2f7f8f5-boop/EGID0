@@ -95,6 +95,9 @@
   else { root.querySelector(".egid-portal__wrap")?.prepend(quickNav); root.querySelector(".egid-portal__wrap")?.append(section); }
 
   const guideCatalog = {assets:[], services:[], categories:[], stages:[], optional:[], workflows:[], map:[], pages:[]};
+  let lastAssets = [];
+  let lastServices = [];
+  let lastReference = null;
   const normalize = (value) => String(value || "").toLocaleLowerCase()
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
@@ -172,6 +175,8 @@
   }));
 
   function renderAssets(items) {
+    lastAssets = Array.isArray(items) ? items : [];
+    items = lastAssets;
     const box = section.querySelector("#egid-v16-opportunities");
     if (!items.length) {
       box.innerHTML = `<p class="egid-portal__catalog-status">${t("لا توجد فرص منشورة مطابقة حالياً.", "No matching published opportunities are available right now.")}</p>`;
@@ -243,6 +248,8 @@
   }
 
   function renderServices(items) {
+    lastServices = Array.isArray(items) ? items : [];
+    items = lastServices;
     const box = section.querySelector("#egid-v16-services");
     if (!items.length) {
       box.innerHTML = `<p class="egid-portal__catalog-status">${t("لا توجد خدمات منشورة حالياً. هذا لا يعني أن الخدمات المرجعية غير موجودة؛ يلزم اعتمادها ونشرها من الإدارة.", "No services are currently published. Reference categories are not live until reviewed and published by EGID management.")}</p>`;
@@ -258,6 +265,8 @@
   }
 
   function renderReference(data) {
+    lastReference = data || {};
+    data = lastReference;
     const publishedStages = data.published_project_stages || [];
     guideCatalog.categories = data.service_categories || [];
     guideCatalog.pages = data.guide_sections || [];
@@ -329,6 +338,11 @@
           const labels = ar ? ["الدليل","الفرص","الخدمات","المراحل","مشروعاتي","طلباتي","الخريطة"] : ["Guide","Opportunities","Services","Stages","Projects","Requests","Map"];
           link.textContent = labels[index];
         });
+        const query = guide ? guide.querySelector("#egid-guide-query").value : "";
+        if (lastAssets.length) renderAssets(lastAssets);
+        if (lastServices.length) renderServices(lastServices);
+        if (lastReference) renderReference(lastReference);
+        if (guide) searchGuide(query);
       }
     }, 0);
   });
