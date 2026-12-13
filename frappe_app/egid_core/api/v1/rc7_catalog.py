@@ -93,7 +93,8 @@ def get_reference_catalog(include_internal_fields=0):
         "published_project_stages": published_stages,
         "optional_project_stages": OPTIONAL_STAGES,
         "published_operating_workflows": published_workflows,
-        "service_categories": SERVICE_CATEGORIES,\n        "guide_sections": GUIDE_SECTIONS,
+        "service_categories": SERVICE_CATEGORIES,
+        "guide_sections": GUIDE_SECTIONS,
         "operating_workflows": OPERATING_WORKFLOWS,
         "demo_content_excluded": DEMO_CONTENT_EXCLUDED,
         "notice": (
@@ -355,7 +356,8 @@ def approve_rc7_stage_mapping(name, decision, note=None):
     doc.mapping_status = decision
     if note:
         existing = (doc.review_notes or "").strip()
-        doc.review_notes = (existing + "\\n" if existing else "") + note
+        doc.review_notes = (existing + "\
+" if existing else "") + note
     doc.save(ignore_permissions=True)
     return {"name": doc.name, "mapping_status": doc.mapping_status,
             "project_lifecycle_unchanged": True}
