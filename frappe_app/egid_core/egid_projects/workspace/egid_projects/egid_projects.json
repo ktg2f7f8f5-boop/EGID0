@@ -1,7 +1,7 @@
 {
   "app": "egid_core",
   "charts": [],
-  "content": "[{\"id\":\"egidprjhdr01\",\"type\":\"header\",\"data\":{\"text\":\"EGID Project Portfolio\",\"level\":3,\"col\":12}},{\"id\":\"egidprjtxt01\",\"type\":\"text\",\"data\":{\"text\":\"Central lifecycle workspace for industrial investment, development, delivery and operation. Use the controlled workflow actions for status changes and assignments.\",\"col\":12}},{\"id\":\"egidprjcard01\",\"type\":\"card\",\"data\":{\"card_name\":\"Project Portfolio\",\"col\":4}},{\"id\":\"egidprjcard02\",\"type\":\"card\",\"data\":{\"card_name\":\"Requests & Services\",\"col\":4}},{\"id\":\"egidprjcard03\",\"type\":\"card\",\"data\":{\"card_name\":\"Licensing & Compliance\",\"col\":4}},{\"id\":\"egidprjcard04\",\"type\":\"card\",\"data\":{\"card_name\":\"Brokerage & Finance\",\"col\":4}}]",
+  "content": "[{\"id\":\"egidprjhdr01\",\"type\":\"header\",\"data\":{\"text\":\"EGID Project Portfolio\",\"level\":3,\"col\":12}},{\"id\":\"egidprjtxt01\",\"type\":\"text\",\"data\":{\"text\":\"Central lifecycle workspace for industrial investment, development, delivery and operation. Use the controlled workflow actions for status changes and assignments.\",\"col\":12}},{\"id\":\"egidprjcard01\",\"type\":\"card\",\"data\":{\"card_name\":\"Project Portfolio\",\"col\":4}},{\"id\":\"egidprjcard02\",\"type\":\"card\",\"data\":{\"card_name\":\"Requests & Services\",\"col\":4}},{\"id\":\"egidprjcard03\",\"type\":\"card\",\"data\":{\"card_name\":\"Licensing & Compliance\",\"col\":4}},{\"id\":\"egidprjcard04\",\"type\":\"card\",\"data\":{\"card_name\":\"Brokerage & Finance\",\"col\":4}},{\"id\":\"egidprjcard05\",\"type\":\"card\",\"data\":{\"card_name\":\"RC7 Reference Templates\",\"col\":4}}]",
   "custom_blocks": [],
   "doctype": "Workspace",
   "for_user": "",
@@ -188,6 +188,34 @@
       "label": "Calendar & Follow-up",
       "link_count": 0,
       "link_to": "Event",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "RC7 Reference Templates",
+      "link_count": 2,
+      "onboard": 0,
+      "type": "Card Break"
+    },
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Project Stage Templates",
+      "link_count": 0,
+      "link_to": "EGID Project Stage Template",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Operating Workflow Templates",
+      "link_count": 0,
+      "link_to": "EGID Operating Workflow Template",
       "link_type": "DocType",
       "onboard": 0,
       "type": "Link"
