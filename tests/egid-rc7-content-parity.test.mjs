@@ -68,3 +68,29 @@ test("approved CAD evidence and external map references remain gated", () => {
   assert.match(portal, /a\.apple_maps_url/);
   assert.match(portal, /openstreetmap\.org/);
 });
+
+
+test("customer personal guide searches published records and complete RC7 reference content", () => {
+  assert.match(portal, /id="egid-customer-guide"/);
+  assert.match(portal, /id="egid-guide-query"/);
+  assert.match(portal, /function searchGuide\(query\)/);
+  assert.match(portal, /guideCatalog\.categories = data\.service_categories/);
+  assert.match(portal, /guideCatalog\.stages =/);
+  assert.match(portal, /guideCatalog\.workflows =/);
+  assert.match(portal, /guideCatalog\.map =/);
+  assert.match(portal, /مرجع قيد المراجعة/);
+  assert.match(portal, /Published and available/);
+  assert.match(portal, /data-guide-target/);
+  assert.match(portal, /scrollIntoView/);
+  assert.match(portal, /No published result matched your search/);
+});
+
+test("V29-inspired quick navigation only links to real customer portal sections", () => {
+  assert.match(portal, /className = "egid-portal__quick-nav"/);
+  assert.match(portal, /egid-portal-projects/);
+  assert.match(portal, /egid-portal-requests/);
+  assert.match(portal, /egid-portal-map/);
+  assert.match(styles, /safe-area-inset-bottom/);
+  assert.match(styles, /position:fixed/);
+  assert.match(styles, /scroll-margin-top/);
+});
