@@ -78,6 +78,10 @@ def list_published(start=0, page_length=20, city=None, asset_type=None):
             "title_ar", "title_en", "description_ar", "description_en",
             "land_area_sqm", "built_area_sqm", "asking_price", "currency",
             "license_status", "license_expiry_date",
+            "cad_source_crs", "cad_source_units", "cad_target_crs", "cad_calibration_method", "cad_calibration_status",
+            "cad_control_points_count", "cad_rms_error_m", "cad_max_residual_m",
+            "cad_measured_area_sqm", "cad_perimeter_m", "cad_boundary_review_status",
+            "cad_transformed_vertices_json", "cad_map_vertices_json",
             "verification_status", "publication_status", "modified",
         ],
         order_by="modified desc",
@@ -93,6 +97,15 @@ def list_published(start=0, page_length=20, city=None, asset_type=None):
             row["latitude"] = None
             row["longitude"] = None
             row["coordinate_source"] = None
+        # Calibration measurements may be shown with their review state, but
+        # transformed parcel vertices are public only after BOTH calibration
+        # and boundary review have been approved by EGID.
+        if (
+            row.get("cad_calibration_status") != "Approved"
+            or row.get("cad_boundary_review_status") != "Verified"
+        ):
+            row["cad_transformed_vertices_json"] = None
+            row["cad_map_vertices_json"] = None
     return {"items": rows, "start": start, "page_length": page_length}
 
 
@@ -385,6 +398,10 @@ def list_review_queue(start=0, page_length=20, verification_status="Pending Revi
         fields=["name", "asset_title", "asset_type", "governorate", "city",
                 "industrial_zone", "area_sqm", "transaction_type", "submitted_by", "license_status", "license_expiry_date",
                 "latitude", "longitude", "coordinate_source", "coordinate_status",
+                "cad_source_vertices_json", "cad_source_crs", "cad_source_units", "cad_target_crs",
+                "cad_calibration_status", "cad_calibration_method", "cad_control_points_count",
+                "cad_rms_error_m", "cad_max_residual_m", "cad_measured_area_sqm",
+                "cad_perimeter_m", "cad_boundary_review_status",
                 "verification_status", "publication_status", "creation", "modified"],
         order_by="creation asc",
         start=start,
@@ -599,6 +616,31 @@ def create_plot18_reference_draft():
 
 
 @frappe.whitelist(methods=["POST"])
+def review_asset_cad_boundary(asset_name, decision, note=None):
+    """Record a human EGID decision on a previously calculated CAD boundary."""
+    _require_any_role("System Manager", "EGID Verification Officer")
+    asset_name = _clean_text(asset_name, _("Asset"), 140, required=True)
+    decision = _clean_text(decision, _("CAD boundary decision"), 16, required=True)
+    note = _clean_text(note, _("CAD review note"), MAX_TEXT_LENGTH)
+    if decision not in ("Approved", "Rejected"):
+        frappe.throw(_("CAD boundary decision must be Approved or Rejected."))
+    doc = frappe.get_doc("EGID Industrial Asset", asset_name)
+    if doc.cad_calibration_status != "Calculated - Pending Review":
+        frappe.throw(_("Only a calculated CAD calibration awaiting review can be decided."))
+    if not doc.cad_transformed_vertices_json or not doc.cad_affine_parameters_json:
+        frappe.throw(_("A complete CAD calibration result is required before boundary review."))
+    doc.cad_calibration_status = decision
+    doc.cad_boundary_review_status = "Verified" if decision == "Approved" else "Rejected"
+    if note:
+        existing = (doc.internal_notes or "").strip()
+        doc.internal_notes = (existing + "\\n" if existing else "") + "CAD boundary review: " + note
+    doc.save(ignore_permissions=True)
+    doc.add_comment("Edit", _("CAD boundary {0} by {1}.").format(decision, frappe.session.user))
+    return {"asset": doc.name, "calibration_status": doc.cad_calibration_status,
+            "boundary_status": doc.cad_boundary_review_status}
+
+
+@frappe.whitelist(methods=["POST"])
 def calculate_asset_cad_calibration(asset_name, source_crs, target_crs,
                                     source_units, control_points_json,
                                     vertices_json):
@@ -614,6 +656,16 @@ def calculate_asset_cad_calibration(asset_name, source_crs, target_crs,
     source_crs = _clean_text(source_crs, _("Source CRS"), 120, required=True)
     target_crs = _clean_text(target_crs, _("Target projected CRS"), 120, required=True)
     try:
+        from pyproj import CRS, Transformer
+        target_definition = CRS.from_user_input(target_crs)
+        if not target_definition.is_projected:
+            frappe.throw(_("Target CRS must be a projected coordinate reference system."))
+        if not target_definition.axis_info or any(
+            abs(float(axis.unit_conversion_factor or 0) - 1.0) > 1e-9
+            for axis in target_definition.axis_info[:2]
+        ):
+            frappe.throw(_("Target CRS axes must use metres."))
+        to_wgs84 = Transformer.from_crs(target_definition, CRS.from_epsg(4326), always_xy=True)
         raw_controls = json.loads(control_points_json)
         raw_vertices = json.loads(vertices_json)
         if not isinstance(raw_controls, list) or len(raw_controls) < 4:
@@ -635,7 +687,14 @@ def calculate_asset_cad_calibration(asset_name, source_crs, target_crs,
                 point["y"] = float(point["y"]) * scale
         calibration = calibrate_affine(controls)
         measured = transform_polygon(vertices, calibration["parameters"])
-    except (ValueError, TypeError, KeyError, json.JSONDecodeError) as exc:
+        map_vertices = []
+        for point in measured["vertices"]:
+            longitude, latitude = to_wgs84.transform(point["x"], point["y"])
+            if not (math.isfinite(latitude) and math.isfinite(longitude)
+                    and -90 <= latitude <= 90 and -180 <= longitude <= 180):
+                raise ValueError("Transformed parcel vertex is outside valid WGS84 bounds")
+            map_vertices.append({"latitude": latitude, "longitude": longitude})
+    except Exception as exc:
         frappe.throw(_("CAD calibration failed: {0}").format(str(exc)))
 
     doc = frappe.get_doc("EGID Industrial Asset", asset_name)
@@ -654,6 +713,7 @@ def calculate_asset_cad_calibration(asset_name, source_crs, target_crs,
     doc.cad_measured_area_sqm = measured["area_sqm"]
     doc.cad_perimeter_m = measured["perimeter_m"]
     doc.cad_transformed_vertices_json = json.dumps(measured["vertices"])
+    doc.cad_map_vertices_json = json.dumps(map_vertices)
     doc.cad_boundary_review_status = "Pending Survey Review"
     doc.save(ignore_permissions=True)
     return {
@@ -667,5 +727,6 @@ def calculate_asset_cad_calibration(asset_name, source_crs, target_crs,
         "boundary_status": doc.cad_boundary_review_status,
         "target_crs": target_crs,
         "target_units": "metres",
+        "map_vertices_count": len(map_vertices),
         "note": "Projected coordinates only. This calculation does not approve or publish the parcel boundary.",
     }
