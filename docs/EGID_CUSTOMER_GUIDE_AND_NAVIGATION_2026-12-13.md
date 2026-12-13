@@ -1,7 +1,7 @@
 # EGID customer guidance and navigation slice
 
 **Target:** V16 UI shell on the Frappe-first EGID platform.  
-**Branch:** `feat/customer-guided-assistant-navigation-2026-12-13`
+**Branch:** `feat/customer-guide-nav-rc7-20261213`
 
 ## Delivered in this slice
 
