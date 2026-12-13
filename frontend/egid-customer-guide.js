@@ -84,8 +84,107 @@
     return String(value || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").trim();
   }
   function itemSearch(item) { return normalize([item[0],item[1],item[3]].join(" ")); }
+  let remoteCatalog = null;
+  let remotePublishedServices = [];
+  let remoteLoadStarted = false;
+  const sectionRoutes = {home:"home",projects:"projects",market:"opps",deal:"deal",services:"services",licenses:"lic",account:"workspace",request:"workspace",detail:"opps"};
+  function routeForCatalog(code, value) {
+    if (sectionRoutes[code]) return sectionRoutes[code];
+    const key = normalize(value || code);
+    if (/license|ترخيص|امتثال|موافق/.test(key)) return "lic";
+    if (/broker|deal|وساط|صفق/.test(key)) return "deal";
+    if (/finance|account|tax|تمويل|محاسب|ضرائب/.test(key)) return "fin";
+    if (/export|market|تصدير|تسويق|مبيعات/.test(key)) return "export";
+    if (/consult|expert|استشار|خبير/.test(key)) return "consult";
+    if (/project|مرحله|مشروع/.test(key)) return "projects";
+    if (/opportunit|asset|عقار|فرص|ارض|مصنع/.test(key)) return "opps";
+    return "services";
+  }
+  function remoteKnowledgeItems() {
+    if (!remoteCatalog) return [];
+    const items = [];
+    const add = (group, row, route, status, details) => {
+      const ar = row.title_ar || row.name || row.code || "";
+      const en = row.title_en || row.name_en || ar;
+      const descriptionAr = row.description_ar || row.scope || row.scope_reference || "";
+      const descriptionEn = row.description_en || "";
+      const keys = [row.code,row.keywords,row.category_ar,row.category_en,descriptionAr,descriptionEn,
+        ...(row.documents || []),...(row.tasks || []),...(row.steps || [])].filter(Boolean).join(" ");
+      items.push({group,ar,en,route,keys,descriptionAr,descriptionEn,status,details:details || []});
+    };
+    const publishedSequences = new Set((remoteCatalog.published_project_stages || []).map(row => Number(row.number || row.sequence)));
+    (remoteCatalog.project_stages || []).filter(row => !publishedSequences.has(Number(row.number || row.sequence))).forEach(row =>
+      add("project_stages",row,"projects",row.content_status || remoteCatalog.content_status,[
+        ...((row.documents || []).length ? [{ar:"المستندات المطلوبة",en:"Required documents",items:row.documents}] : []),
+        ...((row.tasks || []).length ? [{ar:"المهام",en:"Tasks",items:row.tasks}] : []),
+        ...(row.completion_gate ? [{ar:"بوابة الإنجاز",en:"Completion gate",text:row.completion_gate}] : [])
+      ]));
+    (remoteCatalog.published_project_stages || []).forEach(row =>
+      add("published_project_stages",row,"projects","منشور ومعتمد / Published & approved",[
+        ...((row.documents || []).length ? [{ar:"المستندات المطلوبة",en:"Required documents",items:row.documents}] : []),
+        ...((row.tasks || []).length ? [{ar:"المهام",en:"Tasks",items:row.tasks}] : []),
+        ...(row.completion_gate ? [{ar:"بوابة الإنجاز",en:"Completion gate",text:row.completion_gate}] : [])
+      ]));
+    (remoteCatalog.optional_project_stages || []).forEach(row =>
+      add("optional_project_stages",row,"services",remoteCatalog.content_status,[]));
+    (remoteCatalog.service_categories || []).forEach(row =>
+      add("service_categories",row,routeForCatalog(row.code,(row.category_ar || "")+" "+(row.title_ar || "")),remoteCatalog.content_status,[]));
+    (remoteCatalog.operating_workflows || []).forEach(row =>
+      add("operating_workflows",row,routeForCatalog(row.code,row.title_ar),remoteCatalog.content_status,[
+        ...(row.participants ? [{ar:"الأطراف",en:"Participants",text:row.participants}] : []),
+        ...(row.scope ? [{ar:"النطاق",en:"Scope",text:row.scope}] : []),
+        ...((row.steps || []).length ? [{ar:"الخطوات",en:"Steps",items:row.steps}] : [])
+      ]));
+    (remoteCatalog.published_operating_workflows || []).forEach(row =>
+      add("published_operating_workflows",row,routeForCatalog(row.workflow_code,row.title_ar),"منشور ومعتمد / Published & approved",[
+        ...(row.participants ? [{ar:"الأطراف",en:"Participants",text:row.participants}] : []),
+        ...(row.scope ? [{ar:"النطاق",en:"Scope",text:row.scope}] : []),
+        ...((row.steps || []).length ? [{ar:"الخطوات",en:"Steps",items:row.steps}] : [])
+      ]));
+    (remoteCatalog.guide_sections || []).forEach(row =>
+      add("guide_sections",row,sectionRoutes[row.code] || "services",row.availability_status || remoteCatalog.content_status,[]));
+    remotePublishedServices.forEach(row =>
+      add("published_services",row,"services",row.availability_status || "متاحة / Available",[
+        ...(row.deliverables_ar ? [{ar:"المخرجات",en:"Deliverables",text:row.deliverables_ar}] : []),
+        ...(row.limitations_ar ? [{ar:"حدود الخدمة",en:"Service limitations",text:row.limitations_ar}] : [])
+      ]));
+    return items;
+  }
   function allItems() {
-    return groups.flatMap(group => group.items.map(item => ({group:group.id,ar:item[0],en:item[1],route:item[2],keys:item[3],description:group.ar})));
+    const local = groups.flatMap(group => group.items.map(item => ({group:group.id,ar:item[0],en:item[1],route:item[2],keys:item[3],descriptionAr:group.ar})));
+    return local.concat(remoteKnowledgeItems());
+  }
+  async function loadRemoteCatalog() {
+    if (remoteLoadStarted) return;
+    remoteLoadStarted = true;
+    const basePath = String(window.EGID_API_BASE || "").trim();
+    if (!basePath || !window.EGIDFrappeClient) {
+      const status = document.getElementById("egid-guide-data-status");
+      if (status) status.textContent = tr("الفهرس المحلي متاح؛ المحتوى التفصيلي المنشور يُحمّل عند اتصال خلفية Frappe.","Local index is available; detailed catalog content loads when the Frappe backend is connected.");
+      return;
+    }
+    try {
+      const client = window.EGIDFrappeClient.create({basePath,timeoutMs:6000});
+      const results = await Promise.allSettled([
+        client.getReferenceCatalog(),
+        client.getPublishedServiceCatalog({start:0,page_length:100})
+      ]);
+      if (results[0].status === "fulfilled") remoteCatalog = results[0].value || null;
+      if (results[1].status === "fulfilled") remotePublishedServices = Array.isArray(results[1].value?.items) ? results[1].value.items : [];
+      const status = document.getElementById("egid-guide-data-status");
+      if (status) {
+        const count = remotePublishedServices.length;
+        status.textContent = remoteCatalog
+          ? tr("تم تحميل محتوى الأقسام والمراحل والمسارات؛ الخدمات المنشورة المتاحة: "+count,"Section, stage and workflow content loaded; published available services: "+count)
+          : tr("تعذر تحميل كتالوج المعرفة الكامل؛ يعرض المساعد الفهرس المحلي فقط.","The full knowledge catalog could not be loaded; showing the local index only.");
+      }
+      const input = document.getElementById("egid-guide-query");
+      renderCatalog();
+      renderResults(input ? input.value : "");
+    } catch (_error) {
+      const status = document.getElementById("egid-guide-data-status");
+      if (status) status.textContent = tr("تعذر الاتصال بكتالوج EGID؛ ما زال الفهرس المحلي متاحًا.","Could not connect to the EGID catalog; the local index remains available.");
+    }
   }
   function createButton(label, route, className) {
     const button = document.createElement("button");
@@ -109,7 +208,7 @@
     const body = '<div class="egid-customer-guide">'+
       '<p class="note" role="status">'+tr("مساعد إرشادي يشرح أقسام EGID ويقترح مسارات الوصول. لا ينفذ طلبات أو يعتمد بيانات.","A guidance assistant for EGID sections and navigation. It does not submit requests or approve data.")+'</p>'+
       '<div class="egid-guide-context">'+tr("الصفحة الحالية: ","Current page: ")+page.title+'</div>'+
-      '<div class="egid-guide-search"><input id="egid-guide-query" type="search" maxlength="180" placeholder="'+tr("ابحث عن احتياجك أو الخدمة أو الإجراء...","Search a need, service or process...")+'"><button id="egid-guide-search-btn" type="button">'+tr("بحث","Search")+'</button></div>'+
+      '<p class="egid-guide-context" id="egid-guide-data-status" role="status"></p><div class="egid-guide-search"><input id="egid-guide-query" type="search" maxlength="180" placeholder="'+tr("ابحث عن احتياجك أو الخدمة أو الإجراء...","Search a need, service or process...")+'"><button id="egid-guide-search-btn" type="button">'+tr("بحث","Search")+'</button></div>'+
       '<div class="egid-guide-quick" id="egid-guide-quick"></div>'+
       '<div id="egid-guide-results" aria-live="polite"></div>'+
       '<details class="egid-guide-details"><summary>'+tr("استعراض المنظومة كاملة","Browse the full EGID system")+'</summary><div id="egid-guide-catalog"></div></details>'+
@@ -117,6 +216,7 @@
       '</div>';
     if (typeof window.showSheet === "function") window.showSheet(tr("المساعد الشخصي — EGID","EGID Personal Guide"),body);
     mount();
+    loadRemoteCatalog();
   }
   function renderCatalog() {
     const box = document.getElementById("egid-guide-catalog");
