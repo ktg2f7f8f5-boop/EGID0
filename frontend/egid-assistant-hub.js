@@ -162,7 +162,42 @@
       if (sendButton) sendButton.disabled = false;
     }
   }
-  function open() { render(); }
+  async function open() {
+    const basePath = String(window.EGID_API_BASE || "").trim();
+    if (!basePath || !window.EGIDFrappeClient) {
+      if (typeof window.showSheet === "function") {
+        window.showSheet(tr("المساعد الداخلي", "Internal assistant"),
+          '<p class="note" role="status">'+tr("المساعد الداخلي غير متاح في المعاينة العامة. يلزم ربط خادم EGID والتحقق من حساب موظف مخوّل.", "The internal assistant is unavailable in the public preview. Connect EGID Frappe and verify an authorized staff account.")+'</p>');
+      }
+      return;
+    }
+    {
+      try {
+        const api = window.EGIDFrappeClient.create({basePath:basePath,timeoutMs:12000});
+        const context = await api.getContext();
+        const roles = new Set(context && Array.isArray(context.egid_roles) ? context.egid_roles : []);
+        const allowed = [
+          "System Manager", "EGID Verification Officer", "EGID Brokerage Officer",
+          "EGID Finance Officer", "EGID Project Manager", "EGID Read Only Auditor",
+          "EGID AI Operations Manager", "EGID AI Agent Supervisor"
+        ];
+        if (!context || !context.authenticated || !allowed.some(role => roles.has(role))) {
+          if (typeof window.showSheet === "function") {
+            window.showSheet(tr("المساعد الداخلي","Internal assistant"),
+              '<p class="note" role="status">'+tr("هذه الأداة مخصصة لموظفي EGID والمراجعين المخولين فقط.","This tool is restricted to authorized EGID staff and reviewers.")+'</p>');
+          }
+          return;
+        }
+      } catch (_error) {
+        if (typeof window.showSheet === "function") {
+          window.showSheet(tr("المساعد الداخلي","Internal assistant"),
+            '<p class="note" role="status">'+tr("تعذر التحقق من صلاحيات الحساب. لم يتم فتح المساعد.","Could not verify account permissions. The assistant was not opened.")+'</p>');
+        }
+        return;
+      }
+    }
+    render();
+  }
   try { window.sessionStorage.removeItem("egid_v15_gemini_key"); } catch (_storageError) {}
   window.saveSessionGeminiKey = function () { statusText(tr("أوقفنا تخزين مفاتيح Gemini داخل المتصفح. يجب ضبط المفتاح سرّيًا على خادم EGID.","Browser-side Gemini keys are disabled. Configure the secret on the EGID server.")); };
   window.sendAiMessage = send;

@@ -45,7 +45,8 @@ class AssistantEndpointTests(unittest.TestCase):
     def setUp(self):
         self.cache = FakeCache()
         self.frappe = types.ModuleType("frappe")
-        self.frappe.session = types.SimpleNamespace(user="client@example.test")
+        self.frappe.session = types.SimpleNamespace(user="staff@example.test")
+        self.frappe.get_roles = Mock(return_value={"EGID Project Manager"})
         self.frappe.local = types.SimpleNamespace(response={})
         self.frappe.flags = types.SimpleNamespace()
         self.frappe.conf = {}
@@ -102,6 +103,31 @@ class AssistantEndpointTests(unittest.TestCase):
         self.env_patch.stop()
         self.modules_patch.stop()
         sys.modules.pop(MODULE_NAME, None)
+
+    def test_internal_assistant_rejects_customer_and_external_expert_roles(self):
+        for role in ("EGID Client", "EGID Expert"):
+            with self.subTest(role=role):
+                self.frappe.get_roles.return_value = {role}
+                status = self.endpoint.get_status()
+                self.assertEqual(status["code"], "assistant_access_denied")
+                self.assertEqual(self.frappe.local.response["http_status_code"], 403)
+                self.frappe.local.response = {}
+                self.frappe.conf["openai_api_key"] = "server-secret"
+                result = self.endpoint.ask("Question")
+                self.assertEqual(result["code"], "assistant_access_denied")
+                self.requests.post.assert_not_called()
+                self.frappe.local.response = {}
+                self.cache.values.clear()
+                self.frappe.conf["gemini_api_key"] = "gemini-server-secret"
+                result = self.endpoint.ask_gemini("Question")
+                self.assertEqual(result["code"], "assistant_access_denied")
+                self.requests.post.assert_not_called()
+
+    def test_internal_assistant_allows_authorized_staff_roles(self):
+        self.frappe.get_roles.return_value = {"EGID Verification Officer"}
+        self.frappe.conf["openai_api_key"] = "server-secret"
+        status = self.endpoint.get_status()
+        self.assertTrue(status["ok"])
 
     def test_status_requires_authenticated_session(self):
         self.frappe.session.user = "Guest"

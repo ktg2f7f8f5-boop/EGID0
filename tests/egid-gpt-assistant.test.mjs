@@ -10,8 +10,9 @@ const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 
 test("GPT assistant endpoint is POST-only and rejects guest sessions", () => {
   assert.match(endpoint, /@frappe\.whitelist\(methods=\["POST"\]\)/);
-  assert.match(endpoint, /frappe\.session\.user == "Guest"/);
+  assert.match(endpoint, /def _require_internal_assistant_access\(/);
   assert.match(endpoint, /authentication_required/);
+  assert.match(endpoint, /assistant_access_denied/);
 });
 
 test("OpenAI credentials are read only from server-side configuration", () => {
@@ -86,7 +87,10 @@ test("server page context ignores user-controlled headings and accepts only allo
 
 test("assistant exposes authenticated non-secret readiness without claiming upstream connectivity", () => {
   assert.match(endpoint, /def get_status\(\):/);
-  assert.match(endpoint, /frappe\.session\.user == "Guest"/);
+  assert.match(endpoint, /def _require_internal_assistant_access\(/);
+  assert.match(endpoint, /INTERNAL_ASSISTANT_ROLES = \{/);
+  assert.match(endpoint, /frappe\.get_roles\(user\)/);
+  assert.match(endpoint, /assistant_access_denied/);
   assert.match(endpoint, /"configured": bool\(api_key\)/);
   assert.match(endpoint, /"upstream_verified": False/);
   assert.match(endpoint, /"knowledge_version"/);

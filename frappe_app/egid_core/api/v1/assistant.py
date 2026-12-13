@@ -18,6 +18,11 @@ MAX_MESSAGE_CHARS = 4000
 MAX_HISTORY_ITEMS = 8
 MAX_HISTORY_CHARS = 8000
 ALLOWED_PAGE_ROUTES = {"home", "opps", "asset", "addAsset", "services", "project", "workspace", "consult", "lic", "admin", "experts", "export", "comms", "settings", "finance", "brokerage", "requests"}
+INTERNAL_ASSISTANT_ROLES = {
+    "System Manager", "EGID Verification Officer", "EGID Brokerage Officer",
+    "EGID Finance Officer", "EGID Project Manager", "EGID Read Only Auditor",
+    "EGID AI Operations Manager", "EGID AI Agent Supervisor",
+}
 OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses"
 
 EGID_ASSISTANT_INSTRUCTIONS = """You are the official EGID personal assistant.
@@ -53,12 +58,9 @@ def get_status():
     This reports server configuration only; it does not claim that the upstream
     OpenAI API has been reached. A successful ask() response verifies that path.
     """
-    if frappe.session.user == "Guest":
-        return _assistant_error(
-            "authentication_required",
-            _("Sign in to check your personal EGID assistant."),
-            401,
-        )
+    access_error = _require_internal_assistant_access()
+    if access_error:
+        return access_error
 
     api_key = frappe.conf.get("openai_api_key") or os.environ.get("OPENAI_API_KEY")
     model = (
@@ -76,6 +78,17 @@ def get_status():
         "knowledge_version": EGID_KNOWLEDGE_VERSION,
         "upstream_verified": False,
     }
+
+
+def _require_internal_assistant_access():
+    """Keep the internal AI layer limited to EGID staff and authorized reviewers."""
+    user = frappe.session.user
+    if not user or user == "Guest":
+        return _assistant_error("authentication_required", _("Sign in with an authorized EGID staff account."), 401)
+    roles = set(frappe.get_roles(user))
+    if not roles.intersection(INTERNAL_ASSISTANT_ROLES):
+        return _assistant_error("assistant_access_denied", _("The internal EGID assistant is restricted to authorized staff and reviewers."), 403)
+    return None
 
 
 def _clean_message(value, label, limit):
@@ -140,12 +153,9 @@ def _load_history(history):
 @frappe.whitelist(methods=["POST"])
 def ask(message, history=None, page_context=None):
     """Answer an authenticated user's question without persisting chat content."""
-    if frappe.session.user == "Guest":
-        return _assistant_error(
-            "authentication_required",
-            _("Sign in to use your personal EGID assistant."),
-            401,
-        )
+    access_error = _require_internal_assistant_access()
+    if access_error:
+        return access_error
 
     message = _clean_message(message, _("Message"), MAX_MESSAGE_CHARS)
     history_items = _load_history(history)
@@ -275,12 +285,9 @@ def ask(message, history=None, page_context=None):
 @frappe.whitelist(methods=["POST"])
 def ask_gemini(message, history=None, page_context=None):
     """Authenticated Gemini assistant; provider credentials remain server-side."""
-    if frappe.session.user == "Guest":
-        return _assistant_error(
-            "authentication_required",
-            _("Sign in to use your personal EGID assistant."),
-            401,
-        )
+    access_error = _require_internal_assistant_access()
+    if access_error:
+        return access_error
 
     message = _clean_message(message, _("Message"), MAX_MESSAGE_CHARS)
     history_items = _load_history(history)
