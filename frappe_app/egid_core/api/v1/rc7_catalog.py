@@ -1,7 +1,7 @@
 """Frappe endpoints for the RC7 content reference and curated service catalog."""
 import frappe
 from frappe import _
-from frappe.utils import strip_html
+from frappe.utils import cint, strip_html
 
 from egid_core.api.v1.rc7_content import (
     CONTENT_STATUS,
@@ -63,8 +63,8 @@ def get_reference_catalog(include_internal_fields=0):
 @frappe.whitelist(allow_guest=True, methods=["GET"])
 def get_published_service_catalog(start=0, page_length=50, category=None):
     """Expose only human-reviewed, published service records to the public portal."""
-    start = max(int(start or 0), 0)
-    page_length = min(max(int(page_length or 50), 1), 100)
+    start = max(cint(start), 0)
+    page_length = min(max(cint(page_length), 1), 100)
     filters = {"publication_status": "Published"}
     if category:
         filters["category_ar"] = strip_html(str(category)).strip()[:120]
@@ -78,7 +78,7 @@ def get_published_service_catalog(start=0, page_length=50, category=None):
         fields=[
             "name", "service_code", "title_ar", "title_en", "category_ar",
             "category_en", "description_ar", "description_en", "deliverables_ar",
-            "limitations_ar", "availability_status", "availability_reason",
+            "limitations_ar", "availability_status",
             "slug_ar", "slug_en", "modified",
         ],
         order_by="category_ar asc, title_ar asc",
