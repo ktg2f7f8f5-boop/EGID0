@@ -63,3 +63,7 @@ test("customer guidance distinguishes draft reference content from published ser
   assert.match(guide, /availability_status/);
   assert.match(guide, /Promise\.allSettled/);
 });
+
+test("customer search indexes each entry's keyword aliases as well as its title", () => {
+  assert.match(guide, /itemSearch\(\[item\.ar,item\.en,item\.route,item\.keys\]\)/);
+});
