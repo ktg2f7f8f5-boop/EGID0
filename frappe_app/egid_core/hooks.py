@@ -42,3 +42,8 @@ standard_portal_menu_items = [
 # Additive portal enhancement: only mounts on the native EGID Frappe customer portal.
 web_include_js = ["/assets/egid_core/js/egid-portal-rc7-catalog.js"]
 web_include_css = ["/assets/egid_core/css/egid-portal-rc7-catalog.css"]
+
+
+doctype_js = {
+    "EGID Brokerage Payment Receipt": "public/js/egid-brokerage-payment-receipt.js",
+}
