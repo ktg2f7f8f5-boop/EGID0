@@ -78,6 +78,10 @@ def list_published(start=0, page_length=20, city=None, asset_type=None):
             "title_ar", "title_en", "description_ar", "description_en",
             "land_area_sqm", "built_area_sqm", "asking_price", "currency",
             "license_status", "license_expiry_date",
+            "cad_source_crs", "cad_source_units", "cad_calibration_method", "cad_calibration_status",
+            "cad_control_points_count", "cad_rms_error_m", "cad_max_residual_m",
+            "cad_measured_area_sqm", "cad_perimeter_m", "cad_boundary_review_status",
+            "cad_transformed_vertices_json",
             "verification_status", "publication_status", "modified",
         ],
         order_by="modified desc",
@@ -93,6 +97,14 @@ def list_published(start=0, page_length=20, city=None, asset_type=None):
             row["latitude"] = None
             row["longitude"] = None
             row["coordinate_source"] = None
+        # Calibration measurements may be shown with their review state, but
+        # transformed parcel vertices are public only after BOTH calibration
+        # and boundary review have been approved by EGID.
+        if (
+            row.get("cad_calibration_status") != "Approved"
+            or row.get("cad_boundary_review_status") != "Verified"
+        ):
+            row["cad_transformed_vertices_json"] = None
     return {"items": rows, "start": start, "page_length": page_length}
 
 
