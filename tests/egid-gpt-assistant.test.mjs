@@ -147,3 +147,15 @@ test("assistant navigation guidance covers every V16 route and preserves custome
   assert.match(knowledge, /لا تعرض مداخل الإدارة للعميل/);
   assert.match(knowledge, /avoid dead ends/);
 });
+
+
+test("internal assistant receives a bounded live snapshot from public Frappe projections", () => {
+  assert.match(endpoint, /def _live_public_catalog_context\(message\):/);
+  assert.match(endpoint, /from \.assets import list_published/);
+  assert.match(endpoint, /from \.rc7_catalog import get_published_service_catalog/);
+  assert.match(endpoint, /LIVE PUBLIC Frappe CATALOG SNAPSHOT/);
+  assert.match(endpoint, /published_available_services/);
+  assert.match(endpoint, /published_verified_opportunities/);
+  assert.match(endpoint, /live_catalog = _live_public_catalog_context\(message\)/);
+  assert.match(endpoint, /Do not infer private records or unpublished service availability/);
+});
