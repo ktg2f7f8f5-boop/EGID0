@@ -40,6 +40,13 @@ class EGIDBrokeragePaymentReceipt(Document):
             frappe.throw("Receipts can only be recorded against an open commission.")
         if self.currency != commission.currency:
             frappe.throw("Receipt currency must match the commission currency.")
+        if self.payment_reference and frappe.get_all(
+            "EGID Brokerage Payment Receipt",
+            filters={"commission": self.commission, "payment_reference": self.payment_reference, "name": ["!=", self.name]},
+            pluck="name",
+            limit=1,
+        ):
+            frappe.throw("This commission settlement reference has already been recorded.")
         existing = frappe.get_all("EGID Brokerage Payment Receipt", filters={"commission": self.commission, "name": ["!=", self.name], "reconciliation_status": ["in", ["Pending Reconciliation", "Reconciled"]]}, fields=["amount"])
         total = sum((row.amount or 0) for row in existing)
         if total + self.amount > commission.commission_amount:
