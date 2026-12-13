@@ -18,6 +18,8 @@ test("GPT and Gemini endpoints enforce the internal EGID role boundary", () => {
 
 test("live assistant UI fails closed unless Frappe confirms an internal staff role", () => {
   assert.match(hub, /async function open\(\)/);
+  assert.match(hub, /if \(!basePath \|\| !window\.EGIDFrappeClient\)/);
+  assert.match(hub, /المساعد الداخلي غير متاح في المعاينة العامة/);
   assert.match(hub, /api\.getContext\(\)/);
   assert.match(hub, /context\.authenticated/);
   assert.match(hub, /context\.egid_roles/);
