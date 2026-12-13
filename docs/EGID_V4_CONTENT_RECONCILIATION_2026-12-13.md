@@ -8,7 +8,17 @@
 - Main investor UI: `index.html`; the `site/index.html` copy has the same Git blob.
 - The repository README identifies this as the EGID V4 investor interface plus a separate Frappe app and integration files.
 - The V4 HTML is a static preview. The README and `docs/EGID-V4-STATIC-UI-INTEGRATION.md` explicitly state that GitHub Pages does not run Frappe, ERPNext, Python, workers or a database. The adapter defaults to demo mode; backend and private feature flags are opt-in.
-- The repository's Releases endpoint currently returns no published GitHub releases. The Pages workflow exists, but the current live Pages deployment could not be independently confirmed during this review.
+- The repository's Releases endpoint currently returns no published GitHub releases. The static V4 Pages deployment is confirmed successful for commit `ebf2ebfe931c823b53db01f018d81c4c9ae0f7f9` by Pages run [48991945872](https://github.com/ktg2f7f8f5-boop/EGID3/actions/runs/48991945872). The expected preview is `https://ktg2f7f8f5-boop.github.io/EGID3/`.
+
+## 1.1 Exact UV4 recovery branch
+
+The newer branch matching the user's `uv4` reference is `codex/uv4-opportunity-gis-recovery` in EGID3. Its latest reviewed change set is tracked by [EGID3 PR #4](https://github.com/ktg2f7f8f5-boop/EGID3/pull/4), targeting `codex/egid3-phase3-foundation`.
+
+- PR #4 is still a draft and has not been merged.
+- The branch adds `frontend/egid-opportunity-gis.js` and loads it from both `index.html` and `site/index.html`.
+- It restores opportunity-card map links and a detail panel with a Google map, OSM link, P1–P4 sketch, point table and indicative dimensions.
+- The Pages workflow is restricted to pushes on `codex/egid3-phase3-foundation`; it does not publish the UV4 feature branch directly. The last successful Pages run is for the older base commit, not the UV4 branch.
+- The UV4 PR now labels Plot 18's pin and P1–P4 data as reference/pending verification, draws the outline as indicative, and withholds local area calculation while CAD units are Unknown. Its static checks and Frappe integration checks must pass before merge and Pages deployment.
 
 ## 2. V4 content and interaction inventory
 
@@ -41,11 +51,13 @@ The V4 bridge documentation also states that investor portal, brokerage, profess
 
 ### 3.2 Plot 18 calibration is illustrative, not survey-grade
 
-The V4 `calibrateNucaPoint()` function uses one anchor pair:
+The original V4 `calibrateNucaPoint()` function uses one anchor pair:
 - local drawing point: `8039.02825, 3068.33875`
 - WGS84 pin: `30.2045494, 31.7491197`
 
-It then applies fixed latitude/longitude scale factors. This is not a documented CRS/datum transformation, does not establish drawing units, and is not a multi-control affine survey calibration. The V4 import helper also extracts coordinate pairs using text/regular-expression heuristics and draws them directly. Do not use its derived coordinates or polygons as verified boundaries.
+It then applies fixed latitude/longitude scale factors. This is not a documented CRS/datum transformation, does not establish drawing units, and is not a multi-control affine survey calibration.
+
+The newer UV4 GIS branch adds a visual P1–P4 detail panel, but reads pre-entered local and WGS84 pairs from the static `DEFAULT_ASSETS` record; it does not calculate a survey transformation from control points. Its original implementation also calculated local-grid area in m² without a confirmed units field. PR #4 was updated to mark these values unverified, draw an indicative dashed outline, label WGS84 distances approximate and suppress local area calculation while units are Unknown. Treat it as a visual reference only, not the live calibration service.
 
 EGID0's current server-side calibration path is the authoritative replacement: explicit units and source/target CRS, at least four documented survey control pairs, residual reporting, metre-based projected coordinates, WGS84 conversion, separate human boundary approval and separate publication. The map displays parcel polygons only after the review gate.
 
