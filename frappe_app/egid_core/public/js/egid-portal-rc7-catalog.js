@@ -112,7 +112,26 @@
       box.textContent = t("اكتب كلمة أو عبارة للبحث في الفرص والخدمات ومراحل المشروع ومسارات التشغيل.", "Enter a term to search opportunities, services, project stages and operating workflows.");
       return;
     }
-    const terms = q.split(/\s+/).filter(Boolean);
+    const terms = new Set(q.split(/\s+/).filter(Boolean));
+    const synonymGroups = [
+      [["مصنع","انشاء مصنع","بداية مشروع","start factory","start a factory"], ["مشروع","الجدوى","التراخيص","الهندسة","الفرص","feasibility","licensing"]],
+      [["ارض","قطعة","land","industrial land"], ["فرصة","أصل","عقار","الوساطة","opportunity","asset","brokerage"]],
+      [["ترخيص","تراخيص","license","licensing","موافقة"], ["امتثال","مستندات","تأسيس","جهات","compliance","incorporation"]],
+      [["تمويل","finance","funding","قرض"], ["محاسبة","ضرائب","جدوى","مالية","accounting","tax","feasibility"]],
+      [["معدات","ماكينات","خط انتاج","machinery","equipment","production line"], ["مشتريات","توريد","مورد","تصنيع","procurement","supplier","manufacturing"]],
+      [["عمالة","موظفين","توظيف","hr","workforce"], ["موارد بشرية","تدريب","استقطاب","human resources","recruitment"]],
+      [["تصدير","export"], ["تسويق","مبيعات","توزيع","marketing","sales","distribution"]],
+      [["خبير","خبراء","expert"], ["استشارات","تأهيل","مراجعة","consulting","vetting"]],
+      [["مورد","موردين","supplier"], ["طلب عرض سعر","مشتريات","معدات","توريد","rfq","procurement"]],
+      [["صفقة","تفاوض","بيع","ايجار","deal"], ["وساطة","تفويض","معاينة","عقار","brokerage","mandate"]],
+      [["خريطة","احداثيات","ابعاد","معايرة","map","coordinates","cad"], ["قطعة","حدود","مساحة","geometry","parcel","calibration"]]
+    ];
+    for (const [triggers, additions] of synonymGroups) {
+      if (triggers.some(trigger => terms.has(normalize(trigger)) || q.includes(normalize(trigger)))) {
+        additions.forEach(term => terms.add(normalize(term)));
+      }
+    }
+    const expandedTerms = Array.from(terms);
     const all = [
       ...guideCatalog.assets.map((x,i)=>guideItem("asset",x,i,true)),
       ...guideCatalog.services.map((x,i)=>guideItem("service",x,i,true)),
@@ -123,7 +142,7 @@
       ...guideCatalog.optional.map((x,i)=>guideItem("optional",x,i,false)),
       ...guideCatalog.workflows.map((x,i)=>guideItem("workflow",x,i,!!x._published))
     ];
-    const matches = all.map(item => ({item,score:terms.reduce((n,term)=>n+(item.search.includes(term)?1:0),0)}))
+    const matches = all.map(item => ({item,score:expandedTerms.reduce((n,term)=>n+(item.search.includes(term)?1:0),0)}))
       .filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,8);
     if (!matches.length) {
       box.innerHTML = `<p>${t("لم نعثر على نتيجة منشورة تطابق بحثك. يمكنك مراجعة الأقسام الظاهرة أدناه أو التواصل مع EGID عبر القنوات الرسمية.", "No published result matched your search. Review the sections below or contact EGID through its official channels.")}</p>`;
