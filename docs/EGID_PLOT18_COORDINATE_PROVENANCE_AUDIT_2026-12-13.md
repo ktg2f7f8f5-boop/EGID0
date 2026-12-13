@@ -4,7 +4,7 @@ Status: Internal technical audit; **not a cadastral approval or publication auth
 
 ## Executive finding
 
-Plot 18 (AST-18) has a usable **reference pin** in the frozen v29/v30 reference artifacts, and four candidate boundary vertices were recorded from the AutoCAD plan in prior project material. The information is sufficient to prepare a controlled Frappe asset draft and to test the map pipeline, but it is **not sufficient to publish a cadastral polygon**. The Google short URL could not be resolved by the available web fetcher during this audit. No independent Apple Maps location URL was found in the retrieved records; the reference HTML generates Apple Maps directions from its stored pin.
+Plot 18 (AST-18) has a usable **reference pin** in the frozen v29/v30 reference artifacts, and four candidate boundary vertices were recorded from the AutoCAD plan in prior project material. The information is sufficient to prepare a controlled Frappe asset draft and to test the map pipeline, but it is **not sufficient to publish a cadastral polygon**. A live browser inspection resolved the Google short URL and exposed its exact coordinate pin; it is unnamed in Google Maps. An Apple Maps navigation URL can be generated for that same reference coordinate.
 
 Frappe remains the business-data source of truth. PostGIS is a spatial capability only. No database rows, extension ownership, security policies, or live asset records were changed by this audit.
 
@@ -39,13 +39,21 @@ The later v30 reference artifact's `PLOT18` object stores:
 - Plus Code: `6P3X+RJ9`
 - Area: `2,180.95 m²`
 
-The two reference pins are approximately **12.2 m apart**. They must not be silently merged. Treat the later v30 pin as a second candidate reference only until it is reconciled against the original Google pin and the survey/CAD control.
+The original Google short URL was opened in a live browser and resolved to:
 
-The Google short URL previously supplied is:
-`https://maps.app.goo.gl/H2cSUKrJHyFkRFi46?g_st=ic`
-The redirect could not be resolved by the available web fetcher in this audit. The retrieved v29 code generates an Apple Maps directions URL and a Google Maps directions URL from the v19 pin; these are generated navigation links, not evidence that the underlying coordinate has been surveyed.
+- Exact WGS84 pin: **30.2045514, 31.7491324** (approximately 30.204551, 31.749132 at six decimals).
+- DMS: 30°12'16.4\"N, 31°44'56.9\"E.
+- Plus Code: **6P3X+RMC**, locality 10th of Ramadan City 1, Egypt.
+- Google Maps shows a coordinate-only pin, not a named industrial plot or business.
+- The v30 point (30.2045494, 31.7491197; Plus Code 6P3X+RJ9) is approximately **1.24 m** from the resolved Google pin and is the closest stored reference.
+- The older v19 point (30.2045033, 31.7492350) is approximately **11.22 m** from the resolved Google pin and should be treated as a stale/less precise reference unless the survey evidence explains the offset.
 
-A direct Apple Maps query can be generated for either candidate point, but should be labelled as navigation to a **reference pin**, not as a verified parcel boundary.
+Links:
+- User-supplied short link: `https://maps.app.goo.gl/H2cSUKrJHyFkRFi46?g_st=ic`
+- Resolved Google Maps place URL: `https://www.google.com/maps/place/30%C2%B012'16.4%22N+31%C2%B044'56.9%22E/@30.2045514,31.7465575,17z/data=!3m1!4b1!4m4!3m3!8m2!3d30.2045514!4d31.7491324?entry=ttu`
+- Apple Maps navigation link generated for the same pin: `https://maps.apple.com/?ll=30.2045514,31.7491324&q=AST-18%20reference%20pin`
+
+The Apple Maps URL is a generated navigation link, not an independently supplied Apple Maps source. All map links point to a **reference pin**, not a verified parcel boundary.
 
 ### Candidate AutoCAD boundary vertices
 
@@ -85,10 +93,10 @@ The safe implementation rule is:
 
 ## Required completion gates
 
-- [ ] Resolve the original Google short link and record its exact destination coordinate.
+- [x] Resolve the original Google short link and record its exact destination coordinate and Plus Code.
 - [ ] Obtain the original DWG/DXF (or an authoritative survey export) and confirm drawing units and CRS.
 - [ ] Confirm whether P1–P4 are the four parcel corners and confirm their order.
-- [ ] Resolve the 12.2 m discrepancy between the v19 and v30 reference pins.
+- [x] Quantify the offsets between the Google pin and the v19/v30 reference pins; v30 is approximately 1.24 m from Google, while v19 is approximately 11.22 m away. Final selection still depends on survey control.
 - [ ] Run a proper CRS transformation and compare the resulting polygon centroid with the reference pin.
 - [ ] Create/update AST-18 in Frappe as an internal draft with provenance, not as published/verified data.
 - [ ] Obtain authorized coordinate/boundary review before changing coordinate status to Verified.
