@@ -8,6 +8,7 @@ const root = process.cwd();
 const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
 const content = read("frappe_app/egid_core/api/v1/rc7_content.py");
 const api = read("frappe_app/egid_core/api/v1/rc7_catalog.py");
+const assetApi = read("frappe_app/egid_core/api/v1/assets.py");
 const hooks = read("frappe_app/egid_core/hooks.py");
 const portal = read("frappe_app/egid_core/public/js/egid-portal-rc7-catalog.js");
 const portalHtml = read("frappe_app/egid_core/www/egid-portal.html");
@@ -186,4 +187,15 @@ test("native Desk page provides restricted human CAD calibration and boundary re
   assert.match(assetReviewPage, /Publishing remains a separate gate/i);
   assert.match(projectWorkspace, /egid-asset-review/);
   assert.match(workflowSource, /egid_asset_review\/egid_asset_review\.js/);
+});
+
+test("reviewer queue exposes restricted calibration residuals and transformed geometry evidence", () => {
+  const queue = assetApi.slice(assetApi.indexOf("def list_review_queue"), assetApi.indexOf("def list_inquiries"));
+  for (const field of ["cad_control_points_json","cad_control_residuals_json","cad_transformed_vertices_json","cad_map_vertices_json"]) {
+    assert.match(queue, new RegExp('"' + field + '"'));
+  }
+  assert.match(assetReviewPage, /calibrationEvidence\(asset\)/);
+  assert.match(assetReviewPage, /Transformed parcel geometry preview/);
+  assert.match(assetReviewPage, /Control-point residual evidence/);
+  assert.match(assetReviewPage, /Calculation is not approval/);
 });
