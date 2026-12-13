@@ -20,6 +20,8 @@ has_permission = {
     "EGID Project": "egid_core.permissions.egid_project_has_permission",
     "EGID Asset Inquiry": "egid_core.permissions.asset_inquiry_has_permission",
     "EGID Service Request": "egid_core.permissions.service_request_has_permission",
+    "EGID Brokerage Commission": "egid_core.permissions.egid_finance_record_has_permission",
+    "EGID Brokerage Payment Receipt": "egid_core.permissions.egid_finance_record_has_permission",
     # Deny customer access to staff timeline entries on customer-readable records.
     "Comment": "egid_core.permissions.egid_comment_has_permission",
 }
