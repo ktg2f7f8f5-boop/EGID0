@@ -29,7 +29,7 @@ class EGIDBrokeragePaymentReceipt(Document):
             if not getattr(frappe.flags, "egid_brokerage_receipt_reconciliation", False):
                 frappe.throw("Payment receipts are append-only; only the reconciliation workflow may update their status.")
             previous = self.get_doc_before_save()
-            allowed = {"reconciliation_status", "reconciled_by", "reconciled_on", "payment_entry", "allocation_reference"}
+            allowed = {"reconciliation_status", "reconciled_by", "reconciled_on", "payment_entry", "allocation_reference", "confirmation_note"}
             for field in self.meta.fields:
                 fieldname = field.fieldname
                 if fieldname and fieldname not in allowed and getattr(previous, fieldname, None) != getattr(self, fieldname, None):
