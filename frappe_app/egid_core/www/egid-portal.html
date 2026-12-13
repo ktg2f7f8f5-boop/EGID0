@@ -187,7 +187,10 @@
     ).forEach(asset => {
       let vertices = [];
       try { vertices = JSON.parse(asset.cad_map_vertices_json || "[]"); } catch (_) { vertices = []; }
-      const coordinates = vertices.map(point => [Number(point.latitude), Number(point.longitude)]);
+      const coordinates = vertices.map(point => [
+        point && point.latitude != null ? Number(point.latitude) : NaN,
+        point && point.longitude != null ? Number(point.longitude) : NaN
+      ]);
       if (coordinates.length < 3 || coordinates.some(pair =>
         !Number.isFinite(pair[0]) || !Number.isFinite(pair[1]) ||
         pair[0] < -90 || pair[0] > 90 || pair[1] < -180 || pair[1] > 180
