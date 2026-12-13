@@ -71,9 +71,9 @@
 
   const guideCatalog = {assets:[], services:[], stages:[], optional:[], workflows:[]};
   const normalize = (value) => String(value || "").toLocaleLowerCase()
-    .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
-    .replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+    .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   function guideItem(type, item, index, published) {
     const ar = language() === "ar";
     const title = type === "asset" ? (item.title_ar || item.asset_title || item.title_en || item.name)
@@ -94,7 +94,7 @@
       box.textContent = t("اكتب كلمة أو عبارة للبحث في الفرص والخدمات ومراحل المشروع ومسارات التشغيل.", "Enter a term to search opportunities, services, project stages and operating workflows.");
       return;
     }
-    const terms = q.split(/\\s+/).filter(Boolean);
+    const terms = q.split(/\s+/).filter(Boolean);
     const all = [
       ...guideCatalog.assets.map((x,i)=>guideItem("asset",x,i,true)),
       ...guideCatalog.services.map((x,i)=>guideItem("service",x,i,true)),
@@ -204,7 +204,7 @@
       <p>${safe(language() === "ar" ? s.description_ar : s.description_en)}</p>
       <small>${usePublishedStages ? t("محتوى منشور بعد المراجعة", "Published after review") : t("محتوى مرجعي — قيد المراجعة", "Reference content — pending review")}</small></div>
     </article>`).join("");
-    section.querySelector("#egid-v16-optional-stages").innerHTML = (data.optional_project_stages || []).map((s) => `<article class="egid-portal__stage-card"><div><h3>${safe(language() === "ar" ? s.title_ar : s.title_en)}</h3><p>${safe(s.description_ar)}</p><small>${t("امتداد اختياري — قيد الاعتماد", "Optional extension — pending review")}</small></div></article>`).join("");
+    section.querySelector("#egid-v16-optional-stages").innerHTML = (data.optional_project_stages || []).map((s, index) => `<article id="optional-${index}" class="egid-portal__stage-card"><div><h3>${safe(language() === "ar" ? s.title_ar : s.title_en)}</h3><p>${safe(s.description_ar)}</p><small>${t("امتداد اختياري — قيد الاعتماد", "Optional extension — pending review")}</small></div></article>`).join("");
     const publishedWorkflows = data.published_operating_workflows || [];\n    guideCatalog.workflows = (publishedWorkflows.length ? publishedWorkflows : (data.operating_workflows || [])).map((x)=>({...x,_published:publishedWorkflows.length>0}));
     const visibleWorkflows = publishedWorkflows.length ? publishedWorkflows : (data.operating_workflows || []);
     section.querySelector("#egid-v16-workflows").innerHTML = visibleWorkflows.map((w, index) => `<article id="workflow-${index}" class="egid-portal__workflow-card"><h3>${safe(language() === "ar" ? w.title_ar : w.title_en)}</h3><p>${safe(w.scope || w.scope_reference)}</p><ol>${(w.steps || []).map(step => `<li>${safe(step)}</li>`).join("")}</ol><small>${publishedWorkflows.length ? t("مسار منشور بعد المراجعة", "Published after review") : t("مسار مرجعي — لا يغير سير العمل الفعلي", "Reference workflow — does not change live workflow")}</small></article>`).join("");
