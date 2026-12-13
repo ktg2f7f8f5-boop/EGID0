@@ -62,8 +62,16 @@ class EGIDIndustrialAsset(Document):
         coordinate_statuses = ("Not Provided", "Submitted", "Verified", "Rejected")
         if self.coordinate_status and self.coordinate_status not in coordinate_statuses:
             frappe.throw("Unsupported coordinate review status.")
-        has_latitude = self.latitude is not None
-        has_longitude = self.longitude is not None
+        # Frappe Float fields may materialize an omitted value as 0.0.
+        # Treat the default 0/0 pair as empty only when no source was supplied;
+        # a genuine 0,0 coordinate remains valid when its source is explicit.
+        coordinates_defaulted_empty = (
+            not self.coordinate_source
+            and self.latitude in (None, "", 0, 0.0)
+            and self.longitude in (None, "", 0, 0.0)
+        )
+        has_latitude = self.latitude is not None and self.latitude != "" and not coordinates_defaulted_empty
+        has_longitude = self.longitude is not None and self.longitude != "" and not coordinates_defaulted_empty
         if has_latitude != has_longitude:
             frappe.throw("Latitude and longitude must be supplied together.")
         if has_latitude and (not math.isfinite(self.latitude) or not (-90 <= self.latitude <= 90)):
