@@ -7,7 +7,8 @@
 
 - Adds a bilingual, read-only customer guidance surface to the existing V16 shell.
 - Loads after the existing internal assistant and preserves its staff-only entry point as `EGIDInternalAssistant.open()` / `EGIDGPTAssistant.openInternal()`.
-- Covers the 13 project stages, 5 optional extensions, 15 service domains and 7 operating workflows in a searchable local guide.
+- Provides a searchable local guide across 13 project stages, 5 optional extensions, 15 service domains and 7 operating workflows.
+- When Frappe is connected, hydrates the full reference catalog (project stages, optional stages, service categories, portal sections and workflows) plus the published service catalog through read-only public endpoints. It displays reference/draft status separately from published availability and shows detailed stage tasks, documents and completion gates.
 - Adds contextual search, quick routes, section browsing and direct navigation through the existing `go()` router.
 - Routes requests to existing V16 sections; role restrictions remain enforced by the existing `canSee()` guard.
 - Adds a service-worker cache version bump so older app-shell caches do not hide the new guide.
@@ -17,7 +18,8 @@
 
 ## Safety and data rules
 
-- The customer guide is explanatory and navigational only. It does not access private account records, submit requests, create records, approve content, publish assets or confirm service availability.
+- The customer guide is explanatory and navigational only. It reads only public reference/catalog endpoints; it does not access private account records, submit requests, create records, approve content, publish assets or confirm service availability.
+- If the Frappe backend is not configured, it falls back to the local section index and explicitly reports that the full catalog is not connected.
 - It explicitly distinguishes guidance from published service and opportunity state.
 - Map links remain reference locations; parcel dimensions remain unavailable as approved measurements until the existing CAD calibration and boundary-review gates are satisfied.
 - The internal AI assistant remains staff/reviewer-only. GPT/Gemini server-backed workflows are not changed by this slice.
