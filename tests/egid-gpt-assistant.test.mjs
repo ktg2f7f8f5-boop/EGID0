@@ -11,7 +11,8 @@ const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 test("GPT assistant endpoint is POST-only and rejects guest sessions", () => {
   assert.match(endpoint, /@frappe\.whitelist\(methods=\["POST"\]\)/);
   assert.match(endpoint, /def _require_internal_assistant_access\(/);
-  assert.match(endpoint, /authentication_required/);\n  assert.match(endpoint, /assistant_access_denied/);
+  assert.match(endpoint, /authentication_required/);
+  assert.match(endpoint, /assistant_access_denied/);
 });
 
 test("OpenAI credentials are read only from server-side configuration", () => {
