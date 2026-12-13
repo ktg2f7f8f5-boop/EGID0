@@ -667,14 +667,33 @@ def review_asset_cad_boundary(asset_name, decision, note=None):
     _require_any_role("System Manager", "EGID Verification Officer")
     asset_name = _clean_text(asset_name, _("Asset"), 140, required=True)
     decision = _clean_text(decision, _("CAD boundary decision"), 16, required=True)
-    note = _clean_text(note, _("CAD review note"), MAX_TEXT_LENGTH)
+    note = _clean_text(note, _("CAD review note"), MAX_TEXT_LENGTH, required=True)
     if decision not in ("Approved", "Rejected"):
         frappe.throw(_("CAD boundary decision must be Approved or Rejected."))
     doc = frappe.get_doc("EGID Industrial Asset", asset_name)
     if doc.cad_calibration_status != "Calculated - Pending Review":
         frappe.throw(_("Only a calculated CAD calibration awaiting review can be decided."))
-    if not doc.cad_transformed_vertices_json or not doc.cad_affine_parameters_json:
-        frappe.throw(_("A complete CAD calibration result is required before boundary review."))
+    if doc.cad_source_units not in ("Meters", "Millimeters", "Feet") or not doc.cad_source_crs or not doc.cad_target_crs:
+        frappe.throw(_("Explicit CAD units and source/target CRS definitions are required before boundary review."))
+    if cint(doc.cad_control_points_count) < 4:
+        frappe.throw(_("At least four survey control points are required before boundary review."))
+    try:
+        control_points = json.loads(doc.cad_control_points_json or "[]")
+        residuals = json.loads(doc.cad_control_residuals_json or "[]")
+        transformed_vertices = json.loads(doc.cad_transformed_vertices_json or "[]")
+        map_vertices = json.loads(doc.cad_map_vertices_json or "[]")
+        rms_error = float(doc.cad_rms_error_m)
+        max_residual = float(doc.cad_max_residual_m)
+        if (not isinstance(control_points, list) or len(control_points) < 4
+                or not isinstance(residuals, list) or len(residuals) != len(control_points)
+                or not isinstance(transformed_vertices, list) or len(transformed_vertices) < 3
+                or not isinstance(map_vertices, list) or len(map_vertices) < 3
+                or not math.isfinite(rms_error) or rms_error < 0
+                or not math.isfinite(max_residual) or max_residual < 0
+                or any(not math.isfinite(float(value)) or float(value) < 0 for value in residuals)):
+            raise ValueError("Incomplete or invalid calibration evidence")
+    except (TypeError, ValueError, json.JSONDecodeError):
+        frappe.throw(_("Complete finite calibration, residual and transformed-boundary evidence is required."))
     doc.cad_calibration_status = decision
     doc.cad_boundary_review_status = "Verified" if decision == "Approved" else "Rejected"
     if note:
