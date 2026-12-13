@@ -397,6 +397,10 @@ def list_review_queue(start=0, page_length=20, verification_status="Pending Revi
         fields=["name", "asset_title", "asset_type", "governorate", "city",
                 "industrial_zone", "area_sqm", "transaction_type", "submitted_by", "license_status", "license_expiry_date",
                 "latitude", "longitude", "coordinate_source", "coordinate_status",
+                "cad_source_vertices_json", "cad_source_crs", "cad_source_units", "cad_target_crs",
+                "cad_calibration_status", "cad_calibration_method", "cad_control_points_count",
+                "cad_rms_error_m", "cad_max_residual_m", "cad_measured_area_sqm",
+                "cad_perimeter_m", "cad_boundary_review_status",
                 "verification_status", "publication_status", "creation", "modified"],
         order_by="creation asc",
         start=start,
@@ -608,6 +612,31 @@ def create_plot18_reference_draft():
         "verification_status": doc.verification_status,
         "publication_status": doc.publication_status,
     }
+
+
+@frappe.whitelist(methods=["POST"])
+def review_asset_cad_boundary(asset_name, decision, note=None):
+    """Record a human EGID decision on a previously calculated CAD boundary."""
+    _require_any_role("System Manager", "EGID Verification Officer")
+    asset_name = _clean_text(asset_name, _("Asset"), 140, required=True)
+    decision = _clean_text(decision, _("CAD boundary decision"), 16, required=True)
+    note = _clean_text(note, _("CAD review note"), MAX_TEXT_LENGTH)
+    if decision not in ("Approved", "Rejected"):
+        frappe.throw(_("CAD boundary decision must be Approved or Rejected."))
+    doc = frappe.get_doc("EGID Industrial Asset", asset_name)
+    if doc.cad_calibration_status != "Calculated - Pending Review":
+        frappe.throw(_("Only a calculated CAD calibration awaiting review can be decided."))
+    if not doc.cad_transformed_vertices_json or not doc.cad_affine_parameters_json:
+        frappe.throw(_("A complete CAD calibration result is required before boundary review."))
+    doc.cad_calibration_status = decision
+    doc.cad_boundary_review_status = "Verified" if decision == "Approved" else "Rejected"
+    if note:
+        existing = (doc.internal_notes or "").strip()
+        doc.internal_notes = (existing + "\\n" if existing else "") + "CAD boundary review: " + note
+    doc.save(ignore_permissions=True)
+    doc.add_comment("Edit", _("CAD boundary {0} by {1}.").format(decision, frappe.session.user))
+    return {"asset": doc.name, "calibration_status": doc.cad_calibration_status,
+            "boundary_status": doc.cad_boundary_review_status}
 
 
 @frappe.whitelist(methods=["POST"])
