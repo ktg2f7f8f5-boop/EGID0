@@ -827,8 +827,8 @@ function logAudit(action) {
 const allAssets = () => window.EGID_API_BASE ? [...(window.EGID_REMOTE_ASSETS || [])] : [...DATA.assets, ...(state.customAssets || [])];
 
 const L = {
-  ar: { home:'الرئيسية', opps:'الفرص', services:'الخدمات', acc:'حسابي', consult:'الاستشارات', lic:'التراخيص', more:'المزيد', projects:'مشروعي', deal:'الصفقة', workspace:'مساحة العمل', search:'بحث', cart:'السلة', gloss:'القاموس', ai:'المساعد الذكي', settings:'الإعدادات', rooms:'القاعات', fin:'المالية', supply:'التوريد', comms:'التواصل', hr:'الموارد البشرية', export:'التصدير والطباعة', admin:'لوحة المالك', opp:'تفاصيل الأصل', svc:'الخدمة', stage:'المرحلة', calc:'حاسبة الجدوى', lang:'EN', theme:'المظهر', light:'فاتح', dark:'داكن', gov:'المحافظة', city:'المدينة', sector:'القطاع', area:'المساحة', price:'السعر', license:'الترخيص', fees:'القواعد التجارية والعمولات', locked:'🔒 هذا القسم مخصص لصلاحيات المالك فقط', disc:'بيانات استرشادية آمنة — بوابة مصر للتنمية الصناعية (EGID).' },
-  en: { home:'Home', opps:'Opportunities', services:'Services', acc:'Account', consult:'Consulting', lic:'Licences', more:'More', projects:'My Project', deal:'Deal Room', workspace:'Workspace', search:'Search', cart:'Cart', gloss:'Glossary', ai:'AI Assistant', settings:'Settings', rooms:'Rooms', fin:'Finance', supply:'Supply', comms:'Messages', hr:'HR', export:'Export & Print', admin:'Owner Panel', opp:'Asset Details', svc:'Service', stage:'Stage', calc:'Feasibility', lang:'AR', theme:'Theme', light:'Light', dark:'Dark', gov:'Governorate', city:'City', sector:'Sector', area:'Area', price:'Price', license:'Licence', fees:'Commercial Commission Rules', locked:'🔒 Owner-only restricted section', disc:'Illustrative safe data — Egypt Gate for Industrial Development (EGID).' }
+  ar: { home:'الرئيسية', opps:'الفرص', services:'الخدمات', acc:'حسابي', store:'متجر الشركات', consult:'الاستشارات', lic:'التراخيص', more:'المزيد', projects:'مشروعي', deal:'الصفقة', workspace:'مساحة العمل', search:'بحث', cart:'السلة', gloss:'القاموس', ai:'المساعد الذكي', settings:'الإعدادات', rooms:'القاعات', fin:'المالية', supply:'التوريد', comms:'التواصل', hr:'الموارد البشرية', export:'التصدير والطباعة', admin:'لوحة المالك', opp:'تفاصيل الأصل', svc:'الخدمة', stage:'المرحلة', calc:'حاسبة الجدوى', lang:'EN', theme:'المظهر', light:'فاتح', dark:'داكن', gov:'المحافظة', city:'المدينة', sector:'القطاع', area:'المساحة', price:'السعر', license:'الترخيص', fees:'القواعد التجارية والعمولات', locked:'🔒 هذا القسم مخصص لصلاحيات المالك فقط', disc:'بيانات استرشادية آمنة — بوابة مصر للتنمية الصناعية (EGID).' },
+  en: { home:'Home', opps:'Opportunities', services:'Services', acc:'Account', store:'Company Store', consult:'Consulting', lic:'Licences', more:'More', projects:'My Project', deal:'Deal Room', workspace:'Workspace', search:'Search', cart:'Cart', gloss:'Glossary', ai:'AI Assistant', settings:'Settings', rooms:'Rooms', fin:'Finance', supply:'Supply', comms:'Messages', hr:'HR', export:'Export & Print', admin:'Owner Panel', opp:'Asset Details', svc:'Service', stage:'Stage', calc:'Feasibility', lang:'AR', theme:'Theme', light:'Light', dark:'Dark', gov:'Governorate', city:'City', sector:'Sector', area:'Area', price:'Price', license:'Licence', fees:'Commercial Commission Rules', locked:'🔒 Owner-only restricted section', disc:'Illustrative safe data — Egypt Gate for Industrial Development (EGID).' }
 };
 const t = k => (L[LANG] && L[LANG][k]) || k;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
@@ -1299,7 +1299,25 @@ function view(name, arg) {
       <button class="btn sec" id="doBackupJson">💾 ${isAr?'نسخة احتياطية كاملة (JSON)':'Full Backup (JSON)'}</button>
       <button class="btn sec" id="doPrintReport">🖨️ ${isAr?'طباعة تقرير تنفيذي':'Print Executive Report'}</button>
     </div>` };
-  if (name === 'more') return { h: `<div class="group">${['calc','rooms','supply','comms','workspace','consult','lic','export','settings'].filter(canSee).map(v => `<div class="cell" data-go="${v}"><span>${t(v)}</span><span class="chev">›</span></div>`).join('')}${state.role==='admin'?`<div class="cell" data-go="admin"><span style="color:var(--gold);">🛡️ ${t('admin')}</span><span class="chev">›</span></div>`:''}</div>` };
+  if (name === 'store') return { h: `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <h3>🏭 ${isAr?'متجر الشركات':'Company Store'}</h3>
+        <span class="pill" style="background:var(--gold);color:#172b46">${isAr?'تجربة أولية':'Experimental preview'}</span>
+      </div>
+      <p class="note">${isAr?'استعراض تجريبي لمنتجات صناعية نموذجية. هذه ليست عروضاً حقيقية أو مخزوناً مؤكداً ولا يمكن الشراء أو الدفع من هنا.':'Experimental showcase of illustrative industrial products. These are not real offers or verified stock; checkout and payment are disabled.'}</p>
+      <div class="group">
+        ${[
+          {ar:'خطوط إنتاج وتعبئة',en:'Production & Packaging Lines',desc:'معدات وخطوط إنتاج صناعية',icon:'⚙️'},
+          {ar:'معدات وآلات صناعية',en:'Industrial Machinery',desc:'آلات ومعدات للمصانع',icon:'🏗️'},
+          {ar:'قطع غيار ومستلزمات',en:'Spare Parts & Supplies',desc:'مستلزمات التشغيل والصيانة',icon:'🔩'},
+          {ar:'خامات ومواد صناعية',en:'Industrial Materials',desc:'خامات وتعبئة وتغليف',icon:'📦'},
+          {ar:'الطاقة وحلول التشغيل',en:'Energy & Operations',desc:'حلول الطاقة والتشغيل',icon:'⚡'}
+        ].map((p,i)=>`<div class="cell" style="display:flex;gap:12px;align-items:center"><span class="ico-badge">${p.icon}</span><span style="flex:1"><b>${isAr?p.ar:p.en}</b><small class="s" style="display:block">${p.desc}</small></span><span class="pill">${isAr?'قريباً':'Coming soon'}</span></div>`).join('')}
+      </div>
+      <div class="note" style="margin-top:12px">${isAr?'مرحلة التجربة الحالية تختبر التصنيف وتجربة التصفح فقط. ستُضاف منتجات الشركات المعتمدة بعد مراجعة EGID.':'This preview tests categories and browsing only. Approved company products will be added after EGID review.'}</div>
+    </div>` };
+  if (name === 'more') return { h: `<div class="group">${['calc','rooms','supply','comms','workspace','consult','lic','store','export','settings'].filter(canSee).map(v => `<div class="cell" data-go="${v}"><span>${v==='store'?(isAr?'🏭 متجر الشركات · تجربة':'🏭 Company Store · Preview'):t(v)}</span><span class="chev">›</span></div>`).join('')}${state.role==='admin'?`<div class="cell" data-go="admin"><span style="color:var(--gold);">🛡️ ${t('admin')}</span><span class="chev">›</span></div>`:''}</div>` };
   return { h: `<div class="lock">—</div>` };
 }
 
