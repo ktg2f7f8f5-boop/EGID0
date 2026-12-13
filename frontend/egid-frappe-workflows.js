@@ -664,7 +664,8 @@
       panel.innerHTML = `<div class="card"><h3>${tr("كتالوج خدمات EGID المعتمد","Approved EGID service catalogue")}</h3><p class="note">${tr("المحتوى التالي مصدره سجل الخدمات في Frappe، ولا يعرض الأسعار أو المدد قبل اعتمادها.","This content comes from the Frappe service register. Prices and durations are not shown unless formally approved.")}</p></div><div class="group">${items.map(item => {
         const title = isArabic() ? (item.title_ar || item.title_en) : (item.title_en || item.title_ar);
         const description = isArabic() ? (item.description_ar || item.description_en) : (item.description_en || item.description_ar);
-        return `<div class="cell" data-go="svc" data-arg="${esc(item.service_code)}"><div style="flex:1;min-width:0"><b>${esc(title || item.service_code)}</b><div class="s">${esc(item.category_ar || "")}</div><p class="note">${esc(description || "")}</p><small class="bdg">${esc(item.availability_status || "")}</small></div><span class="chev">›</span></div>`;
+        const category = isArabic() ? (item.category_ar || item.category_en) : (item.category_en || item.category_ar);
+        return `<div class="cell" data-go="svc" data-arg="${esc(item.service_code)}"><div style="flex:1;min-width:0"><b>${esc(title || item.service_code)}</b><div class="s">${esc(category || "")}</div><p class="note">${esc(description || "")}</p><small class="bdg">${esc(item.availability_status || "")}</small></div><span class="chev">›</span></div>`;
       }).join("")}</div>`;
     } catch (error) {
       if (page.isConnected && panel.isConnected) panel.innerHTML = `<div class="card"><h3>${tr("تعذر تحميل كتالوج الخدمات","Could not load service catalogue")}</h3><p class="note">${esc(error.message || "Unavailable")}</p></div>`;
@@ -686,8 +687,8 @@
       }
       const title = isArabic() ? (item.title_ar || item.title_en) : (item.title_en || item.title_ar);
       const description = isArabic() ? (item.description_ar || item.description_en) : (item.description_en || item.description_ar);
-      const deliverables = item.deliverables_ar || "";
-      const limitations = item.limitations_ar || "";
+      const deliverables = isArabic() ? (item.deliverables_ar || item.deliverables_en) : (item.deliverables_en || item.deliverables_ar);
+      const limitations = isArabic() ? (item.limitations_ar || item.limitations_en) : (item.limitations_en || item.limitations_ar);
       page.innerHTML = `<div class="hdr">${esc(title || item.service_code)}</div><div class="card"><p>${esc(description || "")}</p><p class="note">${tr("حالة الإتاحة: ","Availability: ")}${esc(item.availability_status || "")}</p></div><div class="card"><h3>${tr("المخرجات المتوقعة","Expected deliverables")}</h3><p>${esc(deliverables || tr("تحدد المخرجات بعد تأهيل الطلب واعتماد النطاق.","Deliverables are defined after qualification and scope approval."))}</p></div><div class="card"><h3>${tr("حدود الخدمة","Service limitations")}</h3><p>${esc(limitations)}</p></div>`;
     } catch (error) {
       if (page.isConnected) page.innerHTML = `<div class="card"><p class="note">${tr("تعذر تحميل تفاصيل الخدمة: ","Could not load service details: ")}${esc(error.message || "Unavailable")}</p></div>`;
