@@ -190,7 +190,9 @@
     }
     guideCatalog.assets = items;
     box.innerHTML = items.map((a, index) => {
-      const title = a.title_ar || a.asset_title || a.title_en || a.name;
+      const title = language() === "ar"
+        ? (a.title_ar || a.asset_title || a.title_en || a.name)
+        : (a.title_en || a.asset_title || a.title_ar || a.name);
       const price = money(a.asking_price, a.currency);
       const links = [];
       const googleUrl = safeMapUrl(a.google_maps_url);
@@ -244,7 +246,7 @@
         <p class="egid-portal__catalog-boundary">${safe(boundary)}</p>
         <div class="egid-portal__catalog-links">${mapLink}</div>
         ${approvedGeometry}
-        <details><summary>${t("تفاصيل الأصل", "Asset details")}</summary><p>${safe(a.description_ar || a.description_en || a.description)}</p>
+        <details><summary>${t("تفاصيل الأصل", "Asset details")}</summary><p>${safe(language() === "ar" ? (a.description_ar || a.description || a.description_en) : (a.description_en || a.description || a.description_ar))}</p>
           <dl><dt>${t("حالة الترخيص", "License status")}</dt><dd>${safe(a.license_status)}</dd>
           <dt>${t("مساحة الأرض", "Land area")}</dt><dd>${a.land_area_sqm == null ? t("غير متاح", "Unavailable") : safe(a.land_area_sqm) + " m²"}</dd>
           <dt>${t("المساحة المبنية", "Built area")}</dt><dd>${a.built_area_sqm == null ? t("غير متاح", "Unavailable") : safe(a.built_area_sqm) + " m²"}</dd></dl>
@@ -263,7 +265,7 @@
     }
     guideCatalog.services = items;
     box.innerHTML = items.map((s, index) => `<article id="service-${index}" class="egid-portal__catalog-card">
-      <div class="egid-portal__catalog-card-top"><span class="egid-portal__catalog-type">${safe(s.category_ar || s.category_en)}</span><span class="egid-portal__catalog-status-pill">${safe(s.availability_status)}</span></div>
+      <div class="egid-portal__catalog-card-top"><span class="egid-portal__catalog-type">${safe(language() === "ar" ? (s.category_ar || s.category_en) : (s.category_en || s.category_ar))}</span><span class="egid-portal__catalog-status-pill">${safe(s.availability_status)}</span></div>
       <h3>${safe(language() === "ar" ? s.title_ar : (s.title_en || s.title_ar))}</h3>
       <p>${safe(language() === "ar" ? s.description_ar : (s.description_en || s.description_ar))}</p>
       ${s.deliverables_ar ? `<details><summary>${t("المخرجات", "Deliverables")}</summary><p>${safe(s.deliverables_ar)}</p></details>` : ""}
@@ -296,7 +298,7 @@
     const publishedWorkflows = data.published_operating_workflows || [];
     guideCatalog.workflows = (publishedWorkflows.length ? publishedWorkflows : (data.operating_workflows || [])).map((x)=>({...x,_published:publishedWorkflows.length>0}));
     const visibleWorkflows = publishedWorkflows.length ? publishedWorkflows : (data.operating_workflows || []);
-    section.querySelector("#egid-v16-workflows").innerHTML = visibleWorkflows.map((w, index) => `<article id="workflow-${index}" class="egid-portal__workflow-card"><h3>${safe(language() === "ar" ? w.title_ar : w.title_en)}</h3><p>${safe(w.scope || w.scope_reference)}</p><ol>${(w.steps || []).map(step => `<li>${safe(step)}</li>`).join("")}</ol><small>${publishedWorkflows.length ? t("مسار منشور بعد المراجعة", "Published after review") : t("مسار مرجعي — لا يغير سير العمل الفعلي", "Reference workflow — does not change live workflow")}</small></article>`).join("");
+    section.querySelector("#egid-v16-workflows").innerHTML = visibleWorkflows.map((w, index) => `<article id="workflow-${index}" class="egid-portal__workflow-card"><h3>${safe(language() === "ar" ? w.title_ar : w.title_en)}</h3><p>${safe(w.scope || w.scope_reference)}</p><ol>${(w.steps || []).map(step => `<li>${safe(typeof step === "string" ? step : (language() === "ar" ? (step.title_ar || step.label_ar || step.title_en || step.label_en) : (step.title_en || step.label_en || step.title_ar || step.label_ar)))}</li>`).join("")}</ol><small>${publishedWorkflows.length ? t("مسار منشور بعد المراجعة", "Published after review") : t("مسار مرجعي — لا يغير سير العمل الفعلي", "Reference workflow — does not change live workflow")}</small></article>`).join("");
   }
 
   function call(method, args, done, fail) {
