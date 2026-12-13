@@ -200,3 +200,12 @@ V16 should use:
 10. Plot 18 public boundary display remains gated by both calibration and boundary approval.
 11. Static tests and Frappe v16 runtime tests pass before merge.
 12. Deployment is separate; no production or EGID1 changes are part of this branch.
+
+
+## First implementation slice delivered on the branch
+
+- `api/v1/rc7_content.py`: versioned reference definitions for the 13 + 5 + 13 + 7 RC7 content groups.
+- `api/v1/rc7_catalog.py`: safe reference projection, published-and-available service projection, and privileged draft-only import.
+- `public/js/egid-portal-rc7-catalog.js` and matching CSS: additive native portal sections for published opportunities, available services and the reference journey.
+- `tests/test_egid_rc7_catalog.py` and `tests/egid-rc7-content-parity.test.mjs`: runtime and static contracts.
+- This is an initial content/portal parity slice, not completion of every RC7 screen. Remaining modules are listed above and stay open until separately implemented and tested.
