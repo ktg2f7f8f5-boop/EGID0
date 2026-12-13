@@ -165,7 +165,7 @@ test("native Frappe map draws cadastral polygons only after calibration and boun
 });
 
 test("native Frappe portal inline map and account scripts parse without syntax errors", () => {
-  const scripts = [...portalHtml.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)];
+  const scripts = [...portalHtml.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
   assert.ok(scripts.length >= 1, "expected native portal inline script");
   for (const match of scripts) assert.doesNotThrow(() => new vm.Script(match[1]));
 });
