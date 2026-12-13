@@ -95,3 +95,18 @@ Before any merge or release, record:
 - whether the action changes a preview, test environment or production system.
 
 Do not report success while a workflow is running. Do not claim live operation without a confirmed Frappe site and database. Keep all progress and evidence inside EGID0 documentation and commit history.
+
+
+## 2026-12-13 integration register update — canonical service catalogue
+
+The non-merged PR #86 was reconciled manually into this existing EGID0 branch; the PR itself remains unmerged and must not be merged wholesale because its base is stale and its API/frontend changes overlap the post-PR #90 core.
+
+Integrated on this branch:
+- Packaged the canonical bilingual 15-service seed at `frappe_app/egid_core/egid_services/service_catalog_seed_ar.json`.
+- Added English deliverables and limitations fields to the existing `EGID Service Catalog Item` DocType.
+- Added an idempotent missing-record-only seed to `install.py::after_migrate`; existing records and editorial/review decisions are not overwritten. Imported records are Draft, Noindex and `قيد الإعداد`.
+- Extended the existing `rc7_catalog.get_published_service_catalog` projection rather than creating a second public catalogue API.
+- Added the live-mode bilingual catalogue/detail rendering to the existing Frappe workflow client, using the existing API route. Static demo content remains hidden only in configured live mode.
+- Added Frappe runtime coverage for 15 bilingual records, idempotency and preservation of existing edits.
+
+Validation is pending on the latest branch head; do not mark this integration complete until static checks and Frappe v16 + MariaDB runtime tests pass. GitHub Pages remains a static preview only. No publication, production deployment, external repo changes or branch creation was performed.
