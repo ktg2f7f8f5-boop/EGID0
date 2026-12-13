@@ -125,6 +125,19 @@ def egid_project_query(user=None):
     return "(" + " OR ".join(conditions) + ")"
 
 
+def egid_finance_record_has_permission(doc, user=None, ptype=None):
+    """Restrict financial records to the EGID Owner and Finance Officer only."""
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if not roles.intersection({"EGID Owner", "EGID Finance Officer"}):
+        return False
+    if ptype in ("read", "report", "export", "print", "email"):
+        return None
+    if ptype in ("write", "create") and "EGID Finance Officer" in roles:
+        return None
+    return False
+
+
 def egid_project_has_permission(doc, user=None, ptype=None):
     """Grant assigned domain officers read-only access to their project records."""
     user = user or frappe.session.user
