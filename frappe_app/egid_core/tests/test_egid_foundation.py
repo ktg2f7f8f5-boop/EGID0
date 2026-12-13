@@ -22,6 +22,7 @@ class TestEGIDFoundation(FrappeTestCase):
             "EGID Verification Officer",
             "EGID Brokerage Officer",
             "EGID Finance Officer",
+            "EGID Owner",
             "EGID Read Only Auditor",
             "EGID AI Operations Manager",
             "EGID AI Agent Supervisor",
@@ -356,12 +357,18 @@ class TestEGIDFoundation(FrappeTestCase):
         for doctype in (
             "EGID Brokerage Mandate", "EGID Brokerage Viewing",
             "EGID Brokerage Offer", "EGID Brokerage Deal",
-            "EGID Brokerage Commission", "EGID Brokerage Payment Receipt",
         ):
             meta = frappe.get_meta(doctype)
             auditor = [p for p in meta.permissions if p.role == "EGID Read Only Auditor"]
             self.assertTrue(auditor, doctype)
             self.assertTrue(all(not p.write and not p.create and not p.delete for p in auditor), doctype)
+
+        for doctype in ("EGID Brokerage Commission", "EGID Brokerage Payment Receipt"):
+            meta = frappe.get_meta(doctype)
+            auditor = [p for p in meta.permissions if p.role == "EGID Read Only Auditor"]
+            self.assertFalse(any(p.read for p in auditor), doctype)
+            owner = [p for p in meta.permissions if p.role == "EGID Owner" and p.permlevel == 0]
+            self.assertTrue(any(p.read and not p.write and not p.create for p in owner), doctype)
 
         commission_meta = frappe.get_meta("EGID Brokerage Commission")
         finance = [p for p in commission_meta.permissions if p.role == "EGID Finance Officer"]
@@ -403,6 +410,26 @@ class TestEGIDFoundation(FrappeTestCase):
         with patch("frappe.get_roles", return_value=["EGID Finance Officer"]):
             with self.assertRaises(frappe.ValidationError):
                 issue_commission_invoice("EGID-COM-TEST", "INV-REFERENCE-ONLY")
+
+    def test_receipt_reconciliation_fails_closed_without_erpnext_and_owner_approval(self):
+        from egid_core.api.v1.brokerage import reconcile_commission_receipt
+
+        with patch("egid_core.api.v1.brokerage._require_role"):
+            with self.assertRaises(frappe.ValidationError):
+                reconcile_commission_receipt("EGID-RCP-TEST")
+
+    def test_financial_records_are_restricted_to_owner_and_finance(self):
+        from egid_core.permissions import egid_finance_record_has_permission
+
+        with patch("egid_core.permissions.frappe.get_roles", return_value=["EGID Owner"]):
+            self.assertIsNone(egid_finance_record_has_permission(None, "owner@example.test", "read"))
+            self.assertFalse(egid_finance_record_has_permission(None, "owner@example.test", "write"))
+        with patch("egid_core.permissions.frappe.get_roles", return_value=["EGID Finance Officer"]):
+            self.assertIsNone(egid_finance_record_has_permission(None, "finance@example.test", "read"))
+            self.assertIsNone(egid_finance_record_has_permission(None, "finance@example.test", "create"))
+        for role in ("EGID Read Only Auditor", "System Manager", "EGID Brokerage Officer", "EGID Client"):
+            with patch("egid_core.permissions.frappe.get_roles", return_value=[role]):
+                self.assertFalse(egid_finance_record_has_permission(None, "other@example.test", "read"), role)
 
     def test_service_catalog_doc_type_and_governed_fields_are_installed(self):
         self.assertTrue(frappe.db.exists("DocType", "EGID Service Catalog Item"))
@@ -477,7 +504,7 @@ class TestEGIDFoundation(FrappeTestCase):
     def test_receipt_records_are_tracked_and_not_deletable_by_roles(self):
         meta = frappe.get_meta("EGID Brokerage Payment Receipt")
         self.assertTrue(meta.track_changes)
-        for role in ("EGID Finance Officer", "EGID Read Only Auditor"):
+        for role in ("EGID Finance Officer", "EGID Owner"):
             permissions = [p for p in meta.permissions if p.role == role]
             self.assertTrue(permissions, role)
             self.assertTrue(all(not p.delete for p in permissions), role)
