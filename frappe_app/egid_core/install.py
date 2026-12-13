@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import frappe
 
 
@@ -28,6 +31,73 @@ def ensure_roles():
             frappe.db.set_value("Role", role_name, "desk_access", desk_access, update_modified=False)
 
 
+
+
+
+def seed_service_catalog_drafts():
+    """Idempotently import the reviewed content baseline as unpublished drafts.
+
+    Existing records are never overwritten: editorial changes, review decisions,
+    availability and publication state remain under EGID human control.
+    """
+    doctype = "EGID Service Catalog Item"
+    if not frappe.db.exists("DocType", doctype):
+        return 0
+
+    seed_path = Path(__file__).resolve().parent / "egid_services" / "service_catalog_seed_ar.json"
+    if not seed_path.is_file():
+        frappe.throw("EGID Arabic service catalog seed file is missing.")
+
+    payload = json.loads(seed_path.read_text(encoding="utf-8"))
+    services = payload.get("services")
+    if not isinstance(services, list):
+        frappe.throw("EGID Arabic service catalog seed has an invalid services list.")
+
+    inserted = 0
+    for item in services:
+        code = str(item.get("service_code") or "").strip()
+        if not code:
+            frappe.throw("EGID service catalog seed contains an item without service_code.")
+        if frappe.db.exists(doctype, code):
+            continue
+
+        technical_required = 1 if item.get("technical_review_required") else 0
+        legal_required = 1 if item.get("legal_review_required") else 0
+        external_allowed = 1 if item.get("external_provider_allowed") else 0
+        doc = frappe.get_doc({
+            "doctype": doctype,
+            "service_code": code,
+            "title_ar": item.get("title_ar") or code,
+            "title_en": item.get("title_en") or "",
+            "category_ar": item.get("category_ar") or "خدمات EGID",
+            "category_en": item.get("category_en") or "",
+            "description_ar": item.get("description_ar") or "",
+            "description_en": item.get("description_en") or "",
+            "deliverables_ar": item.get("deliverables_ar") or "",
+            "deliverables_en": item.get("deliverables_en") or "",
+            "limitations_ar": item.get("limitations_ar") or "تخضع الخدمة للمراجعة وتأكيد النطاق قبل التنفيذ.",
+            "limitations_en": item.get("limitations_en") or "",
+            "availability_status": "قيد الإعداد",
+            "external_provider_allowed": external_allowed,
+            "written_agreement_required": 1 if external_allowed else 0,
+            "requires_technical_review": technical_required,
+            "requires_legal_review": legal_required,
+            "technical_review_status": "Pending" if technical_required else "Not Required",
+            "legal_review_status": "Pending" if legal_required else "Not Required",
+            "publication_status": "Draft",
+            "indexing_status": "Noindex",
+            "slug_ar": item.get("slug_ar") or "",
+            "seo_title_ar": item.get("seo_title_ar") or "",
+            "meta_description_ar": item.get("meta_description_ar") or "",
+            "canonical_path": item.get("canonical_path") or "",
+            "schema_type": "Service",
+        })
+        doc.insert(ignore_permissions=True)
+        inserted += 1
+
+    return inserted
+
+
 def before_install():
     ensure_roles()
 
@@ -37,7 +107,8 @@ def after_install():
 
 
 def after_migrate():
-    """Restore EGID roles and synchronize the native customer portal menu."""
+    """Restore EGID roles, seed missing unpublished catalog drafts, and sync portal."""
     ensure_roles()
+    seed_service_catalog_drafts()
     if frappe.db.exists("DocType", "Portal Settings"):
         frappe.get_single("Portal Settings").sync_menu()

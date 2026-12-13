@@ -1,11 +1,49 @@
 """Human-controlled review and publication actions for EGID service catalog content."""
 
 import frappe
+from frappe.utils import cint
+
+
+PUBLIC_SERVICE_FIELDS = [
+    "service_code", "title_ar", "title_en", "category_ar", "category_en",
+    "description_ar", "description_en", "deliverables_ar", "deliverables_en",
+    "limitations_ar", "limitations_en", "availability_status", "slug_ar", "slug_en", "seo_title_ar", "seo_title_en",
+    "meta_description_ar", "meta_description_en", "canonical_path", "schema_type",
+]
+PUBLIC_SERVICE_AVAILABILITY = (
+    "متاحة", "متاحة بشروط", "إحالة إلى مقدم خارجي معتمد",
+)
 
 
 def _require_role(*roles):
     if frappe.session.user == "Guest" or not any(role in frappe.get_roles() for role in roles):
         frappe.throw("You are not authorized to perform this EGID content action.", frappe.PermissionError)
+
+
+
+
+
+@frappe.whitelist(allow_guest=True, methods=["GET"])
+def list_published_service_catalog(start=0, page_length=50, category=None):
+    """Return only approved, published, currently available public service content."""
+    start = max(cint(start), 0)
+    page_length = min(max(cint(page_length), 1), 50)
+    filters = {
+        "publication_status": "Published",
+        "availability_status": ["in", list(PUBLIC_SERVICE_AVAILABILITY)],
+    }
+    if category:
+        filters["category_ar"] = category
+
+    rows = frappe.get_all(
+        "EGID Service Catalog Item",
+        filters=filters,
+        fields=PUBLIC_SERVICE_FIELDS,
+        order_by="category_ar asc, title_ar asc",
+        start=start,
+        page_length=page_length,
+    )
+    return {"items": rows, "start": start, "page_length": page_length}
 
 
 def _save_content_action(doc):
