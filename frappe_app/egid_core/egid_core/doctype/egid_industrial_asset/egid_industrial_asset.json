@@ -247,6 +247,91 @@
       "label": "Licence Expiry Date",
       "fieldtype": "Date",
       "description": "Reported date from submitted evidence; it remains unverified until an EGID reviewer checks it."
+    },
+    {
+      "fieldname": "gis_reference_section",
+      "label": "GIS Reference & Boundary Evidence",
+      "fieldtype": "Section Break",
+      "description": "Reference pins and candidate CAD geometry are kept separate from verified cadastral boundaries."
+    },
+    {
+      "fieldname": "asset_reference_code",
+      "label": "EGID Asset Reference Code",
+      "fieldtype": "Data",
+      "unique": 1,
+      "read_only": 1,
+      "permlevel": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "google_plus_code",
+      "label": "Google Maps Plus Code",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "permlevel": 1
+    },
+    {
+      "fieldname": "apple_maps_url",
+      "label": "Apple Maps Navigation Link",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "permlevel": 1
+    },
+    {
+      "fieldname": "coordinate_reference_note",
+      "label": "Coordinate Provenance Note",
+      "fieldtype": "Small Text",
+      "read_only": 1,
+      "permlevel": 1
+    },
+    {
+      "fieldname": "boundary_review_status",
+      "label": "Boundary Review Status",
+      "fieldtype": "Select",
+      "options": "Not Provided\nPending CRS Confirmation\nPending Survey Review\nVerified\nRejected",
+      "default": "Not Provided",
+      "read_only": 1,
+      "permlevel": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "coordinate_reference_system",
+      "label": "CAD / Survey CRS",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "permlevel": 1,
+      "description": "Must be explicitly identified before any transformation of local CAD coordinates."
+    },
+    {
+      "fieldname": "boundary_vertices_local",
+      "label": "Candidate Local CAD Vertices (JSON)",
+      "fieldtype": "Code",
+      "options": "JSON",
+      "read_only": 1,
+      "permlevel": 1
+    },
+    {
+      "fieldname": "boundary_area_calculated_sqm",
+      "label": "Candidate CAD Area (m²)",
+      "fieldtype": "Float",
+      "precision": "2",
+      "read_only": 1,
+      "permlevel": 1
+    },
+    {
+      "fieldname": "boundary_area_reference_sqm",
+      "label": "Reference Area (m²)",
+      "fieldtype": "Float",
+      "precision": "2",
+      "read_only": 1,
+      "permlevel": 1
+    },
+    {
+      "fieldname": "boundary_provenance_note",
+      "label": "Boundary Evidence & Review Note",
+      "fieldtype": "Small Text",
+      "read_only": 1,
+      "permlevel": 1
     }
   ],
   "permissions": [
