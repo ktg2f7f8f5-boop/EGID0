@@ -117,6 +117,8 @@ class AssistantEndpointTests(unittest.TestCase):
                 self.assertEqual(result["code"], "assistant_access_denied")
                 self.requests.post.assert_not_called()
                 self.frappe.local.response = {}
+                self.cache.values.clear()
+                self.frappe.conf["gemini_api_key"] = "gemini-server-secret"
                 result = self.endpoint.ask_gemini("Question")
                 self.assertEqual(result["code"], "assistant_access_denied")
                 self.requests.post.assert_not_called()
