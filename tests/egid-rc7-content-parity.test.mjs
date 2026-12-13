@@ -16,6 +16,7 @@ const assetReviewPage = read("frappe_app/egid_core/egid_core/page/egid_asset_rev
 const assetReviewPageJson = JSON.parse(read("frappe_app/egid_core/egid_core/page/egid_asset_review/egid_asset_review.json"));
 const projectWorkspace = read("frappe_app/egid_core/config/egid_projects.py");
 const workflowSource = read(".github/workflows/egid-unified-core-checks.yml");
+const runtimeSmoke = read("frappe_app/egid_core/tests/smoke.py");
 const styles = read("frappe_app/egid_core/public/css/egid-portal-rc7-catalog.css");
 const register = read("docs/EGID_RC7_TO_V16_CONTENT_PARITY_REGISTER_2026-12-13.md");
 const stageDoctype = read("frappe_app/egid_core/egid_projects/doctype/egid_project_stage_template/egid_project_stage_template.json");
@@ -198,4 +199,12 @@ test("reviewer queue exposes restricted calibration residuals and transformed ge
   assert.match(assetReviewPage, /Transformed parcel geometry preview/);
   assert.match(assetReviewPage, /Control-point residual evidence/);
   assert.match(assetReviewPage, /Calculation is not approval/);
+});
+
+test("Frappe v16 runtime smoke gate protects AST-18 and reviewer desk", () => {
+  assert.match(runtimeSmoke, /Missing restricted EGID Asset & CAD Review Desk page/);
+  assert.match(runtimeSmoke, /EGID Verification Officer/);
+  assert.match(runtimeSmoke, /AST-18 must remain pending review and unpublished/);
+  assert.match(runtimeSmoke, /AST-18 must not be calibrated or approved without survey evidence/);
+  assert.match(runtimeSmoke, /Missing CAD evidence fields/);
 });
