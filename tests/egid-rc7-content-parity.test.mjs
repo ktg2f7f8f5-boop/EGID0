@@ -11,6 +11,8 @@ const hooks = read("frappe_app/egid_core/hooks.py");
 const portal = read("frappe_app/egid_core/public/js/egid-portal-rc7-catalog.js");
 const styles = read("frappe_app/egid_core/public/css/egid-portal-rc7-catalog.css");
 const register = read("docs/EGID_RC7_TO_V16_CONTENT_PARITY_REGISTER_2026-12-13.md");
+const stageDoctype = read("frappe_app/egid_core/egid_projects/doctype/egid_project_stage_template/egid_project_stage_template.json");
+const workflowDoctype = read("frappe_app/egid_core/egid_projects/doctype/egid_operating_workflow_template/egid_operating_workflow_template.json");
 
 test("RC7 content reference preserves the complete top-level template counts", () => {
   assert.match(content, /PROJECT_STAGES\s*=\s*\[/);
