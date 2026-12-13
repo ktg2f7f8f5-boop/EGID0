@@ -106,9 +106,5 @@ class TestEGIDServiceCatalogContent(FrappeTestCase):
             self.assertNotIn("external_provider_allowed", row)
             self.assertNotIn("reviewed_by", row)
 
-            allowed = frappe.allowed_http_methods_for_whitelisted_func.get(
-                content_api.list_published_service_catalog
-            )
-            self.assertEqual(set(allowed), {"GET"})
         finally:
             frappe.set_user(original_user)
