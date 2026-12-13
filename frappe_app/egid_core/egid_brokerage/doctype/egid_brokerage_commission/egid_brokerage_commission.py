@@ -55,9 +55,8 @@ class EGIDBrokerageCommission(Document):
             if not payment_settlement and not invoice_transition:
                 frappe.throw("Commission status changes must use the finance workflow.")
 
-        # Only ERPNext-reconciled receipts count toward accounting settlement.
-        # Evidence submitted to EGID remains pending and must not mark a
-        # commission Partially Paid or Paid on its own.
+        # Only owner/Finance-reconciled external settlement records count toward
+        # accounting settlement. Unreviewed evidence never changes the commission status.
         receipts = frappe.get_all(
             "EGID Brokerage Payment Receipt",
             filters={
