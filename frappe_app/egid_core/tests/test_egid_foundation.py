@@ -386,7 +386,7 @@ class TestEGIDFoundation(FrappeTestCase):
             "qualify_brokerage_case", "assign_brokerage_case", "transition_brokerage_case",
             "submit_mandate", "approve_mandate", "transition_viewing",
             "transition_offer", "complete_deal", "issue_commission_invoice",
-            "record_commission_receipt",
+            "record_commission_receipt", "reconcile_commission_receipt",
         ):
             fn = frappe.get_attr(f"egid_core.api.v1.brokerage.{method}")
             allowed = frappe.allowed_http_methods_for_whitelisted_func.get(fn)
