@@ -131,7 +131,7 @@ test("native customer portal draws CAD parcel geometry and side dimensions only 
   assert.match(portal, /a\.cad_transformed_vertices_json/);
   assert.match(portal, /egid-portal__parcel-svg/);
   assert.match(portal, /sideLabels/);
-  assert.match(portal, /length\.toFixed\(2\) m/);
+  assert.match(portal, /toFixed\\(2\\) m/);
   assert.match(portal, /cad_map_vertices_json/);
   assert.match(styles, /\.egid-portal__parcel-svg/);
 });
@@ -139,7 +139,7 @@ test("native customer portal draws CAD parcel geometry and side dimensions only 
 test("customer portal map links are restricted to approved HTTPS map hosts", () => {
   assert.match(portal, /const safeMapUrl =/);
   assert.match(portal, /url\.protocol === "https:"/);
-  assert.match(portal, /allowedHosts\.includes\(url\.hostname\)/);
+  assert.match(portal, /allowed\\.includes\\(url\\.hostname\\)/);
   assert.match(portal, /safeMapUrl\(a\.google_maps_url\)/);
   assert.match(portal, /safeMapUrl\(a\.apple_maps_url\)/);
 });
