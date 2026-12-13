@@ -117,7 +117,8 @@
       ...guideCatalog.assets.map((x,i)=>guideItem("asset",x,i,true)),
       ...guideCatalog.services.map((x,i)=>guideItem("service",x,i,true)),
       ...guideCatalog.categories.map((x,i)=>guideItem("category",x,i,false)),
-      ...guideCatalog.map.map((x,i)=>guideItem("map",x,i,false)),\n      ...guideCatalog.pages.map((x,i)=>guideItem("page",x,i,false)),
+      ...guideCatalog.map.map((x,i)=>guideItem("map",x,i,false)),
+      ...guideCatalog.pages.map((x,i)=>guideItem("page",x,i,false)),
       ...guideCatalog.stages.map((x,i)=>guideItem("stage",x,i,!!x._published)),
       ...guideCatalog.optional.map((x,i)=>guideItem("optional",x,i,false)),
       ...guideCatalog.workflows.map((x,i)=>guideItem("workflow",x,i,!!x._published))
@@ -150,7 +151,8 @@
       box.innerHTML = `<p class="egid-portal__catalog-status">${t("لا توجد فرص منشورة مطابقة حالياً.", "No matching published opportunities are available right now.")}</p>`;
       return;
     }
-    guideCatalog.assets = items;\n    box.innerHTML = items.map((a, index) => {
+    guideCatalog.assets = items;
+    box.innerHTML = items.map((a, index) => {
       const title = a.title_ar || a.asset_title || a.title_en || a.name;
       const price = money(a.asking_price, a.currency);
       const links = [];
@@ -201,7 +203,8 @@
       box.innerHTML = `<p class="egid-portal__catalog-status">${t("لا توجد خدمات منشورة حالياً. هذا لا يعني أن الخدمات المرجعية غير موجودة؛ يلزم اعتمادها ونشرها من الإدارة.", "No services are currently published. Reference categories are not live until reviewed and published by EGID management.")}</p>`;
       return;
     }
-    guideCatalog.services = items;\n    box.innerHTML = items.map((s, index) => `<article id="service-${index}" class="egid-portal__catalog-card">
+    guideCatalog.services = items;
+    box.innerHTML = items.map((s, index) => `<article id="service-${index}" class="egid-portal__catalog-card">
       <div class="egid-portal__catalog-card-top"><span class="egid-portal__catalog-type">${safe(s.category_ar || s.category_en)}</span><span class="egid-portal__catalog-status-pill">${safe(s.availability_status)}</span></div>
       <h3>${safe(language() === "ar" ? s.title_ar : (s.title_en || s.title_ar))}</h3>
       <p>${safe(language() === "ar" ? s.description_ar : (s.description_en || s.description_ar))}</p>
@@ -210,9 +213,12 @@
   }
 
   function renderReference(data) {
-    const publishedStages = data.published_project_stages || [];\n    guideCatalog.categories = data.service_categories || [];\n    guideCatalog.pages = data.guide_sections || [];
+    const publishedStages = data.published_project_stages || [];
+    guideCatalog.categories = data.service_categories || [];
+    guideCatalog.pages = data.guide_sections || [];
     guideCatalog.map = [{title_ar:"الخرائط والمعايرة والأبعاد",title_en:"Maps, CAD calibration and parcel dimensions",description_ar:"تُعرض مواقع الإحداثيات المنشورة وفق حالة التحقق. لا تظهر حدود القطعة وأبعادها للجمهور إلا بعد اعتماد معايرة CAD والتحقق من الحدود المساحية. نقطة Google أو Apple ليست حدوداً مساحية.",description_en:"Published coordinate pins follow their verification state. Parcel boundaries and dimensions are public only after approved CAD calibration and verified boundary review. Google or Apple map pins are not cadastral boundaries."}];
-    guideCatalog.stages = (publishedStages.length ? publishedStages : (data.project_stages || [])).map((x)=>({...x,_published:publishedStages.length>0}));\n    guideCatalog.optional = data.optional_project_stages || [];
+    guideCatalog.stages = (publishedStages.length ? publishedStages : (data.project_stages || [])).map((x)=>({...x,_published:publishedStages.length>0}));
+    guideCatalog.optional = data.optional_project_stages || [];
     const usePublishedStages = publishedStages.length > 0;
     const visibleStages = usePublishedStages ? publishedStages : (data.project_stages || []);
     const notice = section.querySelector(".egid-portal__reference-notice");
@@ -227,7 +233,8 @@
       <small>${usePublishedStages ? t("محتوى منشور بعد المراجعة", "Published after review") : t("محتوى مرجعي — قيد المراجعة", "Reference content — pending review")}</small></div>
     </article>`).join("");
     section.querySelector("#egid-v16-optional-stages").innerHTML = (data.optional_project_stages || []).map((s, index) => `<article id="optional-${index}" class="egid-portal__stage-card"><div><h3>${safe(language() === "ar" ? s.title_ar : s.title_en)}</h3><p>${safe(s.description_ar)}</p><small>${t("امتداد اختياري — قيد الاعتماد", "Optional extension — pending review")}</small></div></article>`).join("");
-    const publishedWorkflows = data.published_operating_workflows || [];\n    guideCatalog.workflows = (publishedWorkflows.length ? publishedWorkflows : (data.operating_workflows || [])).map((x)=>({...x,_published:publishedWorkflows.length>0}));
+    const publishedWorkflows = data.published_operating_workflows || [];
+    guideCatalog.workflows = (publishedWorkflows.length ? publishedWorkflows : (data.operating_workflows || [])).map((x)=>({...x,_published:publishedWorkflows.length>0}));
     const visibleWorkflows = publishedWorkflows.length ? publishedWorkflows : (data.operating_workflows || []);
     section.querySelector("#egid-v16-workflows").innerHTML = visibleWorkflows.map((w, index) => `<article id="workflow-${index}" class="egid-portal__workflow-card"><h3>${safe(language() === "ar" ? w.title_ar : w.title_en)}</h3><p>${safe(w.scope || w.scope_reference)}</p><ol>${(w.steps || []).map(step => `<li>${safe(step)}</li>`).join("")}</ol><small>${publishedWorkflows.length ? t("مسار منشور بعد المراجعة", "Published after review") : t("مسار مرجعي — لا يغير سير العمل الفعلي", "Reference workflow — does not change live workflow")}</small></article>`).join("");
   }
