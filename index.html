@@ -925,6 +925,41 @@ function computeMatch(deal, asset) {
   return Math.min(99, score);
 }
 
+function cadOpportunityDetails(asset, isAr) {
+  const n = (value, digits=3) => value == null || !Number.isFinite(Number(value)) ? (isAr ? "غير متاح" : "Not available") : Number(value).toLocaleString(isAr ? "ar-EG" : "en-US", {maximumFractionDigits:digits});
+  const label = (ar,en) => isAr ? ar : en;
+  const vertices = Array.isArray(asset.cadTransformedVertices) ? asset.cadTransformedVertices : [];
+  const approved = asset.cadCalibrationStatus === "Approved" && asset.cadBoundaryReviewStatus === "Verified" && vertices.length >= 3;
+  let drawing = "";
+  let dimensions = "";
+  if (approved) {
+    const xs = vertices.map(p => Number(p.x)), ys = vertices.map(p => Number(p.y));
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+    const spanX = Math.max(maxX-minX, 0.001), spanY = Math.max(maxY-minY, 0.001);
+    const scale = Math.min(260/spanX, 142/spanY);
+    const points = vertices.map(p => ({x:28+(Number(p.x)-minX)*scale, y:18+(maxY-Number(p.y))*scale}));
+    const path = points.map((p,i) => (i ? "L" : "M")+p.x.toFixed(2)+","+p.y.toFixed(2)).join(" ")+" Z";
+    drawing = '<svg viewBox="0 0 320 180" role="img" aria-label="'+label("رسم توضيحي لحدود القطعة المعتمدة","Schematic of approved parcel boundary")+'" style="width:100%;max-height:220px;background:var(--card);border:1px solid var(--line);border-radius:12px"><path d="'+path+'" fill="rgba(189,150,80,.18)" stroke="#bd9650" stroke-width="2.5"/>'+points.map((p,i)=>'<circle cx="'+p.x.toFixed(2)+'" cy="'+p.y.toFixed(2)+'" r="3.5" fill="#bd9650"/><text x="'+(p.x+5).toFixed(2)+'" y="'+(p.y-5).toFixed(2)+'" font-size="9" fill="currentColor">P'+(i+1)+'</text>').join("")+'</svg>';
+    dimensions = '<div class="group" style="margin-top:10px">'+vertices.map((p,i)=>{const q=vertices[(i+1)%vertices.length];const length=Math.hypot(Number(q.x)-Number(p.x),Number(q.y)-Number(p.y));return '<div class="cell"><span>'+label("الضلع ","Side ")+(i+1)+' · P'+(i+1)+'–P'+((i+1)%vertices.length+1)+'</span><b class="val">'+n(length,3)+' m</b></div>';}).join("")+'</div>';
+  }
+  const status = approved ? label("معايرة وحدود معتمدة للمراجعة والنشر","Calibration and boundary approved") : label("المعايرة أو مراجعة الحدود لم تكتمل بعد؛ لا تُعرض حدود القطعة كحدود معتمدة.","Calibration or boundary review is incomplete; parcel edges are not presented as approved.");
+  return '<section class="card" style="margin-top:12px"><h3>📐 '+label("الأبعاد والمعايرة المساحية","Dimensions & CAD calibration")+'</h3>'+
+    '<p class="note">'+status+'</p>'+
+    '<div class="group">'+
+    '<div class="cell"><span>'+label("مساحة الأرض المسجلة","Recorded land area")+'</span><b class="val">'+n(asset.areaNum,2)+' m²</b></div>'+
+    '<div class="cell"><span>'+label("المساحة المحسوبة من CAD","CAD measured area")+'</span><b class="val">'+n(asset.cadMeasuredAreaSqm,3)+' m²</b></div>'+
+    '<div class="cell"><span>'+label("محيط القطعة المحسوب","Calculated perimeter")+'</span><b class="val">'+n(asset.cadPerimeterM,3)+' m</b></div>'+
+    '<div class="cell"><span>'+label("حالة المعايرة","Calibration status")+'</span><b class="val">'+esc(asset.cadCalibrationStatus||"Evidence Required")+'</b></div>'+
+    '<div class="cell"><span>'+label("حالة مراجعة الحدود","Boundary review")+'</span><b class="val">'+esc(asset.cadBoundaryReviewStatus||"Not Submitted")+'</b></div>'+
+    '<div class="cell"><span>'+label("نظام إحداثيات الرسم","Source CRS")+'</span><b class="val">'+esc(asset.cadSourceCrs||label("غير محدد","Not specified"))+'</b></div>'+
+    '<div class="cell"><span>'+label("وحدات ملف CAD","CAD units")+'</span><b class="val">'+esc(asset.cadSourceUnits||"Unknown")+'</b></div>'+
+    '<div class="cell"><span>'+label("طريقة المعايرة","Calibration method")+'</span><b class="val">'+esc(asset.cadCalibrationMethod||"—")+'</b></div>'+
+    '<div class="cell"><span>'+label("نقاط التحكم المستخدمة","Control points used")+'</span><b class="val">'+n(asset.cadControlPointsCount,0)+'</b></div>'+
+    '<div class="cell"><span>RMS</span><b class="val">'+n(asset.cadRmsErrorM,4)+' m</b></div>'+
+    '<div class="cell"><span>'+label("أقصى انحراف","Maximum residual")+'</span><b class="val">'+n(asset.cadMaxResidualM,4)+' m</b></div>'+
+    '</div>'+ (approved ? '<h4>'+label("رسم حدود القطعة والأضلاع","Parcel outline and side lengths")+'</h4>'+drawing+dimensions+'<div class="note">'+label("الإحداثيات المسقطة (Easting / Northing) بالمتر وفق النظام المستهدف المسجل.","Projected Easting / Northing coordinates in metres under the recorded target CRS.")+'</div><div class="group">'+vertices.map((p,i)=>'<div class="cell"><span>P'+(i+1)+'</span><b class="val">'+n(p.x,3)+' , '+n(p.y,3)+'</b></div>').join("")+'</div>' : '')+
+    '</section>';
+}
 function view(name, arg) {
   const isAr = LANG === 'ar'; if (name === 'map') return window.egidMapView(isAr);
   const assets = allAssets();
@@ -1024,8 +1059,10 @@ function view(name, arg) {
         <div class="cell"><span>${t('price')}</span><span class="val">${esc(a.price)}</span></div>
         <div class="cell"><span>${t('license')}</span><span class="val">${esc(isAr?a.license:(a.licenseEn||a.license))}</span></div>
       </div>
-      <p class="note" style="font-size:13.5px;color:var(--text);margin:0 4px 10px;">${esc(isAr?a.desc:(a.descEn||a.desc))}</p>
+      ${cadOpportunityDetails(a,isAr)}
+      <p class="note" style="font-size:13.5px;color:var(--text);margin:10px 4px;">${esc(isAr?a.desc:(a.descEn||a.desc))}</p>
        ${a.locationUrl ? `<a class="btn sec" data-map-link href="${esc(a.locationUrl)}" target="_blank" rel="noopener noreferrer">📍 ${isAr?'فتح الموقع على خرائط Google':'Open in Google Maps'}</a><button class="btn sec" data-map-copy="${esc(a.locationUrl)}">📋 ${isAr?'نسخ رابط الموقع':'Copy Location Link'}</button>` : '' }
+       ${Number.isFinite(a.latitude) && Number.isFinite(a.longitude) ? `<div class="card"><b>${isAr?'إحداثيات الموقع المرجعي':'Reference coordinates'}</b><p class="note">${a.latitude.toFixed(7)}, ${a.longitude.toFixed(7)} · ${esc(a.coordinateSource||'')}</p><a class="btn sec" href="https://www.google.com/maps?q=${a.latitude},${a.longitude}" target="_blank" rel="noopener noreferrer">Google Maps</a> <a class="btn sec" href="https://maps.apple.com/?ll=${a.latitude},${a.longitude}" target="_blank" rel="noopener noreferrer">Apple Maps</a></div>` : (a.coordinateStatus && a.coordinateStatus !== "Not Provided" ? `<p class="note">${isAr?'حالة إحداثيات الموقع: ':'Coordinate status: '}${esc(a.coordinateStatus)} · ${esc(a.coordinateSource||'')}</p>` : '')}
       <button class="btn" data-add="${esc(a.id)}">🧰 ${isAr?'إضافة لمساحة العمل وطلب معاينة':'Add to Workspace & Inspect'}</button>
       <button class="btn sec" data-createdeal="${esc(a.id)}">🤝 ${isAr?'بدء صفقة وساطة على هذا الأصل':'Start Deal Room for This Asset'}</button>
       <button class="btn sec" data-egid-inquiry="${esc(a.id)}">✉️ ${isAr?'إرسال استفسار رسمي إلى EGID':'Send an Official Inquiry to EGID'}</button>
