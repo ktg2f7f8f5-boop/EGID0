@@ -1,0 +1,66 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+
+const root = process.cwd();
+const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
+const content = read("frappe_app/egid_core/api/v1/rc7_content.py");
+const api = read("frappe_app/egid_core/api/v1/rc7_catalog.py");
+const hooks = read("frappe_app/egid_core/hooks.py");
+const portal = read("frappe_app/egid_core/public/js/egid-portal-rc7-catalog.js");
+const styles = read("frappe_app/egid_core/public/css/egid-portal-rc7-catalog.css");
+const register = read("docs/EGID_RC7_TO_V16_CONTENT_PARITY_REGISTER_2026-12-13.md");
+
+test("RC7 content reference preserves the complete top-level template counts", () => {
+  assert.match(content, /PROJECT_STAGES\s*=\s*\[/);
+  assert.match(content, /OPTIONAL_STAGES\s*=\s*\[/);
+  assert.match(content, /SERVICE_CATEGORIES\s*=\s*\[/);
+  assert.match(content, /OPERATING_WORKFLOWS\s*=\s*\[/);
+  assert.match(content, /CONTENT_STATUS\s*=\s*"Draft - EGID Review Required"/);
+  assert.match(register, /\| Main project stages \| 13 \|/);
+  assert.match(register, /\| Optional project extensions \| 5 \|/);
+  assert.match(register, /\| Service categories \| 13 \|/);
+  assert.match(register, /\| Operating workflows \| 7 \|/);
+});
+
+test("service import is draft-only, idempotent and privileged", () => {
+  assert.match(api, /def seed_rc7_service_catalog_drafts\(\)/);
+  assert.match(api, /"System Manager" not in set\(frappe\.get_roles\(\)\)/);
+  assert.match(api, /frappe\.db\.get_value\("EGID Service Catalog Item", \{"service_code": code\}, "name"\)/);
+  assert.match(api, /"publication_status": "Draft"/);
+  assert.match(api, /"indexing_status": "Noindex"/);
+  assert.match(api, /"availability_status": "قيد الإعداد"/);
+  assert.doesNotMatch(api, /publication_status.*Published.*seed_rc7_service_catalog_drafts/s);
+});
+
+test("public services and opportunities are sourced only from published Frappe records", () => {
+  assert.match(api, /filters = \{"publication_status": "Published"\}/);
+  assert.match(portal, /egid_core\.api\.v1\.assets\.list_published/);
+  assert.match(portal, /egid_core\.api\.v1\.rc7_catalog\.get_published_service_catalog/);
+  assert.match(portal, /Only assets reviewed and published by EGID appear here/);
+  assert.doesNotMatch(portal, /localStorage|sessionStorage|service_role/);
+});
+
+test("RC7 reference stages remain visibly pending review, not live workflow state", () => {
+  assert.match(api, /Pending EGID operational\/legal review/);
+  assert.match(portal, /pending EGID review/);
+  assert.match(portal, /لا تمثل حالة مشروعك الفعلية/);
+  assert.match(portal, /Seven reference operating workflows/);
+});
+
+test("portal enhancements load additively through native Frappe hooks", () => {
+  assert.match(hooks, /web_include_js = \["\/assets\/egid_core\/js\/egid-portal-rc7-catalog\.js"\]/);
+  assert.match(hooks, /web_include_css = \["\/assets\/egid_core\/css\/egid-portal-rc7-catalog\.css"\]/);
+  assert.match(portal, /document\.getElementById\("egid-portal"\)/);
+  assert.match(styles, /@media\(max-width:640px\)/);
+});
+
+test("approved CAD evidence and external map references remain gated", () => {
+  assert.match(portal, /a\.cad_calibration_status === "Approved"/);
+  assert.match(portal, /a\.cad_boundary_review_status === "Verified"/);
+  assert.match(portal, /a\.cad_map_vertices_json/);
+  assert.match(portal, /a\.coordinate_status === "Verified"/);
+  assert.match(portal, /a\.apple_maps_url/);
+  assert.match(portal, /openstreetmap\.org/);
+});
