@@ -515,7 +515,8 @@ class TestEGIDFoundation(FrappeTestCase):
             "external_provider_agreement_signed", "provider_agreement_file",
             "provider_agreement_reference", "provider_agreement_signed_on",
             "service_cost_confirmed", "service_cost_confirmation_file", "follow_up_event", "requested_consultation_datetime",
-            "consultation_duration_minutes", "consultation_fee_amount",
+            "consultation_duration_minutes", "consultation_fee_amount", "consultation_fee_currency",
+            "consultation_amount_paid", "consultation_remaining_balance",
             "consultation_transfer_reference", "consultation_payment_status",
             "consultation_payment_reviewed_by", "consultation_payment_reviewed_on",
             "consultation_payment_review_note", "consultation_appointment_status",
@@ -530,7 +531,7 @@ class TestEGIDFoundation(FrappeTestCase):
             "confirm_external_provider_agreement", "confirm_service_cost",
             "request_consultation_slot", "set_consultation_fee",
             "submit_consultation_transfer_reference", "review_consultation_payment",
-            "confirm_consultation_appointment",
+            "record_consultation_payment", "confirm_consultation_appointment",
         ):
             fn = frappe.get_attr(f"egid_core.api.v1.requests.{method}")
             self.assertTrue(callable(fn), method)
@@ -841,3 +842,27 @@ class TestEGIDFoundation(FrappeTestCase):
         self.assertIsNotNone(field)
         self.assertEqual(field.read_only, 1)
         self.assertEqual(field.permlevel, 1)
+
+
+    def test_consultation_payment_receipts_are_private_append_only_and_staff_recorded(self):
+        self.assertTrue(frappe.db.exists("DocType", "EGID Consultation Payment Receipt"))
+        meta = frappe.get_meta("EGID Consultation Payment Receipt")
+        self.assertTrue(meta.track_changes)
+        for fieldname in (
+            "service_request", "amount", "currency", "paid_on",
+            "confirmation_type", "evidence_file", "settlement_reference",
+            "confirmation_note", "recorded_by", "recorded_on",
+        ):
+            self.assertIsNotNone(meta.get_field(fieldname), fieldname)
+        finance = [p for p in meta.permissions if p.role == "EGID Finance Officer"]
+        self.assertTrue(finance)
+        self.assertTrue(any(p.read and p.create and not p.delete for p in finance))
+        auditor = [p for p in meta.permissions if p.role == "EGID Read Only Auditor"]
+        self.assertTrue(auditor)
+        self.assertTrue(all(p.read and not p.write and not p.create and not p.delete for p in auditor))
+
+    def test_customer_cannot_submit_consultation_payment_reference(self):
+        from egid_core.api.v1.requests import submit_consultation_transfer_reference
+        with patch("frappe.get_roles", return_value=["EGID Client"]):
+            with self.assertRaises(frappe.PermissionError):
+                submit_consultation_transfer_reference("EGID-REQ-TEST", "REFERENCE-123")
