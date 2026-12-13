@@ -10,7 +10,7 @@
   const isAr = () => (document.documentElement.lang || "ar").toLowerCase().startsWith("ar");
   const tr = (ar, en) => isAr() ? ar : en;
   const label = (key) => {
-    try { return typeof window.t === "function" ? window.t(key) : key; }
+    try { return typeof t === "function" ? t(key) : key; }
     catch (_) { return key; }
   };
 
@@ -131,6 +131,6 @@
 
   const style = document.createElement("style");
   style.id = "egid-v29-navigation-polish";
-  style.textContent = ".egid-nav-dragging{transition:none!important;will-change:transform}.egid-v29-nav-strip{display:flex;align-items:center;gap:8px;min-width:0}.egid-v29-nav-strip .crumb-mid{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:12px}.egid-v29-nav-strip button{flex:0 0 auto}";
+  style.textContent = ".egid-nav-dragging{transition:none!important;will-change:transform}.egid-v29-nav-strip{display:flex!important;align-items:center;gap:8px;min-width:0}.main{touch-action:pan-y}.main .tbl-wrap,.main .chips,.main .leaflet-container{touch-action:pan-x pan-y}.egid-v29-nav-strip .crumb-mid{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:12px}.egid-v29-nav-strip button{flex:0 0 auto}";
   document.head.appendChild(style);
 })(window, document);
