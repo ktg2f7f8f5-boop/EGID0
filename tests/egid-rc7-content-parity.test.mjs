@@ -114,3 +114,13 @@ test("all nine RC7 sections are searchable and only real V16 customer anchors ar
   assert.match(portal, /egid-portal-projects/);
   assert.match(portal, /egid-portal-requests/);
 });
+
+
+test("customer guide expands common Arabic and English industrial intents", () => {
+  assert.match(portal, /synonymGroups/);
+  assert.match(portal, /start a factory/);
+  assert.match(portal, /تراخيص/);
+  assert.match(portal, /production line/);
+  assert.match(portal, /workforce/);
+  assert.match(portal, /calibration/);
+});
