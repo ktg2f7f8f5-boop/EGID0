@@ -215,8 +215,8 @@
     window.EGIDInternalAssistant = internal;
     window.EGIDGPTAssistant = Object.freeze(Object.assign({}, internal || {}, {
       open:openGuide,
-      openInternal:internal && typeof internal.open === "function" ? internal.open : function(){},
-      send:internal && typeof internal.send === "function" ? internal.send : function(){}
+      openInternal:internal && typeof internal.open === "function" ? (...args) => internal.open.apply(internal,args) : function(){},
+      send:internal && typeof internal.send === "function" ? (...args) => internal.send.apply(internal,args) : function(){}
     }));
     const button = document.getElementById("aiBtn");
     if (button) {
