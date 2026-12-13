@@ -36,3 +36,21 @@
 .egid-portal__geometry-evidence p{font-size:11px;margin:5px 0}
 .egid-portal__vertices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:8px}
 .egid-portal__vertices span{font-size:10px;overflow-wrap:anywhere;padding:5px;background:var(--egid-bg);border-radius:6px}
+
+
+/* Customer personal guide: accessible bilingual search and direct in-page guidance. */
+.egid-portal__guide{background:var(--egid-card);border:1px solid var(--egid-line);border-radius:16px;padding:16px;margin:16px 0;box-shadow:0 8px 24px rgba(12,31,53,.06)}
+.egid-portal__guide-search{display:flex;gap:8px;align-items:stretch;margin:12px 0}
+.egid-portal__guide-search input{flex:1;min-width:0;min-height:46px;border:1px solid var(--egid-line);border-radius:10px;padding:10px 12px;background:var(--egid-bg);color:var(--egid-ink);font:inherit}
+.egid-portal__guide-search button,.egid-portal__guide-result button,.egid-portal__guide-suggestions button{border:1px solid var(--egid-line);border-radius:10px;padding:9px 13px;background:var(--egid-bg);color:var(--egid-ink);font:inherit;cursor:pointer}
+.egid-portal__guide-search button{background:var(--egid-gold);color:#172b46;border-color:var(--egid-gold);font-weight:700}
+.egid-portal__guide-suggestions{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 12px}
+.egid-portal__guide-suggestions button{font-size:12px}
+.egid-portal__guide-results{display:grid;gap:8px;color:var(--egid-muted);font-size:13px;line-height:1.7}
+.egid-portal__guide-result{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border:1px solid var(--egid-line);border-radius:11px;background:var(--egid-bg)}
+.egid-portal__guide-result b{display:block;color:var(--egid-ink)}
+.egid-portal__guide-result small{display:block;color:var(--egid-muted);font-size:11px}
+.egid-portal__guide-result p{margin:4px 0 0}
+.egid-portal__guide-result button{flex:0 0 auto;font-size:12px}
+.egid-portal__guide button:focus-visible,.egid-portal__guide input:focus-visible{outline:3px solid var(--egid-gold);outline-offset:2px}
+@media(max-width:640px){.egid-portal__guide{padding:12px}.egid-portal__guide-search{flex-direction:column}.egid-portal__guide-search button{min-height:44px}.egid-portal__guide-result{align-items:flex-start;flex-direction:column}.egid-portal__guide-result button{width:100%;min-height:42px}}
