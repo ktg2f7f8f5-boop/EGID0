@@ -576,7 +576,9 @@ def create_plot18_reference_draft():
             "P2 8041.712,3033.151; P3 8071.001,3054.801; P4 8036.296,3103.808. "
             "Their CRS, datum, units, axis order and control-point relationship are unknown. "
             "Shoelace area is approximately 2,184.83 m² only under the metre/perimeter-order "
-            "assumption. Do not transform these vertices or publish a polygon until authoritative "
+            "assumption; the corresponding perimeter is approximately 192.69 drawing units. "
+            "Neither value is an approved measurement until units and CRS are confirmed. "
+            "Do not transform these vertices or publish a polygon until authoritative "
             "DWG/DXF/survey CRS metadata and qualified review are supplied. "
             "All source attributes remain unverified."
         ),
