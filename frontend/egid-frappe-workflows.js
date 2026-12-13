@@ -109,6 +109,7 @@
       coordinateSource: row.coordinate_source || "",
       coordinateStatus: row.coordinate_status || "Not Provided",
       cadSourceCrs: row.cad_source_crs || "",
+      cadTargetCrs: row.cad_target_crs || "",
       cadSourceUnits: row.cad_source_units || "Unknown",
       cadCalibrationMethod: row.cad_calibration_method || "",
       cadCalibrationStatus: row.cad_calibration_status || "Evidence Required",
