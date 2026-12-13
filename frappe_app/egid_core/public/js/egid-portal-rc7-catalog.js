@@ -14,6 +14,13 @@
     const n = Number(amount);
     return Number.isFinite(n) ? new Intl.NumberFormat(language() === "ar" ? "ar-EG" : "en-US").format(n) + " " + (currency || "EGP") : safe(amount);
   };
+  const safeMapUrl = (value) => {
+    try {
+      const url = new URL(String(value || ""));
+      const allowed = ["maps.google.com", "www.google.com", "maps.apple.com", "www.openstreetmap.org", "maps.app.goo.gl"];
+      return url.protocol === "https:" && allowed.includes(url.hostname) ? url.href : "";
+    } catch (_) { return ""; }
+  };
 
   const section = document.createElement("section");
   section.className = "egid-portal__rc7-content";
@@ -175,8 +182,10 @@
       const title = a.title_ar || a.asset_title || a.title_en || a.name;
       const price = money(a.asking_price, a.currency);
       const links = [];
-      if (a.google_maps_url) links.push(`<a href="${safe(a.google_maps_url)}" target="_blank" rel="noopener noreferrer">${t("Google Maps", "Google Maps")}</a>`);
-      if (a.apple_maps_url) links.push(`<a href="${safe(a.apple_maps_url)}" target="_blank" rel="noopener noreferrer">${t("Apple Maps", "Apple Maps")}</a>`);
+      const googleUrl = safeMapUrl(a.google_maps_url);
+      const appleUrl = safeMapUrl(a.apple_maps_url);
+      if (googleUrl) links.push(`<a href="${safe(googleUrl)}" target="_blank" rel="noopener noreferrer">${t("Google Maps", "Google Maps")}</a>`);
+      if (appleUrl) links.push(`<a href="${safe(appleUrl)}" target="_blank" rel="noopener noreferrer">${t("Apple Maps", "Apple Maps")}</a>`);
       if (a.coordinate_status === "Verified" && Number.isFinite(Number(a.latitude)) && Number.isFinite(Number(a.longitude))) {
         const osm = `https://www.openstreetmap.org/?mlat=${encodeURIComponent(Number(a.latitude))}&mlon=${encodeURIComponent(Number(a.longitude))}#map=17/${encodeURIComponent(Number(a.latitude))}/${encodeURIComponent(Number(a.longitude))}`;
         links.push(`<a href="${osm}" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>`);
@@ -187,11 +196,28 @@
         ? t("حدود القطعة المعايرة معتمدة", "Calibrated parcel boundary approved")
         : t("الحدود المساحية غير متاحة للعرض العام", "Surveyed parcel boundary is not publicly available");
       const approvedGeometry = polygonReady ? (() => {
-        let points = [];
+        let points = [], cadPoints = [];
         try { points = JSON.parse(a.cad_map_vertices_json || "[]"); } catch (_) { points = []; }
-        return `<div class="egid-portal__geometry-evidence"><b>${t("دليل الحدود المعتمدة", "Approved boundary evidence")}</b>
+        try { cadPoints = JSON.parse(a.cad_transformed_vertices_json || "[]"); } catch (_) { cadPoints = []; }
+        let sketch = "";
+        if (cadPoints.length >= 3 && cadPoints.every(p => Number.isFinite(Number(p.x)) && Number.isFinite(Number(p.y)))) {
+          const xs = cadPoints.map(p => Number(p.x)), ys = cadPoints.map(p => Number(p.y));
+          const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+          const scale = Math.min(250 / Math.max(maxX - minX, 0.001), 145 / Math.max(maxY - minY, 0.001));
+          const mapped = cadPoints.map(p => ({x:35 + (Number(p.x) - minX) * scale, y:15 + (maxY - Number(p.y)) * scale}));
+          const path = mapped.map((p,i) => (i ? "L" : "M") + p.x.toFixed(2) + "," + p.y.toFixed(2)).join(" ") + " Z";
+          const vertexLabels = mapped.map((p,i) => `<circle cx="${p.x}" cy="${p.y}" r="3.5" fill="currentColor"/><text x="${p.x + 5}" y="${p.y - 5}" font-size="10" fill="currentColor">P${i + 1}</text>`).join("");
+          const sideLabels = mapped.map((p,i) => {
+            const next = mapped[(i + 1) % mapped.length];
+            const length = Math.hypot(cadPoints[(i + 1) % cadPoints.length].x - cadPoints[i].x, cadPoints[(i + 1) % cadPoints.length].y - cadPoints[i].y);
+            return `<text x="${((p.x + next.x) / 2).toFixed(1)}" y="${((p.y + next.y) / 2 - 4).toFixed(1)}" font-size="9" text-anchor="middle" fill="currentColor">${length.toFixed(2)} m</text>`;
+          }).join("");
+          sketch = `<svg class="egid-portal__parcel-svg" viewBox="0 0 320 180" role="img" aria-label="${t("رسم CAD للحدود المعتمدة مع أبعاد الأضلاع", "Approved CAD boundary and side dimensions")}"><path d="${path}" fill="rgba(189,150,80,.12)" stroke="currentColor" stroke-width="2.5"/>${sideLabels}${vertexLabels}</svg>`;
+        }
+        return `<div class="egid-portal__geometry-evidence"><b>${t("رسم وأدلة الحدود المعتمدة", "Approved parcel drawing and boundary evidence")}</b>
+          ${sketch}
           <p>${t("المساحة المعايرة", "Calibrated area")}: ${safe(a.cad_measured_area_sqm)} m² · ${t("المحيط", "Perimeter")}: ${safe(a.cad_perimeter_m)} m</p>
-          <p>${t("نظام الإحداثيات", "Target CRS")}: ${safe(a.cad_target_crs)} · ${t("وحدات الرسم", "Drawing units")}: ${safe(a.cad_source_units)}</p>
+          <p>${t("نظام الإحداثيات المستهدف", "Target CRS")}: ${safe(a.cad_target_crs)} · ${t("وحدات ملف CAD الأصلية", "Original CAD units")}: ${safe(a.cad_source_units)} · ${t("نقاط الضبط", "Control points")}: ${safe(a.cad_control_points_count)} · RMS: ${safe(a.cad_rms_error_m)} m</p>
           ${points.length ? `<div class="egid-portal__vertices">${points.map((p, i) => `<span>P${i + 1}: ${safe(Number(p.latitude).toFixed(7))}, ${safe(Number(p.longitude).toFixed(7))}</span>`).join("")}</div>` : ""}
         </div>`;
       })() : "";
