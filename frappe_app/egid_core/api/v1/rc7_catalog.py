@@ -6,7 +6,8 @@ from frappe.utils import cint, strip_html
 from egid_core.api.v1.rc7_content import (
     CONTENT_STATUS,
     CONTENT_VERSION,
-    DEMO_CONTENT_EXCLUDED,\n    GUIDE_SECTIONS,
+    DEMO_CONTENT_EXCLUDED,
+    GUIDE_SECTIONS,
     OPERATING_WORKFLOWS,
     OPTIONAL_STAGES,
     PROJECT_STAGES,
