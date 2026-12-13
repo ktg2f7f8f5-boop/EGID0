@@ -6,8 +6,8 @@ from frappe.utils import cint
 
 PUBLIC_SERVICE_FIELDS = [
     "service_code", "title_ar", "title_en", "category_ar", "category_en",
-    "description_ar", "description_en", "deliverables_ar", "limitations_ar",
-    "availability_status", "slug_ar", "slug_en", "seo_title_ar", "seo_title_en",
+    "description_ar", "description_en", "deliverables_ar", "deliverables_en",
+    "limitations_ar", "limitations_en", "availability_status", "slug_ar", "slug_en", "seo_title_ar", "seo_title_en",
     "meta_description_ar", "meta_description_en", "canonical_path", "schema_type",
 ]
 PUBLIC_SERVICE_AVAILABILITY = (
