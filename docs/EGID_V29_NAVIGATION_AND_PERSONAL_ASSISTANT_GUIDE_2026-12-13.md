@@ -84,8 +84,25 @@ Suggestions must be contextual, not fabricated. The guide must not imply that a 
 - Back navigation, history, context retention, role filtering, language switching, theme switching, responsive behavior and safe areas pass regression tests.
 - No accepted V16 or RC7 feature is removed.
 
-## Current implementation status
+## Current implementation status — 2026-12-13
 
-The internal assistant knowledge builder is being updated to assemble RC7 stages, optional extensions, service categories and workflows from `rc7_content.py`, while excluding unapproved duration/cost/risk assumptions. V29 navigation guidance and route-specific context are being added to the bilingual knowledge pack.
+Implemented on the PR #88 feature branch (not merged or deployed):
 
-The separate customer-facing read-only guide, live catalogue retrieval, route-action UI and full V29 navigation regression suite remain implementation work. This document is an acceptance contract, not a claim that those features are already complete.
+- The customer portal now mounts a bilingual personal guide/search panel inside the native Frappe V16 portal.
+- Search data is populated from the live published opportunity API, the live published-and-available service API, and the RC7 reference catalog API.
+- The searchable index covers the nine RC7 top-level screens, 13 service categories, 13 project stages, 5 optional extensions, 7 operating workflows, published opportunities and map/CAD guidance.
+- Arabic and English intent synonyms improve common queries such as starting a factory, industrial land, licensing, finance, equipment, workforce, export, experts, suppliers, brokerage and CAD calibration.
+- Results distinguish published/available records from reference or pending-review material. A section with no live customer route is labelled as not independently enabled; no dead-end link is created.
+- Search results can scroll directly to the corresponding opportunity, service, stage, workflow or map section.
+- A V29-inspired quick navigation strip links to actual V16 customer portal sections. On mobile it is fixed above the iPhone safe area; on larger screens it remains in normal page flow.
+- The guide and navigation labels update when the portal language changes.
+- The internal assistant knowledge builder now consumes the same RC7 source, including the nine top-level sections and their V16 route availability, while excluding unapproved duration/cost/risk assumptions.
+- Tests cover the RC7 section directory, guide search, intent synonyms, route availability, navigation and CAD publication gates. The CI workflow now syntax-checks the native portal enhancement script.
+
+Still outstanding before acceptance:
+- Full V29 parity across every customer and staff workspace, including route history/back behavior, context retention, and role-specific navigation beyond the current customer portal.
+- Dedicated customer pages for market intelligence, deal room, licensing and other currently reference-only routes.
+- A conversational customer-facing AI endpoint, if enabled, must be separate from the staff-only GPT/Gemini endpoints and must consume only public/published data. The current guide is a read-only search and navigation assistant, not a claim that customer GPT/Gemini is enabled.
+- Runtime and static CI must pass on the final PR head. PR #88 remains unmerged and undeployed until then.
+
+This status records implemented scope and remaining gates; it does not claim production availability.
