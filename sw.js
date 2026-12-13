@@ -16,6 +16,7 @@ const SHELL = [
   './frontend/egid-gpt-assistant.js',
   './frontend/egid-assistant-hub.js',
   './frontend/egid-customer-guide.js',
+  './frontend/egid-navigation-polish.js',
   './fonts/cairo-arabic-400-normal.woff2',
   './fonts/cairo-latin-400-normal.woff2',
   './fonts/cairo-latin-ext-400-normal.woff2',
