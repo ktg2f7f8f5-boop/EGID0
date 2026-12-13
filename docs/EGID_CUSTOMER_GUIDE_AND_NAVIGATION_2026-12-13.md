@@ -52,3 +52,7 @@ The following V29 behaviors are deliberately not copied:
 - Example commission, VAT, property-area or legal/authority claims as live EGID policy.
 - The single-anchor coordinate conversion and unverified Plot 18 geometry. V16 server-side multi-control-point calibration and independent boundary review remain authoritative.
 - Any role or approval bypass. V16 `canSee()`, Frappe permissions and human approval gates remain in force.
+
+
+## Release gate
+This is a review branch, not a live deployment. Merge is blocked until both the static suite and disposable Frappe v16/MariaDB runtime suite pass, followed by browser acceptance for iPhone, tablet and desktop. The existing production deployment and EGID1 remain untouched.
