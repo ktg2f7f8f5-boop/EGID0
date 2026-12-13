@@ -30,3 +30,9 @@
 .egid-portal__workflow-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;margin-top:12px}
 .egid-portal__workflow-card ol{padding-inline-start:22px;font-size:12px;line-height:1.9}
 @media(max-width:640px){.egid-portal__section-head{align-items:flex-start}.egid-portal__catalog-facts{grid-template-columns:1fr 1fr}.egid-portal__workflow-details{padding:11px}}
+
+.egid-portal__geometry-evidence{margin:10px 0;padding:10px;border:1px solid var(--egid-gold);border-radius:10px;background:color-mix(in srgb,var(--egid-gold) 7%,var(--egid-card))}
+.egid-portal__geometry-evidence>b{font-size:12px}
+.egid-portal__geometry-evidence p{font-size:11px;margin:5px 0}
+.egid-portal__vertices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:8px}
+.egid-portal__vertices span{font-size:10px;overflow-wrap:anywhere;padding:5px;background:var(--egid-bg);border-radius:6px}
