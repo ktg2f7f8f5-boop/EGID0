@@ -952,6 +952,7 @@ function cadOpportunityDetails(asset, isAr) {
     '<div class="cell"><span>'+label("حالة المعايرة","Calibration status")+'</span><b class="val">'+esc(asset.cadCalibrationStatus||"Evidence Required")+'</b></div>'+
     '<div class="cell"><span>'+label("حالة مراجعة الحدود","Boundary review")+'</span><b class="val">'+esc(asset.cadBoundaryReviewStatus||"Not Submitted")+'</b></div>'+
     '<div class="cell"><span>'+label("نظام إحداثيات الرسم","Source CRS")+'</span><b class="val">'+esc(asset.cadSourceCrs||label("غير محدد","Not specified"))+'</b></div>'+
+    '<div class="cell"><span>'+label("النظام المسقط المستهدف","Target projected CRS")+'</span><b class="val">'+esc(asset.cadTargetCrs||label("غير محدد","Not specified"))+'</b></div>'+
     '<div class="cell"><span>'+label("وحدات ملف CAD","CAD units")+'</span><b class="val">'+esc(asset.cadSourceUnits||"Unknown")+'</b></div>'+
     '<div class="cell"><span>'+label("طريقة المعايرة","Calibration method")+'</span><b class="val">'+esc(asset.cadCalibrationMethod||"—")+'</b></div>'+
     '<div class="cell"><span>'+label("نقاط التحكم المستخدمة","Control points used")+'</span><b class="val">'+n(asset.cadControlPointsCount,0)+'</b></div>'+
