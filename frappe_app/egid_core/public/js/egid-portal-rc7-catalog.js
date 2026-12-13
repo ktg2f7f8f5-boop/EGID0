@@ -66,10 +66,28 @@
     </details>
   `;
   const metrics = root.querySelector(".egid-portal__metrics");
-  if (metrics) metrics.after(section);
-  else root.querySelector(".egid-portal__wrap")?.append(section);
+  const projectSection = root.querySelector("#egid-project-list")?.closest("section");
+  const requestSection = root.querySelector("#egid-request-list")?.closest("section");
+  const mapSection = root.querySelector("#egid-portal-map")?.closest("section");
+  if (projectSection) projectSection.id = "egid-portal-projects";
+  if (requestSection) requestSection.id = "egid-portal-requests";
+  if (mapSection) mapSection.id = "egid-portal-map-section";
+  const quickNav = document.createElement("nav");
+  quickNav.className = "egid-portal__quick-nav";
+  quickNav.setAttribute("aria-label", t("التنقل السريع داخل البوابة", "Quick portal navigation"));
+  quickNav.innerHTML = [
+    ["egid-customer-guide", t("الدليل", "Guide")],
+    ["egid-v16-opportunities", t("الفرص", "Opportunities")],
+    ["egid-v16-services", t("الخدمات", "Services")],
+    ["egid-v16-project-stages", t("المراحل", "Stages")],
+    ["egid-portal-projects", t("مشروعاتي", "Projects")],
+    ["egid-portal-requests", t("طلباتي", "Requests")],
+    ["egid-portal-map", t("الخريطة", "Map")]
+  ].map(([id,label]) => `<a href="#${id}">${label}</a>`).join("");
+  if (metrics) { metrics.before(quickNav); metrics.after(section); }
+  else { root.querySelector(".egid-portal__wrap")?.prepend(quickNav); root.querySelector(".egid-portal__wrap")?.append(section); }
 
-  const guideCatalog = {assets:[], services:[], stages:[], optional:[], workflows:[]};
+  const guideCatalog = {assets:[], services:[], categories:[], stages:[], optional:[], workflows:[], map:[]};
   const normalize = (value) => String(value || "").toLocaleLowerCase()
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
@@ -82,7 +100,7 @@
     const description = type === "asset" ? (item.description_ar || item.description_en || item.description || "")
       : type === "service" ? (ar ? item.description_ar : (item.description_en || item.description_ar))
       : (ar ? item.description_ar : (item.description_en || item.description_ar));
-    const id = type + "-" + index;
+    const id = type === "category" ? "egid-v16-services" : type === "map" ? "egid-portal-map" : type + "-" + index;
     return {type, id, title:title || t("محتوى EGID", "EGID content"), description:description || "",
       status:published ? t("منشور ومتاح", "Published and available") : t("مرجع قيد المراجعة", "Reference pending review"),
       search:normalize([title, description, item.category_ar, item.category_en, item.city, item.industrial_zone, item.asset_type, item.scope, ...(item.steps || []), ...(item.tasks || [])].join(" "))};
@@ -98,6 +116,8 @@
     const all = [
       ...guideCatalog.assets.map((x,i)=>guideItem("asset",x,i,true)),
       ...guideCatalog.services.map((x,i)=>guideItem("service",x,i,true)),
+      ...guideCatalog.categories.map((x,i)=>guideItem("category",x,i,false)),
+      ...guideCatalog.map.map((x,i)=>guideItem("map",x,i,false)),
       ...guideCatalog.stages.map((x,i)=>guideItem("stage",x,i,!!x._published)),
       ...guideCatalog.optional.map((x,i)=>guideItem("optional",x,i,false)),
       ...guideCatalog.workflows.map((x,i)=>guideItem("workflow",x,i,!!x._published))
@@ -190,7 +210,9 @@
   }
 
   function renderReference(data) {
-    const publishedStages = data.published_project_stages || [];\n    guideCatalog.stages = (publishedStages.length ? publishedStages : (data.project_stages || [])).map((x)=>({...x,_published:publishedStages.length>0}));\n    guideCatalog.optional = data.optional_project_stages || [];
+    const publishedStages = data.published_project_stages || [];\n    guideCatalog.categories = data.service_categories || [];
+    guideCatalog.map = [{title_ar:"الخرائط والمعايرة والأبعاد",title_en:"Maps, CAD calibration and parcel dimensions",description_ar:"تُعرض مواقع الإحداثيات المنشورة وفق حالة التحقق. لا تظهر حدود القطعة وأبعادها للجمهور إلا بعد اعتماد معايرة CAD والتحقق من الحدود المساحية. نقطة Google أو Apple ليست حدوداً مساحية.",description_en:"Published coordinate pins follow their verification state. Parcel boundaries and dimensions are public only after approved CAD calibration and verified boundary review. Google or Apple map pins are not cadastral boundaries."}];
+    guideCatalog.stages = (publishedStages.length ? publishedStages : (data.project_stages || [])).map((x)=>({...x,_published:publishedStages.length>0}));\n    guideCatalog.optional = data.optional_project_stages || [];
     const usePublishedStages = publishedStages.length > 0;
     const visibleStages = usePublishedStages ? publishedStages : (data.project_stages || []);
     const notice = section.querySelector(".egid-portal__reference-notice");
