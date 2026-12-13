@@ -2503,32 +2503,7 @@ completeInPlaceAuth = function() {
 rerender();
 
 
-// Unified RTL/LTR Swipe Navigation (Single Listener, Map & Input Safe)
-(function initUnifiedSwipe() {
-  const m = document.getElementById('main');
-  if (!m) return;
-  let sx = 0, sy = 0, dx = 0, drag = false;
-  m.addEventListener('pointerdown', e => {
-    if (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
-    if (e.target.closest('input,textarea,select,.chips')) return;
-    const isRtl = document.documentElement.dir === 'rtl';
-    const onEdge = isRtl ? (e.clientX > m.clientWidth - 28) : (e.clientX < 28);
-    if (onEdge && hi > 0) { drag = true; sx = e.clientX; sy = e.clientY; dx = 0; }
-  }, { passive: true });
-  m.addEventListener('pointermove', e => {
-    if (!drag) return;
-    const dy = Math.abs(e.clientY - sy);
-    const isRtl = document.documentElement.dir === 'rtl';
-    dx = isRtl ? (sx - e.clientX) : (e.clientX - sx);
-    if (dy > Math.abs(dx) && dx < 20) { drag = false; return; }
-  }, { passive: true });
-  m.addEventListener('pointerup', () => {
-    if (!drag) return;
-    drag = false;
-    if (dx > m.clientWidth * 0.28) histGo(hi - 1);
-  }, { passive: true });
-  m.addEventListener('pointercancel', () => { drag = false; }, { passive: true });
-})();
+
 
 </script>
 
@@ -4895,6 +4870,7 @@ window.egidSetBase = function(which){
 <script src="frontend/egid-gpt-assistant.js"></script>
 <script src="frontend/egid-assistant-hub.js"></script>
 <script src="frontend/egid-customer-guide.js"></script>
+<script src="frontend/egid-navigation-polish.js"></script>
 <script src="frontend/egid-map-polish.js" defer></script>
 </body>
 </html>
