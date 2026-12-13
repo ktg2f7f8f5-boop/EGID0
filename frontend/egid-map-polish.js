@@ -130,8 +130,8 @@
       const bounds = [];
       (result && result.items || []).forEach(function(asset){
         const lat = Number(asset.latitude), lng = Number(asset.longitude);
-        if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
-        const marker = window.L.marker([lat,lng]);
+        const hasPin = Number.isFinite(lat) && Number.isFinite(lng) &&
+          lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
         const popup = document.createElement('div');
         const heading = document.createElement('strong');
         heading.textContent = asset.asset_title || asset.name || 'EGID asset';
@@ -140,11 +140,14 @@
         details.textContent = [asset.city,asset.industrial_zone,asset.asset_type].filter(Boolean).join(' · ');
         popup.appendChild(details);
         const state = document.createElement('small');
-        state.textContent = isArabic() ? 'موقع معتمد من مراجعة EGID' : 'EGID-reviewed coordinates';
+        state.textContent = isArabic() ? 'بيانات موقع/حدود راجعتها EGID' : 'EGID-reviewed location / boundary evidence';
         popup.appendChild(state);
-        marker.bindPopup(popup);
-        marker.addTo(layer);
-        bounds.push([lat,lng]);
+        if (hasPin) {
+          const marker = window.L.marker([lat,lng]);
+          marker.bindPopup(popup.cloneNode(true));
+          marker.addTo(layer);
+          bounds.push([lat,lng]);
+        }
         // A parcel outline is drawn only when the server projection includes
         // WGS84 vertices after both CAD calibration and boundary approval.
         let mapVertices = null;
