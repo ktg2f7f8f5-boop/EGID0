@@ -6,7 +6,7 @@ scope and workflows; live records and module flags must come from Frappe service
 from frappe import _
 
 
-EGID_KNOWLEDGE_VERSION = "2026-12-13.1"
+EGID_KNOWLEDGE_VERSION = "2026-12-13.2"
 
 EGID_KNOWLEDGE_AR = """
 هوية EGID:
