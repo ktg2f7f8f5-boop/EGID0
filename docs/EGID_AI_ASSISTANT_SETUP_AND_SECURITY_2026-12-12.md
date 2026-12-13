@@ -64,3 +64,21 @@ The following are intentionally not marked complete:
 5. Confirm privacy notice, retention and legal wording before customer-facing production use.
 
 Until these gates pass, the static GitHub Pages build is only a preview. It is not a live Frappe customer portal and must not be described as connected to live EGID records.
+
+## 6. Internal assistant access boundary — 13 December 2026
+
+The GPT/Gemini assistant endpoints and live assistant interface are restricted to authenticated internal EGID roles:
+
+- System Manager
+- EGID Verification Officer
+- EGID Brokerage Officer
+- EGID Finance Officer
+- EGID Project Manager
+- EGID Read Only Auditor
+- EGID AI Operations Manager
+- EGID AI Agent Supervisor
+
+EGID Client and EGID Expert accounts are denied by the server with an authorization response. The UI checks the Frappe role context for usability, but server-side authorization remains authoritative. A client-facing assistant, if approved in the future, must be designed as a separate service with its own approved policy, knowledge scope, privacy review and release gate.
+
+The static GitHub Pages preview may demonstrate bundled local knowledge only. It has no access to live customer records and does not demonstrate a connected provider.
+
