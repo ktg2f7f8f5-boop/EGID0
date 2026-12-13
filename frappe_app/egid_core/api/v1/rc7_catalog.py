@@ -124,8 +124,8 @@ def get_published_service_catalog(start=0, page_length=50, category=None):
         filters=filters,
         fields=[
             "name", "service_code", "title_ar", "title_en", "category_ar",
-            "category_en", "description_ar", "description_en", "deliverables_ar",
-            "limitations_ar", "availability_status",
+            "category_en", "description_ar", "description_en", "deliverables_ar", "deliverables_en",
+            "limitations_ar", "limitations_en", "availability_status",
             "slug_ar", "slug_en", "modified",
         ],
         order_by="category_ar asc, title_ar asc",
@@ -136,7 +136,9 @@ def get_published_service_catalog(start=0, page_length=50, category=None):
         row["description_ar"] = strip_html(row.get("description_ar") or "")
         row["description_en"] = strip_html(row.get("description_en") or "")
         row["deliverables_ar"] = strip_html(row.get("deliverables_ar") or "")
+        row["deliverables_en"] = strip_html(row.get("deliverables_en") or "")
         row["limitations_ar"] = strip_html(row.get("limitations_ar") or "")
+        row["limitations_en"] = strip_html(row.get("limitations_en") or "")
     return {"items": rows, "start": start, "page_length": page_length}
 
 
