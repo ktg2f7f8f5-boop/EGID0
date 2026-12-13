@@ -172,10 +172,10 @@ class AssistantEndpointTests(unittest.TestCase):
             page_context={"route": "brokerage", "title": "untrusted title", "language": "en"},
         )
         self.assertTrue(result["ok"])
-        self.assertIn("LIVE PUBLIC CATALOG: unavailable", kwargs["json"]["input"][0]["content"])
         self.assertEqual(result["answer"], "EGID answer")
         self.assertEqual(result["model"], "gpt-6.2-astra")
         args, kwargs = self.requests.post.call_args
+        self.assertIn("LIVE PUBLIC CATALOG: unavailable", kwargs["json"]["input"][0]["content"])
         self.assertEqual(args[0], self.endpoint.OPENAI_RESPONSES_URL)
         self.assertEqual(kwargs["headers"]["Authorization"], "Bearer server-secret")
         self.assertEqual(kwargs["json"]["store"], False)
