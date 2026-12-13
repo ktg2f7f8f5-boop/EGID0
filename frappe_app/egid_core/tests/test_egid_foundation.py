@@ -909,3 +909,23 @@ class TestEGIDFoundation(FrappeTestCase):
         ):
             with self.assertRaises(frappe.ValidationError):
                 receipt.validate()
+
+
+    def test_consultation_manual_confirmation_requires_staff_and_reason(self):
+        receipt = frappe.new_doc("EGID Consultation Payment Receipt")
+        receipt.service_request = "EGID-REQ-CONSULT-TEST"
+        receipt.amount = 50
+        receipt.currency = "EGP"
+        receipt.paid_on = frappe.utils.now_datetime()
+        receipt.confirmation_type = "Manual Confirmation"
+        receipt.confirmation_note = "تم التحقق من السداد بواسطة الإدارة المالية."
+        with patch("frappe.get_roles", return_value=["EGID Finance Officer"]):
+            receipt.validate()
+        receipt.confirmation_note = ""
+        with patch("frappe.get_roles", return_value=["EGID Finance Officer"]):
+            with self.assertRaises(frappe.ValidationError):
+                receipt.validate()
+        receipt.confirmation_note = "تم التحقق من السداد."
+        with patch("frappe.get_roles", return_value=["EGID Client"]):
+            with self.assertRaises(frappe.PermissionError):
+                receipt.validate()
