@@ -15,6 +15,9 @@ class TestEGIDServiceCatalogContent(FrappeTestCase):
         self.assertTrue(seed_path.is_file())
         seed = json.loads(seed_path.read_text(encoding="utf-8"))
         self.assertEqual(len(seed["services"]), 15)
+        for item in seed["services"]:
+            for field in ("title_en", "category_en", "description_en", "deliverables_en", "limitations_en"):
+                self.assertTrue(item.get(field), f"{item['service_code']} is missing {field}")
 
         seed_service_catalog_drafts()
         seed_service_catalog_drafts()
@@ -27,6 +30,11 @@ class TestEGIDServiceCatalogContent(FrappeTestCase):
             self.assertFalse(doc.reviewed_by)
             self.assertFalse(doc.published_by)
             self.assertEqual(bool(doc.external_provider_allowed), bool(item["external_provider_allowed"]))
+            self.assertEqual(doc.title_en, item["title_en"])
+            self.assertEqual(doc.category_en, item["category_en"])
+            self.assertEqual(doc.description_en, item["description_en"])
+            self.assertEqual(doc.deliverables_en, item["deliverables_en"])
+            self.assertEqual(doc.limitations_en, item["limitations_en"])
             if doc.external_provider_allowed:
                 self.assertTrue(doc.written_agreement_required)
 
@@ -92,6 +100,8 @@ class TestEGIDServiceCatalogContent(FrappeTestCase):
             self.assertNotIn("draft_test_service", names)
             row = next(row for row in result["items"] if row["service_code"] == "public_test_service")
             self.assertEqual(set(row), set(content_api.PUBLIC_SERVICE_FIELDS))
+            self.assertIn("deliverables_en", content_api.PUBLIC_SERVICE_FIELDS)
+            self.assertIn("limitations_en", content_api.PUBLIC_SERVICE_FIELDS)
             self.assertNotIn("review_notes", row)
             self.assertNotIn("external_provider_allowed", row)
             self.assertNotIn("reviewed_by", row)
