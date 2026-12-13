@@ -66,7 +66,7 @@
         const page = document.getElementById("main")?.lastElementChild;
         if (page) page.scrollTo({ top: 0, behavior: "smooth" });
         if (typeof window.rerender === "function") window.rerender();
-        if (typeof window.chrome === "function") window.chrome();
+        if (typeof chrome === "function") chrome();
         if (typeof window.tabsMark === "function") window.tabsMark(viewName);
         return;
       }
