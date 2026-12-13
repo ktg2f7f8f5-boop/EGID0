@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 
 const root = process.cwd();
 const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
@@ -161,4 +162,10 @@ test("native Frappe map draws cadastral polygons only after calibration and boun
   assert.match(portalHtml, /window\.L\.polygon\(coordinates/);
   assert.match(portalHtml, /mapState\.polygons\.clearLayers\(\)/);
   assert.match(portalHtml, /Parcel polygons appear only after CAD calibration and boundary review are approved/);
+});
+
+test("native Frappe portal inline map and account scripts parse without syntax errors", () => {
+  const scripts = [...portalHtml.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)];
+  assert.ok(scripts.length >= 1, "expected native portal inline script");
+  for (const match of scripts) assert.doesNotThrow(() => new vm.Script(match[1]));
 });
