@@ -11,7 +11,9 @@ test("GPT and Gemini endpoints enforce the internal EGID role boundary", () => {
   assert.match(endpoint, /def _require_internal_assistant_access\(/);
   assert.equal((endpoint.match(/_require_internal_assistant_access\(\)/g) || []).length, 4);
   assert.match(endpoint, /assistant_access_denied/);
-  assert.doesNotMatch(endpoint.slice(endpoint.indexOf("INTERNAL_ASSISTANT_ROLES"), endpoint.indexOf("def _assistant_error")), /EGID Client|EGID Expert/);
+  const roles = endpoint.match(/INTERNAL_ASSISTANT_ROLES = \{([\s\S]*?)\n\}/);
+  assert.ok(roles, "internal role allowlist exists");
+  assert.doesNotMatch(roles[1], /EGID Client|EGID Expert/);
 });
 
 test("live assistant UI fails closed unless Frappe confirms an internal staff role", () => {
