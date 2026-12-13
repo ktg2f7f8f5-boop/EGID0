@@ -331,7 +331,7 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             self.assertIn(("EGID Brokerage Deal", deal.name), linked)
             self.assertIn(("EGID Brokerage Case", case.name), linked)
             self.assertIn(("EGID Brokerage Mandate", mandate.name), linked)
-            self.assertIn(("Industrial Asset", asset_name), linked)
+            self.assertIn(("EGID Industrial Asset", asset_name), linked)
             with self.assertRaises(Exception):
                 projects.create_project_from_brokerage_deal(
                     brokerage_deal=deal.name,
