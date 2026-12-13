@@ -21,10 +21,10 @@
     ["ما قبل دراسة الجدوى","Pre-feasibility","services","فكرة نشاط سوق مبدئي pre feasibility idea market"],
     ["دراسة الجدوى","Feasibility study","services","جدوى دراسة سوق فني مالي مخاطر feasibility market technical financial risk"],
     ["اختيار الموقع ومطابقة الأصل","Site selection & asset matching","opps","موقع مدينة منطقة صناعية مساحة مطابقة site city industrial zone area matching"],
-    ["الاستحواذ أو التعاقد على الأصل","Asset acquisition & contracting","brokerage","شراء بيع إيجار تخصيص عقد تفاوض acquisition purchase sale lease allocation contract"],
+    ["الاستحواذ أو التعاقد على الأصل","Asset acquisition & contracting","deal","شراء بيع إيجار تخصيص عقد تفاوض acquisition purchase sale lease allocation contract"],
     ["التراخيص والموافقات","Licensing & approvals","lic","ترخيص موافقة جهة حكومية بيئة دفاع مدني licensing approvals authority"],
     ["التصميم والهندسة","Design & engineering","services","تصميم هندسة معماري مدني كهرباء ميكانيكا design engineering"],
-    ["التمويل والتخطيط المالي","Financing & financial planning","finance","تمويل قرض استثمار ميزانية تدفق نقدي financing loan investment budget cash flow"],
+    ["التمويل والتخطيط المالي","Financing & financial planning","fin","تمويل قرض استثمار ميزانية تدفق نقدي financing loan investment budget cash flow"],
     ["المشتريات وخطوط الإنتاج","Procurement & production lines","services","شراء توريد معدات ماكينات خط انتاج خامات procurement supply equipment machinery production line raw materials"],
     ["الإنشاءات والتركيب","Construction & installation","services","مقاولات بناء إنشاء تركيب construction contracting installation"],
     ["ما قبل التشغيل والاختبارات","Pre-operation & testing","projects","اختبارات تشغيل تجريبي جودة pre operation testing commissioning quality"],
@@ -34,31 +34,31 @@
   const optional = [
     ["المعدات الإضافية وقطع الغيار","Additional equipment & spare parts","services","معدات قطع غيار machinery spare parts"],
     ["الخامات ومصادر التوريد","Raw materials & sourcing","services","خامات موردين توريد raw materials suppliers sourcing"],
-    ["العمالة الفنية والتخصصية","Technical & specialist workforce","experts","عمالة فنيين مهندسين توظيف workforce technicians engineers hiring"],
+    ["العمالة الفنية والتخصصية","Technical & specialist workforce","consult","عمالة فنيين مهندسين توظيف workforce technicians engineers hiring"],
     ["اللوجستيات والتصدير","Logistics & export","export","نقل شحن تخليص تصدير logistics transport shipping customs export"],
     ["الجودة والطاقة والاستدامة","Quality, energy & sustainability","services","جودة ايزو طاقة استدامة ISO energy sustainability"]
   ];
   const services = [
-    ["الوساطة العقارية الصناعية","Industrial real-estate brokerage","brokerage","وساطة عقارية أرض مصنع مخزن بيع إيجار تفاوض صفقة"],
+    ["الوساطة العقارية الصناعية","Industrial real-estate brokerage","deal","وساطة عقارية أرض مصنع مخزن بيع إيجار تفاوض صفقة"],
     ["دراسات الجدوى والاستشارات","Feasibility & consulting","consult","استشارات جدوى دراسة سوق فني مالي"],
     ["التأسيس والتراخيص","Company setup & licensing","lic","تأسيس شركة سجل صناعي رخصة موافقات"],
     ["الهندسة والتصميم","Engineering & design","services","هندسة تصميم معماري مدني كهرباء ميكانيكا"],
     ["الإنشاءات والمقاولات","Construction & contracting","services","إنشاءات مقاولات بناء تشطيب"],
     ["خطوط الإنتاج والمعدات","Production lines & equipment","services","خطوط إنتاج ماكينات معدات تشغيل"],
     ["الخدمات القانونية والعقود","Legal services & contracts","services","قانوني محامي عقود تأسيس تفويض"],
-    ["المحاسبة والضرائب","Accounting & tax","finance","محاسبة ضرائب إقرارات حسابات"],
-    ["التمويل والاستثمار","Finance & investment","finance","تمويل استثمار قروض رأس مال"],
+    ["المحاسبة والضرائب","Accounting & tax","fin","محاسبة ضرائب إقرارات حسابات"],
+    ["التمويل والاستثمار","Finance & investment","fin","تمويل استثمار قروض رأس مال"],
     ["المشتريات والتوريدات","Procurement & supply","services","مشتريات توريدات خامات مورد"],
-    ["الموارد البشرية والعمالة","Human resources & workforce","experts","موارد بشرية عمالة توظيف تدريب"],
+    ["الموارد البشرية والعمالة","Human resources & workforce","consult","موارد بشرية عمالة توظيف تدريب"],
     ["النقل واللوجستيات","Transport & logistics","export","نقل شحن تخزين لوجستيات"],
     ["التسويق والمبيعات","Marketing & sales","export","تسويق مبيعات توزيع عملاء"],
     ["التوزيع والتصدير","Distribution & export","export","توزيع تصدير أسواق خارجية"],
     ["الإشراف والتشغيل والتوسع","Supervision, operation & expansion","projects","إشراف تشغيل توسع إدارة مصنع"]
   ];
   const workflows = [
-    ["الوساطة وإدارة الصفقة","Brokerage & deal management","brokerage","تفويض معاينة عرض تفاوض عقد عمولة"],
+    ["الوساطة وإدارة الصفقة","Brokerage & deal management","deal","تفويض معاينة عرض تفاوض عقد عمولة"],
     ["الاستشارات ودراسة المشروع","Consulting & project study","consult","استشارة دراسة مشروع خبير"],
-    ["تأهيل الخبراء ومقدمي الخدمات","Expert & provider qualification","experts","خبير استشاري مقدم خدمة اعتماد"],
+    ["تأهيل الخبراء ومقدمي الخدمات","Expert & provider qualification","consult","خبير استشاري مقدم خدمة اعتماد"],
     ["طلبات الموردين والتوريد","Supplier sourcing & procurement","services","مورد طلب عرض سعر مواصفات كمية"],
     ["خدمات الشركات والتعاملات B2B","B2B company services","services","شركة تعاملات شركات توريد تصنيع"],
     ["المقاولات وخدمات الموقع","Contracting & site services","services","مقاولات موقع إنشاءات تنفيذ"],
@@ -73,7 +73,7 @@
   const general = [
     {keys:"خريطة خرائط احداثيات معايرة ابعاد قطعة 18 CAD GIS map coordinates calibration dimensions plot 18",title:["الخرائط والمعايرة وأبعاد العقارات","Maps, calibration & property dimensions"],route:"opps",body:["تظهر روابط الخرائط كنقاط مرجعية للموقع، ولا تعني اعتماد حدود القطعة. لا تُعرض الأبعاد المساحية المحوّلة إلا بعد اعتماد معايرة CAD ومراجعة الحدود والتحقق من وحدات الرسم ونظام الإحداثيات ومصادر نقاط التحكم.","Map links are location references, not approved parcel boundaries. Survey dimensions are not exposed as verified measurements until CAD calibration, boundary review, drawing units, CRS and control-point evidence are approved."]},
     {keys:"مقارنة مقارنة العقارات compare properties three assets",title:["مقارنة الفرص","Compare opportunities"],route:"opps",body:["يمكن مراجعة الفرص المتاحة ومقارنة خصائصها ومستنداتها وفق البيانات المنشورة والمعتمدة فقط. لا تعتبر البيانات الناقصة أو غير المتحقق منها ميزة مؤكدة.","Compare opportunities using published, reviewed fields only. Missing or unverified values must not be treated as confirmed advantages."]},
-    {keys:"خصوصية موافقة هاتف بيانات اتصال قانون 151 privacy consent phone contact data",title:["الخصوصية وموافقة التواصل","Privacy & contact consent"],route:"requests",body:["يجب أن يوافق العميل صراحة على حفظ بيانات الاتصال لغرض الرد على طلبه وفق سياسة الخصوصية والقانون المصري لحماية البيانات الشخصية رقم 151 لسنة 2020. هذه ليست موافقة تسويقية.","The client must explicitly consent to retaining contact details to respond to the request under the privacy policy and Egypt's Personal Data Protection Law 151/2020. This is not marketing consent."]},
+    {keys:"خصوصية موافقة هاتف بيانات اتصال قانون 151 privacy consent phone contact data",title:["الخصوصية وموافقة التواصل","Privacy & contact consent"],route:"workspace",body:["يجب أن يوافق العميل صراحة على حفظ بيانات الاتصال لغرض الرد على طلبه وفق سياسة الخصوصية والقانون المصري لحماية البيانات الشخصية رقم 151 لسنة 2020. هذه ليست موافقة تسويقية.","The client must explicitly consent to retaining contact details to respond to the request under the privacy policy and Egypt's Personal Data Protection Law 151/2020. This is not marketing consent."]},
     {keys:"مساعد ذكاء اصطناعي وكيل AI assistant agent",title:["دور المساعد الذكي","AI assistant boundaries"],route:"home",body:["المساعد يشرح محتوى EGID ويقترح المسارات وصفحات الوصول. لا يعتمد العقارات أو المستندات، ولا يؤكد المواعيد أو المدفوعات، ولا ينفذ قرارات أو إجراءات حساسة. الاعتماد النهائي لموظفي EGID المخولين.","The assistant explains EGID content and suggests routes and pages. It does not verify assets or documents, confirm appointments or payments, or execute sensitive actions. Authorized EGID staff retain approval authority."]}
   ];
   function currentRoute() {
