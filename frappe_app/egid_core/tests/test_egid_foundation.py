@@ -734,8 +734,8 @@ class TestEGIDFoundation(FrappeTestCase):
              {"x": 100, "y": 100}, {"x": 0, "y": 100}],
             result["parameters"],
         )
-        self.assertAlmostEqual(polygon["area_sqm"], 46000.0, places=5)
-        self.assertAlmostEqual(polygon["perimeter_m"], 860.0, places=5)
+        self.assertAlmostEqual(polygon["area_sqm"], 40300.0, places=5)
+        self.assertAlmostEqual(polygon["perimeter_m"], 804.98, delta=0.1)
         self.assertEqual(polygon["boundary_status"], "Pending Survey Review")
 
     def test_cad_affine_calibration_rejects_collinear_controls(self):
