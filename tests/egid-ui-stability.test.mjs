@@ -84,3 +84,12 @@ test("assistant knowledge is versioned and contains EGID's lifecycle, consent, p
   assert.match(knowledge, /لا يملكون اعتمادًا أو نشرًا أو إسنادًا أو دفعًا/);
   assert.match(knowledge, /Approved architecture and operational boundaries/);
 });
+
+test("all multiline fields stay within their forms and scroll after reaching a bounded height", () => {
+  assert.match(css, /max-height:min\(32dvh,220px\)/);
+  assert.match(css, /overflow-y:auto/);
+  assert.match(css, /overflow-wrap:anywhere/);
+  assert.match(css, /\.sheet-body, \.dialog-body/);
+  assert.match(css, /max-height:calc\(100dvh/);
+  assert.match(css, /:focus-visible/);
+});
