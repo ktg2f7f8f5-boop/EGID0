@@ -166,7 +166,11 @@ def request_consultation_slot(name, requested_datetime):
     doc.consultation_remaining_balance = max(
         (doc.consultation_fee_amount or 0) - (doc.consultation_amount_paid or 0), 0
     )
-    doc.save(ignore_permissions=True)
+    frappe.flags.egid_consultation_payment_action = True
+    try:
+        doc.save(ignore_permissions=True)
+    finally:
+        frappe.flags.egid_consultation_payment_action = False
     return {"name": doc.name, "appointment_status": doc.consultation_appointment_status,
             "requested_datetime": str(doc.requested_consultation_datetime),
             "duration_minutes": 60,
@@ -182,7 +186,9 @@ def set_consultation_fee(name, fee_amount, currency="EGP"):
     if currency not in ("EGP", "USD", "EUR"):
         frappe.throw("عملة رسوم الاستشارة غير مدعومة.")
     doc = _get_owned_consultation(name)
-    if (doc.consultation_amount_paid or 0) > amount and doc.consultation_fee_currency == currency:
+    if (doc.consultation_amount_paid or 0) > 0 and doc.consultation_fee_currency != currency:
+        frappe.throw("لا يمكن تغيير العملة بعد تسجيل أول دفعة.")
+    if (doc.consultation_amount_paid or 0) > amount:
         frappe.throw("لا يمكن خفض الرسوم إلى أقل من إجمالي الدفعات المسجلة.")
     doc.consultation_fee_amount = amount
     doc.consultation_fee_currency = currency
