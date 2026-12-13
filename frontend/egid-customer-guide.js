@@ -216,6 +216,8 @@
       '</div>';
     if (typeof window.showSheet === "function") window.showSheet(tr("المساعد الشخصي — EGID","EGID Personal Guide"),body);
     mount();
+    const status = document.getElementById("egid-guide-data-status");
+    if (status && remoteCatalog) status.textContent = tr("تم تحميل محتوى الأقسام والمراحل والمسارات؛ الخدمات المنشورة المتاحة: "+remotePublishedServices.length,"Section, stage and workflow content loaded; published available services: "+remotePublishedServices.length);
     loadRemoteCatalog();
   }
   function renderCatalog() {
@@ -382,6 +384,10 @@
     window.EGIDCustomerGuide = Object.freeze({open:openGuide,navigate:navigate,search:renderResults});
   }
   install();
+  document.addEventListener("egid:backend-config-changed", () => {
+    remoteLoadStarted = false;
+    loadRemoteCatalog();
+  });
   document.addEventListener("egid:languagechange", () => {
     const panel = document.getElementById("egid-guide-query");
     if (panel) openGuide();
