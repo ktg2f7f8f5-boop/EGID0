@@ -68,9 +68,11 @@ def calibrate_affine(control_points):
     cx = cx_centered - ax * mean_x - bx * mean_y
     cy = cy_centered - ay * mean_x - by * mean_y
     residuals = []
-    for row, tx, ty in zip(rows, target_x, target_y):
-        predicted_x = ax * row[0] + bx * row[1] + cx
-        predicted_y = ay * row[0] + by * row[1] + cy
+    # Parameters are expressed in the original source-coordinate frame, so
+    # evaluate residuals against the original (not centered) source coordinates.
+    for (source_x, source_y), tx, ty in zip(source_points, target_x, target_y):
+        predicted_x = ax * source_x + bx * source_y + cx
+        predicted_y = ay * source_x + by * source_y + cy
         residuals.append(math.hypot(predicted_x - tx, predicted_y - ty))
     rms = math.sqrt(sum(value * value for value in residuals) / len(residuals))
     return {
