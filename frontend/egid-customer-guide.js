@@ -151,7 +151,7 @@
     return items;
   }
   function allItems() {
-    const local = groups.flatMap(group => group.items.map(item => ({group:group.id,ar:item[0],en:item[1],route:item[2],keys:item[3],descriptionAr:group.ar})));
+    const local = groups.flatMap(group => group.items.map(item => ({group:group.id,ar:item[0],en:item[1],route:item[2],keys:item[3],descriptionAr:""})));
     return local.concat(remoteKnowledgeItems());
   }
   async function loadRemoteCatalog() {
@@ -231,6 +231,32 @@
       group.items.forEach(item => list.appendChild(createButton(tr(item[0],item[1]),item[2])));
       box.appendChild(list);
     });
+    const dynamic = remoteKnowledgeItems();
+    const titles = {
+      project_stages:["مراحل المشروع المرجعية","Reference project stages"],
+      published_project_stages:["مراحل منشورة ومعتمدة","Published and approved stages"],
+      optional_project_stages:["المراحل والإضافات الاختيارية","Optional stages and extensions"],
+      service_categories:["كتالوج مجالات الخدمات","Service domain catalog"],
+      operating_workflows:["مسارات التشغيل المرجعية","Reference operating workflows"],
+      published_operating_workflows:["مسارات تشغيل منشورة","Published workflows"],
+      guide_sections:["أقسام بوابة EGID","EGID portal sections"],
+      published_services:["الخدمات المنشورة المتاحة","Published available services"]
+    };
+    const buckets = new Map();
+    dynamic.forEach(item => {
+      if (!buckets.has(item.group)) buckets.set(item.group,[]);
+      buckets.get(item.group).push(item);
+    });
+    buckets.forEach((items,key) => {
+      const heading = document.createElement("h4");
+      const title = titles[key] || [key,key];
+      heading.textContent = tr(title[0],title[1]);
+      box.appendChild(heading);
+      const list = document.createElement("div");
+      list.className = "egid-guide-grid";
+      items.forEach(item => list.appendChild(createButton(tr(item.ar,item.en),item.route,"egid-guide-chip")));
+      box.appendChild(list);
+    });
   }
   function renderResults(query) {
     const box = document.getElementById("egid-guide-results");
@@ -241,7 +267,7 @@
     if (!q) {
       matches = [
         {ar:"أبحث عن أرض أو مصنع أو مخزن",en:"Find land, a factory or warehouse",route:"opps",keys:""},
-        {ar:"أريد تأسيس مشروع صناعي",en:"Set up an industrial project",route:"project",keys:""},
+        {ar:"أريد تأسيس مشروع صناعي",en:"Set up an industrial project",route:"projects",keys:""},
         {ar:"أحتاج خدمة أو استشارة",en:"I need a service or consultation",route:"services",keys:""},
         {ar:"أريد متابعة التراخيص",en:"Track licences and approvals",route:"lic",keys:""}
       ];
@@ -263,19 +289,48 @@
     matches.forEach(item => {
       const button = createButton(tr(item.ar,item.en),item.route);
       box.appendChild(button);
-      if (item.body) {
+      const description = item.body ? tr(item.body[0],item.body[1]) : tr(item.descriptionAr || "",item.descriptionEn || item.descriptionAr || "");
+      if (description) {
         const note = document.createElement("p");
         note.className = "note";
-        note.textContent = tr(item.body[0],item.body[1]);
+        note.textContent = description;
         box.appendChild(note);
       }
+      if (item.status) {
+        const status = document.createElement("small");
+        status.className = "egid-guide-foot";
+        status.textContent = tr("حالة المحتوى: ","Content status: ") + item.status;
+        box.appendChild(status);
+      }
+      (item.details || []).forEach(section => {
+        const wrap = document.createElement("div");
+        wrap.className = "egid-guide-detail";
+        const heading = document.createElement("strong");
+        heading.textContent = tr(section.ar,section.en);
+        wrap.appendChild(heading);
+        if (section.text) {
+          const p = document.createElement("p");
+          p.textContent = section.text;
+          wrap.appendChild(p);
+        }
+        if (Array.isArray(section.items) && section.items.length) {
+          const list = document.createElement("ul");
+          section.items.forEach(value => {
+            const li = document.createElement("li");
+            li.textContent = String(value);
+            list.appendChild(li);
+          });
+          wrap.appendChild(list);
+        }
+        box.appendChild(wrap);
+      });
     });
   }
   function mount() {
     const quick = document.getElementById("egid-guide-quick");
     if (quick) {
       quick.replaceChildren();
-      [["الفرص","Opportunities","opps"],["الخدمات","Services","services"],["المشروعات","Projects","project"],["التراخيص","Licensing","lic"],["الخبراء","Experts","experts"]].forEach(item => quick.appendChild(createButton(tr(item[0],item[1]),item[2],"egid-guide-chip")));
+      [["الفرص","Opportunities","opps"],["الخدمات","Services","services"],["المشروعات","Projects","projects"],["التراخيص","Licensing","lic"],["الخبراء","Experts","consult"]].forEach(item => quick.appendChild(createButton(tr(item[0],item[1]),item[2],"egid-guide-chip")));
     }
     renderCatalog();
     renderResults("");
@@ -303,7 +358,7 @@
       .egid-guide-details{border:1px solid var(--line);border-radius:12px;padding:10px}
       .egid-guide-details summary{cursor:pointer;font-weight:700}
       .egid-guide-details h4,#egid-guide-results h4{margin:12px 0 6px;font-size:13px}
-      .egid-guide-foot{border-top:1px solid var(--line);padding-top:8px}
+      .egid-guide-foot{border-top:1px solid var(--line);padding-top:8px}.egid-guide-detail{border-inline-start:2px solid var(--line);padding:5px 9px;margin:6px 0;font-size:12px;line-height:1.65}.egid-guide-detail ul{margin:4px 0;padding-inline-start:20px}
       .egid-customer-guide button:focus-visible{outline:2px solid var(--gold,#bd9650);outline-offset:2px}
       @media(max-width:480px){.egid-guide-search{grid-template-columns:1fr}.egid-guide-search button{width:100%}.egid-customer-guide{max-height:72dvh}}
     `;
