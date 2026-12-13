@@ -34,3 +34,19 @@
 
 - Added static regression tests for assistant separation, content coverage, navigation, read-only behavior, V29 navigation parity and service-worker cache invalidation.
 - CI must pass before merge. Browser acceptance on iPhone, tablet and desktop remains required before release.
+
+
+## V29 reference review and selective adoption
+
+The frozen `EGID3_index_v29_single.html` was reviewed as a navigation/interaction reference only. The following safe patterns are adapted to V16:
+- Prevent consecutive duplicate history entries when the active route and argument are unchanged.
+- Remove the stale page before a non-push rerender to avoid transient duplicate IDs.
+- Add a compact drill-down breadcrumb with Back and Home actions.
+- Support bidirectional RTL/LTR swipe navigation using one pointer-event listener, with visual drag feedback and explicit exclusions for form controls, buttons, maps and data tables.
+
+The following V29 behaviors are deliberately not copied:
+- The separate pointer-edge and touch swipe handlers together; V16 uses one consolidated handler to avoid duplicate gesture execution.
+- Browser-local account, finance, vault or operational data as a replacement for Frappe persistence and authorization.
+- Example commission, VAT, property-area or legal/authority claims as live EGID policy.
+- The single-anchor coordinate conversion and unverified Plot 18 geometry. V16 server-side multi-control-point calibration and independent boundary review remain authoritative.
+- Any role or approval bypass. V16 `canSee()`, Frappe permissions and human approval gates remain in force.
