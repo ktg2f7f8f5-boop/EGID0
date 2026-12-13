@@ -41,6 +41,7 @@ def after_migrate():
     ensure_roles()
     # Import lazily to avoid coupling app installation to API module initialization.
     from egid_core.api.v1.assets import ensure_plot18_reference_draft
-    ensure_plot18_reference_draft()
+    if frappe.db.exists("DocType", "EGID Industrial Asset"):
+        ensure_plot18_reference_draft()
     if frappe.db.exists("DocType", "Portal Settings"):
         frappe.get_single("Portal Settings").sync_menu()
