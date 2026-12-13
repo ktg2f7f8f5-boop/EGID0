@@ -27,9 +27,9 @@
     ["التمويل والتخطيط المالي","Financing & financial planning","finance","تمويل قرض استثمار ميزانية تدفق نقدي financing loan investment budget cash flow"],
     ["المشتريات وخطوط الإنتاج","Procurement & production lines","services","شراء توريد معدات ماكينات خط انتاج خامات procurement supply equipment machinery production line raw materials"],
     ["الإنشاءات والتركيب","Construction & installation","services","مقاولات بناء إنشاء تركيب construction contracting installation"],
-    ["ما قبل التشغيل والاختبارات","Pre-operation & testing","project","اختبارات تشغيل تجريبي جودة pre operation testing commissioning quality"],
-    ["التشغيل والإدارة","Operation & management","project","تشغيل إدارة إنتاج عمالة صيانة operation management production workforce maintenance"],
-    ["التوسع والتطوير","Expansion & development","project","توسع تطوير خطوط جديدة تصدير expansion development new lines export"]
+    ["ما قبل التشغيل والاختبارات","Pre-operation & testing","projects","اختبارات تشغيل تجريبي جودة pre operation testing commissioning quality"],
+    ["التشغيل والإدارة","Operation & management","projects","تشغيل إدارة إنتاج عمالة صيانة operation management production workforce maintenance"],
+    ["التوسع والتطوير","Expansion & development","projects","توسع تطوير خطوط جديدة تصدير expansion development new lines export"]
   ];
   const optional = [
     ["المعدات الإضافية وقطع الغيار","Additional equipment & spare parts","services","معدات قطع غيار machinery spare parts"],
@@ -53,7 +53,7 @@
     ["النقل واللوجستيات","Transport & logistics","export","نقل شحن تخزين لوجستيات"],
     ["التسويق والمبيعات","Marketing & sales","export","تسويق مبيعات توزيع عملاء"],
     ["التوزيع والتصدير","Distribution & export","export","توزيع تصدير أسواق خارجية"],
-    ["الإشراف والتشغيل والتوسع","Supervision, operation & expansion","project","إشراف تشغيل توسع إدارة مصنع"]
+    ["الإشراف والتشغيل والتوسع","Supervision, operation & expansion","projects","إشراف تشغيل توسع إدارة مصنع"]
   ];
   const workflows = [
     ["الوساطة وإدارة الصفقة","Brokerage & deal management","brokerage","تفويض معاينة عرض تفاوض عقد عمولة"],
@@ -187,7 +187,30 @@
     }
     if (search) search.addEventListener("click", () => renderResults(input ? input.value : ""));
   }
+  function installStyles() {
+    if (document.getElementById("egid-customer-guide-styles")) return;
+    const style = document.createElement("style");
+    style.id = "egid-customer-guide-styles";
+    style.textContent = `
+      .egid-customer-guide{display:grid;gap:10px;max-height:min(76dvh,760px);overflow:auto;padding:2px}
+      .egid-guide-context,.egid-guide-foot{font-size:12px;color:var(--muted,#888);line-height:1.6}
+      .egid-guide-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}
+      .egid-guide-search input{min-width:0;width:100%;border:1px solid var(--line);border-radius:12px;padding:11px;background:var(--card);color:var(--text)}
+      .egid-guide-search button,.egid-guide-result,.egid-guide-chip{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);padding:9px 11px;text-align:start;font:inherit}
+      .egid-guide-quick,.egid-guide-grid{display:flex;flex-wrap:wrap;gap:7px}
+      .egid-guide-chip{font-size:12px}
+      .egid-guide-result{display:block;width:100%;margin:5px 0;cursor:pointer}
+      .egid-guide-details{border:1px solid var(--line);border-radius:12px;padding:10px}
+      .egid-guide-details summary{cursor:pointer;font-weight:700}
+      .egid-guide-details h4,#egid-guide-results h4{margin:12px 0 6px;font-size:13px}
+      .egid-guide-foot{border-top:1px solid var(--line);padding-top:8px}
+      .egid-customer-guide button:focus-visible{outline:2px solid var(--gold,#bd9650);outline-offset:2px}
+      @media(max-width:480px){.egid-guide-search{grid-template-columns:1fr}.egid-guide-search button{width:100%}.egid-customer-guide{max-height:72dvh}}
+    `;
+    document.head.appendChild(style);
+  }
   function install() {
+    installStyles();
     const internal = window.EGIDGPTAssistant || null;
     window.EGIDInternalAssistant = internal;
     window.EGIDGPTAssistant = Object.freeze({
