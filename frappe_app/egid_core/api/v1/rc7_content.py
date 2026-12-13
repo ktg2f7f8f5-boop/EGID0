@@ -27,11 +27,11 @@ PROJECT_STAGES = [
 ]
 
 OPTIONAL_STAGES = [
-    {"id": "OPT-1", "title_ar": "تجهيز وشراء المعدات الإضافية", "title_en": "Additional Machinery & Lines", "description_ar": "توريد وتركيب خطوط إنتاج مساندة حسب احتياج المشروع."},
-    {"id": "OPT-2", "title_ar": "توريد الخامات الأولية", "title_en": "Raw Materials Supply", "description_ar": "ربط المصنع بموردي الخامات الأولية ومستلزمات التشغيل."},
-    {"id": "OPT-3", "title_ar": "توظيف وتدريب العمالة الفنية", "title_en": "Technical Workforce Hiring", "description_ar": "استقطاب الكوادر الفنية وتأهيلها على خطوط الإنتاج."},
-    {"id": "OPT-4", "title_ar": "النقل واللوجستيات والتصدير", "title_en": "Logistics, Transport & Export", "description_ar": "نقل المعدات والخامات وفتح قنوات التوزيع والتصدير."},
-    {"id": "OPT-5", "title_ar": "الاعتماد الدولي والطاقة النظيفة", "title_en": "ISO Certification & Clean Energy", "description_ar": "تأهيل المصنع لشهادات الجودة ودراسة حلول الطاقة النظيفة."}
+    {"id": "OPT-1", "title_ar": "تجهيز وشراء المعدات الإضافية", "title_en": "Additional Machinery & Lines", "description_ar": "توريد وتركيب خطوط إنتاج مساندة حسب احتياج المشروع.", "description_en": "Supply and install supporting production lines according to the project requirements."},
+    {"id": "OPT-2", "title_ar": "توريد الخامات الأولية", "title_en": "Raw Materials Supply", "description_ar": "ربط المصنع بموردي الخامات الأولية ومستلزمات التشغيل.", "description_en": "Connect the factory with raw-material suppliers and operating consumables."},
+    {"id": "OPT-3", "title_ar": "توظيف وتدريب العمالة الفنية", "title_en": "Technical Workforce Hiring", "description_ar": "استقطاب الكوادر الفنية وتأهيلها على خطوط الإنتاج.", "description_en": "Recruit and qualify technical staff to operate the production lines."},
+    {"id": "OPT-4", "title_ar": "النقل واللوجستيات والتصدير", "title_en": "Logistics, Transport & Export", "description_ar": "نقل المعدات والخامات وفتح قنوات التوزيع والتصدير.", "description_en": "Coordinate equipment and material transport and establish distribution and export channels."},
+    {"id": "OPT-5", "title_ar": "الاعتماد الدولي والطاقة النظيفة", "title_en": "ISO Certification & Clean Energy", "description_ar": "تأهيل المصنع لشهادات الجودة ودراسة حلول الطاقة النظيفة.", "description_en": "Prepare the factory for quality certifications and assess clean-energy solutions."}
 ]
 
 SERVICE_CATEGORIES = [
