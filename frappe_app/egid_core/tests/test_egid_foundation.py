@@ -646,3 +646,177 @@ class TestEGIDFoundation(FrappeTestCase):
             with self.assertRaises(frappe.ValidationError):
                 commission.validate()
 
+
+
+    def test_plot18_reference_code_is_unique_and_indexed(self):
+        field = frappe.get_meta("EGID Industrial Asset").get_field("asset_reference_code")
+        self.assertIsNotNone(field)
+        self.assertTrue(field.unique)
+        self.assertTrue(field.in_list_view)
+
+    def test_plot18_draft_creation_is_reviewer_only_and_never_publishes(self):
+        from unittest.mock import MagicMock
+        from egid_core.api.v1 import assets
+
+        draft = MagicMock()
+        draft.name = "EGID-AST-00018"
+        draft.coordinate_status = "Submitted"
+        draft.verification_status = "Pending Review"
+        draft.publication_status = "Unpublished"
+        with (
+            patch("egid_core.api.v1.assets.frappe.get_roles",
+                  return_value=["EGID Verification Officer"]),
+            patch("egid_core.api.v1.assets.frappe.db.get_value", return_value=None),
+            patch("egid_core.api.v1.assets.frappe.get_doc", return_value=draft) as get_doc,
+        ):
+            result = assets.create_plot18_reference_draft()
+
+        payload = get_doc.call_args.args[0]
+        self.assertEqual(payload["asset_reference_code"], "AST-18")
+        self.assertEqual(payload["latitude"], 30.2045514)
+        self.assertEqual(payload["longitude"], 31.7491324)
+        self.assertEqual(payload["coordinate_status"], "Submitted")
+        self.assertEqual(payload["verification_status"], "Pending Review")
+        self.assertEqual(payload["publication_status"], "Unpublished")
+        self.assertIn("not represent a verified cadastral boundary", payload["description_en"])
+        self.assertIn("CRS, datum, units", payload["internal_notes"])
+        draft.insert.assert_called_once_with(ignore_permissions=True)
+        self.assertTrue(result["created"])
+        self.assertEqual(result["coordinate_status"], "Submitted")
+        self.assertEqual(result["verification_status"], "Pending Review")
+        self.assertEqual(result["publication_status"], "Unpublished")
+
+    def test_plot18_draft_creation_is_idempotent(self):
+        from unittest.mock import MagicMock
+        from egid_core.api.v1 import assets
+
+        existing = MagicMock()
+        existing.name = "EGID-AST-00018"
+        existing.coordinate_status = "Submitted"
+        existing.verification_status = "Pending Review"
+        existing.publication_status = "Unpublished"
+        with (
+            patch("egid_core.api.v1.assets.frappe.get_roles",
+                  return_value=["System Manager"]),
+            patch("egid_core.api.v1.assets.frappe.db.get_value",
+                  return_value="EGID-AST-00018"),
+            patch("egid_core.api.v1.assets.frappe.get_doc", return_value=existing) as get_doc,
+        ):
+            result = assets.create_plot18_reference_draft()
+
+        get_doc.assert_called_once_with("EGID Industrial Asset", "EGID-AST-00018")
+        self.assertFalse(result["created"])
+        existing.insert.assert_not_called()
+
+    def test_plot18_draft_creation_rejects_non_reviewers(self):
+        from egid_core.api.v1 import assets
+
+        with (
+            patch("egid_core.api.v1.assets.frappe.get_roles", return_value=["EGID Brokerage Officer"]),
+            self.assertRaises(frappe.PermissionError),
+        ):
+            assets.create_plot18_reference_draft()
+
+
+    def test_industrial_asset_has_governed_cad_calibration_fields(self):
+        meta = frappe.get_meta("EGID Industrial Asset")
+        for fieldname in (
+            "cad_source_file", "cad_source_vertices_json", "cad_source_crs",
+            "cad_source_units", "cad_target_crs", "cad_control_points_json",
+            "cad_calibration_method", "cad_affine_parameters_json",
+            "cad_calibration_status", "cad_control_points_count",
+            "cad_rms_error_m", "cad_control_residuals_json", "cad_max_residual_m", "cad_measured_area_sqm",
+            "cad_perimeter_m", "cad_transformed_vertices_json",
+            "cad_boundary_review_status",
+        ):
+            self.assertIsNotNone(meta.get_field(fieldname), fieldname)
+        self.assertEqual(meta.get_field("cad_affine_parameters_json").read_only, 1)
+        self.assertEqual(meta.get_field("cad_calibration_status").read_only, 1)
+        self.assertEqual(meta.get_field("cad_transformed_vertices_json").read_only, 1)
+        for role in ("System Manager", "EGID Verification Officer"):
+            permissions = [
+                p for p in meta.permissions
+                if p.role == role and p.permlevel == 1
+            ]
+            self.assertTrue(any(p.read and p.write for p in permissions), role)
+
+    def test_cad_affine_calibration_recovers_known_transform(self):
+        from egid_core.api.v1.cad import calibrate_affine, transform_polygon
+
+        controls = [
+            {"source_x": 0, "source_y": 0, "target_x": 1000, "target_y": 2000},
+            {"source_x": 100, "source_y": 0, "target_x": 1200, "target_y": 2010},
+            {"source_x": 0, "source_y": 100, "target_x": 970, "target_y": 2200},
+            {"source_x": 100, "source_y": 100, "target_x": 1170, "target_y": 2210},
+        ]
+        result = calibrate_affine(controls)
+        self.assertAlmostEqual(result["rms_error_m"], 0.0, places=8)
+        self.assertEqual(result["control_points_count"], 4)
+        polygon = transform_polygon(
+            [{"x": 0, "y": 0}, {"x": 100, "y": 0},
+             {"x": 100, "y": 100}, {"x": 0, "y": 100}],
+            result["parameters"],
+        )
+        self.assertAlmostEqual(polygon["area_sqm"], 40300.0, places=5)
+        self.assertAlmostEqual(polygon["perimeter_m"], 804.98, delta=0.1)
+        self.assertEqual(polygon["boundary_status"], "Pending Survey Review")
+
+    def test_cad_affine_calibration_rejects_collinear_controls(self):
+        from egid_core.api.v1.cad import calibrate_affine
+
+        controls = [
+            {"source_x": 0, "source_y": 0, "target_x": 0, "target_y": 0},
+            {"source_x": 1, "source_y": 1, "target_x": 2, "target_y": 2},
+            {"source_x": 2, "source_y": 2, "target_x": 4, "target_y": 4},
+        ]
+        with self.assertRaises(ValueError):
+            calibrate_affine(controls)
+
+    def test_cad_affine_calibration_rejects_non_finite_coordinates(self):
+        from egid_core.api.v1.cad import calibrate_affine
+
+        controls = [
+            {"source_x": 0, "source_y": 0, "target_x": 0, "target_y": 0},
+            {"source_x": 1, "source_y": 0, "target_x": 1, "target_y": 0},
+            {"source_x": 0, "source_y": 1, "target_x": 0, "target_y": 1},
+        ]
+        controls[1]["target_x"] = float("nan")
+        with self.assertRaises(ValueError):
+            calibrate_affine(controls)
+
+    def test_cad_calibration_endpoint_is_post_only_and_reviewer_guarded(self):
+        from egid_core.api.v1 import assets
+
+        allowed = frappe.allowed_http_methods_for_whitelisted_func.get(
+            assets.calculate_asset_cad_calibration
+        )
+        self.assertEqual(set(allowed), {"POST"})
+        with (
+            patch("egid_core.api.v1.assets.frappe.get_roles",
+                  return_value=["EGID Brokerage Officer"]),
+            self.assertRaises(frappe.PermissionError),
+        ):
+            assets.calculate_asset_cad_calibration(
+                "EGID-AST-TEST", "LOCAL", "EPSG:32636", "Meters", "[]", "[]"
+            )
+
+    def test_cad_calibration_endpoint_requires_four_redundant_controls(self):
+        from egid_core.api.v1 import assets
+
+        controls = [
+            {"source_x": 0, "source_y": 0, "target_x": 0, "target_y": 0},
+            {"source_x": 1, "source_y": 0, "target_x": 1, "target_y": 0},
+            {"source_x": 0, "source_y": 1, "target_x": 0, "target_y": 1},
+        ]
+        with (
+            patch("egid_core.api.v1.assets.frappe.get_roles",
+                  return_value=["EGID Verification Officer"]),
+            self.assertRaises(frappe.ValidationError),
+        ):
+            assets.calculate_asset_cad_calibration(
+                "EGID-AST-TEST", "LOCAL", "EPSG:32636", "Meters",
+                __import__("json").dumps(controls),
+                __import__("json").dumps([
+                    {"x": 0, "y": 0}, {"x": 10, "y": 0}, {"x": 10, "y": 10}
+                ]),
+            )

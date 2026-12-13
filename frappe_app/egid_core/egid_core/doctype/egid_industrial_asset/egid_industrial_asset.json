@@ -10,6 +10,14 @@
   "search_fields": "asset_title,city,industrial_zone",
   "fields": [
     {
+      "fieldname": "asset_reference_code",
+      "label": "EGID Reference Code",
+      "fieldtype": "Data",
+      "unique": 1,
+      "in_list_view": 1,
+      "description": "Stable EGID reference for controlled imports and duplicate prevention."
+    },
+    {
       "fieldname": "asset_title",
       "label": "Asset Title",
       "fieldtype": "Data",
@@ -73,6 +81,125 @@
       "label": "Google Maps Share Link",
       "fieldtype": "Data",
       "description": "Optional HTTPS Google Maps link. No map/GIS integration is required."
+    },
+    {
+      "fieldname": "cad_section",
+      "label": "CAD Measurement & Calibration",
+      "fieldtype": "Section Break",
+      "description": "Survey-grade CAD evidence and controlled coordinate calibration. No geometry is publishable until reviewed."
+    },
+    {
+      "fieldname": "cad_source_file",
+      "label": "Original CAD / Survey File",
+      "fieldtype": "Attach"
+    },
+    {
+      "fieldname": "cad_source_vertices_json",
+      "label": "Original CAD Vertices (Uncalibrated)",
+      "fieldtype": "Code",
+      "options": "JSON",
+      "description": "Raw source drawing coordinates. Never interpret as GPS until calibrated against survey controls."
+    },
+    {
+      "fieldname": "cad_source_crs",
+      "label": "Source CAD CRS",
+      "fieldtype": "Data",
+      "description": "Exact CRS name or EPSG code from drawing metadata or surveyor."
+    },
+    {
+      "fieldname": "cad_source_units",
+      "label": "CAD Drawing Units",
+      "fieldtype": "Select",
+      "options": "\nMeters\nMillimeters\nFeet\nUnknown"
+    },
+    {
+      "fieldname": "cad_target_crs",
+      "label": "Target Projected CRS",
+      "fieldtype": "Data",
+      "description": "Projected CRS with linear units in metres, confirmed by survey control."
+    },
+    {
+      "fieldname": "cad_control_points_json",
+      "label": "Survey Control Point Pairs (JSON)",
+      "fieldtype": "Code",
+      "options": "JSON"
+    },
+    {
+      "fieldname": "cad_calibration_method",
+      "label": "Calibration Method",
+      "fieldtype": "Select",
+      "options": "\n2D Affine Least Squares"
+    },
+    {
+      "fieldname": "cad_affine_parameters_json",
+      "label": "Calculated Affine Parameters (JSON)",
+      "fieldtype": "Code",
+      "options": "JSON",
+      "read_only": 1
+    },
+    {
+      "fieldname": "cad_calibration_status",
+      "label": "CAD Calibration Status",
+      "fieldtype": "Select",
+      "options": "Not Started\nEvidence Required\nCalculated - Pending Review\nApproved\nRejected",
+      "default": "Evidence Required",
+      "read_only": 1
+    },
+    {
+      "fieldname": "cad_control_points_count",
+      "label": "Control Points Used",
+      "fieldtype": "Int",
+      "read_only": 1
+    },
+    {
+      "fieldname": "cad_control_residuals_json",
+      "label": "Per-Control Residuals (m)",
+      "fieldtype": "Code",
+      "options": "JSON",
+      "read_only": 1
+    },
+    {
+      "fieldname": "cad_rms_error_m",
+      "label": "Calibration RMS Residual (m)",
+      "fieldtype": "Float",
+      "precision": "4",
+      "read_only": 1
+    },
+    {
+      "fieldname": "cad_max_residual_m",
+      "label": "Maximum Control Residual (m)",
+      "fieldtype": "Float",
+      "precision": "4",
+      "read_only": 1
+    },
+    {
+      "fieldname": "cad_measured_area_sqm",
+      "label": "CAD Calculated Area (m²)",
+      "fieldtype": "Float",
+      "precision": "3",
+      "read_only": 1
+    },
+    {
+      "fieldname": "cad_perimeter_m",
+      "label": "CAD Calculated Perimeter (m)",
+      "fieldtype": "Float",
+      "precision": "3",
+      "read_only": 1
+    },
+    {
+      "fieldname": "cad_transformed_vertices_json",
+      "label": "Transformed Projected Vertices (JSON)",
+      "fieldtype": "Code",
+      "options": "JSON",
+      "read_only": 1
+    },
+    {
+      "fieldname": "cad_boundary_review_status",
+      "label": "Parcel Boundary Review",
+      "fieldtype": "Select",
+      "options": "Not Submitted\nPending Survey Review\nVerified\nRejected",
+      "default": "Not Submitted",
+      "read_only": 1
     },
     {
       "fieldname": "coordinate_section",

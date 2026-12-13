@@ -1,4 +1,5 @@
 import frappe
+import json
 import math
 from frappe import _
 from frappe.utils import cint
@@ -487,3 +488,185 @@ def pause_asset_publication(asset, reason=None):
         detail = "{0} {1}".format(detail, reason)
     doc.add_comment("Edit", detail)
     return {"name": doc.name, "publication_status": doc.publication_status, "changed": True}
+
+
+
+@frappe.whitelist(methods=["POST"])
+def create_plot18_reference_draft():
+    """Create the controlled AST-18 reference record as an unpublished, unverified draft."""
+    roles = frappe.get_roles()
+    if not ("System Manager" in roles or "EGID Verification Officer" in roles):
+        frappe.throw(
+            _("You are not authorized to create an EGID industrial asset draft."),
+            frappe.PermissionError,
+        )
+
+    reference_code = "AST-18"
+    existing = frappe.db.get_value(
+        "EGID Industrial Asset",
+        {"asset_reference_code": reference_code},
+        "name",
+    )
+    if existing:
+        doc = frappe.get_doc("EGID Industrial Asset", existing)
+        return {
+            "name": doc.name,
+            "created": False,
+            "coordinate_status": doc.coordinate_status,
+            "verification_status": doc.verification_status,
+            "publication_status": doc.publication_status,
+        }
+
+    doc = frappe.get_doc({
+        "doctype": "EGID Industrial Asset",
+        "asset_reference_code": reference_code,
+        "asset_title": "قطعة أرض صناعية رقم 18 — شرق الروبيكي (مطورين)",
+        "title_ar": "قطعة أرض صناعية رقم 18 — شرق الروبيكي (مطورين)",
+        "title_en": "Plot 18 — East Al-Robiki (Developers)",
+        "asset_type": "Industrial Land",
+        "governorate": "Al-Sharqia",
+        "city": "10th of Ramadan",
+        "industrial_zone": "East Al-Robiki (Developers)",
+        "area_sqm": 2180.95,
+        "land_area_sqm": 2180.95,
+        "currency": "EGP",
+        "description": (
+            "Internal reference draft for AST-18. Sector recorded in the frozen reference: "
+            "Food Industries. Google Maps pin is a location reference only; parcel corners "
+            "and cadastral boundary remain unverified."
+        ),
+        "description_ar": (
+            "مسودة داخلية للقطعة 18 بشرق الروبيكي (مطورين). النشاط المسجل في المرجع: "
+            "الصناعات الغذائية. دبوس Google لتحديد الموقع التقريبي فقط، ولا يمثل حدوداً "
+            "مساحية أو سند ملكية."
+        ),
+        "description_en": (
+            "Internal reference draft for Plot 18, East Al-Robiki (Developers). "
+            "The recorded sector is Food Industries. The Google pin is a location reference "
+            "only and does not represent a verified cadastral boundary or proof of title."
+        ),
+        "location_address": "East Al-Robiki (Developers), 10th of Ramadan, Al-Sharqia, Egypt",
+        "google_maps_url": "https://maps.app.goo.gl/H2cSUKrJHyFkRFi46?g_st=ic",
+        "latitude": 30.2045514,
+        "longitude": 31.7491324,
+        "coordinate_source": "Google Maps shared location",
+        "cad_source_vertices_json": json.dumps([
+            {"id": "P1", "x": 8007.104, "y": 3081.595},
+            {"id": "P2", "x": 8041.712, "y": 3033.151},
+            {"id": "P3", "x": 8071.001, "y": 3054.801},
+            {"id": "P4", "x": 8036.296, "y": 3103.808},
+        ]),
+        "cad_source_units": "Unknown",
+        "cad_calibration_status": "Evidence Required",
+        "cad_boundary_review_status": "Not Submitted",
+        "coordinate_status": "Submitted",
+        "coordinate_review_note": (
+            "Google reference pin resolved to 30.2045514, 31.7491324. "
+            "This is not a surveyed parcel centroid or approved boundary."
+        ),
+        "verification_status": "Pending Review",
+        "publication_status": "Unpublished",
+        "license_status": "under_review",
+        "internal_notes": (
+            "Controlled import from the frozen v29/v30 reference audit. Recorded area: 2,180.95 m²; "
+            "buildable ratio: 65%; recorded power: 300 kVA; sector: Food Industries. "
+            "Legacy v29 NUCA converter anchor: E=379615, N=3342180 mapped to "
+            "30.2045494,31.7491197 using linear divisors 96100 and 110850. This is a "
+            "single approximate anchor/converter, not a documented CRS or a survey control "
+            "network; do not use it as a calibration by itself. Google pin: "
+            "30.2045514,31.7491324 (reference only). v30 candidate pin: "
+            "30.2045494,31.7491197 (~1.24 m from Google). v19 candidate pin: "
+            "30.2045033,31.7492350 (~11.22 m from Google). Candidate local CAD vertices "
+            "assuming metres and perimeter order: P1 8007.104,3081.595; "
+            "P2 8041.712,3033.151; P3 8071.001,3054.801; P4 8036.296,3103.808. "
+            "Their CRS, datum, units, axis order and control-point relationship are unknown. "
+            "Shoelace area is approximately 2,184.83 m² only under the metre/perimeter-order "
+            "assumption; the corresponding perimeter is approximately 192.69 drawing units. "
+            "Neither value is an approved measurement until units and CRS are confirmed. "
+            "Do not transform these vertices or publish a polygon until authoritative "
+            "DWG/DXF/survey CRS metadata and qualified review are supplied. "
+            "All source attributes remain unverified."
+        ),
+    })
+    doc.insert(ignore_permissions=True)
+    return {
+        "name": doc.name,
+        "created": True,
+        "coordinate_status": doc.coordinate_status,
+        "verification_status": doc.verification_status,
+        "publication_status": doc.publication_status,
+    }
+
+
+@frappe.whitelist(methods=["POST"])
+def calculate_asset_cad_calibration(asset_name, source_crs, target_crs,
+                                    source_units, control_points_json,
+                                    vertices_json):
+    """Fit a reviewer-controlled CAD affine transform and store it pending survey review."""
+    import json
+    from egid_core.api.v1.cad import calibrate_affine, transform_polygon
+
+    roles = frappe.get_roles()
+    if not ("System Manager" in roles or "EGID Verification Officer" in roles):
+        frappe.throw(_("You are not authorized to calibrate industrial asset geometry."),
+                     frappe.PermissionError)
+    if source_units not in ("Meters", "Millimeters", "Feet"):
+        frappe.throw(_("Confirm the CAD drawing units before calibration."))
+    source_crs = _clean_text(source_crs, _("Source CRS"), 120, required=True)
+    target_crs = _clean_text(target_crs, _("Target projected CRS"), 120, required=True)
+    try:
+        raw_controls = json.loads(control_points_json)
+        raw_vertices = json.loads(vertices_json)
+        if not isinstance(raw_controls, list) or len(raw_controls) < 4:
+            frappe.throw(_("At least 4 well-distributed survey control points are required for a redundant calibration check."))
+        controls = [dict(point) for point in raw_controls]
+        vertices = [dict(point) for point in raw_vertices]
+        if source_units == "Millimeters":
+            scale = 0.001
+        elif source_units == "Feet":
+            scale = 0.3048
+        else:
+            scale = 1.0
+        if scale != 1.0:
+            for point in controls:
+                point["source_x"] = float(point["source_x"]) * scale
+                point["source_y"] = float(point["source_y"]) * scale
+            for point in vertices:
+                point["x"] = float(point["x"]) * scale
+                point["y"] = float(point["y"]) * scale
+        calibration = calibrate_affine(controls)
+        measured = transform_polygon(vertices, calibration["parameters"])
+    except (ValueError, TypeError, KeyError, json.JSONDecodeError) as exc:
+        frappe.throw(_("CAD calibration failed: {0}").format(str(exc)))
+
+    doc = frappe.get_doc("EGID Industrial Asset", asset_name)
+    doc.check_permission("write")
+    doc.cad_source_crs = source_crs
+    doc.cad_target_crs = target_crs
+    doc.cad_source_units = source_units
+    doc.cad_calibration_method = calibration["method"]
+    doc.cad_control_points_json = json.dumps(raw_controls, ensure_ascii=False)
+    doc.cad_affine_parameters_json = json.dumps(calibration["parameters"])
+    doc.cad_calibration_status = "Calculated - Pending Review"
+    doc.cad_control_points_count = calibration["control_points_count"]
+    doc.cad_rms_error_m = calibration["rms_error_m"]
+    doc.cad_control_residuals_json = json.dumps(calibration["residuals_m"])
+    doc.cad_max_residual_m = calibration["max_residual_m"]
+    doc.cad_measured_area_sqm = measured["area_sqm"]
+    doc.cad_perimeter_m = measured["perimeter_m"]
+    doc.cad_transformed_vertices_json = json.dumps(measured["vertices"])
+    doc.cad_boundary_review_status = "Pending Survey Review"
+    doc.save(ignore_permissions=True)
+    return {
+        "asset": doc.name,
+        "calibration_status": doc.cad_calibration_status,
+        "control_points_count": calibration["control_points_count"],
+        "rms_error_m": calibration["rms_error_m"],
+        "max_residual_m": calibration["max_residual_m"],
+        "area_sqm": measured["area_sqm"],
+        "perimeter_m": measured["perimeter_m"],
+        "boundary_status": doc.cad_boundary_review_status,
+        "target_crs": target_crs,
+        "target_units": "metres",
+        "note": "Projected coordinates only. This calculation does not approve or publish the parcel boundary.",
+    }
