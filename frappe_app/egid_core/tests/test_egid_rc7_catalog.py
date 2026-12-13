@@ -141,6 +141,14 @@ class TestEGIDRC7Catalog(FrappeTestCase):
         self.assertEqual(stage_meta.get_field("reference_cost").permlevel, 1)
         self.assertEqual(stage_meta.get_field("reference_duration").permlevel, 1)
 
+    def test_optional_stage_templates_include_bilingual_descriptions(self):
+        from egid_core.api.v1.rc7_content import OPTIONAL_STAGES
+
+        self.assertEqual(len(OPTIONAL_STAGES), 5)
+        for stage in OPTIONAL_STAGES:
+            self.assertTrue(stage.get("description_ar"), stage.get("id"))
+            self.assertTrue(stage.get("description_en"), stage.get("id"))
+
     def test_project_template_import_creates_18_stages_and_7_workflows_as_drafts(self):
         from egid_core.api.v1 import rc7_catalog
 
