@@ -67,3 +67,12 @@
   .egid-portal{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
   #egid-customer-guide,#egid-v16-opportunities,#egid-v16-services,#egid-v16-project-stages,#egid-portal-projects,#egid-portal-requests,#egid-portal-map{scroll-margin-top:22px}
 }
+
+
+.egid-portal__parcel-svg{display:block;width:100%;max-height:260px;margin:10px 0;padding:8px;border:1px dashed var(--egid-line);border-radius:10px;background:var(--egid-bg);color:var(--egid-ink);overflow:visible}
+.egid-portal__parcel-svg text{font-family:inherit;font-weight:700;paint-order:stroke;stroke:var(--egid-card);stroke-width:2px;stroke-linejoin:round}
+.egid-portal__catalog-card[hidden]{display:none!important}
+.egid-portal__catalog-search{display:grid;gap:6px;font-size:13px;font-weight:700}
+.egid-portal__catalog-search input{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--egid-line);border-radius:10px;background:var(--egid-bg);color:var(--egid-ink);font:inherit}
+.egid-portal__catalog-nav{display:flex;gap:8px;overflow-x:auto;padding:4px 0;scrollbar-width:thin}
+.egid-portal__catalog-nav a{flex:0 0 auto;color:var(--egid-ink);font-size:12px;text-decoration:underline;text-underline-offset:3px}
