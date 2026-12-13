@@ -18,15 +18,56 @@ class EGIDConsultationPaymentReceipt(Document):
             )
             if not is_private:
                 frappe.throw("Settlement evidence must be stored as a private file.")
-        if self.is_new():
-            if not ({"EGID Finance Officer", "System Manager"} & set(frappe.get_roles())):
-                frappe.throw("Only the owner or authorized EGID Finance can record settlements.", frappe.PermissionError)
-            self.recorded_by = frappe.session.user
-            self.recorded_on = self.recorded_on or frappe.utils.now_datetime()
-            self.paid_on = self.paid_on or frappe.utils.now_datetime()
-            self.receipt_reference = self.receipt_reference or self.name
-        else:
+        if not self.is_new():
             frappe.throw("Consultation settlement records are append-only and cannot be edited.")
+        if not ({"EGID Finance Officer", "System Manager"} & set(frappe.get_roles())):
+            frappe.throw("Only the owner or authorized EGID Finance can record settlements.", frappe.PermissionError)
+        frappe.db.sql(
+            "SELECT name FROM `tabEGID Service Request` WHERE name = %s FOR UPDATE",
+            self.service_request,
+        )
+        parent = frappe.get_doc("EGID Service Request", self.service_request)
+        if parent.request_type != "Consultation":
+            frappe.throw("Settlement receipt must reference a consultation request.")
+        if not parent.consultation_fee_amount or parent.consultation_fee_amount <= 0:
+            frappe.throw("Consultation fee must be set before recording a settlement.")
+        fee_currency = parent.consultation_fee_currency or "EGP"
+        if self.currency != fee_currency:
+            frappe.throw("Settlement currency must match the consultation fee currency.")
+        existing = frappe.get_all(
+            "EGID Consultation Payment Receipt",
+            filters={"service_request": self.service_request},
+            fields=["amount"],
+        )
+        total = round(sum((row.amount or 0) for row in existing) + self.amount, 2)
+        if total > round(float(parent.consultation_fee_amount), 2):
+            frappe.throw("Consultation instalments cannot exceed the agreed fee.")
+        self.recorded_by = frappe.session.user
+        self.recorded_on = self.recorded_on or frappe.utils.now_datetime()
+        self.paid_on = self.paid_on or frappe.utils.now_datetime()
+        self.receipt_reference = self.receipt_reference or self.name
+
+    def after_insert(self):
+        parent = frappe.get_doc("EGID Service Request", self.service_request)
+        rows = frappe.get_all(
+            "EGID Consultation Payment Receipt",
+            filters={"service_request": self.service_request},
+            fields=["amount"],
+        )
+        total = round(sum((row.amount or 0) for row in rows), 2)
+        due = round(float(parent.consultation_fee_amount or 0), 2)
+        if total > due:
+            frappe.throw("Consultation instalments cannot exceed the agreed fee.")
+        parent.consultation_amount_paid = total
+        parent.consultation_remaining_balance = round(due - total, 2)
+        parent.consultation_payment_status = "Paid" if total == due else "Partially Paid"
+        parent.consultation_payment_reviewed_by = self.recorded_by
+        parent.consultation_payment_reviewed_on = self.recorded_on
+        frappe.flags.egid_consultation_payment_action = True
+        try:
+            parent.save(ignore_permissions=True)
+        finally:
+            frappe.flags.egid_consultation_payment_action = False
 
     def on_trash(self):
         frappe.throw("Consultation settlement records are append-only and cannot be deleted.")
