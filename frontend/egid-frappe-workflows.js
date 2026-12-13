@@ -272,6 +272,10 @@
               <button class="pill" data-egid-license-review data-id="${esc(item.name)}">${tr("حفظ مراجعة الترخيص","Save licence review")}</button>
             </div>
             <p class="note">${tr("حالة الإحداثيات: ","Coordinate status: ")}${esc(item.coordinate_status || "Not Provided")} · ${esc(item.coordinate_source || tr("المصدر غير محدد","Source not supplied"))}</p>
+            <div class="row" style="flex-wrap:wrap;margin:6px 0">
+              ${item.google_maps_url ? `<a class="pill" href="${esc(item.google_maps_url)}" target="_blank" rel="noopener noreferrer">Google Maps · ${tr("موقع مرجعي","Reference pin")}</a>` : ""}
+              ${item.apple_maps_url ? `<a class="pill" href="${esc(item.apple_maps_url)}" target="_blank" rel="noopener noreferrer">Apple Maps · ${tr("موقع مرجعي","Reference pin")}</a>` : ""}
+            </div>
             ${item.cad_source_vertices_json ? `
               <div class="card" style="margin:10px 0;background:var(--bg)">
                 <b>📐 ${tr("معايرة أبعاد القطعة من ملف CAD","CAD parcel dimensions & calibration")}</b>
