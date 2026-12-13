@@ -164,6 +164,15 @@ test("submitted reference pins retain both Google and Apple navigation links wit
   assert.match(publicProjection, /"apple_maps_url"/);
   assert.match(reviewQueue, /"apple_maps_url"/);
   assert.match(api, /"apple_maps_url": "https:\/\/maps\.apple\.com\/\?ll=30\.2045514,31\.7491324/);
+  const seed = api.slice(api.indexOf("def ensure_plot18_reference_draft"), api.indexOf("def create_plot18_reference_draft"));
+  assert.match(seed, /if existing:/);
+  assert.match(seed, /reference_defaults =/);
+  assert.match(seed, /if not doc\.get\(fieldname\):/);
+  assert.match(seed, /"latitude": 30\.2045514/);
+  assert.match(seed, /"longitude": 31\.7491324/);
+  assert.match(seed, /backfilled_fields/);
+  assert.match(seed, /_save_asset_workflow\(doc\)/);
+  assert.match(seed, /dtAsXnwoXrsTe8m46/);
   assert.match(workflowSource, /appleMapsUrl: row\.apple_maps_url/);
   assert.match(workflowSource, /item\.google_maps_url/);
   assert.match(workflowSource, /item\.apple_maps_url/);
