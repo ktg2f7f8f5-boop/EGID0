@@ -260,6 +260,31 @@
               <button class="pill" data-egid-license-review data-id="${esc(item.name)}">${tr("حفظ مراجعة الترخيص","Save licence review")}</button>
             </div>
             <p class="note">${tr("حالة الإحداثيات: ","Coordinate status: ")}${esc(item.coordinate_status || "Not Provided")} · ${esc(item.coordinate_source || tr("المصدر غير محدد","Source not supplied"))}</p>
+            ${item.cad_source_vertices_json ? `
+              <div class="card" style="margin:10px 0;background:var(--bg)">
+                <b>📐 ${tr("معايرة أبعاد القطعة من ملف CAD","CAD parcel dimensions & calibration")}</b>
+                <p class="note">${tr("الحالة: ","Status: ")}${esc(item.cad_calibration_status || "Evidence Required")} · ${tr("الحدود: ","Boundary: ")}${esc(item.cad_boundary_review_status || "Not Submitted")}</p>
+                <div class="row">
+                  <input id="egid-cad-source-crs-${esc(item.name)}" placeholder="${tr("نظام إحداثيات ملف CAD / EPSG","CAD source CRS / EPSG")}" value="${esc(item.cad_source_crs || "")}"/>
+                  <input id="egid-cad-target-crs-${esc(item.name)}" placeholder="${tr("النظام المسقط المستهدف / EPSG","Target projected CRS / EPSG")}" value="${esc(item.cad_target_crs || "")}"/>
+                  <select id="egid-cad-units-${esc(item.name)}">
+                    ${["Meters","Millimeters","Feet"].map(unit => `<option value="${unit}" ${unit === item.cad_source_units ? "selected" : ""}>${unit}</option>`).join("")}
+                  </select>
+                </div>
+                <label>${tr("رؤوس CAD الأصلية (للمراجعة فقط)","Raw CAD vertices (review only)")}</label>
+                <textarea rows="4" id="egid-cad-vertices-${esc(item.name)}">${esc(item.cad_source_vertices_json || "[]")}</textarea>
+                <label>${tr("أزواج نقاط التحكم المساحية — أدخل 4 نقاط موثقة على الأقل","Survey control point pairs — enter at least 4 documented points")}</label>
+                <textarea rows="5" id="egid-cad-controls-${esc(item.name)}" placeholder='[{"source_x":0,"source_y":0,"target_x":0,"target_y":0}]'></textarea>
+                <p class="note">${tr("كل نقطة يجب أن تربط إحداثيات CAD بإحداثيات مساحية موثقة في النظام المستهدف. لا تستخدم دبوس Google وحده كمرجع معايرة.","Each pair must link CAD coordinates to surveyed coordinates in the target CRS. A Google pin alone is not a calibration control.")}</p>
+                <button class="pill" data-egid-cad-calibrate data-id="${esc(item.name)}">${tr("حساب المعايرة والأبعاد","Calculate calibration & dimensions")}</button>
+                ${item.cad_calibration_status === "Calculated - Pending Review" ? `
+                  <p class="note">${tr("المساحة المحسوبة: ","Measured area: ")}${esc(item.cad_measured_area_sqm)} m² · ${tr("المحيط: ","Perimeter: ")}${esc(item.cad_perimeter_m)} m · RMS: ${esc(item.cad_rms_error_m)} m</p>
+                  <textarea rows="2" id="egid-cad-review-note-${esc(item.name)}" placeholder="${tr("ملاحظة المراجع المساحي","Survey reviewer note")}"></textarea>
+                  <div class="row">
+                    <button class="pill" data-egid-cad-review="Approved" data-id="${esc(item.name)}">${tr("اعتماد نتيجة المعايرة والحدود","Approve calibration & boundary")}</button>
+                    <button class="pill" data-egid-cad-review="Rejected" data-id="${esc(item.name)}">${tr("رفض الحدود","Reject boundary")}</button>
+                  </div>` : ""}
+              </div>` : ""}
             ${item.coordinate_status === "Submitted" ? `
               <div class="row">
                 <input type="number" step="0.0000001" min="-90" max="90" id="egid-lat-${esc(item.name)}" value="${esc(item.latitude ?? "")}" placeholder="${tr("خط العرض","Latitude")}"/>
@@ -523,9 +548,11 @@
     const review = target.closest("[data-egid-review]");
     const licenseReview = target.closest("[data-egid-license-review]");
     const coordinateReview = target.closest("[data-egid-coordinate-review]");
+    const cadCalibrate = target.closest("[data-egid-cad-calibrate]");
+    const cadReview = target.closest("[data-egid-cad-review]");
     const publish = target.closest("[data-egid-publish]");
     const updateInquiry = target.closest("[data-egid-iq-update]");
-    if ((review || licenseReview || coordinateReview || publish || updateInquiry) && configured()) {
+    if ((review || licenseReview || coordinateReview || cadCalibrate || cadReview || publish || updateInquiry) && configured()) {
       event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
       try {
         const ctx = await getContext(true);
@@ -549,6 +576,31 @@
           const longitude = document.getElementById("egid-lng-" + id)?.value || null;
           const source = document.getElementById("egid-coordinate-source-" + id)?.value || null;
           await client().reviewAssetCoordinates({ asset: id, decision, latitude, longitude, source });
+        } else if (cadCalibrate) {
+          if (!ctx.capabilities.review_assets) throw new Error("CAD calibration permission required.");
+          const id = cadCalibrate.dataset.id;
+          const controls = (document.getElementById("egid-cad-controls-" + id)?.value || "").trim();
+          const vertices = (document.getElementById("egid-cad-vertices-" + id)?.value || "").trim();
+          if (!controls || !vertices) throw new Error(tr("أدخل رؤوس القطعة وأزواج نقاط التحكم المساحية أولاً.","Enter parcel vertices and survey control point pairs first."));
+          await client().calculateAssetCadCalibration({
+            asset_name: id,
+            source_crs: document.getElementById("egid-cad-source-crs-" + id)?.value || "",
+            target_crs: document.getElementById("egid-cad-target-crs-" + id)?.value || "",
+            source_units: document.getElementById("egid-cad-units-" + id)?.value || "",
+            control_points_json: controls,
+            vertices_json: vertices
+          });
+          notify(tr("تم حساب المعايرة. النتيجة معلقة لمراجعة الحدود ولا تُنشر تلقائيًا.","Calibration calculated. Boundary review is pending; nothing was auto-published."));
+          await mountAdmin();
+          return;
+        } else if (cadReview) {
+          if (!ctx.capabilities.review_assets) throw new Error("CAD boundary review permission required.");
+          const id = cadReview.dataset.id;
+          const note = document.getElementById("egid-cad-review-note-" + id)?.value || "";
+          await client().reviewAssetCadBoundary({ asset_name: id, decision: cadReview.dataset.egidCadReview, note });
+          notify(tr("تم حفظ قرار مراجعة الحدود. النشر يظل خطوة مستقلة.","Boundary review decision saved. Publication remains a separate step."));
+          await mountAdmin();
+          return;
         } else if (publish) {
           if (!ctx.capabilities.review_assets) throw new Error("Publish permission required.");
           await client().publishAsset({ asset: publish.dataset.id });
