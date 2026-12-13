@@ -77,8 +77,8 @@
   const root = document.getElementById("egid-portal");
   if (!root || !window.frappe) return;
   const dictionaries = {
-    ar: {brand_sub:"بوابة مصر للتنمية الصناعية",logout:"تسجيل الخروج",welcome:"مرحباً، {{ customer_name | e }}",subtitle:"تابع طلباتك ومشروعاتك ومراحل التنفيذ من مكان واحد.",loading:"جارٍ تحميل بيانات حسابك…",requests_count:"طلباتك",projects_count:"مشروعاتك",milestones_count:"مراحل التنفيذ",my_projects:"مشروعاتي",my_requests:"طلباتي",industrial_map:"خريطة المواقع الصناعية المنشورة",map_loading:"جارٍ تحميل الخريطة والمواقع المعتمدة…",map_satellite:"قمر صناعي",map_streets:"شوارع",map_note:"النقاط مواقع مرجعية بإحداثيات راجعتها EGID؛ لا تمثل حدوداً مساحية أو سند ملكية.",map_library_error:"تعذر تحميل مكتبة الخرائط. تحقق من الاتصال ثم أعد المحاولة.",map_tile_error:"تعذر تحميل بعض مربعات الخريطة؛ تحقق من الاتصال أو بدّل طبقة الخريطة.",map_data_error:"تعذر تحميل المواقع المنشورة من خادم EGID.",map_no_locations:"الخريطة متاحة، ولا توجد مواقع منشورة بإحداثيات معتمدة حتى الآن.",map_loaded:"تُعرض المواقع المنشورة التي اجتازت مراجعة الإحداثيات لدى EGID فقط.",no_projects:"لا توجد مشروعات مرتبطة بحسابك حتى الآن.",no_requests:"لا توجد طلبات مسجلة لحسابك حتى الآن.",request:"طلب",stage:"المرحلة",status:"الحالة",updated:"آخر تحديث",milestones:"مراحل المشروع",target:"الموعد المستهدف",no_milestones:"لم تُسجل مراحل تنفيذ بعد.",load_error:"تعذر تحميل البيانات. يرجى تحديث الصفحة أو التواصل مع EGID.",request_type:"نوع الطلب",consultation:"الاستشارة",appointment:"حالة الموعد",date_unknown:"غير محدد",refresh:"إعادة المحاولة"},
-    en: {brand_sub:"Egypt Gateway for Industrial Development",logout:"Sign out",welcome:"Welcome, {{ customer_name | e }}",subtitle:"Track your requests, projects and delivery milestones in one place.",loading:"Loading your account…",requests_count:"Your requests",projects_count:"Your projects",milestones_count:"Project milestones",my_projects:"My projects",my_requests:"My requests",industrial_map:"Published industrial locations",map_loading:"Loading the map and verified locations…",map_satellite:"Satellite",map_streets:"Streets",map_note:"Pins are reference locations with coordinates reviewed by EGID; they are not cadastral boundaries or proof of title.",map_library_error:"The map library could not load. Check the connection and retry.",map_tile_error:"Some map tiles could not load; check the connection or switch map layers.",map_data_error:"Published locations could not be loaded from EGID.",map_no_locations:"The map is available, but no published locations with verified coordinates are available yet.",map_loaded:"Only published locations with EGID-reviewed coordinates are displayed.",no_projects:"No projects are linked to your account yet.",no_requests:"No requests are registered for your account yet.",request:"Request",stage:"Stage",status:"Status",updated:"Last updated",milestones:"Project milestones",target:"Target date",no_milestones:"No milestones have been recorded yet.",load_error:"We could not load your data. Refresh or contact EGID.",request_type:"Request type",consultation:"Consultation",appointment:"Appointment status",date_unknown:"Not specified",refresh:"Try again"}
+    ar: {brand_sub:"بوابة مصر للتنمية الصناعية",logout:"تسجيل الخروج",welcome:"مرحباً، {{ customer_name | e }}",subtitle:"تابع طلباتك ومشروعاتك ومراحل التنفيذ من مكان واحد.",loading:"جارٍ تحميل بيانات حسابك…",requests_count:"طلباتك",projects_count:"مشروعاتك",milestones_count:"مراحل التنفيذ",my_projects:"مشروعاتي",my_requests:"طلباتي",industrial_map:"خريطة المواقع الصناعية المنشورة",map_loading:"جارٍ تحميل الخريطة والمواقع المعتمدة…",map_satellite:"قمر صناعي",map_streets:"شوارع",map_note:"النقاط مواقع مرجعية بإحداثيات راجعتها EGID؛ لا تمثل حدوداً مساحية أو سند ملكية. لا تظهر حدود القطع إلا بعد اعتماد معايرة CAD ومراجعة الحدود.",map_library_error:"تعذر تحميل مكتبة الخرائط. تحقق من الاتصال ثم أعد المحاولة.",map_tile_error:"تعذر تحميل بعض مربعات الخريطة؛ تحقق من الاتصال أو بدّل طبقة الخريطة.",map_data_error:"تعذر تحميل المواقع المنشورة من خادم EGID.",map_no_locations:"الخريطة متاحة، ولا توجد مواقع منشورة بإحداثيات معتمدة حتى الآن.",map_loaded:"تُعرض المواقع المنشورة التي اجتازت مراجعة الإحداثيات لدى EGID فقط.",no_projects:"لا توجد مشروعات مرتبطة بحسابك حتى الآن.",no_requests:"لا توجد طلبات مسجلة لحسابك حتى الآن.",request:"طلب",stage:"المرحلة",status:"الحالة",updated:"آخر تحديث",milestones:"مراحل المشروع",target:"الموعد المستهدف",no_milestones:"لم تُسجل مراحل تنفيذ بعد.",load_error:"تعذر تحميل البيانات. يرجى تحديث الصفحة أو التواصل مع EGID.",request_type:"نوع الطلب",consultation:"الاستشارة",appointment:"حالة الموعد",date_unknown:"غير محدد",refresh:"إعادة المحاولة"},
+    en: {brand_sub:"Egypt Gateway for Industrial Development",logout:"Sign out",welcome:"Welcome, {{ customer_name | e }}",subtitle:"Track your requests, projects and delivery milestones in one place.",loading:"Loading your account…",requests_count:"Your requests",projects_count:"Your projects",milestones_count:"Project milestones",my_projects:"My projects",my_requests:"My requests",industrial_map:"Published industrial locations",map_loading:"Loading the map and verified locations…",map_satellite:"Satellite",map_streets:"Streets",map_note:"Pins are reference locations with coordinates reviewed by EGID; they are not cadastral boundaries or proof of title. Parcel polygons appear only after CAD calibration and boundary review are approved.",map_library_error:"The map library could not load. Check the connection and retry.",map_tile_error:"Some map tiles could not load; check the connection or switch map layers.",map_data_error:"Published locations could not be loaded from EGID.",map_no_locations:"The map is available, but no published locations with verified coordinates are available yet.",map_loaded:"Only published locations with EGID-reviewed coordinates are displayed.",no_projects:"No projects are linked to your account yet.",no_requests:"No requests are registered for your account yet.",request:"Request",stage:"Stage",status:"Status",updated:"Last updated",milestones:"Project milestones",target:"Target date",no_milestones:"No milestones have been recorded yet.",load_error:"We could not load your data. Refresh or contact EGID.",request_type:"Request type",consultation:"Consultation",appointment:"Appointment status",date_unknown:"Not specified",refresh:"Try again"}
   };
   let language = (root.getAttribute("lang") || "ar").startsWith("ar") ? "ar" : "en";
   let lastData = null;
@@ -115,7 +115,7 @@
       <article class="egid-portal__item"><div class="egid-portal__item-head"><div><h3>${text("request")} · ${safe(request.subject || request.name)}</h3><div class="egid-portal__meta"><span>${text("request_type")}: ${safe(request.request_type)}</span><span>${text("updated")}: ${date(request.modified)}</span></div></div><span class="egid-portal__pill">${safe(request.status)}</span></div>
       ${request.requested_consultation_datetime ? `<div class="egid-portal__meta" style="margin-top:10px"><span>${text("appointment")}: ${safe(request.consultation_appointment_status)}</span><span>${text("consultation")}: ${date(request.requested_consultation_datetime)}</span></div>` : ""}</article>`).join("") : `<div class="egid-portal__empty">${text("no_requests")}</div>`;
   }
-  const mapState = { map:null, layers:null, markers:null, statusKey:"map_loading", tileError:false };
+  const mapState = { map:null, layers:null, markers:null, polygons:null, statusKey:"map_loading", tileError:false };
   function setMapStatus(key) {
     mapState.statusKey = key;
     const node = document.getElementById("egid-portal-map-status");
@@ -170,11 +170,31 @@
       Number(asset.longitude) >= -180 && Number(asset.longitude) <= 180
     );
     if (mapState.markers) mapState.markers.clearLayers();
+    if (mapState.polygons) mapState.polygons.clearLayers();
     const bounds = [];
     eligible.forEach(asset => {
       const lat = Number(asset.latitude), lng = Number(asset.longitude);
       window.L.marker([lat, lng]).bindPopup(safePopup(asset)).addTo(mapState.markers);
       bounds.push([lat, lng]);
+    });
+    // A cadastral polygon is a separate evidence layer: require both approval gates.
+    (items || []).filter(asset =>
+      asset.verification_status === "Verified" &&
+      asset.publication_status === "Published" &&
+      asset.cad_calibration_status === "Approved" &&
+      asset.cad_boundary_review_status === "Verified" &&
+      !!asset.cad_map_vertices_json
+    ).forEach(asset => {
+      let vertices = [];
+      try { vertices = JSON.parse(asset.cad_map_vertices_json || "[]"); } catch (_) { vertices = []; }
+      const coordinates = vertices.map(point => [Number(point.latitude), Number(point.longitude)]);
+      if (coordinates.length < 3 || coordinates.some(pair =>
+        !Number.isFinite(pair[0]) || !Number.isFinite(pair[1]) ||
+        pair[0] < -90 || pair[0] > 90 || pair[1] < -180 || pair[1] > 180
+      )) return;
+      window.L.polygon(coordinates, {color:"#bd9650",weight:2,fillOpacity:0.12})
+        .bindPopup(safePopup(asset)).addTo(mapState.polygons);
+      coordinates.forEach(pair => bounds.push(pair));
     });
     if (bounds.length) {
       mapState.map.fitBounds(bounds, {padding:[28,28], maxZoom:15});
@@ -204,6 +224,7 @@
         satellite.addTo(mapState.map);
         mapState.layers = {satellite, streets};
         mapState.markers = window.L.layerGroup().addTo(mapState.map);
+        mapState.polygons = window.L.layerGroup().addTo(mapState.map);
         mapState.map.setView([26.8, 30.8], 5);
         document.getElementById("egid-map-satellite").addEventListener("click", () => {
           mapState.map.removeLayer(mapState.layers.streets);
