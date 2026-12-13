@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "registry_status": "Dormant",
+  "activation_requires_explicit_approval": true,
+  "runtime_wired": false,
+  "modules": {
+    "customer_account_hub": {
+      "title_ar": "حسابي — المركز الموحد للعميل",
+      "title_en": "My Account — Unified Customer Hub",
+      "status": "Coming soon",
+      "enabled": false,
+      "customer_visible": false,
+      "route_registered": false,
+      "portal_menu_registered": false,
+      "api_exposed": false,
+      "doctype_seed_enabled": false,
+      "notifications_enabled": false,
+      "preserve_existing_portal": "/egid-portal",
+      "integration_mode": "Compose existing owner-scoped EGID records; no duplicate customer or lifecycle records."
+    },
+    "company_product_store": {
+      "title_ar": "متجر الشركات",
+      "title_en": "Company Product Store",
+      "status": "Coming soon",
+      "enabled": false,
+      "customer_visible": false,
+      "route_registered": false,
+      "portal_menu_registered": false,
+      "api_exposed": false,
+      "doctype_seed_enabled": false,
+      "notifications_enabled": false,
+      "supplier_self_service_publication": false,
+      "publication_requires_egid_review": true,
+      "checkout_enabled": false,
+      "payment_processing_enabled": false,
+      "initial_commercial_flow": "Inquiry and request for quotation; controlled EGID review and negotiation."
+    }
+  }
+}
