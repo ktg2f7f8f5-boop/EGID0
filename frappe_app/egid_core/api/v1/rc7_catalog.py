@@ -358,3 +358,26 @@ def approve_rc7_stage_mapping(name, decision, note=None):
     doc.save(ignore_permissions=True)
     return {"name": doc.name, "mapping_status": doc.mapping_status,
             "project_lifecycle_unchanged": True}
+
+
+@frappe.whitelist(methods=["POST"])
+def publish_rc7_reference_template(doctype, name, allow_indexing=0):
+    """Publish only a separately reviewed template; stage mapping approval is mandatory."""
+    if frappe.session.user == "Guest" or "System Manager" not in set(frappe.get_roles()):
+        frappe.throw(_("Only an EGID System Manager can publish RC7 reference templates."),
+                     frappe.PermissionError)
+    allowed_doctypes = {"EGID Project Stage Template", "EGID Operating Workflow Template"}
+    if doctype not in allowed_doctypes:
+        frappe.throw(_("Unsupported reference template type."))
+    doc = frappe.get_doc(doctype, name)
+    if doc.publication_status != "Approved" or doc.review_status != "Approved":
+        frappe.throw(_("Only approved reference templates can be published."))
+    if doctype == "EGID Project Stage Template" and doc.mapping_status != "Approved":
+        frappe.throw(_("Approve the V16 lifecycle mapping before publishing this stage template."))
+    doc.publication_status = "Published"
+    doc.indexing_status = "Index" if str(allow_indexing).lower() in ("1", "true", "yes") else "Noindex"
+    doc.save(ignore_permissions=True)
+    doc.add_comment("Edit", _("RC7 reference template published by {0}.").format(frappe.session.user))
+    return {"name": doc.name, "doctype": doctype,
+            "publication_status": doc.publication_status,
+            "indexing_status": doc.indexing_status}
