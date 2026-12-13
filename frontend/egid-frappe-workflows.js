@@ -113,6 +113,7 @@
       descEn: row.description_en || row.description || "",
       locationAddress: row.location_address || "",
       locationUrl: row.google_maps_url || "",
+      appleMapsUrl: row.apple_maps_url || "",
       latitude: row.latitude == null ? null : Number(row.latitude),
       longitude: row.longitude == null ? null : Number(row.longitude),
       coordinateSource: row.coordinate_source || "",
