@@ -580,3 +580,74 @@ def create_plot18_reference_draft():
         "verification_status": doc.verification_status,
         "publication_status": doc.publication_status,
     }
+
+
+@frappe.whitelist(methods=["POST"])
+def calculate_asset_cad_calibration(asset_name, source_crs, target_crs,
+                                    source_units, control_points_json,
+                                    vertices_json):
+    """Fit a reviewer-controlled CAD affine transform and store it pending survey review."""
+    import json
+    from egid_core.api.v1.cad import calibrate_affine, transform_polygon
+
+    roles = frappe.get_roles()
+    if not ("System Manager" in roles or "EGID Verification Officer" in roles):
+        frappe.throw(_("You are not authorized to calibrate industrial asset geometry."),
+                     frappe.PermissionError)
+    if source_units not in ("Meters", "Millimeters", "Feet"):
+        frappe.throw(_("Confirm the CAD drawing units before calibration."))
+    source_crs = _clean_text(source_crs, _("Source CRS"), 120, required=True)
+    target_crs = _clean_text(target_crs, _("Target projected CRS"), 120, required=True)
+    try:
+        controls = json.loads(control_points_json)
+        vertices = json.loads(vertices_json)
+        calibration = calibrate_affine(controls)
+        if source_units == "Millimeters":
+            scale = 0.001
+        elif source_units == "Feet":
+            scale = 0.3048
+        else:
+            scale = 1.0
+        if scale != 1.0:
+            for point in controls:
+                point["source_x"] = float(point["source_x"]) * scale
+                point["source_y"] = float(point["source_y"]) * scale
+            calibration = calibrate_affine(controls)
+            vertices = [
+                {"x": float(point["x"]) * scale, "y": float(point["y"]) * scale}
+                for point in vertices
+            ]
+        measured = transform_polygon(vertices, calibration["parameters"])
+    except (ValueError, TypeError, KeyError, json.JSONDecodeError) as exc:
+        frappe.throw(_("CAD calibration failed: {0}").format(str(exc)))
+
+    doc = frappe.get_doc("EGID Industrial Asset", asset_name)
+    doc.check_permission("write")
+    doc.cad_source_crs = source_crs
+    doc.cad_target_crs = target_crs
+    doc.cad_source_units = source_units
+    doc.cad_calibration_method = calibration["method"]
+    doc.cad_control_points_json = json.dumps(controls, ensure_ascii=False)
+    doc.cad_affine_parameters_json = json.dumps(calibration["parameters"])
+    doc.cad_calibration_status = "Calculated - Pending Review"
+    doc.cad_control_points_count = calibration["control_points_count"]
+    doc.cad_rms_error_m = calibration["rms_error_m"]
+    doc.cad_max_residual_m = calibration["max_residual_m"]
+    doc.cad_measured_area_sqm = measured["area_sqm"]
+    doc.cad_perimeter_m = measured["perimeter_m"]
+    doc.cad_transformed_vertices_json = json.dumps(measured["vertices"])
+    doc.cad_boundary_review_status = "Pending Survey Review"
+    doc.save(ignore_permissions=True)
+    return {
+        "asset": doc.name,
+        "calibration_status": doc.cad_calibration_status,
+        "control_points_count": calibration["control_points_count"],
+        "rms_error_m": calibration["rms_error_m"],
+        "max_residual_m": calibration["max_residual_m"],
+        "area_sqm": measured["area_sqm"],
+        "perimeter_m": measured["perimeter_m"],
+        "boundary_status": doc.cad_boundary_review_status,
+        "target_crs": target_crs,
+        "target_units": "metres",
+        "note": "Projected coordinates only. This calculation does not approve or publish the parcel boundary.",
+    }
