@@ -888,15 +888,13 @@ class TestEGIDFoundation(FrappeTestCase):
         from egid_core.egid_brokerage.doctype.egid_brokerage_payment_receipt.egid_brokerage_payment_receipt import (
             EGIDBrokeragePaymentReceipt,
         )
-        receipt = EGIDBrokeragePaymentReceipt({
-            "doctype": "EGID Brokerage Payment Receipt",
-            "name": "EGID-RCP-MANUAL-0001",
-            "commission": "EGID-COM-TEST-0001",
-            "amount": 25,
-            "currency": "EGP",
-            "confirmation_type": "Manual Confirmation",
-            "confirmation_note": "تم التحقق من السداد بواسطة الإدارة المالية.",
-        })
+        receipt = frappe.new_doc("EGID Brokerage Payment Receipt")
+        receipt.name = "EGID-RCP-MANUAL-0001"
+        receipt.commission = "EGID-COM-TEST-0001"
+        receipt.amount = 25
+        receipt.currency = "EGP"
+        receipt.confirmation_type = "Manual Confirmation"
+        receipt.confirmation_note = "تم التحقق من السداد بواسطة الإدارة المالية."
         with (
             patch("frappe.db.sql"),
             patch("frappe.get_doc", return_value=SimpleNamespace(status="Invoiced", currency="EGP", commission_amount=100)),
