@@ -725,7 +725,7 @@ class TestEGIDFoundation(FrappeTestCase):
             "cad_source_units", "cad_target_crs", "cad_control_points_json",
             "cad_calibration_method", "cad_affine_parameters_json",
             "cad_calibration_status", "cad_control_points_count",
-            "cad_rms_error_m", "cad_max_residual_m", "cad_measured_area_sqm",
+            "cad_rms_error_m", "cad_control_residuals_json", "cad_max_residual_m", "cad_measured_area_sqm",
             "cad_perimeter_m", "cad_transformed_vertices_json",
             "cad_boundary_review_status",
         ):
