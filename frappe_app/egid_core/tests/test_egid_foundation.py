@@ -799,3 +799,24 @@ class TestEGIDFoundation(FrappeTestCase):
             assets.calculate_asset_cad_calibration(
                 "EGID-AST-TEST", "LOCAL", "EPSG:32636", "Meters", "[]", "[]"
             )
+
+    def test_cad_calibration_endpoint_requires_four_redundant_controls(self):
+        from egid_core.api.v1 import assets
+
+        controls = [
+            {"source_x": 0, "source_y": 0, "target_x": 0, "target_y": 0},
+            {"source_x": 1, "source_y": 0, "target_x": 1, "target_y": 0},
+            {"source_x": 0, "source_y": 1, "target_x": 0, "target_y": 1},
+        ]
+        with (
+            patch("egid_core.api.v1.assets.frappe.get_roles",
+                  return_value=["EGID Verification Officer"]),
+            self.assertRaises(frappe.ValidationError),
+        ):
+            assets.calculate_asset_cad_calibration(
+                "EGID-AST-TEST", "LOCAL", "EPSG:32636", "Meters",
+                __import__("json").dumps(controls),
+                __import__("json").dumps([
+                    {"x": 0, "y": 0}, {"x": 10, "y": 0}, {"x": 10, "y": 10}
+                ]),
+            )
