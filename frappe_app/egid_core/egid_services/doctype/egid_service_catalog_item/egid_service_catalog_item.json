@@ -63,6 +63,16 @@
       "reqd": 1
     },
     {
+      "fieldname": "deliverables_en",
+      "label": "English Deliverables",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "limitations_en",
+      "label": "English Limitations and Disclaimers",
+      "fieldtype": "Small Text"
+    },
+    {
       "fieldname": "availability_status",
       "label": "Availability Status",
       "fieldtype": "Select",
