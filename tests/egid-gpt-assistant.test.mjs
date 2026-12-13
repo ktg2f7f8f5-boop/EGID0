@@ -126,6 +126,8 @@ test("assistant knowledge is generated from the complete canonical RC7 catalog",
   assert.match(knowledge, /def _reference_catalog_knowledge\(language="ar"\):/);
   assert.match(knowledge, /from egid_core\.api\.v1\.rc7_content import/);
   assert.match(knowledge, /PROJECT_STAGES, SERVICE_CATEGORIES/);
+  assert.match(knowledge, /GUIDE_SECTIONS/);
+  assert.match(knowledge, /EGID TOP-LEVEL SECTIONS \(9\)/);
   assert.match(knowledge, /OPTIONAL_STAGES/);
   assert.match(knowledge, /OPERATING_WORKFLOWS/);
   assert.match(knowledge, /PROJECT STAGES \(13\)/);
