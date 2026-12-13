@@ -318,7 +318,7 @@
               ${item.google_maps_url ? `<a class="pill" href="${esc(item.google_maps_url)}" target="_blank" rel="noopener noreferrer">Google Maps · ${tr("موقع مرجعي","Reference pin")}</a>` : ""}
               ${item.apple_maps_url ? `<a class="pill" href="${esc(item.apple_maps_url)}" target="_blank" rel="noopener noreferrer">Apple Maps · ${tr("موقع مرجعي","Reference pin")}</a>` : ""}
             </div>
-            ${(item.coordinate_status === "Submitted" || item.coordinate_status === "Verified") && Number.isFinite(Number(item.latitude)) && Number.isFinite(Number(item.longitude)) ? `
+            ${(item.coordinate_status === "Submitted" || item.coordinate_status === "Verified") && item.latitude != null && item.longitude != null && Number.isFinite(Number(item.latitude)) && Number.isFinite(Number(item.longitude)) ? `
               <div class="card" style="margin:8px 0;background:var(--bg)">
                 <b>${tr("خريطة الموقع المرجعي","Reference location map")}</b>
                 <iframe title="${tr("خريطة موقع مرجعي غير معتمد","Unverified reference location map")}" src="https://maps.google.com/maps?q=${Number(item.latitude)},${Number(item.longitude)}&z=17&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" style="width:100%;height:220px;border:0;border-radius:10px"></iframe>
