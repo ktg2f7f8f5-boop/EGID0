@@ -610,11 +610,12 @@ def calculate_asset_cad_calibration(asset_name, source_crs, target_crs,
     source_crs = _clean_text(source_crs, _("Source CRS"), 120, required=True)
     target_crs = _clean_text(target_crs, _("Target projected CRS"), 120, required=True)
     try:
-        controls = json.loads(control_points_json)
-        vertices = json.loads(vertices_json)
-        if not isinstance(controls, list) or len(controls) < 4:
+        raw_controls = json.loads(control_points_json)
+        raw_vertices = json.loads(vertices_json)
+        if not isinstance(raw_controls, list) or len(raw_controls) < 4:
             frappe.throw(_("At least 4 well-distributed survey control points are required for a redundant calibration check."))
-        calibration = calibrate_affine(controls)
+        controls = [dict(point) for point in raw_controls]
+        vertices = [dict(point) for point in raw_vertices]
         if source_units == "Millimeters":
             scale = 0.001
         elif source_units == "Feet":
@@ -625,11 +626,10 @@ def calculate_asset_cad_calibration(asset_name, source_crs, target_crs,
             for point in controls:
                 point["source_x"] = float(point["source_x"]) * scale
                 point["source_y"] = float(point["source_y"]) * scale
-            calibration = calibrate_affine(controls)
-            vertices = [
-                {"x": float(point["x"]) * scale, "y": float(point["y"]) * scale}
-                for point in vertices
-            ]
+            for point in vertices:
+                point["x"] = float(point["x"]) * scale
+                point["y"] = float(point["y"]) * scale
+        calibration = calibrate_affine(controls)
         measured = transform_polygon(vertices, calibration["parameters"])
     except (ValueError, TypeError, KeyError, json.JSONDecodeError) as exc:
         frappe.throw(_("CAD calibration failed: {0}").format(str(exc)))
@@ -640,7 +640,7 @@ def calculate_asset_cad_calibration(asset_name, source_crs, target_crs,
     doc.cad_target_crs = target_crs
     doc.cad_source_units = source_units
     doc.cad_calibration_method = calibration["method"]
-    doc.cad_control_points_json = json.dumps(controls, ensure_ascii=False)
+    doc.cad_control_points_json = json.dumps(raw_controls, ensure_ascii=False)
     doc.cad_affine_parameters_json = json.dumps(calibration["parameters"])
     doc.cad_calibration_status = "Calculated - Pending Review"
     doc.cad_control_points_count = calibration["control_points_count"]
