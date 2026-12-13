@@ -645,6 +645,8 @@
     if (!page) return;
     const staticList = page.querySelector(".group");
     if (staticList) staticList.hidden = true;
+    const staticModeChips = page.querySelector(".chips");
+    if (staticModeChips) staticModeChips.hidden = true;
     let panel = page.querySelector("#egid-live-service-catalog");
     if (!panel) {
       panel = document.createElement("section");
