@@ -65,7 +65,10 @@ def get_published_service_catalog(start=0, page_length=50, category=None):
     """Expose only human-reviewed, published service records to the public portal."""
     start = max(cint(start), 0)
     page_length = min(max(cint(page_length), 1), 100)
-    filters = {"publication_status": "Published"}
+    filters = {
+        "publication_status": "Published",
+        "availability_status": ["in", ["متاحة", "متاحة بشروط", "إحالة إلى مقدم خارجي معتمد"]],
+    }
     if category:
         filters["category_ar"] = strip_html(str(category)).strip()[:120]
 
