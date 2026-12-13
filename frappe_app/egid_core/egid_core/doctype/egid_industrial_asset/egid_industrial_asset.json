@@ -10,6 +10,14 @@
   "search_fields": "asset_title,city,industrial_zone",
   "fields": [
     {
+      "fieldname": "asset_reference_code",
+      "label": "EGID Reference Code",
+      "fieldtype": "Data",
+      "unique": 1,
+      "in_list_view": 1,
+      "description": "Stable EGID reference for controlled imports and duplicate prevention."
+    },
+    {
       "fieldname": "asset_title",
       "label": "Asset Title",
       "fieldtype": "Data",
