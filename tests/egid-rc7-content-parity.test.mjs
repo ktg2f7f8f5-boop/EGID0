@@ -31,7 +31,8 @@ test("service import is draft-only, idempotent and privileged", () => {
   assert.match(api, /"publication_status": "Draft"/);
   assert.match(api, /"indexing_status": "Noindex"/);
   assert.match(api, /"availability_status": "قيد الإعداد"/);
-  assert.doesNotMatch(api, /publication_status.*Published.*seed_rc7_service_catalog_drafts/s);
+  const seedFunction = api.slice(api.indexOf("def seed_rc7_service_catalog_drafts"));
+  assert.doesNotMatch(seedFunction, /"publication_status":\s*"Published"/);
 });
 
 test("public services and opportunities are sourced only from published Frappe records", () => {
