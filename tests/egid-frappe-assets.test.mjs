@@ -161,9 +161,11 @@ test("V4-derived service catalogue is seeded as drafts and shown only from the l
   const contentApi = await readFile(new URL("../frappe_app/egid_core/api/v1/content.py", import.meta.url), "utf8");
   const client = await readFile(new URL("../frontend/egid-frappe-client.js", import.meta.url), "utf8");
   const workflows = await readFile(new URL("../frontend/egid-frappe-workflows.js", import.meta.url), "utf8");
+  const serviceSchema = JSON.parse(await readFile(new URL("../frappe_app/egid_core/egid_services/doctype/egid_service_catalog_item/egid_service_catalog_item.json", import.meta.url), "utf8"));
   assert.equal(catalog.services.length, 15);
   assert.deepEqual(catalog.services, canonicalCatalog.services);
   assert.ok(catalog.services.every(item => item.publication_status === "مسودة" && item.indexing_status === "noindex" && item.availability_status === "قيد الإعداد"));
+  assert.ok(catalog.services.every(item => ["title_en","category_en","description_en","deliverables_en","limitations_en"].every(field => Boolean(item[field]))));
   assert.match(install, /def seed_service_catalog_drafts/);
   assert.match(install, /if frappe\.db\.exists\(doctype, code\):\s+continue/);
   assert.match(install, /"publication_status": "Draft"/);
@@ -171,6 +173,8 @@ test("V4-derived service catalogue is seeded as drafts and shown only from the l
   assert.match(contentApi, /def list_published_service_catalog/);
   assert.match(contentApi, /allow_guest=True, methods=\["GET"\]/);
   assert.match(contentApi, /PUBLIC_SERVICE_FIELDS/);
+  const serviceFields = new Set(serviceSchema.fields.map(field => field.fieldname));
+  for (const field of ["title_en","category_en","description_en","deliverables_en","limitations_en"]) assert.ok(serviceFields.has(field));
   assert.match(client, /listPublishedServiceCatalog/);
   assert.match(workflows, /mountServiceCatalog/);
   assert.match(workflows, /mountServiceDetail/);
