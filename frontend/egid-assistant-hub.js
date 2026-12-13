@@ -164,7 +164,14 @@
   }
   async function open() {
     const basePath = String(window.EGID_API_BASE || "").trim();
-    if (basePath && window.EGIDFrappeClient) {
+    if (!basePath || !window.EGIDFrappeClient) {
+      if (typeof window.showSheet === "function") {
+        window.showSheet(tr("المساعد الداخلي", "Internal assistant"),
+          '<p class="note" role="status">'+tr("المساعد الداخلي غير متاح في المعاينة العامة. يلزم ربط خادم EGID والتحقق من حساب موظف مخوّل.", "The internal assistant is unavailable in the public preview. Connect EGID Frappe and verify an authorized staff account.")+'</p>');
+      }
+      return;
+    }
+    {
       try {
         const api = window.EGIDFrappeClient.create({basePath:basePath,timeoutMs:12000});
         const context = await api.getContext();
