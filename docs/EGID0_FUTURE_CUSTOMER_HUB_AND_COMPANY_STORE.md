@@ -1,10 +1,10 @@
 # EGID0 — Future Customer Hub & Company Product Store
 
-**Status:** Approved direction / Dormant implementation  
+**Status:** Account active / Company Store experimental preview  
 **Repository:** `ktg2f7f8f5-boop/EGID0`  
 **Branch:** `EGID-UNIFIED-FRAPPE-CORE`  
 **Platform target:** Frappe v16 + Frappe CRM v16 + ERPNext v16  
-**Activation:** Disabled until a separate EGID launch decision
+**Activation:** Account active; Store preview enabled under More, operational commerce remains disabled
 
 ## 1. Decision
 
@@ -13,7 +13,7 @@ Reserve and document two future capabilities inside the existing EGID0 architect
 1. **Customer Account Hub (حسابي):** a central customer-facing entry point that consolidates the customer's identity, company, projects, requests, opportunities, services, consultations, brokerage interactions, documents, appointments, notifications, and account settings.
 2. **EGID Company Product Store (متجر الشركات):** a curated industrial and commercial product catalogue for approved companies and suppliers, with EGID-controlled review, publication, inquiries, quotations, and a future order/delivery lifecycle.
 
-Both capabilities are **dormant**. Their future direction and integration boundaries are recorded, but their new UI, routes, APIs, DocTypes, menu entries, background jobs, seeds, notifications, and customer-facing actions must not be activated in this phase.
+The existing **حسابي** capability is active and vital; preserve its current central navigation and working account functions. The Company Store is enabled only as an illustrative experimental preview under **المزيد**. Real supplier/product records, APIs, inquiries, orders, checkout, payment processing, notifications and publication remain disabled.
 
 ## 2. Preserve the existing customer portal
 
@@ -77,11 +77,11 @@ Potential entities for later schema design include Company/Supplier Profile, Pro
 
 These are design concepts, not claims that corresponding DocTypes exist. Before implementation, map them against Frappe CRM, ERPNext Item/Supplier/Quotation/Sales Order capabilities and current EGID DocTypes. Reuse or extend the existing canonical model where appropriate; do not duplicate ERPNext masters or introduce parallel order management.
 
-## 5. Dormant-state enforcement
+## 5. Experimental preview boundaries
 
 The machine-readable registry is `frappe_app/egid_core/config/egid_future_modules.json`.
 
-While both modules remain disabled:
+While the Company Store is in experimental preview:
 - Do not register new customer routes or portal menu items.
 - Do not add new customer-facing tabs, buttons, cards, product links, or store navigation.
 - Do not expose public or guest APIs for these modules.
@@ -112,8 +112,8 @@ Activation requires a separately recorded EGID decision and all of the following
 | Capability | Status | Customer visibility | Runtime implementation |
 |---|---|---|---|
 | Existing EGID customer portal | Existing capability; preserve | Current authenticated portal | Existing implementation |
-| Future unified Account Hub | Coming soon / Dormant | Hidden | Not activated |
-| Future Company Product Store | Coming soon / Dormant | Hidden | Not activated |
+| Existing Account destination | Active | Existing central Account entry | Existing capability; preserve |
+| Company Product Store | Experimental preview under More | Visible as illustrative categories only | No operational catalogue/API/orders |
 | Supplier self-service publication | Not in scope | Hidden | Not implemented |
 | Product checkout/payment | Not in scope for initial store | Hidden | Not implemented |
 
