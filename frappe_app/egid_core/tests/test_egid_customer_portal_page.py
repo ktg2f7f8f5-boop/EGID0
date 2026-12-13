@@ -18,6 +18,13 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
         self.assertIn("frappe.PermissionError", controller)
         self.assertIn('type:"GET"', page)
         self.assertIn('scope !== "owner_only"', page)
+        self.assertIn('id="egid-portal-map"', page)
+        self.assertIn('egid_core.api.v1.assets.list_published', page)
+        self.assertIn('coordinate_status === "Verified"', page)
+        self.assertIn('verification_status === "Verified"', page)
+        self.assertIn('publication_status === "Published"', page)
+        self.assertIn('tileerror', page)
+        self.assertNotIn('service_role', page)
 
     def test_customer_portal_route_context_rejects_guest_and_non_client(self):
         from egid_core.www import egid_portal
