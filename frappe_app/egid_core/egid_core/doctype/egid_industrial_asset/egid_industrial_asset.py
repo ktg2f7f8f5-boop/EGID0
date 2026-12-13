@@ -62,11 +62,12 @@ class EGIDIndustrialAsset(Document):
         coordinate_statuses = ("Not Provided", "Submitted", "Verified", "Rejected")
         if self.coordinate_status and self.coordinate_status not in coordinate_statuses:
             frappe.throw("Unsupported coordinate review status.")
-        # Frappe Float fields may materialize an omitted value as 0.0.
-        # Treat the default 0/0 pair as empty only when no source was supplied;
-        # a genuine 0,0 coordinate remains valid when its source is explicit.
+        # Frappe may materialize blank Float fields as 0.0, and Select defaults
+        # can be populated even when the client supplied no coordinates. The
+        # server-controlled status distinguishes that empty pair from a real
+        # 0,0 point: coordinate submission APIs set it to "Submitted".
         coordinates_defaulted_empty = (
-            not self.coordinate_source
+            self.coordinate_status in (None, "", "Not Provided")
             and self.latitude in (None, "", 0, 0.0)
             and self.longitude in (None, "", 0, 0.0)
         )
