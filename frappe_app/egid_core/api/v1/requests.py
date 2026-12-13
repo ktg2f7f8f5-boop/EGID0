@@ -232,7 +232,8 @@ def record_consultation_payment(
         frappe.throw("يجب أن تكون قيمة الدفعة أكبر من صفر.")
     if not doc.consultation_fee_amount or doc.consultation_fee_amount <= 0:
         frappe.throw("يجب تحديد رسوم الاستشارة أولاً.")
-    if currency != doc.consultation_fee_currency:
+    fee_currency = doc.consultation_fee_currency or "EGP"
+    if currency != fee_currency:
         frappe.throw("عملة الدفعة يجب أن تطابق عملة رسوم الاستشارة.")
     if confirmation_type not in ("Settlement Document", "Settlement Statement", "Manual Confirmation"):
         frappe.throw("نوع إثبات السداد غير مدعوم.")
