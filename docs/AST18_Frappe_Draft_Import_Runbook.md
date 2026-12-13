@@ -114,7 +114,7 @@ Units and CRS remain Unknown. The provisional shoelace area of 2,184.83 m² and 
 ### Calibration requirements
 
 1. Obtain the original DWG/DXF or survey export and confirm its source CRS, datum, axis order and drawing units.
-2. Obtain at least 3 non-collinear surveyed control points with paired CAD source coordinates and authoritative projected target coordinates. Four or more well-distributed controls are recommended, including points around the parcel rather than clustered at one corner.
+2. Obtain at least 4 well-distributed surveyed control points with paired CAD source coordinates and authoritative projected target coordinates. Four or more well-distributed controls are required by the API, including points around the parcel rather than clustered at one corner.
 3. The target CRS must be a projected CRS with metre units. Do not use latitude/longitude degrees as the target plane.
 4. Run the reviewer-only POST method:
    `egid_core.api.v1.assets.calculate_asset_cad_calibration`
