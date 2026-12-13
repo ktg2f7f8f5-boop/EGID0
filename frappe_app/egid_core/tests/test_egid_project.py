@@ -413,3 +413,46 @@ class TestEGIDProject(FrappeTestCase):
         })
         with self.assertRaises(frappe.ValidationError):
             doc.validate()
+
+    def test_project_responsibility_requires_owner_before_execution(self):
+        from egid_core.egid_projects.doctype.egid_project_responsibility.egid_project_responsibility import (
+            EGIDProjectResponsibility,
+        )
+        doc = EGIDProjectResponsibility({
+            "doctype": "EGID Project Responsibility",
+            "service_area": "Licensing & Approvals",
+            "requirement_status": "Required",
+            "responsibility": "EGID",
+            "status": "In Progress",
+        })
+        with self.assertRaises(frappe.ValidationError):
+            doc.validate()
+
+    def test_client_responsibility_requires_named_contact_before_completion(self):
+        from egid_core.egid_projects.doctype.egid_project_responsibility.egid_project_responsibility import (
+            EGIDProjectResponsibility,
+        )
+        doc = EGIDProjectResponsibility({
+            "doctype": "EGID Project Responsibility",
+            "service_area": "Accounting & Tax",
+            "requirement_status": "Required",
+            "responsibility": "Client Internal Team",
+            "status": "Completed",
+            "completed_on": "2026-12-13",
+        })
+        with self.assertRaises(frappe.ValidationError):
+            doc.validate()
+
+    def test_deferred_responsibility_cannot_be_in_progress(self):
+        from egid_core.egid_projects.doctype.egid_project_responsibility.egid_project_responsibility import (
+            EGIDProjectResponsibility,
+        )
+        doc = EGIDProjectResponsibility({
+            "doctype": "EGID Project Responsibility",
+            "requirement_status": "Deferred",
+            "responsibility": "Deferred / Not Required",
+            "status": "In Progress",
+        })
+        with self.assertRaises(frappe.ValidationError):
+            doc.validate()
+
