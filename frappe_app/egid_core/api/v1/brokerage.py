@@ -150,7 +150,7 @@ def reconcile_commission_receipt(name, reconciliation_status="Reconciled", recon
     receipt.reconciled_on = frappe.utils.now_datetime()
     if reconciliation_note:
         prior_note = (receipt.confirmation_note or "").strip()
-        receipt.confirmation_note = (prior_note + "\\n" + reconciliation_note.strip()).strip()
+        receipt.confirmation_note = (prior_note + "\n" + reconciliation_note.strip()).strip()
     frappe.flags.egid_brokerage_receipt_reconciliation = True
     try:
         receipt.save(ignore_permissions=True)
