@@ -11,6 +11,9 @@ const api = read("frappe_app/egid_core/api/v1/rc7_catalog.py");
 const hooks = read("frappe_app/egid_core/hooks.py");
 const portal = read("frappe_app/egid_core/public/js/egid-portal-rc7-catalog.js");
 const portalHtml = read("frappe_app/egid_core/www/egid-portal.html");
+const assetReviewPage = read("frappe_app/egid_core/egid_core/page/egid_asset_review/egid_asset_review.js");
+const assetReviewPageJson = JSON.parse(read("frappe_app/egid_core/egid_core/page/egid_asset_review/egid_asset_review.json"));
+const projectWorkspace = read("frappe_app/egid_core/config/egid_projects.py");
 const styles = read("frappe_app/egid_core/public/css/egid-portal-rc7-catalog.css");
 const register = read("docs/EGID_RC7_TO_V16_CONTENT_PARITY_REGISTER_2026-12-13.md");
 const stageDoctype = read("frappe_app/egid_core/egid_projects/doctype/egid_project_stage_template/egid_project_stage_template.json");
@@ -168,4 +171,18 @@ test("native Frappe portal inline map and account scripts parse without syntax e
   const scripts = [...portalHtml.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
   assert.ok(scripts.length >= 1, "expected native portal inline script");
   for (const match of scripts) assert.doesNotThrow(() => new vm.Script(match[1]));
+});
+
+test("native Desk page provides restricted human CAD calibration and boundary review", () => {
+  assert.equal(assetReviewPageJson.page_name, "egid-asset-review");
+  assert.deepEqual(assetReviewPageJson.roles.map(row => row.role).sort(), ["EGID Verification Officer","System Manager"].sort());
+  assert.match(assetReviewPage, /list_review_queue/);
+  assert.match(assetReviewPage, /calculate_asset_cad_calibration/);
+  assert.match(assetReviewPage, /review_asset_cad_boundary/);
+  assert.match(assetReviewPage, /At least four well-distributed/);
+  assert.match(assetReviewPage, /Google\/Apple pin as a control point/);
+  assert.match(assetReviewPage, /Calculated - Pending Review/);
+  assert.match(assetReviewPage, /publication remains a separate gate/i);
+  assert.match(projectWorkspace, /egid-asset-review/);
+  assert.match(wfSource, /egid_asset_review\/egid_asset_review\.js/);
 });
