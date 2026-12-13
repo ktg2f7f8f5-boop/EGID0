@@ -213,11 +213,11 @@
     installStyles();
     const internal = window.EGIDGPTAssistant || null;
     window.EGIDInternalAssistant = internal;
-    window.EGIDGPTAssistant = Object.freeze({
+    window.EGIDGPTAssistant = Object.freeze(Object.assign({}, internal || {}, {
       open:openGuide,
       openInternal:internal && typeof internal.open === "function" ? internal.open : function(){},
       send:internal && typeof internal.send === "function" ? internal.send : function(){}
-    });
+    }));
     const button = document.getElementById("aiBtn");
     if (button) {
       button.onclick = openGuide;
