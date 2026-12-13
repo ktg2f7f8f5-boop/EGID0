@@ -22,6 +22,7 @@
     {"fieldname":"tasks_json","label":"Tasks Reference JSON","fieldtype":"Code","options":"JSON"},
     {"fieldname":"completion_gate","label":"Completion Gate Reference","fieldtype":"Small Text"},
     {"fieldname":"mapped_lifecycle_stage","label":"Mapped V16 Lifecycle Stage(s)","fieldtype":"Small Text"},
+    {"fieldname":"mapping_status","label":"V16 Stage Mapping Review","fieldtype":"Select","options":"Pending Review\\nApproved\\nRejected","default":"Pending Review","reqd":1},
     {"fieldname":"reference_section","label":"Unverified RC7 Source References","fieldtype":"Section Break"},
     {"fieldname":"reference_duration","label":"RC7 Duration Reference (Not Operational)","fieldtype":"Data","permlevel":1},
     {"fieldname":"reference_cost","label":"RC7 Cost Reference (Not Operational)","fieldtype":"Data","permlevel":1},
