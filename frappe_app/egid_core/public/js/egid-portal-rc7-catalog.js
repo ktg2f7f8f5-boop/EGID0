@@ -1,6 +1,7 @@
 /* EGID V16: RC7 content parity surfaces. Frappe remains the sole data source. */
 (() => {
   "use strict";
+  const mount = () => {
   const root = document.getElementById("egid-portal");
   if (!root || !window.frappe || root.dataset.rc7CatalogMounted === "1") return;
   root.dataset.rc7CatalogMounted = "1";
@@ -351,4 +352,7 @@
       }
     }, 0);
   });
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount, {once:true});
+  else mount();
 })();
