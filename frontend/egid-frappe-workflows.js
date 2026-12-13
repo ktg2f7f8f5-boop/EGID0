@@ -684,8 +684,9 @@
       }
       const title = isArabic() ? (item.title_ar || item.title_en) : (item.title_en || item.title_ar);
       const description = isArabic() ? (item.description_ar || item.description_en) : (item.description_en || item.description_ar);
-      const deliverables = isArabic() ? item.deliverables_ar : item.deliverables_ar;
-      page.innerHTML = `<div class="hdr">${esc(title || item.service_code)}</div><div class="card"><p>${esc(description || "")}</p><p class="note">${tr("حالة الإتاحة: ","Availability: ")}${esc(item.availability_status || "")}</p></div><div class="card"><h3>${tr("المخرجات المتوقعة","Expected deliverables")}</h3><p>${esc(deliverables || tr("تحدد المخرجات بعد تأهيل الطلب واعتماد النطاق.","Deliverables are defined after qualification and scope approval."))}</p></div><div class="card"><h3>${tr("حدود الخدمة","Service limitations")}</h3><p>${esc(item.limitations_ar || "")}</p></div>`;
+      const deliverables = item.deliverables_ar || "";
+      const limitations = item.limitations_ar || "";
+      page.innerHTML = `<div class="hdr">${esc(title || item.service_code)}</div><div class="card"><p>${esc(description || "")}</p><p class="note">${tr("حالة الإتاحة: ","Availability: ")}${esc(item.availability_status || "")}</p></div><div class="card"><h3>${tr("المخرجات المتوقعة","Expected deliverables")}</h3><p>${esc(deliverables || tr("تحدد المخرجات بعد تأهيل الطلب واعتماد النطاق.","Deliverables are defined after qualification and scope approval."))}</p></div><div class="card"><h3>${tr("حدود الخدمة","Service limitations")}</h3><p>${esc(limitations)}</p></div>`;
     } catch (error) {
       if (page.isConnected) page.innerHTML = `<div class="card"><p class="note">${tr("تعذر تحميل تفاصيل الخدمة: ","Could not load service details: ")}${esc(error.message || "Unavailable")}</p></div>`;
     }
