@@ -239,7 +239,7 @@ def _reference_catalog_knowledge(language="ar"):
         "واعتماد المطابقة وحالة Published. إتاحة الخدمة تؤخذ من واجهة الخدمات المنشورة "
         "الحية فقط. إذا كان القالب قيد المراجعة فاذكر ذلك صراحةً.",
     ])
-    return "\\n".join(lines)
+    return "\n".join(lines)
 
 
 def _navigation_guidance(language="ar"):
