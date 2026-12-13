@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import vm from "node:vm";
 
 const guide = fs.readFileSync("frontend/egid-customer-guide.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
@@ -37,4 +38,8 @@ test("customer guidance is read-only and does not call backend or mutate records
 test("service worker refreshes the shell and caches the customer guide", () => {
   assert.match(worker, /egid-v28-customer-guide-navigation-20261213/);
   assert.match(worker, /\.\/frontend\/egid-customer-guide\.js/);
+});
+
+test("customer guide JavaScript parses without syntax errors", () => {
+  assert.doesNotThrow(() => new vm.Script(guide));
 });
