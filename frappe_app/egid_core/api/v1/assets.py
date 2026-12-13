@@ -603,7 +603,6 @@ def calculate_asset_cad_calibration(asset_name, source_crs, target_crs,
                                     source_units, control_points_json,
                                     vertices_json):
     """Fit a reviewer-controlled CAD affine transform and store it pending survey review."""
-    import json
     from egid_core.api.v1.cad import calibrate_affine, transform_polygon
 
     roles = frappe.get_roles()
