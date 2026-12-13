@@ -137,7 +137,7 @@ test("assistant knowledge is generated from the complete canonical RC7 catalog",
   assert.match(knowledge, /Reference durations,/);
   assert.match(knowledge, /def _navigation_guidance\(language="ar"\):/);
   assert.match(knowledge, /V29-INSPIRED NAVIGATION RULES/);
-  assert.match(knowledge, /EGID_KNOWLEDGE_VERSION = "2026-12-13\.1"/);
+  assert.match(knowledge, /EGID_KNOWLEDGE_VERSION = "2026-12-13\.2"/);
 });
 
 test("assistant navigation guidance covers every V16 route and preserves customer role boundaries", () => {
