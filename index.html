@@ -958,7 +958,7 @@ function cadOpportunityDetails(asset, isAr) {
     '<div class="cell"><span>'+label("نقاط التحكم المستخدمة","Control points used")+'</span><b class="val">'+n(asset.cadControlPointsCount,0)+'</b></div>'+
     '<div class="cell"><span>RMS</span><b class="val">'+n(asset.cadRmsErrorM,4)+' m</b></div>'+
     '<div class="cell"><span>'+label("أقصى انحراف","Maximum residual")+'</span><b class="val">'+n(asset.cadMaxResidualM,4)+' m</b></div>'+
-    '</div>'+ (approved ? '<h4>'+label("رسم حدود القطعة والأضلاع","Parcel outline and side lengths")+'</h4>'+drawing+dimensions+'<div class="note">'+label("الإحداثيات المسقطة (Easting / Northing) بالمتر وفق النظام المستهدف المسجل.","Projected Easting / Northing coordinates in metres under the recorded target CRS.")+'</div><div class="group">'+vertices.map((p,i)=>'<div class="cell"><span>P'+(i+1)+'</span><b class="val">'+n(p.x,3)+' , '+n(p.y,3)+'</b></div>').join("")+'</div>' : '')+
+    '</div>'+ (approved ? '<h4>'+label("رسم حدود القطعة والأضلاع","Parcel outline and side lengths")+'</h4>'+drawing+dimensions+'<div class="note">'+label("الإحداثيات المسقطة (Easting / Northing) بالمتر وفق النظام المستهدف المسجل.","Projected Easting / Northing coordinates in metres under the recorded target CRS.")+'</div><div class="group">'+vertices.map((p,i)=>'<div class="cell"><span>P'+(i+1)+'</span><b class="val">'+n(p.x,3)+' , '+n(p.y,3)+'</b></div>').join("")+'<h4>'+label("إحداثيات الخريطة WGS84","WGS84 map coordinates")+'</h4><div class="group">'+(asset.cadMapVertices||[]).map((p,i)=>'<div class="cell"><span>P'+(i+1)+' · Lat / Lon</span><b class="val">'+n(p.latitude,7)+' , '+n(p.longitude,7)+'</b></div>').join("")+'</div>'+'</div>' : '')+
     '</section>';
 }
 function view(name, arg) {
