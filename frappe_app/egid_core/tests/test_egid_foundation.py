@@ -374,7 +374,7 @@ class TestEGIDFoundation(FrappeTestCase):
             "qualify_brokerage_case", "assign_brokerage_case", "transition_brokerage_case",
             "submit_mandate", "approve_mandate", "transition_viewing",
             "transition_offer", "complete_deal", "issue_commission_invoice",
-            "record_commission_receipt",
+            "record_commission_receipt", "reconcile_commission_receipt",
         ):
             self.assertTrue(
                 callable(frappe.get_attr(f"egid_core.api.v1.brokerage.{method}")),
@@ -484,7 +484,8 @@ class TestEGIDFoundation(FrappeTestCase):
         receipt.commission = "EGID-COM-TEST-0001"
         receipt.amount = 25
         receipt.currency = "EGP"
-        receipt.payment_reference = "BANK-TRANSFER-TEST-0001"
+        receipt.payment_reference = "SETTLEMENT-TEST-0001"
+        receipt.confirmation_type = "Settlement Document"
         receipt.evidence_file = "/private/files/receipt-test.pdf"
 
         commission = SimpleNamespace(
@@ -577,6 +578,10 @@ class TestEGIDFoundation(FrappeTestCase):
             meta.get_field("reconciliation_status").default,
             "Pending Reconciliation",
         )
+        self.assertEqual(meta.get_field("payment_reference").reqd, 0)
+        self.assertEqual(meta.get_field("evidence_file").reqd, 0)
+        self.assertIsNotNone(meta.get_field("confirmation_type"))
+        self.assertIsNotNone(meta.get_field("confirmation_note"))
         for fieldname in (
             "payment_entry", "allocation_reference", "reconciled_by", "reconciled_on",
         ):
@@ -866,3 +871,32 @@ class TestEGIDFoundation(FrappeTestCase):
         with patch("frappe.get_roles", return_value=["EGID Client"]):
             with self.assertRaises(frappe.PermissionError):
                 submit_consultation_transfer_reference("EGID-REQ-TEST", "REFERENCE-123")
+
+
+    def test_brokerage_manual_settlement_confirmation_requires_a_reason_not_a_file(self):
+        from egid_core.egid_brokerage.doctype.egid_brokerage_payment_receipt.egid_brokerage_payment_receipt import (
+            EGIDBrokeragePaymentReceipt,
+        )
+        receipt = EGIDBrokeragePaymentReceipt({
+            "doctype": "EGID Brokerage Payment Receipt",
+            "name": "EGID-RCP-MANUAL-0001",
+            "commission": "EGID-COM-TEST-0001",
+            "amount": 25,
+            "currency": "EGP",
+            "confirmation_type": "Manual Confirmation",
+            "confirmation_note": "تم التحقق من السداد بواسطة الإدارة المالية.",
+        })
+        with (
+            patch("frappe.db.sql"),
+            patch("frappe.get_doc", return_value=SimpleNamespace(status="Invoiced", currency="EGP", commission_amount=100)),
+            patch("frappe.get_all", return_value=[]),
+            patch("frappe.get_roles", return_value=["EGID Finance Officer"]),
+        ):
+            receipt.validate()
+        receipt.confirmation_note = ""
+        with (
+            patch("frappe.db.sql"),
+            patch("frappe.get_roles", return_value=["EGID Finance Officer"]),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                receipt.validate()
