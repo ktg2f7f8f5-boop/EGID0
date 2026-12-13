@@ -194,6 +194,14 @@
       "read_only": 1
     },
     {
+      "fieldname": "cad_map_vertices_json",
+      "label": "WGS84 Map Vertices (Reviewed Boundary)",
+      "fieldtype": "Code",
+      "options": "JSON",
+      "read_only": 1,
+      "description": "Derived WGS84 map coordinates from the target projected CRS. Exposed publicly only after calibration and boundary approval."
+    },
+    {
       "fieldname": "cad_boundary_review_status",
       "label": "Parcel Boundary Review",
       "fieldtype": "Select",
