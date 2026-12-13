@@ -113,7 +113,7 @@
     const id = type === "category" ? "egid-v16-services" : type === "map" ? "egid-portal-map" : type === "page" ? (item.target_id || "") : type + "-" + index;
     return {type, id, title:title || t("محتوى EGID", "EGID content"), description:description || "",
       status:item.availability_status || (published ? t("منشور ومتاح", "Published and available") : t("مرجع قيد المراجعة", "Reference pending review")),
-      search:normalize([title, description, item.category_ar, item.category_en, item.city, item.industrial_zone, item.asset_type, item.scope, item.keywords, ...(item.steps || []), ...(item.tasks || [])].join(" "))};
+      search:normalize([title, description, item.category_ar, item.category_en, item.city, item.industrial_zone, item.asset_type, item.scope, item.scope_reference, item.authority, item.completion_gate, item.keywords, item.documents, item.required_documents, item.required_documents_json, item.deliverables_ar, item.limitations_ar, ...(item.steps || []), ...(item.tasks || [])].join(" "))};
   }
   function searchGuide(query) {
     const box = section.querySelector("#egid-guide-results");
