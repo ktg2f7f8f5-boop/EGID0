@@ -318,8 +318,9 @@
     } else {
       matches = allItems().filter(item => itemSearch([item.ar,item.en,item.route,item.keys]) .includes(q) || q.split(/\s+/).some(token => token.length>1 && itemSearch([item.ar,item.en,item.route,item.keys]).includes(token)));
       general.forEach(item => { if (normalize(item.keys+" "+item.title.join(" ")).includes(q) || q.split(/\s+/).some(token=>token.length>1 && normalize(item.keys).includes(token))) matches.unshift({ar:item.title[0],en:item.title[1],route:item.route,body:item.body}); });
-      matches = matches.slice(0,8);
+      matches = matches.filter(item => typeof window.canSee !== "function" || window.canSee(item.route)).slice(0,8);
     }
+    matches = matches.filter(item => typeof window.canSee !== "function" || window.canSee(item.route));
     if (!matches.length) {
       const empty = document.createElement("p");
       empty.className = "note";
