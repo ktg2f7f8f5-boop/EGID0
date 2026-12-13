@@ -399,6 +399,8 @@ def list_review_queue(start=0, page_length=20, verification_status="Pending Revi
                 "industrial_zone", "area_sqm", "transaction_type", "submitted_by", "license_status", "license_expiry_date",
                 "latitude", "longitude", "coordinate_source", "coordinate_status", "google_maps_url", "apple_maps_url",
                 "cad_source_vertices_json", "cad_source_crs", "cad_source_units", "cad_target_crs",
+                "cad_control_points_json", "cad_control_residuals_json", "cad_affine_parameters_json",
+                "cad_transformed_vertices_json", "cad_map_vertices_json",
                 "cad_calibration_status", "cad_calibration_method", "cad_control_points_count",
                 "cad_rms_error_m", "cad_max_residual_m", "cad_measured_area_sqm",
                 "cad_perimeter_m", "cad_boundary_review_status",
