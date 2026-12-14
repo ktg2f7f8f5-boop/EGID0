@@ -72,6 +72,51 @@ class TestEGIDFinanceApprovalGate(FrappeTestCase):
             with self.assertRaises(frappe.PermissionError):
                 EGIDConsultationPaymentReceipt.validate(receipt)
 
+    def test_system_manager_without_finance_cannot_create_consultation_settlement(self):
+        from egid_core.egid_services.doctype.egid_consultation_payment_receipt.egid_consultation_payment_receipt import (
+            EGIDConsultationPaymentReceipt,
+        )
+        receipt = frappe._dict(
+            amount=100, confirmation_type="Manual Confirmation",
+            confirmation_note="System Manager attempt", evidence_file=None,
+            is_new=lambda: True,
+        )
+        with (
+            patch("egid_core.egid_services.doctype.egid_consultation_payment_receipt.egid_consultation_payment_receipt.frappe.get_roles", return_value=["System Manager"]),
+            patch("egid_core.egid_services.doctype.egid_consultation_payment_receipt.egid_consultation_payment_receipt.frappe.throw", side_effect=frappe.PermissionError),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                EGIDConsultationPaymentReceipt.validate(receipt)
+
+    def test_owner_with_finance_role_cannot_create_consultation_settlement(self):
+        from egid_core.egid_services.doctype.egid_consultation_payment_receipt.egid_consultation_payment_receipt import (
+            EGIDConsultationPaymentReceipt,
+        )
+        receipt = frappe._dict(
+            amount=100, confirmation_type="Manual Confirmation",
+            confirmation_note="Dual-role owner attempt", evidence_file=None,
+            is_new=lambda: True,
+        )
+        with (
+            patch("egid_core.egid_services.doctype.egid_consultation_payment_receipt.egid_consultation_payment_receipt.frappe.get_roles", return_value=["EGID Owner", "EGID Finance Officer"]),
+            patch("egid_core.egid_services.doctype.egid_consultation_payment_receipt.egid_consultation_payment_receipt.frappe.throw", side_effect=frappe.PermissionError),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                EGIDConsultationPaymentReceipt.validate(receipt)
+
+    def test_consultation_receipt_permissions_are_owner_read_only_and_finance_operational(self):
+        meta = frappe.get_meta("EGID Consultation Payment Receipt")
+        finance_rows = [row for row in meta.permissions if row.role == "EGID Finance Officer"]
+        owner_rows = [row for row in meta.permissions if row.role == "EGID Owner"]
+        self.assertTrue(any(row.read and row.write and row.create for row in finance_rows))
+        self.assertTrue(any(row.read for row in owner_rows))
+        self.assertFalse(any(row.write or row.create or row.delete for row in owner_rows))
+        self.assertFalse(any(row.role in {"System Manager", "EGID Read Only Auditor"} for row in meta.permissions))
+        self.assertIn(
+            "egid_core.permissions.egid_finance_record_has_permission",
+            frappe.get_hooks("has_permission").get("EGID Consultation Payment Receipt", []),
+        )
+
     def test_finance_rejection_requires_a_reason_before_locking_request(self):
         from egid_core.api.v1 import finance_approvals
         with (
