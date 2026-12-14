@@ -281,7 +281,11 @@ def manage_expert_session(session_name=None, payload=None):
         _range(start, end, "الموعد المؤكد", required=True)
         if not doc.expert_user or not doc.expert_profile:
             frappe.throw("يجب إسناد خبير معتمد قبل تأكيد الجلسة.")
-        # Reuse the transaction-scoped day mutex to prevent concurrent double-booking.\n        from egid_core.api.v1.requests import _lock_consultation_days\n        _lock_consultation_days(start, end)\n        _check_expert_availability(doc.expert_user, start, end, data.get("session_mode", doc.session_mode))\n        _check_expert_conflict(doc.expert_user, start, end, exclude=doc.name)
+        # Reuse the transaction-scoped day mutex to prevent concurrent double-booking.
+        from egid_core.api.v1.requests import _lock_consultation_days
+        _lock_consultation_days(start, end)
+        _check_expert_availability(doc.expert_user, start, end, data.get("session_mode", doc.session_mode))
+        _check_expert_conflict(doc.expert_user, start, end, exclude=doc.name)
     else:
         _range(start, end, "الموعد المجدول")
     doc.scheduled_start, doc.scheduled_end = start, end
