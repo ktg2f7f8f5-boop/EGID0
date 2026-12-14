@@ -24,7 +24,7 @@ Use this page as the entry point for project decisions, architecture, and operat
 - [Project structure and release gates](PROJECT_STRUCTURE_AND_RELEASE_GATES.md) — source-file responsibilities, environment configuration, applied migrations, and remaining release gates.
 - [Structure reorganization v2](STRUCTURE_REORGANIZATION_V2.md) — target modular-monolith layout, dependency rules, and gated extraction sequence.
 - [Role, platform and agent separation](ROLE_PLATFORM_AGENT_SEPARATION.md) — portal boundaries, human roles, machine identities, least privilege, and separation-of-duties controls.
-- [Current engineering audit](ENGINEERING_AUDIT_2026-12-03.md) — latest verified repository, Supabase, and readiness state.
+- [Current engineering audit](ENGINEERING_AUDIT_2026-12-03.md) — latest verified repository, Supabase, and readiness state.\n- [Selective source-branch audit — 2026-12-14](../reports/agent-reviews/2026-12-14-frappe-source-branch-audit.md) — eight-branch comparison, EGID3 reference findings, and selective-port decisions.
 
 - [مراجعة جاهزية دورة الوساطة الصناعية](../reports/ai/2026-12-07-brokerage-workflow-readiness.md) — مخطط الجداول، RLS، سجل التدقيق، الفجوات والخطوات التالية.
 
