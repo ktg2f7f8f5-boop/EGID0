@@ -65,9 +65,30 @@ def transition_offer(name, status):
     doc = frappe.get_doc("EGID Brokerage Offer", name)
     if status not in allowed.get(doc.status, set()):
         frappe.throw("Invalid offer status transition.")
-    doc.status = status
     if status == "Accepted":
+        # Serialize all acceptance attempts for this case. The parent-row lock
+        # prevents two concurrent requests from both observing "no accepted offer".
+        frappe.db.sql(
+            "SELECT name FROM `tabEGID Brokerage Case` WHERE name = %s FOR UPDATE",
+            doc.brokerage_case,
+        )
+        accepted = frappe.db.sql(
+            """
+            SELECT name
+            FROM `tabEGID Brokerage Offer`
+            WHERE brokerage_case = %s
+              AND status = 'Accepted'
+              AND name != %s
+            LIMIT 1
+            FOR UPDATE
+            """,
+            (doc.brokerage_case, doc.name),
+            as_dict=True,
+        )
+        if accepted:
+            frappe.throw("Only one offer can be accepted for a brokerage case.")
         doc.accepted_on = frappe.utils.now_datetime()
+    doc.status = status
     return _save_workflow_action(doc)
 
 
