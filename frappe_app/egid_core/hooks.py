@@ -26,6 +26,7 @@ has_permission = {
     "EGID Expert Availability": "egid_core.permissions.expert_availability_has_permission",
     "EGID Brokerage Commission": "egid_core.permissions.egid_finance_record_has_permission",
     "EGID Brokerage Payment Receipt": "egid_core.permissions.egid_finance_record_has_permission",
+    "EGID Consultation Payment Receipt": "egid_core.permissions.egid_finance_record_has_permission",
     # Deny customer access to staff timeline entries on customer-readable records.
     "Comment": "egid_core.permissions.egid_comment_has_permission",
 }
