@@ -41,12 +41,13 @@ class TestEGIDBrokerageWorkflow(FrappeTestCase):
                 with patch("egid_core.api.v1.brokerage.frappe.get_doc", return_value=offer):
                     with patch(
                         "egid_core.api.v1.brokerage.frappe.db.sql",
-                        side_effect=[[], [{"name": "EGID-OFR-OTHER"}]],
+                        side_effect=[[{"name": offer.brokerage_case}], [{"name": offer.name, "status": "Submitted", "brokerage_case": offer.brokerage_case}], [{"name": "EGID-OFR-OTHER"}]],
                     ):
                         with patch.object(offer, "save") as save:
                             with self.assertRaises(frappe.ValidationError):
                                 brokerage.transition_offer(offer.name, "Accepted")
 
+        self.assertEqual(sql.call_count, 3)
         save.assert_not_called()
 
     def test_offer_transition_rejects_stale_orm_status_after_row_lock(self):
@@ -63,6 +64,7 @@ class TestEGIDBrokerageWorkflow(FrappeTestCase):
         self.assertIn("FOR UPDATE", sql.call_args_list[0].args[0])
         self.assertIn("FOR UPDATE", sql.call_args_list[1].args[0])
         save.assert_not_called()
+
     def test_complete_deal_locks_and_uses_current_deal_state(self):
         deal = MagicMock()
         deal.name = "EGID-DAL-TEST"
