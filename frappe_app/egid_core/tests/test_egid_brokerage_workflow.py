@@ -67,3 +67,21 @@ class TestEGIDBrokerageWorkflow(FrappeTestCase):
         field = frappe.get_meta("EGID Brokerage Deal").get_field("accepted_offer")
         self.assertIsNotNone(field)
         self.assertTrue(field.unique)
+
+    def test_system_manager_cannot_create_commission_receipt_directly(self):
+        from types import SimpleNamespace
+        from egid_core.egid_brokerage.doctype.egid_brokerage_payment_receipt.egid_brokerage_payment_receipt import (
+            EGIDBrokeragePaymentReceipt,
+        )
+
+        receipt = SimpleNamespace(
+            is_new=lambda: True,
+            confirmation_type="Manual Confirmation",
+            confirmation_note="Attempt to bypass the finance-only workflow.",
+        )
+        with patch(
+            "egid_core.egid_brokerage.doctype.egid_brokerage_payment_receipt.egid_brokerage_payment_receipt.frappe.get_roles",
+            return_value={"System Manager"},
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                EGIDBrokeragePaymentReceipt.validate(receipt)
