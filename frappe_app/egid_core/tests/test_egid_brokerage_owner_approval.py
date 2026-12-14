@@ -228,6 +228,32 @@ class TestEGIDBrokerageOwnerApproval(FrappeTestCase):
                 brokerage.issue_commission_invoice(name="EGID-COM-TEST")
         get_doc.assert_not_called()
 
+    def test_owner_with_finance_role_is_read_only_on_brokerage_financial_records(self):
+        from egid_core.permissions import egid_finance_record_has_permission
+
+        doc = SimpleNamespace()
+        with patch("frappe.get_roles", return_value={"EGID Owner", "EGID Finance Officer"}):
+            self.assertIsNone(egid_finance_record_has_permission(
+                doc, "dual-role-finance-test@example.test", "read"
+            ))
+            self.assertFalse(egid_finance_record_has_permission(
+                doc, "dual-role-finance-test@example.test", "write"
+            ))
+            self.assertFalse(egid_finance_record_has_permission(
+                doc, "dual-role-finance-test@example.test", "create"
+            ))
+
+    def test_owner_with_finance_role_cannot_create_brokerage_finance_documents(self):
+        dual_roles = {"EGID Owner", "EGID Finance Officer"}
+        with patch("frappe.get_roles", return_value=dual_roles):
+            commission = frappe.get_doc({"doctype": "EGID Brokerage Commission"})
+            with self.assertRaises(frappe.PermissionError):
+                commission.before_insert()
+
+            receipt = frappe.get_doc({"doctype": "EGID Brokerage Payment Receipt"})
+            with self.assertRaises(frappe.PermissionError):
+                receipt.validate()
+
     def test_commission_snapshot_fields_cannot_be_changed_after_issue(self):
         from egid_core.egid_brokerage.doctype.egid_brokerage_commission.egid_brokerage_commission import (
             EGIDBrokerageCommission,
