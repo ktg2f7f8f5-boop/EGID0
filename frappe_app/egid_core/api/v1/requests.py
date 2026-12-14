@@ -223,11 +223,25 @@ def set_consultation_fee(name, fee_amount, currency="EGP", due_date=None):
         "Paid" if paid == amount else
         "Partially Paid" if paid > 0 else "Unpaid"
     )
+    # Any change to the agreed fee invalidates prior financial disclosure approvals.
+    doc.consultation_payment_reviewed_by = None
+    doc.consultation_payment_reviewed_on = None
+    doc.consultation_payment_review_note = None
+    doc.finance_review_status = "Pending Review"
+    doc.finance_reviewed_by = None
+    doc.finance_reviewed_on = None
+    doc.finance_review_note = None
+    doc.owner_approval_status = "Awaiting Finance Review"
+    doc.owner_approved_by = None
+    doc.owner_approved_on = None
+    doc.owner_approval_note = None
     frappe.flags.egid_consultation_payment_action = True
+    frappe.flags.egid_finance_approval_action = True
     try:
         doc.save(ignore_permissions=True)
     finally:
         frappe.flags.egid_consultation_payment_action = False
+        frappe.flags.egid_finance_approval_action = False
     return {"name": doc.name, "consultation_fee_amount": amount,
             "currency": currency, "due_date": doc.consultation_due_date,
             "consultation_fee_rate": 15}
@@ -389,7 +403,11 @@ def review_service_request_financials(name, decision, review_note=None):
     doc.owner_approval_note = None
     doc.owner_approved_by = None
     doc.owner_approved_on = None
-    doc.save(ignore_permissions=True)
+    frappe.flags.egid_finance_approval_action = True
+    try:
+        doc.save(ignore_permissions=True)
+    finally:
+        frappe.flags.egid_finance_approval_action = False
     doc.add_comment(
         "Edit",
         "EGID finance review {0} by {1}. {2}".format(
@@ -428,7 +446,11 @@ def approve_service_request_financial_disclosure(name, decision, approval_note=N
     doc.owner_approval_note = (approval_note or "").strip() or None
     doc.owner_approved_by = frappe.session.user
     doc.owner_approved_on = frappe.utils.now_datetime()
-    doc.save(ignore_permissions=True)
+    frappe.flags.egid_finance_approval_action = True
+    try:
+        doc.save(ignore_permissions=True)
+    finally:
+        frappe.flags.egid_finance_approval_action = False
     doc.add_comment(
         "Edit",
         "EGID owner financial disclosure {0} by {1}. {2}".format(
