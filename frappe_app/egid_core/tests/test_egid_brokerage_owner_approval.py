@@ -202,11 +202,15 @@ class TestEGIDBrokerageOwnerApproval(FrappeTestCase):
 
         doc = SimpleNamespace(deal="EGID-DAL-00001")
         with patch(
-            "egid_core.egid_brokerage.doctype.egid_brokerage_commission.egid_brokerage_commission.frappe.db.exists",
-            return_value="EGID-COM-00001",
+            "egid_core.egid_brokerage.doctype.egid_brokerage_commission.egid_brokerage_commission.frappe.get_roles",
+            return_value={"EGID Finance Officer"},
         ):
-            with self.assertRaises(frappe.ValidationError):
-                EGIDBrokerageCommission.before_insert(doc)
+            with patch(
+                "egid_core.egid_brokerage.doctype.egid_brokerage_commission.egid_brokerage_commission.frappe.db.exists",
+                return_value="EGID-COM-00001",
+            ):
+                with self.assertRaises(frappe.ValidationError):
+                    EGIDBrokerageCommission.before_insert(doc)
 
     def test_commission_deal_link_is_unique_in_doctype_schema(self):
         field = frappe.get_meta("EGID Brokerage Commission").get_field("deal")
