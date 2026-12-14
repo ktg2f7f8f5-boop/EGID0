@@ -244,6 +244,35 @@ def get_my_egid_portal_overview():
     for project in projects:
         project["milestones"] = milestones_by_project.get(project.name, [])
 
+    # Financial disclosure is a separate projection, gated by both approvals.
+    approved_financials = {}
+    request_names = [request.name for request in requests]
+    if request_names:
+        rows = frappe.get_all(
+            "EGID Service Request",
+            filters={
+                "name": ["in", request_names],
+                "finance_review_status": "Approved",
+                "owner_approval_status": "Approved",
+            },
+            fields=[
+                "name", "consultation_fee_amount", "consultation_fee_currency",
+                "consultation_amount_paid", "consultation_remaining_balance",
+                "consultation_payment_status", "consultation_due_date",
+            ],
+            limit_page_length=50,
+        )
+        approved_financials = {row.name: {
+            "fee_amount": row.consultation_fee_amount,
+            "currency": row.consultation_fee_currency,
+            "amount_paid": row.consultation_amount_paid,
+            "remaining_balance": row.consultation_remaining_balance,
+            "payment_status": row.consultation_payment_status,
+            "due_date": row.consultation_due_date,
+        } for row in rows}
+    for request in requests:
+        request["financial_summary"] = approved_financials.get(request.name)
+
     return {"customer": user, "total_requests": len(requests), "total_projects": len(projects),
             "requests": requests, "projects": projects, "scope": "owner_only"}
 
