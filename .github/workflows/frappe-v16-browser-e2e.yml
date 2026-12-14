@@ -87,9 +87,32 @@ jobs:
             bench --site egid.local install-app egid_core
             bench --site egid.local install-app crm
             bench --site egid.local migrate
-            # Build core, ERPNext, CRM and EGID web assets before browser acceptance.
+            # Frappe v16 uses the plural --apps option with a comma-separated app list.
             # EGID is static hook-served assets, not an independent esbuild app.
-            bench build --app frappe --app erpnext --app crm
+            bench build --apps frappe,erpnext,crm
+            # Fail here (with a useful diagnostic) if the login/website bundles were not emitted.
+            python - <<'PY'
+            from pathlib import Path
+            assets = Path("sites/assets")
+            required = {
+                "Frappe login CSS": assets / "frappe/dist/css",
+                "Frappe website JS": assets / "frappe/dist/js",
+                "ERPNext website CSS": assets / "erpnext/dist/css",
+            }
+            patterns = {
+                "Frappe login CSS": "login.bundle*.css",
+                "Frappe website JS": "frappe-web.bundle*.js",
+                "ERPNext website CSS": "erpnext-web.bundle*.css",
+            }
+            missing = []
+            for label, folder in required.items():
+                matches = list(folder.glob(patterns[label])) if folder.exists() else []
+                print(f"{label}: {matches[:5]}")
+                if not matches:
+                    missing.append(f"{label} ({folder / patterns[label]})")
+            if missing:
+                raise SystemExit("Missing built browser assets: " + ", ".join(missing))
+            PY
             # Select the test site for hostname-based requests served by bench.
             bench use egid.local
           '
