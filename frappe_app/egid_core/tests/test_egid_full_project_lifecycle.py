@@ -161,7 +161,31 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
                     project=project.name, project_stage="Opportunity",
                 )
 
-            # 6. Internal activity remains outside the customer-facing portal.
+            # 6. Walk the canonical lifecycle forward through operation and expansion.
+            for stage in (
+                "Feasibility", "Site Selection", "Land / Facility Acquisition",
+                "Licensing", "Design & Engineering", "Financing", "Procurement",
+                "Construction & Installation", "Pre-Operation", "Operation", "Expansion",
+            ):
+                lifecycle_result = projects.transition_egid_project(
+                    project=project.name,
+                    project_stage=stage,
+                    note="اجتياز مرحلة دورة الحياة: " + stage,
+                )
+                self.assertEqual(lifecycle_result["project_stage"], stage)
+
+            project.reload()
+            project.actual_completion_date = frappe.utils.nowdate()
+            project.save()
+            completed = projects.transition_egid_project(
+                project=project.name,
+                project_status="Completed",
+                note="اكتملت دورة المشروع بعد التشغيل والتوسع.",
+            )
+            self.assertEqual(completed["project_status"], "Completed")
+            self.assertEqual(completed["project_stage"], "Closed")
+
+            # 7. Internal activity remains outside the customer-facing portal.
             projects.add_egid_project_comment(
                 project=project.name, content="ملاحظة داخلية سرية للاختبار."
             )
@@ -170,7 +194,7 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
                 "EGID_INTERNAL_ONLY_SENTINEL",
             )
 
-            # 7. Customer portal exposes only the authenticated owner's request/project.
+            # 8. Customer portal exposes only the authenticated owner's request/project.
             frappe.set_user(client_email)
             portal = projects.get_my_egid_portal_overview()
             self.assertEqual(portal["scope"], "owner_only")
@@ -182,7 +206,7 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             self.assertNotIn("internal_notes", portal["projects"][0])
             self.assertNotIn("EGID_INTERNAL_ONLY_SENTINEL", str(portal))
 
-            # Another authenticated customer must not see this customer's records.
+            # 9. Another authenticated customer must not see this customer's records.
             frappe.set_user(other_client_email)
             other_portal = projects.get_my_egid_portal_overview()
             self.assertEqual(other_portal["scope"], "owner_only")
