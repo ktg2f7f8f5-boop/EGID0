@@ -415,7 +415,7 @@ class TestEGIDFoundation(FrappeTestCase):
     def test_receipt_reconciliation_fails_closed_without_erpnext_and_owner_approval(self):
         from egid_core.api.v1.brokerage import reconcile_commission_receipt
 
-        with patch("egid_core.api.v1.brokerage._require_role"):
+        with patch("egid_core.api.v1.brokerage._require_finance_operator"):
             with self.assertRaises(frappe.ValidationError):
                 reconcile_commission_receipt("EGID-RCP-TEST")
 
@@ -430,7 +430,7 @@ class TestEGIDFoundation(FrappeTestCase):
             save=Mock(),
         )
         with (
-            patch("egid_core.api.v1.brokerage._require_role"),
+            patch("egid_core.api.v1.brokerage._require_finance_operator"),
             patch("egid_core.api.v1.brokerage.frappe.get_doc", return_value=stale_doc),
             patch("egid_core.api.v1.brokerage._lock_brokerage_commission") as lock_commission,
             patch(
@@ -1078,8 +1078,7 @@ class TestEGIDFoundation(FrappeTestCase):
         self.assertEqual(meta.get_field("settlement_reference").permlevel, 1)
         self.assertEqual(meta.get_field("confirmation_note").permlevel, 1)
         auditor = [p for p in meta.permissions if p.role == "EGID Read Only Auditor"]
-        self.assertTrue(auditor)
-        self.assertTrue(all(p.read and not p.write and not p.create and not p.delete for p in auditor))
+        self.assertFalse(auditor, "Financial settlement records are private to Owner and Finance.")
         with patch("frappe.get_roles", return_value=["EGID Finance Officer"]):
             finance_fields = set(meta.get_permitted_fieldnames(user="finance@example.test", permission_type="read"))
         with patch("frappe.get_roles", return_value=["EGID Read Only Auditor"]):
