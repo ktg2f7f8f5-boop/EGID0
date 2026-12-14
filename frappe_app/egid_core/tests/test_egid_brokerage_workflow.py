@@ -49,6 +49,62 @@ class TestEGIDBrokerageWorkflow(FrappeTestCase):
 
         save.assert_not_called()
 
+    def test_complete_deal_locks_and_uses_current_deal_state(self):
+        deal = MagicMock()
+        deal.name = "EGID-DAL-TEST"
+        deal.status = "Pending"
+        deal.mandate = "EGID-MAN-TEST"
+        deal.brokerage_case = "EGID-CASE-TEST"
+        mandate = MagicMock()
+        case = MagicMock()
+        locked = {
+            "name": deal.name,
+            "status": "Pending",
+            "mandate": deal.mandate,
+            "brokerage_case": deal.brokerage_case,
+        }
+        with patch("egid_core.api.v1.brokerage.frappe.get_roles", return_value={"EGID Brokerage Officer"}):
+            with patch.dict(frappe.session, {"user": "brokerage-workflow-test@example.test"}):
+                with patch("egid_core.api.v1.brokerage.frappe.db.sql", return_value=[locked]) as sql:
+                    with patch("egid_core.api.v1.brokerage.frappe.get_doc", side_effect=[deal, mandate, case]):
+                        with patch("egid_core.api.v1.brokerage.frappe.utils.now_datetime", return_value="2026-12-14 20:00:00"):
+                            with patch("egid_core.api.v1.brokerage._save_workflow_action", return_value={"name": deal.name, "status": "Completed"}) as save_action:
+                                result = brokerage.complete_deal(deal.name, "AGREEMENT-001")
+
+        self.assertEqual(result["status"], "Completed")
+        self.assertEqual(deal.status, "Completed")
+        self.assertEqual(deal.agreement_reference, "AGREEMENT-001")
+        self.assertEqual(mandate.status, "Completed")
+        self.assertEqual(case.status, "Won")
+        self.assertIn("FOR UPDATE", sql.call_args.args[0])
+        self.assertEqual(sql.call_count, 1)
+        save_action.assert_called_once_with(deal)
+        mandate.save.assert_called_once()
+        case.save.assert_called_once()
+
+    def test_complete_deal_rejects_stale_pending_orm_snapshot(self):
+        deal = MagicMock()
+        deal.name = "EGID-DAL-TEST"
+        deal.status = "Pending"  # Simulate a stale ORM snapshot.
+        deal.mandate = "EGID-MAN-TEST"
+        deal.brokerage_case = "EGID-CASE-TEST"
+        locked = {
+            "name": deal.name,
+            "status": "Completed",
+            "mandate": deal.mandate,
+            "brokerage_case": deal.brokerage_case,
+        }
+        with patch("egid_core.api.v1.brokerage.frappe.get_roles", return_value={"EGID Brokerage Officer"}):
+            with patch.dict(frappe.session, {"user": "brokerage-workflow-test@example.test"}):
+                with patch("egid_core.api.v1.brokerage.frappe.db.sql", return_value=[locked]) as sql:
+                    with patch("egid_core.api.v1.brokerage.frappe.get_doc", return_value=deal):
+                        with patch("egid_core.api.v1.brokerage._save_workflow_action") as save_action:
+                            with self.assertRaises(frappe.ValidationError):
+                                brokerage.complete_deal(deal.name, "AGREEMENT-001")
+
+        self.assertIn("FOR UPDATE", sql.call_args.args[0])
+        save_action.assert_not_called()
+
     def test_deal_cannot_be_created_twice_for_the_same_accepted_offer(self):
         from types import SimpleNamespace
         from egid_core.egid_brokerage.doctype.egid_brokerage_deal.egid_brokerage_deal import (
