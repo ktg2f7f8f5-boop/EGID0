@@ -40,8 +40,8 @@ class TestEGIDFoundation(FrappeTestCase):
             "EGID Service Request": ("internal_notes", {"System Manager", "EGID Project Manager"}),
             "EGID Brokerage Case": ("qualification_notes", {"System Manager", "EGID Brokerage Officer"}),
             "EGID Brokerage Mandate": ("internal_notes", {"System Manager", "EGID Brokerage Officer"}),
-            "EGID Brokerage Commission": ("internal_notes", {"System Manager", "EGID Finance Officer"}),
-            "EGID Brokerage Payment Receipt": ("notes", {"System Manager", "EGID Finance Officer"}),
+            "EGID Brokerage Commission": ("internal_notes", {"EGID Finance Officer"}),
+            "EGID Brokerage Payment Receipt": ("notes", {"EGID Finance Officer"}),
         }
         for doctype, (fieldname, allowed_roles) in expected.items():
             meta = frappe.get_meta(doctype)
