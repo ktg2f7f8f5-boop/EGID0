@@ -21,8 +21,8 @@ class EGIDConsultationPaymentReceipt(Document):
         if not self.is_new():
             frappe.throw("Consultation settlement records are append-only and cannot be edited.")
         roles = set(frappe.get_roles())
-        if "EGID Owner" in roles or not roles.intersection({"EGID Finance Officer", "System Manager"}):
-            frappe.throw("Only an independent EGID Finance Officer or System Manager may record settlements.", frappe.PermissionError)
+        if "EGID Owner" in roles or "EGID Finance Officer" not in roles:
+            frappe.throw("Only an independent EGID Finance Officer may record settlements.", frappe.PermissionError)
         frappe.db.sql(
             "SELECT name FROM `tabEGID Service Request` WHERE name = %s FOR UPDATE",
             self.service_request,
