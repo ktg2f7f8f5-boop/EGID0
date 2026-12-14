@@ -1,4 +1,7 @@
+from queue import Queue
+from threading import Event, Thread
 from unittest.mock import MagicMock, patch
+from uuid import uuid4
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
@@ -174,3 +177,73 @@ class TestEGIDBrokerageWorkflow(FrappeTestCase):
         ):
             with self.assertRaises(frappe.PermissionError):
                 EGIDBrokerageCommission.before_insert(commission)
+
+    def test_mariadb_independent_sessions_serialize_row_lock(self):
+        if frappe.conf.db_type != "mariadb":
+            self.skipTest("This concurrency test requires MariaDB/InnoDB.")
+
+        site = frappe.local.site
+        sites_path = frappe.local.sites_path
+        table = "egid_lock_probe_" + uuid4().hex
+        quoted_table = "`" + table + "`"
+        frappe.db.sql_ddl(
+            "CREATE TABLE " + quoted_table + " (name VARCHAR(140) PRIMARY KEY, value INT NOT NULL) ENGINE=InnoDB"
+        )
+        frappe.db.sql("INSERT INTO " + quoted_table + " (name, value) VALUES (%s, %s)", ("probe", 0))
+        frappe.db.commit()
+
+        first_locked = Event()
+        release_first = Event()
+        second_started = Event()
+        second_locked = Event()
+        errors = Queue()
+
+        def session_worker(is_first):
+            try:
+                frappe.init(site=site, sites_path=sites_path)
+                frappe.connect()
+                frappe.db.sql("SET SESSION innodb_lock_wait_timeout = 10")
+                frappe.db.sql("START TRANSACTION")
+                if is_first:
+                    frappe.db.sql("SELECT name FROM " + quoted_table + " WHERE name = %s FOR UPDATE", "probe")
+                    first_locked.set()
+                    if not release_first.wait(8):
+                        raise TimeoutError("First MariaDB session was not released.")
+                    frappe.db.commit()
+                else:
+                    second_started.set()
+                    frappe.db.sql("SELECT name FROM " + quoted_table + " WHERE name = %s FOR UPDATE", "probe")
+                    second_locked.set()
+                    frappe.db.commit()
+            except BaseException as exc:
+                errors.put(exc)
+            finally:
+                try:
+                    frappe.destroy()
+                except Exception as close_error:
+                    errors.put(close_error)
+
+        first = Thread(target=session_worker, args=(True,), daemon=True)
+        second = Thread(target=session_worker, args=(False,), daemon=True)
+        try:
+            first.start()
+            self.assertTrue(first_locked.wait(8), "First independent MariaDB session did not acquire the row lock.")
+            second.start()
+            self.assertTrue(second_started.wait(8), "Second independent MariaDB session did not start its lock query.")
+            self.assertFalse(
+                second_locked.wait(0.5),
+                "Second session acquired the row while the first session still held FOR UPDATE.",
+            )
+            release_first.set()
+            self.assertTrue(second_locked.wait(8), "Second session did not acquire the row after the first committed.")
+            first.join(8)
+            second.join(8)
+            self.assertFalse(first.is_alive(), "First MariaDB session did not finish.")
+            self.assertFalse(second.is_alive(), "Second MariaDB session did not finish.")
+            if not errors.empty():
+                raise errors.get()
+        finally:
+            release_first.set()
+            first.join(8)
+            second.join(8)
+            frappe.db.sql_ddl("DROP TABLE IF EXISTS " + quoted_table)
