@@ -267,7 +267,7 @@ def get_my_egid_portal_overview():
             "currency": row.consultation_fee_currency,
             "amount_paid": row.consultation_amount_paid,
             "remaining_balance": row.consultation_remaining_balance,
-            "payment_status": row.consultation_payment_status,
+            "payment_state": row.consultation_payment_status,
             "due_date": row.consultation_due_date,
         } for row in rows}
     for request in requests:
