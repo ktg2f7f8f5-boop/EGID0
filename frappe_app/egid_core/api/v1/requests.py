@@ -184,18 +184,9 @@ def request_consultation_slot(name, requested_datetime):
 
 
 def _require_finance_operator():
-    """Allow only the dedicated Finance Officer role to execute financial operations."""
-    roles = set(frappe.get_roles())
-    if (
-        frappe.session.user == "Guest"
-        or "EGID Owner" in roles
-        or "EGID Finance Officer" not in roles
-    ):
-        frappe.throw(
-            "هذا الإجراء المالي متاح لموظف الإدارة المالية المعتمد فقط.",
-            frappe.PermissionError,
-        )
-    return frappe.session.user
+    """Use the centralized SoD guard for consultation and request finance actions."""
+    from egid_core.security import require_finance_operator
+    return require_finance_operator("service_request_finance")
 
 
 @frappe.whitelist(methods=["POST"])
