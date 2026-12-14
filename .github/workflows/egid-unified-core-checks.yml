@@ -41,7 +41,7 @@ jobs:
               json.loads(path.read_text(encoding="utf-8"))
               print(f"valid: {path}")
           PY
-      - name: Check frontend adapter syntax
+      - name: Check Frappe frontend adapter and Desk script syntax
         run: |
           node --check frontend/egid-frappe-client.js
           node --check frontend/egid-frappe-workflows.js
@@ -53,9 +53,7 @@ jobs:
           node --check frappe_app/egid_core/public/js/egid-portal-rc7-catalog.js
           node --check frappe_app/egid_core/public/js/egid-brokerage-payment-receipt.js
           node --check frappe_app/egid_core/egid_core/page/egid_asset_review/egid_asset_review.js
-      - name: Install frontend dependencies
+      - name: Install test-only Node dependencies
         run: npm install --no-audit --no-fund
-      - name: Run EGID UI smoke tests
+      - name: Run retained contract tests
         run: npm test
-      - name: Build EGID preview application
-        run: npm run build
