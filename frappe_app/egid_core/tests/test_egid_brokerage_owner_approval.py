@@ -121,10 +121,10 @@ class TestEGIDBrokerageOwnerApproval(FrappeTestCase):
         with patch("egid_core.api.v1.brokerage.frappe.get_roles", return_value={"EGID Owner"}):
             with patch.dict(frappe.session, {"user": "egid-owner-test@example.test"}):
                 with patch("egid_core.api.v1.brokerage.frappe.get_doc", side_effect=[receipt, commission]):
-                    with patch("egid_core.api.v1.brokerage._lock_brokerage_commission", return_value=SimpleNamespace(
-                        name="EGID-COM-TEST", status="Pending", currency="EGP",
-                        commission_amount=1000, erpnext_sales_invoice=None,
-                    )):
+                    with patch("egid_core.api.v1.brokerage._lock_brokerage_commission", return_value={
+                        "name": "EGID-COM-TEST", "status": "Pending", "currency": "EGP",
+                        "commission_amount": 1000, "erpnext_sales_invoice": None,
+                    }):
                         with patch("egid_core.api.v1.brokerage._lock_brokerage_receipt", return_value=SimpleNamespace(
                             commission="EGID-COM-TEST",
                             reconciliation_status="Reconciled",
