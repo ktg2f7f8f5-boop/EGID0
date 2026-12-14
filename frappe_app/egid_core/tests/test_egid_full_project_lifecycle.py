@@ -23,6 +23,21 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             user.insert(ignore_permissions=True)
         return email
 
+    def _make_finance_officer(self, suffix):
+        email = f"egid-finance-{suffix}@example.test"
+        if not frappe.db.exists("User", email):
+            user = frappe.get_doc({
+                "doctype": "User",
+                "email": email,
+                "first_name": f"EGID Finance {suffix}",
+                "enabled": 1,
+                "user_type": "System User",
+                "send_welcome_email": 0,
+                "roles": [{"role": "EGID Finance Officer"}],
+            })
+            user.insert(ignore_permissions=True)
+        return email
+
     def test_client_request_to_project_licensing_milestone_and_owner_portal(self):
         from egid_core.api.v1 import requests, projects, compliance
 
@@ -363,7 +378,10 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
                     project_type="Factory / Facility Development",
                 )
 
-            # 5. Commission is derived from the approved mandate snapshot, never free-entered.
+            # 5. Commission issuance belongs to a dedicated Finance Officer account,
+            # never Administrator / EGID Owner or a dual-role owner account.
+            finance_email = self._make_finance_officer(suffix)
+            frappe.set_user(finance_email)
             commission = frappe.get_doc({
                 "doctype": "EGID Brokerage Commission",
                 "commission_reference": f"COMMISSION-{suffix}",
