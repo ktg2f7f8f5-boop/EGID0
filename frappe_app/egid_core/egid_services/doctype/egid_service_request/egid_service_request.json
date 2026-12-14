@@ -456,23 +456,11 @@
       "permlevel": 0
     },
     {
-      "role": "System Manager",
-      "read": 1,
-      "write": 1,
-      "permlevel": 2
-    },
-    {
       "role": "EGID Finance Officer",
       "read": 1,
       "write": 0,
       "permlevel": 2,
       "report": 1
-    },
-    {
-      "role": "System Manager",
-      "read": 1,
-      "write": 1,
-      "permlevel": 3
     },
     {
       "role": "EGID Finance Officer",
