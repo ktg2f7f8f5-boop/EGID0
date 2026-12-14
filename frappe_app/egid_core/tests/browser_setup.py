@@ -21,6 +21,7 @@ def create_browser_test_user():
         "first_name": "EGID Browser Test Client",
         "enabled": 1,
         "user_type": "Website User",
+        "language": "ar",
         "send_welcome_email": 0,
     })
     user.insert(ignore_permissions=True)
