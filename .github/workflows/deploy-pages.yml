@@ -8,10 +8,17 @@ on:
       - "index.html"
       - "src/**"
       - "public/**"
+      - "frontend/**"
+      - "fonts/**"
+      - "tests/**"
       - "package.json"
       - "vite.config.ts"
       - "tsconfig*.json"
-      - "tests/**"
+      - "manifest.webmanifest"
+      - "sw.js"
+      - "icon-*.png"
+      - "apple-touch-icon-180.png"
+      - "robots.txt"
       - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
@@ -44,6 +51,39 @@ jobs:
         run: npm test
       - name: Build both legacy preview and React app
         run: npm run build
+      - name: Verify the complete standalone shell is in the Pages artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          required_files=(
+            dist/index.html
+            dist/sw.js
+            dist/manifest.webmanifest
+            dist/icon-192.png
+            dist/icon-512.png
+            dist/icon-512-maskable.png
+            dist/apple-touch-icon-180.png
+            dist/frontend/egid-frappe-client.js
+            dist/frontend/egid-frappe-workflows.js
+            dist/frontend/egid-gpt-assistant.js
+            dist/frontend/egid-assistant-hub.js
+            dist/frontend/egid-customer-guide.js
+            dist/frontend/egid-navigation-polish.js
+            dist/frontend/egid-map-polish.js
+            dist/frontend/egid-mobile-polish.css
+            dist/frontend/egid-map-polish.css
+            dist/fonts/cairo-arabic-400-normal.woff2
+            dist/fonts/cairo-arabic-700-normal.woff2
+            dist/fonts/cairo-latin-400-normal.woff2
+            dist/fonts/cairo-latin-700-normal.woff2
+            dist/fonts/cairo-latin-ext-400-normal.woff2
+            dist/fonts/cairo-latin-ext-700-normal.woff2
+          )
+          for file in "${required_files[@]}"; do
+            test -s "$file" || { echo "::error::Missing published asset: $file"; exit 1; }
+          done
+          test -s dist/app/index.html
+          echo "Standalone shell and compiled app assets are present."
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload built site
