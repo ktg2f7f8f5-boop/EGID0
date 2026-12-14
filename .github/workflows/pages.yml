@@ -1,6 +1,19 @@
-name: Deploy EGID0 preview to GitHub Pages
+name: Deploy EGID-V3 preview to GitHub Pages
 
 on:
+  push:
+    branches:
+      - EGID-V3
+    paths:
+      - "index.html"
+      - "manifest.webmanifest"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.ts"
+      - "src/**"
+      - "public/**"
+      - "assets/**"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
@@ -9,33 +22,45 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "egid0-pages"
+  group: egid0-pages
   cancel-in-progress: true
 
 jobs:
   build:
-    name: Build Vite site
+    name: Test and build EGID-V3
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - name: Checkout EGID-V3
+        uses: actions/checkout@v5
+        with:
+          ref: EGID-V3
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
         with:
           node-version: 22
-      - uses: actions/configure-pages@v5
-      - run: npm install --no-audit --no-fund
-      - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
+          cache: npm
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run automated tests
+        run: npm test
+      - name: Build Vite site
+        run: npm run build
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload built site
+        uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist
 
   deploy:
-    name: Deploy EGID0 preview
+    name: Deploy EGID-V3 preview
     needs: build
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - id: deployment
+      - name: Deploy to GitHub Pages
+        id: deployment
         uses: actions/deploy-pages@v4
