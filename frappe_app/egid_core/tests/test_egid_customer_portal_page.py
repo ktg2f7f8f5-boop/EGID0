@@ -30,12 +30,9 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
         portal_api = projects_api.split("def get_my_egid_portal_overview():", 1)[1].split(
             "\n@frappe.whitelist", 1
         )[0]
-        for financial_field in (
-            "consultation_fee_amount", "consultation_fee_currency",
-            "consultation_amount_paid", "consultation_remaining_balance",
-            "consultation_payment_status", "consultation_due_date",
-        ):
-            self.assertNotIn(f'"{financial_field}"', portal_api)
+        self.assertIn('"finance_review_status": "Approved"', portal_api)
+        self.assertIn('"owner_approval_status": "Approved"', portal_api)
+        self.assertIn('"financial_summary"', portal_api)
         self.assertIn('id="egid-portal-map"', page)
         self.assertIn('egid_core.api.v1.assets.list_published', page)
         self.assertIn('coordinate_status === "Verified"', page)
@@ -52,7 +49,7 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
         with (
             patch.dict(frappe.session, {"user": "client@example.test"}),
             patch("egid_core.api.v1.projects.frappe.get_roles", return_value=["EGID Client"]),
-            patch("egid_core.api.v1.projects.frappe.get_all", side_effect=[[], [], []]) as get_all,
+            patch("egid_core.api.v1.projects.frappe.get_all", side_effect=[[], [], [], []]) as get_all,
         ):
             result = projects.get_my_egid_portal_overview()
 
@@ -67,6 +64,10 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
             "consultation_amount_paid", "consultation_remaining_balance",
             "consultation_payment_status", "consultation_due_date",
         }))
+        self.assertEqual(get_all.call_count, 4)
+        financial_filters = get_all.call_args_list[3].kwargs["filters"]
+        self.assertEqual(financial_filters["finance_review_status"], "Approved")
+        self.assertEqual(financial_filters["owner_approval_status"], "Approved")
 
     def test_customer_portal_route_context_rejects_guest_and_non_client(self):
         from egid_core.www import egid_portal
