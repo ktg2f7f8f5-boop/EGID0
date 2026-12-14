@@ -65,6 +65,7 @@ class EGIDBrokeragePaymentReceipt(Document):
                 "commission": self.commission,
                 "name": ["!=", self.name],
                 "reconciliation_status": ["in", ["Pending Reconciliation", "Reconciled"]],
+                "owner_approval_status": ["!=", "Rejected"],
             },
             fields=["amount"],
         )
