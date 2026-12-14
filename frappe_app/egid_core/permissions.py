@@ -157,3 +157,55 @@ def egid_project_has_permission(doc, user=None, ptype=None):
         ("EGID Brokerage Officer" in roles and doc.get("brokerage_officer") == user)
         or ("EGID Finance Officer" in roles and doc.get("finance_officer") == user)
     )
+
+
+EXPERT_STAFF_ROLES = {"System Manager", "EGID Owner", "EGID Project Manager", "EGID Verification Officer"}
+
+
+def expert_session_query(user=None):
+    """Clients see their own sessions; experts see only sessions assigned to them."""
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if roles.intersection(EXPERT_STAFF_ROLES):
+        return None
+    escaped = frappe.db.escape(user)
+    if "EGID Client" in roles:
+        return "client_user = {0}".format(escaped)
+    if "EGID Expert" in roles:
+        return "expert_user = {0}".format(escaped)
+    return "1=0"
+
+
+def expert_session_has_permission(doc, user=None, ptype=None):
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if roles.intersection(EXPERT_STAFF_ROLES):
+        return None
+    if doc is None:
+        return False
+    if "EGID Client" in roles:
+        return ptype == "read" and doc.get("client_user") == user
+    if "EGID Expert" in roles:
+        return doc.get("expert_user") == user and ptype in ("read", "write")
+    return False
+
+
+def expert_availability_query(user=None):
+    """Experts see only their own availability; authorized staff see the roster."""
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if roles.intersection(EXPERT_STAFF_ROLES):
+        return None
+    if "EGID Expert" in roles:
+        return "expert_user = {0}".format(frappe.db.escape(user))
+    return "1=0"
+
+
+def expert_availability_has_permission(doc, user=None, ptype=None):
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if roles.intersection(EXPERT_STAFF_ROLES):
+        return None
+    if "EGID Expert" in roles and doc is not None:
+        return doc.get("expert_user") == user and ptype in ("read", "write")
+    return False
