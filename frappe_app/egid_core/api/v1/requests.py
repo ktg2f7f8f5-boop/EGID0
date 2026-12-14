@@ -330,7 +330,9 @@ def confirm_consultation_appointment(name):
     amount_paid = frappe.utils.flt(doc.consultation_amount_paid)
     remaining_balance = frappe.utils.flt(doc.consultation_remaining_balance)
     if (
-        doc.consultation_payment_status not in ("Paid", "Approved")
+        doc.consultation_payment_status != "Approved"
+        or not doc.consultation_payment_reviewed_by
+        or doc.finance_review_status != "Approved"
         or fee_amount <= 0
         or amount_paid < fee_amount
         or remaining_balance > 0
