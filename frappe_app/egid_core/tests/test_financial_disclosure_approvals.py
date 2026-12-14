@@ -77,6 +77,25 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
         self.assertEqual(self.doc.finance_reviewed_by, requests.frappe.session.user)
         self.doc.save.assert_called_once_with(ignore_permissions=True)
 
+    @patch.object(requests.frappe.db, "sql")
+    @patch.object(requests.frappe, "get_doc")
+    @patch.object(requests.frappe, "get_roles", return_value=["EGID Finance Officer"])
+    def test_repeated_finance_review_requires_fresh_owner_approval(
+        self, _roles, get_doc, _sql
+    ):
+        self.doc.finance_review_status = "Approved"
+        self.doc.owner_approval_status = "Approved"
+        self.doc.owner_approval_note = "Previous approval"
+        get_doc.return_value = self.doc
+
+        requests.review_service_request_financials(
+            "SR-TEST-0001", "Approved", "Rechecked evidence"
+        )
+
+        self.assertEqual(self.doc.owner_approval_status, "Awaiting Finance Review")
+        self.assertIsNone(self.doc.owner_approval_note)
+        self.assertEqual(self.doc.finance_review_note, "Rechecked evidence")
+
     @patch.object(requests.frappe, "throw", side_effect=PermissionError("denied"))
     @patch.object(requests.frappe, "get_roles", return_value=["EGID Finance Officer"])
     def test_finance_officer_cannot_replace_owner_approval(self, _roles, _throw):
