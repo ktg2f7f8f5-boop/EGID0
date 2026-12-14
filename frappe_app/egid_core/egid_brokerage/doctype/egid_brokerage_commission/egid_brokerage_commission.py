@@ -4,6 +4,8 @@ from frappe.model.document import Document
 
 class EGIDBrokerageCommission(Document):
     def before_insert(self):
+        if frappe.db.exists("EGID Brokerage Commission", {"deal": self.deal}):
+            frappe.throw("A brokerage deal can have only one commission record.")
         deal = frappe.get_doc("EGID Brokerage Deal", self.deal)
         mandate = frappe.get_doc("EGID Brokerage Mandate", deal.mandate)
         if deal.status != "Completed" or mandate.status != "Completed":
@@ -23,6 +25,17 @@ class EGIDBrokerageCommission(Document):
         self.commission_amount = expected_amount
 
     def validate(self):
+        previous = self.get_doc_before_save() if not self.is_new() else None
+        if previous:
+            immutable_snapshot_fields = (
+                "deal", "base_amount", "commission_basis",
+                "commission_value_snapshot", "commission_amount", "currency",
+            )
+            if any(
+                getattr(previous, field, None) != getattr(self, field, None)
+                for field in immutable_snapshot_fields
+            ):
+                frappe.throw("The issued commission and its approved deal/mandate snapshot are immutable.")
         if self.is_new() and (self.status != "Pending" or self.paid_on):
             frappe.throw("New commissions must start as Pending and cannot be pre-paid.")
         deal = frappe.get_doc("EGID Brokerage Deal", self.deal)
@@ -41,7 +54,6 @@ class EGIDBrokerageCommission(Document):
         if self.currency != deal.currency or round(float(self.base_amount), 2) != round(float(deal.agreed_amount), 2):
             frappe.throw("Commission base amount and currency must match the closed deal.")
 
-        previous = self.get_doc_before_save() if not self.is_new() else None
         if previous and previous.status != self.status:
             payment_settlement = getattr(frappe.flags, "egid_brokerage_payment_settlement", False)
             # A finance role alone must not permit a manual Desk/API status flip.
