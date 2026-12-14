@@ -1,4 +1,4 @@
-name: Deploy EGID-V3 preview to GitHub Pages
+name: Deploy standalone EGID-V3 preview to GitHub Pages
 
 on:
   push:
@@ -7,12 +7,13 @@ on:
     paths:
       - "index.html"
       - "manifest.webmanifest"
+      - "sw.js"
+      - "icon-192.png"
+      - "icon-512.png"
+      - "icon-512-maskable.png"
+      - "apple-touch-icon-180.png"
+      - "tests/**"
       - "package.json"
-      - "package-lock.json"
-      - "vite.config.ts"
-      - "src/**"
-      - "public/**"
-      - "assets/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -27,7 +28,7 @@ concurrency:
 
 jobs:
   build:
-    name: Test and build EGID-V3
+    name: Test and assemble standalone EGID site
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -39,21 +40,36 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
       - name: Run automated tests
         run: npm test
-      - name: Build Vite site
-        run: npm run build
+      - name: Validate standalone HTML entry point
+        run: |
+          test -s index.html
+          grep -q '<html lang="ar"' index.html
+          grep -q 'navigator.serviceWorker.register' index.html
+          ! grep -Eq 'main\.tsx|id="root"|type="module"' index.html
+          test -s manifest.webmanifest
+          test -s sw.js
+          test -s icon-192.png
+          test -s icon-512.png
+          test -s icon-512-maskable.png
+          test -s apple-touch-icon-180.png
+      - name: Assemble static Pages artifact
+        run: |
+          mkdir -p _site
+          cp index.html manifest.webmanifest sw.js icon-192.png icon-512.png icon-512-maskable.png apple-touch-icon-180.png _site/
+          test -s _site/index.html
+          test -s _site/manifest.webmanifest
+          test -s _site/sw.js
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-      - name: Upload built site
+      - name: Upload static site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./dist
+          path: ./_site
 
   deploy:
-    name: Deploy EGID-V3 preview
+    name: Deploy standalone EGID-V3 preview
     needs: build
     runs-on: ubuntu-latest
     environment:
