@@ -20,14 +20,14 @@ class TestEGIDBrokerageWorkflow(FrappeTestCase):
         with patch("egid_core.api.v1.brokerage.frappe.get_roles", return_value={"EGID Brokerage Officer"}):
             with patch.dict(frappe.session, {"user": "brokerage-workflow-test@example.test"}):
                 with patch("egid_core.api.v1.brokerage.frappe.get_doc", return_value=offer):
-                    with patch("egid_core.api.v1.brokerage.frappe.db.sql", side_effect=[[], []]) as sql:
+                    with patch("egid_core.api.v1.brokerage.frappe.db.sql", side_effect=[[{"name": offer.brokerage_case}], [{"name": offer.name, "status": "Submitted", "brokerage_case": offer.brokerage_case}], []]) as sql:
                         with patch("egid_core.api.v1.brokerage.frappe.utils.now_datetime", return_value="2026-12-14 20:00:00"):
                             with patch.object(offer, "save") as save:
                                 result = brokerage.transition_offer(offer.name, "Accepted")
 
         self.assertEqual(result["status"], "Accepted")
         self.assertEqual(offer.accepted_on, "2026-12-14 20:00:00")
-        self.assertEqual(sql.call_count, 2)
+        self.assertEqual(sql.call_count, 3)
         self.assertIn("tabEGID Brokerage Case", sql.call_args_list[0].args[0])
         self.assertIn("FOR UPDATE", sql.call_args_list[0].args[0])
         self.assertIn("tabEGID Brokerage Offer", sql.call_args_list[1].args[0])
@@ -49,6 +49,20 @@ class TestEGIDBrokerageWorkflow(FrappeTestCase):
 
         save.assert_not_called()
 
+    def test_offer_transition_rejects_stale_orm_status_after_row_lock(self):
+        offer = self._offer()
+        locked_offer = {"name": offer.name, "status": "Withdrawn", "brokerage_case": offer.brokerage_case}
+        with patch("egid_core.api.v1.brokerage.frappe.get_roles", return_value={"EGID Brokerage Officer"}):
+            with patch.dict(frappe.session, {"user": "brokerage-workflow-test@example.test"}):
+                with patch("egid_core.api.v1.brokerage.frappe.get_doc", return_value=offer):
+                    with patch("egid_core.api.v1.brokerage.frappe.db.sql", side_effect=[[{"name": offer.brokerage_case}], [locked_offer]]) as sql:
+                        with patch.object(offer, "save") as save:
+                            with self.assertRaises(frappe.ValidationError):
+                                brokerage.transition_offer(offer.name, "Accepted")
+        self.assertEqual(sql.call_count, 2)
+        self.assertIn("FOR UPDATE", sql.call_args_list[0].args[0])
+        self.assertIn("FOR UPDATE", sql.call_args_list[1].args[0])
+        save.assert_not_called()
     def test_complete_deal_locks_and_uses_current_deal_state(self):
         deal = MagicMock()
         deal.name = "EGID-DAL-TEST"
