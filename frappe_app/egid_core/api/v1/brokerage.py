@@ -142,7 +142,7 @@ def review_commission_receipt_owner_approval(name, decision, approval_note=None)
     doc = frappe.get_doc("EGID Brokerage Payment Receipt", name)
     if doc.reconciliation_status != "Pending Reconciliation":
         frappe.throw("Only receipts awaiting reconciliation may receive owner approval.")
-    if doc.owner_approval_status != "Pending Owner Approval":
+    if (doc.owner_approval_status or "Pending Owner Approval") != "Pending Owner Approval":
         frappe.throw("This receipt has already received an owner decision.")
     doc.owner_approval_status = decision
     doc.owner_approved_by = frappe.session.user
