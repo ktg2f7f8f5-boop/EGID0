@@ -42,7 +42,7 @@ class TestEGIDBrokerageWorkflow(FrappeTestCase):
                     with patch(
                         "egid_core.api.v1.brokerage.frappe.db.sql",
                         side_effect=[[{"name": offer.brokerage_case}], [{"name": offer.name, "status": "Submitted", "brokerage_case": offer.brokerage_case}], [{"name": "EGID-OFR-OTHER"}]],
-                    ):
+                    ) as sql:
                         with patch.object(offer, "save") as save:
                             with self.assertRaises(frappe.ValidationError):
                                 brokerage.transition_offer(offer.name, "Accepted")
