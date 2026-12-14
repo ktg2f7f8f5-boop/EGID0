@@ -217,6 +217,9 @@ def get_my_egid_portal_overview():
         filters={"requested_by": user},
         fields=["name", "request_type", "subject", "status", "project_reference",
                 "requested_consultation_datetime", "consultation_appointment_status",
+                "consultation_fee_amount", "consultation_fee_currency",
+                "consultation_amount_paid", "consultation_remaining_balance",
+                "consultation_payment_status", "consultation_due_date",
                 "creation", "modified"],
         order_by="modified desc",
         limit_page_length=50,
@@ -270,7 +273,16 @@ def get_my_egid_portal_overview():
             "payment_state": row.consultation_payment_status,
             "due_date": row.consultation_due_date,
         } for row in rows}
+    financial_fieldnames = (
+        "consultation_fee_amount", "consultation_fee_currency",
+        "consultation_amount_paid", "consultation_remaining_balance",
+        "consultation_payment_status", "consultation_due_date",
+    )
     for request in requests:
+        # Never expose raw financial fields from the initial owner-scoped query.
+        # The separate summary is attached only after both finance and owner approvals.
+        for fieldname in financial_fieldnames:
+            request.pop(fieldname, None)
         request["financial_summary"] = approved_financials.get(request.name)
 
     return {"customer": user, "total_requests": len(requests), "total_projects": len(projects),
