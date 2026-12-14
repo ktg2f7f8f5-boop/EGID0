@@ -1,5 +1,6 @@
 """Runtime and source-contract checks for EGID-native expert scheduling."""
 from pathlib import Path
+from unittest.mock import patch
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
@@ -67,8 +68,15 @@ class TestEGIDExpertSessionContract(FrappeTestCase):
             "end_time": "09:00:00",
             "enabled": 1,
         })
-        with self.assertRaises(frappe.ValidationError):
-            doc.insert(ignore_permissions=True)
+        with patch(
+            "egid_core.egid_services.doctype.egid_expert_availability.egid_expert_availability.frappe.get_roles",
+            return_value={"System Manager", "EGID Expert"},
+        ), patch(
+            "egid_core.egid_services.doctype.egid_expert_availability.egid_expert_availability.frappe.db.get_value",
+            return_value="EGID-EXP-TEST",
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                doc.insert(ignore_permissions=True)
 
     def test_expert_session_doctype_contains_owner_and_assignment_fields(self):
         meta = frappe.get_meta("EGID Expert Session")
