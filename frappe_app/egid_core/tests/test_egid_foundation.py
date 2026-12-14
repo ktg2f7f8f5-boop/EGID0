@@ -88,8 +88,9 @@ class TestEGIDFoundation(FrappeTestCase):
         self.assertTrue(any(p.read and not p.write and not p.create and not p.delete for p in finance_base))
         finance_review = [p for p in meta.permissions if p.role == "EGID Finance Officer" and p.permlevel == 2]
         self.assertTrue(any(p.read and not p.write for p in finance_review))
+        # Finance review notes are finance-only; project managers must not read or write them.
         project_review = [p for p in meta.permissions if p.role == "EGID Project Manager" and p.permlevel == 2]
-        self.assertTrue(any(p.read and p.write for p in project_review))
+        self.assertFalse(any(p.read or p.write for p in project_review))
         finance_internal = [p for p in meta.permissions if p.role == "EGID Finance Officer" and p.permlevel == 1]
         self.assertFalse(any(p.read or p.write for p in finance_internal))
 
@@ -136,7 +137,7 @@ class TestEGIDFoundation(FrappeTestCase):
                 user="egid.pm@example.test", permission_type="read"
             ))
         self.assertIn("internal_notes", project_fields)
-        self.assertIn("consultation_payment_review_note", project_fields)
+        self.assertNotIn("consultation_payment_review_note", project_fields)
         self.assertNotIn("consultation_transfer_reference", project_fields)
 
     def test_native_comment_permission_chain_denies_customer_timeline_reads(self):
@@ -1033,5 +1034,11 @@ class TestEGIDFoundation(FrappeTestCase):
         self.assertEqual(parent.consultation_amount_paid, 45)
         self.assertEqual(parent.consultation_remaining_balance, 55)
         self.assertEqual(parent.consultation_payment_status, "Partially Paid")
-        self.assertEqual(parent.consultation_payment_reviewed_by, receipt.recorded_by)
+        # A new installment invalidates previous payment and disclosure approvals.
+        self.assertIsNone(parent.consultation_payment_reviewed_by)
+        self.assertIsNone(parent.consultation_payment_reviewed_on)
+        self.assertEqual(parent.finance_review_status, "Pending Review")
+        self.assertIsNone(parent.finance_reviewed_by)
+        self.assertEqual(parent.owner_approval_status, "Awaiting Finance Review")
+        self.assertIsNone(parent.owner_approved_by)
         parent.save.assert_called_once_with(ignore_permissions=True)
