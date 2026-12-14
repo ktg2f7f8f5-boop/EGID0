@@ -13,7 +13,7 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
             name="SR-TEST-0001",
             finance_review_status="Pending Review",
             owner_approval_status="Awaiting Finance Review",
-            finance_reviewed_by=None,
+            finance_reviewed_by="finance-reviewer@example.test",
             finance_reviewed_on=None,
             finance_review_note=None,
             owner_approval_note=None,
@@ -44,6 +44,7 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
     @patch.object(requests.frappe, "get_roles", return_value=["EGID Owner"])
     def test_owner_can_approve_only_after_finance_review(self, _roles, get_doc, _sql):
         self.doc.finance_review_status = "Approved"
+        self.doc.finance_reviewed_by = "finance-reviewer@example.test"
         get_doc.return_value = self.doc
 
         result = requests.approve_service_request_financial_disclosure(
@@ -103,6 +104,30 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
             requests.approve_service_request_financial_disclosure(
                 "SR-TEST-0001", "Approved"
             )
+
+    @patch.object(requests.frappe, "throw", side_effect=PermissionError("separation of duties"))
+    @patch.object(requests.frappe, "get_roles", return_value=["EGID Finance Officer", "EGID Owner"])
+    def test_owner_cannot_perform_finance_review(self, _roles, _throw):
+        with self.assertRaises(PermissionError):
+            requests.review_service_request_financials(
+                "SR-TEST-0001", "Approved", "Not allowed"
+            )
+
+    @patch.object(requests.frappe.db, "sql")
+    @patch.object(requests.frappe, "get_doc")
+    @patch.object(requests.frappe, "throw", side_effect=PermissionError("independent reviewer required"))
+    @patch.object(requests.frappe, "get_roles", return_value=["EGID Owner"])
+    def test_owner_cannot_approve_own_finance_review(
+        self, _roles, _throw, get_doc, _sql
+    ):
+        self.doc.finance_review_status = "Approved"
+        self.doc.finance_reviewed_by = "owner@example.test"
+        get_doc.return_value = self.doc
+        with patch.dict(requests.frappe.session, {"user": "owner@example.test"}, clear=False):
+            with self.assertRaises(PermissionError):
+                requests.approve_service_request_financial_disclosure(
+                    "SR-TEST-0001", "Approved", "Self approval"
+                )
 
     @patch.object(requests.frappe.db, "sql")
     @patch.object(requests.frappe, "get_doc")
