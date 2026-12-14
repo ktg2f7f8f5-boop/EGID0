@@ -90,32 +90,15 @@ jobs:
             # Frappe v16 uses the plural --apps option with a comma-separated app list.
             # EGID is static hook-served assets, not an independent esbuild app.
             bench build --apps frappe,erpnext,crm
-            # Fail here (with a useful diagnostic) if the login/website bundles were not emitted.
-            python - <<'PY'
-            from pathlib import Path
-            assets = Path("sites/assets")
-            required = {
-                "Frappe login CSS": assets / "frappe/dist/css",
-                "Frappe website JS": assets / "frappe/dist/js",
-                "ERPNext website CSS": assets / "erpnext/dist/css",
-            }
-            patterns = {
-                "Frappe login CSS": "login.bundle*.css",
-                "Frappe website JS": "frappe-web.bundle*.js",
-                "ERPNext website CSS": "erpnext-web.bundle*.css",
-            }
-            missing = []
-            for label, folder in required.items():
-                matches = list(folder.glob(patterns[label])) if folder.exists() else []
-                print(f"{label}: {matches[:5]}")
-                if not matches:
-                    missing.append(f"{label} ({folder / patterns[label]})")
-            if missing:
-                raise SystemExit("Missing built browser assets: " + ", ".join(missing))
-            PY
             # Select the test site for hostname-based requests served by bench.
             bench use egid.local
           '
+
+      - name: Verify built Frappe browser assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec -u frappe egid-backend python -c 'from pathlib import Path; assets=Path("/home/frappe/frappe-bench/sites/assets"); checks=(("Frappe login CSS", assets/"frappe/dist/css", "login.bundle*.css"), ("Frappe website JS", assets/"frappe/dist/js", "frappe-web.bundle*.js"), ("ERPNext website CSS", assets/"erpnext/dist/css", "erpnext-web.bundle*.css")); missing=[]; [(print(f"{label}: {matches[:5]}"), missing.append(f"{label} ({folder / pattern})") if not matches else None) for label,folder,pattern in checks for matches in [list(folder.glob(pattern)) if folder.exists() else []]]; raise SystemExit("Missing built browser assets: " + ", ".join(missing)) if missing else None'
 
       - name: Run Frappe app tests and installation smoke check
         run: |
