@@ -201,6 +201,30 @@ def get_my_expert_sessions():
     )
 
 
+def _check_expert_availability(expert_user, start, end, mode=None):
+    start_dt, end_dt = get_datetime(start), get_datetime(end)
+    if start_dt.date() != end_dt.date():
+        frappe.throw("يجب أن تقع الجلسة داخل فترة توافر يومية واحدة.")
+    weekday = start_dt.strftime("%A")
+    rows = frappe.get_all(
+        "EGID Expert Availability",
+        filters={"expert_user": expert_user, "weekday": weekday, "enabled": 1},
+        fields=["start_time", "end_time", "valid_from", "valid_until", "session_mode"],
+        limit_page_length=100,
+    )
+    start_time, end_time = get_time(start_dt), get_time(end_dt)
+    for row in rows:
+        if row.valid_from and getdate(row.valid_from) > start_dt.date():
+            continue
+        if row.valid_until and getdate(row.valid_until) < start_dt.date():
+            continue
+        if row.session_mode not in (None, "", "Any", mode):
+            continue
+        if get_time(row.start_time) <= start_time and get_time(row.end_time) >= end_time:
+            return
+    frappe.throw("الموعد المختار خارج ساعات التوافر المعتمدة لهذا الخبير.")
+
+
 def _check_expert_conflict(expert_user, start, end, exclude=None):
     values = {"expert": expert_user, "start": get_datetime(start), "end": get_datetime(end)}
     sql = """SELECT name FROM `tabEGID Expert Session`
@@ -257,7 +281,7 @@ def manage_expert_session(session_name=None, payload=None):
         _range(start, end, "الموعد المؤكد", required=True)
         if not doc.expert_user or not doc.expert_profile:
             frappe.throw("يجب إسناد خبير معتمد قبل تأكيد الجلسة.")
-        _check_expert_conflict(doc.expert_user, start, end, exclude=doc.name)
+        # Reuse the transaction-scoped day mutex to prevent concurrent double-booking.\n        from egid_core.api.v1.requests import _lock_consultation_days\n        _lock_consultation_days(start, end)\n        _check_expert_availability(doc.expert_user, start, end, data.get("session_mode", doc.session_mode))\n        _check_expert_conflict(doc.expert_user, start, end, exclude=doc.name)
     else:
         _range(start, end, "الموعد المجدول")
     doc.scheduled_start, doc.scheduled_end = start, end
