@@ -80,10 +80,12 @@ class EGIDConsultationPaymentReceipt(Document):
         parent.owner_approved_on = None
         parent.owner_approval_note = None
         frappe.flags.egid_consultation_payment_action = True
+        frappe.flags.egid_finance_approval_action = True
         try:
             parent.save(ignore_permissions=True)
         finally:
             frappe.flags.egid_consultation_payment_action = False
+            frappe.flags.egid_finance_approval_action = False
 
     def on_trash(self):
         frappe.throw("Consultation settlement records are append-only and cannot be deleted.")
