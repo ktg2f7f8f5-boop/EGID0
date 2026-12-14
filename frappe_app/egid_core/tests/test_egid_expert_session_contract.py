@@ -48,6 +48,16 @@ class TestEGIDExpertSessionContract(FrappeTestCase):
         source = (ROOT / "api/v1/expert_sessions.py").read_text()
         self.assertIn('parsed.scheme != "https"', source)
 
+
+    def test_doc_controllers_block_direct_assignment_and_cross_owner_mutation(self):
+        session = (ROOT / "egid_services/doctype/egid_expert_session/egid_expert_session.py").read_text()
+        availability = (ROOT / "egid_services/doctype/egid_expert_availability/egid_expert_availability.py").read_text()
+        self.assertIn("previous.expert_user != user", session)
+        self.assertIn("self.client_user != user", session)
+        self.assertIn("immutable = (\"service_request\", \"client_user\", \"expert_profile\")", session)
+        self.assertIn("self.expert_user != user", availability)
+        self.assertIn('"approval_status": "Approved"', availability)
+
     def test_expert_availability_doctype_rejects_invalid_time_range(self):
         doc = frappe.get_doc({
             "doctype": "EGID Expert Availability",
