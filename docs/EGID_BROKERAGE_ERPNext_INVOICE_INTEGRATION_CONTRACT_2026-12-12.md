@@ -44,7 +44,7 @@ configuration validation, and reconciliation tests are implemented.
 
 Replace the reference-only action with a finance-only action that:
 
-1. Requires `EGID Finance Officer` only, POST only. `System Manager` without the Finance Officer role is explicitly denied.
+1. Requires `EGID Finance Officer` only, POST only. `System Manager` without the Finance Officer role is explicitly denied, and an EGID Owner cannot act as Finance even if both roles are assigned.
 2. Locks the commission row (`SELECT ... FOR UPDATE`) and reloads it.
 3. Requires commission status `Pending`, a completed deal, and an approved/completed mandate snapshot.
 4. Requires a verified ERPNext Customer, Company, brokerage service Item, and valid income account/item defaults for that Company.
