@@ -21,7 +21,7 @@ class EGIDBrokeragePaymentReceipt(Document):
             if not is_private:
                 frappe.throw("Commission receipt evidence must be stored as a private file.")
         if self.is_new():
-            if not ({"EGID Finance Officer", "System Manager"} & set(frappe.get_roles())):
+            if "EGID Finance Officer" not in set(frappe.get_roles()):
                 frappe.throw("Only EGID Finance can record commission receipts.", frappe.PermissionError)
             self.recorded_by = frappe.session.user
             self.reconciliation_status = "Pending Reconciliation"
