@@ -12,7 +12,11 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
         self.doc = SimpleNamespace(
             name="SR-TEST-0001",
             finance_review_status="Pending",
-            owner_approval_status="Pending",
+            owner_approval_status="Awaiting Finance Review",
+            finance_reviewed_by=None,
+            finance_reviewed_on=None,
+            finance_review_note=None,
+            owner_approval_note=None,
             save=Mock(),
             add_comment=Mock(),
         )
@@ -55,6 +59,7 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
     ):
         self.doc.finance_review_status = "Approved"
         self.doc.owner_approval_status = "Approved"
+        self.doc.owner_approval_note = "Old owner approval"
         get_doc.return_value = self.doc
 
         requests.review_service_request_financials(
@@ -62,7 +67,10 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
         )
 
         self.assertEqual(self.doc.finance_review_status, "Rejected")
-        self.assertEqual(self.doc.owner_approval_status, "Pending")
+        self.assertEqual(self.doc.owner_approval_status, "Awaiting Finance Review")
+        self.assertIsNone(self.doc.owner_approval_note)
+        self.assertEqual(self.doc.finance_review_note, "Evidence needs correction")
+        self.assertEqual(self.doc.finance_reviewed_by, requests.frappe.session.user)
         self.doc.save.assert_called_once_with(ignore_permissions=True)
 
     @patch.object(requests.frappe, "throw", side_effect=PermissionError("denied"))
