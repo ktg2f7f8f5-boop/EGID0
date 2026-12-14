@@ -28,5 +28,38 @@ def create_browser_test_user():
     user.new_password = password
     user.save(ignore_permissions=True)
     user.add_roles("EGID Client")
+
+    # Seed one real owner-scoped request and project so browser acceptance
+    # verifies populated customer data, not merely an empty successful response.
+    from egid_core.api.v1 import projects, requests
+
+    suffix = frappe.generate_hash(length=8)
+    frappe.set_user(email)
+    request_result = requests.create_service_request(
+        request_type="Industrial Opportunity",
+        subject=f"Browser acceptance opportunity {suffix}",
+        contact_name="EGID Browser Test Client",
+        contact_phone="01000000001",
+        contact_email=email,
+        company_name=f"EGID Browser Test Company {suffix}",
+        preferred_channel="Email",
+        preferred_contact_window="Flexible",
+        request_details="Disposable CI fixture for authenticated portal acceptance.",
+        contact_data_consent=1,
+    )
+
+    frappe.set_user("Administrator")
+    project_result = projects.create_project_from_service_request(
+        service_request=request_result["name"],
+        project_title=f"Browser acceptance project {suffix}",
+        project_type="New Industrial Establishment",
+        project_summary="Disposable CI fixture; owner-scoped portal visibility check.",
+    )
     frappe.db.commit()
-    return {"email": email, "role": "EGID Client", "user_type": "Website User"}
+    return {
+        "email": email,
+        "role": "EGID Client",
+        "user_type": "Website User",
+        "service_request": request_result["name"],
+        "project": project_result["name"],
+    }
