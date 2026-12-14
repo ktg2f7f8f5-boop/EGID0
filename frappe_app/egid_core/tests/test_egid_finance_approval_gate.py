@@ -72,6 +72,28 @@ class TestEGIDFinanceApprovalGate(FrappeTestCase):
                 )
         locked_request.assert_not_called()
 
+    def test_partial_payment_cannot_confirm_consultation_even_if_review_status_is_approved(self):
+        from egid_core.api.v1 import requests
+        doc = frappe._dict(
+            name="SR-PARTIAL-1",
+            request_type="Consultation",
+            consultation_payment_status="Approved",
+            consultation_fee_amount=1000,
+            consultation_amount_paid=400,
+            consultation_remaining_balance=600,
+            requested_consultation_datetime="2098-04-15 10:00:00",
+            consultation_event=None,
+        )
+        with (
+            patch("egid_core.api.v1.requests._require_any_role"),
+            patch("egid_core.api.v1.requests._get_owned_consultation", return_value=doc),
+            patch("egid_core.api.v1.requests.frappe.throw", side_effect=frappe.ValidationError),
+            patch("egid_core.api.v1.requests._lock_consultation_days") as lock_days,
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                requests.confirm_consultation_appointment("SR-PARTIAL-1")
+        lock_days.assert_not_called()
+
     def test_owner_approval_requires_owner_role(self):
         from egid_core.api.v1 import finance_approvals
         with (
