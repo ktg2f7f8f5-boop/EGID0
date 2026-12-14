@@ -32,19 +32,28 @@ class TestEGIDBrokerageOwnerApproval(FrappeTestCase):
 
     def test_owner_cannot_approve_before_finance_reconciliation(self):
         receipt = SimpleNamespace(
+            commission="EGID-COM-TEST",
             reconciliation_status="Pending Reconciliation",
             owner_approval_status="Pending Owner Approval",
         )
         with patch("egid_core.api.v1.brokerage.frappe.get_roles", return_value={"EGID Owner"}):
             with patch.dict(frappe.session, {"user": "egid-owner-test@example.test"}):
                 with patch("egid_core.api.v1.brokerage.frappe.get_doc", return_value=receipt):
-                    with self.assertRaises(frappe.ValidationError):
-                        brokerage.review_commission_receipt_owner_approval(
-                            name="EGID-RCP-TEST", decision="Approved"
-                        )
+                    with patch("egid_core.api.v1.brokerage._lock_brokerage_commission"):
+                        with patch("egid_core.api.v1.brokerage._lock_brokerage_receipt", return_value=SimpleNamespace(
+                            commission="EGID-COM-TEST",
+                            reconciliation_status="Pending Reconciliation",
+                            owner_approval_status="Pending Owner Approval",
+                            reconciled_by=None,
+                        )):
+                            with self.assertRaises(frappe.ValidationError):
+                                brokerage.review_commission_receipt_owner_approval(
+                                    name="EGID-RCP-TEST", decision="Approved"
+                                )
 
     def test_finance_reviewer_cannot_self_approve_with_dual_roles(self):
         receipt = SimpleNamespace(
+            commission="EGID-COM-TEST",
             reconciliation_status="Reconciled",
             owner_approval_status="Pending Owner Approval",
             reconciled_by="dual-role@example.test",
@@ -52,10 +61,17 @@ class TestEGIDBrokerageOwnerApproval(FrappeTestCase):
         with patch("egid_core.api.v1.brokerage.frappe.get_roles", return_value={"EGID Owner", "EGID Finance Officer"}):
             with patch.dict(frappe.session, {"user": "dual-role@example.test"}):
                 with patch("egid_core.api.v1.brokerage.frappe.get_doc", return_value=receipt):
-                    with self.assertRaises(frappe.ValidationError):
-                        brokerage.review_commission_receipt_owner_approval(
-                            name="EGID-RCP-TEST", decision="Approved"
-                        )
+                    with patch("egid_core.api.v1.brokerage._lock_brokerage_commission"):
+                        with patch("egid_core.api.v1.brokerage._lock_brokerage_receipt", return_value=SimpleNamespace(
+                            commission="EGID-COM-TEST",
+                            reconciliation_status="Reconciled",
+                            owner_approval_status="Pending Owner Approval",
+                            reconciled_by="dual-role@example.test",
+                        )):
+                            with self.assertRaises(frappe.ValidationError):
+                                brokerage.review_commission_receipt_owner_approval(
+                                    name="EGID-RCP-TEST", decision="Approved"
+                                )
 
     def test_finance_reconciliation_happens_first_and_does_not_update_ledger(self):
         receipt = MagicMock()
@@ -70,10 +86,16 @@ class TestEGIDBrokerageOwnerApproval(FrappeTestCase):
         with patch("egid_core.api.v1.brokerage.frappe.get_roles", return_value={"EGID Finance Officer"}):
             with patch.dict(frappe.session, {"user": "finance-reconcile-test@example.test"}):
                 with patch("egid_core.api.v1.brokerage.frappe.get_doc", side_effect=[receipt, commission]):
-                    with patch("egid_core.api.v1.brokerage.frappe.db.sql"):
-                        result = brokerage.reconcile_commission_receipt(
-                            name=receipt.name, reconciliation_status="Reconciled"
-                        )
+                    with patch("egid_core.api.v1.brokerage._lock_brokerage_commission"):
+                        with patch("egid_core.api.v1.brokerage._lock_brokerage_receipt", return_value=SimpleNamespace(
+                            commission="EGID-COM-TEST",
+                            reconciliation_status="Pending Reconciliation",
+                            owner_approval_status="Pending Owner Approval",
+                            reconciled_by=None,
+                        )):
+                            result = brokerage.reconcile_commission_receipt(
+                                name=receipt.name, reconciliation_status="Reconciled"
+                            )
 
         self.assertEqual(receipt.reconciliation_status, "Reconciled")
         self.assertEqual(receipt.reconciled_by, "finance-reconcile-test@example.test")
@@ -99,14 +121,23 @@ class TestEGIDBrokerageOwnerApproval(FrappeTestCase):
         with patch("egid_core.api.v1.brokerage.frappe.get_roles", return_value={"EGID Owner"}):
             with patch.dict(frappe.session, {"user": "egid-owner-test@example.test"}):
                 with patch("egid_core.api.v1.brokerage.frappe.get_doc", side_effect=[receipt, commission]):
-                    with patch("egid_core.api.v1.brokerage.frappe.get_all", return_value=[
-                        {"amount": 400, "currency": "EGP"},
-                    ]):
-                        with patch("egid_core.api.v1.brokerage.frappe.db.sql"):
-                            result = brokerage.review_commission_receipt_owner_approval(
-                                name=receipt.name, decision="Approved",
-                                approval_note="Owner reviewed Finance reconciliation.",
-                            )
+                    with patch("egid_core.api.v1.brokerage._lock_brokerage_commission", return_value=SimpleNamespace(
+                        name="EGID-COM-TEST", status="Pending", currency="EGP",
+                        commission_amount=1000, erpnext_sales_invoice=None,
+                    )):
+                        with patch("egid_core.api.v1.brokerage._lock_brokerage_receipt", return_value=SimpleNamespace(
+                            commission="EGID-COM-TEST",
+                            reconciliation_status="Reconciled",
+                            owner_approval_status="Pending Owner Approval",
+                            reconciled_by="finance-reviewer@example.test",
+                        )):
+                            with patch("egid_core.api.v1.brokerage.frappe.db.sql", return_value=[
+                                {"amount": 400, "currency": "EGP"},
+                            ]):
+                                result = brokerage.review_commission_receipt_owner_approval(
+                                    name=receipt.name, decision="Approved",
+                                    approval_note="Owner reviewed Finance reconciliation.",
+                                )
 
         self.assertEqual(receipt.owner_approval_status, "Approved")
         self.assertEqual(receipt.owner_approved_by, "egid-owner-test@example.test")
@@ -127,8 +158,15 @@ class TestEGIDBrokerageOwnerApproval(FrappeTestCase):
         with patch("egid_core.api.v1.brokerage.frappe.get_roles", return_value={"EGID Finance Officer"}):
             with patch.dict(frappe.session, {"user": "finance-reconcile-test@example.test"}):
                 with patch("egid_core.api.v1.brokerage.frappe.get_doc", return_value=receipt):
-                    with self.assertRaises(frappe.ValidationError):
-                        brokerage.reconcile_commission_receipt(name=receipt.name)
+                    with patch("egid_core.api.v1.brokerage._lock_brokerage_commission"):
+                        with patch("egid_core.api.v1.brokerage._lock_brokerage_receipt", return_value=SimpleNamespace(
+                            commission="EGID-COM-TEST",
+                            reconciliation_status="Pending Reconciliation",
+                            owner_approval_status="Approved",
+                            reconciled_by=None,
+                        )):
+                            with self.assertRaises(frappe.ValidationError):
+                                brokerage.reconcile_commission_receipt(name=receipt.name)
 
     def test_receipt_exposes_owner_approval_fields_with_read_only_owner_grant(self):
         meta = frappe.get_meta("EGID Brokerage Payment Receipt")
