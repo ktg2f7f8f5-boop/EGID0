@@ -31,7 +31,20 @@ class EGIDExpertProfile(Document):
             if not roles.intersection(REVIEW_ROLES):
                 frappe.throw(_("Only authorized EGID reviewers may enable public provider listing."), frappe.PermissionError)
 
-        if self.provider_user:\n            if not roles.intersection(REVIEW_ROLES):\n                frappe.throw(_("Only authorized EGID reviewers may link an expert login account."), frappe.PermissionError)\n            if "EGID Expert" not in set(frappe.get_roles(self.provider_user)):\n                frappe.throw(_("The linked account must have the EGID Expert role."))\n            existing = frappe.db.get_value("EGID Expert Profile", {"provider_user": self.provider_user, "name": ["!=", self.name or ""]}, "name")\n            if existing:\n                frappe.throw(_("This login account is already linked to another expert profile."))\n\n        if self.email and "@" not in self.email:
+        if self.provider_user:
+            if not roles.intersection(REVIEW_ROLES):
+                frappe.throw(_("Only authorized EGID reviewers may link an expert login account."), frappe.PermissionError)
+            if "EGID Expert" not in set(frappe.get_roles(self.provider_user)):
+                frappe.throw(_("The linked account must have the EGID Expert role."))
+            existing = frappe.db.get_value(
+                "EGID Expert Profile",
+                {"provider_user": self.provider_user, "name": ["!=", self.name or ""]},
+                "name",
+            )
+            if existing:
+                frappe.throw(_("This login account is already linked to another expert profile."))
+
+        if self.email and "@" not in self.email:
             frappe.throw(_("Enter a valid provider email address."))
         if self.phone and len(self.phone.strip()) < 6:
             frappe.throw(_("Enter a valid provider phone number."))
