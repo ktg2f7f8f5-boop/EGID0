@@ -1,4 +1,4 @@
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
@@ -93,6 +93,51 @@ class TestEGIDFinanceApprovalGate(FrappeTestCase):
             with self.assertRaises(frappe.ValidationError):
                 requests.confirm_consultation_appointment("SR-PARTIAL-1")
         lock_days.assert_not_called()
+
+    def test_new_settlement_invalidates_both_financial_disclosure_approvals(self):
+        from egid_core.egid_services.doctype.egid_consultation_payment_receipt.egid_consultation_payment_receipt import (
+            EGIDConsultationPaymentReceipt,
+        )
+        parent = frappe._dict(
+            name="SR-SETTLEMENT-1",
+            consultation_fee_amount=1000,
+            consultation_amount_paid=400,
+            consultation_remaining_balance=600,
+            consultation_payment_status="Approved",
+            consultation_payment_reviewed_by="finance@example.test",
+            consultation_payment_reviewed_on="2026-12-14 10:00:00",
+            consultation_payment_review_note="Old review",
+            finance_review_status="Approved",
+            finance_reviewed_by="finance@example.test",
+            finance_reviewed_on="2026-12-14 10:00:00",
+            finance_review_note="Old finance approval",
+            owner_approval_status="Approved",
+            owner_approved_by="owner@example.test",
+            owner_approved_on="2026-12-14 11:00:00",
+            owner_approval_note="Old owner approval",
+            save=Mock(),
+        )
+        receipt = frappe._dict(
+            service_request=parent.name,
+            amount=100,
+            recorded_by="finance@example.test",
+            recorded_on="2026-12-14 12:00:00",
+        )
+        with (
+            patch("egid_core.egid_services.doctype.egid_consultation_payment_receipt.egid_consultation_payment_receipt.frappe.get_doc", return_value=parent),
+            patch("egid_core.egid_services.doctype.egid_consultation_payment_receipt.egid_consultation_payment_receipt.frappe.get_all", return_value=[frappe._dict(amount=500)]),
+        ):
+            EGIDConsultationPaymentReceipt.after_insert(receipt)
+
+        self.assertEqual(parent.consultation_amount_paid, 500)
+        self.assertEqual(parent.consultation_remaining_balance, 500)
+        self.assertEqual(parent.consultation_payment_status, "Partially Paid")
+        self.assertEqual(parent.finance_review_status, "Pending Review")
+        self.assertIsNone(parent.finance_reviewed_by)
+        self.assertEqual(parent.owner_approval_status, "Awaiting Finance Review")
+        self.assertIsNone(parent.owner_approved_by)
+        self.assertIsNone(parent.consultation_payment_reviewed_by)
+        parent.save.assert_called_once_with(ignore_permissions=True)
 
     def test_owner_approval_requires_owner_role(self):
         from egid_core.api.v1 import finance_approvals
