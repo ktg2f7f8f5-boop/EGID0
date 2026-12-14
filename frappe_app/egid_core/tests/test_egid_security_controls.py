@@ -1,0 +1,121 @@
+from itertools import product
+from unittest.mock import patch
+
+import frappe
+from frappe.tests.utils import FrappeTestCase
+
+from egid_core.permissions import egid_finance_record_has_permission
+from egid_core.security import require_finance_operator, require_owner_approver
+
+
+class TestEGIDSecurityControls(FrappeTestCase):
+    def _check(self, helper, user, roles, action, expected):
+        with (
+            patch("egid_core.security.frappe.get_roles", return_value=set(roles)),
+            patch.dict(frappe.session, {"user": user}),
+            patch("egid_core.security.frappe.log_error") as log_error,
+            patch("egid_core.security.frappe.throw", side_effect=frappe.PermissionError),
+        ):
+            if expected:
+                self.assertEqual(helper(action), user)
+                log_error.assert_not_called()
+            else:
+                with self.assertRaises(frappe.PermissionError):
+                    helper(action)
+                log_error.assert_called_once()
+                args, kwargs = log_error.call_args
+                self.assertEqual(kwargs.get("title"), "EGID security: authorization denied")
+                self.assertIn(action, kwargs.get("message", ""))
+                self.assertNotIn("amount", kwargs.get("message", "").lower())
+
+    def test_all_owner_finance_system_manager_role_combinations(self):
+        # frappe.get_roles() returns effective roles, including roles assigned by Role Profile.
+        # Every combination is tested at the central authorization boundary.
+        for owner, finance, system_manager in product((False, True), repeat=3):
+            roles = set()
+            if owner:
+                roles.add("EGID Owner")
+            if finance:
+                roles.add("EGID Finance Officer")
+            if system_manager:
+                roles.add("System Manager")
+            suffix = "".join("1" if flag else "0" for flag in (owner, finance, system_manager))
+            user = f"egid-sod-matrix-{suffix}@example.test"
+
+            finance_allowed = finance and not owner and not system_manager
+            self._check(require_finance_operator, user, roles, "matrix.finance", finance_allowed)
+
+            owner_allowed = owner and not finance and not system_manager
+            self._check(require_owner_approver, user, roles, "matrix.owner", owner_allowed)
+
+    def test_administrator_is_never_a_finance_operator_or_owner_approver(self):
+        roles = {"System Manager", "EGID Finance Officer", "EGID Owner"}
+        self._check(require_finance_operator, "Administrator", roles, "administrator.finance", False)
+        self._check(require_owner_approver, "Administrator", roles, "administrator.owner", False)
+
+    def test_role_profile_combination_is_rejected_as_effective_role_combination(self):
+        # Role Profile membership is expanded by Frappe into get_roles(); the guard
+        # must evaluate the expanded effective role set, not only direct assignments.
+        profile_roles = {"EGID Finance Officer", "EGID Owner", "EGID Project Manager"}
+        self._check(require_finance_operator, "profile-user@example.test", profile_roles,
+                    "role_profile.finance", False)
+        self._check(require_owner_approver, "profile-user@example.test", profile_roles,
+                    "role_profile.owner", False)
+
+    def test_financial_record_access_matrix_denies_system_manager_and_superuser(self):
+        doc = frappe._dict()
+        matrix = [
+            ("finance-only@example.test", {"EGID Finance Officer"}, True, True),
+            ("owner-only@example.test", {"EGID Owner"}, True, False),
+            ("owner-finance@example.test", {"EGID Owner", "EGID Finance Officer"}, True, False),
+            ("system-finance@example.test", {"System Manager", "EGID Finance Officer"}, False, False),
+            ("triple@example.test", {"System Manager", "EGID Owner", "EGID Finance Officer"}, False, False),
+            ("system-only@example.test", {"System Manager"}, False, False),
+            ("project-only@example.test", {"EGID Project Manager"}, False, False),
+        ]
+        for user, roles, can_read, can_write in matrix:
+            with (
+                patch("egid_core.permissions.frappe.get_roles", return_value=roles),
+                patch("egid_core.security.frappe.log_error"),
+            ):
+                read = egid_finance_record_has_permission(doc, user, "read")
+                write = egid_finance_record_has_permission(doc, user, "write")
+                self.assertEqual(read is None, can_read, user)
+                self.assertEqual(write is None, can_write, user)
+        with (
+            patch("egid_core.permissions.frappe.get_roles", return_value={"System Manager", "EGID Finance Officer"}),
+            patch("egid_core.security.frappe.log_error"),
+        ):
+            self.assertFalse(egid_finance_record_has_permission(doc, "Administrator", "read"))
+
+    def test_denied_attempt_audit_contains_identity_and_action_not_financial_payload(self):
+        roles = {"System Manager", "EGID Finance Officer"}
+        with (
+            patch("egid_core.security.frappe.get_roles", return_value=roles),
+            patch.dict(frappe.session, {"user": "sys-finance@example.test"}),
+            patch("egid_core.security.frappe.log_error") as log_error,
+            patch("egid_core.security.frappe.throw", side_effect=frappe.PermissionError),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                require_finance_operator("commission.receipt.create")
+        message = log_error.call_args.kwargs["message"]
+        self.assertIn("sys-finance@example.test", message)
+        self.assertIn("System Manager", message)
+        self.assertIn("EGID Finance Officer", message)
+        self.assertIn("commission.receipt.create", message)
+        self.assertNotIn("payment_reference", message)
+        self.assertNotIn("amount", message.lower())
+
+    def test_denial_message_is_generic_and_does_not_disclose_internal_policy_details(self):
+        with (
+            patch("egid_core.security.frappe.get_roles", return_value={"EGID Owner", "EGID Finance Officer"}),
+            patch.dict(frappe.session, {"user": "dual-role@example.test"}),
+            patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.throw", side_effect=frappe.PermissionError) as thrown,
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                require_finance_operator("test.generic.error")
+        message = thrown.call_args.args[0]
+        self.assertIn("غير مصرح", message)
+        self.assertNotIn("EGID Owner", message)
+        self.assertNotIn("EGID Finance Officer", message)
