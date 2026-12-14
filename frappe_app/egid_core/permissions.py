@@ -190,7 +190,7 @@ def expert_session_has_permission(doc, user=None, ptype=None):
     if roles.intersection(EXPERT_STAFF_ROLES):
         return None
     if doc is None:
-        return False
+        return None if ptype == "read" and roles.intersection({"EGID Client", "EGID Expert"}) else False
     if "EGID Client" in roles:
         return ptype == "read" and doc.get("client_user") == user
     if "EGID Expert" in roles:
@@ -214,6 +214,8 @@ def expert_availability_has_permission(doc, user=None, ptype=None):
     roles = _roles(user)
     if roles.intersection(EXPERT_STAFF_ROLES):
         return None
-    if "EGID Expert" in roles and doc is not None:
+    if "EGID Expert" in roles:
+        if doc is None:
+            return None if ptype == "read" else False
         return doc.get("expert_user") == user and ptype in ("read", "write")
     return False
