@@ -36,7 +36,7 @@ class EGIDServiceRequest(Document):
             protected = (
                 "consultation_amount_paid", "consultation_remaining_balance",
                 "consultation_payment_status", "consultation_payment_reviewed_by",
-                "consultation_payment_reviewed_on",
+                "consultation_payment_reviewed_on", "consultation_payment_review_note",
             )
             if any(getattr(previous, field) != getattr(self, field) for field in protected):
                 frappe.throw("Consultation settlement summaries can only be changed by the finance workflow.", frappe.PermissionError)
