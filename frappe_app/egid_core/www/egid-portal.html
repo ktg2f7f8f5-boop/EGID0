@@ -74,6 +74,7 @@
 </div>
 <script>
 (function () {
+  function initializeEgidPortal() {
   const root = document.getElementById("egid-portal");
   if (!root || !window.frappe) return;
   const dictionaries = {
@@ -276,6 +277,13 @@
   applyLanguage();
   load();
   loadIndustrialMap();
+  }
+  // Frappe's website bundle may be deferred; start only after it has initialized.
+  if (document.readyState === "complete") {
+    initializeEgidPortal();
+  } else {
+    window.addEventListener("load", initializeEgidPortal, { once: true });
+  }
 })();
 </script>
 {% endblock %}
