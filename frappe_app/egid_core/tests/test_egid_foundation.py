@@ -896,6 +896,50 @@ class TestEGIDFoundation(FrappeTestCase):
             )
 
 
+    def test_consultation_appointment_accepts_paid_and_finance_reviewed_state(self):
+        from datetime import timedelta
+        from egid_core.egid_services.doctype.egid_service_request.egid_service_request import EGIDServiceRequest
+
+        now = frappe.utils.now_datetime()
+        doc = SimpleNamespace(
+            contact_phone="01000000000", contact_email=None, contact_data_consent=1,
+            service_catalog_item=None, external_provider_selected=0,
+            external_provider_agreement_signed=0, status="Received",
+            service_cost_confirmed=0, request_type="Consultation",
+            consultation_duration_minutes=60, consultation_fee_currency="EGP",
+            consultation_amount_paid=100, consultation_remaining_balance=0,
+            consultation_payment_status="Paid", consultation_payment_reviewed_by=None,
+            finance_review_status="Approved", finance_reviewed_by="finance@example.test",
+            consultation_appointment_status="Confirmed",
+            requested_consultation_datetime=now + timedelta(days=1),
+            consultation_fee_amount=100, consultation_event="EVT-CONSULT-TEST",
+            is_new=lambda: False, get_doc_before_save=lambda: None,
+        )
+        EGIDServiceRequest.validate(doc)
+        self.assertEqual(doc.consultation_duration_minutes, 60)
+
+    def test_consultation_appointment_rejects_paid_without_finance_review(self):
+        from datetime import timedelta
+        from egid_core.egid_services.doctype.egid_service_request.egid_service_request import EGIDServiceRequest
+
+        now = frappe.utils.now_datetime()
+        doc = SimpleNamespace(
+            contact_phone="01000000000", contact_email=None, contact_data_consent=1,
+            service_catalog_item=None, external_provider_selected=0,
+            external_provider_agreement_signed=0, status="Received",
+            service_cost_confirmed=0, request_type="Consultation",
+            consultation_duration_minutes=60, consultation_fee_currency="EGP",
+            consultation_amount_paid=100, consultation_remaining_balance=0,
+            consultation_payment_status="Paid", consultation_payment_reviewed_by=None,
+            finance_review_status="Pending Review", finance_reviewed_by=None,
+            consultation_appointment_status="Confirmed",
+            requested_consultation_datetime=now + timedelta(days=1),
+            consultation_fee_amount=100, consultation_event="EVT-CONSULT-TEST",
+            is_new=lambda: False, get_doc_before_save=lambda: None,
+        )
+        with self.assertRaises(frappe.ValidationError):
+            EGIDServiceRequest.validate(doc)
+
     def test_after_migrate_seeds_plot18_as_private_draft(self):
         from egid_core import install
 
