@@ -265,14 +265,27 @@ class TestEGIDFinanceApprovalGate(FrappeTestCase):
             with self.assertRaises(frappe.ValidationError):
                 finance_approvals.owner_approve_consultation_payment("REQ-1")
 
-    def test_owner_can_approve_after_independent_finance_review(self):
+    def test_system_manager_cannot_act_as_owner_approver_even_with_owner_role(self):
+        from egid_core.api.v1 import finance_approvals
+        with (
+            patch.dict(frappe.session, {"user": "owner-system-manager@example.test"}),
+            patch("egid_core.api.v1.finance_approvals.frappe.get_roles", return_value=["System Manager", "EGID Owner"]),
+            patch("egid_core.api.v1.finance_approvals.frappe.log_error"),
+            patch("egid_core.api.v1.finance_approvals.frappe.throw", side_effect=frappe.PermissionError),
+            patch("egid_core.api.v1.finance_approvals._locked_request") as locked_request,
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                finance_approvals.owner_approve_consultation_payment("REQ-2")
+        locked_request.assert_not_called()
+
+    def test_owner_without_conflicting_roles_can_approve_after_independent_finance_review(self):
         from egid_core.api.v1 import finance_approvals
         saved = {}
         doc = frappe._dict(name="REQ-2", finance_review_status="Approved", finance_reviewed_by="finance@example.test",
                            db_set=lambda values, **kwargs: saved.update(values))
         with (
             patch.dict(frappe.session, {"user": "owner@example.test"}),
-            patch("egid_core.api.v1.finance_approvals.frappe.get_roles", return_value=["System Manager", "EGID Owner"]),
+            patch("egid_core.api.v1.finance_approvals.frappe.get_roles", return_value=["EGID Owner"]),
             patch("egid_core.api.v1.finance_approvals._locked_request", return_value=doc),
         ):
             result = finance_approvals.owner_approve_consultation_payment("REQ-2")
