@@ -201,30 +201,35 @@
     {
       "fieldname": "service_cost",
       "label": "Confirmed Service Cost",
-      "fieldtype": "Currency"
+      "fieldtype": "Currency",
+      "permlevel": 2
     },
     {
       "fieldname": "service_cost_confirmed",
       "label": "Service Cost Confirmed in Writing",
       "fieldtype": "Check",
-      "default": 0
+      "default": 0,
+      "permlevel": 2
     },
     {
       "fieldname": "service_cost_confirmation_file",
       "label": "Written Cost Confirmation (Private File)",
-      "fieldtype": "Attach"
+      "fieldtype": "Attach",
+      "permlevel": 2
     },
     {
       "fieldname": "service_cost_confirmed_on",
       "label": "Cost Confirmation Date",
       "fieldtype": "Datetime",
-      "read_only": 1
+      "read_only": 1,
+      "permlevel": 2
     },
     {
       "fieldname": "consultation_fee_rate",
       "label": "Consultation Fee Rate (%)",
       "fieldtype": "Percent",
-      "read_only": 1
+      "read_only": 1,
+      "permlevel": 2
     },
     {
       "fieldname": "consultation_section",
