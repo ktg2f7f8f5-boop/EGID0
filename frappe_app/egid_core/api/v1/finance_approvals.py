@@ -19,6 +19,8 @@ def _locked_request(name):
 @frappe.whitelist(methods=["POST"])
 def finance_review_consultation_payment(service_request, decision, note=None):
     user = _require_role("EGID Finance Officer")
+    if "EGID Owner" in set(frappe.get_roles(user)):
+        frappe.throw("يجب أن تكون المراجعة المالية مستقلة عن اعتماد المالك.", frappe.PermissionError)
     if decision not in {"Approved", "Rejected"}:
         frappe.throw("قرار المراجعة المالية غير صالح.")
     doc = _locked_request(service_request)
@@ -42,6 +44,8 @@ def owner_approve_consultation_payment(service_request, decision="Approved", not
     doc = _locked_request(service_request)
     if doc.finance_review_status != "Approved":
         frappe.throw("لا يمكن اعتماد السداد قبل اعتماد المراجعة والمطابقة المالية.")
+    if doc.finance_reviewed_by == user:
+        frappe.throw("لا يجوز اعتماد المالك لنفس المراجعة المالية التي أجراها.")
     doc.db_set({"owner_approval_status": decision, "owner_approved_by": user,
         "owner_approved_on": now_datetime(), "owner_approval_note": (note or "").strip()},
         update_modified=True)
