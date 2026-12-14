@@ -370,13 +370,23 @@ class TestEGIDProject(FrappeTestCase):
         self.assertEqual(result["total_requests"], 0)
         self.assertEqual(result["total_projects"], 0)
         self.assertEqual(get_all.call_args_list[0].kwargs["filters"], {"requested_by": "client@example.test"})
-        request_fields = get_all.call_args_list[0].kwargs["fields"]
-        for fieldname in (
+        request_fields = set(get_all.call_args_list[0].kwargs["fields"])
+        financial_fieldnames = {
             "consultation_fee_amount", "consultation_fee_currency",
             "consultation_amount_paid", "consultation_remaining_balance",
             "consultation_payment_status", "consultation_due_date",
-        ):
-            self.assertIn(fieldname, request_fields)
+        }
+        # Raw financial values are deliberately excluded from the initial request query.
+        self.assertTrue(request_fields.isdisjoint(financial_fieldnames))
+        # They are retrieved only by the separate query gated by both approvals.
+        approved_financial_query = get_all.call_args_list[3]
+        self.assertTrue(financial_fieldnames.issubset(set(approved_financial_query.kwargs["fields"])))
+        self.assertEqual(
+            approved_financial_query.kwargs["filters"]["finance_review_status"], "Approved"
+        )
+        self.assertEqual(
+            approved_financial_query.kwargs["filters"]["owner_approval_status"], "Approved"
+        )
         self.assertEqual(get_all.call_args_list[1].kwargs["filters"], {"client_user": "client@example.test"})
         milestone_fields = get_all.call_args_list[2].kwargs["fields"]
         self.assertNotIn("milestone_note", milestone_fields)
