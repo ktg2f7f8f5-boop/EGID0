@@ -3,8 +3,15 @@ from frappe.utils import now_datetime
 
 
 def _require_role(role):
+    from egid_core.security import require_finance_operator, require_owner_approver
+
+    if role == "EGID Finance Officer":
+        return require_finance_operator("consultation_finance_review")
+    if role == "EGID Owner":
+        return require_owner_approver("consultation_owner_approval")
     user = frappe.session.user
-    if user == "Guest" or role not in set(frappe.get_roles(user)):
+    roles = set(frappe.get_roles(user))
+    if user in {"Guest", "Administrator"} or role not in roles:
         frappe.throw("غير مصرح بتنفيذ هذا الإجراء.", frappe.PermissionError)
     return user
 
