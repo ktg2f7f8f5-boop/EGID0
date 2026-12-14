@@ -51,8 +51,17 @@ class EGIDServiceRequest(Document):
             if self.consultation_appointment_status in ("Requested", "Awaiting Payment Review", "Confirmed") and not self.requested_consultation_datetime:
                 frappe.throw("يجب تحديد التاريخ والوقت المطلوبين للاستشارة.")
             if self.consultation_appointment_status == "Confirmed":
-                if self.consultation_payment_status not in ("Paid", "Approved") or not self.consultation_event:
-                    frappe.throw("لا يمكن تأكيد موعد الاستشارة قبل سداد الرسوم بالكامل واعتمادها بواسطة الإدارة المالية وإنشاء حدث التقويم.")
+                fee_amount = frappe.utils.flt(self.consultation_fee_amount)
+                amount_paid = frappe.utils.flt(self.consultation_amount_paid)
+                remaining_balance = frappe.utils.flt(self.consultation_remaining_balance)
+                if (
+                    self.consultation_payment_status not in ("Paid", "Approved")
+                    or fee_amount <= 0
+                    or amount_paid < fee_amount
+                    or remaining_balance > 0
+                    or not self.consultation_event
+                ):
+                    frappe.throw("لا يمكن تأكيد موعد الاستشارة قبل سداد كامل الرسوم واعتماد المطابقة المالية وإنشاء حدث التقويم.")
         elif self.consultation_appointment_status not in (None, "", "Not Requested"):
             frappe.throw("حقول حجز الاستشارة متاحة لطلبات الاستشارة فقط.")
         if self.is_new():
