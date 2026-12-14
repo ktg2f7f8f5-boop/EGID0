@@ -202,9 +202,15 @@ def reconcile_commission_receipt(name, reconciliation_status="Reconciled", recon
         filters={"commission": commission.name, "reconciliation_status": "Reconciled"},
         fields=["amount", "currency"],
     )
-    if any(row.currency != commission.currency for row in reconciled_rows):
+    if any(
+        (row.get("currency") if isinstance(row, dict) else row.currency) != commission.currency
+        for row in reconciled_rows
+    ):
         frappe.throw("Reconciled receipt currency must match the commission currency.")
-    total = round(sum((row.amount or 0) for row in reconciled_rows), 2)
+    total = round(sum(
+        ((row.get("amount") if isinstance(row, dict) else row.amount) or 0)
+        for row in reconciled_rows
+    ), 2)
     commission_amount = round(float(commission.commission_amount or 0), 2)
     if total > commission_amount:
         frappe.throw("Reconciled receipts cannot exceed the commission amount.")
