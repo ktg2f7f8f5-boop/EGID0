@@ -74,7 +74,6 @@ jobs:
             cd /home/frappe/frappe-bench
             ./env/bin/pip install -e apps/egid_core
             bench get-app --branch version-16 crm https://github.com/frappe/crm
-            bench build --app crm
             printf "\negid_core\n" >> sites/apps.txt
             bench set-config -g db_host egid-db
             bench set-config -gp db_port 3306
@@ -88,6 +87,8 @@ jobs:
             bench --site egid.local install-app egid_core
             bench --site egid.local install-app crm
             bench --site egid.local migrate
+            # Build core, ERPNext, CRM and EGID web assets before browser acceptance.
+            bench build --app frappe --app erpnext --app crm --app egid_core
             # Select the test site for hostname-based requests served by bench.
             bench use egid.local
           '
