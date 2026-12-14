@@ -37,7 +37,12 @@ Reviewed EGID3 README, master architecture, implementation roadmap and security 
 - Its architecture and roadmap are useful design references for Frappe v16, CRM, ERPNext, industrial asset verification, brokerage lifecycle, identity isolation and financial handoff.
 - The EGID3 roadmap itself marks the appointment DocType as absent from its inspected source baseline while an appointments API was referenced. Therefore this is not a ready-to-copy completed feature.
 - The EGID0 canonical branch already contains a Frappe brokerage API and a finance receipt flow that records externally settled evidence, requires an EGID Owner decision before Finance reconciliation, and returns reconciled/remaining amounts. This aligns with the rule that EGID does not collect or transfer funds.
-- No EGID3 source code was copied during this audit. The repository's code-search index is unavailable, and file-level parity must be established before selecting code for transfer.
+- Direct source comparison confirms the canonical EGID0 implementation is ahead of the inspected EGID3 baseline in several relevant areas:
+  - EGID0 `assets.list_published` requires both `verification_status=Verified` and `publication_status=Published`, bounds pagination, sanitizes input, and suppresses unverified coordinates/CAD polygons. EGID3's inspected `egid/api/assets.py` only filters `listing_status=Published`.
+  - EGID3's portal API uses the older `EGID Investor` / `Investor Profile` model and its journey API advances a separate `Investor Journey`. EGID0 instead has a controlled `EGID Client Onboarding` process: privacy consent, hashed one-time status token, Redis rate limits, human identity verification, and least-privilege `EGID Client` role grant. Its customer portal reads an `owner_only` project/request projection.
+  - EGID0's canonical project API already links service requests and completed brokerage deals to one project record; the portal page consumes that API. This is more aligned with the current EGID project model than copying EGID3's older portal/journey APIs.
+  - EGID3's finance handoff creates a pending review reference only. EGID0's brokerage API additionally records externally settled receipt evidence, requires the owner decision before finance reconciliation, and calculates reconciled and remaining balances. This preserves the no-in-platform-collection rule.
+- Result: no EGID3 application code is a safe missing-feature port at this point. Replacing the current EGID0 code with the older EGID3 endpoints would regress the current identity, verification, asset-publication and finance controls.
 
 ## Selective-port decisions
 
