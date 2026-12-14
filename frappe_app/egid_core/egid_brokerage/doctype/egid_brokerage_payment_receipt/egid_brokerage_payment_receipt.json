@@ -86,6 +86,35 @@
       "in_list_view": 0
     },
     {
+      "fieldname": "owner_approval_status",
+      "label": "Owner Approval Status",
+      "fieldtype": "Select",
+      "options": "Pending Owner Approval\nApproved\nRejected",
+      "default": "Pending Owner Approval",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "owner_approved_by",
+      "label": "Owner Approved By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1
+    },
+    {
+      "fieldname": "owner_approved_on",
+      "label": "Owner Approved On",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    },
+    {
+      "fieldname": "owner_approval_note",
+      "label": "Owner Approval Note",
+      "fieldtype": "Small Text",
+      "permlevel": 1,
+      "read_only": 1
+    },
+    {
       "fieldname": "reconciliation_status",
       "label": "Reconciliation Status",
       "fieldtype": "Select",
@@ -162,6 +191,15 @@
       "role": "System Manager",
       "read": 1,
       "write": 1,
+      "permlevel": 1
+    },
+    {
+      "role": "EGID Owner",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "report": 1,
+      "delete": 0,
       "permlevel": 1
     }
   ],
