@@ -7,6 +7,23 @@ def _require_role(*roles):
         frappe.throw("You are not authorized to perform this EGID brokerage action.", frappe.PermissionError)
 
 
+
+
+def _require_finance_operator():
+    """Finance actions require the dedicated reviewer, never the EGID Owner."""
+    roles = set(frappe.get_roles())
+    if (
+        frappe.session.user == "Guest"
+        or "EGID Owner" in roles
+        or "EGID Finance Officer" not in roles
+    ):
+        frappe.throw(
+            "هذا الإجراء المالي متاح لموظف الإدارة المالية المعتمد فقط.",
+            frappe.PermissionError,
+        )
+    return frappe.session.user
+
+
 def _save_workflow_action(doc):
     frappe.flags.egid_brokerage_workflow_action = True
     try:
@@ -165,7 +182,7 @@ def complete_deal(name, agreement_reference=None):
 @frappe.whitelist(methods=["POST"])
 def issue_commission_invoice(name, invoice_reference=None):
     """Fail closed until a validated ERPNext Sales Invoice integration exists."""
-    _require_role("EGID Finance Officer")
+    _require_finance_operator()
     frappe.throw(
         "ERPNext invoice integration is not enabled. A free-text reference cannot mark a commission Invoiced."
     )
@@ -174,7 +191,7 @@ def issue_commission_invoice(name, invoice_reference=None):
 @frappe.whitelist(methods=["POST"])
 def record_commission_receipt(commission, amount, currency, payment_reference=None, evidence_file=None, received_on=None, confirmation_type="Settlement Document", confirmation_note=None):
     """Record evidence of an externally settled amount; EGID does not collect funds."""
-    _require_role("EGID Finance Officer")
+    _require_finance_operator()
     doc = frappe.get_doc({
         "doctype": "EGID Brokerage Payment Receipt",
         "commission": commission,
@@ -336,7 +353,7 @@ def reconcile_commission_receipt(name, reconciliation_status="Reconciled", recon
     Settlement happens outside EGID. This action records Finance's review only and
     never updates the commission ledger before the Owner has approved the receipt.
     """
-    _require_role("EGID Finance Officer")
+    _require_finance_operator()
     reconciliation_status = (reconciliation_status or "").strip().title()
     if reconciliation_status not in ("Reconciled", "Rejected"):
         frappe.throw("Reconciliation status must be Reconciled or Rejected.")
