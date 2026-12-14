@@ -20,9 +20,8 @@ class EGIDConsultationPaymentReceipt(Document):
                 frappe.throw("Settlement evidence must be stored as a private file.")
         if not self.is_new():
             frappe.throw("Consultation settlement records are append-only and cannot be edited.")
-        roles = set(frappe.get_roles())
-        if "EGID Owner" in roles or "EGID Finance Officer" not in roles:
-            frappe.throw("Only an independent EGID Finance Officer may record settlements.", frappe.PermissionError)
+        from egid_core.security import require_finance_operator
+        require_finance_operator("consultation_receipt_document_create")
         frappe.db.sql(
             "SELECT name FROM `tabEGID Service Request` WHERE name = %s FOR UPDATE",
             self.service_request,
