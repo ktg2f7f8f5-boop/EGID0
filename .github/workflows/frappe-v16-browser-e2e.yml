@@ -88,6 +88,8 @@ jobs:
             bench --site egid.local install-app egid_core
             bench --site egid.local install-app crm
             bench --site egid.local migrate
+            # Select the test site for hostname-based requests served by bench.
+            bench use egid.local
           '
 
       - name: Run Frappe app tests and installation smoke check
