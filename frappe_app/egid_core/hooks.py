@@ -30,8 +30,6 @@ has_permission = {
 # the default customer/expert experience. React is outside the current target
 # implementation scope; do not add parallel frontend workflows or duplicate ownership.
 
-# Add the customer workspace to Frappe's native portal navigation. The menu
-# remains restricted to the EGID Client role and counts only readable requests.
 standard_portal_menu_items = [
     {
         "title": "بوابة EGID / My EGID",
@@ -41,11 +39,10 @@ standard_portal_menu_items = [
     }
 ]
 
-# Additive portal enhancement: only mounts on the native EGID Frappe customer portal.
 web_include_js = ["/assets/egid_core/js/egid-portal-rc7-catalog.js"]
 web_include_css = ["/assets/egid_core/css/egid-portal-rc7-catalog.css"]
 
-
 doctype_js = {
     "EGID Brokerage Payment Receipt": "public/js/egid-brokerage-payment-receipt.js",
+    "EGID Client Onboarding": "public/js/egid-client-onboarding.js",
 }
