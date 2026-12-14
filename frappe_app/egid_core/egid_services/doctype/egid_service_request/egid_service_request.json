@@ -462,12 +462,6 @@
       "permlevel": 2
     },
     {
-      "role": "EGID Project Manager",
-      "read": 1,
-      "write": 1,
-      "permlevel": 2
-    },
-    {
       "role": "EGID Finance Officer",
       "read": 1,
       "write": 0,
