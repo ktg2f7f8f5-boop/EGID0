@@ -25,15 +25,27 @@ class EGIDBrokeragePaymentReceipt(Document):
                 frappe.throw("Only EGID Finance can record commission receipts.", frappe.PermissionError)
             self.recorded_by = frappe.session.user
             self.reconciliation_status = "Pending Reconciliation"
+            self.owner_approval_status = "Pending Owner Approval"
         else:
-            if not getattr(frappe.flags, "egid_brokerage_receipt_reconciliation", False):
-                frappe.throw("Payment receipts are append-only; only the reconciliation workflow may update their status.")
             previous = self.get_doc_before_save()
-            allowed = {"reconciliation_status", "reconciled_by", "reconciled_on", "payment_entry", "allocation_reference", "confirmation_note"}
+            allowed = set()
+            if getattr(frappe.flags, "egid_brokerage_receipt_reconciliation", False):
+                allowed.update({
+                    "reconciliation_status", "reconciled_by", "reconciled_on",
+                    "payment_entry", "allocation_reference", "confirmation_note", "notes",
+                })
+            if getattr(frappe.flags, "egid_brokerage_receipt_owner_approval", False):
+                allowed.update({
+                    "owner_approval_status", "owner_approved_by",
+                    "owner_approved_on", "owner_approval_note",
+                })
+            if not allowed:
+                frappe.throw("Settlement receipts are append-only; use the authorized owner or finance workflow.")
             for field in self.meta.fields:
                 fieldname = field.fieldname
                 if fieldname and fieldname not in allowed and getattr(previous, fieldname, None) != getattr(self, fieldname, None):
                     frappe.throw("Settlement receipt details are immutable after recording.")
+
         frappe.db.sql("SELECT name FROM `tabEGID Brokerage Commission` WHERE name = %s FOR UPDATE", self.commission)
         commission = frappe.get_doc("EGID Brokerage Commission", self.commission)
         if commission.status not in ("Pending", "Invoiced", "Partially Paid"):
@@ -47,7 +59,15 @@ class EGIDBrokeragePaymentReceipt(Document):
             limit=1,
         ):
             frappe.throw("This commission settlement reference has already been recorded.")
-        existing = frappe.get_all("EGID Brokerage Payment Receipt", filters={"commission": self.commission, "name": ["!=", self.name], "reconciliation_status": ["in", ["Pending Reconciliation", "Reconciled"]]}, fields=["amount"])
+        existing = frappe.get_all(
+            "EGID Brokerage Payment Receipt",
+            filters={
+                "commission": self.commission,
+                "name": ["!=", self.name],
+                "reconciliation_status": ["in", ["Pending Reconciliation", "Reconciled"]],
+            },
+            fields=["amount"],
+        )
         total = sum((row.amount or 0) for row in existing)
         if total + self.amount > commission.commission_amount:
             frappe.throw("Receipt evidence would exceed the commission amount.")
