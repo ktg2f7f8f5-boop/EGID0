@@ -104,7 +104,7 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
             [],
             [],
         ]
-        with patch.object(requests.frappe.session, "user", "client-a@example.test"):
+        with patch.dict(requests.frappe.session, {"user": "client-a@example.test"}, clear=False):
             result = requests.get_my_egid_portal_overview()
 
         self.assertEqual(result["scope"], "owner_only")
@@ -137,7 +137,7 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
                 consultation_due_date="2026-12-20",
             )],
         ]
-        with patch.object(requests.frappe.session, "user", "client-a@example.test"):
+        with patch.dict(requests.frappe.session, {"user": "client-a@example.test"}, clear=False):
             result = requests.get_my_egid_portal_overview()
 
         self.assertEqual(result["requests"][0]["financial_summary"]["fee_amount"], 1500)
