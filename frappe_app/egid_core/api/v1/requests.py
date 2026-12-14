@@ -358,9 +358,14 @@ def review_service_request_financials(name, decision, review_note=None):
         frappe.throw("يلزم تسجيل سبب رفض المراجعة المالية.")
     previous_decision = doc.finance_review_status
     doc.finance_review_status = decision
+    doc.finance_reviewed_by = frappe.session.user
+    doc.finance_reviewed_on = frappe.utils.now_datetime()
+    doc.finance_review_note = (review_note or "").strip() or None
     if previous_decision != decision:
         # Any changed finance decision invalidates a prior owner disclosure approval.
-        doc.owner_approval_status = "Pending"
+        # Use the exact Select option defined by the Service Request DocType.
+        doc.owner_approval_status = "Awaiting Finance Review"
+        doc.owner_approval_note = None
     doc.save(ignore_permissions=True)
     doc.add_comment(
         "Edit",
@@ -390,6 +395,7 @@ def approve_service_request_financial_disclosure(name, decision, approval_note=N
     if decision == "Rejected" and not (approval_note or "").strip():
         frappe.throw("يلزم تسجيل سبب رفض اعتماد المالك.")
     doc.owner_approval_status = decision
+    doc.owner_approval_note = (approval_note or "").strip() or None
     doc.save(ignore_permissions=True)
     doc.add_comment(
         "Edit",
