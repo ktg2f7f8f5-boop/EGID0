@@ -4,7 +4,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from egid_core.api.v1 import requests
+from egid_core.api.v1 import projects, requests
 
 
 class TestFinancialDisclosureApprovals(unittest.TestCase):
@@ -90,8 +90,8 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
         self.doc.save.assert_not_called()
 
 
-    @patch.object(requests.frappe, "get_roles", return_value=["EGID Client"])
-    @patch.object(requests.frappe, "get_all")
+    @patch.object(projects.frappe, "get_roles", return_value=["EGID Client"])
+    @patch.object(projects.frappe, "get_all")
     def test_portal_scopes_requests_and_projects_to_authenticated_client(
         self, get_all, _roles
     ):
@@ -104,8 +104,8 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
             [],
             [],
         ]
-        with patch.dict(requests.frappe.session, {"user": "client-a@example.test"}, clear=False):
-            result = requests.get_my_egid_portal_overview()
+        with patch.dict(projects.frappe.session, {"user": "client-a@example.test"}, clear=False):
+            result = projects.get_my_egid_portal_overview()
 
         self.assertEqual(result["scope"], "owner_only")
         self.assertEqual(result["requests"][0]["name"], "SR-OWN")
@@ -115,8 +115,8 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
         self.assertEqual(get_all.call_args_list[1].kwargs["filters"],
                          {"client_user": "client-a@example.test"})
 
-    @patch.object(requests.frappe, "get_roles", return_value=["EGID Client"])
-    @patch.object(requests.frappe, "get_all")
+    @patch.object(projects.frappe, "get_roles", return_value=["EGID Client"])
+    @patch.object(projects.frappe, "get_all")
     def test_portal_discloses_financial_summary_only_after_both_approvals(
         self, get_all, _roles
     ):
@@ -137,8 +137,8 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
                 consultation_due_date="2026-12-20",
             )],
         ]
-        with patch.dict(requests.frappe.session, {"user": "client-a@example.test"}, clear=False):
-            result = requests.get_my_egid_portal_overview()
+        with patch.dict(projects.frappe.session, {"user": "client-a@example.test"}, clear=False):
+            result = projects.get_my_egid_portal_overview()
 
         self.assertEqual(result["requests"][0]["financial_summary"]["fee_amount"], 1500)
         self.assertEqual(result["requests"][0]["financial_summary"]["amount_paid"], 500)
