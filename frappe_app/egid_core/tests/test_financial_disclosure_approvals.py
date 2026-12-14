@@ -17,6 +17,8 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
             finance_reviewed_on=None,
             finance_review_note=None,
             owner_approval_note=None,
+            owner_approved_by=None,
+            owner_approved_on=None,
             save=Mock(),
             add_comment=Mock(),
         )
@@ -53,6 +55,8 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
 
         self.assertEqual(result["owner_approval_status"], "Approved")
         self.assertEqual(self.doc.owner_approval_note, "Owner reviewed")
+        self.assertEqual(self.doc.owner_approved_by, requests.frappe.session.user)
+        self.assertIsNotNone(self.doc.owner_approved_on)
         self.doc.save.assert_called_once_with(ignore_permissions=True)
         self.doc.add_comment.assert_called_once()
 
@@ -74,6 +78,8 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
         self.assertEqual(self.doc.finance_review_status, "Rejected")
         self.assertEqual(self.doc.owner_approval_status, "Awaiting Finance Review")
         self.assertIsNone(self.doc.owner_approval_note)
+        self.assertIsNone(self.doc.owner_approved_by)
+        self.assertIsNone(self.doc.owner_approved_on)
         self.assertEqual(self.doc.finance_review_note, "Evidence needs correction")
         self.assertEqual(self.doc.finance_reviewed_by, requests.frappe.session.user)
         self.doc.save.assert_called_once_with(ignore_permissions=True)
@@ -95,6 +101,8 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
 
         self.assertEqual(self.doc.owner_approval_status, "Awaiting Finance Review")
         self.assertIsNone(self.doc.owner_approval_note)
+        self.assertIsNone(self.doc.owner_approved_by)
+        self.assertIsNone(self.doc.owner_approved_on)
         self.assertEqual(self.doc.finance_review_note, "Rechecked evidence")
 
     @patch.object(requests.frappe, "throw", side_effect=PermissionError("denied"))
