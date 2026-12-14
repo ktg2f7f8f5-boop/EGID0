@@ -40,6 +40,14 @@ class EGIDServiceRequest(Document):
             )
             if any(getattr(previous, field) != getattr(self, field) for field in protected):
                 frappe.throw("Consultation settlement summaries can only be changed by the finance workflow.", frappe.PermissionError)
+        if previous and not getattr(frappe.flags, "egid_finance_approval_action", False):
+            protected_approvals = (
+                "finance_review_status", "finance_reviewed_by", "finance_reviewed_on",
+                "finance_review_note", "owner_approval_status", "owner_approved_by",
+                "owner_approved_on", "owner_approval_note",
+            )
+            if any(getattr(previous, field) != getattr(self, field) for field in protected_approvals):
+                frappe.throw("Financial review and owner disclosure approvals can only be changed through the controlled EGID approval workflow.", frappe.PermissionError)
         if self.request_type == "Consultation":
             self.consultation_duration_minutes = 60
             if not self.consultation_fee_currency:
