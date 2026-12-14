@@ -47,6 +47,24 @@ class TestEGIDFinanceApprovalGate(FrappeTestCase):
         self.assertIn("System Manager", level_two_readers)
         self.assertNotIn("EGID Project Manager", level_two_readers)
 
+    def test_owner_with_system_manager_role_cannot_create_consultation_settlement(self):
+        from egid_core.egid_services.doctype.egid_consultation_payment_receipt.egid_consultation_payment_receipt import (
+            EGIDConsultationPaymentReceipt,
+        )
+        receipt = frappe._dict(
+            amount=100,
+            confirmation_type="Manual Confirmation",
+            confirmation_note="Verified manually",
+            evidence_file=None,
+            is_new=lambda: True,
+        )
+        with (
+            patch("egid_core.egid_services.doctype.egid_consultation_payment_receipt.egid_consultation_payment_receipt.frappe.get_roles", return_value=["System Manager", "EGID Owner"]),
+            patch("egid_core.egid_services.doctype.egid_consultation_payment_receipt.egid_consultation_payment_receipt.frappe.throw", side_effect=frappe.PermissionError),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                EGIDConsultationPaymentReceipt.validate(receipt)
+
     def test_finance_rejection_requires_a_reason_before_locking_request(self):
         from egid_core.api.v1 import finance_approvals
         with (
