@@ -250,7 +250,13 @@ class TestEGIDBrokerageOwnerApproval(FrappeTestCase):
             with self.assertRaises(frappe.PermissionError):
                 commission.before_insert()
 
-            receipt = frappe.get_doc({"doctype": "EGID Brokerage Payment Receipt"})
+            receipt = frappe.new_doc("EGID Brokerage Payment Receipt")
+            receipt.amount = 1
+            receipt.currency = "EGP"
+            receipt.commission = "EGID-COM-TEST"
+            receipt.confirmation_type = "Manual Confirmation"
+            receipt.confirmation_note = "Owner must not create finance records."
+            self.assertTrue(receipt.is_new())
             with self.assertRaises(frappe.PermissionError):
                 receipt.validate()
 
