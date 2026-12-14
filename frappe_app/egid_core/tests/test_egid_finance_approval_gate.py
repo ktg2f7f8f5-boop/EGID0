@@ -97,6 +97,8 @@ class TestEGIDFinanceApprovalGate(FrappeTestCase):
             name="SR-PARTIAL-1",
             request_type="Consultation",
             consultation_payment_status="Approved",
+            consultation_payment_reviewed_by="finance@example.test",
+            finance_review_status="Approved",
             consultation_fee_amount=1000,
             consultation_amount_paid=400,
             consultation_remaining_balance=600,
