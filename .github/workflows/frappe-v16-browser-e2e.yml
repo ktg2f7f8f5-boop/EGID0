@@ -104,7 +104,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          echo "EGID_E2E_PASSWORD=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          EGID_E2E_PASSWORD="$(openssl rand -hex 32)"
+          echo "EGID_E2E_PASSWORD=$EGID_E2E_PASSWORD" >> "$GITHUB_ENV"
           docker exec -u frappe -e EGID_E2E_PASSWORD="$EGID_E2E_PASSWORD" egid-backend bash -lc '
             set -euo pipefail
             cd /home/frappe/frappe-bench
