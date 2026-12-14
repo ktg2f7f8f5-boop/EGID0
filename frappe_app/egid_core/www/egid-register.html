@@ -3,23 +3,29 @@
 {% block page_content %}
 <div class="egid-onboarding" dir="rtl">
   <style>
-    .egid-onboarding{max-width:720px;margin:32px auto;padding:24px;font-family:inherit;color:var(--text-color)}
-    .egid-onboarding .panel{background:var(--card-bg);border:1px solid var(--border-color);border-radius:16px;padding:24px;box-shadow:0 8px 28px rgba(0,0,0,.06)}
-    .egid-onboarding h1{font-size:1.65rem;margin:0 0 8px}.egid-onboarding .muted{color:var(--text-muted)}
-    .egid-onboarding label{display:block;font-weight:600;margin:14px 0 6px}
+    .egid-onboarding{max-width:760px;margin:28px auto;padding:20px;font-family:inherit;color:var(--text-color)}
+    .egid-onboarding .panel{background:var(--card-bg);border:1px solid var(--border-color);border-radius:16px;padding:24px;box-shadow:0 8px 28px rgba(0,0,0,.06);margin-bottom:16px}
+    .egid-onboarding h1{font-size:1.65rem;margin:0 0 8px}.egid-onboarding h2{font-size:1.15rem;margin:0 0 12px}
+    .egid-onboarding .muted{color:var(--text-muted)}.egid-onboarding label{display:block;font-weight:600;margin:14px 0 6px}
     .egid-onboarding input,.egid-onboarding select{width:100%;padding:11px 12px;border:1px solid var(--border-color);border-radius:9px;background:var(--control-bg);color:var(--text-color)}
     .egid-onboarding .consent{display:flex;gap:10px;align-items:flex-start;margin:18px 0}
     .egid-onboarding .consent input{width:auto;margin-top:5px}
     .egid-onboarding button{background:#b48a3c;color:#111;border:0;border-radius:9px;padding:12px 20px;font-weight:700;cursor:pointer}
     .egid-onboarding button:disabled{opacity:.55;cursor:not-allowed}
-    .egid-onboarding .notice{margin-top:16px;padding:12px;border-radius:9px;display:none}
+    .egid-onboarding .notice{margin-top:16px;padding:12px;border-radius:9px;display:none;overflow-wrap:anywhere}
     .egid-onboarding .notice.ok{display:block;background:#e8f5eb;color:#14532d}.egid-onboarding .notice.err{display:block;background:#fce8e6;color:#991b1b}
-    @media(max-width:600px){.egid-onboarding{padding:14px;margin:12px auto}.egid-onboarding .panel{padding:18px}}
+    .egid-onboarding .tracking{display:none;margin-top:16px;padding:14px;border:1px dashed var(--border-color);border-radius:10px}
+    .egid-onboarding .tracking.show{display:block}.egid-onboarding .tracking code{display:block;direction:ltr;text-align:left;overflow-wrap:anywhere;padding:8px;background:var(--control-bg);border-radius:6px;margin:5px 0 12px}
+    .egid-onboarding a{color:var(--link-color);text-decoration:underline}
+    @media(max-width:600px){.egid-onboarding{padding:12px;margin:12px auto}.egid-onboarding .panel{padding:18px}}
   </style>
+
   <section class="panel">
     <div class="muted">EGID / بوابة مصر للتنمية الصناعية</div>
     <h1>طلب تسجيل عميل</h1>
-    <p class="muted">أرسل بياناتك لمراجعتها. التسجيل لا ينشئ حساباً تلقائياً ولا يمنح صلاحية الدخول قبل التحقق والاعتماد من EGID.</p>
+    <p class="muted">أرسل بياناتك لمراجعتها والتحقق منها. إرسال الطلب لا ينشئ صلاحية عميل ولا يتيح الوصول إلى بيانات المنصة قبل اعتماد EGID.</p>
+    <p class="muted">لإكمال التفعيل، يجب أن يكون لديك حساب دخول على الموقع بنفس البريد الإلكتروني أو رقم الهاتف المقدم. إذا لم يكن لديك حساب، <a href="/login#signup">أنشئ حساب دخول أولاً</a> ثم أرسل الطلب. إنشاء حساب الموقع وحده لا يمنح صلاحية EGID.</p>
+
     <form id="egid-onboarding-form">
       <label for="applicant_name">الاسم الكامل *</label>
       <input id="applicant_name" name="applicant_name" required minlength="2" maxlength="140" autocomplete="name">
@@ -41,44 +47,112 @@
       </label>
       <button id="submit-onboarding" type="submit">إرسال طلب التسجيل</button>
       <div id="onboarding-notice" class="notice" role="status" aria-live="polite"></div>
+      <div id="onboarding-tracking" class="tracking" aria-live="polite">
+        <strong>احتفظ ببيانات متابعة الطلب</strong>
+        <p class="muted">لن نعرض رمز المتابعة مرة أخرى بعد مغادرة هذه الصفحة.</p>
+        <label>رقم الطلب</label>
+        <code id="issued-application-id"></code>
+        <label>رمز المتابعة السري</label>
+        <code id="issued-status-token"></code>
+        <p class="muted">استخدم الرقم والرمز في قسم متابعة الطلب أدناه.</p>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>متابعة طلب التسجيل</h2>
+    <p class="muted">أدخل رقم الطلب ورمز المتابعة اللذين ظهرا بعد الإرسال. لا تشارك رمز المتابعة مع أي شخص.</p>
+    <form id="egid-status-form">
+      <label for="status_application_id">رقم الطلب</label>
+      <input id="status_application_id" required maxlength="80" autocomplete="off">
+      <label for="status_token">رمز المتابعة</label>
+      <input id="status_token" required maxlength="160" autocomplete="off">
+      <button id="check-onboarding-status" type="submit">عرض حالة الطلب</button>
+      <div id="status-notice" class="notice" role="status" aria-live="polite"></div>
     </form>
   </section>
 </div>
+
 <script>
 (function(){
   const form=document.getElementById("egid-onboarding-form");
   const button=document.getElementById("submit-onboarding");
   const notice=document.getElementById("onboarding-notice");
+  const tracking=document.getElementById("onboarding-tracking");
+  const statusForm=document.getElementById("egid-status-form");
+  const statusButton=document.getElementById("check-onboarding-status");
+  const statusNotice=document.getElementById("status-notice");
+
   form.addEventListener("submit",function(event){
     event.preventDefault();
     const email=document.getElementById("email").value.trim();
     const phone=document.getElementById("phone").value.trim();
-    if(!email&&!phone){notice.className="notice err";notice.textContent="أدخل البريد الإلكتروني أو رقم الهاتف على الأقل.";return;}
-    if(!document.getElementById("privacy_consent").checked){return;}
-    button.disabled=true;notice.className="notice";notice.textContent="جارٍ إرسال الطلب...";
+    const channel=document.getElementById("preferred_channel").value;
+    if(!email&&!phone){
+      notice.className="notice err";
+      notice.textContent="أدخل البريد الإلكتروني أو رقم الهاتف على الأقل.";
+      return;
+    }
+    if(channel==="Email"&&!email){
+      notice.className="notice err";notice.textContent="أدخل البريد الإلكتروني لوسيلة التواصل المختارة.";return;
+    }
+    if((channel==="Phone"||channel==="WhatsApp")&&!phone){
+      notice.className="notice err";notice.textContent="أدخل رقم الهاتف لوسيلة التواصل المختارة.";return;
+    }
+    if(!document.getElementById("privacy_consent").checked)return;
+
+    button.disabled=true;tracking.className="tracking";notice.className="notice";
+    notice.textContent="جارٍ إرسال الطلب...";
     frappe.call({
       method:"egid_core.api.v1.onboarding.submit_client_onboarding",
       args:{
         applicant_name:document.getElementById("applicant_name").value.trim(),
         company_name:document.getElementById("company_name").value.trim(),
-        email:email,phone:phone,
-        preferred_channel:document.getElementById("preferred_channel").value,
-        privacy_consent:1
+        email:email,phone:phone,preferred_channel:channel,privacy_consent:1
       },
       callback:function(response){
         button.disabled=false;
-        if(response.message&&response.message.application_id){
-          notice.className="notice ok";
-          notice.textContent=response.message.message+" رقم الطلب: "+response.message.application_id;
+        const result=response.message;
+        if(result&&result.application_id&&result.status_token){
+          notice.className="notice ok";notice.textContent=result.message;
+          document.getElementById("issued-application-id").textContent=result.application_id;
+          document.getElementById("issued-status-token").textContent=result.status_token;
+          document.getElementById("status_application_id").value=result.application_id;
+          document.getElementById("status_token").value=result.status_token;
+          tracking.className="tracking show";
           form.reset();
         }else{
-          notice.className="notice err";
-          notice.textContent="تعذر استلام الطلب. راجع البيانات وحاول مرة أخرى.";
+          notice.className="notice err";notice.textContent="تعذر استلام الطلب. راجع البيانات وحاول مرة أخرى.";
         }
       },
       error:function(){
         button.disabled=false;notice.className="notice err";
         notice.textContent="تعذر إرسال الطلب حالياً. يرجى المحاولة لاحقاً.";
+      }
+    });
+  });
+
+  statusForm.addEventListener("submit",function(event){
+    event.preventDefault();
+    statusButton.disabled=true;statusNotice.className="notice";statusNotice.textContent="جارٍ التحقق...";
+    frappe.call({
+      method:"egid_core.api.v1.onboarding.get_client_onboarding_status",
+      args:{
+        application_id:document.getElementById("status_application_id").value.trim(),
+        status_token:document.getElementById("status_token").value.trim()
+      },
+      callback:function(response){
+        statusButton.disabled=false;
+        if(response.message&&response.message.status){
+          statusNotice.className="notice ok";
+          statusNotice.textContent=response.message.status+" — "+response.message.message;
+        }else{
+          statusNotice.className="notice err";statusNotice.textContent="تعذر التحقق من حالة الطلب.";
+        }
+      },
+      error:function(){
+        statusButton.disabled=false;statusNotice.className="notice err";
+        statusNotice.textContent="تعذر التحقق من بيانات المتابعة. راجع الرقم والرمز.";
       }
     });
   });
