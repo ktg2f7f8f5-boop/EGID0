@@ -419,6 +419,110 @@ class TestEGIDFoundation(FrappeTestCase):
             with self.assertRaises(frappe.ValidationError):
                 reconcile_commission_receipt("EGID-RCP-TEST")
 
+    def test_owner_approval_rechecks_current_locked_receipt_state(self):
+        from egid_core.api.v1 import brokerage
+
+        stale_doc = SimpleNamespace(
+            commission="EGID-COM-TEST",
+            reconciliation_status="Reconciled",
+            owner_approval_status="Pending Owner Approval",
+            reconciled_by="finance@example.test",
+            save=Mock(),
+        )
+        with (
+            patch("egid_core.api.v1.brokerage._require_role"),
+            patch("egid_core.api.v1.brokerage.frappe.get_doc", return_value=stale_doc),
+            patch("egid_core.api.v1.brokerage._lock_brokerage_commission") as lock_commission,
+            patch(
+                "egid_core.api.v1.brokerage._lock_brokerage_receipt",
+                return_value=frappe._dict(
+                    commission="EGID-COM-TEST",
+                    reconciliation_status="Reconciled",
+                    owner_approval_status="Approved",
+                    reconciled_by="finance@example.test",
+                ),
+            ),
+            self.assertRaises(frappe.ValidationError),
+        ):
+            brokerage.review_commission_receipt_owner_approval(
+                "EGID-RCP-TEST", "Approved"
+            )
+        lock_commission.assert_called_once_with("EGID-COM-TEST")
+        stale_doc.save.assert_not_called()
+
+    def test_finance_reconciliation_rechecks_current_locked_receipt_state(self):
+        from egid_core.api.v1 import brokerage
+
+        stale_doc = SimpleNamespace(
+            commission="EGID-COM-TEST",
+            reconciliation_status="Pending Reconciliation",
+            owner_approval_status="Pending Owner Approval",
+            reconciled_by=None,
+            save=Mock(),
+        )
+        with (
+            patch("egid_core.api.v1.brokerage._require_role"),
+            patch("egid_core.api.v1.brokerage.frappe.get_doc", return_value=stale_doc),
+            patch("egid_core.api.v1.brokerage._lock_brokerage_commission") as lock_commission,
+            patch(
+                "egid_core.api.v1.brokerage._lock_brokerage_receipt",
+                return_value=frappe._dict(
+                    commission="EGID-COM-TEST",
+                    reconciliation_status="Reconciled",
+                    owner_approval_status="Pending Owner Approval",
+                    reconciled_by="finance@example.test",
+                ),
+            ),
+            self.assertRaises(frappe.ValidationError),
+        ):
+            brokerage.reconcile_commission_receipt("EGID-RCP-TEST")
+        lock_commission.assert_called_once_with("EGID-COM-TEST")
+        stale_doc.save.assert_not_called()
+
+    def test_owner_approved_receipt_rollup_uses_locked_current_reads(self):
+        from egid_core.api.v1 import brokerage
+
+        commission = SimpleNamespace(
+            name="EGID-COM-TEST",
+            status="Invoiced",
+            currency="EGP",
+            commission_amount=100,
+            erpnext_sales_invoice="INV-TEST",
+            save=Mock(),
+        )
+        with (
+            patch(
+                "egid_core.api.v1.brokerage._lock_brokerage_commission",
+                return_value=frappe._dict(
+                    name="EGID-COM-TEST",
+                    status="Invoiced",
+                    currency="EGP",
+                    commission_amount=100,
+                    erpnext_sales_invoice="INV-TEST",
+                ),
+            ),
+            patch(
+                "egid_core.api.v1.brokerage.frappe.get_doc",
+                return_value=commission,
+            ),
+            patch(
+                "egid_core.api.v1.brokerage.frappe.db.sql",
+                return_value=[
+                    frappe._dict(amount=25, currency="EGP"),
+                    frappe._dict(amount=15, currency="EGP"),
+                ],
+            ) as sql,
+        ):
+            result = brokerage._apply_owner_approved_commission_receipts(
+                "EGID-COM-TEST"
+            )
+
+        self.assertIn("FOR UPDATE", sql.call_args.args[0].upper())
+        self.assertEqual(result["amount_reconciled"], 40)
+        self.assertEqual(result["remaining_balance"], 60)
+        self.assertEqual(result["commission_status"], "Partially Paid")
+        commission.save.assert_called_once_with(ignore_permissions=True)
+
     def test_financial_records_are_restricted_to_owner_and_finance(self):
         from egid_core.permissions import egid_finance_record_has_permission
 
