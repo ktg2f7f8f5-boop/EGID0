@@ -55,6 +55,23 @@ def transition_viewing(name, status):
     return _save_workflow_action(doc)
 
 
+def _lock_brokerage_offer(offer_name):
+    """Lock and return the current offer state before a lifecycle transition."""
+    rows = frappe.db.sql(
+        """
+        SELECT name, status, brokerage_case
+        FROM `tabEGID Brokerage Offer`
+        WHERE name = %s
+        FOR UPDATE
+        """,
+        offer_name,
+        as_dict=True,
+    )
+    if not rows:
+        frappe.throw("The referenced brokerage offer does not exist.")
+    return rows[0]
+
+
 @frappe.whitelist(methods=["POST"])
 def transition_offer(name, status):
     _require_role("EGID Brokerage Officer", "System Manager")
@@ -63,15 +80,21 @@ def transition_offer(name, status):
         "Countered": {"Accepted", "Rejected", "Withdrawn"},
     }
     doc = frappe.get_doc("EGID Brokerage Offer", name)
+    # Parent-then-child locking serializes transitions and refreshes stale ORM state.
+    locked_cases = frappe.db.sql(
+        "SELECT name FROM `tabEGID Brokerage Case` WHERE name = %s FOR UPDATE",
+        doc.brokerage_case,
+        as_dict=True,
+    )
+    if not locked_cases:
+        frappe.throw("The referenced brokerage case does not exist.")
+    locked_offer = _lock_brokerage_offer(name)
+    if locked_offer["brokerage_case"] != doc.brokerage_case:
+        frappe.throw("The brokerage offer case link changed; reload and retry.")
+    doc.status = locked_offer["status"]
     if status not in allowed.get(doc.status, set()):
         frappe.throw("Invalid offer status transition.")
     if status == "Accepted":
-        # Serialize all acceptance attempts for this case. The parent-row lock
-        # prevents two concurrent requests from both observing "no accepted offer".
-        frappe.db.sql(
-            "SELECT name FROM `tabEGID Brokerage Case` WHERE name = %s FOR UPDATE",
-            doc.brokerage_case,
-        )
         accepted = frappe.db.sql(
             """
             SELECT name
