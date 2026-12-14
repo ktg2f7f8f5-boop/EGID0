@@ -39,7 +39,7 @@
       "fieldname": "preferred_channel",
       "label": "Preferred Contact Channel",
       "fieldtype": "Select",
-      "options": "Phone\\nEmail\\nWhatsApp",
+      "options": "Phone\nEmail\nWhatsApp",
       "default": "Phone"
     },
     {
@@ -67,6 +67,15 @@
       "read_only": 1
     },
     {
+      "fieldname": "status_token_hash",
+      "label": "Private Status Token Hash",
+      "fieldtype": "Data",
+      "hidden": 1,
+      "read_only": 1,
+      "no_copy": 1,
+      "permlevel": 1
+    },
+    {
       "fieldname": "status_section",
       "label": "Review and Identity Verification",
       "fieldtype": "Section Break"
@@ -75,7 +84,7 @@
       "fieldname": "status",
       "label": "Status",
       "fieldtype": "Select",
-      "options": "Pending Review\\nUnder Verification\\nApproved\\nRejected\\nSuspended",
+      "options": "Pending Review\nUnder Verification\nApproved\nRejected\nSuspended",
       "default": "Pending Review",
       "read_only": 1
     },
@@ -90,7 +99,7 @@
       "fieldname": "verification_method",
       "label": "Verification Method",
       "fieldtype": "Select",
-      "options": "In-person review\\nOfficial company email\\nOfficial company documents\\nAuthorized representative review",
+      "options": "In-person review\nOfficial company email\nOfficial company documents\nAuthorized representative review",
       "read_only": 1
     },
     {
@@ -172,11 +181,6 @@
       "write": 1,
       "create": 1,
       "delete": 0,
-      "report": 1
-    },
-    {
-      "role": "EGID Read Only Auditor",
-      "read": 1,
       "report": 1
     }
   ],
