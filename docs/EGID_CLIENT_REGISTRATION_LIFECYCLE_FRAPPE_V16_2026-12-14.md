@@ -12,6 +12,7 @@ The existing EGID-native onboarding module is the canonical registration workflo
 ## End-to-end lifecycle
 
 1. **Create a Frappe Website User account.** Applicants who do not yet have a login account use Frappe's native signup route. Creating a Website User alone does not grant EGID access.
+   **Frappe v16 constraint:** the native User DocType requires an email address. A phone-only application can be reviewed and matched to an existing Website User by its registered mobile number, but phone-only login/OTP authentication is not implemented by this workflow and requires a separate verified OTP/authentication provider.
 2. **Submit the EGID application.** The public `/egid-register` page accepts applicant name, optional company name, email and/or phone, preferred contact channel, and explicit privacy consent. The server records the consent wording, timestamp, and policy version.
 3. **Receive a tracking credential.** The server returns an application ID and a one-time status token. Only a SHA-256 hash of the token is stored. The applicant can retrieve a minimal status view using the ID and token; internal notes, contact details, and reviewer data are never returned.
 4. **Rate-limit and deduplicate.** Guest submissions are limited by request IP and each normalized contact value. Email and phone are checked independently, so submitting both cannot bypass an existing phone match.
