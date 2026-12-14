@@ -66,6 +66,14 @@
       "fieldtype": "Data"
     },
     {
+      "fieldname": "provider_user",
+      "label": "Approved Expert Login User",
+      "fieldtype": "Link",
+      "options": "User",
+      "permlevel": 1,
+      "description": "Private login identity for an EGID-approved expert. Not publicly displayed."
+    },
+    {
       "fieldname": "contact_section",
       "label": "Private Contact Details",
       "fieldtype": "Section Break"
@@ -161,6 +169,24 @@
       "write": 0,
       "create": 0,
       "delete": 0
+    },
+    {
+      "role": "EGID Owner",
+      "read": 1,
+      "write": 1,
+      "permlevel": 1
+    },
+    {
+      "role": "EGID Project Manager",
+      "read": 1,
+      "write": 1,
+      "permlevel": 1
+    },
+    {
+      "role": "EGID Verification Officer",
+      "read": 1,
+      "write": 1,
+      "permlevel": 1
     }
   ],
   "sort_field": "modified",
