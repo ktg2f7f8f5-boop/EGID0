@@ -31,7 +31,7 @@ try {
   await clientPage.goto(`${baseUrl}/login`, { waitUntil: "domcontentloaded" });
   await clientPage.locator("#login_email").fill(email);
   await clientPage.locator("#login_password").fill(password);
-  await clientPage.locator("#login_btn").click();
+  await clientPage.getByRole("button", { name: "Continue", exact: true }).click();
   await clientPage.waitForURL(url => !url.pathname.startsWith("/login"), { timeout: 30000 });
   results.checks.push({ name: "client_login", passed: true, finalUrl: clientPage.url() });
 
