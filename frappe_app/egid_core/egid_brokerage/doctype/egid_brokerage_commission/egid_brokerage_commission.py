@@ -4,9 +4,8 @@ from frappe.model.document import Document
 
 class EGIDBrokerageCommission(Document):
     def before_insert(self):
-        roles = set(frappe.get_roles())
-        if "EGID Owner" in roles or "EGID Finance Officer" not in roles:
-            frappe.throw("Only an independent EGID Finance Officer can issue brokerage commissions.", frappe.PermissionError)
+        from egid_core.security import require_finance_operator
+        require_finance_operator("brokerage_commission_document_create")
         if frappe.db.exists("EGID Brokerage Commission", {"deal": self.deal}):
             frappe.throw("A brokerage deal can have only one commission record.")
         deal = frappe.get_doc("EGID Brokerage Deal", self.deal)
