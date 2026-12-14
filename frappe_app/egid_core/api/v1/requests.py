@@ -186,7 +186,11 @@ def request_consultation_slot(name, requested_datetime):
 def _require_finance_operator():
     """Allow only the dedicated Finance Officer role to execute financial operations."""
     roles = set(frappe.get_roles())
-    if frappe.session.user == "Guest" or "EGID Finance Officer" not in roles:
+    if (
+        frappe.session.user == "Guest"
+        or "EGID Owner" in roles
+        or "EGID Finance Officer" not in roles
+    ):
         frappe.throw(
             "هذا الإجراء المالي متاح لموظف الإدارة المالية المعتمد فقط.",
             frappe.PermissionError,
