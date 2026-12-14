@@ -48,3 +48,4 @@ Use this page as the entry point for project decisions, architecture, and operat
 - [EGID account role and permission presentation](EGID_ACCOUNT_ROLE_PERMISSION_PRESENTATION_2026-12-12.md) — actual Frappe session roles, capabilities, DocType permissions and static-preview boundary.
 - [EGID Central Project Record and Responsibility Matrix](EGID_CENTRAL_PROJECT_MODULE_2026-12-12.md) — canonical project lifecycle record, linked domain records, milestones and service/accountability matrix.
 - [EGID v29 UI reference reverse-engineering and adoption plan](EGID_V29_UI_REFERENCE_REVERSE_ENGINEERING_AND_ADOPTION_2026-12-12.md) — extracted UX, product modules, safe adoption decisions and Frappe implementation order.
+- [EGID expert scheduling port — 2026-12-14](../reports/agent-reviews/2026-12-14-expert-scheduling-port.md) — EGID3-to-EGID0 adaptation, ownership/security rules, and test acceptance gates.
