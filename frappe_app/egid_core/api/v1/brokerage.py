@@ -10,18 +10,9 @@ def _require_role(*roles):
 
 
 def _require_finance_operator():
-    """Finance actions require the dedicated reviewer, never the EGID Owner."""
-    roles = set(frappe.get_roles())
-    if (
-        frappe.session.user == "Guest"
-        or "EGID Owner" in roles
-        or "EGID Finance Officer" not in roles
-    ):
-        frappe.throw(
-            "هذا الإجراء المالي متاح لموظف الإدارة المالية المعتمد فقط.",
-            frappe.PermissionError,
-        )
-    return frappe.session.user
+    """Use the centralized SoD guard for every brokerage finance action."""
+    from egid_core.security import require_finance_operator
+    return require_finance_operator("brokerage_finance")
 
 
 def _save_workflow_action(doc):
@@ -306,7 +297,8 @@ def _apply_owner_approved_commission_receipts(commission_name):
 @frappe.whitelist(methods=["POST"])
 def review_commission_receipt_owner_approval(name, decision, approval_note=None):
     """The EGID Owner makes the final decision after Finance has reconciled evidence."""
-    _require_role("EGID Owner")
+    from egid_core.security import require_owner_approver
+    require_owner_approver("brokerage_receipt_owner_approval")
     decision = (decision or "").strip().title()
     if decision not in ("Approved", "Rejected"):
         frappe.throw("Owner decision must be Approved or Rejected.")
