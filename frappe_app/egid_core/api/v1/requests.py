@@ -124,7 +124,7 @@ def confirm_external_provider_agreement(name, agreement_signed, agreement_file, 
 
 @frappe.whitelist(methods=["POST"])
 def confirm_service_cost(name, service_cost, confirmation_file):
-    _require_any_role({"System Manager", "EGID Finance Officer"})
+    _require_finance_operator()
     amount = frappe.utils.flt(service_cost)
     if amount <= 0:
         frappe.throw("يجب أن تكون التكلفة أكبر من صفر.")
@@ -183,9 +183,24 @@ def request_consultation_slot(name, requested_datetime):
             "notice": "هذا طلب موعد مبدئي وليس تأكيداً للحجز."}
 
 
+def _require_finance_operator():
+    """Allow finance operators and non-owner system admins, never the EGID Owner."""
+    roles = set(frappe.get_roles())
+    if (
+        frappe.session.user == "Guest"
+        or "EGID Owner" in roles
+        or not roles.intersection({"System Manager", "EGID Finance Officer"})
+    ):
+        frappe.throw(
+            "هذا الإجراء المالي متاح لموظف المالية أو مدير النظام المستقل عن اعتماد المالك فقط.",
+            frappe.PermissionError,
+        )
+    return frappe.session.user
+
+
 @frappe.whitelist(methods=["POST"])
 def set_consultation_fee(name, fee_amount, currency="EGP", due_date=None):
-    _require_any_role({"System Manager", "EGID Finance Officer"})
+    _require_finance_operator()
     amount = round(frappe.utils.flt(fee_amount), 2)
     if amount <= 0:
         frappe.throw("يجب تحديد رسوم استشارة أكبر من صفر.")
@@ -238,7 +253,7 @@ def record_consultation_payment(
     evidence_file=None, settlement_reference=None, confirmation_note=None, paid_on=None
 ):
     """Record an externally settled consultation instalment; no payment is initiated here."""
-    _require_any_role({"System Manager", "EGID Finance Officer"})
+    _require_finance_operator()
     # Serialize payment recording per request so concurrent finance operators
     # cannot create duplicate or over-balance receipts.
     frappe.db.sql(
@@ -353,12 +368,7 @@ def confirm_consultation_appointment(name):
 @frappe.whitelist(methods=["POST"])
 def review_service_request_financials(name, decision, review_note=None):
     """Finance-only first gate for disclosure of a service request's financial summary."""
-    _require_any_role({"System Manager", "EGID Finance Officer"})
-    if "EGID Owner" in set(frappe.get_roles()):
-        frappe.throw(
-            "لا يجوز لمالك EGID تنفيذ المراجعة المالية الأولى؛ يجب الفصل بين المراجعة والاعتماد.",
-            frappe.PermissionError,
-        )
+    _require_finance_operator()
     decision = (decision or "").strip()
     if decision not in ("Approved", "Rejected"):
         frappe.throw("قرار المراجعة المالية يجب أن يكون Approved أو Rejected.")
