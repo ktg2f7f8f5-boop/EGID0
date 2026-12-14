@@ -48,3 +48,22 @@ class TestEGIDBrokerageWorkflow(FrappeTestCase):
                                 brokerage.transition_offer(offer.name, "Accepted")
 
         save.assert_not_called()
+
+    def test_deal_cannot_be_created_twice_for_the_same_accepted_offer(self):
+        from types import SimpleNamespace
+        from egid_core.egid_brokerage.doctype.egid_brokerage_deal.egid_brokerage_deal import (
+            EGIDBrokerageDeal,
+        )
+
+        deal = SimpleNamespace(accepted_offer="EGID-OFR-TEST")
+        with patch(
+            "egid_core.egid_brokerage.doctype.egid_brokerage_deal.egid_brokerage_deal.frappe.db.exists",
+            return_value="EGID-DAL-EXISTING",
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                EGIDBrokerageDeal.before_insert(deal)
+
+    def test_accepted_offer_link_is_unique_in_deal_schema(self):
+        field = frappe.get_meta("EGID Brokerage Deal").get_field("accepted_offer")
+        self.assertIsNotNone(field)
+        self.assertTrue(field.unique)
