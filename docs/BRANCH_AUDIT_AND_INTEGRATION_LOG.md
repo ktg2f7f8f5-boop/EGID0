@@ -178,3 +178,28 @@ The following branches were present in the inventory and tree-audited:
 - If runtime remains red, inspect the exact failing test and logs before any further change.
 - Perform selective diff-based integration of the highest-value UI, navigation, map, finance-policy, brokerage, and hardening branches into the selected baseline. Keep PostGIS work deferred and do not invent AST-18 / plot 18 coordinates.
 - Update this log after every completed integration and validation.
+
+
+## 9. First selective integration after branch comparison
+
+A source-branch diff review was performed before porting. No whole-branch merge was performed.
+
+### Accepted change
+- Source: `feat/v16-rc7-content-parity-2026-12-13`
+- Source head: `6bce90daa572f53f3c95cc205b50d9ee15cd0a97`
+- Source commit: `6bce90daa572f53f3c95cc205b50d9ee15cd0a97` (`fix(guide): localize suggested search queries with portal language`)
+- Target: `EGID-UNIFIED-FRAPPE-CORE`
+- Target commit: `b5ec9a0576cccf807c43b8e4421b22c2836f7a1d`
+- File: `frappe_app/egid_core/public/js/egid-portal-rc7-catalog.js`
+- Change: when the portal language changes, update both the visible suggestion label and its `data-guide-query` value. Previously only the label changed, so selecting an English-labeled suggestion could still submit the Arabic search phrase.
+- Scope: one-file functional correction; no React, no new data model, no permission change.
+- Validation: CI for the target commit must be checked before calling this integration verified.
+
+### Reviewed but not merged wholesale
+- `feat/egid-versioned-finance-policies`: its finance-policy DocType, controller, API and test content are already present in the selected branch with matching file blob hashes; no duplicate merge required.
+- `feat/frappe-portal-industrial-map`: its portal HTML is an older variant. The selected branch already contains the map, verified/public-only data filtering, map tile error handling, RTL/dark-mode behavior, and additional paid/remaining/payment-status fields. The older file was not copied over the newer portal.
+- `feat/plot18-internal-draft-registration` and `feat/gis-ast18-reference-draft`: useful CAD calibration and draft-import reference material was reviewed. The selected branch already has the draft-import runbook and newer asset/API implementations. No draft import was executed, no coordinates were promoted to verified status, and no GIS/PostGIS dependency was activated.
+- `docs/v29-frappe-compatibility-matrix-2026-12-13`: the compatibility assessment is useful as a reference and should be incorporated into the long-term documentation set after a final content/path review; no product code was copied from this branch.
+
+### Merge discipline
+The above outcomes distinguish a real selective port from a branch merge. Source branches remain intact. Future ports must use the same file-level review and be recorded here with source and target SHAs.
