@@ -124,7 +124,7 @@ def confirm_external_provider_agreement(name, agreement_signed, agreement_file, 
 
 @frappe.whitelist(methods=["POST"])
 def confirm_service_cost(name, service_cost, confirmation_file):
-    _require_any_role({"System Manager", "EGID Project Manager", "EGID Finance Officer"})
+    _require_any_role({"System Manager", "EGID Finance Officer"})
     amount = frappe.utils.flt(service_cost)
     if amount <= 0:
         frappe.throw("يجب أن تكون التكلفة أكبر من صفر.")
@@ -185,7 +185,7 @@ def request_consultation_slot(name, requested_datetime):
 
 @frappe.whitelist(methods=["POST"])
 def set_consultation_fee(name, fee_amount, currency="EGP", due_date=None):
-    _require_any_role({"System Manager", "EGID Project Manager", "EGID Finance Officer"})
+    _require_any_role({"System Manager", "EGID Finance Officer"})
     amount = round(frappe.utils.flt(fee_amount), 2)
     if amount <= 0:
         frappe.throw("يجب تحديد رسوم استشارة أكبر من صفر.")
