@@ -46,6 +46,32 @@ class TestEGIDFinanceApprovalGate(FrappeTestCase):
         self.assertIn("System Manager", level_two_readers)
         self.assertNotIn("EGID Project Manager", level_two_readers)
 
+    def test_finance_rejection_requires_a_reason_before_locking_request(self):
+        from egid_core.api.v1 import finance_approvals
+        with (
+            patch("egid_core.api.v1.finance_approvals._require_role", return_value="finance@example.test"),
+            patch("egid_core.api.v1.finance_approvals.frappe.throw", side_effect=frappe.ValidationError),
+            patch("egid_core.api.v1.finance_approvals._locked_request") as locked_request,
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                finance_approvals.finance_review_consultation_payment(
+                    "REQ-REJECT-1", "Rejected", "   "
+                )
+        locked_request.assert_not_called()
+
+    def test_owner_rejection_requires_a_reason_before_locking_request(self):
+        from egid_core.api.v1 import finance_approvals
+        with (
+            patch("egid_core.api.v1.finance_approvals._require_role", return_value="owner@example.test"),
+            patch("egid_core.api.v1.finance_approvals.frappe.throw", side_effect=frappe.ValidationError),
+            patch("egid_core.api.v1.finance_approvals._locked_request") as locked_request,
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                finance_approvals.owner_approve_consultation_payment(
+                    "REQ-REJECT-2", "Rejected", " "
+                )
+        locked_request.assert_not_called()
+
     def test_owner_approval_requires_owner_role(self):
         from egid_core.api.v1 import finance_approvals
         with (
