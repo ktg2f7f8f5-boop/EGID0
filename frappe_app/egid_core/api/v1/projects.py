@@ -33,9 +33,9 @@ PROJECT_LINK_ROLES = {
     "CRM Lead": {"System Manager", "EGID Project Manager", "EGID Verification Officer", "EGID Brokerage Officer"},
     "CRM Deal": {"System Manager", "EGID Project Manager", "EGID Brokerage Officer"},
     "CRM Organization": {"System Manager", "EGID Project Manager", "EGID Verification Officer", "EGID Brokerage Officer"},
-    "Sales Invoice": {"System Manager", "EGID Project Manager", "EGID Finance Officer"},
-    "Purchase Invoice": {"System Manager", "EGID Project Manager", "EGID Finance Officer"},
-    "Payment Entry": {"System Manager", "EGID Project Manager", "EGID Finance Officer"},
+    "Sales Invoice": {"EGID Finance Officer"},
+    "Purchase Invoice": {"EGID Finance Officer"},
+    "Payment Entry": {"EGID Finance Officer"},
     "Task": {"System Manager", "EGID Project Manager", "EGID Verification Officer", "EGID Brokerage Officer", "EGID Finance Officer"},
     "Event": {"System Manager", "EGID Project Manager", "EGID Verification Officer", "EGID Brokerage Officer", "EGID Finance Officer"},
 }
@@ -103,6 +103,14 @@ def _require_project_link_access(reference_type, project, user=None, roles=None)
     roles = set(frappe.get_roles(user) if roles is None else roles)
     if user == "Guest":
         frappe.throw("غير مصرح بربط هذا النوع من السجلات بالمشروع.", frappe.PermissionError)
+    financial_reference_types = {"Sales Invoice", "Purchase Invoice", "Payment Entry"}
+    if reference_type in financial_reference_types:
+        if "EGID Finance Officer" in roles and project.finance_officer == user:
+            return
+        frappe.throw(
+            "المستندات المالية لا يربطها بالمشروع إلا موظف المالية المعيّن عليه.",
+            frappe.PermissionError,
+        )
     if roles.intersection({"System Manager", "EGID Project Manager"}):
         return
     if "EGID Verification Officer" in roles and reference_type in {
