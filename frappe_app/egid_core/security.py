@@ -1,0 +1,69 @@
+"""Centralized separation-of-duties guards and security-denial audit events."""
+import frappe
+
+
+FINANCE_CONFLICT_ROLES = {"EGID Owner", "System Manager"}
+OWNER_CONFLICT_ROLES = {"EGID Finance Officer", "System Manager"}
+
+
+def _roles_for(user):
+    if not user or user == "Guest":
+        return set()
+    return set(frappe.get_roles(user))
+
+
+def _record_denial(action, user, roles, reason):
+    """Persist a minimal security event; never include financial payloads or secrets."""
+    event = {
+        "event": "authorization_denied",
+        "action": str(action or "unspecified")[:160],
+        "actor": str(user or "Guest")[:140],
+        "roles": sorted(str(role) for role in roles),
+        "reason": str(reason or "policy_denied")[:160],
+        "occurred_at": str(frappe.utils.now_datetime()),
+    }
+    try:
+        frappe.log_error(
+            title="EGID security: authorization denied",
+            message=frappe.as_json(event),
+        )
+    except Exception:
+        # A logging failure must not turn a denied action into an allowed action.
+        try:
+            frappe.logger("egid_security").warning(frappe.as_json(event))
+        except Exception:
+            pass
+
+
+def _deny(action, user, roles, reason):
+    _record_denial(action, user, roles, reason)
+    frappe.throw(
+        "غير مصرح بتنفيذ هذا الإجراء وفق ضوابط فصل المهام في EGID.",
+        frappe.PermissionError,
+    )
+
+
+def require_finance_operator(action="finance_operation"):
+    """Only a dedicated Finance Officer account may execute finance operations."""
+    user = frappe.session.user
+    roles = _roles_for(user)
+    if (
+        user in {"Guest", "Administrator"}
+        or "EGID Finance Officer" not in roles
+        or roles.intersection(FINANCE_CONFLICT_ROLES)
+    ):
+        _deny(action, user, roles, "finance_role_missing_or_conflicted")
+    return user
+
+
+def require_owner_approver(action="owner_approval"):
+    """Owner approval must come from an account independent of Finance and System Manager."""
+    user = frappe.session.user
+    roles = _roles_for(user)
+    if (
+        user in {"Guest", "Administrator"}
+        or "EGID Owner" not in roles
+        or roles.intersection(OWNER_CONFLICT_ROLES)
+    ):
+        _deny(action, user, roles, "owner_role_missing_or_conflicted")
+    return user
