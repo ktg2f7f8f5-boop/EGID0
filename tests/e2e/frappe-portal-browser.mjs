@@ -28,6 +28,8 @@ try {
   // Sign in using the disposable Website User that has only the EGID Client role.
   const clientContext = await browser.newContext();
   clientPage = await clientContext.newPage();
+  results.pageErrors = [];
+  clientPage.on("pageerror", error => results.pageErrors.push(String(error)));
   await clientPage.goto(`${baseUrl}/login`, { waitUntil: "domcontentloaded" });
   await clientPage.locator("#login_email").fill(email);
   await clientPage.locator("#login_password").fill(password);
@@ -41,8 +43,13 @@ try {
   assert.match(await clientPage.locator("h1[data-i18n='welcome']").innerText(), /مرحباً/);
   await clientPage.waitForFunction(() => {
     const status = document.querySelector("#egid-portal-status");
-    return status && status.textContent.trim() === "";
+    return status && (
+      status.textContent.trim() === "" ||
+      status.classList.contains("egid-portal__error")
+    );
   }, { timeout: 30000 });
+  const portalStatus = await clientPage.locator("#egid-portal-status").innerText();
+  assert.equal(portalStatus, "", `Portal data API did not complete successfully: ${portalStatus}; page errors: ${results.pageErrors.join(" | ")}`);
   const requestsCount = await clientPage.locator("#egid-requests-count").innerText();
   const projectsCount = await clientPage.locator("#egid-projects-count").innerText();
   assert.notEqual(requestsCount, "—", "Portal request count did not load");
