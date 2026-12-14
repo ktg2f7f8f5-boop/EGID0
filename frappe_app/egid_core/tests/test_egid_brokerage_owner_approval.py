@@ -205,6 +205,29 @@ class TestEGIDBrokerageOwnerApproval(FrappeTestCase):
             meta = frappe.get_meta(doctype)
             self.assertFalse(any(row.role == "System Manager" and (row.read or row.write or row.create) for row in meta.permissions))
 
+    def test_owner_with_finance_role_cannot_execute_brokerage_finance_actions(self):
+        dual_roles = {"EGID Owner", "EGID Finance Officer"}
+        with (
+            patch("egid_core.api.v1.brokerage.frappe.get_roles", return_value=dual_roles),
+            patch.dict(frappe.session, {"user": "dual-role-finance-test@example.test"}),
+            patch("egid_core.api.v1.brokerage.frappe.get_doc") as get_doc,
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                brokerage.record_commission_receipt(
+                    commission="EGID-COM-TEST",
+                    amount=100,
+                    currency="EGP",
+                    confirmation_type="Manual Confirmation",
+                    confirmation_note="Dual-role owner attempt",
+                )
+            with self.assertRaises(frappe.PermissionError):
+                brokerage.reconcile_commission_receipt(
+                    name="EGID-RCP-TEST", reconciliation_status="Reconciled"
+                )
+            with self.assertRaises(frappe.PermissionError):
+                brokerage.issue_commission_invoice(name="EGID-COM-TEST")
+        get_doc.assert_not_called()
+
     def test_commission_snapshot_fields_cannot_be_changed_after_issue(self):
         from egid_core.egid_brokerage.doctype.egid_brokerage_commission.egid_brokerage_commission import (
             EGIDBrokerageCommission,
