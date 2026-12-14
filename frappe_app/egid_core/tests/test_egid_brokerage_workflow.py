@@ -88,3 +88,17 @@ class TestEGIDBrokerageWorkflow(FrappeTestCase):
         ):
             with self.assertRaises(frappe.PermissionError):
                 EGIDBrokeragePaymentReceipt.validate(receipt)
+
+    def test_system_manager_cannot_issue_commission_directly(self):
+        from types import SimpleNamespace
+        from egid_core.egid_brokerage.doctype.egid_brokerage_commission.egid_brokerage_commission import (
+            EGIDBrokerageCommission,
+        )
+
+        commission = SimpleNamespace(deal="EGID-DAL-TEST")
+        with patch(
+            "egid_core.egid_brokerage.doctype.egid_brokerage_commission.egid_brokerage_commission.frappe.get_roles",
+            return_value={"System Manager"},
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                EGIDBrokerageCommission.before_insert(commission)
