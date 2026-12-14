@@ -3,6 +3,10 @@ from frappe.model.document import Document
 
 
 class EGIDBrokerageDeal(Document):
+    def before_insert(self):
+        if frappe.db.exists("EGID Brokerage Deal", {"accepted_offer": self.accepted_offer}):
+            frappe.throw("An accepted brokerage offer can have only one deal record.")
+
     def validate(self):
         if self.is_new() and (self.status != "Pending" or self.closed_on):
             frappe.throw("New deals must start as Pending and cannot be pre-completed.")
