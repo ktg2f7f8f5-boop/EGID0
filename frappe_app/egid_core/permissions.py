@@ -141,7 +141,11 @@ def egid_finance_record_has_permission(doc, user=None, ptype=None):
         return False
     if ptype in ("read", "report", "export", "print", "email"):
         return None
-    if ptype in ("write", "create") and "EGID Finance Officer" in roles:
+    if ptype in ("write", "create"):
+        # The Owner may inspect approved financial records but must never act as Finance,
+        # even when both roles are assigned to the same account.
+        if "EGID Owner" in roles or "EGID Finance Officer" not in roles:
+            return False
         return None
     return False
 
