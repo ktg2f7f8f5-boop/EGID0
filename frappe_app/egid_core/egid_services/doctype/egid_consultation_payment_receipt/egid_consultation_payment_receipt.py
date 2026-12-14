@@ -66,8 +66,19 @@ class EGIDConsultationPaymentReceipt(Document):
         parent.consultation_amount_paid = total
         parent.consultation_remaining_balance = round(due - total, 2)
         parent.consultation_payment_status = "Paid" if total == due else "Partially Paid"
-        parent.consultation_payment_reviewed_by = self.recorded_by
-        parent.consultation_payment_reviewed_on = self.recorded_on
+        # A new settlement changes the customer-visible financial statement.
+        # Invalidate both disclosure approvals until finance and owner re-review it.
+        parent.consultation_payment_reviewed_by = None
+        parent.consultation_payment_reviewed_on = None
+        parent.consultation_payment_review_note = None
+        parent.finance_review_status = "Pending Review"
+        parent.finance_reviewed_by = None
+        parent.finance_reviewed_on = None
+        parent.finance_review_note = None
+        parent.owner_approval_status = "Awaiting Finance Review"
+        parent.owner_approved_by = None
+        parent.owner_approved_on = None
+        parent.owner_approval_note = None
         frappe.flags.egid_consultation_payment_action = True
         try:
             parent.save(ignore_permissions=True)
