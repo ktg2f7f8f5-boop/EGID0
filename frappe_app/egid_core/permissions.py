@@ -56,8 +56,17 @@ def asset_inquiry_has_permission(doc, user=None, ptype=None):
 
 
 def service_request_query(user=None):
-    """Customers can list only requests they submitted."""
-    return _owner_query(user, REQUEST_STAFF_ROLES)
+    """Clients see their own requests; assigned experts see only their assigned requests."""
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if roles.intersection(REQUEST_STAFF_ROLES):
+        return None
+    escaped = frappe.db.escape(user)
+    if "EGID Client" in roles:
+        return "requested_by = {0}".format(escaped)
+    if "EGID Expert" in roles:
+        return "assigned_to = {0}".format(escaped)
+    return "1=0"
 
 
 def service_request_has_permission(doc, user=None, ptype=None):
@@ -73,12 +82,11 @@ def service_request_has_permission(doc, user=None, ptype=None):
         ):
             return False
         return None
-    if "EGID Client" not in roles:
-        return False
-    if ptype == "read":
-        if doc is None:
-            return None
-        return doc.get("requested_by") == user
+    if ptype == "read" and doc is not None:
+        if "EGID Client" in roles:
+            return doc.get("requested_by") == user
+        if "EGID Expert" in roles:
+            return doc.get("assigned_to") == user
     return False
 
 def egid_comment_has_permission(doc, ptype="read", user=None, debug=False):
