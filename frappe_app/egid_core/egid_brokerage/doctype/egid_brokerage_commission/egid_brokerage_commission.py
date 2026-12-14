@@ -4,6 +4,8 @@ from frappe.model.document import Document
 
 class EGIDBrokerageCommission(Document):
     def before_insert(self):
+        if "EGID Finance Officer" not in set(frappe.get_roles()):
+            frappe.throw("Only EGID Finance can issue brokerage commissions.", frappe.PermissionError)
         if frappe.db.exists("EGID Brokerage Commission", {"deal": self.deal}):
             frappe.throw("A brokerage deal can have only one commission record.")
         deal = frappe.get_doc("EGID Brokerage Deal", self.deal)
