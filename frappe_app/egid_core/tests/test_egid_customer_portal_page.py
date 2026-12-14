@@ -18,15 +18,24 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
         self.assertIn("frappe.PermissionError", controller)
         self.assertIn('type:"GET"', page)
         self.assertIn('scope !== "owner_only"', page)
-        self.assertIn('amount_due', page)
-        self.assertIn('amount_paid', page)
-        self.assertIn('remaining_balance', page)
-        self.assertIn('payment_status', page)
-        self.assertIn('consultation_fee_amount', page)
-        self.assertIn('consultation_amount_paid', page)
-        self.assertIn('consultation_remaining_balance', page)
-        self.assertIn('consultation_due_date', page)
-        self.assertIn('Intl.NumberFormat', page)
+        for financial_field in (
+            "amount_due", "amount_paid", "remaining_balance", "payment_status",
+            "consultation_fee_amount", "consultation_fee_currency",
+            "consultation_amount_paid", "consultation_remaining_balance",
+            "consultation_payment_status", "consultation_due_date",
+        ):
+            self.assertNotIn(financial_field, page)
+
+        projects_api = (app_root / "api" / "v1" / "projects.py").read_text()
+        portal_api = projects_api.split("def get_my_egid_portal_overview():", 1)[1].split(
+            "\\n@frappe.whitelist", 1
+        )[0]
+        for financial_field in (
+            "consultation_fee_amount", "consultation_fee_currency",
+            "consultation_amount_paid", "consultation_remaining_balance",
+            "consultation_payment_status", "consultation_due_date",
+        ):
+            self.assertNotIn(f'"{financial_field}"', portal_api)
         self.assertIn('id="egid-portal-map"', page)
         self.assertIn('egid_core.api.v1.assets.list_published', page)
         self.assertIn('coordinate_status === "Verified"', page)
@@ -36,6 +45,28 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
         self.assertIn('font-family:inherit;font-size:12px;line-height:1.5', page)
         self.assertNotIn('font:12px/1.5 inherit', page)
         self.assertNotIn('service_role', page)
+
+    def test_customer_portal_api_projection_excludes_financial_fields(self):
+        from egid_core.api.v1 import projects
+
+        with (
+            patch.dict(frappe.session, {"user": "client@example.test"}),
+            patch("egid_core.api.v1.projects.frappe.get_roles", return_value=["EGID Client"]),
+            patch("egid_core.api.v1.projects.frappe.get_all", side_effect=[[], [], []]) as get_all,
+        ):
+            result = projects.get_my_egid_portal_overview()
+
+        self.assertEqual(result["scope"], "owner_only")
+        request_fields = set(get_all.call_args_list[0].kwargs["fields"])
+        self.assertTrue({
+            "name", "request_type", "subject", "status",
+            "requested_consultation_datetime", "consultation_appointment_status",
+        }.issubset(request_fields))
+        self.assertTrue(request_fields.isdisjoint({
+            "consultation_fee_amount", "consultation_fee_currency",
+            "consultation_amount_paid", "consultation_remaining_balance",
+            "consultation_payment_status", "consultation_due_date",
+        }))
 
     def test_customer_portal_route_context_rejects_guest_and_non_client(self):
         from egid_core.www import egid_portal
