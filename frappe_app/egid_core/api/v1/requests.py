@@ -354,7 +354,11 @@ def review_service_request_financials(name, decision, review_note=None):
     doc = frappe.get_doc("EGID Service Request", name)
     if decision == "Rejected" and not (review_note or "").strip():
         frappe.throw("يلزم تسجيل سبب رفض المراجعة المالية.")
+    previous_decision = doc.finance_review_status
     doc.finance_review_status = decision
+    if previous_decision != decision:
+        # Any changed finance decision invalidates a prior owner disclosure approval.
+        doc.owner_approval_status = "Pending"
     doc.save(ignore_permissions=True)
     doc.add_comment(
         "Edit",
