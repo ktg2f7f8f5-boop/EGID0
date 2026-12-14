@@ -71,14 +71,20 @@ class EGIDBrokerageCommission(Document):
 
         # Only owner/Finance-reconciled external settlement records count toward
         # accounting settlement. Unreviewed evidence never changes the commission status.
-        receipts = frappe.get_all(
-            "EGID Brokerage Payment Receipt",
-            filters={
-                "commission": self.name,
-                "reconciliation_status": "Reconciled",
-                "owner_approval_status": "Approved",
-            },
-            fields=["amount", "currency"],
+        # Use a current locking read: this validation can run immediately after
+        # receipt approval, when an earlier ORM read may have established a stale
+        # MariaDB REPEATABLE READ snapshot.
+        receipts = frappe.db.sql(
+            """
+            SELECT amount, currency
+            FROM `tabEGID Brokerage Payment Receipt`
+            WHERE commission = %s
+              AND reconciliation_status = 'Reconciled'
+              AND owner_approval_status = 'Approved'
+            FOR UPDATE
+            """,
+            self.name,
+            as_dict=True,
         )
         total = sum((row.amount or 0) for row in receipts)
         if any(row.currency != self.currency for row in receipts):
