@@ -18,6 +18,7 @@ class TestEGIDFinanceApprovalGate(FrappeTestCase):
         ]
         self.assertTrue(owner_permissions)
         self.assertTrue(any(row.read for row in owner_permissions))
+        self.assertFalse(any(row.write for row in owner_permissions))
 
     def test_project_manager_cannot_read_financial_fields(self):
         meta = frappe.get_meta("EGID Service Request")
@@ -288,6 +289,12 @@ class TestEGIDFinanceApprovalGate(FrappeTestCase):
             request.name, "Approved", "Owner approval for customer disclosure"
         )
         self.assertEqual(owner_result["owner_approval_status"], "Approved")
+
+        # Even a System Manager account cannot bypass the server-side approval workflow.
+        request.reload()
+        request.owner_approval_status = "Rejected"
+        with self.assertRaises(frappe.PermissionError):
+            request.save(ignore_permissions=True)
 
         # The same customer now sees only the approved financial projection.
         frappe.set_user(client)
