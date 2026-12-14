@@ -146,5 +146,15 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
         self.assertEqual(finance_filters["finance_review_status"], "Approved")
         self.assertEqual(finance_filters["owner_approval_status"], "Approved")
 
+    @patch.object(requests.frappe, "throw", side_effect=PermissionError("denied"))
+    @patch.object(requests.frappe, "get_roles", return_value=["EGID Project Manager"])
+    def test_project_manager_cannot_set_or_read_financial_fee_actions(
+        self, _roles, _throw
+    ):
+        with self.assertRaises(PermissionError):
+            requests.set_consultation_fee("SR-TEST-0001", 1500)
+        with self.assertRaises(PermissionError):
+            requests.confirm_service_cost("SR-TEST-0001", 1500, "/private/cost.pdf")
+
 if __name__ == "__main__":
     unittest.main()
