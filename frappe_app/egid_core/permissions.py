@@ -134,17 +134,26 @@ def egid_project_query(user=None):
 
 
 def egid_finance_record_has_permission(doc, user=None, ptype=None):
-    """Restrict financial records to the EGID Owner and Finance Officer only."""
+    """Only Owner (read-only) or a dedicated Finance Officer may access financial records."""
+    from egid_core.security import _record_denial
+
     user = user or frappe.session.user
     roles = _roles(user)
+    if user in {"Guest", "Administrator"} or "System Manager" in roles:
+        _record_denial("financial_record." + str(ptype or "read"), user, roles,
+                       "system_manager_or_superuser_finance_access_denied")
+        return False
     if not roles.intersection({"EGID Owner", "EGID Finance Officer"}):
+        _record_denial("financial_record." + str(ptype or "read"), user, roles,
+                       "finance_role_missing")
         return False
     if ptype in ("read", "report", "export", "print", "email"):
         return None
     if ptype in ("write", "create"):
-        # The Owner may inspect approved financial records but must never act as Finance,
-        # even when both roles are assigned to the same account.
+        # Owner is permanently read-only, including accounts with a Finance role profile.
         if "EGID Owner" in roles or "EGID Finance Officer" not in roles:
+            _record_denial("financial_record." + str(ptype), user, roles,
+                           "owner_finance_write_conflict")
             return False
         return None
     return False
