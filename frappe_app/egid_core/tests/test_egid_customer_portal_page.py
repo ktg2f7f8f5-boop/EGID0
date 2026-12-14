@@ -92,13 +92,14 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
         with (
             patch.dict(frappe.session, {"user": "client@example.test"}),
             patch("egid_core.www.egid_portal.frappe.get_roles", return_value=["EGID Client"]),
-            patch("egid_core.www.egid_portal.frappe.db.get_value", side_effect=["Client Name", "client@example.test"]),
+            patch("egid_core.www.egid_portal.frappe.db.get_value", side_effect=["Client Name", "client@example.test", "ar"]),
         ):
             context = frappe._dict()
             egid_portal.get_context(context)
 
         self.assertEqual(context.customer_name, "Client Name")
         self.assertEqual(context.customer_email, "client@example.test")
+        self.assertEqual(context.language, "ar")
         self.assertEqual(context.show_sidebar, False)
 
 
