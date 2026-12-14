@@ -757,19 +757,12 @@ class TestEGIDFoundation(FrappeTestCase):
 
         with (
             patch("frappe.get_doc", return_value=deal),
-            patch("frappe.get_all", return_value=[]) as get_all,
+            patch("frappe.db.sql", return_value=[]) as sql,
         ):
             commission.validate()
 
-        get_all.assert_called_once_with(
-            "EGID Brokerage Payment Receipt",
-            filters={
-                "commission": "EGID-COM-TEST",
-                "reconciliation_status": "Reconciled",
-                "owner_approval_status": "Approved",
-            },
-            fields=["amount", "currency"],
-        )
+        self.assertIn("FOR UPDATE", sql.call_args.args[0].upper())
+        self.assertEqual(sql.call_args.args[1], "EGID-COM-TEST")
 
     def test_finance_role_cannot_manually_mark_commission_invoiced(self):
         from egid_core.egid_brokerage.doctype.egid_brokerage_commission.egid_brokerage_commission import (
@@ -794,7 +787,7 @@ class TestEGIDFoundation(FrappeTestCase):
         with (
             patch("frappe.get_roles", return_value=["EGID Finance Officer"]),
             patch("frappe.get_doc", return_value=deal),
-            patch("frappe.get_all", return_value=[]),
+            patch("frappe.db.sql", return_value=[]),
         ):
             with self.assertRaises(frappe.ValidationError):
                 commission.validate()
