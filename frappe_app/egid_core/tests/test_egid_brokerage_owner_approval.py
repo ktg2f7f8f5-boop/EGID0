@@ -144,3 +144,25 @@ class TestEGIDBrokerageOwnerApproval(FrappeTestCase):
         self.assertTrue(owner_permissions)
         self.assertTrue(any(row.read for row in owner_permissions))
         self.assertFalse(any(row.write for row in owner_permissions))
+
+    def test_system_manager_cannot_access_or_record_brokerage_financial_evidence(self):
+        from egid_core.permissions import egid_finance_record_has_permission
+
+        with patch("frappe.get_roles", return_value={"System Manager"}):
+            self.assertFalse(egid_finance_record_has_permission(
+                SimpleNamespace(), "administrator@example.test", "read"
+            ))
+            with patch("egid_core.api.v1.brokerage.frappe.get_roles", return_value={"System Manager"}):
+                with patch.dict(frappe.session, {"user": "administrator@example.test"}):
+                    with self.assertRaises(frappe.PermissionError):
+                        brokerage.record_commission_receipt(
+                            commission="EGID-COM-TEST",
+                            amount=100,
+                            currency="EGP",
+                            confirmation_type="Manual Confirmation",
+                            confirmation_note="Attempt by system manager",
+                        )
+
+        for doctype in ("EGID Brokerage Commission", "EGID Brokerage Payment Receipt"):
+            meta = frappe.get_meta(doctype)
+            self.assertFalse(any(row.role == "System Manager" and (row.read or row.write or row.create) for row in meta.permissions))
