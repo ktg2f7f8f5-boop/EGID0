@@ -346,6 +346,11 @@ def confirm_consultation_appointment(name):
 def review_service_request_financials(name, decision, review_note=None):
     """Finance-only first gate for disclosure of a service request's financial summary."""
     _require_any_role({"System Manager", "EGID Finance Officer"})
+    if "EGID Owner" in set(frappe.get_roles()):
+        frappe.throw(
+            "لا يجوز لمالك EGID تنفيذ المراجعة المالية الأولى؛ يجب الفصل بين المراجعة والاعتماد.",
+            frappe.PermissionError,
+        )
     decision = (decision or "").strip()
     if decision not in ("Approved", "Rejected"):
         frappe.throw("قرار المراجعة المالية يجب أن يكون Approved أو Rejected.")
@@ -390,6 +395,13 @@ def approve_service_request_financial_disclosure(name, decision, approval_note=N
     doc = frappe.get_doc("EGID Service Request", name)
     if doc.finance_review_status != "Approved":
         frappe.throw("لا يمكن اعتماد إظهار البيانات قبل اعتماد الإدارة المالية.")
+    if not doc.finance_reviewed_by:
+        frappe.throw("لا يمكن اعتماد الإفصاح دون تسجيل هوية المراجع المالي وتوقيت مراجعته.")
+    if doc.finance_reviewed_by == frappe.session.user:
+        frappe.throw(
+            "لا يجوز للمالك اعتماد مراجعة مالية أجراها بنفسه؛ يلزم مراجع مالي مستقل.",
+            frappe.PermissionError,
+        )
     if decision == "Rejected" and not (approval_note or "").strip():
         frappe.throw("يلزم تسجيل سبب رفض اعتماد المالك.")
     doc.owner_approval_status = decision
