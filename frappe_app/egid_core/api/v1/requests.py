@@ -297,8 +297,16 @@ def record_consultation_payment(
 def confirm_consultation_appointment(name):
     _require_any_role({"System Manager", "EGID Project Manager"})
     doc = _get_owned_consultation(name)
-    if doc.consultation_payment_status != "Paid":
-        frappe.throw("لا يمكن تأكيد الموعد قبل تسجيل سداد الرسوم بالكامل بواسطة الإدارة المالية.")
+    fee_amount = frappe.utils.flt(doc.consultation_fee_amount)
+    amount_paid = frappe.utils.flt(doc.consultation_amount_paid)
+    remaining_balance = frappe.utils.flt(doc.consultation_remaining_balance)
+    if (
+        doc.consultation_payment_status not in ("Paid", "Approved")
+        or fee_amount <= 0
+        or amount_paid < fee_amount
+        or remaining_balance > 0
+    ):
+        frappe.throw("لا يمكن تأكيد الموعد قبل سداد كامل الرسوم واعتماد المطابقة المالية؛ لا يكفي اعتماد دفعة جزئية.")
     if not doc.requested_consultation_datetime:
         frappe.throw("لا يوجد موعد مطلوب لتأكيده.")
     if doc.consultation_event:
