@@ -87,14 +87,6 @@
   ],
   "permissions": [
     {
-      "role": "System Manager",
-      "read": 1,
-      "write": 1,
-      "create": 1,
-      "report": 1,
-      "permlevel": 0
-    },
-    {
       "role": "EGID Finance Officer",
       "read": 1,
       "write": 1,
@@ -104,7 +96,7 @@
       "permlevel": 0
     },
     {
-      "role": "EGID Read Only Auditor",
+      "role": "EGID Owner",
       "read": 1,
       "write": 0,
       "create": 0,
@@ -113,15 +105,17 @@
       "permlevel": 0
     },
     {
-      "role": "System Manager",
+      "role": "EGID Finance Officer",
       "read": 1,
       "write": 1,
       "permlevel": 1
     },
     {
-      "role": "EGID Finance Officer",
+      "role": "EGID Owner",
       "read": 1,
-      "write": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0,
       "permlevel": 1
     }
   ],
