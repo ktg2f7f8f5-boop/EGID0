@@ -77,10 +77,7 @@ def _increment_rate_limit(raw_key, limit, window_seconds):
         window_seconds,
     )
     if int(count or 0) > limit:
-        frappe.throw(
-            "تم تجاوز عدد محاولات التسجيل المسموح. يرجى المحاولة لاحقاً.",
-            frappe.RateLimitExceededError,
-        )
+        frappe.throw("تم تجاوز عدد محاولات التسجيل المسموح. يرجى المحاولة لاحقاً.")
 
 
 def _rate_limit_submission(email, phone):
