@@ -369,6 +369,8 @@ def review_service_request_financials(name, decision, review_note=None):
     # even when the finance decision value is unchanged.
     doc.owner_approval_status = "Awaiting Finance Review"
     doc.owner_approval_note = None
+    doc.owner_approved_by = None
+    doc.owner_approved_on = None
     doc.save(ignore_permissions=True)
     doc.add_comment(
         "Edit",
@@ -406,6 +408,8 @@ def approve_service_request_financial_disclosure(name, decision, approval_note=N
         frappe.throw("يلزم تسجيل سبب رفض اعتماد المالك.")
     doc.owner_approval_status = decision
     doc.owner_approval_note = (approval_note or "").strip() or None
+    doc.owner_approved_by = frappe.session.user
+    doc.owner_approved_on = frappe.utils.now_datetime()
     doc.save(ignore_permissions=True)
     doc.add_comment(
         "Edit",
