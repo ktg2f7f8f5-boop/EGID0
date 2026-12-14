@@ -75,6 +75,9 @@ class TestEGIDBrokerageWorkflow(FrappeTestCase):
         )
 
         receipt = SimpleNamespace(
+            receipt_reference="EGID-RCP-TEST",
+            amount=1,
+            evidence_file=None,
             is_new=lambda: True,
             confirmation_type="Manual Confirmation",
             confirmation_note="Attempt to bypass the finance-only workflow.",
