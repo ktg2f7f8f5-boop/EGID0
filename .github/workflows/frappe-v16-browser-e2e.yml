@@ -98,7 +98,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          docker exec -u frappe egid-backend python -c 'from pathlib import Path; assets=Path("/home/frappe/frappe-bench/sites/assets"); checks=(("Frappe login CSS", assets/"frappe/dist/css", "login.bundle*.css"), ("Frappe website JS", assets/"frappe/dist/js", "frappe-web.bundle*.js"), ("ERPNext website CSS", assets/"erpnext/dist/css", "erpnext-web.bundle*.css")); missing=[]; [(print(f"{label}: {matches[:5]}"), missing.append(f"{label} ({folder / pattern})") if not matches else None) for label,folder,pattern in checks for matches in [list(folder.glob(pattern)) if folder.exists() else []]]; raise SystemExit("Missing built browser assets: " + ", ".join(missing)) if missing else None'
+          docker exec -u frappe egid-backend python -c 'from pathlib import Path; assets=Path("/home/frappe/frappe-bench/sites/assets"); checks=(("Frappe login CSS", assets/"frappe/dist/css", "login.bundle*.css"), ("Frappe website JS", assets/"frappe/dist/js", "frappe-web.bundle*.js"), ("ERPNext website CSS", assets/"erpnext/dist/css", "erpnext-web.bundle*.css")); missing=[]; [(print(f"{label}: {matches[:5]}"), missing.append(f"{label} ({folder / pattern})") if not matches else None) for label,folder,pattern in checks for matches in [list(folder.glob(pattern)) if folder.exists() else []]]; if missing: raise SystemExit("Missing built browser assets: " + ", ".join(missing))'
 
       - name: Run Frappe app tests and installation smoke check
         run: |
