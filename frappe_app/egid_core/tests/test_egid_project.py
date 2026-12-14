@@ -322,6 +322,33 @@ class TestEGIDProject(FrappeTestCase):
             self.assertIn("finance_officer", combined)
             self.assertIn(" OR ", combined)
 
+
+    def test_only_assigned_finance_officer_can_link_financial_documents_to_project(self):
+        from egid_core.api.v1.projects import _require_project_link_access
+
+        project = frappe._dict(finance_officer="finance@example.test")
+        for role in ("System Manager", "EGID Project Manager"):
+            with (
+                patch("egid_core.api.v1.projects.frappe.get_roles", return_value=[role]),
+                patch("egid_core.api.v1.projects.frappe.throw", side_effect=frappe.PermissionError),
+            ):
+                with self.assertRaises(frappe.PermissionError):
+                    _require_project_link_access(
+                        "Sales Invoice", project, user="staff@example.test", roles={role}
+                    )
+
+        with patch("egid_core.api.v1.projects.frappe.throw", side_effect=frappe.PermissionError):
+            _require_project_link_access(
+                "Sales Invoice", project, user="finance@example.test",
+                roles={"EGID Finance Officer"},
+            )
+            with self.assertRaises(frappe.PermissionError):
+                _require_project_link_access(
+                    "Payment Entry", project, user="other-finance@example.test",
+                    roles={"EGID Finance Officer"},
+                )
+
+
     def test_project_domain_permission_hooks_are_registered(self):
         self.assertIn(
             "egid_core.permissions.egid_project_query",
