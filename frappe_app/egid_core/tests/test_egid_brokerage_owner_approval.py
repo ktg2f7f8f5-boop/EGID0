@@ -43,6 +43,20 @@ class TestEGIDBrokerageOwnerApproval(FrappeTestCase):
                             name="EGID-RCP-TEST", decision="Approved"
                         )
 
+    def test_finance_reviewer_cannot_self_approve_with_dual_roles(self):
+        receipt = SimpleNamespace(
+            reconciliation_status="Reconciled",
+            owner_approval_status="Pending Owner Approval",
+            reconciled_by="dual-role@example.test",
+        )
+        with patch("egid_core.api.v1.brokerage.frappe.get_roles", return_value={"EGID Owner", "EGID Finance Officer"}):
+            with patch.dict(frappe.session, {"user": "dual-role@example.test"}):
+                with patch("egid_core.api.v1.brokerage.frappe.get_doc", return_value=receipt):
+                    with self.assertRaises(frappe.ValidationError):
+                        brokerage.review_commission_receipt_owner_approval(
+                            name="EGID-RCP-TEST", decision="Approved"
+                        )
+
     def test_finance_reconciliation_happens_first_and_does_not_update_ledger(self):
         receipt = MagicMock()
         receipt.name = "EGID-RCP-TEST"
