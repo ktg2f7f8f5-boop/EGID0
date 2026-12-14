@@ -23,6 +23,8 @@ def finance_review_consultation_payment(service_request, decision, note=None):
         frappe.throw("يجب أن تكون المراجعة المالية مستقلة عن اعتماد المالك.", frappe.PermissionError)
     if decision not in {"Approved", "Rejected"}:
         frappe.throw("قرار المراجعة المالية غير صالح.")
+    if decision == "Rejected" and not (note or "").strip():
+        frappe.throw("يلزم تسجيل سبب رفض المراجعة المالية.")
     doc = _locked_request(service_request)
     reviewed_on = now_datetime()
     doc.db_set({"finance_review_status": decision, "finance_reviewed_by": user,
@@ -41,6 +43,8 @@ def owner_approve_consultation_payment(service_request, decision="Approved", not
     user = _require_role("EGID Owner")
     if decision not in {"Approved", "Rejected"}:
         frappe.throw("قرار المالك غير صالح.")
+    if decision == "Rejected" and not (note or "").strip():
+        frappe.throw("يلزم تسجيل سبب رفض اعتماد المالك.")
     doc = _locked_request(service_request)
     if doc.finance_review_status != "Approved":
         frappe.throw("لا يمكن اعتماد السداد قبل اعتماد المراجعة والمطابقة المالية.")
