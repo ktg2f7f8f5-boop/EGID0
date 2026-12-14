@@ -52,7 +52,7 @@ def create_browser_test_user():
     project_result = projects.create_project_from_service_request(
         service_request=request_result["name"],
         project_title=f"Browser acceptance project {suffix}",
-        project_type="New Industrial Establishment",
+        project_type="Factory / Facility Development",
         project_summary="Disposable CI fixture; owner-scoped portal visibility check.",
     )
     frappe.db.commit()
