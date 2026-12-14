@@ -5,9 +5,8 @@ from frappe.model.document import Document
 class EGIDBrokeragePaymentReceipt(Document):
     def validate(self):
         if self.is_new():
-            roles = set(frappe.get_roles())
-            if "EGID Owner" in roles or "EGID Finance Officer" not in roles:
-                frappe.throw("Only an independent EGID Finance Officer can record commission receipts.", frappe.PermissionError)
+            from egid_core.security import require_finance_operator
+            require_finance_operator("brokerage_receipt_document_create")
         if not self.receipt_reference:
             self.receipt_reference = self.name
         if self.amount is None or self.amount <= 0:
