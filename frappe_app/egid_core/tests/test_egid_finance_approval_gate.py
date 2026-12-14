@@ -44,8 +44,15 @@ class TestEGIDFinanceApprovalGate(FrappeTestCase):
         }
         self.assertIn("EGID Finance Officer", level_two_readers)
         self.assertIn("EGID Owner", level_two_readers)
-        self.assertIn("System Manager", level_two_readers)
+        self.assertNotIn("System Manager", level_two_readers)
         self.assertNotIn("EGID Project Manager", level_two_readers)
+        level_three_readers = {
+            row.role for row in meta.permissions
+            if row.permlevel == 3 and row.read
+        }
+        self.assertIn("EGID Finance Officer", level_three_readers)
+        self.assertIn("EGID Owner", level_three_readers)
+        self.assertNotIn("System Manager", level_three_readers)
 
     def test_owner_with_system_manager_role_cannot_create_consultation_settlement(self):
         from egid_core.egid_services.doctype.egid_consultation_payment_receipt.egid_consultation_payment_receipt import (
