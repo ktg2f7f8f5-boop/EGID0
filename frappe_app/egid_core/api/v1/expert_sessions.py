@@ -218,7 +218,7 @@ def _check_expert_availability(expert_user, start, end, mode=None):
             continue
         if row.valid_until and getdate(row.valid_until) < start_dt.date():
             continue
-        if row.session_mode not in (None, "", "Any", mode):
+        if mode and row.session_mode not in (None, "", "Any", mode):
             continue
         if get_time(row.start_time) <= start_time and get_time(row.end_time) >= end_time:
             return
@@ -279,8 +279,8 @@ def manage_expert_session(session_name=None, payload=None):
     end = data.get("scheduled_end", doc.scheduled_end)
     if next_status in ACTIVE:
         _range(start, end, "الموعد المؤكد", required=True)
-        if not doc.expert_user or not doc.expert_profile:
-            frappe.throw("يجب إسناد خبير معتمد قبل تأكيد الجلسة.")
+        if not doc.expert_user or not doc.expert_profile or _approved_expert(doc.expert_user) != doc.expert_profile:
+            frappe.throw("يجب إسناد خبير معتمد ونشط قبل تأكيد الجلسة.")
         # Reuse the transaction-scoped day mutex to prevent concurrent double-booking.
         from egid_core.api.v1.requests import _lock_consultation_days
         _lock_consultation_days(start, end)
