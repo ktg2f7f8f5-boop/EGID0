@@ -18,13 +18,16 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
         self.assertIn("frappe.PermissionError", controller)
         self.assertIn('type:"GET"', page)
         self.assertIn('scope !== "owner_only"', page)
+        # The portal may render the approved financial_summary projection, but must
+        # never embed raw DocType financial field names or fetch them directly in the page.
         for financial_field in (
-            "amount_due", "amount_paid", "remaining_balance", "payment_status",
-            "consultation_fee_amount", "consultation_fee_currency",
+            "amount_due", "consultation_fee_amount", "consultation_fee_currency",
             "consultation_amount_paid", "consultation_remaining_balance",
             "consultation_payment_status", "consultation_due_date",
         ):
             self.assertNotIn(financial_field, page)
+        self.assertIn("request.financial_summary.amount_paid", page)
+        self.assertIn("request.financial_summary.remaining_balance", page)
 
         projects_api = (app_root / "api" / "v1" / "projects.py").read_text()
         portal_api = projects_api.split("def get_my_egid_portal_overview():", 1)[1].split(
