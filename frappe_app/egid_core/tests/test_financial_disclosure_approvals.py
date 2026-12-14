@@ -238,5 +238,22 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
         with self.assertRaises(PermissionError):
             requests.confirm_service_cost("SR-TEST-0001", 1500, "/private/cost.pdf")
 
+
+    @patch.object(requests.frappe, "throw", side_effect=PermissionError("finance role required"))
+    @patch.object(requests.frappe, "get_roles", return_value=["System Manager"])
+    def test_system_manager_without_finance_role_cannot_perform_financial_operations(
+        self, _roles, _throw
+    ):
+        for action in (
+            lambda: requests.set_consultation_fee("SR-TEST-0001", 1500),
+            lambda: requests.confirm_service_cost("SR-TEST-0001", 1500, "/private/cost.pdf"),
+            lambda: requests.record_consultation_payment(
+                "SR-TEST-0001", 100, "Manual Confirmation", confirmation_note="Receipt checked"
+            ),
+        ):
+            with self.assertRaises(PermissionError):
+                action()
+
+
 if __name__ == "__main__":
     unittest.main()
