@@ -11,7 +11,7 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
     def setUp(self):
         self.doc = SimpleNamespace(
             name="SR-TEST-0001",
-            finance_review_status="Pending",
+            finance_review_status="Pending Review",
             owner_approval_status="Awaiting Finance Review",
             finance_reviewed_by=None,
             finance_reviewed_on=None,
@@ -33,6 +33,9 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
 
         self.assertEqual(result["finance_review_status"], "Approved")
         self.assertEqual(self.doc.finance_review_status, "Approved")
+        self.assertEqual(self.doc.finance_reviewed_by, requests.frappe.session.user)
+        self.assertEqual(self.doc.finance_review_note, "Evidence checked")
+        self.assertIsNotNone(self.doc.finance_reviewed_on)
         self.doc.save.assert_called_once_with(ignore_permissions=True)
         self.doc.add_comment.assert_called_once()
 
@@ -48,6 +51,7 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
         )
 
         self.assertEqual(result["owner_approval_status"], "Approved")
+        self.assertEqual(self.doc.owner_approval_note, "Owner reviewed")
         self.doc.save.assert_called_once_with(ignore_permissions=True)
         self.doc.add_comment.assert_called_once()
 
@@ -88,7 +92,7 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
     def test_owner_cannot_approve_before_finance_review(
         self, _roles, _throw, get_doc, _sql
     ):
-        self.doc.finance_review_status = "Pending"
+        self.doc.finance_review_status = "Pending Review"
         get_doc.return_value = self.doc
 
         with self.assertRaises(ValueError):
