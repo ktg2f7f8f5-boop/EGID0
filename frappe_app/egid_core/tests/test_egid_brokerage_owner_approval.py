@@ -166,3 +166,49 @@ class TestEGIDBrokerageOwnerApproval(FrappeTestCase):
         for doctype in ("EGID Brokerage Commission", "EGID Brokerage Payment Receipt"):
             meta = frappe.get_meta(doctype)
             self.assertFalse(any(row.role == "System Manager" and (row.read or row.write or row.create) for row in meta.permissions))
+
+    def test_commission_snapshot_fields_cannot_be_changed_after_issue(self):
+        from egid_core.egid_brokerage.doctype.egid_brokerage_commission.egid_brokerage_commission import (
+            EGIDBrokerageCommission,
+        )
+
+        previous = SimpleNamespace(
+            deal="EGID-DAL-00001",
+            base_amount=1000,
+            commission_basis="Percentage",
+            commission_value_snapshot=2.5,
+            commission_amount=25,
+            currency="EGP",
+            status="Pending",
+        )
+        current = SimpleNamespace(
+            deal="EGID-DAL-00001",
+            base_amount=1000,
+            commission_basis="Percentage",
+            commission_value_snapshot=1.0,
+            commission_amount=10,
+            currency="EGP",
+            status="Pending",
+            is_new=lambda: False,
+            get_doc_before_save=lambda: previous,
+        )
+        with self.assertRaises(frappe.ValidationError):
+            EGIDBrokerageCommission.validate(current)
+
+    def test_only_one_commission_can_be_created_for_a_deal(self):
+        from egid_core.egid_brokerage.doctype.egid_brokerage_commission.egid_brokerage_commission import (
+            EGIDBrokerageCommission,
+        )
+
+        doc = SimpleNamespace(deal="EGID-DAL-00001")
+        with patch(
+            "egid_core.egid_brokerage.doctype.egid_brokerage_commission.egid_brokerage_commission.frappe.db.exists",
+            return_value="EGID-COM-00001",
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                EGIDBrokerageCommission.before_insert(doc)
+
+    def test_commission_deal_link_is_unique_in_doctype_schema(self):
+        field = frappe.get_meta("EGID Brokerage Commission").get_field("deal")
+        self.assertIsNotNone(field)
+        self.assertTrue(field.unique)
