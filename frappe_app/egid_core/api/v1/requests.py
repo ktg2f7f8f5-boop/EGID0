@@ -356,16 +356,14 @@ def review_service_request_financials(name, decision, review_note=None):
     doc = frappe.get_doc("EGID Service Request", name)
     if decision == "Rejected" and not (review_note or "").strip():
         frappe.throw("يلزم تسجيل سبب رفض المراجعة المالية.")
-    previous_decision = doc.finance_review_status
     doc.finance_review_status = decision
     doc.finance_reviewed_by = frappe.session.user
     doc.finance_reviewed_on = frappe.utils.now_datetime()
     doc.finance_review_note = (review_note or "").strip() or None
-    if previous_decision != decision:
-        # Any changed finance decision invalidates a prior owner disclosure approval.
-        # Use the exact Select option defined by the Service Request DocType.
-        doc.owner_approval_status = "Awaiting Finance Review"
-        doc.owner_approval_note = None
+    # Every new finance review requires a fresh owner disclosure decision,
+    # even when the finance decision value is unchanged.
+    doc.owner_approval_status = "Awaiting Finance Review"
+    doc.owner_approval_note = None
     doc.save(ignore_permissions=True)
     doc.add_comment(
         "Edit",
