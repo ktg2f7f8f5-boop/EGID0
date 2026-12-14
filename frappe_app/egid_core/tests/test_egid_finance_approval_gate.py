@@ -5,6 +5,20 @@ from frappe.tests.utils import FrappeTestCase
 
 
 class TestEGIDFinanceApprovalGate(FrappeTestCase):
+    def test_service_request_owner_approval_audit_fields_are_owner_scoped(self):
+        meta = frappe.get_meta("EGID Service Request")
+        for fieldname in ("owner_approved_by", "owner_approved_on"):
+            field = meta.get_field(fieldname)
+            self.assertIsNotNone(field, fieldname)
+            self.assertEqual(field.permlevel, 3)
+            self.assertTrue(field.read_only)
+        owner_permissions = [
+            row for row in meta.permissions
+            if row.role == "EGID Owner" and row.permlevel == 3
+        ]
+        self.assertTrue(owner_permissions)
+        self.assertTrue(any(row.read for row in owner_permissions))
+
     def test_owner_approval_requires_owner_role(self):
         from egid_core.api.v1 import finance_approvals
         with (
