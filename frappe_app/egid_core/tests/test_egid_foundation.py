@@ -658,6 +658,7 @@ class TestEGIDFoundation(FrappeTestCase):
             filters={
                 "commission": "EGID-COM-TEST",
                 "reconciliation_status": "Reconciled",
+                "owner_approval_status": "Approved",
             },
             fields=["amount", "currency"],
         )
