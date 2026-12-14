@@ -28,7 +28,7 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
 
         projects_api = (app_root / "api" / "v1" / "projects.py").read_text()
         portal_api = projects_api.split("def get_my_egid_portal_overview():", 1)[1].split(
-            "\\n@frappe.whitelist", 1
+            "\n@frappe.whitelist", 1
         )[0]
         for financial_field in (
             "consultation_fee_amount", "consultation_fee_currency",
