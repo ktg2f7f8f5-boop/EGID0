@@ -14,12 +14,16 @@ after_migrate = "egid_core.install.after_migrate"
 permission_query_conditions = {
     "EGID Project": "egid_core.permissions.egid_project_query",
     "EGID Asset Inquiry": "egid_core.permissions.asset_inquiry_query",
-    "EGID Service Request": "egid_core.permissions.service_request_query",\n    "EGID Expert Session": "egid_core.permissions.expert_session_query",\n    "EGID Expert Availability": "egid_core.permissions.expert_availability_query",
+    "EGID Service Request": "egid_core.permissions.service_request_query",
+    "EGID Expert Session": "egid_core.permissions.expert_session_query",
+    "EGID Expert Availability": "egid_core.permissions.expert_availability_query",
 }
 has_permission = {
     "EGID Project": "egid_core.permissions.egid_project_has_permission",
     "EGID Asset Inquiry": "egid_core.permissions.asset_inquiry_has_permission",
-    "EGID Service Request": "egid_core.permissions.service_request_has_permission",\n    "EGID Expert Session": "egid_core.permissions.expert_session_has_permission",\n    "EGID Expert Availability": "egid_core.permissions.expert_availability_has_permission",
+    "EGID Service Request": "egid_core.permissions.service_request_has_permission",
+    "EGID Expert Session": "egid_core.permissions.expert_session_has_permission",
+    "EGID Expert Availability": "egid_core.permissions.expert_availability_has_permission",
     "EGID Brokerage Commission": "egid_core.permissions.egid_finance_record_has_permission",
     "EGID Brokerage Payment Receipt": "egid_core.permissions.egid_finance_record_has_permission",
     # Deny customer access to staff timeline entries on customer-readable records.
