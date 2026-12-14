@@ -153,21 +153,58 @@ def record_commission_receipt(commission, amount, currency, payment_reference=No
     }
 
 
+def _lock_brokerage_commission(commission_name):
+    """Acquire the parent lock and return its current committed ledger fields."""
+    rows = frappe.db.sql(
+        """
+        SELECT name, status, currency, commission_amount, erpnext_sales_invoice
+        FROM `tabEGID Brokerage Commission`
+        WHERE name = %s
+        FOR UPDATE
+        """,
+        commission_name,
+        as_dict=True,
+    )
+    if not rows:
+        frappe.throw("The referenced commission does not exist.")
+    return rows[0]
+
+
+def _lock_brokerage_receipt(receipt_name):
+    """Read the current receipt decision state while holding its row lock."""
+    rows = frappe.db.sql(
+        """
+        SELECT name, commission, reconciliation_status, owner_approval_status, reconciled_by
+        FROM `tabEGID Brokerage Payment Receipt`
+        WHERE name = %s
+        FOR UPDATE
+        """,
+        receipt_name,
+        as_dict=True,
+    )
+    if not rows:
+        frappe.throw("The referenced settlement receipt does not exist.")
+    return rows[0]
+
+
 def _apply_owner_approved_commission_receipts(commission_name):
     """Apply only receipts that passed Finance reconciliation and Owner approval."""
-    frappe.db.sql(
-        "SELECT name FROM `tabEGID Brokerage Commission` WHERE name = %s FOR UPDATE",
-        commission_name,
-    )
+    locked_commission = _lock_brokerage_commission(commission_name)
     commission = frappe.get_doc("EGID Brokerage Commission", commission_name)
-    reconciled_rows = frappe.get_all(
-        "EGID Brokerage Payment Receipt",
-        filters={
-            "commission": commission.name,
-            "reconciliation_status": "Reconciled",
-            "owner_approval_status": "Approved",
-        },
-        fields=["amount", "currency"],
+    # ORM reads may use an earlier REPEATABLE READ snapshot; use the locked current row.
+    for fieldname in ("status", "currency", "commission_amount", "erpnext_sales_invoice"):
+        setattr(commission, fieldname, locked_commission.get(fieldname))
+    reconciled_rows = frappe.db.sql(
+        """
+        SELECT amount, currency
+        FROM `tabEGID Brokerage Payment Receipt`
+        WHERE commission = %s
+          AND reconciliation_status = 'Reconciled'
+          AND owner_approval_status = 'Approved'
+        FOR UPDATE
+        """,
+        commission_name,
+        as_dict=True,
     )
     if any(
         (row.get("currency") if isinstance(row, dict) else row.currency) != commission.currency
@@ -212,6 +249,14 @@ def review_commission_receipt_owner_approval(name, decision, approval_note=None)
     if decision not in ("Approved", "Rejected"):
         frappe.throw("Owner decision must be Approved or Rejected.")
     doc = frappe.get_doc("EGID Brokerage Payment Receipt", name)
+    _lock_brokerage_commission(doc.commission)
+    locked_receipt = _lock_brokerage_receipt(name)
+    if locked_receipt.commission != doc.commission:
+        frappe.throw("The settlement receipt commission link changed; reload and retry.")
+    # Revalidate from the current row after acquiring locks, not the earlier ORM snapshot.
+    doc.reconciliation_status = locked_receipt.reconciliation_status
+    doc.owner_approval_status = locked_receipt.owner_approval_status
+    doc.reconciled_by = locked_receipt.reconciled_by
     if doc.reconciliation_status != "Reconciled":
         frappe.throw("Finance must reconcile the receipt before owner approval.")
     if doc.reconciled_by == frappe.session.user:
@@ -252,15 +297,18 @@ def reconcile_commission_receipt(name, reconciliation_status="Reconciled", recon
         frappe.throw("Reconciliation status must be Reconciled or Rejected.")
 
     doc = frappe.get_doc("EGID Brokerage Payment Receipt", name)
+    _lock_brokerage_commission(doc.commission)
+    locked_receipt = _lock_brokerage_receipt(name)
+    if locked_receipt.commission != doc.commission:
+        frappe.throw("The settlement receipt commission link changed; reload and retry.")
+    # A competing Finance review may have completed while this request was waiting.
+    doc.reconciliation_status = locked_receipt.reconciliation_status
+    doc.owner_approval_status = locked_receipt.owner_approval_status
+    doc.reconciled_by = locked_receipt.reconciled_by
     if doc.reconciliation_status != "Pending Reconciliation":
         frappe.throw("Only pending receipt evidence may be reconciled.")
     if doc.owner_approval_status != "Pending Owner Approval":
         frappe.throw("Owner decision must remain pending until Finance review is complete.")
-
-    frappe.db.sql(
-        "SELECT name FROM `tabEGID Brokerage Commission` WHERE name = %s FOR UPDATE",
-        doc.commission,
-    )
     doc.reconciliation_status = reconciliation_status
     doc.reconciled_by = frappe.session.user
     doc.reconciled_on = frappe.utils.now_datetime()
