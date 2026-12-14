@@ -255,5 +255,15 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
                 action()
 
 
+
+    @patch.object(requests.frappe, "throw", side_effect=PermissionError("owner cannot act as finance"))
+    @patch.object(requests.frappe, "get_roles", return_value=["EGID Owner", "EGID Finance Officer"])
+    def test_owner_with_finance_role_cannot_perform_financial_operations(
+        self, _roles, _throw
+    ):
+        with self.assertRaises(PermissionError):
+            requests.set_consultation_fee("SR-TEST-0001", 1500)
+
+
 if __name__ == "__main__":
     unittest.main()
