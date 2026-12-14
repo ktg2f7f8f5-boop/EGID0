@@ -76,7 +76,7 @@ class TestEGIDExpertSessionContract(FrappeTestCase):
             return_value="EGID-EXP-TEST",
         ):
             with self.assertRaises(frappe.ValidationError):
-                doc.insert(ignore_permissions=True)
+                doc.validate()
 
     def test_expert_session_doctype_contains_owner_and_assignment_fields(self):
         meta = frappe.get_meta("EGID Expert Session")
