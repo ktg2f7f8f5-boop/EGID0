@@ -4,6 +4,10 @@ from frappe.model.document import Document
 
 class EGIDBrokeragePaymentReceipt(Document):
     def validate(self):
+        if self.is_new():
+            roles = set(frappe.get_roles())
+            if "EGID Owner" in roles or "EGID Finance Officer" not in roles:
+                frappe.throw("Only an independent EGID Finance Officer can record commission receipts.", frappe.PermissionError)
         if not self.receipt_reference:
             self.receipt_reference = self.name
         if self.amount is None or self.amount <= 0:
@@ -21,8 +25,6 @@ class EGIDBrokeragePaymentReceipt(Document):
             if not is_private:
                 frappe.throw("Commission receipt evidence must be stored as a private file.")
         if self.is_new():
-            if "EGID Finance Officer" not in set(frappe.get_roles()):
-                frappe.throw("Only EGID Finance can record commission receipts.", frappe.PermissionError)
             self.recorded_by = frappe.session.user
             self.reconciliation_status = "Pending Reconciliation"
             self.owner_approval_status = "Pending Owner Approval"
