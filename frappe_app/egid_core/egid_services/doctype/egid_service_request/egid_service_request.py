@@ -63,7 +63,9 @@ class EGIDServiceRequest(Document):
                 amount_paid = frappe.utils.flt(self.consultation_amount_paid)
                 remaining_balance = frappe.utils.flt(self.consultation_remaining_balance)
                 if (
-                    self.consultation_payment_status not in ("Paid", "Approved")
+                    self.consultation_payment_status != "Approved"
+                    or not self.consultation_payment_reviewed_by
+                    or self.finance_review_status != "Approved"
                     or fee_amount <= 0
                     or amount_paid < fee_amount
                     or remaining_balance > 0
