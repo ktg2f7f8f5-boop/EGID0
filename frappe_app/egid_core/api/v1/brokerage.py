@@ -132,16 +132,67 @@ def record_commission_receipt(commission, amount, currency, payment_reference=No
     }
 
 
+def _apply_owner_approved_commission_receipts(commission_name):
+    """Apply only receipts that passed Finance reconciliation and Owner approval."""
+    frappe.db.sql(
+        "SELECT name FROM `tabEGID Brokerage Commission` WHERE name = %s FOR UPDATE",
+        commission_name,
+    )
+    commission = frappe.get_doc("EGID Brokerage Commission", commission_name)
+    reconciled_rows = frappe.get_all(
+        "EGID Brokerage Payment Receipt",
+        filters={
+            "commission": commission.name,
+            "reconciliation_status": "Reconciled",
+            "owner_approval_status": "Approved",
+        },
+        fields=["amount", "currency"],
+    )
+    if any(
+        (row.get("currency") if isinstance(row, dict) else row.currency) != commission.currency
+        for row in reconciled_rows
+    ):
+        frappe.throw("Reconciled receipt currency must match the commission currency.")
+    total = round(sum(
+        ((row.get("amount") if isinstance(row, dict) else row.amount) or 0)
+        for row in reconciled_rows
+    ), 2)
+    commission_amount = round(float(commission.commission_amount or 0), 2)
+    if total > commission_amount:
+        frappe.throw("Owner-approved receipts cannot exceed the commission amount.")
+    if total == commission_amount:
+        commission.status = "Paid"
+        commission.paid_on = frappe.utils.now_datetime()
+    elif total > 0:
+        commission.status = "Partially Paid"
+        commission.paid_on = None
+    else:
+        commission.status = "Invoiced" if commission.erpnext_sales_invoice else "Pending"
+        commission.paid_on = None
+
+    frappe.flags.egid_brokerage_payment_settlement = True
+    try:
+        commission.save(ignore_permissions=True)
+    finally:
+        frappe.flags.egid_brokerage_payment_settlement = False
+    return {
+        "commission": commission.name,
+        "commission_status": commission.status,
+        "amount_reconciled": total,
+        "remaining_balance": round(commission_amount - total, 2),
+    }
+
+
 @frappe.whitelist(methods=["POST"])
 def review_commission_receipt_owner_approval(name, decision, approval_note=None):
-    """The EGID Owner independently approves or rejects Finance's receipt evidence."""
+    """The EGID Owner makes the final decision after Finance has reconciled evidence."""
     _require_role("EGID Owner")
     decision = (decision or "").strip().title()
     if decision not in ("Approved", "Rejected"):
         frappe.throw("Owner decision must be Approved or Rejected.")
     doc = frappe.get_doc("EGID Brokerage Payment Receipt", name)
-    if doc.reconciliation_status != "Pending Reconciliation":
-        frappe.throw("Only receipts awaiting reconciliation may receive owner approval.")
+    if doc.reconciliation_status != "Reconciled":
+        frappe.throw("Finance must reconcile the receipt before owner approval.")
     if (doc.owner_approval_status or "Pending Owner Approval") != "Pending Owner Approval":
         frappe.throw("This receipt has already received an owner decision.")
     doc.owner_approval_status = decision
@@ -153,20 +204,24 @@ def review_commission_receipt_owner_approval(name, decision, approval_note=None)
         doc.save(ignore_permissions=True)
     finally:
         frappe.flags.egid_brokerage_receipt_owner_approval = False
-    return {
+
+    result = {
         "name": doc.name,
         "owner_approval_status": doc.owner_approval_status,
         "owner_approved_by": doc.owner_approved_by,
         "owner_approved_on": str(doc.owner_approved_on),
     }
+    if decision == "Approved":
+        result.update(_apply_owner_approved_commission_receipts(doc.commission))
+    return result
 
 
 @frappe.whitelist(methods=["POST"])
 def reconcile_commission_receipt(name, reconciliation_status="Reconciled", reconciliation_note=None):
-    """Finance reconciles only after the owner has explicitly approved the evidence.
+    """Finance reviews and reconciles evidence first; Owner approval is a separate final gate.
 
-    Settlement happens outside EGID. This action records the verified outcome and
-    updates the internal commission ledger; it never initiates or collects a payment.
+    Settlement happens outside EGID. This action records Finance's review only and
+    never updates the commission ledger before the Owner has approved the receipt.
     """
     _require_role("EGID Finance Officer")
     reconciliation_status = (reconciliation_status or "").strip().title()
@@ -176,9 +231,8 @@ def reconcile_commission_receipt(name, reconciliation_status="Reconciled", recon
     doc = frappe.get_doc("EGID Brokerage Payment Receipt", name)
     if doc.reconciliation_status != "Pending Reconciliation":
         frappe.throw("Only pending receipt evidence may be reconciled.")
-    required_owner_decision = "Approved" if reconciliation_status == "Reconciled" else "Rejected"
-    if doc.owner_approval_status != required_owner_decision:
-        frappe.throw("The EGID Owner must record the matching approval decision before Finance reconciliation.")
+    if doc.owner_approval_status != "Pending Owner Approval":
+        frappe.throw("Owner decision must remain pending until Finance review is complete.")
 
     frappe.db.sql(
         "SELECT name FROM `tabEGID Brokerage Commission` WHERE name = %s FOR UPDATE",
@@ -197,46 +251,13 @@ def reconcile_commission_receipt(name, reconciliation_status="Reconciled", recon
         frappe.flags.egid_brokerage_receipt_reconciliation = False
 
     commission = frappe.get_doc("EGID Brokerage Commission", doc.commission)
-    reconciled_rows = frappe.get_all(
-        "EGID Brokerage Payment Receipt",
-        filters={"commission": commission.name, "reconciliation_status": "Reconciled"},
-        fields=["amount", "currency"],
-    )
-    if any(
-        (row.get("currency") if isinstance(row, dict) else row.currency) != commission.currency
-        for row in reconciled_rows
-    ):
-        frappe.throw("Reconciled receipt currency must match the commission currency.")
-    total = round(sum(
-        ((row.get("amount") if isinstance(row, dict) else row.amount) or 0)
-        for row in reconciled_rows
-    ), 2)
-    commission_amount = round(float(commission.commission_amount or 0), 2)
-    if total > commission_amount:
-        frappe.throw("Reconciled receipts cannot exceed the commission amount.")
-    if total == commission_amount:
-        commission.status = "Paid"
-        commission.paid_on = frappe.utils.now_datetime()
-    elif total > 0:
-        commission.status = "Partially Paid"
-        commission.paid_on = None
-    else:
-        commission.status = "Invoiced" if commission.erpnext_sales_invoice else "Pending"
-        commission.paid_on = None
-
-    frappe.flags.egid_brokerage_payment_settlement = True
-    try:
-        commission.save(ignore_permissions=True)
-    finally:
-        frappe.flags.egid_brokerage_payment_settlement = False
-
     return {
         "receipt": doc.name,
         "reconciliation_status": doc.reconciliation_status,
+        "owner_approval_status": doc.owner_approval_status,
         "commission": commission.name,
         "commission_status": commission.status,
-        "amount_reconciled": total,
-        "remaining_balance": round(commission_amount - total, 2),
+        "ledger_updated": False,
         "settlement_location": "External to EGID",
     }
 
