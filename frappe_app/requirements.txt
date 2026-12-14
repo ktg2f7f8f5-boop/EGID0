@@ -1,0 +1,3 @@
+# Frappe provides the application runtime.
+# pyproj is required to transform reviewed projected CAD vertices to WGS84 for map display.
+pyproj>=3.6,<4

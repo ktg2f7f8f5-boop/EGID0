@@ -1,6 +1,6 @@
 version: 1
 project: EGID0
-mode: advisory_only
+mode: internal_only_advisory
 
 default:
   tools: []
@@ -8,6 +8,9 @@ default:
   storage_access: none
   external_write_access: none
   deployment_access: none
+  direct_customer_contact: false
+  may_make_business_decisions: false
+  may_approve_or_publish: false
   may_publish_records: false
   may_approve_experts: false
   may_confirm_bookings: false

@@ -1,0 +1,1 @@
+"""EGID Finance DocTypes."""

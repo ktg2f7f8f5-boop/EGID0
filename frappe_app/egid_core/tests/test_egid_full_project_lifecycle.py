@@ -1,0 +1,359 @@
+"""End-to-end lifecycle tests using real Frappe documents in the disposable test site.
+
+These tests intentionally exercise the public/staff APIs against MariaDB rather
+than mocking the domain workflow. FrappeTestCase rolls the transaction back.
+"""
+import frappe
+from frappe.tests.utils import FrappeTestCase
+
+
+class TestEGIDFullProjectLifecycle(FrappeTestCase):
+    def _make_client(self, suffix):
+        email = f"egid-cycle-{suffix}@example.test"
+        if not frappe.db.exists("User", email):
+            user = frappe.get_doc({
+                "doctype": "User",
+                "email": email,
+                "first_name": f"EGID Cycle {suffix}",
+                "enabled": 1,
+                "user_type": "Website User",
+                "send_welcome_email": 0,
+                "roles": [{"role": "EGID Client"}],
+            })
+            user.insert(ignore_permissions=True)
+        return email
+
+    def test_client_request_to_project_licensing_milestone_and_owner_portal(self):
+        from egid_core.api.v1 import requests, projects, compliance
+
+        original_user = frappe.session.user
+        suffix = frappe.generate_hash(length=8)
+        client_email = self._make_client(suffix)
+        other_client_email = self._make_client(suffix + "-other")
+
+        try:
+            # 1. Authenticated customer submits a consent-backed industrial opportunity.
+            frappe.set_user(client_email)
+            request_result = requests.create_service_request(
+                request_type="Industrial Opportunity",
+                subject=f"إنشاء مصنع تجريبي {suffix}",
+                contact_name="عميل اختبار دورة كاملة",
+                contact_phone="01000000001",
+                contact_email=client_email,
+                company_name=f"شركة اختبار {suffix}",
+                preferred_channel="Phone",
+                preferred_contact_window="Flexible",
+                request_details="إنشاء مصنع للصناعات الغذائية؛ اختبار دورة EGID.",
+                contact_data_consent=1,
+            )
+            service_request = frappe.get_doc("EGID Service Request", request_result["name"])
+            self.assertEqual(service_request.status, "Received")
+            self.assertEqual(service_request.requested_by, client_email)
+            self.assertTrue(service_request.contact_data_consent)
+            self.assertTrue(service_request.consent_timestamp)
+            self.assertTrue(service_request.privacy_policy_version)
+
+            # 2. Project manager converts the request into one canonical project.
+            frappe.set_user("Administrator")
+            project_result = projects.create_project_from_service_request(
+                service_request=service_request.name,
+                project_title=f"مصنع تجريبي - {suffix}",
+                project_type="New Industrial Establishment",
+                project_summary="مشروع اختبار دورة كاملة من الطلب حتى التشغيل.",
+            )
+            project = frappe.get_doc("EGID Project", project_result["name"])
+            self.assertEqual(project.client_user, client_email)
+            self.assertEqual(project.project_status, "Draft")
+            self.assertEqual(project.project_stage, "Opportunity")
+            self.assertEqual(project.references[0].reference_type, "EGID Service Request")
+            self.assertEqual(project.references[0].reference_name, service_request.name)
+            self.assertEqual(
+                frappe.db.get_value("EGID Service Request", service_request.name, "project_reference"),
+                project.name,
+            )
+
+            # Duplicate conversion must fail closed and must not create another project.
+            with self.assertRaises(Exception):
+                projects.create_project_from_service_request(
+                    service_request=service_request.name,
+                    project_title=f"مشروع مكرر - {suffix}",
+                    project_type="New Industrial Establishment",
+                )
+            self.assertEqual(
+                frappe.db.count("EGID Project", {"client_user": client_email}), 1
+            )
+
+            # 3. Project lifecycle and licensing/compliance record are linked.
+            compliance_result = compliance.create_license_compliance_record(
+                license_subject=f"ترخيص تشغيل مصنع {suffix}",
+                license_type="Industrial Operating License",
+                authority="جهة اختبار - مصر",
+                responsibility="EGID",
+                requirement_status="Required",
+                facility_activity="Food Manufacturing",
+                stage="Pre-Feasibility",
+                estimated_cost=25000,
+                currency="EGP",
+            )
+            license_record = frappe.get_doc(
+                "EGID License Compliance Record", compliance_result["name"]
+            )
+            projects.add_project_reference(
+                project=project.name,
+                reference_type="License Compliance Record",
+                reference_name=license_record.name,
+                relationship="License / Approval",
+            )
+            self.assertEqual(
+                frappe.db.get_value(
+                    "EGID License Compliance Record", license_record.name, "project_reference"
+                ),
+                project.name,
+            )
+            compliance.transition_license_compliance_record(
+                name=license_record.name, status="Preparing",
+                note="تم تجهيز قائمة المستندات المطلوبة.",
+            )
+            compliance.transition_license_compliance_record(
+                name=license_record.name, status="Submitted",
+                application_reference=f"EGID-TEST-{suffix}",
+            )
+            compliance.transition_license_compliance_record(
+                name=license_record.name, status="Under Review",
+            )
+            self.assertEqual(
+                frappe.db.get_value("EGID License Compliance Record", license_record.name, "status"),
+                "Under Review",
+            )
+
+            # 4. Milestones are accountable and use the allowed forward-only status flow.
+            milestone_result = projects.add_egid_project_milestone(
+                project=project.name,
+                milestone_title="اعتماد دراسة ما قبل الجدوى",
+                lifecycle_stage="Opportunity",
+                milestone_note="معلم اختباري موثق.",
+            )
+            projects.update_egid_project_milestone(
+                project=project.name,
+                milestone=milestone_result["milestone"],
+                status="In Progress",
+            )
+            completed_milestone = projects.update_egid_project_milestone(
+                project=project.name,
+                milestone=milestone_result["milestone"],
+                status="Completed",
+            )
+            self.assertEqual(completed_milestone["status"], "Completed")
+            self.assertTrue(completed_milestone["completed_on"])
+
+            # 5. Move the project forward; backwards movement is prohibited.
+            projects.transition_egid_project(
+                project=project.name, project_status="Under Review",
+                note="مراجعة داخلية مكتملة.",
+            )
+            projects.transition_egid_project(
+                project=project.name, project_status="Active",
+                project_stage="Pre-Feasibility",
+                note="بدء مرحلة ما قبل الجدوى.",
+            )
+            with self.assertRaises(Exception):
+                projects.transition_egid_project(
+                    project=project.name, project_stage="Opportunity",
+                )
+
+            # 6. Internal activity remains outside the customer-facing portal.
+            projects.add_egid_project_comment(
+                project=project.name, content="ملاحظة داخلية سرية للاختبار."
+            )
+            frappe.db.set_value(
+                "EGID Project", project.name, "internal_notes",
+                "EGID_INTERNAL_ONLY_SENTINEL",
+            )
+
+            # 7. Customer portal exposes only the authenticated owner's request/project.
+            frappe.set_user(client_email)
+            portal = projects.get_my_egid_portal_overview()
+            self.assertEqual(portal["scope"], "owner_only")
+            self.assertEqual(portal["customer"], client_email)
+            self.assertEqual(portal["total_requests"], 1)
+            self.assertEqual(portal["total_projects"], 1)
+            self.assertEqual(portal["projects"][0]["name"], project.name)
+            self.assertTrue(portal["projects"][0]["milestones"])
+            self.assertNotIn("internal_notes", portal["projects"][0])
+            self.assertNotIn("EGID_INTERNAL_ONLY_SENTINEL", str(portal))
+
+            # Another authenticated customer must not see this customer's records.
+            frappe.set_user(other_client_email)
+            other_portal = projects.get_my_egid_portal_overview()
+            self.assertEqual(other_portal["scope"], "owner_only")
+            self.assertEqual(other_portal["total_requests"], 0)
+            self.assertEqual(other_portal["total_projects"], 0)
+            self.assertNotIn(project.name, str(other_portal))
+        finally:
+            frappe.set_user(original_user)
+
+
+    def test_verified_asset_brokerage_deal_converts_to_project_and_snapshots_commission(self):
+        from egid_core.api.v1 import assets, brokerage, projects
+
+        original_user = frappe.session.user
+        suffix = frappe.generate_hash(length=8)
+        client_email = self._make_client("brokerage-" + suffix)
+
+        try:
+            # 1. Client submits an industrial asset; EGID alone verifies and publishes it.
+            frappe.set_user(client_email)
+            asset_result = assets.submit_asset(
+                asset_title=f"مصنع جاهز للبيع - {suffix}",
+                asset_type="Factory",
+                city="العاشر من رمضان",
+                governorate="الشرقية",
+                industrial_zone="منطقة صناعية",
+                area_sqm=1000,
+                transaction_type="Sale",
+                asking_price=5000000,
+                currency="EGP",
+                land_area_sqm=1000,
+            )
+            asset_name = asset_result["name"]
+            self.assertEqual(asset_result["verification_status"], "Pending Review")
+            self.assertEqual(asset_result["publication_status"], "Unpublished")
+
+            frappe.set_user("Administrator")
+            assets.review_asset(asset=asset_name, decision="Verified", notes="مراجعة اختبارية.")
+            assets.publish_asset(asset=asset_name)
+            asset = frappe.get_doc("EGID Industrial Asset", asset_name)
+            self.assertEqual(asset.verification_status, "Verified")
+            self.assertEqual(asset.publication_status, "Published")
+
+            # 2. Customer inquiry becomes a controlled brokerage case.
+            frappe.set_user(client_email)
+            inquiry_result = assets.submit_inquiry(
+                asset=asset_name,
+                subject=f"طلب شراء المصنع {suffix}",
+                contact_name="عميل وساطة تجريبي",
+                contact_phone="01000000002",
+                contact_email=client_email,
+                message="طلب معاينة وشراء.",
+            )
+            frappe.set_user("Administrator")
+            case = frappe.get_doc({
+                "doctype": "EGID Brokerage Case",
+                "subject": f"وساطة شراء مصنع {suffix}",
+                "source_inquiry": inquiry_result["name"],
+                "industrial_asset": asset_name,
+                "client": client_email,
+                "request_type": "Purchase",
+                "status": "New",
+            })
+            case.insert()
+            brokerage.qualify_brokerage_case(
+                name=case.name, qualification_notes="تم التحقق من جدية الطلب والأصل."
+            )
+            self.assertEqual(
+                frappe.db.get_value("EGID Brokerage Case", case.name, "status"), "Qualified"
+            )
+
+            # 3. Written mandate approval gates the offer and deal.
+            mandate = frappe.get_doc({
+                "doctype": "EGID Brokerage Mandate",
+                "mandate_reference": f"MANDATE-{suffix}",
+                "brokerage_case": case.name,
+                "industrial_asset": asset_name,
+                "client": client_email,
+                "mandate_type": "Purchase",
+                "exclusivity": "Non-exclusive",
+                "commission_basis": "Percentage",
+                "commission_value": 2,
+                "currency": "EGP",
+                "start_date": frappe.utils.nowdate(),
+                "end_date": frappe.utils.add_days(frappe.utils.nowdate(), 90),
+                "status": "Draft",
+            })
+            mandate.insert()
+            brokerage.submit_mandate(mandate.name)
+            brokerage.approve_mandate(mandate.name)
+            self.assertEqual(
+                frappe.db.get_value("EGID Brokerage Mandate", mandate.name, "status"), "Active"
+            )
+
+            offer = frappe.get_doc({
+                "doctype": "EGID Brokerage Offer",
+                "offer_reference": f"OFFER-{suffix}",
+                "brokerage_case": case.name,
+                "mandate": mandate.name,
+                "industrial_asset": asset_name,
+                "submitted_by": client_email,
+                "amount": 5000000,
+                "currency": "EGP",
+                "status": "Submitted",
+            })
+            offer.insert()
+            brokerage.transition_offer(name=offer.name, status="Accepted")
+
+            deal = frappe.get_doc({
+                "doctype": "EGID Brokerage Deal",
+                "deal_reference": f"DEAL-{suffix}",
+                "brokerage_case": case.name,
+                "mandate": mandate.name,
+                "accepted_offer": offer.name,
+                "industrial_asset": asset_name,
+                "client": client_email,
+                "agreed_amount": 5000000,
+                "currency": "EGP",
+                "status": "Pending",
+            })
+            deal.insert()
+            brokerage.complete_deal(
+                name=deal.name, agreement_reference=f"SIGNED-AGREEMENT-{suffix}"
+            )
+            self.assertEqual(
+                frappe.db.get_value("EGID Brokerage Deal", deal.name, "status"), "Completed"
+            )
+            self.assertEqual(
+                frappe.db.get_value("EGID Brokerage Mandate", mandate.name, "status"), "Completed"
+            )
+            self.assertEqual(
+                frappe.db.get_value("EGID Brokerage Case", case.name, "status"), "Won"
+            )
+
+            # 4. A completed brokerage deal converts to one canonical EGID project.
+            project_result = projects.create_project_from_brokerage_deal(
+                brokerage_deal=deal.name,
+                project_title=f"تطوير المصنع بعد الاستحواذ - {suffix}",
+                project_type="Factory / Facility Development",
+                project_summary="مشروع مشتق من صفقة وساطة مكتملة.",
+            )
+            project = frappe.get_doc("EGID Project", project_result["name"])
+            self.assertEqual(project.client_user, client_email)
+            self.assertEqual(project.project_status, "Draft")
+            linked = {(row.reference_type, row.reference_name) for row in project.references}
+            self.assertIn(("EGID Brokerage Deal", deal.name), linked)
+            self.assertIn(("EGID Brokerage Case", case.name), linked)
+            self.assertIn(("EGID Brokerage Mandate", mandate.name), linked)
+            self.assertIn(("EGID Industrial Asset", asset_name), linked)
+            with self.assertRaises(Exception):
+                projects.create_project_from_brokerage_deal(
+                    brokerage_deal=deal.name,
+                    project_title=f"مشروع وساطة مكرر - {suffix}",
+                    project_type="Factory / Facility Development",
+                )
+
+            # 5. Commission is derived from the approved mandate snapshot, never free-entered.
+            commission = frappe.get_doc({
+                "doctype": "EGID Brokerage Commission",
+                "commission_reference": f"COMMISSION-{suffix}",
+                "deal": deal.name,
+                "currency": "EGP",
+                "status": "Pending",
+            })
+            commission.insert()
+            self.assertEqual(float(commission.base_amount), 5000000.0)
+            self.assertEqual(float(commission.commission_value_snapshot), 2.0)
+            self.assertEqual(float(commission.commission_amount), 100000.0)
+            # Accounting invoice creation is intentionally fail-closed until ERPNext
+            # Company/Customer/tax/item/income-account configuration is validated.
+            with self.assertRaises(Exception):
+                brokerage.issue_commission_invoice(name=commission.name)
+        finally:
+            frappe.set_user(original_user)

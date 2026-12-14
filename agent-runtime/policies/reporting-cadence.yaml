@@ -1,0 +1,52 @@
+version: "1.0"
+timezone: "Africa/Cairo"
+status: "design_only_not_scheduled"
+principles:
+  - "Generate only from connected, permissioned, timestamped source data."
+  - "Missing or stale source data is UNKNOWN, never zero."
+  - "Every report stores period_start, period_end, generated_at, source_watermarks, completeness, version, and digest."
+  - "Corrections create a superseding revision; published report snapshots are never silently overwritten."
+  - "No individual employee ranking from keystrokes, presence, message volume, or other intrusive proxies."
+  - "Customer-facing distribution and external communications require human approval."
+cadences:
+  minute:
+    interval: "every 1 minute"
+    output: "Operational pulse and critical alert evaluation"
+    scope: ["service_health", "queue_depth", "agent_heartbeats", "failed_jobs", "security_events", "data_pipeline_lag"]
+    audience: ["authorized_operations_on_call"]
+    mode: "rolling_snapshot_not_formal_management_report"
+  hourly:
+    interval: "at minute 5 of every hour"
+    output: "Hourly operations and exception summary"
+    scope: ["agent_runs", "task_outcomes", "review_backlog", "system_errors", "source_freshness", "cost_usage"]
+    audience: ["operations", "ai_governance"]
+  daily:
+    interval: "08:00 every day"
+    output: "Daily operations report"
+    scope: ["agents", "employees_workflow_outcomes", "customer_service", "assets", "brokerage", "projects", "services", "quality", "security", "data_quality"]
+    audience: ["department_heads", "authorized_management"]
+  weekly:
+    interval: "Monday 08:00"
+    output: "Weekly performance and trends report"
+    scope: ["all_daily_domains", "sla_trends", "backlogs", "campaigns_seo", "market_intelligence", "corrective_actions"]
+    audience: ["department_heads", "management"]
+  monthly:
+    interval: "day 1 at 09:00"
+    output: "Monthly management pack"
+    scope: ["kpi_scorecard", "financial_operational_summary_if_authorized", "customer_experience", "staff_workflow_quality", "agent_quality_cost", "growth_seo_marketing", "risk_register"]
+    audience: ["management", "relevant_process_owners"]
+  quarterly:
+    interval: "first day of Jan, Apr, Jul, Oct at 09:00"
+    output: "Quarterly governance and performance review"
+    scope: ["strategy_kpis", "access_reviews", "agent_lifecycle", "policy_incidents", "restore_drills", "market_position", "risk_and_controls"]
+    audience: ["management", "security", "process_owners"]
+  semiannual:
+    interval: "1 January and 1 July at 09:00"
+    output: "Six-month strategic and capability review"
+    scope: ["service_portfolio", "market_demand", "competitor_landscape", "workforce_capability", "agent_portfolio", "technology_architecture", "data_retention"]
+    audience: ["management", "human_function_heads"]
+  annual:
+    interval: "1 January at 10:00"
+    output: "Annual operating and strategy report"
+    scope: ["annual_kpi_outcomes", "audited_data_completeness", "strategy_delivery", "customer_and_market_trends", "workforce_development", "agent_portfolio_review", "security_and_resilience", "next_year_plan"]
+    audience: ["management", "authorized_governance"]

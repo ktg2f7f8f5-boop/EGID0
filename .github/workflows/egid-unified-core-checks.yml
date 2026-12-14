@@ -1,0 +1,61 @@
+name: EGID Unified Core static checks
+
+on:
+  push:
+    branches:
+      - EGID-UNIFIED-FRAPPE-CORE
+  pull_request:
+    branches:
+      - EGID-UNIFIED-FRAPPE-CORE
+
+permissions:
+  contents: read
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Compile Python sources
+        run: |
+          python -m compileall -q frappe_app/egid_core
+          python -m compileall -q agent-runtime/src
+      - name: Install Agent Runtime test dependencies
+        run: python -m pip install -e ./agent-runtime
+      - name: Run Agent Runtime unit and recovery tests
+        run: python -m unittest discover -s agent-runtime/tests -v
+      - name: Run Frappe assistant endpoint behavior tests
+        run: python -m unittest discover -s tests -p 'test_assistant_endpoint.py' -v
+      - name: Validate DocType JSON
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for path in Path("frappe_app/egid_core").rglob("*.json"):
+              json.loads(path.read_text(encoding="utf-8"))
+              print(f"valid: {path}")
+          PY
+      - name: Check frontend adapter syntax
+        run: |
+          node --check frontend/egid-frappe-client.js
+          node --check frontend/egid-frappe-workflows.js
+          node --check frontend/egid-gpt-assistant.js
+          node --check frontend/egid-assistant-hub.js
+          node --check frontend/egid-customer-guide.js
+          node --check frontend/egid-navigation-polish.js
+          node --check frappe_app/egid_core/egid_core/page/egid_ai_operations/egid_ai_operations.js
+          node --check frappe_app/egid_core/public/js/egid-portal-rc7-catalog.js
+          node --check frappe_app/egid_core/public/js/egid-brokerage-payment-receipt.js
+          node --check frappe_app/egid_core/egid_core/page/egid_asset_review/egid_asset_review.js
+      - name: Install frontend dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run EGID UI smoke tests
+        run: npm test
+      - name: Build EGID preview application
+        run: npm run build

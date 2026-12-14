@@ -1,0 +1,168 @@
+from unittest.mock import patch
+
+import frappe
+from frappe.tests.utils import FrappeTestCase
+
+
+class TestEGIDFinanceApprovalGate(FrappeTestCase):
+    def test_owner_approval_requires_owner_role(self):
+        from egid_core.api.v1 import finance_approvals
+        with (
+            patch.dict(frappe.session, {"user": "finance@example.test"}),
+            patch("egid_core.api.v1.finance_approvals.frappe.get_roles", return_value=["EGID Finance Officer"]),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                finance_approvals.owner_approve_consultation_payment("REQ-1")
+
+    def test_finance_review_requires_finance_role(self):
+        from egid_core.api.v1 import finance_approvals
+        with (
+            patch.dict(frappe.session, {"user": "owner@example.test"}),
+            patch("egid_core.api.v1.finance_approvals.frappe.get_roles", return_value=["EGID Owner"]),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                finance_approvals.finance_review_consultation_payment("REQ-1", "Approved")
+
+    def test_owner_cannot_approve_before_finance_review(self):
+        from egid_core.api.v1 import finance_approvals
+        doc = frappe._dict(name="REQ-1", finance_review_status="Pending Review")
+        with (
+            patch.dict(frappe.session, {"user": "owner@example.test"}),
+            patch("egid_core.api.v1.finance_approvals.frappe.get_roles", return_value=["EGID Owner"]),
+            patch("egid_core.api.v1.finance_approvals._locked_request", return_value=doc),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                finance_approvals.owner_approve_consultation_payment("REQ-1")
+
+    def test_owner_can_approve_after_independent_finance_review(self):
+        from egid_core.api.v1 import finance_approvals
+        saved = {}
+        doc = frappe._dict(name="REQ-2", finance_review_status="Approved", finance_reviewed_by="finance@example.test",
+                           db_set=lambda values, **kwargs: saved.update(values))
+        with (
+            patch.dict(frappe.session, {"user": "owner@example.test"}),
+            patch("egid_core.api.v1.finance_approvals.frappe.get_roles", return_value=["System Manager", "EGID Owner"]),
+            patch("egid_core.api.v1.finance_approvals._locked_request", return_value=doc),
+        ):
+            result = finance_approvals.owner_approve_consultation_payment("REQ-2")
+        self.assertEqual(result["owner_approval_status"], "Approved")
+        self.assertEqual(saved["owner_approved_by"], "owner@example.test")
+
+    def test_finance_reviewer_cannot_also_be_owner(self):
+        from egid_core.api.v1 import finance_approvals
+        with (
+            patch.dict(frappe.session, {"user": "dual@example.test"}),
+            patch("egid_core.api.v1.finance_approvals.frappe.get_roles", return_value=["EGID Finance Officer", "EGID Owner"]),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                finance_approvals.finance_review_consultation_payment("REQ-3", "Approved")
+
+    def test_owner_cannot_approve_own_finance_review(self):
+        from egid_core.api.v1 import finance_approvals
+        doc = frappe._dict(name="REQ-4", finance_review_status="Approved", finance_reviewed_by="owner@example.test")
+        with (
+            patch.dict(frappe.session, {"user": "owner@example.test"}),
+            patch("egid_core.api.v1.finance_approvals.frappe.get_roles", return_value=["EGID Owner"]),
+            patch("egid_core.api.v1.finance_approvals._locked_request", return_value=doc),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                finance_approvals.owner_approve_consultation_payment("REQ-4")
+    def test_finance_decision_invalidates_previous_owner_approval(self):
+        from egid_core.api.v1 import finance_approvals
+        saved = {}
+        doc = frappe._dict(name="REQ-1", db_set=lambda values, **kwargs: saved.update(values))
+        with (
+            patch.dict(frappe.session, {"user": "finance@example.test"}),
+            patch("egid_core.api.v1.finance_approvals.frappe.get_roles", return_value=["EGID Finance Officer"]),
+            patch("egid_core.api.v1.finance_approvals._locked_request", return_value=doc),
+            patch("egid_core.api.v1.finance_approvals.now_datetime", return_value="2026-12-14 00:00:00"),
+        ):
+            result = finance_approvals.finance_review_consultation_payment("REQ-1", "Approved")
+        self.assertEqual(result["finance_review_status"], "Approved")
+        self.assertEqual(saved["owner_approval_status"], "Awaiting Finance Review")
+
+    def test_complete_consultation_finance_owner_and_customer_disclosure_cycle(self):
+        """Exercise a real request through independent finance/owner approvals and portal disclosure."""
+        from egid_core.api.v1 import finance_approvals, projects
+
+        def make_user(email, first_name, user_type, role):
+            if frappe.db.exists("User", email):
+                frappe.delete_doc("User", email, force=1, ignore_permissions=True)
+            user = frappe.get_doc({
+                "doctype": "User",
+                "email": email,
+                "first_name": first_name,
+                "enabled": 1,
+                "user_type": user_type,
+                "send_welcome_email": 0,
+            })
+            user.insert(ignore_permissions=True)
+            user.add_roles(role)
+            return email
+
+        client = make_user(
+            "egid.cycle.client@example.test", "EGID Cycle Client", "Website User", "EGID Client"
+        )
+        finance = make_user(
+            "egid.cycle.finance@example.test", "EGID Cycle Finance", "System User", "EGID Finance Officer"
+        )
+        owner = make_user(
+            "egid.cycle.owner@example.test", "EGID Cycle Owner", "System User", "EGID Owner"
+        )
+
+        # Client submits a genuine consultation request through the DocType controller.
+        frappe.set_user(client)
+        request = frappe.get_doc({
+            "doctype": "EGID Service Request",
+            "request_type": "Consultation",
+            "subject": "EGID end-to-end consultation cycle test",
+            "contact_name": "EGID Cycle Client",
+            "contact_email": client,
+            "preferred_channel": "Email",
+            "contact_data_consent": 1,
+        })
+        request.insert(ignore_permissions=True)
+        frappe.db.set_value("EGID Service Request", request.name, {
+            "consultation_fee_amount": 1000,
+            "consultation_fee_currency": "EGP",
+            "consultation_amount_paid": 400,
+            "consultation_remaining_balance": 600,
+            "consultation_payment_status": "Under Review",
+            "consultation_due_date": "2026-12-31",
+        })
+
+        # Before approval, the customer portal must not disclose any financial summary.
+        before = projects.get_my_egid_portal_overview()
+        self.assertEqual(before["total_requests"], 1)
+        self.assertIsNone(before["requests"][0]["financial_summary"])
+
+        # Finance reviews independently; owner approval is still pending.
+        frappe.set_user(finance)
+        finance_result = finance_approvals.finance_review_consultation_payment(
+            request.name, "Approved", "Verified against external settlement evidence"
+        )
+        self.assertEqual(finance_result["finance_review_status"], "Approved")
+        self.assertEqual(finance_result["owner_approval_status"], "Awaiting Finance Review")
+
+        frappe.set_user(client)
+        after_finance_only = projects.get_my_egid_portal_overview()
+        self.assertIsNone(after_finance_only["requests"][0]["financial_summary"])
+
+        # Owner performs the second, independent approval.
+        frappe.set_user(owner)
+        owner_result = finance_approvals.owner_approve_consultation_payment(
+            request.name, "Approved", "Owner approval for customer disclosure"
+        )
+        self.assertEqual(owner_result["owner_approval_status"], "Approved")
+
+        # The same customer now sees only the approved financial projection.
+        frappe.set_user(client)
+        after_both_approvals = projects.get_my_egid_portal_overview()
+        summary = after_both_approvals["requests"][0]["financial_summary"]
+        self.assertEqual(summary["fee_amount"], 1000)
+        self.assertEqual(summary["currency"], "EGP")
+        self.assertEqual(summary["amount_paid"], 400)
+        self.assertEqual(summary["remaining_balance"], 600)
+        self.assertEqual(summary["payment_state"], "Approved")
+        self.assertEqual(after_both_approvals["scope"], "owner_only")
+

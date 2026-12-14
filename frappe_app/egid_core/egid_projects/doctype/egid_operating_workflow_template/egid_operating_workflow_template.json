@@ -1,0 +1,35 @@
+{
+  "doctype": "DocType",
+  "name": "EGID Operating Workflow Template",
+  "module": "EGID Projects",
+  "custom": 0,
+  "istable": 0,
+  "track_changes": 1,
+  "autoname": "field:workflow_code",
+  "title_field": "title_ar",
+  "search_fields": "workflow_code,title_ar,title_en",
+  "fields": [
+    {"fieldname":"workflow_code","label":"Workflow Code","fieldtype":"Data","reqd":1,"unique":1,"in_list_view":1},
+    {"fieldname":"title_ar","label":"Arabic Workflow Title","fieldtype":"Data","reqd":1,"in_list_view":1},
+    {"fieldname":"title_en","label":"English Workflow Title","fieldtype":"Data"},
+    {"fieldname":"participants_reference","label":"Participant Types Reference","fieldtype":"Small Text"},
+    {"fieldname":"scope_reference","label":"Scope Reference","fieldtype":"Text"},
+    {"fieldname":"steps_json","label":"Workflow Steps Reference JSON","fieldtype":"Code","options":"JSON","reqd":1},
+    {"fieldname":"review_section","label":"Review and Publication","fieldtype":"Section Break"},
+    {"fieldname":"publication_status","label":"Publication Status","fieldtype":"Select","options":"Draft\nIn Review\nApproved\nPublished\nArchived","default":"Draft","reqd":1,"in_list_view":1},
+    {"fieldname":"indexing_status","label":"Indexing Status","fieldtype":"Select","options":"Noindex\nIndex","default":"Noindex","reqd":1},
+    {"fieldname":"review_status","label":"Review Status","fieldtype":"Select","options":"Pending Review\nApproved\nRejected","default":"Pending Review","reqd":1},
+    {"fieldname":"review_notes","label":"Internal Review Notes","fieldtype":"Small Text","permlevel":1}
+  ],
+  "permissions": [
+    {"role":"System Manager","read":1,"write":1,"create":1,"delete":0,"report":1,"export":1,"share":1},
+    {"role":"EGID Project Manager","read":1,"write":1,"create":1,"report":1,"export":1},
+    {"role":"EGID Verification Officer","read":1,"report":1},
+    {"role":"EGID Read Only Auditor","read":1,"report":1},
+    {"role":"System Manager","read":1,"write":1,"permlevel":1},
+    {"role":"EGID Project Manager","read":1,"write":1,"permlevel":1}
+  ],
+  "sort_field":"workflow_code",
+  "sort_order":"ASC",
+  "is_submittable":0
+}

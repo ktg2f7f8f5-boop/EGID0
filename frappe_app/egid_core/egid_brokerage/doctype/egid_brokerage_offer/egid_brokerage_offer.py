@@ -1,0 +1,36 @@
+import frappe
+from frappe.model.document import Document
+
+
+class EGIDBrokerageOffer(Document):
+    def validate(self):
+        case = frappe.get_doc("EGID Brokerage Case", self.brokerage_case)
+        mandate = frappe.get_doc("EGID Brokerage Mandate", self.mandate)
+        if mandate.brokerage_case != case.name or case.industrial_asset != self.industrial_asset:
+            frappe.throw("Offer, mandate and case must refer to the same asset and case.")
+        if self.is_new() and (self.status != "Submitted" or self.accepted_on):
+            frappe.throw("New offers must start as Submitted and cannot be pre-accepted.")
+        previous = self.get_doc_before_save() if not self.is_new() else None
+        if previous and any(previous.get(field) != self.get(field) for field in ("status", "accepted_on")) and not getattr(frappe.flags, "egid_brokerage_workflow_action", False):
+            frappe.throw("Offer acceptance and status changes must use the EGID brokerage workflow.")
+        if mandate.status != "Active":
+            frappe.throw("Offers can only be submitted under an active mandate.")
+        if self.parent_offer:
+            parent = frappe.get_doc("EGID Brokerage Offer", self.parent_offer)
+            if parent.brokerage_case != self.brokerage_case or parent.mandate != self.mandate:
+                frappe.throw("A counter-offer must belong to the same case and mandate.")
+        if self.status == "Accepted":
+            accepted = frappe.get_all(
+                "EGID Brokerage Offer",
+                filters={"brokerage_case": self.brokerage_case, "status": "Accepted", "name": ["!=", self.name or ""]},
+                pluck="name",
+                limit=1,
+            )
+            if accepted:
+                frappe.throw("Only one offer can be accepted for a brokerage case.")
+        if self.amount is None or self.amount <= 0:
+            frappe.throw("Offer amount must be greater than zero.")
+        if self.parent_offer == self.name:
+            frappe.throw("An offer cannot be its own counter-offer parent.")
+        if self.status == "Accepted" and not self.accepted_on:
+            frappe.throw("Accepted offers require an acceptance timestamp.")

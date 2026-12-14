@@ -1,0 +1,194 @@
+{
+  "doctype": "DocType",
+  "name": "EGID Expert Profile",
+  "module": "EGID Services",
+  "custom": 0,
+  "istable": 0,
+  "track_changes": 1,
+  "autoname": "format:EGID-EXP-{#####}",
+  "title_field": "provider_name",
+  "search_fields": "provider_name,provider_type,service_category,city,approval_status",
+  "fields": [
+    {
+      "fieldname": "provider_name",
+      "label": "Provider / Expert Name",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "provider_type",
+      "label": "Provider Type",
+      "fieldtype": "Select",
+      "reqd": 1,
+      "options": "Individual Expert\nConsulting Office\nEngineering Firm\nLegal Office\nAccounting Office\nContractor\nSupplier",
+      "default": "Individual Expert",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "company",
+      "label": "ERPNext Company",
+      "fieldtype": "Link",
+      "options": "Company"
+    },
+    {
+      "fieldname": "primary_contact",
+      "label": "Primary Contact",
+      "fieldtype": "Link",
+      "options": "Contact"
+    },
+    {
+      "fieldname": "service_category",
+      "label": "Primary Service Category",
+      "fieldtype": "Select",
+      "reqd": 1,
+      "options": "Feasibility\nLicensing\nEngineering\nConstruction\nProduction Lines\nLegal\nAccounting & Tax\nFinance\nProcurement\nLogistics\nMarketing & Export\nOperations",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "specialties",
+      "label": "Specialties",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "profile_summary",
+      "label": "Profile Summary",
+      "fieldtype": "Text"
+    },
+    {
+      "fieldname": "city",
+      "label": "City",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "governorate",
+      "label": "Governorate",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "provider_user",
+      "label": "Approved Expert Login User",
+      "fieldtype": "Link",
+      "options": "User",
+      "permlevel": 1,
+      "description": "Private login identity for an EGID-approved expert. Not publicly displayed."
+    },
+    {
+      "fieldname": "contact_section",
+      "label": "Private Contact Details",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "phone",
+      "label": "Phone",
+      "fieldtype": "Data",
+      "permlevel": 1
+    },
+    {
+      "fieldname": "email",
+      "label": "Email",
+      "fieldtype": "Data",
+      "permlevel": 1
+    },
+    {
+      "fieldname": "review_section",
+      "label": "EGID Vetting and Approval",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "approval_status",
+      "label": "Approval Status",
+      "fieldtype": "Select",
+      "reqd": 1,
+      "default": "Applied",
+      "options": "Applied\nUnder Review\nApproved\nSuspended\nRejected",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "reviewed_by",
+      "label": "Reviewed By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1
+    },
+    {
+      "fieldname": "reviewed_on",
+      "label": "Reviewed On",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    },
+    {
+      "fieldname": "public_listing_enabled",
+      "label": "Approved for Public Service Listing",
+      "fieldtype": "Check",
+      "default": 0
+    },
+    {
+      "fieldname": "internal_notes",
+      "label": "Internal Review Notes",
+      "fieldtype": "Small Text",
+      "permlevel": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Owner",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 0,
+      "report": 1
+    },
+    {
+      "role": "EGID Project Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 0,
+      "report": 1
+    },
+    {
+      "role": "EGID Verification Officer",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 0,
+      "report": 1
+    },
+    {
+      "role": "EGID Consultant",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0
+    },
+    {
+      "role": "EGID Owner",
+      "read": 1,
+      "write": 1,
+      "permlevel": 1
+    },
+    {
+      "role": "EGID Project Manager",
+      "read": 1,
+      "write": 1,
+      "permlevel": 1
+    },
+    {
+      "role": "EGID Verification Officer",
+      "read": 1,
+      "write": 1,
+      "permlevel": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC"
+}

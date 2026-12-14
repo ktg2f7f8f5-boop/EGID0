@@ -1,0 +1,42 @@
+{
+  "doctype": "DocType",
+  "name": "EGID Brokerage Commission",
+  "module": "EGID Brokerage",
+  "custom": 0,
+  "istable": 0,
+  "track_changes": 1,
+  "autoname": "format:EGID-COM-{#####}",
+  "title_field": "commission_reference",
+  "fields": [
+    {"fieldname":"commission_reference","label":"Commission Reference","fieldtype":"Data","reqd":1,"in_list_view":1},
+    {"fieldname":"deal","label":"Deal","fieldtype":"Link","reqd":1,"options":"EGID Brokerage Deal","in_list_view":0},
+    {"fieldname":"commission_amount","label":"Commission Amount","fieldtype":"Currency","reqd":0,"in_list_view":0},
+    {"fieldname":"base_amount","label":"Deal Amount Snapshot","fieldtype":"Currency","read_only":1},
+    {"fieldname":"commission_basis","label":"Commission Basis Snapshot","fieldtype":"Select","options":"Percentage\nFixed","read_only":1},
+    {"fieldname":"commission_value_snapshot","label":"Commission Rate / Fixed Value Snapshot","fieldtype":"Float","read_only":1},
+    {"fieldname":"currency","label":"Currency","fieldtype":"Select","reqd":1,"options":"EGP\nUSD\nEUR","in_list_view":0},
+    {"fieldname":"due_date","label":"Due Date","fieldtype":"Date","reqd":0,"in_list_view":0},
+    {"fieldname":"status","label":"Status","fieldtype":"Select","reqd":1,"options":"Pending\nInvoiced\nPartially Paid\nPaid\nWaived","in_list_view":1},
+    {"fieldname":"invoice_reference","label":"Invoice Reference","fieldtype":"Data","reqd":0,"in_list_view":0},
+    {"fieldname":"paid_on","label":"Paid On","fieldtype":"Datetime","reqd":0,"in_list_view":0},
+    {"fieldname":"internal_notes","label":"Internal Notes","fieldtype":"Small Text","reqd":0,"permlevel":1},
+    {"fieldname":"erpnext_sales_invoice","label":"ERPNext Sales Invoice","fieldtype":"Link","options":"Sales Invoice","read_only":1,"in_list_view":0},
+    {"fieldname":"invoice_creation_key","label":"Invoice Creation Idempotency Key","fieldtype":"Data","unique":1,"read_only":1},
+    {"fieldname":"invoice_created_on","label":"Invoice Created On","fieldtype":"Datetime","read_only":1},
+    {"fieldname":"invoice_customer","label":"Verified ERPNext Customer","fieldtype":"Link","options":"Customer","read_only":1},
+    {"fieldname":"invoice_company","label":"Verified ERPNext Company","fieldtype":"Link","options":"Company","read_only":1},
+    {"fieldname":"invoice_item","label":"Verified Brokerage Service Item","fieldtype":"Link","options":"Item","read_only":1},
+    {"fieldname":"invoice_status_snapshot","label":"ERPNext Invoice Status Snapshot","fieldtype":"Data","read_only":1}
+  ],
+  "permissions": [
+    {"role":"EGID Finance Officer","read":1,"write":1,"create":1,"report":1,"permlevel":0},
+    {"role":"EGID Finance Officer","read":1,"write":1,"permlevel":1},
+    {"role":"EGID Owner","read":1,"write":0,"create":0,"report":1,"permlevel":0},
+    {"role":"EGID Owner","read":1,"write":0,"permlevel":1},
+    {"role":"System Manager","read":1,"write":1,"create":1,"report":1,"permlevel":0},
+    {"role":"System Manager","read":1,"write":1,"permlevel":1}
+  ],
+  "sort_field":"modified",
+  "sort_order":"DESC",
+  "is_submittable":0
+}

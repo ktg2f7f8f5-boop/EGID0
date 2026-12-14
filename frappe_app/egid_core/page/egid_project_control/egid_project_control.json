@@ -1,0 +1,30 @@
+{
+  "doctype": "Page",
+  "name": "egid-project-control",
+  "page_name": "egid-project-control",
+  "title": "EGID Project Control",
+  "module": "EGID Projects",
+  "standard": "Yes",
+  "system_page": 0,
+  "roles": [
+    {
+      "role": "System Manager"
+    },
+    {
+      "role": "EGID Project Manager"
+    },
+    {
+      "role": "EGID Verification Officer"
+    },
+    {
+      "role": "EGID Brokerage Officer"
+    },
+    {
+      "role": "EGID Finance Officer"
+    },
+    {
+      "role": "EGID Read Only Auditor"
+    }
+  ],
+  "icon": "chart-line"
+}

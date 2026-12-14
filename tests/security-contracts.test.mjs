@@ -6,12 +6,17 @@ import vm from 'node:vm';
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('only the request owner may insert inbound messages; official replies use a separate workflow', async () => {
-  const sql = await read('../supabase/migrations/20261203214102_egid0_official_reply_approval_gate_v2.sql');
-  const policy = sql.split('create policy messages_client_create')[1]?.split(');')[0] || '';
-  assert.ok(policy.length > 0, 'client insert policy exists');
-  assert.ok(policy.includes('sr.requester_user_id = (select auth.uid())'));
+  const sql = await read('../supabase/migrations/20261212170000_restore_client_only_message_insert.sql');
+  const policy = sql.split('CREATE POLICY messages_scoped_create')[1]?.split(';')[0] || '';
+  assert.ok(policy.length > 0, 'final client-only insert policy exists');
+  assert.ok(policy.includes('sender_user_id = (SELECT auth.uid())'));
+  assert.ok(policy.includes('sr.requester_user_id = (SELECT auth.uid())'));
   assert.equal(policy.includes('private.is_platform_admin()'), false);
-  assert.ok(sql.includes('create table if not exists public.official_replies'));
+  assert.equal(/OR\s+private\.is_platform_admin\s*\(/i.test(policy), false);
+  const ui = await read('../RequestMessages.tsx');
+  assert.match(ui, /create_official_reply/);
+  assert.match(ui, /update_official_reply/);
+  assert.match(ui, /send_official_reply/);
 });
 
 test('request messaging is text-only, request-scoped, and uses authenticated identity', async () => {
@@ -241,41 +246,53 @@ test('admin deal creation is tied to an accepted offer and validates the unique 
   assert.match(handler,/from\('brokerage_deals'\)\.insert/);
   assert.match(handler,/agreed_amount:agreedAmount/);
 });
-test('deal completion and commission updates use conditional status transitions', async () => {
+test('deal completion uses compare-and-set while commission transitions use server-authoritative RPCs', async () => {
   const app = await read('../App.tsx');
-  for (const fn of ['adminUpdateBrokerageDeal','adminUpdateBrokerageCommission']) {
-    const start = app.indexOf('async function '+fn);
-    const next = app.indexOf('\n  async function ',start+10);
-    const handler = app.slice(start,next>start?next:app.length);
-    assert.match(handler,/\.eq\('status',item\.status\)/);
-    assert.match(handler,/\.maybeSingle\(\)/);
-    assert.match(handler,/if\(!data\)/);
-  }
+
+  const dealStart = app.indexOf('async function adminUpdateBrokerageDeal');
+  const dealEnd = app.indexOf('\n  async function ', dealStart + 10);
+  assert.ok(dealStart >= 0 && dealEnd > dealStart, 'deal status handler exists');
+  const dealHandler = app.slice(dealStart, dealEnd);
+  assert.match(dealHandler,/\.eq\('status',item\.status\)/);
+  assert.match(dealHandler,/\.maybeSingle\(\)/);
+  assert.match(dealHandler,/if\(!data\)/);
+
+  const commissionStart = app.indexOf('async function adminUpdateBrokerageCommission');
+  const commissionEnd = app.indexOf('\n  async function ', commissionStart + 10);
+  assert.ok(commissionStart >= 0 && commissionEnd > commissionStart, 'commission status handler exists');
+  const commissionHandler = app.slice(commissionStart, commissionEnd);
+  assert.match(commissionHandler,/\.rpc\('record_brokerage_commission_payment'/);
+  assert.match(commissionHandler,/\.rpc\('transition_brokerage_commission_status'/);
+  assert.match(commissionHandler,/p_expected_status:item\.status/);
+  assert.match(commissionHandler,/p_reason:transitionReason/);
+  assert.match(commissionHandler,/if\(error\)/);
+  assert.doesNotMatch(commissionHandler,/from\('brokerage_commissions'\)\.update\(/);
+
   assert.match(app,/adminCreateBrokerageCommission\(event,item\)/);
   assert.match(app,/adminUpdateBrokerageDeal\(item,'completed'\)/);
 });
 
 
-test('brokerage case assignment validates target admin and uses compare-and-set', async () => {
+test('brokerage case assignment requires an approved agent, direct supervisor and server-side compare-and-set', async () => {
   const app = await read('../App.tsx');
   const start = app.indexOf('async function adminAssignBrokerageCase');
   const end = app.indexOf('async function adminScheduleBrokerageViewing', start);
   assert.ok(start >= 0 && end > start, 'brokerage assignment handler exists');
   const handler = app.slice(start, end);
-  assert.match(handler, /uuidPattern\.test\(targetUserId\)/);
-  assert.match(handler, /from\('platform_ownership'\)/);
-  assert.match(handler, /from\('user_roles'\)/);
-  assert.match(handler, /\['platform_owner','platform_admin'\]/);
-  assert.match(handler, /if\(ownership\.error \|\| role\.error\)/);
-  assert.match(handler, /if\(!ownership\.data && !role\.data\)/);
-  assert.match(handler, /\.eq\('id',item\.id\)/);
-  assert.match(handler, /\.eq\('assigned_to',item\.assigned_to\)/);
-  assert.match(handler, /\.is\('assigned_to',null\)/);
-  assert.match(handler, /\.select\('id,assigned_to'\)/);
-  assert.match(handler, /if\(!data\)/);
-  assert.match(app, /adminAssigneeDrafts\[item\.id\]/);
-  assert.match(app, /adminAssignBrokerageCase\(event,item\)/);
+  assert.match(handler, /uuidPattern\.test\(brokerUserId\)/);
+  assert.match(handler, /uuidPattern\.test\(supervisorUserId\)/);
+  assert.match(handler, /brokerUserId===supervisorUserId/);
+  assert.match(handler, /reason\.length<8/);
+  assert.match(handler, /supabase\.rpc\('assign_brokerage_case'/);
+  assert.match(handler, /p_broker_user_id:brokerUserId/);
+  assert.match(handler, /p_supervisor_user_id:supervisorUserId/);
+  assert.match(handler, /p_expected_broker_user_id:item\.assigned_to\?\?null/);
+  assert.match(handler, /if\(error\)/);
+  assert.match(app, /adminSupervisorDrafts\[item\.id\]/);
+  assert.match(app, /adminAssignmentReasonDrafts\[item\.id\]/);
+  assert.match(app, /Direct human supervisor ID/);
 });
+
 
 
 test('brokerage mandate creation is draft-only and verifies active client and property', async () => {
@@ -316,4 +333,25 @@ test('full platform demo sandbox uses synthetic local-only fixtures and has vali
   assert.match(html, /DEMO SANDBOX — LOCAL ONLY/);
   assert.doesNotMatch(script, /createClient\s*\(|\.from\(['"][a-z_]+['"]\)|fetch\s*\(/, 'sandbox must not call backend APIs');
   assert.match(html, /لا تُرسل إلى Supabase/);
+});
+
+test('new workflow UI uses server-authoritative booking and commission RPCs', async () => {
+  const app = await read('../App.tsx');
+  const commission = app.slice(app.indexOf('async function adminUpdateBrokerageCommission'), app.indexOf('async function submitRequest'));
+  assert.match(commission, /if\s*\(nextStatus\s*===\s*'paid'\)/);
+  assert.match(commission, /\.rpc\('record_brokerage_commission_payment'/);
+  assert.match(commission, /p_payment_reference/);
+  assert.match(commission, /p_evidence_reference/);
+  assert.doesNotMatch(commission, /from\('brokerage_commissions'\)\.update\(\{status:nextStatus\}\)/);
+  assert.match(commission, /\.rpc\('transition_brokerage_commission_status'/);
+  assert.match(commission, /p_expected_status/);
+  assert.match(commission, /p_reason/);
+  const booking = app.slice(app.indexOf('async function submitBooking'), app.indexOf('function openPropertyCase'));
+  assert.match(booking, /\.rpc\('create_booking_atomic'/);
+  assert.doesNotMatch(booking, /from\('bookings'\)\.insert/);
+  assert.match(booking, /Booking Concurrency/);
+  assert.match(app, /responsibility_owner:requestResponsibility/);
+  assert.match(app, /project_id:requestProjectId\|\|null/);
+  assert.match(app, /estimated_cost:requestEstimatedCost/);
+  assert.match(app, /target_date:requestTargetDate\|\|null/);
 });

@@ -1,56 +1,31 @@
-# المرجعية المعمارية | Architecture Baseline
+# EGID Architecture Baseline
 
-## Logical architecture
+**Authority:** `docs/ADR-002-FRAPPE-V16-PRIMARY-ARCHITECTURE.md` is the accepted target architecture and supersedes the earlier PostgreSQL/React-primary model recorded here.
 
-```text
-Customer / Staff / Admin portals
-            |
-     Web application (RTL/LTR)
-            |
-      API / Application layer
-            |
-  Identity + RBAC/ABAC + Module policy
-            |
-  Domain services (real estate, cases, CRM,
-  licensing, projects, finance, experts)
-            |
- PostgreSQL (RLS) ---- Audit event store
-            |
- Restricted media vault (exceptional flows only)
-            |
- Integrations: maps, speech-to-text, email/SMS,
- approved messaging channels, market data
-```
+## Current target
 
-## Architectural decisions
-- Modular monolith first, with explicit domain boundaries. Split services only when operational evidence justifies it.
-- PostgreSQL is the transactional source of truth. Every tenant/customer-owned record carries an ownership or organization scope.
-- Authorization is evaluated server-side on every request. UI visibility is not authorization.
-- Module availability is resolved from persisted feature/module state and enforced in API middleware and database policies where applicable.
-- All state-changing business actions emit audit events with actor, action, target, timestamp, request correlation ID, and before/after metadata where safe.
-- Integrations are behind adapters; no provider is hardwired into domain logic.
-- AI agents operate through narrow tools and scoped service identities. Outputs are drafts or recommendations until an authorized human approves them.
+- Frappe Framework v16 is the primary application shell and server-side business layer.
+- ERPNext v16 provides accounting, projects and adopted ERP capabilities.
+- Frappe CRM v16 provides leads, deals, organizations, contacts and sales activities.
+- The EGID custom app contains industrial-domain workflows not already available in native apps.
+- Frappe Desk serves staff and administration; Frappe Web Portal serves customers and approved external experts.
+- MariaDB is the target transactional store. Legacy Supabase remains a transitional writer only for domains not yet cut over; no dual-write is allowed.
 
-## Core domains
-- Identity & organizations
-- Customer relationship and inquiries
-- Industrial property inventory and matching
-- Site/location and property attributes
-- Service requests and workflow orchestration
-- Licensing/compliance cases
-- Experts and external offices
-- Documents and bilingual rendering
-- Communications and customer support
-- Market intelligence
-- AI orchestration and human approvals
-- Audit, security, and platform administration
+## Design and domain invariants
 
-## Deployment boundary
-Git hosting is a code collaboration mechanism only. Production uses independently managed hosting, domain, secrets, backups, monitoring, and access policies. Deployment provider selection remains an implementation decision and must be documented before production.
+- Modular monolith first; keep explicit domain boundaries within one Frappe site.
+- Enforce authorization on every server request and document operation. UI visibility is never an authorization boundary.
+- Keep industrial assets, brokerage mandates/deals, service requests, projects and financial records as distinct linked business records.
+- Reuse Frappe's native document timeline, Comments, Version history, Communication, assignments, attachments and Workflow before creating parallel facilities.
+- Sensitive approvals and financial actions record the human actor, timestamp, decision and reason. Standard Version history is operational history, not a substitute for append-only financial/legal evidence where required.
+- Integrations remain behind server-side adapters. AI outputs are drafts or recommendations until an authorized human approves them.
+- GIS/PostGIS remains deferred and must not block core delivery.
 
-## Bilingual UX and documents
-- Store canonical content independently of presentation locale.
-- Use locale-aware labels and glossary terms.
-- Support RTL for Arabic and LTR for English at component and document level.
-- Exports default to paired Arabic/English sections or columns, with clear language labels and stable field ordering.
-- Preserve source text alongside translations; record translation status and reviewer when applicable.
+## Experience and documents
+
+- Product identity: **EGID / بوابة مصر للتنمية الصناعية**.
+- Tagline: **المنظومة الموحدة / من الفرصة إلى التشغيل — منظومة واحدة**.
+- Arabic and English are first-class; test RTL/LTR at Desk, Portal, forms, reports and A4 print/export.
+- Preserve the approved navy/gold identity, hierarchy, spacing, typography and responsive behavior. Do not introduce a parallel visual system or redesign approved screens as part of backend work.
+- Keep internal notes, staff comments, audit history and customer-visible communication in separate visibility scopes.
+- GitHub Pages is a static legacy preview, not a Frappe runtime. Production hosting, secrets, backups and monitoring remain separately governed.

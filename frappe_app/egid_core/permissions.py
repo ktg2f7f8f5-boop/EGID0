@@ -1,0 +1,221 @@
+"""Row-level permission rules for EGID customer-owned records."""
+import frappe
+
+
+INQUIRY_STAFF_ROLES = {"System Manager", "EGID Owner", "EGID Brokerage Officer"}
+REQUEST_STAFF_ROLES = {
+    "System Manager", "EGID Owner", "EGID Project Manager", "EGID Brokerage Officer",
+    "EGID Finance Officer",
+}
+
+COMMENT_CUSTOMER_ROLES = {"EGID Client", "EGID Expert"}
+COMMENT_STAFF_ROLES = {
+    "System Manager", "EGID Owner", "EGID Verification Officer", "EGID Brokerage Officer",
+    "EGID Project Manager", "EGID Finance Officer", "EGID Read Only Auditor",
+}
+CUSTOMER_READABLE_DOCTYPES = {"EGID Asset Inquiry", "EGID Service Request"}
+
+
+def _roles(user):
+    if not user or user == "Guest":
+        return set()
+    return set(frappe.get_roles(user))
+
+
+def _owner_query(user, staff_roles):
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if roles.intersection(staff_roles):
+        return None
+    if "EGID Client" not in roles:
+        return "1=0"
+    return "requested_by = {0}".format(frappe.db.escape(user))
+
+
+def asset_inquiry_query(user=None):
+    """Restrict customer list queries to the signed-in inquiry owner."""
+    return _owner_query(user, INQUIRY_STAFF_ROLES)
+
+
+def asset_inquiry_has_permission(doc, user=None, ptype=None):
+    """Enforce owner scope for direct document reads as well as writes."""
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if roles.intersection(INQUIRY_STAFF_ROLES):
+        return None
+    if "EGID Client" not in roles:
+        return False
+    if ptype == "read":
+        # A customer may read only a concrete document proven to be theirs.
+        # Deny doctype-level/list permission so the generic role grant cannot
+        # expose every inquiry before the owner-scoped document check runs.
+        if doc is None:
+            return False
+        return doc.get("requested_by") == user
+    return False
+
+
+def service_request_query(user=None):
+    """Clients see their own requests; assigned experts see only their assigned requests."""
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if roles.intersection(REQUEST_STAFF_ROLES):
+        return None
+    escaped = frappe.db.escape(user)
+    if "EGID Client" in roles:
+        return "requested_by = {0}".format(escaped)
+    if "EGID Expert" in roles:
+        return "assigned_to = {0}".format(escaped)
+    return "1=0"
+
+
+def service_request_has_permission(doc, user=None, ptype=None):
+    """Enforce customer ownership and keep finance writes behind dedicated server APIs."""
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if roles.intersection(REQUEST_STAFF_ROLES):
+        privileged_request_staff = {"System Manager", "EGID Project Manager", "EGID Brokerage Officer"}
+        if (
+            "EGID Finance Officer" in roles
+            and not roles.intersection(privileged_request_staff)
+            and ptype in ("write", "create", "delete", "submit", "cancel", "amend", "share")
+        ):
+            return False
+        return None
+    if ptype == "read" and doc is not None:
+        if "EGID Client" in roles:
+            return doc.get("requested_by") == user
+        if "EGID Expert" in roles:
+            return doc.get("assigned_to") == user
+    return False
+
+def egid_comment_has_permission(doc, ptype="read", user=None, debug=False):
+    """Hide internal timeline comments from customer accounts on owner-readable records."""
+    if ptype != "read":
+        # True means this deny-only hook has no objection; Frappe continues
+        # evaluating its native Comment controller and document permissions.
+        return True
+
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if (
+        roles.intersection(COMMENT_CUSTOMER_ROLES)
+        and not roles.intersection(COMMENT_STAFF_ROLES)
+        and doc.get("reference_doctype") in CUSTOMER_READABLE_DOCTYPES
+    ):
+        return False
+
+    # True is non-denial, not an access grant: Frappe continues to its native
+    # Comment controller, which checks read access to the referenced document.
+    return True
+
+
+PROJECT_STAFF_ROLES = {
+    "System Manager", "EGID Project Manager", "EGID Verification Officer",
+    "EGID Read Only Auditor",
+}
+
+
+def egid_project_query(user=None):
+    """Limit brokerage and finance project lists to the user's own assignments."""
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if roles.intersection(PROJECT_STAFF_ROLES):
+        return None
+    escaped_user = frappe.db.escape(user)
+    conditions = []
+    if "EGID Brokerage Officer" in roles:
+        conditions.append("`tabEGID Project`.`brokerage_officer` = {0}".format(escaped_user))
+    if "EGID Finance Officer" in roles:
+        conditions.append("`tabEGID Project`.`finance_officer` = {0}".format(escaped_user))
+    if not conditions:
+        return "1=0"
+    return "(" + " OR ".join(conditions) + ")"
+
+
+def egid_finance_record_has_permission(doc, user=None, ptype=None):
+    """Restrict financial records to the EGID Owner and Finance Officer only."""
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if not roles.intersection({"EGID Owner", "EGID Finance Officer"}):
+        return False
+    if ptype in ("read", "report", "export", "print", "email"):
+        return None
+    if ptype in ("write", "create") and "EGID Finance Officer" in roles:
+        return None
+    return False
+
+
+def egid_project_has_permission(doc, user=None, ptype=None):
+    """Grant assigned domain officers read-only access to their project records."""
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if user == "Guest":
+        return False
+    if roles.intersection(PROJECT_STAFF_ROLES):
+        return None
+    if not roles.intersection({"EGID Brokerage Officer", "EGID Finance Officer"}):
+        return False
+    if ptype != "read":
+        return False
+    if doc is None:
+        # The query-condition hook scopes list results to the user's assignments.
+        return True
+    return bool(
+        ("EGID Brokerage Officer" in roles and doc.get("brokerage_officer") == user)
+        or ("EGID Finance Officer" in roles and doc.get("finance_officer") == user)
+    )
+
+
+EXPERT_STAFF_ROLES = {"System Manager", "EGID Owner", "EGID Project Manager", "EGID Verification Officer"}
+
+
+def expert_session_query(user=None):
+    """Clients see their own sessions; experts see only sessions assigned to them."""
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if roles.intersection(EXPERT_STAFF_ROLES):
+        return None
+    escaped = frappe.db.escape(user)
+    if "EGID Client" in roles:
+        return "client_user = {0}".format(escaped)
+    if "EGID Expert" in roles:
+        return "expert_user = {0}".format(escaped)
+    return "1=0"
+
+
+def expert_session_has_permission(doc, user=None, ptype=None):
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if roles.intersection(EXPERT_STAFF_ROLES):
+        return None
+    if doc is None:
+        return None if ptype == "read" and roles.intersection({"EGID Client", "EGID Expert"}) else False
+    if "EGID Client" in roles:
+        return ptype == "read" and doc.get("client_user") == user
+    if "EGID Expert" in roles:
+        return doc.get("expert_user") == user and ptype in ("read", "write")
+    return False
+
+
+def expert_availability_query(user=None):
+    """Experts see only their own availability; authorized staff see the roster."""
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if roles.intersection(EXPERT_STAFF_ROLES):
+        return None
+    if "EGID Expert" in roles:
+        return "expert_user = {0}".format(frappe.db.escape(user))
+    return "1=0"
+
+
+def expert_availability_has_permission(doc, user=None, ptype=None):
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if roles.intersection(EXPERT_STAFF_ROLES):
+        return None
+    if "EGID Expert" in roles:
+        if doc is None:
+            return None if ptype == "read" else False
+        return doc.get("expert_user") == user and ptype in ("read", "write")
+    return False

@@ -1,0 +1,148 @@
+{
+  "doctype": "DocType",
+  "name": "EGID Expert Session",
+  "module": "EGID Services",
+  "custom": 0,
+  "istable": 0,
+  "track_changes": 1,
+  "autoname": "format:EGID-SES-{#####}",
+  "title_field": "service_request",
+  "fields": [
+    {
+      "fieldname": "service_request",
+      "label": "EGID Service Request",
+      "fieldtype": "Link",
+      "options": "EGID Service Request",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "client_user",
+      "label": "Client User",
+      "fieldtype": "Link",
+      "options": "User",
+      "reqd": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "expert_profile",
+      "label": "Approved Expert Profile",
+      "fieldtype": "Link",
+      "options": "EGID Expert Profile",
+      "read_only": 1
+    },
+    {
+      "fieldname": "expert_user",
+      "label": "Assigned Expert User",
+      "fieldtype": "Link",
+      "options": "User",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "session_type",
+      "label": "Session Type",
+      "fieldtype": "Select",
+      "options": "Consultation\nTechnical Review\nLegal Consultation\nFinancial Consultation\nEngineering Consultation\nLicensing Consultation\nOther",
+      "reqd": 1
+    },
+    {
+      "fieldname": "preferred_start",
+      "label": "Preferred Start",
+      "fieldtype": "Datetime"
+    },
+    {
+      "fieldname": "preferred_end",
+      "label": "Preferred End",
+      "fieldtype": "Datetime"
+    },
+    {
+      "fieldname": "scheduled_start",
+      "label": "Scheduled Start",
+      "fieldtype": "Datetime"
+    },
+    {
+      "fieldname": "scheduled_end",
+      "label": "Scheduled End",
+      "fieldtype": "Datetime"
+    },
+    {
+      "fieldname": "session_status",
+      "label": "Session Status",
+      "fieldtype": "Select",
+      "options": "Requested\nProposed\nConfirmed\nRescheduled\nCancelled\nCompleted",
+      "default": "Requested",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "session_mode",
+      "label": "Session Mode",
+      "fieldtype": "Select",
+      "options": "Online\nIn Person\nPhone"
+    },
+    {
+      "fieldname": "location",
+      "label": "Location",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "meeting_url",
+      "label": "Meeting URL",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "client_notes",
+      "label": "Client Notes",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "requested_at",
+      "label": "Requested At",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Owner",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Project Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Verification Officer",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Client",
+      "read": 1,
+      "create": 1
+    },
+    {
+      "role": "EGID Expert",
+      "read": 1,
+      "write": 1
+    }
+  ],
+  "sort_field": "requested_at",
+  "sort_order": "DESC"
+}

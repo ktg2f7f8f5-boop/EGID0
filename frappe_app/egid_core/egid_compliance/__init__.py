@@ -1,0 +1,1 @@
+"""EGID Compliance Frappe module."""

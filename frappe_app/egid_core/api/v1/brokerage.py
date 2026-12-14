@@ -1,0 +1,304 @@
+"""Controlled server-side actions for the EGID industrial brokerage lifecycle."""
+import frappe
+
+
+def _require_role(*roles):
+    if frappe.session.user == "Guest" or not any(role in frappe.get_roles() for role in roles):
+        frappe.throw("You are not authorized to perform this EGID brokerage action.", frappe.PermissionError)
+
+
+def _save_workflow_action(doc):
+    frappe.flags.egid_brokerage_workflow_action = True
+    try:
+        doc.save()
+    finally:
+        frappe.flags.egid_brokerage_workflow_action = False
+    return {"name": doc.name, "status": doc.status}
+
+
+@frappe.whitelist(methods=["POST"])
+def submit_mandate(name):
+    _require_role("EGID Brokerage Officer", "System Manager")
+    doc = frappe.get_doc("EGID Brokerage Mandate", name)
+    if doc.status != "Draft":
+        frappe.throw("Only draft mandates can be submitted for approval.")
+    doc.status = "Pending Approval"
+    return _save_workflow_action(doc)
+
+
+@frappe.whitelist(methods=["POST"])
+def approve_mandate(name):
+    _require_role("System Manager")
+    doc = frappe.get_doc("EGID Brokerage Mandate", name)
+    if doc.status != "Pending Approval":
+        frappe.throw("Only mandates pending approval can be activated.")
+    doc.status = "Active"
+    doc.approved_by = frappe.session.user
+    doc.approved_on = frappe.utils.now_datetime()
+    return _save_workflow_action(doc)
+
+
+@frappe.whitelist(methods=["POST"])
+def transition_viewing(name, status):
+    _require_role("EGID Brokerage Officer", "System Manager")
+    allowed = {
+        "Scheduled": {"Confirmed", "Cancelled", "No Show"},
+        "Confirmed": {"Completed", "Cancelled", "No Show"},
+    }
+    doc = frappe.get_doc("EGID Brokerage Viewing", name)
+    if status not in allowed.get(doc.status, set()):
+        frappe.throw("Invalid viewing status transition.")
+    doc.status = status
+    if status == "Completed":
+        doc.completed_by = frappe.session.user
+        doc.completed_on = frappe.utils.now_datetime()
+    return _save_workflow_action(doc)
+
+
+@frappe.whitelist(methods=["POST"])
+def transition_offer(name, status):
+    _require_role("EGID Brokerage Officer", "System Manager")
+    allowed = {
+        "Submitted": {"Countered", "Accepted", "Rejected", "Withdrawn"},
+        "Countered": {"Accepted", "Rejected", "Withdrawn"},
+    }
+    doc = frappe.get_doc("EGID Brokerage Offer", name)
+    if status not in allowed.get(doc.status, set()):
+        frappe.throw("Invalid offer status transition.")
+    doc.status = status
+    if status == "Accepted":
+        doc.accepted_on = frappe.utils.now_datetime()
+    return _save_workflow_action(doc)
+
+
+@frappe.whitelist(methods=["POST"])
+def complete_deal(name, agreement_reference=None):
+    _require_role("EGID Brokerage Officer", "System Manager")
+    doc = frappe.get_doc("EGID Brokerage Deal", name)
+    if doc.status != "Pending":
+        frappe.throw("Only pending deals can be completed.")
+    if not agreement_reference:
+        frappe.throw("An agreement reference is required to complete a deal.")
+    doc.status = "Completed"
+    doc.agreement_reference = agreement_reference
+    doc.closed_on = frappe.utils.now_datetime()
+    result = _save_workflow_action(doc)
+    mandate = frappe.get_doc("EGID Brokerage Mandate", doc.mandate)
+    mandate.status = "Completed"
+    frappe.flags.egid_brokerage_workflow_action = True
+    try:
+        mandate.save()
+        case = frappe.get_doc("EGID Brokerage Case", doc.brokerage_case)
+        case.status = "Won"
+        case.save()
+    finally:
+        frappe.flags.egid_brokerage_workflow_action = False
+    return result
+
+
+@frappe.whitelist(methods=["POST"])
+def issue_commission_invoice(name, invoice_reference=None):
+    """Fail closed until a validated ERPNext Sales Invoice integration exists."""
+    _require_role("EGID Finance Officer", "System Manager")
+    frappe.throw(
+        "ERPNext invoice integration is not enabled. A free-text reference cannot mark a commission Invoiced."
+    )
+
+
+@frappe.whitelist(methods=["POST"])
+def record_commission_receipt(commission, amount, currency, payment_reference=None, evidence_file=None, received_on=None, confirmation_type="Settlement Document", confirmation_note=None):
+    """Record evidence of an externally settled amount; EGID does not collect funds."""
+    _require_role("EGID Finance Officer", "System Manager")
+    doc = frappe.get_doc({
+        "doctype": "EGID Brokerage Payment Receipt",
+        "commission": commission,
+        "amount": amount,
+        "currency": currency,
+        "payment_reference": (payment_reference or "").strip() or None,
+        "evidence_file": evidence_file,
+        "confirmation_type": confirmation_type,
+        "confirmation_note": (confirmation_note or "").strip() or None,
+        "received_on": received_on or frappe.utils.now_datetime(),
+    })
+    doc.insert()
+    updated = frappe.get_doc("EGID Brokerage Commission", commission)
+    return {
+        "receipt": doc.name,
+        "commission": updated.name,
+        "commission_status": updated.status,
+        "commission_amount": updated.commission_amount,
+        "owner_approval_status": doc.owner_approval_status,
+        "reconciliation_status": doc.reconciliation_status,
+    }
+
+
+@frappe.whitelist(methods=["POST"])
+def review_commission_receipt_owner_approval(name, decision, approval_note=None):
+    """The EGID Owner independently approves or rejects Finance's receipt evidence."""
+    _require_role("EGID Owner")
+    decision = (decision or "").strip().title()
+    if decision not in ("Approved", "Rejected"):
+        frappe.throw("Owner decision must be Approved or Rejected.")
+    doc = frappe.get_doc("EGID Brokerage Payment Receipt", name)
+    if doc.reconciliation_status != "Pending Reconciliation":
+        frappe.throw("Only receipts awaiting reconciliation may receive owner approval.")
+    if (doc.owner_approval_status or "Pending Owner Approval") != "Pending Owner Approval":
+        frappe.throw("This receipt has already received an owner decision.")
+    doc.owner_approval_status = decision
+    doc.owner_approved_by = frappe.session.user
+    doc.owner_approved_on = frappe.utils.now_datetime()
+    doc.owner_approval_note = (approval_note or "").strip() or None
+    frappe.flags.egid_brokerage_receipt_owner_approval = True
+    try:
+        doc.save(ignore_permissions=True)
+    finally:
+        frappe.flags.egid_brokerage_receipt_owner_approval = False
+    return {
+        "name": doc.name,
+        "owner_approval_status": doc.owner_approval_status,
+        "owner_approved_by": doc.owner_approved_by,
+        "owner_approved_on": str(doc.owner_approved_on),
+    }
+
+
+@frappe.whitelist(methods=["POST"])
+def reconcile_commission_receipt(name, reconciliation_status="Reconciled", reconciliation_note=None):
+    """Finance reconciles only after the owner has explicitly approved the evidence.
+
+    Settlement happens outside EGID. This action records the verified outcome and
+    updates the internal commission ledger; it never initiates or collects a payment.
+    """
+    _require_role("EGID Finance Officer")
+    reconciliation_status = (reconciliation_status or "").strip().title()
+    if reconciliation_status not in ("Reconciled", "Rejected"):
+        frappe.throw("Reconciliation status must be Reconciled or Rejected.")
+
+    doc = frappe.get_doc("EGID Brokerage Payment Receipt", name)
+    if doc.reconciliation_status != "Pending Reconciliation":
+        frappe.throw("Only pending receipt evidence may be reconciled.")
+    required_owner_decision = "Approved" if reconciliation_status == "Reconciled" else "Rejected"
+    if doc.owner_approval_status != required_owner_decision:
+        frappe.throw("The EGID Owner must record the matching approval decision before Finance reconciliation.")
+
+    frappe.db.sql(
+        "SELECT name FROM `tabEGID Brokerage Commission` WHERE name = %s FOR UPDATE",
+        doc.commission,
+    )
+    doc.reconciliation_status = reconciliation_status
+    doc.reconciled_by = frappe.session.user
+    doc.reconciled_on = frappe.utils.now_datetime()
+    if reconciliation_note:
+        doc.notes = (reconciliation_note or "").strip() or None
+
+    frappe.flags.egid_brokerage_receipt_reconciliation = True
+    try:
+        doc.save(ignore_permissions=True)
+    finally:
+        frappe.flags.egid_brokerage_receipt_reconciliation = False
+
+    commission = frappe.get_doc("EGID Brokerage Commission", doc.commission)
+    reconciled_rows = frappe.get_all(
+        "EGID Brokerage Payment Receipt",
+        filters={"commission": commission.name, "reconciliation_status": "Reconciled"},
+        fields=["amount", "currency"],
+    )
+    if any(
+        (row.get("currency") if isinstance(row, dict) else row.currency) != commission.currency
+        for row in reconciled_rows
+    ):
+        frappe.throw("Reconciled receipt currency must match the commission currency.")
+    total = round(sum(
+        ((row.get("amount") if isinstance(row, dict) else row.amount) or 0)
+        for row in reconciled_rows
+    ), 2)
+    commission_amount = round(float(commission.commission_amount or 0), 2)
+    if total > commission_amount:
+        frappe.throw("Reconciled receipts cannot exceed the commission amount.")
+    if total == commission_amount:
+        commission.status = "Paid"
+        commission.paid_on = frappe.utils.now_datetime()
+    elif total > 0:
+        commission.status = "Partially Paid"
+        commission.paid_on = None
+    else:
+        commission.status = "Invoiced" if commission.erpnext_sales_invoice else "Pending"
+        commission.paid_on = None
+
+    frappe.flags.egid_brokerage_payment_settlement = True
+    try:
+        commission.save(ignore_permissions=True)
+    finally:
+        frappe.flags.egid_brokerage_payment_settlement = False
+
+    return {
+        "receipt": doc.name,
+        "reconciliation_status": doc.reconciliation_status,
+        "commission": commission.name,
+        "commission_status": commission.status,
+        "amount_reconciled": total,
+        "remaining_balance": round(commission_amount - total, 2),
+        "settlement_location": "External to EGID",
+    }
+
+
+@frappe.whitelist(methods=["POST"])
+def qualify_brokerage_case(name, qualification_notes=None):
+    """Qualify a new brokerage case after its linked inquiry and asset checks."""
+    _require_role("EGID Brokerage Officer", "System Manager")
+    doc = frappe.get_doc("EGID Brokerage Case", name)
+    if doc.status != "New":
+        frappe.throw("Only new brokerage cases can be qualified.")
+    if not (qualification_notes or doc.qualification_notes):
+        frappe.throw("Qualification notes are required.")
+    if qualification_notes:
+        doc.qualification_notes = qualification_notes
+    doc.status = "Qualified"
+    return _save_workflow_action(doc)
+
+
+@frappe.whitelist(methods=["POST"])
+def assign_brokerage_case(name, broker):
+    """Assign a qualified case to an enabled EGID brokerage officer."""
+    _require_role("EGID Brokerage Officer", "System Manager")
+    doc = frappe.get_doc("EGID Brokerage Case", name)
+    if doc.status not in ("Qualified", "Assigned"):
+        frappe.throw("Only qualified or already assigned cases can be reassigned.")
+    if not broker or not frappe.db.exists("User", broker):
+        frappe.throw("A valid broker user is required.")
+    if not frappe.db.get_value("User", broker, "enabled"):
+        frappe.throw("The selected broker account is disabled.")
+    if "EGID Brokerage Officer" not in frappe.get_roles(broker) and "System Manager" not in frappe.get_roles(broker):
+        frappe.throw("The selected user does not have an EGID brokerage role.")
+    doc.assigned_broker = broker
+    doc.status = "Assigned"
+    return _save_workflow_action(doc)
+
+
+@frappe.whitelist(methods=["POST"])
+def transition_brokerage_case(name, status, transition_notes=None):
+    """Apply an explicitly allowed brokerage case lifecycle transition."""
+    _require_role("EGID Brokerage Officer", "System Manager")
+    allowed = {
+        "Qualified": {"On Hold", "Lost"},
+        "Assigned": {"Viewing", "Offer", "Negotiation", "On Hold", "Lost"},
+        "Viewing": {"Offer", "Negotiation", "On Hold", "Lost"},
+        "Offer": {"Negotiation", "Won", "On Hold", "Lost"},
+        "Negotiation": {"Won", "On Hold", "Lost"},
+        "On Hold": {"Qualified", "Assigned", "Lost"},
+    }
+    doc = frappe.get_doc("EGID Brokerage Case", name)
+    if status not in allowed.get(doc.status, set()):
+        frappe.throw("Invalid brokerage case status transition.")
+    if status == "Assigned" and not doc.assigned_broker:
+        frappe.throw("A broker must be assigned before the case can return to Assigned.")
+    doc.status = status
+    result = _save_workflow_action(doc)
+    if transition_notes:
+        frappe.get_doc({
+            "doctype": "Comment",
+            "comment_type": "Comment",
+            "reference_doctype": "EGID Brokerage Case",
+            "reference_name": doc.name,
+            "content": frappe.utils.escape_html(transition_notes),
+        }).insert(ignore_permissions=True)
+    return result
