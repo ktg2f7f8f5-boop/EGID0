@@ -1,0 +1,61 @@
+import frappe
+from frappe.model.document import Document
+
+
+STAFF_ROLES = {"System Manager", "EGID Owner", "EGID Project Manager", "EGID Verification Officer"}
+TRANSITIONS = {
+    "Requested": {"Proposed", "Confirmed", "Cancelled"},
+    "Proposed": {"Confirmed", "Rescheduled", "Cancelled"},
+    "Confirmed": {"Rescheduled", "Cancelled", "Completed"},
+    "Rescheduled": {"Confirmed", "Cancelled", "Completed"},
+    "Cancelled": set(),
+    "Completed": set(),
+}
+
+
+class EGIDExpertSession(Document):
+    def validate(self):
+        user = frappe.session.user
+        roles = set(frappe.get_roles(user))
+        staff = bool(roles & STAFF_ROLES)
+        previous = self.get_doc_before_save() if not self.is_new() else None
+
+        if not self.service_request or not self.client_user:
+            frappe.throw("يجب ربط الجلسة بطلب خدمة وعميل.")
+        owner = frappe.db.get_value("EGID Service Request", self.service_request, "requested_by")
+        if owner != self.client_user:
+            frappe.throw("العميل المرتبط بالجلسة لا يطابق مالك طلب الخدمة.", frappe.PermissionError)
+
+        if self.expert_user:
+            if "EGID Expert" not in set(frappe.get_roles(self.expert_user)):
+                frappe.throw("الحساب المسند إليه لا يحمل دور EGID Expert.")
+            profile = frappe.db.get_value(
+                "EGID Expert Profile",
+                {"provider_user": self.expert_user, "approval_status": "Approved"},
+                "name",
+            )
+            if not profile or self.expert_profile != profile:
+                frappe.throw("لا يجوز إسناد الجلسة إلا إلى خبير معتمد ومربوط بحسابه.")
+
+        if self.is_new():
+            if "EGID Client" in roles:
+                if self.client_user != user or self.expert_user or self.expert_profile:
+                    frappe.throw("لا يمكن للعميل إسناد خبير أو إنشاء جلسة لعميل آخر.", frappe.PermissionError)
+                if self.session_status != "Requested":
+                    frappe.throw("تبدأ جلسة العميل بحالة Requested فقط.")
+            elif not staff:
+                frappe.throw("إنشاء جلسات الخبراء متاح للعميل المالك أو فريق EGID فقط.", frappe.PermissionError)
+            return
+
+        if staff:
+            return
+        if "EGID Expert" not in roles or previous.expert_user != user or self.expert_user != user:
+            frappe.throw("يمكن للخبير المعين فقط إدارة جلسته، ولا يمكنه تغيير الإسناد.", frappe.PermissionError)
+
+        immutable = ("service_request", "client_user", "expert_profile")
+        if any(previous.get(field) != self.get(field) for field in immutable):
+            frappe.throw("لا يحق للخبير تغيير ارتباط الجلسة أو العميل أو ملف الاعتماد.", frappe.PermissionError)
+
+        if previous.session_status != self.session_status:
+            if self.session_status not in TRANSITIONS.get(previous.session_status, set()):
+                frappe.throw("انتقال حالة الجلسة غير مسموح.")
