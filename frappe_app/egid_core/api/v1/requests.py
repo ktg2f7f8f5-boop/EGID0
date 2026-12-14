@@ -413,9 +413,8 @@ def review_service_request_financials(name, decision, review_note=None):
 @frappe.whitelist(methods=["POST"])
 def approve_service_request_financial_disclosure(name, decision, approval_note=None):
     """Owner-only second gate; cannot approve before the finance review is approved."""
-    roles = set(frappe.get_roles())
-    if frappe.session.user == "Guest" or "EGID Owner" not in roles:
-        frappe.throw("اعتماد إظهار البيانات المالية متاح لمالك EGID فقط.", frappe.PermissionError)
+    from egid_core.security import require_owner_approver
+    require_owner_approver("service_request_financial_disclosure_approval")
     decision = (decision or "").strip()
     if decision not in ("Approved", "Rejected"):
         frappe.throw("قرار المالك يجب أن يكون Approved أو Rejected.")
