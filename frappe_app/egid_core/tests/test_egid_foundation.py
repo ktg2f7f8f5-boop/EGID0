@@ -531,7 +531,7 @@ class TestEGIDFoundation(FrappeTestCase):
         )
         with (
             patch("frappe.db.get_value", return_value=1),
-            patch("frappe.db.sql"),
+            patch("frappe.db.sql", return_value=[]),
             patch("frappe.get_doc", return_value=commission),
             patch("frappe.get_all", return_value=[]),
             patch("frappe.get_roles", return_value=["EGID Finance Officer"]),
@@ -1012,7 +1012,7 @@ class TestEGIDFoundation(FrappeTestCase):
         receipt.confirmation_type = "Manual Confirmation"
         receipt.confirmation_note = "تم التحقق من السداد بواسطة الإدارة المالية."
         with (
-            patch("frappe.db.sql"),
+            patch("frappe.db.sql", return_value=[]),
             patch("frappe.get_doc", return_value=SimpleNamespace(status="Invoiced", currency="EGP", commission_amount=100)),
             patch("frappe.get_all", return_value=[]),
             patch("frappe.get_roles", return_value=["EGID Finance Officer"]),
@@ -1020,7 +1020,7 @@ class TestEGIDFoundation(FrappeTestCase):
             receipt.validate()
         receipt.confirmation_note = ""
         with (
-            patch("frappe.db.sql"),
+            patch("frappe.db.sql", return_value=[]),
             patch("frappe.get_roles", return_value=["EGID Finance Officer"]),
         ):
             with self.assertRaises(frappe.ValidationError):
@@ -1037,7 +1037,7 @@ class TestEGIDFoundation(FrappeTestCase):
         receipt.confirmation_note = "تم التحقق من السداد بواسطة الإدارة المالية."
         with (
             patch("frappe.get_roles", return_value=["EGID Finance Officer"]),
-            patch("frappe.db.sql"),
+            patch("frappe.db.sql", return_value=[]),
             patch("frappe.db.exists", return_value=False),
             patch("frappe.get_doc", return_value=SimpleNamespace(
                 request_type="Consultation", consultation_fee_amount=100,
