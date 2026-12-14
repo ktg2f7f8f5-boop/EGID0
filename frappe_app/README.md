@@ -15,7 +15,7 @@ The app currently contains a first vertical slice, not a complete EGID ERP:
 - EGID AI Operations Desk page for internal supervision and human review.
 - Authenticated /egid-portal route with owner-scoped request/project overview and Arabic/English RTL/LTR switching.
 
-Module directories are architectural scaffolding. They do not claim that all module DocTypes, workflows, permissions, screens or end-to-end business journeys are implemented.
+The module directories are architectural scaffolding. They do not claim that all module DocTypes, workflows, permissions, screens or end-to-end business journeys are implemented.
 
 ## Disposable Frappe runtime validation
 
