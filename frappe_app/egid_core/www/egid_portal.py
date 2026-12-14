@@ -17,5 +17,5 @@ def get_context(context):
     context.title = _("EGID Customer Portal")
     context.customer_name = frappe.db.get_value("User", user, "full_name") or user
     context.customer_email = frappe.db.get_value("User", user, "email") or ""
-    context.language = frappe.local.lang or "ar"
+    context.language = frappe.db.get_value("User", user, "language") or "ar"
     context.show_sidebar = False
