@@ -10,7 +10,7 @@ def _require_role(role):
 
 
 def _locked_request(name):
-    rows = frappe.db.sql("SELECT name FROM `tabEGID Service Request` WHERE name = %s FOR UPDATE", name, as_dict=True)
+    rows = frappe.db.sql("SELECT name FROM `tabEGID Service Request` WHERE name = %s FOR UPDATE", (name,), as_dict=True)
     if not rows:
         frappe.throw("طلب الخدمة غير موجود.")
     return frappe.get_doc("EGID Service Request", name)
