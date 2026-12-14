@@ -210,6 +210,24 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
         self.assertEqual(finance_filters["finance_review_status"], "Approved")
         self.assertEqual(finance_filters["owner_approval_status"], "Approved")
 
+    @patch.object(requests.frappe, "throw", side_effect=PermissionError("owner cannot perform finance operations"))
+    @patch.object(requests.frappe, "get_roles", return_value=["System Manager", "EGID Owner"])
+    def test_owner_with_system_manager_role_cannot_perform_finance_operations(
+        self, _roles, _throw
+    ):
+        for action in (
+            lambda: requests.set_consultation_fee("SR-TEST-0001", 1500),
+            lambda: requests.confirm_service_cost("SR-TEST-0001", 1500, "/private/cost.pdf"),
+            lambda: requests.record_consultation_payment(
+                "SR-TEST-0001", 100, "Manual Confirmation", confirmation_note="Receipt checked"
+            ),
+            lambda: requests.review_service_request_financials(
+                "SR-TEST-0001", "Approved", "Finance review"
+            ),
+        ):
+            with self.assertRaises(PermissionError):
+                action()
+
     @patch.object(requests.frappe, "throw", side_effect=PermissionError("denied"))
     @patch.object(requests.frappe, "get_roles", return_value=["EGID Project Manager"])
     def test_project_manager_cannot_set_or_read_financial_fee_actions(
