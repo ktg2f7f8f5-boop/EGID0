@@ -58,15 +58,65 @@ try {
   assert.equal(projectsCount, "1", "The seeded client's own project was not visible");
   results.checks.push({ name: "authenticated_portal_owner_data_loaded", passed: true, requestsCount, projectsCount });
 
+  // RC7 guide/catalog must mount and render from the live Frappe APIs, not merely exist in hooks.
+  const rc7 = clientPage.locator(".egid-portal__rc7-content");
+  await rc7.waitFor({ state: "visible", timeout: 30000 });
+  await clientPage.waitForFunction(() => {
+    const stages = document.querySelector("#egid-v16-project-stages");
+    const workflows = document.querySelector("#egid-v16-workflows");
+    const services = document.querySelector("#egid-v16-services");
+    const opportunities = document.querySelector("#egid-v16-opportunities");
+    const loading = value => value && /جارٍ تحميل|Loading/.test(value.textContent || "");
+    return stages && workflows && services && opportunities &&
+      !loading(stages) && !loading(workflows) && !loading(services) && !loading(opportunities);
+  }, { timeout: 30000 });
+  assert.ok(await rc7.locator("#egid-customer-guide").isVisible(), "RC7 customer guide did not render");
+  assert.ok(await rc7.locator("#egid-v16-project-stages .egid-portal__stage-card").count() > 0,
+    "RC7 project stages did not render from the reference catalog API");
+  assert.ok(await rc7.locator("#egid-v16-workflows .egid-portal__workflow-card").count() > 0,
+    "RC7 operating workflows did not render from the reference catalog API");
+  assert.doesNotMatch(await rc7.locator("#egid-v16-services").innerText(), /تعذر تحميل|could not be loaded/,
+    "Published service catalog API failed");
+  assert.doesNotMatch(await rc7.locator("#egid-v16-opportunities").innerText(), /تعذر تحميل|could not be loaded/,
+    "Published opportunity API failed");
+  results.checks.push({
+    name: "rc7_guide_catalog_and_reference_content_rendered",
+    passed: true,
+    stages: await rc7.locator("#egid-v16-project-stages .egid-portal__stage-card").count(),
+    workflows: await rc7.locator("#egid-v16-workflows .egid-portal__workflow-card").count(),
+    servicesText: (await rc7.locator("#egid-v16-services").innerText()).slice(0, 180),
+    opportunitiesText: (await rc7.locator("#egid-v16-opportunities").innerText()).slice(0, 180)
+  });
+
+  const guideInput = rc7.locator("#egid-guide-query");
+  await guideInput.fill("ترخيص");
+  await rc7.locator("#egid-guide-search").click();
+  await rc7.locator("#egid-guide-results .egid-portal__guide-result").first().waitFor({ state: "visible", timeout: 10000 });
+  assert.ok(await rc7.locator("#egid-guide-results .egid-portal__guide-result").count() > 0,
+    "RC7 guide search did not return relevant content");
+  results.checks.push({ name: "rc7_guide_search_returns_content", passed: true });
+  const firstGuideTarget = rc7.locator("#egid-guide-results [data-guide-target]").first();
+  if (await firstGuideTarget.count()) {
+    await firstGuideTarget.click();
+    results.checks.push({ name: "rc7_guide_navigation_target_works", passed: true });
+  }
+
   await clientPage.locator("#egid-portal-language").click();
   await clientPage.waitForFunction(() => document.querySelector("#egid-portal")?.getAttribute("dir") === "ltr");
   assert.match(await clientPage.locator("h1[data-i18n='welcome']").innerText(), /^Welcome,/);
+  assert.ok((await clientPage.locator("#egid-customer-guide h2").innerText()).includes("EGID Personal Guide"),
+    "RC7 guide heading did not switch to English");
+  assert.ok(await clientPage.locator("#egid-v16-project-stages .egid-portal__stage-card").count() > 0,
+    "RC7 stage cards disappeared after switching to English");
+  results.checks.push({ name: "rc7_english_ltr_rendered", passed: true });
   await clientPage.screenshot({ path: "artifacts/egid-portal-client.png", fullPage: true });
   results.checks.push({ name: "english_ltr_toggle", passed: true });
 
   await clientPage.locator("#egid-portal-language").click();
   await clientPage.waitForFunction(() => document.querySelector("#egid-portal")?.getAttribute("dir") === "rtl");
   assert.match(await clientPage.locator("h1[data-i18n='welcome']").innerText(), /^مرحباً/);
+  assert.ok((await clientPage.locator("#egid-customer-guide h2").innerText()).includes("دليل EGID"),
+    "RC7 guide heading did not restore Arabic");
   results.checks.push({ name: "arabic_rtl_restore", passed: true });
 
   results.finishedAt = new Date().toISOString();
