@@ -92,10 +92,32 @@ def transition_offer(name, status):
     return _save_workflow_action(doc)
 
 
+def _lock_brokerage_deal(deal_name):
+    """Lock and return the current committed deal state before a workflow transition."""
+    rows = frappe.db.sql(
+        """
+        SELECT name, status, mandate, brokerage_case
+        FROM `tabEGID Brokerage Deal`
+        WHERE name = %s
+        FOR UPDATE
+        """,
+        deal_name,
+        as_dict=True,
+    )
+    if not rows:
+        frappe.throw("The referenced brokerage deal does not exist.")
+    return rows[0]
+
+
 @frappe.whitelist(methods=["POST"])
 def complete_deal(name, agreement_reference=None):
     _require_role("EGID Brokerage Officer", "System Manager")
+    # Serialize completion requests on the deal row. Read the locked current
+    # state because the ORM document may otherwise reflect an older snapshot.
+    locked_deal = _lock_brokerage_deal(name)
     doc = frappe.get_doc("EGID Brokerage Deal", name)
+    for fieldname in ("status", "mandate", "brokerage_case"):
+        setattr(doc, fieldname, locked_deal.get(fieldname))
     if doc.status != "Pending":
         frappe.throw("Only pending deals can be completed.")
     if not agreement_reference:
