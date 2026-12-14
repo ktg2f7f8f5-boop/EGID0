@@ -62,6 +62,7 @@ class EGIDBrokerageCommission(Document):
             filters={
                 "commission": self.name,
                 "reconciliation_status": "Reconciled",
+                "owner_approval_status": "Approved",
             },
             fields=["amount", "currency"],
         )
