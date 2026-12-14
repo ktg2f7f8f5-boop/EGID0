@@ -54,7 +54,9 @@ try {
   const projectsCount = await clientPage.locator("#egid-projects-count").innerText();
   assert.notEqual(requestsCount, "—", "Portal request count did not load");
   assert.notEqual(projectsCount, "—", "Portal project count did not load");
-  results.checks.push({ name: "authenticated_portal_data_loaded", passed: true, requestsCount, projectsCount });
+  assert.equal(requestsCount, "1", "The seeded client's own service request was not visible");
+  assert.equal(projectsCount, "1", "The seeded client's own project was not visible");
+  results.checks.push({ name: "authenticated_portal_owner_data_loaded", passed: true, requestsCount, projectsCount });
 
   await clientPage.locator("#egid-portal-language").click();
   await clientPage.waitForFunction(() => document.querySelector("#egid-portal")?.getAttribute("dir") === "ltr");
