@@ -19,6 +19,33 @@ class TestEGIDFinanceApprovalGate(FrappeTestCase):
         self.assertTrue(owner_permissions)
         self.assertTrue(any(row.read for row in owner_permissions))
 
+    def test_project_manager_cannot_read_financial_fields(self):
+        meta = frappe.get_meta("EGID Service Request")
+        for fieldname in (
+            "consultation_fee_amount", "consultation_amount_paid",
+            "consultation_remaining_balance", "consultation_payment_status",
+            "finance_review_status", "finance_reviewed_by",
+        ):
+            field = meta.get_field(fieldname)
+            self.assertIsNotNone(field, fieldname)
+            self.assertEqual(field.permlevel, 2, fieldname)
+        project_manager_permissions = [
+            row for row in meta.permissions
+            if row.role == "EGID Project Manager" and row.permlevel == 2
+        ]
+        self.assertFalse(project_manager_permissions)
+
+    def test_finance_and_owner_retain_financial_field_read_access(self):
+        meta = frappe.get_meta("EGID Service Request")
+        level_two_readers = {
+            row.role for row in meta.permissions
+            if row.permlevel == 2 and row.read
+        }
+        self.assertIn("EGID Finance Officer", level_two_readers)
+        self.assertIn("EGID Owner", level_two_readers)
+        self.assertIn("System Manager", level_two_readers)
+        self.assertNotIn("EGID Project Manager", level_two_readers)
+
     def test_owner_approval_requires_owner_role(self):
         from egid_core.api.v1 import finance_approvals
         with (
