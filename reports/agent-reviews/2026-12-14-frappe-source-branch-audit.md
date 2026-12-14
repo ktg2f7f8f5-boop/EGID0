@@ -45,7 +45,7 @@ Reviewed EGID3 README, master architecture, implementation roadmap and security 
 2. Preserve the Frappe-only product direction. React/App.tsx and standalone demo changes are not implementation dependencies for this delivery.
 3. Keep PostGIS/GIS deferred; do not import the candidate migration into this workstream.
 4. Review agent-runtime and password-policy candidates against current canonical code and tests before any port.
-5. Reconcile the useful Arabic product specification with the current Frappe master plan, current user decisions and release boundaries before adopting it.
+5. Password policy is already present on the canonical branch; its current tests add Unicode, punctuation and sign-in/signup separation coverage. The side-branch copy is older, so no port is needed.\n6. The side-branch agent-runtime API is an older, narrower implementation: it lacks the canonical branch's trusted-human-principal signature, nonce replay protection, task delegation and supervision routes. Do not replace the canonical API with it.\n7. Reconcile the useful Arabic product specification with the current Frappe master plan, current user decisions and release boundaries before adopting it.
 6. Treat any EGID3 code as reference material until its exact file, version contract, dependencies and tests are checked against the canonical Frappe v16 app.
 
 ## Acceptance still required
