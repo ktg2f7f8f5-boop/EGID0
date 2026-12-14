@@ -2,15 +2,15 @@
 import frappe
 
 
-INQUIRY_STAFF_ROLES = {"System Manager", "EGID Brokerage Officer"}
+INQUIRY_STAFF_ROLES = {"System Manager", "EGID Owner", "EGID Brokerage Officer"}
 REQUEST_STAFF_ROLES = {
-    "System Manager", "EGID Project Manager", "EGID Brokerage Officer",
+    "System Manager", "EGID Owner", "EGID Project Manager", "EGID Brokerage Officer",
     "EGID Finance Officer",
 }
 
 COMMENT_CUSTOMER_ROLES = {"EGID Client", "EGID Expert"}
 COMMENT_STAFF_ROLES = {
-    "System Manager", "EGID Verification Officer", "EGID Brokerage Officer",
+    "System Manager", "EGID Owner", "EGID Verification Officer", "EGID Brokerage Officer",
     "EGID Project Manager", "EGID Finance Officer", "EGID Read Only Auditor",
 }
 CUSTOMER_READABLE_DOCTYPES = {"EGID Asset Inquiry", "EGID Service Request"}
