@@ -237,6 +237,12 @@ def record_consultation_payment(
 ):
     """Record an externally settled consultation instalment; no payment is initiated here."""
     _require_any_role({"System Manager", "EGID Finance Officer"})
+    # Serialize payment recording per request so concurrent finance operators
+    # cannot create duplicate or over-balance receipts.
+    frappe.db.sql(
+        "SELECT name FROM `tabEGID Service Request` WHERE name = %s FOR UPDATE",
+        name,
+    )
     doc = frappe.get_doc("EGID Service Request", name)
     if doc.request_type != "Consultation":
         frappe.throw("هذا الطلب ليس طلب استشارة.")
@@ -248,6 +254,12 @@ def record_consultation_payment(
     fee_currency = doc.consultation_fee_currency or "EGP"
     if currency != fee_currency:
         frappe.throw("عملة الدفعة يجب أن تطابق عملة رسوم الاستشارة.")
+    remaining = round(
+        max((doc.consultation_fee_amount or 0) - (doc.consultation_amount_paid or 0), 0),
+        2,
+    )
+    if amount > remaining:
+        frappe.throw("قيمة الدفعة تتجاوز الرصيد المتبقي المستحق.");
     if confirmation_type not in ("Settlement Document", "Settlement Statement", "Manual Confirmation"):
         frappe.throw("نوع إثبات السداد غير مدعوم.")
     if confirmation_type in ("Settlement Document", "Settlement Statement"):
@@ -327,3 +339,56 @@ def confirm_consultation_appointment(name):
     return {"name": doc.name, "appointment_status": "Confirmed",
             "event": event.name, "starts_on": str(starts_on),
             "ends_on": str(ends_on), "duration_minutes": 60}
+
+@frappe.whitelist(methods=["POST"])
+def review_service_request_financials(name, decision, review_note=None):
+    """Finance-only first gate for disclosure of a service request's financial summary."""
+    _require_any_role({"System Manager", "EGID Finance Officer"})
+    decision = (decision or "").strip()
+    if decision not in ("Approved", "Rejected"):
+        frappe.throw("قرار المراجعة المالية يجب أن يكون Approved أو Rejected.")
+    frappe.db.sql(
+        "SELECT name FROM `tabEGID Service Request` WHERE name = %s FOR UPDATE",
+        name,
+    )
+    doc = frappe.get_doc("EGID Service Request", name)
+    if decision == "Rejected" and not (review_note or "").strip():
+        frappe.throw("يلزم تسجيل سبب رفض المراجعة المالية.")
+    doc.finance_review_status = decision
+    doc.save(ignore_permissions=True)
+    doc.add_comment(
+        "Edit",
+        "EGID finance review {0} by {1}. {2}".format(
+            decision, frappe.session.user, (review_note or "").strip()
+        ),
+    )
+    return {"name": doc.name, "finance_review_status": doc.finance_review_status}
+
+
+@frappe.whitelist(methods=["POST"])
+def approve_service_request_financial_disclosure(name, decision, approval_note=None):
+    """Owner-only second gate; cannot approve before the finance review is approved."""
+    roles = set(frappe.get_roles())
+    if frappe.session.user == "Guest" or "EGID Owner" not in roles:
+        frappe.throw("اعتماد إظهار البيانات المالية متاح لمالك EGID فقط.", frappe.PermissionError)
+    decision = (decision or "").strip()
+    if decision not in ("Approved", "Rejected"):
+        frappe.throw("قرار المالك يجب أن يكون Approved أو Rejected.")
+    frappe.db.sql(
+        "SELECT name FROM `tabEGID Service Request` WHERE name = %s FOR UPDATE",
+        name,
+    )
+    doc = frappe.get_doc("EGID Service Request", name)
+    if doc.finance_review_status != "Approved":
+        frappe.throw("لا يمكن اعتماد إظهار البيانات قبل اعتماد الإدارة المالية.")
+    if decision == "Rejected" and not (approval_note or "").strip():
+        frappe.throw("يلزم تسجيل سبب رفض اعتماد المالك.")
+    doc.owner_approval_status = decision
+    doc.save(ignore_permissions=True)
+    doc.add_comment(
+        "Edit",
+        "EGID owner financial disclosure {0} by {1}. {2}".format(
+            decision, frappe.session.user, (approval_note or "").strip()
+        ),
+    )
+    return {"name": doc.name, "owner_approval_status": doc.owner_approval_status}
