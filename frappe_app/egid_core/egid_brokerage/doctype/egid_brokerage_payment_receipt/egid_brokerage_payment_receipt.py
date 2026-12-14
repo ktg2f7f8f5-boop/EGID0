@@ -52,22 +52,39 @@ class EGIDBrokeragePaymentReceipt(Document):
             frappe.throw("Receipts can only be recorded against an open commission.")
         if self.currency != commission.currency:
             frappe.throw("Receipt currency must match the commission currency.")
-        if self.payment_reference and frappe.get_all(
-            "EGID Brokerage Payment Receipt",
-            filters={"commission": self.commission, "payment_reference": self.payment_reference, "name": ["!=", self.name]},
-            pluck="name",
-            limit=1,
-        ):
-            frappe.throw("This commission settlement reference has already been recorded.")
-        existing = frappe.get_all(
-            "EGID Brokerage Payment Receipt",
-            filters={
-                "commission": self.commission,
-                "name": ["!=", self.name],
-                "reconciliation_status": ["in", ["Pending Reconciliation", "Reconciled"]],
-                "owner_approval_status": ["!=", "Rejected"],
-            },
-            fields=["amount"],
+        # Use locking/current reads for receipt rows as well as the parent commission.
+        # Frappe may have performed earlier reads (for example role resolution) in this
+        # transaction; under MariaDB REPEATABLE READ, ordinary SELECTs could then reuse
+        # an older snapshot even after the parent-row lock was acquired.
+        if self.payment_reference:
+            duplicate_reference = frappe.db.sql(
+                """
+                SELECT name
+                FROM `tabEGID Brokerage Payment Receipt`
+                WHERE commission = %s
+                  AND payment_reference = %s
+                  AND name != %s
+                LIMIT 1
+                FOR UPDATE
+                """,
+                (self.commission, self.payment_reference, self.name),
+                as_dict=True,
+            )
+            if duplicate_reference:
+                frappe.throw("This commission settlement reference has already been recorded.")
+
+        existing = frappe.db.sql(
+            """
+            SELECT amount
+            FROM `tabEGID Brokerage Payment Receipt`
+            WHERE commission = %s
+              AND name != %s
+              AND reconciliation_status IN ('Pending Reconciliation', 'Reconciled')
+              AND owner_approval_status != 'Rejected'
+            FOR UPDATE
+            """,
+            (self.commission, self.name),
+            as_dict=True,
         )
         total = sum((row.amount or 0) for row in existing)
         if total + self.amount > commission.commission_amount:
