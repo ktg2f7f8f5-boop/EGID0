@@ -90,5 +90,61 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
         self.doc.save.assert_not_called()
 
 
+    @patch.object(requests.frappe, "get_roles", return_value=["EGID Client"])
+    @patch.object(requests.frappe, "get_all")
+    def test_portal_scopes_requests_and_projects_to_authenticated_client(
+        self, get_all, _roles
+    ):
+        class AttrDict(dict):
+            __getattr__ = dict.__getitem__
+
+        get_all.side_effect = [
+            [AttrDict(name="SR-OWN", request_type="Consultation", status="Under Review")],
+            [],
+            [],
+            [],
+        ]
+        with patch.object(requests.frappe.session, "user", "client-a@example.test"):
+            result = requests.get_my_egid_portal_overview()
+
+        self.assertEqual(result["scope"], "owner_only")
+        self.assertEqual(result["requests"][0]["name"], "SR-OWN")
+        self.assertIsNone(result["requests"][0]["financial_summary"])
+        self.assertEqual(get_all.call_args_list[0].kwargs["filters"],
+                         {"requested_by": "client-a@example.test"})
+        self.assertEqual(get_all.call_args_list[1].kwargs["filters"],
+                         {"client_user": "client-a@example.test"})
+
+    @patch.object(requests.frappe, "get_roles", return_value=["EGID Client"])
+    @patch.object(requests.frappe, "get_all")
+    def test_portal_discloses_financial_summary_only_after_both_approvals(
+        self, get_all, _roles
+    ):
+        class AttrDict(dict):
+            __getattr__ = dict.__getitem__
+
+        get_all.side_effect = [
+            [AttrDict(name="SR-OWN", request_type="Consultation", status="Under Review")],
+            [],
+            [],
+            [AttrDict(
+                name="SR-OWN",
+                consultation_fee_amount=1500,
+                consultation_fee_currency="EGP",
+                consultation_amount_paid=500,
+                consultation_remaining_balance=1000,
+                consultation_payment_status="Partially Paid",
+                consultation_due_date="2026-12-20",
+            )],
+        ]
+        with patch.object(requests.frappe.session, "user", "client-a@example.test"):
+            result = requests.get_my_egid_portal_overview()
+
+        self.assertEqual(result["requests"][0]["financial_summary"]["fee_amount"], 1500)
+        self.assertEqual(result["requests"][0]["financial_summary"]["amount_paid"], 500)
+        finance_filters = get_all.call_args_list[3].kwargs["filters"]
+        self.assertEqual(finance_filters["finance_review_status"], "Approved")
+        self.assertEqual(finance_filters["owner_approval_status"], "Approved")
+
 if __name__ == "__main__":
     unittest.main()
