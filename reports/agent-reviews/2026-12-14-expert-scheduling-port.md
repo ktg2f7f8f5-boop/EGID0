@@ -49,3 +49,16 @@ Both were queued at the time this report was written. Do not mark the feature ac
 3. Add concurrency integration test proving overlapping confirmations cannot both commit.
 4. Define EGID's canonical timezone and test daylight-saving/time conversion boundaries.
 5. Add in-app notification routing after EGID communication policy is approved.
+
+
+## Post-review update — runtime failure found and corrected
+
+The first Frappe v16 runtime attempt (run 810) completed installation and migration, then ran 141 app tests with one failure in the pre-existing brokerage receipt reconciliation test. Its mocked `frappe.get_all` returned ordinary dictionaries while the production path accessed result rows as attribute objects. The reconciliation code now accepts both mapping rows and Frappe row objects for currency and amount fields.
+
+The expert scheduling code also gained DocType-controller enforcement in addition to API checks:
+- A client can create only a Requested session for their own service request and cannot nominate an expert.
+- An expert can update only a session already assigned to that same expert; the controller blocks reassignment and changes to client/request/profile linkage.
+- Availability records are writable only by the linked approved expert or authorized EGID staff.
+- Service-request row permissions expose only requests assigned to the expert.
+
+The brokerage compatibility fix and expert-controller hardening are present on the canonical branch. Current static workflow run 1486 and Frappe runtime run 832 are queued; the latest queued run must be allowed to complete before acceptance. The Pages workflow is also queued/cancelled during repeated branch pushes; no deployment is claimed.
