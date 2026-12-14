@@ -99,7 +99,7 @@ def complete_deal(name, agreement_reference=None):
 @frappe.whitelist(methods=["POST"])
 def issue_commission_invoice(name, invoice_reference=None):
     """Fail closed until a validated ERPNext Sales Invoice integration exists."""
-    _require_role("EGID Finance Officer", "System Manager")
+    _require_role("EGID Finance Officer")
     frappe.throw(
         "ERPNext invoice integration is not enabled. A free-text reference cannot mark a commission Invoiced."
     )
@@ -108,7 +108,7 @@ def issue_commission_invoice(name, invoice_reference=None):
 @frappe.whitelist(methods=["POST"])
 def record_commission_receipt(commission, amount, currency, payment_reference=None, evidence_file=None, received_on=None, confirmation_type="Settlement Document", confirmation_note=None):
     """Record evidence of an externally settled amount; EGID does not collect funds."""
-    _require_role("EGID Finance Officer", "System Manager")
+    _require_role("EGID Finance Officer")
     doc = frappe.get_doc({
         "doctype": "EGID Brokerage Payment Receipt",
         "commission": commission,
