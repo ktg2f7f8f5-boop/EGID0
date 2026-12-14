@@ -184,15 +184,11 @@ def request_consultation_slot(name, requested_datetime):
 
 
 def _require_finance_operator():
-    """Allow finance operators and non-owner system admins, never the EGID Owner."""
+    """Allow only the dedicated Finance Officer role to execute financial operations."""
     roles = set(frappe.get_roles())
-    if (
-        frappe.session.user == "Guest"
-        or "EGID Owner" in roles
-        or not roles.intersection({"System Manager", "EGID Finance Officer"})
-    ):
+    if frappe.session.user == "Guest" or "EGID Finance Officer" not in roles:
         frappe.throw(
-            "هذا الإجراء المالي متاح لموظف المالية أو مدير النظام المستقل عن اعتماد المالك فقط.",
+            "هذا الإجراء المالي متاح لموظف الإدارة المالية المعتمد فقط.",
             frappe.PermissionError,
         )
     return frappe.session.user
@@ -250,7 +246,7 @@ def set_consultation_fee(name, fee_amount, currency="EGP", due_date=None):
 @frappe.whitelist(methods=["POST"])
 def submit_consultation_transfer_reference(name, transfer_reference):
     """Legacy compatibility endpoint: customers may not submit payment references."""
-    _require_any_role({"System Manager", "EGID Finance Officer"})
+    _require_any_role({"EGID Finance Officer"})
     frappe.throw("Use the finance-only record_consultation_payment workflow; customer payment submissions are disabled.")
 
 
