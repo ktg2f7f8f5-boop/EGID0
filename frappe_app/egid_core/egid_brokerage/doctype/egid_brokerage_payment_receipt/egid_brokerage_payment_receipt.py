@@ -46,8 +46,21 @@ class EGIDBrokeragePaymentReceipt(Document):
                 if fieldname and fieldname not in allowed and getattr(previous, fieldname, None) != getattr(self, fieldname, None):
                     frappe.throw("Settlement receipt details are immutable after recording.")
 
-        frappe.db.sql("SELECT name FROM `tabEGID Brokerage Commission` WHERE name = %s FOR UPDATE", self.commission)
-        commission = frappe.get_doc("EGID Brokerage Commission", self.commission)
+        # Read the locked commission fields in the same current-read statement.
+        # A subsequent frappe.get_doc() could use an older REPEATABLE READ snapshot.
+        locked_commission = frappe.db.sql(
+            """
+            SELECT status, currency, commission_amount
+            FROM `tabEGID Brokerage Commission`
+            WHERE name = %s
+            FOR UPDATE
+            """,
+            self.commission,
+            as_dict=True,
+        )
+        if not locked_commission:
+            frappe.throw("The referenced commission does not exist.")
+        commission = locked_commission[0]
         if commission.status not in ("Pending", "Invoiced", "Partially Paid"):
             frappe.throw("Receipts can only be recorded against an open commission.")
         if self.currency != commission.currency:
