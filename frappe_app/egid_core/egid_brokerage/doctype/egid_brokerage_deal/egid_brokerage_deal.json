@@ -36,6 +36,7 @@
       "label": "Accepted Offer",
       "fieldtype": "Link",
       "reqd": 1,
+      "unique": 1,
       "options": "EGID Brokerage Offer",
       "in_list_view": 0
     },
