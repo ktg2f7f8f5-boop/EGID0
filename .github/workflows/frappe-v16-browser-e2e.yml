@@ -1,0 +1,153 @@
+name: EGID Frappe v16 browser acceptance
+
+on:
+  push:
+    branches:
+      - EGID-UNIFIED-FRAPPE-CORE
+  pull_request:
+    branches:
+      - EGID-UNIFIED-FRAPPE-CORE
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frappe-portal-browser:
+    name: Frappe runtime + authenticated customer portal browser test
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start isolated MariaDB and Redis services
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker network create egid-browser-test
+          docker run -d --name egid-db --network egid-browser-test \
+            -e MARIADB_ROOT_PASSWORD=egid_ci_root \
+            mariadb:11.8 \
+            --character-set-server=utf8mb4 \
+            --collation-server=utf8mb4_unicode_ci \
+            --skip-character-set-client-handshake \
+            --innodb-snapshot-isolation=OFF
+          docker run -d --name egid-redis-cache --network egid-browser-test redis:7-alpine
+          docker run -d --name egid-redis-queue --network egid-browser-test redis:7-alpine
+          for attempt in $(seq 1 60); do
+            if docker exec egid-db mariadb-admin ping -h 127.0.0.1 -uroot -pegid_ci_root --silent >/dev/null 2>&1; then break; fi
+            if [ "$attempt" -eq 60 ]; then docker logs egid-db; exit 1; fi
+            sleep 2
+          done
+          docker exec egid-redis-cache redis-cli ping | grep -q PONG
+          docker exec egid-redis-queue redis-cli ping | grep -q PONG
+
+      - name: Start Frappe v16 container with browser-accessible web port
+        run: |
+          docker run -d --name egid-backend --network egid-browser-test -p 127.0.0.1:8000:8000 \
+            --entrypoint bash frappe/erpnext:v16.63.0 -lc "sleep infinity"
+
+      - name: Prepare Node and Yarn inside Frappe container
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec -u root egid-backend bash -lc '
+            set -euo pipefail
+            NODE_BIN="$(command -v node)"
+            install -m 0755 "$NODE_BIN" /usr/local/bin/node
+            npm install --global --prefix /usr/local --allow-scripts=yarn yarn@1.22.22
+            /usr/local/bin/node --version
+            /usr/local/bin/yarn --version
+          '
+
+      - name: Install EGID, ERPNext and CRM into a disposable Bench
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec egid-backend mkdir -p /home/frappe/frappe-bench/apps/egid_core/egid_core
+          docker cp frappe_app/egid_core/. egid-backend:/home/frappe/frappe-bench/apps/egid_core/egid_core/
+          docker cp frappe_app/setup.py egid-backend:/home/frappe/frappe-bench/apps/egid_core/setup.py
+          docker exec -u root egid-backend chown -R frappe:"$(docker exec egid-backend id -gn frappe)" /home/frappe/frappe-bench/apps/egid_core
+          docker exec -u frappe egid-backend bash -lc '
+            set -euo pipefail
+            export PATH="/usr/local/bin:$PATH"
+            cd /home/frappe/frappe-bench
+            ./env/bin/pip install -e apps/egid_core
+            bench get-app --branch version-16 crm https://github.com/frappe/crm
+            bench build --app crm
+            printf "\negid_core\n" >> sites/apps.txt
+            bench set-config -g db_host egid-db
+            bench set-config -gp db_port 3306
+            bench set-config -g redis_cache redis://egid-redis-cache:6379
+            bench set-config -g redis_queue redis://egid-redis-queue:6379
+            bench set-config -g redis_socketio redis://egid-redis-queue:6379
+            bench set-config -gp socketio_port 9000
+            bench new-site --no-mariadb-socket --mariadb-user-host-login-scope="%" \
+              --db-root-username=root --db-root-password=egid_ci_root \
+              --admin-password=egid_ci_admin --install-app erpnext egid.local
+            bench --site egid.local install-app egid_core
+            bench --site egid.local install-app crm
+            bench --site egid.local migrate
+          '
+
+      - name: Run Frappe app tests and installation smoke check
+        run: |
+          docker exec -u frappe egid-backend bash -lc '
+            set -euo pipefail
+            cd /home/frappe/frappe-bench
+            bench --site egid.local set-config allow_tests true
+            bench --site egid.local run-tests --app egid_core
+            bench --site egid.local execute egid_core.tests.smoke.verify_installation
+          '
+
+      - name: Create a disposable EGID Client browser account
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "EGID_E2E_PASSWORD=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          docker exec -u frappe -e EGID_E2E_PASSWORD="$EGID_E2E_PASSWORD" egid-backend bash -lc '
+            set -euo pipefail
+            cd /home/frappe/frappe-bench
+            bench --site egid.local execute egid_core.tests.browser_setup.create_browser_test_user
+          '
+
+      - name: Start the real Frappe web server
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec -d -u frappe egid-backend bash -lc '
+            cd /home/frappe/frappe-bench
+            bench serve --host 0.0.0.0 --port 8000 --noreload >/tmp/egid-web.log 2>&1
+          '
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail http://127.0.0.1:8000/api/method/ping >/dev/null; then exit 0; fi
+            if [ "$attempt" -eq 60 ]; then docker exec egid-backend cat /tmp/egid-web.log; exit 1; fi
+            sleep 2
+          done
+
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save playwright@1.52.0
+          npx playwright install --with-deps chromium
+
+      - name: Verify guest denial, client login, portal data and RTL/LTR in Chromium
+        env:
+          EGID_BASE_URL: http://127.0.0.1:8000
+          EGID_E2E_PASSWORD: ${{ env.EGID_E2E_PASSWORD }}
+        run: node tests/e2e/frappe-portal-browser.mjs
+
+      - name: Capture Frappe diagnostics on failure
+        if: failure()
+        run: |
+          docker logs egid-db || true
+          docker exec egid-backend cat /tmp/egid-web.log || true
+
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: egid-frappe-portal-browser-evidence
+          path: |
+            artifacts/egid-portal-client.png
+            artifacts/egid-portal-browser-results.json
+          if-no-files-found: ignore
