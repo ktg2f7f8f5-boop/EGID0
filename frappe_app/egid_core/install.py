@@ -98,6 +98,17 @@ def seed_service_catalog_drafts():
 
 
 
+def ensure_configured_owner_roles():
+    """Grant both owner roles only to the explicitly configured owner account."""
+    owner_user = frappe.conf.get("egid_owner_user")
+    if not owner_user:
+        return False
+    if not frappe.db.exists("User", owner_user):
+        frappe.throw("Configured EGID owner user does not exist: {0}".format(owner_user))
+    user_doc = frappe.get_doc("User", owner_user)
+    user_doc.add_roles("System Manager", "EGID Owner")
+    return True
+
 def before_install():
     ensure_roles()
 
@@ -109,6 +120,7 @@ def after_install():
 def after_migrate():
     """Restore EGID roles, seed missing unpublished service drafts and AST-18, then sync portal."""
     ensure_roles()
+    ensure_configured_owner_roles()
     seed_service_catalog_drafts()
     # Import lazily to avoid coupling app installation to API module initialization.
     from egid_core.api.v1.assets import ensure_plot18_reference_draft
