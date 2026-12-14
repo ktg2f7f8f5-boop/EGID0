@@ -247,7 +247,8 @@
       "fieldname": "consultation_fee_amount",
       "label": "Consultation Fee",
       "fieldtype": "Currency",
-      "read_only": 1
+      "read_only": 1,
+      "permlevel": 2
     },
     {
       "fieldname": "consultation_fee_currency",
@@ -256,27 +257,31 @@
       "options": "EGP\nUSD\nEUR",
       "default": "EGP",
       "reqd": 1,
-      "read_only": 1
+      "read_only": 1,
+      "permlevel": 2
     },
     {
       "fieldname": "consultation_due_date",
       "label": "Consultation Payment Due Date",
       "fieldtype": "Date",
-      "read_only": 1
+      "read_only": 1,
+      "permlevel": 2
     },
     {
       "fieldname": "consultation_amount_paid",
       "label": "Consultation Amount Paid",
       "fieldtype": "Currency",
       "read_only": 1,
-      "default": 0
+      "default": 0,
+      "permlevel": 2
     },
     {
       "fieldname": "consultation_remaining_balance",
       "label": "Consultation Remaining Balance",
       "fieldtype": "Currency",
       "read_only": 1,
-      "default": 0
+      "default": 0,
+      "permlevel": 2
     },
     {
       "fieldname": "consultation_transfer_reference",
@@ -291,20 +296,23 @@
       "fieldtype": "Select",
       "options": "Not Required\nUnpaid\nPartially Paid\nPaid\nAwaiting Reference\nUnder Review\nApproved\nRejected",
       "default": "Not Required",
-      "read_only": 1
+      "read_only": 1,
+      "permlevel": 2
     },
     {
       "fieldname": "consultation_payment_reviewed_by",
       "label": "Payment Reviewed By",
       "fieldtype": "Link",
       "options": "User",
-      "read_only": 1
+      "read_only": 1,
+      "permlevel": 2
     },
     {
       "fieldname": "consultation_payment_reviewed_on",
       "label": "Payment Reviewed On",
       "fieldtype": "Datetime",
-      "read_only": 1
+      "read_only": 1,
+      "permlevel": 2
     },
     {
       "fieldname": "consultation_payment_review_note",
@@ -331,6 +339,68 @@
       "label": "Internal Notes",
       "fieldtype": "Small Text",
       "permlevel": 1
+    },
+    {
+      "fieldname": "finance_review_status",
+      "label": "Finance Review Status",
+      "fieldtype": "Select",
+      "options": "Pending Review\nApproved\nRejected",
+      "default": "Pending Review",
+      "read_only": 1,
+      "permlevel": 2
+    },
+    {
+      "fieldname": "finance_reviewed_by",
+      "label": "Finance Reviewed By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "permlevel": 2
+    },
+    {
+      "fieldname": "finance_reviewed_on",
+      "label": "Finance Reviewed On",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "permlevel": 2
+    },
+    {
+      "fieldname": "finance_review_note",
+      "label": "Finance Review Note",
+      "fieldtype": "Small Text",
+      "read_only": 1,
+      "permlevel": 2
+    },
+    {
+      "fieldname": "owner_approval_status",
+      "label": "Owner Approval Status",
+      "fieldtype": "Select",
+      "options": "Awaiting Finance Review\nApproved\nRejected",
+      "default": "Awaiting Finance Review",
+      "read_only": 1,
+      "permlevel": 3
+    },
+    {
+      "fieldname": "owner_approved_by",
+      "label": "Owner Approved By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "permlevel": 3
+    },
+    {
+      "fieldname": "owner_approved_on",
+      "label": "Owner Approved On",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "permlevel": 3
+    },
+    {
+      "fieldname": "owner_approval_note",
+      "label": "Owner Approval Note",
+      "fieldtype": "Small Text",
+      "read_only": 1,
+      "permlevel": 3
     }
   ],
   "permissions": [
@@ -395,8 +465,9 @@
     {
       "role": "EGID Finance Officer",
       "read": 1,
-      "write": 0,
-      "permlevel": 2
+      "write": 1,
+      "permlevel": 2,
+      "report": 1
     },
     {
       "role": "System Manager",
@@ -408,7 +479,32 @@
       "role": "EGID Finance Officer",
       "read": 1,
       "write": 0,
-      "permlevel": 3
+      "permlevel": 3,
+      "report": 1
+    },
+    {
+      "role": "EGID Owner",
+      "permlevel": 0,
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "report": 1,
+      "delete": 0
+    },
+    {
+      "role": "EGID Owner",
+      "permlevel": 2,
+      "read": 1,
+      "write": 0,
+      "report": 1
+    },
+    {
+      "role": "EGID Owner",
+      "permlevel": 3,
+      "read": 1,
+      "write": 1,
+      "report": 1,
+      "delete": 0
     }
   ],
   "sort_field": "modified",
