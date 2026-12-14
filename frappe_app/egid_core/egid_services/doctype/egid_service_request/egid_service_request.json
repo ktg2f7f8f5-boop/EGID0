@@ -501,7 +501,7 @@
       "role": "EGID Owner",
       "permlevel": 3,
       "read": 1,
-      "write": 1,
+      "write": 0,
       "report": 1,
       "delete": 0
     }
