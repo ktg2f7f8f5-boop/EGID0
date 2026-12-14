@@ -50,6 +50,8 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
         frappe.throw("نوع الطلب غير صحيح.")
     doc = frappe.get_doc({
         "doctype": "EGID Service Request",
+        # Persist ownership explicitly; portal queries must not depend on a DocType default.
+        "requested_by": frappe.session.user,
         "request_type": request_type,
         "subject": subject,
         "contact_name": contact_name,
