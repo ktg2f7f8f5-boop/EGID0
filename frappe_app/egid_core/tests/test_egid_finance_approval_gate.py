@@ -113,6 +113,30 @@ class TestEGIDFinanceApprovalGate(FrappeTestCase):
                 requests.confirm_consultation_appointment("SR-PARTIAL-1")
         lock_days.assert_not_called()
 
+    def test_full_payment_without_finance_review_cannot_confirm_consultation(self):
+        from egid_core.api.v1 import requests
+        doc = frappe._dict(
+            name="SR-UNREVIEWED-FULL-1",
+            request_type="Consultation",
+            consultation_payment_status="Paid",
+            consultation_fee_amount=1000,
+            consultation_amount_paid=1000,
+            consultation_remaining_balance=0,
+            consultation_payment_reviewed_by=None,
+            finance_review_status="Pending Review",
+            requested_consultation_datetime="2098-04-15 10:00:00",
+            consultation_event=None,
+        )
+        with (
+            patch("egid_core.api.v1.requests._require_any_role"),
+            patch("egid_core.api.v1.requests._get_owned_consultation", return_value=doc),
+            patch("egid_core.api.v1.requests.frappe.throw", side_effect=frappe.ValidationError),
+            patch("egid_core.api.v1.requests._lock_consultation_days") as lock_days,
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                requests.confirm_consultation_appointment("SR-UNREVIEWED-FULL-1")
+        lock_days.assert_not_called()
+
     def test_new_settlement_invalidates_both_financial_disclosure_approvals(self):
         from egid_core.egid_services.doctype.egid_consultation_payment_receipt.egid_consultation_payment_receipt import (
             EGIDConsultationPaymentReceipt,
