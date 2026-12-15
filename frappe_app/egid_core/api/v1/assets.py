@@ -240,9 +240,8 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
 @frappe.whitelist(methods=["POST"])
 def review_asset_coordinates(asset, decision, latitude=None, longitude=None, source=None, note=None):
     """Only EGID reviewers may verify or reject coordinate evidence for a property."""
-    roles = frappe.get_roles()
-    if not ("System Manager" in roles or "EGID Verification Officer" in roles):
-        frappe.throw(_("You are not authorized to review industrial coordinates."), frappe.PermissionError)
+    from egid_core.security import require_verification_officer
+    require_verification_officer("industrial_asset_coordinate_review")
 
     asset = _clean_text(asset, _("Asset"), 140, required=True)
     decision = _clean_text(decision, _("Coordinate decision"), 16, required=True)
@@ -290,8 +289,8 @@ def review_asset_coordinates(asset, decision, latitude=None, longitude=None, sou
 @frappe.whitelist(methods=["POST"])
 def review_asset_license(asset, decision, expiry_date=None, notes=None):
     """Record a human-reviewed licence evidence state; clients cannot self-verify it."""
-    if not ("System Manager" in frappe.get_roles() or "EGID Verification Officer" in frappe.get_roles()):
-        frappe.throw(_("You are not authorized to review industrial licences."), frappe.PermissionError)
+    from egid_core.security import require_verification_officer
+    require_verification_officer("industrial_asset_license_review")
     asset = _clean_text(asset, _("Asset"), 140, required=True)
     decision = _clean_text(decision, _("Licence decision"), 32, required=True)
     notes = _clean_text(notes, _("Internal licence review notes"), MAX_TEXT_LENGTH)
@@ -354,8 +353,8 @@ def submit_inquiry(asset, subject, contact_name, contact_phone, contact_email=No
 @frappe.whitelist(methods=["POST"])
 def review_asset(asset, decision, notes=None):
     """Record a verification decision; publication remains a separate privileged action."""
-    if not ("System Manager" in frappe.get_roles() or "EGID Verification Officer" in frappe.get_roles()):
-        frappe.throw(_("You are not authorized to review industrial assets."), frappe.PermissionError)
+    from egid_core.security import require_verification_officer
+    require_verification_officer("industrial_asset_verification")
     asset = _clean_text(asset, _("Asset"), 140, required=True)
     decision = _clean_text(decision, _("Decision"), 24, required=True)
     notes = _clean_text(notes, _("Internal notes"), MAX_TEXT_LENGTH)
@@ -475,8 +474,8 @@ def update_inquiry(inquiry, status=None, assigned_to=None):
 @frappe.whitelist(methods=["POST"])
 def publish_asset(asset):
     """Publish only a verified asset after a separate reviewer decision."""
-    if not ("System Manager" in frappe.get_roles() or "EGID Verification Officer" in frappe.get_roles()):
-        frappe.throw(_("You are not authorized to publish industrial assets."), frappe.PermissionError)
+    from egid_core.security import require_verification_officer
+    require_verification_officer("industrial_asset_publication")
     asset = _clean_text(asset, _("Asset"), 140, required=True)
 
     doc = frappe.get_doc("EGID Industrial Asset", asset)
@@ -494,7 +493,8 @@ def publish_asset(asset):
 @frappe.whitelist(methods=["POST"])
 def pause_asset_publication(asset, reason=None):
     """Pause a published asset without deleting its verification or publication history."""
-    _require_any_role("System Manager", "EGID Verification Officer")
+    from egid_core.security import require_verification_officer
+    require_verification_officer("industrial_asset_publication_pause")
     asset = _clean_text(asset, _("Asset"), 140, required=True)
     reason = _clean_text(reason, _("Pause reason"), 1000)
     doc = frappe.get_doc("EGID Industrial Asset", asset)
@@ -652,19 +652,16 @@ def ensure_plot18_reference_draft():
 @frappe.whitelist(methods=["POST"])
 def create_plot18_reference_draft():
     """Reviewer-only API wrapper for the controlled AST-18 reference draft."""
-    roles = frappe.get_roles()
-    if not ("System Manager" in roles or "EGID Verification Officer" in roles):
-        frappe.throw(
-            _("You are not authorized to create an EGID industrial asset draft."),
-            frappe.PermissionError,
-        )
+    from egid_core.security import require_verification_officer
+    require_verification_officer("industrial_asset_reference_draft")
     return ensure_plot18_reference_draft()
 
 
 @frappe.whitelist(methods=["POST"])
 def review_asset_cad_boundary(asset_name, decision, note=None):
     """Record a human EGID decision on a previously calculated CAD boundary."""
-    _require_any_role("System Manager", "EGID Verification Officer")
+    from egid_core.security import require_verification_officer
+    require_verification_officer("industrial_asset_cad_boundary_review")
     asset_name = _clean_text(asset_name, _("Asset"), 140, required=True)
     decision = _clean_text(decision, _("CAD boundary decision"), 16, required=True)
     note = _clean_text(note, _("CAD review note"), MAX_TEXT_LENGTH, required=True)
@@ -712,10 +709,8 @@ def calculate_asset_cad_calibration(asset_name, source_crs, target_crs,
     """Fit a reviewer-controlled CAD affine transform and store it pending survey review."""
     from egid_core.api.v1.cad import calibrate_affine, transform_polygon
 
-    roles = frappe.get_roles()
-    if not ("System Manager" in roles or "EGID Verification Officer" in roles):
-        frappe.throw(_("You are not authorized to calibrate industrial asset geometry."),
-                     frappe.PermissionError)
+    from egid_core.security import require_verification_officer
+    require_verification_officer("industrial_asset_cad_calibration")
     if source_units not in ("Meters", "Millimeters", "Feet"):
         frappe.throw(_("Confirm the CAD drawing units before calibration."))
     source_crs = _clean_text(source_crs, _("Source CRS"), 120, required=True)
