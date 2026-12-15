@@ -171,6 +171,28 @@ def require_compliance_operator(action="license_compliance"):
     return user
 
 
+def require_expert_operations_staff(action="expert_operations"):
+    """Require one dedicated EGID expert-operations supervisor identity."""
+    user = frappe.session.user
+    roles = _roles_for(user)
+    conflicts = {
+        "EGID Client", "EGID Expert", "EGID Consultant", "EGID Finance Officer",
+        "EGID Brokerage Officer", "EGID Read Only Auditor",
+        "EGID AI Operations Manager", "EGID AI Agent Supervisor",
+    }
+    staff_roles = {
+        "System Manager", "EGID Owner", "EGID Project Manager",
+        "EGID Verification Officer",
+    }
+    if user in {"Guest", "Administrator"} or not roles.intersection(staff_roles):
+        _deny(action, user, roles, "expert_staff_role_missing")
+    if roles.intersection(conflicts):
+        _deny(action, user, roles, "expert_staff_role_conflicted")
+    if len(roles.intersection(staff_roles)) != 1:
+        _deny(action, user, roles, "expert_staff_multiple_supervisor_roles")
+    return user
+
+
 def require_brokerage_operator(action="brokerage_operation"):
     """Brokerage execution must be performed by a dedicated brokerage account."""
     user = frappe.session.user
