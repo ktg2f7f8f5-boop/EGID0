@@ -13,7 +13,18 @@ class EGIDExpertAvailability(Document):
         staff = bool(roles & STAFF_ROLES)
         previous = self.get_doc_before_save() if not self.is_new() else None
 
-        if "EGID Expert" not in roles and not staff:
+        if staff:
+            from egid_core.security import require_expert_operations_staff
+            require_expert_operations_staff("expert_availability_document_workflow")
+        elif "EGID Expert" in roles:
+            if roles.intersection({
+                "EGID Client", "EGID Consultant", "EGID Owner", "System Manager",
+                "EGID Project Manager", "EGID Verification Officer", "EGID Brokerage Officer",
+                "EGID Finance Officer", "EGID Read Only Auditor",
+                "EGID AI Operations Manager", "EGID AI Agent Supervisor",
+            }):
+                frappe.throw("حساب الخبير يحمل أدواراً متعارضة ولا يمكنه إدارة التوافر.", frappe.PermissionError)
+        else:
             frappe.throw("إدارة التوافر متاحة للخبير المعتمد أو فريق EGID فقط.", frappe.PermissionError)
         if not staff and self.expert_user != user:
             frappe.throw("يمكن للخبير إدارة توافره الشخصي فقط.", frappe.PermissionError)
