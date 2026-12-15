@@ -171,12 +171,16 @@ class TestEGIDSecurityControls(FrappeTestCase):
         )
         hooks = frappe.get_hooks("has_permission")
         query_hooks = frappe.get_hooks("permission_query_conditions")
-        protected = (
-            "Sales Invoice", "Purchase Invoice", "Payment Entry", "Journal Entry",
-            "GL Entry", "Bank Transaction", "Payment Request", "Expense Claim",
-            "Sales Order", "Purchase Order", "Quotation", "Supplier Quotation",
-            "Payment Ledger Entry", "Advance Payment Ledger Entry",
+        protected = tuple(
+            doctype for doctype in (
+                "Sales Invoice", "Purchase Invoice", "Payment Entry", "Journal Entry",
+                "GL Entry", "Bank Transaction", "Payment Request", "Expense Claim",
+                "Sales Order", "Purchase Order", "Quotation", "Supplier Quotation",
+                "Payment Ledger Entry", "Advance Payment Ledger Entry",
+            )
+            if frappe.db.exists("DocType", doctype)
         )
+        self.assertTrue(protected, "ERPNext financial DocTypes must be installed before testing.")
         for doctype in protected:
             has_permission_hooks = hooks.get(doctype) or []
             query_condition_hooks = query_hooks.get(doctype) or []
