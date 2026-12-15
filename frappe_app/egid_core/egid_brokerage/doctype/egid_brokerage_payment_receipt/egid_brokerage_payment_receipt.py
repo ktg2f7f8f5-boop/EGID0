@@ -31,11 +31,15 @@ class EGIDBrokeragePaymentReceipt(Document):
             previous = self.get_doc_before_save()
             allowed = set()
             if getattr(frappe.flags, "egid_brokerage_receipt_reconciliation", False):
+                from egid_core.security import require_finance_operator
+                require_finance_operator("brokerage_receipt_reconciliation")
                 allowed.update({
                     "reconciliation_status", "reconciled_by", "reconciled_on",
                     "payment_entry", "allocation_reference", "confirmation_note", "notes",
                 })
             if getattr(frappe.flags, "egid_brokerage_receipt_owner_approval", False):
+                from egid_core.security import require_owner_approver
+                require_owner_approver("brokerage_receipt_owner_approval")
                 allowed.update({
                     "owner_approval_status", "owner_approved_by",
                     "owner_approved_on", "owner_approval_note",
