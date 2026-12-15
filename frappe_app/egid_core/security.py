@@ -50,6 +50,26 @@ def require_egid_client(action="client_submission"):
     return user
 
 
+SYSTEM_MANAGER_CONFLICT_ROLES = {
+    "EGID Owner", "EGID Finance Officer", "EGID Project Manager",
+    "EGID Verification Officer", "EGID Brokerage Officer",
+    "EGID Read Only Auditor", "EGID Client", "EGID Expert", "EGID Consultant",
+}
+
+
+def require_system_manager(action="system_manager_operation"):
+    """Require a dedicated System Manager identity, not a mixed business actor."""
+    user = frappe.session.user
+    roles = _roles_for(user)
+    if (
+        user in {"Guest", "Administrator"}
+        or "System Manager" not in roles
+        or roles.intersection(SYSTEM_MANAGER_CONFLICT_ROLES)
+    ):
+        _deny(action, user, roles, "system_manager_role_missing_or_conflicted")
+    return user
+
+
 def _record_denial(action, user, roles, reason):
     """Persist a minimal security event; never include financial payloads or secrets."""
     event = {
