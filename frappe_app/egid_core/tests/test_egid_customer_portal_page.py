@@ -116,6 +116,8 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
         settings = frappe._dict(sync_menu=lambda: None)
         with (
             patch("egid_core.install.ensure_roles"),
+            patch("egid_core.install.ensure_configured_owner_roles"),
+            patch("egid_core.install.ensure_erpnext_finance_doc_permissions"),
             patch("egid_core.install.frappe.db.exists", return_value=True),
             patch("egid_core.install.frappe.get_single", return_value=settings) as get_single,
         ):
