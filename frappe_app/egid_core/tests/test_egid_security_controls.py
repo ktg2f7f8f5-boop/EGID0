@@ -789,7 +789,10 @@ class TestEGIDSecurityControls(FrappeTestCase):
                 patch("egid_core.security.frappe.log_error"),
                 patch("egid_core.security.frappe.logger"),
                 patch("egid_core.security.frappe.throw", side_effect=frappe.PermissionError),
-                patch("egid_core.egid_core.doctype.egid_asset_inquiry.egid_asset_inquiry.frappe.get_doc"),
+                patch(
+                    "egid_core.egid_core.doctype.egid_asset_inquiry.egid_asset_inquiry.frappe.get_doc",
+                    return_value=frappe._dict(publication_status="Published", verification_status="Verified"),
+                ),
             ):
                 with self.assertRaises(frappe.PermissionError):
                     doc.validate()
