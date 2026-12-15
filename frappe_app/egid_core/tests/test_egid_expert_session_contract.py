@@ -70,7 +70,7 @@ class TestEGIDExpertSessionContract(FrappeTestCase):
         })
         with patch(
             "egid_core.egid_services.doctype.egid_expert_availability.egid_expert_availability.frappe.get_roles",
-            return_value={"System Manager", "EGID Expert"},
+            return_value={"EGID Expert"},
         ), patch(
             "egid_core.egid_services.doctype.egid_expert_availability.egid_expert_availability.frappe.db.get_value",
             return_value="EGID-EXP-TEST",
