@@ -106,25 +106,45 @@ def _get_project(name):
 def _require_project_link_access(reference_type, project, user=None, roles=None):
     # Normalize legacy display labels before applying the domain-specific role
     # matrix. Persisted Dynamic Link values remain canonical DocType names.
+    from egid_core.security import (
+        has_conflicted_finance_roles,
+        require_brokerage_operator,
+        require_finance_operator,
+        require_project_manager,
+        require_verification_officer,
+    )
+
     reference_type = REFERENCE_TYPE_ALIASES.get(reference_type, reference_type)
     user = user or frappe.session.user
     roles = set(frappe.get_roles(user) if roles is None else roles)
-    if user == "Guest":
+    if user in {"Guest", "Administrator"} or has_conflicted_finance_roles(roles):
         frappe.throw("غير مصرح بربط هذا النوع من السجلات بالمشروع.", frappe.PermissionError)
+
     financial_reference_types = {"Sales Invoice", "Purchase Invoice", "Payment Entry"}
     if reference_type in financial_reference_types:
-        if "EGID Finance Officer" in roles and project.finance_officer == user:
+        require_finance_operator("project_financial_reference_link")
+        if project.finance_officer == user:
             return
         frappe.throw(
             "المستندات المالية لا يربطها بالمشروع إلا موظف المالية المعيّن عليه.",
             frappe.PermissionError,
         )
-    if roles.intersection({"System Manager", "EGID Project Manager"}):
+
+    if "EGID Project Manager" in roles:
+        require_project_manager("project_reference_link")
         return
     if "EGID Verification Officer" in roles and reference_type in {
         "EGID Service Request", "EGID Industrial Asset", "EGID License Compliance Record",
         "EGID Asset Inquiry", "CRM Lead", "CRM Organization", "Task", "Event",
     }:
+        require_verification_officer("project_reference_link")
+        return
+    if "System Manager" in roles:
+        if roles.intersection({
+            "EGID Owner", "EGID Finance Officer", "EGID Project Manager",
+            "EGID Verification Officer", "EGID Brokerage Officer", "EGID Read Only Auditor",
+        }):
+            frappe.throw("حساب مدير النظام يحمل أدواراً متعارضة مع هذا الإجراء.", frappe.PermissionError)
         return
     if (
         "EGID Brokerage Officer" in roles
@@ -134,12 +154,14 @@ def _require_project_link_access(reference_type, project, user=None, roles=None)
         }
         and project.brokerage_officer == user
     ):
+        require_brokerage_operator("project_brokerage_reference_link")
         return
     if (
         "EGID Finance Officer" in roles
-        and reference_type in {"Sales Invoice", "Purchase Invoice", "Payment Entry", "Task", "Event"}
+        and reference_type in {"Task", "Event"}
         and project.finance_officer == user
     ):
+        require_finance_operator("project_finance_reference_link")
         return
     frappe.throw("غير مصرح بربط هذا النوع من السجلات بهذا المشروع أو لم يتم إسناده إليك.", frappe.PermissionError)
 
@@ -155,6 +177,29 @@ def _validate_project_manager(project_manager):
 
 def _get_project_dashboard_filters(user, roles):
     """Build the least-privilege dashboard scope for the current EGID roles."""
+    from egid_core.security import (
+        has_conflicted_finance_roles,
+        require_project_manager,
+        require_verification_officer,
+    )
+
+    roles = set(roles or ())
+    if has_conflicted_finance_roles(roles):
+        frappe.throw("لا يمكن عرض لوحة المشروعات لحساب يحمل أدواراً متعارضة.", frappe.PermissionError)
+    if "EGID Project Manager" in roles:
+        require_project_manager("project_dashboard_read")
+    if "EGID Verification Officer" in roles:
+        require_verification_officer("project_dashboard_read")
+    if "System Manager" in roles and roles.intersection({
+        "EGID Owner", "EGID Finance Officer", "EGID Project Manager",
+        "EGID Verification Officer", "EGID Brokerage Officer", "EGID Read Only Auditor",
+    }):
+        frappe.throw("حساب مدير النظام يحمل أدواراً متعارضة مع لوحة المشروعات.", frappe.PermissionError)
+    if "EGID Read Only Auditor" in roles and roles.intersection({
+        "EGID Owner", "EGID Finance Officer", "EGID Project Manager",
+        "EGID Verification Officer", "EGID Brokerage Officer", "System Manager",
+    }):
+        frappe.throw("حساب المراجع يحمل أدواراً متعارضة مع لوحة المشروعات.", frappe.PermissionError)
     if roles.intersection({
         "System Manager", "EGID Project Manager",
         "EGID Verification Officer", "EGID Read Only Auditor",
