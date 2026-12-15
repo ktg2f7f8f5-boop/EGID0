@@ -150,6 +150,57 @@ class TestEGIDSecurityControls(FrappeTestCase):
         ):
             self.assertFalse(egid_finance_record_has_permission(doc, "Administrator", "read"))
 
+    def test_erpnext_financial_documents_are_owner_finance_only(self):
+        from egid_core.permissions import (
+            erpnext_financial_record_has_permission,
+            erpnext_financial_record_query,
+        )
+        hooks = frappe.get_hooks("has_permission")
+        query_hooks = frappe.get_hooks("permission_query_conditions")
+        protected = (
+            "Sales Invoice", "Purchase Invoice", "Payment Entry", "Journal Entry",
+            "GL Entry", "Bank Transaction", "Payment Request", "Expense Claim",
+            "Sales Order", "Purchase Order", "Quotation", "Supplier Quotation",
+            "Payment Ledger Entry", "Advance Payment Ledger Entry",
+        )
+        for doctype in protected:
+            self.assertEqual(hooks.get(doctype), "egid_core.permissions.erpnext_financial_record_has_permission", doctype)
+            self.assertEqual(query_hooks.get(doctype), "egid_core.permissions.erpnext_financial_record_query", doctype)
+
+        doc = frappe._dict(doctype="Sales Invoice")
+        matrix = [
+            ("finance-erp@example.test", {"EGID Finance Officer"}, True, True),
+            ("owner-erp@example.test", {"EGID Owner"}, True, False),
+            ("owner-finance-erp@example.test", {"EGID Owner", "EGID Finance Officer"}, True, False),
+            ("system-erp@example.test", {"System Manager"}, False, False),
+            ("system-finance-erp@example.test", {"System Manager", "EGID Finance Officer"}, False, False),
+            ("pm-finance-erp@example.test", {"EGID Project Manager", "EGID Finance Officer"}, False, False),
+            ("broker-finance-erp@example.test", {"EGID Brokerage Officer", "EGID Finance Officer"}, False, False),
+        ]
+        for user, roles, can_read, can_write in matrix:
+            with (
+                patch("egid_core.permissions.frappe.get_roles", return_value=roles),
+                patch("egid_core.security.frappe.log_error"),
+                patch("egid_core.security.frappe.logger"),
+            ):
+                self.assertEqual(
+                    erpnext_financial_record_has_permission(doc, user, "read") is True,
+                    can_read, user,
+                )
+                self.assertEqual(
+                    erpnext_financial_record_has_permission(doc, user, "write") is True,
+                    can_write, user,
+                )
+                self.assertEqual(
+                    erpnext_financial_record_query(user) is None,
+                    can_read, user,
+                )
+
+        ledger_doc = frappe._dict(doctype="GL Entry")
+        with patch("egid_core.permissions.frappe.get_roles", return_value={"EGID Finance Officer"}):
+            self.assertTrue(erpnext_financial_record_has_permission(ledger_doc, "finance-erp@example.test", "read"))
+            self.assertFalse(erpnext_financial_record_has_permission(ledger_doc, "finance-erp@example.test", "write"))
+
     def test_system_manager_conflicts_are_denied_on_all_financial_parent_records(self):
         from egid_core.permissions import (
             egid_project_has_permission, egid_project_query,
