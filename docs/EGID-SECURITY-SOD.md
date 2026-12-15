@@ -12,7 +12,7 @@ Status: enforced in application APIs and DocType controllers; runtime verificati
 | Independent verification and approval | EGID Verification Officer | System Manager, Owner, Finance Officer, Project Manager, Brokerage Officer, Read Only Auditor |
 | License preparation | Project Manager or Verification Officer | System Manager, Owner, Finance Officer; combined PM + Verifier is denied |
 | Expert certification, public listing, login linkage | Verification Officer only | System Manager, Owner, Finance Officer, Project Manager, Brokerage Officer, Read Only Auditor |
-| Project delivery / milestone completion | Verification Officer only | Same conflicts as independent verification |
+| Project delivery / milestone / responsibility completion | Verification Officer only | Same conflicts as independent verification |
 
 Frappe's effective role set (`frappe.get_roles`) is evaluated, so roles inherited through a Role Profile are included. The same role matrix is tested across API guards and permission hooks.
 
