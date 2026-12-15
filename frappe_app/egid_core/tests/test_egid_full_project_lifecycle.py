@@ -114,6 +114,8 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             self.assertTrue(service_request.contact_data_consent)
             self.assertTrue(service_request.consent_timestamp)
             self.assertTrue(service_request.privacy_policy_version)
+            self.assertTrue(service_request.consent_text)
+            self.assertTrue(service_request.consent_purpose)
 
             # 2. A dedicated Project Manager converts the request into one canonical project.
             project_manager_email = self._make_project_manager(suffix)
@@ -340,6 +342,7 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
                 contact_phone="01000000002",
                 contact_email=client_email,
                 message="طلب معاينة وشراء.",
+                contact_data_consent=1,
             )
             brokerage_email = self._make_brokerage_officer(suffix)
             mandate_approver_email = self._make_system_manager(suffix)
