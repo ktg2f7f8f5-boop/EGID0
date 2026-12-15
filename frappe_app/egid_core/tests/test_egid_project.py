@@ -395,11 +395,13 @@ class TestEGIDProject(FrappeTestCase):
             self.assertFalse(egid_project_has_permission(unassigned, "finance@example.test", "read"))
             self.assertFalse(egid_project_has_permission(assigned, "finance@example.test", "write"))
             self.assertIn("finance_officer", egid_project_query("finance@example.test"))
-        with patch("frappe.get_roles", return_value=["EGID Brokerage Officer", "EGID Finance Officer"]):
-            combined = egid_project_query("dual@example.test")
-            self.assertIn("brokerage_officer", combined)
-            self.assertIn("finance_officer", combined)
-            self.assertIn(" OR ", combined)
+        with (
+            patch("frappe.get_roles", return_value=["EGID Brokerage Officer", "EGID Finance Officer"]),
+            patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
+        ):
+            # Brokerage + Finance is a cross-domain SoD conflict, not a merged read scope.
+            self.assertEqual(egid_project_query("dual@example.test"), "1=0")
 
 
     def test_only_assigned_finance_officer_can_link_financial_documents_to_project(self):
