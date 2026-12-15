@@ -136,7 +136,7 @@ def egid_project_query(user=None):
     if "System Manager" in roles and roles.intersection({"EGID Finance Officer", "EGID Owner"}):
         _record_denial("project.list", user, roles, "system_manager_finance_combo_denied")
         return "1=0"
-    if roles.intersection(PROJECT_STAFF_ROLES):
+    if roles.intersection(PROJECT_STAFF_ROLES) or "EGID Owner" in roles:
         return None
     escaped_user = frappe.db.escape(user)
     conditions = []
