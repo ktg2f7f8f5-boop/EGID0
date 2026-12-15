@@ -53,6 +53,26 @@ class TestEGIDSecurityControls(FrappeTestCase):
         self._check(require_finance_operator, "Administrator", roles, "administrator.finance", False)
         self._check(require_owner_approver, "Administrator", roles, "administrator.owner", False)
 
+    def test_finance_role_cannot_be_combined_with_any_operational_reviewer(self):
+        for suffix, extra_role in (
+            ("project", "EGID Project Manager"),
+            ("verifier", "EGID Verification Officer"),
+            ("brokerage", "EGID Brokerage Officer"),
+            ("auditor", "EGID Read Only Auditor"),
+        ):
+            self._check(require_finance_operator, f"finance-conflict-{suffix}@example.test",
+                        {"EGID Finance Officer", extra_role},
+                        "finance.cross_domain.conflict", False)
+        for suffix, extra_role in (
+            ("project", "EGID Project Manager"),
+            ("verifier", "EGID Verification Officer"),
+            ("brokerage", "EGID Brokerage Officer"),
+            ("auditor", "EGID Read Only Auditor"),
+        ):
+            self._check(require_owner_approver, f"owner-conflict-{suffix}@example.test",
+                        {"EGID Owner", extra_role},
+                        "owner.cross_domain.conflict", False)
+
     def test_role_profile_combination_is_rejected_as_effective_role_combination(self):
         # Role Profile membership is expanded by Frappe into get_roles(); the guard
         # must evaluate the expanded effective role set, not only direct assignments.
