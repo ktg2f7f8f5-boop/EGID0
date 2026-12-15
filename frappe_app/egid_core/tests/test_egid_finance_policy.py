@@ -1,6 +1,7 @@
+from unittest.mock import patch
+
 import frappe
 from frappe.tests.utils import FrappeTestCase
-from unittest.mock import patch
 
 
 class TestEGIDFinancePolicy(FrappeTestCase):
@@ -34,9 +35,9 @@ class TestEGIDFinancePolicy(FrappeTestCase):
     def test_percentage_policy_rejects_values_over_100(self):
         from egid_core.egid_finance.doctype.egid_finance_policy.egid_finance_policy import EGIDFinancePolicy
         with (
-                patch.dict(frappe.session, {"user": "policy-admin@example.test"}),
-                patch("egid_core.security.frappe.get_roles", return_value={"System Manager"}),
-            ):
+            patch.dict(frappe.session, {"user": "policy-admin@example.test"}),
+            patch("egid_core.security.frappe.get_roles", return_value={"System Manager"}),
+        ):
             doc = EGIDFinancePolicy({
                 "doctype": "EGID Finance Policy",
                 "policy_code": "VAT",
@@ -53,9 +54,9 @@ class TestEGIDFinancePolicy(FrappeTestCase):
     def test_fixed_policy_requires_currency(self):
         from egid_core.egid_finance.doctype.egid_finance_policy.egid_finance_policy import EGIDFinancePolicy
         with (
-                patch.dict(frappe.session, {"user": "policy-admin@example.test"}),
-                patch("egid_core.security.frappe.get_roles", return_value={"System Manager"}),
-            ):
+            patch.dict(frappe.session, {"user": "policy-admin@example.test"}),
+            patch("egid_core.security.frappe.get_roles", return_value={"System Manager"}),
+        ):
             doc = EGIDFinancePolicy({
                 "doctype": "EGID Finance Policy",
                 "policy_code": "CONSULTATION_FEE",
@@ -72,9 +73,9 @@ class TestEGIDFinancePolicy(FrappeTestCase):
     def test_approved_policy_requires_approval_metadata(self):
         from egid_core.egid_finance.doctype.egid_finance_policy.egid_finance_policy import EGIDFinancePolicy
         with (
-                patch.dict(frappe.session, {"user": "policy-admin@example.test"}),
-                patch("egid_core.security.frappe.get_roles", return_value={"System Manager"}),
-            ):
+            patch.dict(frappe.session, {"user": "policy-admin@example.test"}),
+            patch("egid_core.security.frappe.get_roles", return_value={"System Manager"}),
+        ):
             doc = EGIDFinancePolicy({
                 "doctype": "EGID Finance Policy",
                 "policy_code": "BROKERAGE_COMMISSION",
@@ -91,9 +92,9 @@ class TestEGIDFinancePolicy(FrappeTestCase):
     def test_duplicate_policy_version_is_rejected(self):
         from egid_core.egid_finance.doctype.egid_finance_policy.egid_finance_policy import EGIDFinancePolicy
         with (
-                patch.dict(frappe.session, {"user": "policy-admin@example.test"}),
-                patch("egid_core.security.frappe.get_roles", return_value={"System Manager"}),
-            ):
+            patch.dict(frappe.session, {"user": "policy-admin@example.test"}),
+            patch("egid_core.security.frappe.get_roles", return_value={"System Manager"}),
+        ):
             doc = EGIDFinancePolicy({
                 "doctype": "EGID Finance Policy",
                 "policy_code": "BROKERAGE_COMMISSION",
