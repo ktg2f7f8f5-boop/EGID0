@@ -3,9 +3,6 @@ import frappe
 from datetime import timedelta
 
 
-STAFF_ROLES = {"System Manager", "EGID Project Manager", "EGID Brokerage Officer"}
-
-
 def _require_any_role(roles):
     if frappe.session.user == "Guest" or not set(frappe.get_roles()).intersection(roles):
         frappe.throw("غير مصرح بتنفيذ هذا الإجراء.", frappe.PermissionError)
@@ -14,6 +11,30 @@ def _require_any_role(roles):
 def _require_client():
     from egid_core.security import require_egid_client
     return require_egid_client("service_request_submission")
+
+
+def _require_service_request_staff(action):
+    from egid_core.security import (
+        require_brokerage_operator, require_project_manager, require_system_manager,
+    )
+    roles = set(frappe.get_roles(frappe.session.user))
+    if "System Manager" in roles:
+        return require_system_manager(action)
+    if "EGID Project Manager" in roles:
+        return require_project_manager(action)
+    if "EGID Brokerage Officer" in roles:
+        return require_brokerage_operator(action)
+    frappe.throw("غير مصرح بتنفيذ هذا الإجراء.", frappe.PermissionError)
+
+
+def _require_project_workflow_admin(action):
+    from egid_core.security import require_project_manager, require_system_manager
+    roles = set(frappe.get_roles(frappe.session.user))
+    if "System Manager" in roles:
+        return require_system_manager(action)
+    if "EGID Project Manager" in roles:
+        return require_project_manager(action)
+    frappe.throw("غير مصرح بتنفيذ هذا الإجراء.", frappe.PermissionError)
 
 
 def _lock_consultation_days(starts_on, ends_on):
@@ -77,7 +98,7 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
 
 @frappe.whitelist(methods=["POST"])
 def transition_service_request(name, status, assigned_to=None):
-    _require_any_role(STAFF_ROLES)
+    _require_service_request_staff("service_request_workflow")
     allowed = {"Under Review", "Contacting", "Qualified", "Assigned", "In Progress", "Completed", "Closed", "Rejected"}
     if status not in allowed:
         frappe.throw("حالة الطلب غير مدعومة.")
@@ -112,7 +133,7 @@ def transition_service_request(name, status, assigned_to=None):
 
 @frappe.whitelist(methods=["POST"])
 def confirm_external_provider_agreement(name, agreement_signed, agreement_file, agreement_reference=None):
-    _require_any_role({"System Manager", "EGID Project Manager"})
+    _require_project_workflow_admin("external_provider_agreement")
     if str(agreement_signed).lower() not in ("1", "true", "yes"):
         frappe.throw("لا يمكن اعتماد بدء العمل دون إثبات الاتفاق المكتوب.")
     if not agreement_file or not frappe.db.get_value("File", {"file_url": agreement_file, "is_private": 1}, "name"):
@@ -319,7 +340,7 @@ def record_consultation_payment(
 
 @frappe.whitelist(methods=["POST"])
 def confirm_consultation_appointment(name):
-    _require_any_role({"System Manager", "EGID Project Manager"})
+    _require_project_workflow_admin("consultation_appointment_confirmation")
     doc = _get_owned_consultation(name)
     fee_amount = frappe.utils.flt(doc.consultation_fee_amount)
     amount_paid = frappe.utils.flt(doc.consultation_amount_paid)
