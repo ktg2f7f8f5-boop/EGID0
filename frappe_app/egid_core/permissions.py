@@ -69,6 +69,8 @@ def service_request_query(user=None):
 
     user = user or frappe.session.user
     roles = _roles(user)
+    if user in {"Guest", "Administrator"}:
+        return "1=0"
     if has_conflicted_finance_roles(roles):
         _record_denial("service_request.list", user, roles, "system_manager_finance_combo_denied")
         return "1=0"
@@ -88,6 +90,8 @@ def service_request_has_permission(doc, user=None, ptype=None):
 
     user = user or frappe.session.user
     roles = _roles(user)
+    if user in {"Guest", "Administrator"}:
+        return False
     if has_conflicted_finance_roles(roles):
         _record_denial("service_request." + str(ptype or "read"), user, roles,
                        "system_manager_finance_combo_denied")
@@ -146,6 +150,8 @@ def egid_project_query(user=None):
 
     user = user or frappe.session.user
     roles = _roles(user)
+    if user in {"Guest", "Administrator"}:
+        return "1=0"
     if has_conflicted_finance_roles(roles):
         _record_denial("project.list", user, roles, "system_manager_finance_combo_denied")
         return "1=0"
@@ -168,6 +174,8 @@ def license_compliance_query(user=None):
 
     user = user or frappe.session.user
     roles = _roles(user)
+    if user in {"Guest", "Administrator"}:
+        return "1=0"
     if has_conflicted_finance_roles(roles):
         _record_denial("license_compliance.list", user, roles,
                        "system_manager_finance_combo_denied")
@@ -340,6 +348,8 @@ def egid_project_has_permission(doc, user=None, ptype=None):
 
     user = user or frappe.session.user
     roles = _roles(user)
+    if user in {"Guest", "Administrator"}:
+        return False
     if has_conflicted_finance_roles(roles):
         _record_denial("project." + str(ptype or "read"), user, roles,
                        "system_manager_finance_combo_denied")
@@ -408,6 +418,8 @@ def expert_availability_query(user=None):
 
     user = user or frappe.session.user
     roles = _roles(user)
+    if user in {"Guest", "Administrator"}:
+        return "1=0"
     if has_conflicted_egid_roles(roles):
         return "1=0"
     if roles.intersection(EXPERT_STAFF_ROLES):
@@ -422,6 +434,8 @@ def expert_availability_has_permission(doc, user=None, ptype=None):
 
     user = user or frappe.session.user
     roles = _roles(user)
+    if user in {"Guest", "Administrator"}:
+        return False
     if has_conflicted_egid_roles(roles):
         return False
     if roles.intersection(EXPERT_STAFF_ROLES):
