@@ -900,6 +900,7 @@ class TestEGIDFoundation(FrappeTestCase):
             patch("egid_core.api.v1.assets.frappe.get_roles",
                   return_value=["System Manager", "EGID Verification Officer"]),
             patch("egid_core.api.v1.assets.frappe.log_error"),
+            patch("egid_core.api.v1.assets.frappe.logger"),
             patch("egid_core.api.v1.assets.frappe.get_doc") as get_doc,
             self.assertRaises(frappe.PermissionError),
         ):
