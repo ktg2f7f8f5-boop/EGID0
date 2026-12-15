@@ -125,6 +125,7 @@ def get_context():
     owner = dedicated("EGID Owner")
     auditor = bool(
         active_actor and "EGID Read Only Auditor" in role_set
+        and not has_conflicted_egid_roles(role_set)
         and not role_set.intersection({
             "System Manager", "EGID Owner", "EGID Finance Officer",
             "EGID Project Manager", "EGID Verification Officer", "EGID Brokerage Officer",
