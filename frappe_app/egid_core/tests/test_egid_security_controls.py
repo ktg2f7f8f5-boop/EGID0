@@ -250,6 +250,7 @@ class TestEGIDSecurityControls(FrappeTestCase):
             ("system-finance@example.test", {"System Manager", "EGID Finance Officer"}, False, False),
             ("pm-finance@example.test", {"EGID Project Manager", "EGID Finance Officer"}, False, False),
         ]
+        invoice_doc = frappe.get_doc({"doctype": "Sales Invoice"})
         for user, roles, can_read, can_write in cases:
             with (
                 patch.dict(frappe.session, {"user": user}),
@@ -258,16 +259,23 @@ class TestEGIDSecurityControls(FrappeTestCase):
                 patch("egid_core.security.frappe.log_error"),
                 patch("egid_core.security.frappe.logger"),
             ):
-                self.assertEqual(frappe.has_permission("Sales Invoice", "read", user=user), can_read, user)
-                self.assertEqual(frappe.has_permission("Sales Invoice", "write", user=user), can_write, user)
+                self.assertEqual(
+                    frappe.has_permission("Sales Invoice", "read", doc=invoice_doc, user=user),
+                    can_read, user,
+                )
+                self.assertEqual(
+                    frappe.has_permission("Sales Invoice", "write", doc=invoice_doc, user=user),
+                    can_write, user,
+                )
 
+        ledger_doc = frappe.get_doc({"doctype": "GL Entry"})
         with (
             patch.dict(frappe.session, {"user": "finance-only@example.test"}),
             patch("frappe.permissions.get_roles", return_value={"EGID Finance Officer"}),
             patch("egid_core.permissions.frappe.get_roles", return_value={"EGID Finance Officer"}),
         ):
-            self.assertTrue(frappe.has_permission("GL Entry", "read", user="finance-only@example.test"))
-            self.assertFalse(frappe.has_permission("GL Entry", "write", user="finance-only@example.test"))
+            self.assertTrue(frappe.has_permission("GL Entry", "read", doc=ledger_doc, user="finance-only@example.test"))
+            self.assertFalse(frappe.has_permission("GL Entry", "write", doc=ledger_doc, user="finance-only@example.test"))
 
     def test_system_manager_conflicts_are_denied_on_all_financial_parent_records(self):
         from egid_core.permissions import (
