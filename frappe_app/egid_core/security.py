@@ -261,6 +261,22 @@ def require_brokerage_mandate_approver(action="brokerage_mandate_approval"):
     return user
 
 
+def validate_project_assignee(user, allowed_roles, action="project_assignment"):
+    """Validate an enabled assignee with one non-conflicted EGID identity."""
+    if not user:
+        return None
+    roles = _roles_for(user)
+    if (
+        user in {"Guest", "Administrator"}
+        or not frappe.db.exists("User", user)
+        or not frappe.db.get_value("User", user, "enabled")
+        or not roles.intersection(set(allowed_roles or ()))
+        or has_conflicted_egid_roles(roles)
+    ):
+        _deny(action, user, roles, "project_assignee_role_missing_or_conflicted")
+    return user
+
+
 def validate_brokerage_operator_user(user, action="brokerage_assignment"):
     """Validate the target assignee, not only the current actor."""
     roles = _roles_for(user)
