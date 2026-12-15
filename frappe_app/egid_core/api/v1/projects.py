@@ -522,7 +522,11 @@ def add_project_reference(project, reference_type, reference_name,
         "relationship": relationship,
         "reference_note": reference_note,
     })
-    doc.save(ignore_permissions=True)
+    frappe.flags.egid_project_reference_action = True
+    try:
+        doc.save(ignore_permissions=True)
+    finally:
+        frappe.flags.egid_project_reference_action = False
     # Keep legacy textual references synchronized while the domain cutover is staged.
     if reference_type in ("EGID Service Request", "EGID License Compliance Record"):
         linked_record.project_reference = doc.name
