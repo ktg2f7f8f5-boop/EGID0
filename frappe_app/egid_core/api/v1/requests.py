@@ -12,6 +12,11 @@ def _require_any_role(roles):
         frappe.throw("غير مصرح بتنفيذ هذا الإجراء.", frappe.PermissionError)
 
 
+def _require_client():
+    from egid_core.security import require_egid_client
+    return require_egid_client("service_request_submission")
+
+
 def _lock_consultation_days(starts_on, ends_on):
     """Acquire transaction-scoped InnoDB locks for all calendar days in an interval."""
     day = frappe.utils.getdate(starts_on)
@@ -43,7 +48,7 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
                            contact_email=None, company_name=None, preferred_channel="Phone",
                            preferred_contact_window="Flexible", service_catalog_item=None,
                            project_reference=None, request_details=None, contact_data_consent=0):
-    _require_any_role(CLIENT_ROLES)
+    _require_client()
     if str(contact_data_consent).lower() not in ("1", "true", "yes"):
         frappe.throw("يلزم قبول موافقة الخصوصية قبل إرسال الطلب.")
     if request_type not in ("Service Request", "Consultation", "Industrial Opportunity"):
@@ -154,7 +159,7 @@ def _get_owned_consultation(name):
 
 @frappe.whitelist(methods=["POST"])
 def request_consultation_slot(name, requested_datetime):
-    _require_any_role(CLIENT_ROLES)
+    _require_client()
     doc = _get_owned_consultation(name)
     if doc.requested_by != frappe.session.user:
         frappe.throw("لا يمكنك تعديل هذا الطلب.", frappe.PermissionError)
