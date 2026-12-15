@@ -422,7 +422,12 @@ def create_project_from_service_request(service_request, project_title, project_
     # validation hooks and the explicit EGID authorization gate still execute.
     doc.insert(ignore_permissions=True)
     request.project_reference = doc.name
-    request.save(ignore_permissions=True)
+    previous_action = getattr(frappe.flags, "egid_service_request_project_link_action", False)
+    frappe.flags.egid_service_request_project_link_action = True
+    try:
+        request.save(ignore_permissions=True)
+    finally:
+        frappe.flags.egid_service_request_project_link_action = previous_action
     return {"name": doc.name, "service_request": request.name,
             "project_status": doc.project_status, "project_stage": doc.project_stage}
 
