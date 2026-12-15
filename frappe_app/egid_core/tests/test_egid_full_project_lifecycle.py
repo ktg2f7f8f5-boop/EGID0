@@ -344,6 +344,12 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
                 message="طلب معاينة وشراء.",
                 contact_data_consent=1,
             )
+            inquiry = frappe.get_doc("EGID Asset Inquiry", inquiry_result["name"])
+            self.assertTrue(inquiry.contact_data_consent)
+            self.assertTrue(inquiry.consent_text)
+            self.assertTrue(inquiry.consent_timestamp)
+            self.assertEqual(inquiry.privacy_policy_version, "2026-12-14")
+            self.assertTrue(inquiry.consent_purpose)
             brokerage_email = self._make_brokerage_officer(suffix)
             mandate_approver_email = self._make_system_manager(suffix)
             frappe.set_user(brokerage_email)
