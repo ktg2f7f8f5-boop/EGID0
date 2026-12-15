@@ -96,7 +96,24 @@ test("review, publish and pause actions create audit comments", () => {
   assert.match(publish, /doc\.add_comment\("Edit"/);
   assert.match(pause, /doc\.add_comment\("Edit"/);
   assert.match(pause, /doc\.publication_status = "Unpublished"/);
-  assert.match(pause, /_require_any_role\("System Manager", "EGID Verification Officer"\)/);
+  assert.match(pause, /require_verification_officer\("industrial_asset_publication_pause"\)/);
+});
+
+test("asset verification and publication approvals require an independent verifier", () => {
+  for (const [name, action] of [
+    ["review_asset_coordinates", "industrial_asset_coordinate_review"],
+    ["review_asset_license", "industrial_asset_license_review"],
+    ["review_asset", "industrial_asset_verification"],
+    ["publish_asset", "industrial_asset_publication"],
+    ["review_asset_cad_boundary", "industrial_asset_cad_boundary_review"],
+    ["calculate_asset_cad_calibration", "industrial_asset_cad_calibration"]
+  ]) {
+    const start = api.indexOf(`def ${name}(`);
+    const end = api.indexOf("\n\n@frappe.whitelist", start);
+    const block = api.slice(start, end < 0 ? undefined : end);
+    assert.match(block, /require_verification_officer/ , name);
+    assert.doesNotMatch(block, /System Manager/ , name);
+  }
 });
 
 test("pause preserves verification and publication timestamp history", () => {
