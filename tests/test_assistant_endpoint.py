@@ -79,7 +79,22 @@ class AssistantEndpointTests(unittest.TestCase):
             "frappe_app.egid_core.api": types.ModuleType("frappe_app.egid_core.api"),
             "frappe_app.egid_core.api.v1": types.ModuleType("frappe_app.egid_core.api.v1"),
             "frappe_app.egid_core.api.v1.assistant_knowledge": self.knowledge,
+            # The production app is imported as egid_core by Frappe, while
+            # this isolated endpoint test loads it from the repository as
+            # frappe_app.egid_core. Stub the security dependency explicitly
+            # so the test exercises the endpoint rather than the import path.
+            "egid_core": types.ModuleType("egid_core"),
+            "egid_core.security": types.ModuleType("egid_core.security"),
         })
+        sys.modules["egid_core"].__path__ = []
+        sys.modules["egid_core.security"].has_conflicted_egid_roles = lambda roles: (
+            len(set(roles).intersection({
+                "System Manager", "EGID Owner", "EGID Finance Officer",
+                "EGID Project Manager", "EGID Verification Officer",
+                "EGID Brokerage Officer", "EGID Read Only Auditor",
+                "EGID AI Operations Manager", "EGID AI Agent Supervisor",
+            })) > 1
+        )
         self.modules_patch.start()
         for package_name in (
             "frappe_app", "frappe_app.egid_core",
