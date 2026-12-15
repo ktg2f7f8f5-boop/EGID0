@@ -571,7 +571,12 @@ def ensure_plot18_reference_draft():
             doc.coordinate_status = "Submitted"
             backfilled.append("coordinate_status")
         if backfilled:
-            _save_asset_workflow(doc)
+            previous_seed_flag = getattr(frappe.flags, "egid_asset_seed_action", False)
+            frappe.flags.egid_asset_seed_action = True
+            try:
+                _save_asset_workflow(doc)
+            finally:
+                frappe.flags.egid_asset_seed_action = previous_seed_flag
         return {
             "name": doc.name,
             "created": False,
@@ -655,7 +660,12 @@ def ensure_plot18_reference_draft():
             "All source attributes remain unverified."
         ),
     })
-    doc.insert(ignore_permissions=True)
+    previous_seed_flag = getattr(frappe.flags, "egid_asset_seed_action", False)
+    frappe.flags.egid_asset_seed_action = True
+    try:
+        doc.insert(ignore_permissions=True)
+    finally:
+        frappe.flags.egid_asset_seed_action = previous_seed_flag
     return {
         "name": doc.name,
         "created": True,
