@@ -6,6 +6,28 @@ from frappe.tests.utils import FrappeTestCase
 
 
 class TestEGIDFoundation(FrappeTestCase):
+    def test_administrator_is_not_filtered_by_egid_list_query_hooks(self):
+        from egid_core.permissions import (
+            asset_inquiry_query, erpnext_financial_record_query,
+            erpnext_financial_report_query, egid_project_query,
+            expert_availability_query, expert_session_query,
+            license_compliance_query, service_request_query,
+        )
+
+        query_hooks = (
+            asset_inquiry_query,
+            service_request_query,
+            egid_project_query,
+            license_compliance_query,
+            erpnext_financial_report_query,
+            erpnext_financial_record_query,
+            expert_session_query,
+            expert_availability_query,
+        )
+        for query_hook in query_hooks:
+            self.assertIsNone(query_hook("Administrator"), query_hook.__name__)
+            self.assertEqual(query_hook("Guest"), "1=0", query_hook.__name__)
+
     def test_core_doctypes_are_installed(self):
         self.assertTrue(frappe.db.exists("DocType", "EGID Industrial Asset"))
         self.assertTrue(frappe.db.exists("DocType", "EGID Asset Inquiry"))
