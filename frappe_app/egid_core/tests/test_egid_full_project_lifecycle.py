@@ -23,6 +23,38 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             user.insert(ignore_permissions=True)
         return email
 
+    def _make_project_manager(self, suffix):
+        email = f"egid-project-manager-{suffix}@example.test"
+        if not frappe.db.exists("User", email):
+            user = frappe.get_doc({
+                "doctype": "User", "email": email,
+                "first_name": f"EGID Project Manager {suffix}",
+                "enabled": 1, "user_type": "System User", "send_welcome_email": 0,
+            })
+            user.insert(ignore_permissions=True)
+        user = frappe.get_doc("User", email)
+        user.add_roles("EGID Project Manager")
+        frappe.clear_cache(user=email)
+        if "EGID Project Manager" not in set(frappe.get_roles(email)):
+            raise AssertionError("The dedicated EGID Project Manager role was not persisted.")
+        return email
+
+    def _make_verification_officer(self, suffix):
+        email = f"egid-verification-{suffix}@example.test"
+        if not frappe.db.exists("User", email):
+            user = frappe.get_doc({
+                "doctype": "User", "email": email,
+                "first_name": f"EGID Verification Officer {suffix}",
+                "enabled": 1, "user_type": "System User", "send_welcome_email": 0,
+            })
+            user.insert(ignore_permissions=True)
+        user = frappe.get_doc("User", email)
+        user.add_roles("EGID Verification Officer")
+        frappe.clear_cache(user=email)
+        if "EGID Verification Officer" not in set(frappe.get_roles(email)):
+            raise AssertionError("The dedicated EGID Verification Officer role was not persisted.")
+        return email
+
     def _make_finance_officer(self, suffix):
         email = f"egid-finance-{suffix}@example.test"
         if not frappe.db.exists("User", email):
@@ -72,8 +104,10 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             self.assertTrue(service_request.consent_timestamp)
             self.assertTrue(service_request.privacy_policy_version)
 
-            # 2. Project manager converts the request into one canonical project.
-            frappe.set_user("Administrator")
+            # 2. A dedicated Project Manager converts the request into one canonical project.
+            project_manager_email = self._make_project_manager(suffix)
+            verification_email = self._make_verification_officer(suffix)
+            frappe.set_user(project_manager_email)
             project_result = projects.create_project_from_service_request(
                 service_request=service_request.name,
                 project_title=f"مصنع تجريبي - {suffix}",
@@ -157,11 +191,13 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
                 milestone=milestone_result["milestone"],
                 status="In Progress",
             )
+            frappe.set_user(verification_email)
             completed_milestone = projects.update_egid_project_milestone(
                 project=project.name,
                 milestone=milestone_result["milestone"],
                 status="Completed",
             )
+            frappe.set_user(project_manager_email)
             self.assertEqual(completed_milestone["status"], "Completed")
             self.assertTrue(completed_milestone["completed_on"])
 
@@ -196,11 +232,13 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             project.reload()
             project.actual_completion_date = frappe.utils.nowdate()
             project.save()
+            frappe.set_user(verification_email)
             completed = projects.transition_egid_project(
                 project=project.name,
                 project_status="Completed",
                 note="اكتملت دورة المشروع بعد التشغيل والتوسع.",
             )
+            frappe.set_user(project_manager_email)
             self.assertEqual(completed["project_status"], "Completed")
             self.assertEqual(completed["project_stage"], "Closed")
 
@@ -262,7 +300,8 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             self.assertEqual(asset_result["verification_status"], "Pending Review")
             self.assertEqual(asset_result["publication_status"], "Unpublished")
 
-            frappe.set_user("Administrator")
+            verification_email = self._make_verification_officer(suffix)
+            frappe.set_user(verification_email)
             assets.review_asset(asset=asset_name, decision="Verified", notes="مراجعة اختبارية.")
             assets.publish_asset(asset=asset_name)
             asset = frappe.get_doc("EGID Industrial Asset", asset_name)
@@ -361,6 +400,8 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             )
 
             # 4. A completed brokerage deal converts to one canonical EGID project.
+            project_manager_email = self._make_project_manager(suffix)
+            frappe.set_user(project_manager_email)
             project_result = projects.create_project_from_brokerage_deal(
                 brokerage_deal=deal.name,
                 project_title=f"تطوير المصنع بعد الاستحواذ - {suffix}",
