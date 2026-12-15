@@ -99,14 +99,31 @@ def seed_service_catalog_drafts():
 
 
 def ensure_configured_owner_roles():
-    """Grant both owner roles only to the explicitly configured owner account."""
+    """Keep the configured business Owner separate from the Frappe System Manager."""
     owner_user = frappe.conf.get("egid_owner_user")
     if not owner_user:
         return False
     if not frappe.db.exists("User", owner_user):
         frappe.throw("Configured EGID owner user does not exist: {0}".format(owner_user))
     user_doc = frappe.get_doc("User", owner_user)
-    user_doc.add_roles("System Manager", "EGID Owner")
+    # Earlier EGID bootstrap versions granted System Manager to the business Owner.
+    # Remove that direct grant; never remove roles inherited from a Role Profile silently.
+    if "System Manager" in {row.role for row in user_doc.roles}:
+        user_doc.remove_roles("System Manager")
+    user_doc = frappe.get_doc("User", owner_user)
+    user_doc.add_roles("EGID Owner")
+    frappe.clear_cache(user=owner_user)
+    effective_roles = set(frappe.get_roles(owner_user))
+    conflicts = effective_roles.intersection({
+        "System Manager", "EGID Finance Officer", "EGID Project Manager",
+        "EGID Verification Officer", "EGID Brokerage Officer", "EGID Read Only Auditor",
+    })
+    if conflicts:
+        frappe.throw(
+            "Configured EGID Owner account has conflicting roles: {0}. "
+            "Remove them from direct assignments or Role Profiles before migration."
+            .format(", ".join(sorted(conflicts)))
+        )
     return True
 
 def before_install():
