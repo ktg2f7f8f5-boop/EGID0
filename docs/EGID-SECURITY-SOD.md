@@ -8,7 +8,7 @@ Status: enforced in application APIs and DocType controllers; runtime verificati
 |---|---|---|
 | Record/reconcile commission and consultation settlements | EGID Finance Officer | EGID Owner, System Manager, Project Manager, Verification Officer, Brokerage Officer, Read Only Auditor |
 | Final owner approval of financial disclosure/settlement | EGID Owner | Finance Officer, System Manager, Project Manager, Verification Officer, Brokerage Officer, Read Only Auditor |
-| Project execution and ordinary project workflow | EGID Project Manager | System Manager, Owner, Finance Officer, Verification Officer, Brokerage Officer |
+| Project execution and ordinary project workflow | EGID Project Manager | System Manager, Owner, Finance Officer, Verification Officer, Brokerage Officer, Read Only Auditor |
 | Brokerage case, offer, viewing, and deal execution | EGID Brokerage Officer | System Manager, Owner, Finance Officer, Project Manager, Verification Officer, Read Only Auditor |
 | Brokerage mandate activation | System Manager (separate approver) | Brokerage Officer, Owner, Finance Officer, Project Manager, Verification Officer, Read Only Auditor |
 | Independent verification and approval | EGID Verification Officer | System Manager, Owner, Finance Officer, Project Manager, Brokerage Officer, Read Only Auditor |
