@@ -81,6 +81,11 @@ class EGIDProject(Document):
         else:
             frappe.throw("تعديل المشروع متاح لمدير المشروع أو من خلال إجراء مراجعة مخول.", frappe.PermissionError)
 
+        from egid_core.security import validate_project_assignee
+        if self.is_new() and self.project_manager:
+            validate_project_assignee(
+                self.project_manager, {"EGID Project Manager"}, "project_manager_initial_assignment"
+            )
         if self.estimated_investment is not None and self.estimated_investment < 0:
             frappe.throw("لا يمكن أن تكون قيمة الاستثمار التقديرية سالبة.")
 
@@ -117,7 +122,27 @@ class EGIDProject(Document):
         previous_responsibilities = {
             row.name: row for row in (previous.responsibilities or [])
         } if previous else {}
+        from egid_core.security import validate_project_assignee
         for responsibility in self.responsibilities or []:
+            if responsibility.responsibility == "EGID":
+                validate_project_assignee(
+                    responsibility.assigned_user,
+                    {"EGID Project Manager", "EGID Verification Officer", "EGID Brokerage Officer", "EGID Finance Officer"},
+                    "project_responsibility_assignee",
+                )
+            elif responsibility.assigned_user:
+                frappe.throw("لا يجوز إسناد مستخدم داخلي عندما تكون المسؤولية على العميل أو جهة خارجية أو مؤجلة.")
+            if responsibility.responsibility == "Client Internal Team" and not responsibility.client_responsible_name:
+                frappe.throw("يرجى تحديد مسؤول فريق العميل الداخلي.")
+            if responsibility.responsibility == "External Approved Party":
+                if not responsibility.external_provider_verified or not responsibility.external_agreement_signed or not responsibility.external_agreement_file:
+                    frappe.throw("لا يجوز بدء الجهة الخارجية قبل التحقق وتوقيع الاتفاق المكتوب.")
+                if not frappe.db.exists("File", {"file_url": responsibility.external_agreement_file, "is_private": 1}):
+                    frappe.throw("يجب حفظ اتفاق الجهة الخارجية كمرفق خاص.")
+            if responsibility.requirement_status in ("Not Required", "Deferred") and responsibility.responsibility != "Deferred / Not Required":
+                frappe.throw("يجب أن تتوافق حالة المتطلب مع جهة المسؤولية المؤجلة أو غير المطلوبة.")
+            if responsibility.responsibility == "Deferred / Not Required" and responsibility.requirement_status not in ("Not Required", "Deferred"):
+                frappe.throw("لا يمكن تأجيل مسؤولية لمتطلب مطلوب أو اختياري.")
             old_responsibility = previous_responsibilities.get(responsibility.name)
             status_changed = not old_responsibility or old_responsibility.status != responsibility.status
             if status_changed and responsibility.status == "Completed":
@@ -137,6 +162,12 @@ class EGIDProject(Document):
                 responsibility.completed_by = None
 
         for milestone in self.milestones or []:
+            if milestone.responsible_user:
+                validate_project_assignee(
+                    milestone.responsible_user,
+                    {"System Manager", "EGID Project Manager", "EGID Verification Officer", "EGID Brokerage Officer", "EGID Finance Officer"},
+                    "project_milestone_assignee",
+                )
             if milestone.status == "Completed" and not milestone.completed_on:
                 frappe.throw("يلزم تسجيل تاريخ إتمام كل مرحلة مكتملة.")
             if milestone.status != "Completed" and milestone.completed_on:
@@ -177,6 +208,12 @@ class EGIDProject(Document):
                 else:
                     from egid_core.security import require_project_manager
                     require_project_manager("project_document_workflow_change")
+            if previous and self.project_manager != previous.project_manager:
+                if not getattr(frappe.flags, "egid_project_manager_assignment_action", False):
+                    frappe.throw("تغيير مدير المشروع يتم حصرياً من خلال إجراء الإسناد المعتمد.", frappe.PermissionError)
+                validate_project_assignee(
+                    self.project_manager, {"EGID Project Manager"}, "project_manager_assignment"
+                )
             if previous and (
                 self.brokerage_officer != previous.brokerage_officer
                 or self.finance_officer != previous.finance_officer
