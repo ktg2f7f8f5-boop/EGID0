@@ -50,7 +50,7 @@ def asset_inquiry_has_permission(doc, user=None, ptype=None):
     if user in {"Guest", "Administrator"} or has_conflicted_egid_roles(roles):
         return False
     if roles.intersection(INQUIRY_STAFF_ROLES):
-        return None
+        return True
     if "EGID Client" not in roles:
         return False
     if ptype == "read":
@@ -104,7 +104,7 @@ def service_request_has_permission(doc, user=None, ptype=None):
             and ptype in ("write", "create", "delete", "submit", "cancel", "amend", "share")
         ):
             return False
-        return None
+        return True
     if ptype == "read" and doc is not None:
         if "EGID Client" in roles:
             return doc.get("requested_by") == user
@@ -203,7 +203,7 @@ def license_compliance_has_permission(doc, user=None, ptype=None):
             _record_denial("license_compliance." + str(ptype or "read"), user, roles,
                            "compliance_dual_role_denied")
             return False
-        return None
+        return True
     return False
 
 
@@ -241,13 +241,13 @@ def erpnext_financial_report_has_permission(doc, user=None, ptype=None):
     from egid_core.security import _record_denial, has_conflicted_finance_roles
 
     if not doc:
-        return None
+        return True
     sensitive_report = (
         getattr(doc, "ref_doctype", None) in ERP_FINANCIAL_REPORT_DOCTYPES
         or getattr(doc, "report_type", None) in {"Query Report", "Script Report"}
     )
     if not sensitive_report:
-        return None
+        return True
 
     user = user or frappe.session.user
     roles = _roles(user)
@@ -331,14 +331,14 @@ def egid_finance_record_has_permission(doc, user=None, ptype=None):
                        "finance_role_missing")
         return False
     if ptype in ("read", "report", "export", "print", "email"):
-        return None
+        return True
     if ptype in ("write", "create"):
         # Owner is permanently read-only, including accounts with a Finance role profile.
         if "EGID Owner" in roles or "EGID Finance Officer" not in roles:
             _record_denial("financial_record." + str(ptype), user, roles,
                            "owner_finance_write_conflict")
             return False
-        return None
+        return True
     return False
 
 
@@ -357,9 +357,9 @@ def egid_project_has_permission(doc, user=None, ptype=None):
     if user == "Guest":
         return False
     if roles.intersection(PROJECT_STAFF_ROLES):
-        return None
+        return True
     if "EGID Owner" in roles:
-        return None if ptype == "read" else False
+        return True if ptype == "read" else False
     if not roles.intersection({"EGID Brokerage Officer", "EGID Finance Officer"}):
         return False
     if ptype != "read":
@@ -402,9 +402,9 @@ def expert_session_has_permission(doc, user=None, ptype=None):
     if user in {"Guest", "Administrator"} or has_conflicted_egid_roles(roles):
         return False
     if roles.intersection(EXPERT_STAFF_ROLES):
-        return None
+        return True
     if doc is None:
-        return None if ptype == "read" and roles.intersection({"EGID Client", "EGID Expert"}) else False
+        return True if ptype == "read" and roles.intersection({"EGID Client", "EGID Expert"}) else False
     if "EGID Client" in roles:
         return ptype == "read" and doc.get("client_user") == user
     if "EGID Expert" in roles:
@@ -439,9 +439,9 @@ def expert_availability_has_permission(doc, user=None, ptype=None):
     if has_conflicted_egid_roles(roles):
         return False
     if roles.intersection(EXPERT_STAFF_ROLES):
-        return None
+        return True
     if "EGID Expert" in roles:
         if doc is None:
-            return None if ptype == "read" else False
+            return True if ptype == "read" else False
         return doc.get("expert_user") == user and ptype in ("read", "write")
     return False
