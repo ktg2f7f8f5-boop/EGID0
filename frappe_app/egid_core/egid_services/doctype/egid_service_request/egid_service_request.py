@@ -1,9 +1,7 @@
 import frappe
 from frappe.model.document import Document
 
-CONSENT_TEXT = "أوافق على حفظ رقم الهاتف وموعد التواصل للرد على طلبي، وفق سياسة الخصوصية وقانون حماية البيانات رقم 151 لسنة 2020."
 PROVIDER_ACK = "إذا اخترت جهة خارجية: أفهم أنها لن تبدأ العمل قبل توقيع اتفاق مكتوب بيني وبينها."
-PRIVACY_POLICY_VERSION = "2026-12-12"
 
 
 class EGIDServiceRequest(Document):
@@ -121,6 +119,15 @@ class EGIDServiceRequest(Document):
             frappe.throw("يرجى إدخال رقم هاتف أو بريد إلكتروني واحد على الأقل.")
         if not self.contact_data_consent:
             frappe.throw("يلزم تسجيل الموافقة الصريحة على حفظ بيانات التواصل للرد على الطلب.")
+        if self.is_new():
+            # Snapshot the customer's explicit opt-in before validating its immutable fields.
+            # Never synthesize consent when the checkbox is absent or unchecked.
+            from egid_core.privacy import build_contact_data_consent_snapshot
+            self.update(build_contact_data_consent_snapshot())
+            self.status = "Received"
+            self.requested_by = user
+            self.provider_agreement_acknowledgment = PROVIDER_ACK
+            self.external_provider_agreement_signed = 0
         if not all((
             self.consent_text, self.consent_timestamp,
             self.privacy_policy_version, self.consent_purpose,
@@ -199,13 +206,7 @@ class EGIDServiceRequest(Document):
             self.consultation_payment_reviewed_by = None
             self.consultation_payment_reviewed_on = None
             self.status = "Received"
-            self.requested_by = frappe.session.user
-            self.consent_text = CONSENT_TEXT
-            self.consent_timestamp = frappe.utils.now_datetime()
-            self.privacy_policy_version = PRIVACY_POLICY_VERSION
-            self.consent_purpose = "الرد على الطلب والتواصل بشأنه فقط"
-            self.provider_agreement_acknowledgment = PROVIDER_ACK
-            self.external_provider_agreement_signed = 0
+            self.requested_by = user
 
     def before_insert(self):
         if frappe.session.user == "Guest":
