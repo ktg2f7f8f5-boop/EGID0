@@ -133,7 +133,13 @@ def egid_comment_has_permission(doc, ptype="read", user=None, debug=False):
     from egid_core.security import has_conflicted_egid_roles
 
     user = user or frappe.session.user
-    if user in {"Guest", "Administrator"} or has_conflicted_egid_roles(_roles(user)):
+    if user == "Guest":
+        return False
+    # The EGID deny-only hook must not block Frappe Administrator's native
+    # Comment permission path for records outside the customer timeline.
+    if user == "Administrator":
+        return True
+    if has_conflicted_egid_roles(_roles(user)):
         return False
     if ptype != "read":
         # True means this deny-only hook has no objection; Frappe continues
