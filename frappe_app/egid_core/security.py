@@ -28,7 +28,11 @@ def has_conflicted_egid_roles(roles):
     roles = set(roles or ())
     internal = roles.intersection(INTERNAL_ACTOR_ROLES)
     external = roles.intersection(EXTERNAL_ACTOR_ROLES)
-    if len(internal) > 1 or (internal and external):
+    if len(internal) > 1 and internal != {
+        "EGID AI Operations Manager", "EGID AI Agent Supervisor",
+    }:
+        return True
+    if internal and external:
         return True
     if "EGID Client" in external and len(external) > 1:
         return True
