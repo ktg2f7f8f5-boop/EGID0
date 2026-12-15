@@ -530,11 +530,11 @@ class TestEGIDFoundation(FrappeTestCase):
         from egid_core.permissions import egid_finance_record_has_permission
 
         with patch("egid_core.permissions.frappe.get_roles", return_value=["EGID Owner"]):
-            self.assertIsNone(egid_finance_record_has_permission(None, "owner@example.test", "read"))
+            self.assertTrue(egid_finance_record_has_permission(None, "owner@example.test", "read"))
             self.assertFalse(egid_finance_record_has_permission(None, "owner@example.test", "write"))
         with patch("egid_core.permissions.frappe.get_roles", return_value=["EGID Finance Officer"]):
-            self.assertIsNone(egid_finance_record_has_permission(None, "finance@example.test", "read"))
-            self.assertIsNone(egid_finance_record_has_permission(None, "finance@example.test", "create"))
+            self.assertTrue(egid_finance_record_has_permission(None, "finance@example.test", "read"))
+            self.assertTrue(egid_finance_record_has_permission(None, "finance@example.test", "create"))
         for role in ("EGID Read Only Auditor", "System Manager", "EGID Brokerage Officer", "EGID Client"):
             with patch("egid_core.permissions.frappe.get_roles", return_value=[role]):
                 self.assertFalse(egid_finance_record_has_permission(None, "other@example.test", "read"), role)
