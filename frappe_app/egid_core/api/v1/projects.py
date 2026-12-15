@@ -268,9 +268,8 @@ def get_egid_project_overview():
 @frappe.whitelist(methods=["GET"])
 def get_my_egid_portal_overview():
     """Return a safe, owner-scoped customer summary without granting Desk project reads."""
-    user = frappe.session.user
-    if user == "Guest" or "EGID Client" not in set(frappe.get_roles(user)):
-        frappe.throw("يلزم تسجيل الدخول بحساب عميل EGID لعرض ملفك.", frappe.PermissionError)
+    from egid_core.security import require_egid_client
+    user = require_egid_client("customer_portal_overview")
 
     requests = frappe.get_all(
         "EGID Service Request",
