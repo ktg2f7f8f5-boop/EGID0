@@ -872,7 +872,7 @@ class TestEGIDFoundation(FrappeTestCase):
         existing.publication_status = "Unpublished"
         with (
             patch("egid_core.api.v1.assets.frappe.get_roles",
-                  return_value=["System Manager"]),
+                  return_value=["EGID Verification Officer"]),
             patch("egid_core.api.v1.assets.frappe.db.get_value",
                   return_value="EGID-AST-00018"),
             patch("egid_core.api.v1.assets.frappe.get_doc", return_value=existing) as get_doc,
