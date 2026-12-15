@@ -467,3 +467,54 @@ class TestEGIDSecurityControls(FrappeTestCase):
         self.assertIn("غير مصرح", message)
         self.assertNotIn("EGID Owner", message)
         self.assertNotIn("EGID Finance Officer", message)
+
+    def test_customer_write_guard_rejects_staff_and_mixed_role_accounts(self):
+        from egid_core.security import require_egid_client
+
+        self._check(
+            require_egid_client, "client-only@example.test",
+            {"EGID Client"}, "client.submission", True,
+        )
+        denied = (
+            ("Guest", set()),
+            ("Administrator", {"System Manager", "EGID Client"}),
+            ("client-finance@example.test", {"EGID Client", "EGID Finance Officer"}),
+            ("client-owner@example.test", {"EGID Client", "EGID Owner"}),
+            ("client-staff@example.test", {"EGID Client", "EGID Project Manager"}),
+            ("staff-only@example.test", {"EGID Brokerage Officer"}),
+        )
+        for user, roles in denied:
+            self._check(
+                require_egid_client, user, roles, "client.submission.denied", False,
+            )
+
+    def test_customer_submission_apis_deny_non_customer_accounts_before_writes(self):
+        from egid_core.api.v1 import assets, requests
+
+        with (
+            patch.dict(frappe.session, {"user": "egid.finance@example.test"}),
+            patch("egid_core.security.frappe.get_roles", return_value={"EGID Finance Officer"}),
+            patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
+            patch("egid_core.api.v1.assets.frappe.get_doc") as asset_get_doc,
+            self.assertRaises(frappe.PermissionError),
+        ):
+            assets.submit_asset(
+                asset_title="Test asset", asset_type="Factory", city="Cairo",
+            )
+        asset_get_doc.assert_not_called()
+
+        with (
+            patch.dict(frappe.session, {"user": "egid.expert@example.test"}),
+            patch("egid_core.security.frappe.get_roles", return_value={"EGID Expert"}),
+            patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
+            patch("egid_core.api.v1.requests.frappe.get_doc") as request_get_doc,
+            self.assertRaises(frappe.PermissionError),
+        ):
+            requests.create_service_request(
+                request_type="Industrial Opportunity", subject="Test",
+                contact_name="Test", contact_data_consent=1,
+            )
+        request_get_doc.assert_not_called()
+
