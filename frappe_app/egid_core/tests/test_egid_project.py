@@ -293,6 +293,7 @@ class TestEGIDProject(FrappeTestCase):
             patch.dict(frappe.session, {"user": "pm-delivery@example.test"}),
             patch("egid_core.api.v1.projects.frappe.get_roles", return_value={"EGID Project Manager"}),
             patch("egid_core.api.v1.projects.frappe.log_error"),
+            patch("egid_core.api.v1.projects.frappe.logger"),
             patch("egid_core.api.v1.projects.frappe.throw", side_effect=frappe.PermissionError),
             patch("egid_core.api.v1.projects.frappe.get_doc") as get_doc,
         ):
