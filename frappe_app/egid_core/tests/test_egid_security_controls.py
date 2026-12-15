@@ -306,13 +306,18 @@ class TestEGIDSecurityControls(FrappeTestCase):
         ):
             self.assertTrue(erpnext_financial_report_has_permission(report, "owner-report@example.test", "read"))
             self.assertFalse(erpnext_financial_report_has_permission(report, "owner-report@example.test", "write"))
+        raw_sql_report = frappe._dict(ref_doctype="User", report_type="Query Report")
         with (
             patch("egid_core.permissions.frappe.get_roles", return_value={"System Manager"}),
             patch("egid_core.security.frappe.log_error"),
             patch("egid_core.security.frappe.logger"),
         ):
             self.assertFalse(erpnext_financial_report_has_permission(report, "system-report@example.test", "read"))
-            self.assertIn("not in", erpnext_financial_report_query("system-report@example.test"))
+            self.assertFalse(erpnext_financial_report_has_permission(raw_sql_report, "system-report@example.test", "read"))
+            query = erpnext_financial_report_query("system-report@example.test")
+            self.assertIn("not in", query)
+            self.assertIn("Query Report", query)
+            self.assertIn("Script Report", query)
 
     def test_system_manager_conflicts_are_denied_on_all_financial_parent_records(self):
         from egid_core.permissions import (
