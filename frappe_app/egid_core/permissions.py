@@ -120,6 +120,10 @@ def service_request_has_permission(doc, user=None, ptype=None):
             and ptype in ("write", "create", "delete", "submit", "cancel", "amend", "share")
         ):
             return False
+        if "EGID Finance Officer" in roles and not roles.intersection(privileged_request_staff):
+            # Finance already has explicit read-only DocType permissions; defer
+            # to Frappe rather than short-circuiting the native permission matrix.
+            return None
         return True
     if ptype == "read" and doc is not None:
         if "EGID Client" in roles:
@@ -225,7 +229,8 @@ def license_compliance_has_permission(doc, user=None, ptype=None):
             _record_denial("license_compliance." + str(ptype or "read"), user, roles,
                            "compliance_dual_role_denied")
             return False
-        return True
+        # The DocType permission matrix is the grant source for these roles.
+        return None
     return False
 
 
@@ -353,7 +358,8 @@ def egid_finance_record_has_permission(doc, user=None, ptype=None):
                        "finance_role_missing")
         return False
     if ptype in ("read", "report", "export", "print", "email"):
-        return True
+        # Owner access is already granted read-only by DocType permissions.
+        return None if "EGID Owner" in roles else True
     if ptype in ("write", "create"):
         # Owner is permanently read-only, including accounts with a Finance role profile.
         if "EGID Owner" in roles or "EGID Finance Officer" not in roles:
@@ -379,9 +385,11 @@ def egid_project_has_permission(doc, user=None, ptype=None):
     if user == "Guest":
         return False
     if roles.intersection(PROJECT_STAFF_ROLES):
-        return True
+        # Defer to the DocType permission matrix. A truthy hook result would
+        # override role-level restrictions, including the Auditor's read-only grant.
+        return None
     if "EGID Owner" in roles:
-        return True if ptype == "read" else False
+        return None if ptype == "read" else False
     if not roles.intersection({"EGID Brokerage Officer", "EGID Finance Officer"}):
         return False
     if ptype != "read":
