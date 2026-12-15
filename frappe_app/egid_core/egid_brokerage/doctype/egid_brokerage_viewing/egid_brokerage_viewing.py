@@ -4,6 +4,8 @@ from frappe.model.document import Document
 
 class EGIDBrokerageViewing(Document):
     def validate(self):
+        from egid_core.security import require_brokerage_operator
+        require_brokerage_operator("brokerage_viewing_document_workflow")
         case = frappe.get_doc("EGID Brokerage Case", self.brokerage_case)
         if case.industrial_asset != self.industrial_asset or case.client != self.client:
             frappe.throw("Viewing asset and client must match its brokerage case.")
