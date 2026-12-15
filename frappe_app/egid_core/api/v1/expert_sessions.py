@@ -29,6 +29,37 @@ def _actor():
     return user, set(frappe.get_roles(user))
 
 
+def _require_expert_staff(roles):
+    """Reject mixed/conflicted privileged identities before broad expert operations."""
+    from egid_core.security import (
+        has_conflicted_finance_roles,
+        require_owner_approver,
+        require_project_manager,
+        require_verification_officer,
+    )
+
+    roles = set(roles or ())
+    if has_conflicted_finance_roles(roles):
+        frappe.throw("لا يمكن تنفيذ عمليات الخبراء لحساب يحمل أدواراً متعارضة.", frappe.PermissionError)
+    if "System Manager" in roles:
+        if roles.intersection({
+            "EGID Owner", "EGID Finance Officer", "EGID Project Manager",
+            "EGID Verification Officer", "EGID Brokerage Officer", "EGID Read Only Auditor",
+        }):
+            frappe.throw("حساب مدير النظام يحمل أدواراً متعارضة.", frappe.PermissionError)
+        return
+    if "EGID Owner" in roles:
+        require_owner_approver("expert_operations")
+        return
+    if "EGID Project Manager" in roles:
+        require_project_manager("expert_operations")
+        return
+    if "EGID Verification Officer" in roles:
+        require_verification_officer("expert_operations")
+        return
+    frappe.throw("عمليات الخبراء متاحة للمسؤولين المخولين فقط.", frappe.PermissionError)
+
+
 def _payload(payload):
     if isinstance(payload, str):
         try:
@@ -62,6 +93,8 @@ def _approved_expert(user):
 def _availability_actor(target_user=None):
     user, roles = _actor()
     staff = bool(roles & STAFF_ROLES)
+    if staff:
+        _require_expert_staff(roles)
     if EXPERT_ROLE not in roles and not staff:
         frappe.throw("إدارة التوافر متاحة للخبير المعتمد أو فريق EGID فقط.", frappe.PermissionError)
     target = (target_user or user) if staff else user
@@ -142,9 +175,9 @@ def delete_expert_availability(name=None):
 
 @frappe.whitelist(methods=["POST"])
 def request_expert_session(payload=None):
-    user, roles = _actor()
-    if "EGID Client" not in roles:
-        frappe.throw("هذه الخدمة متاحة لحساب عميل EGID فقط.", frappe.PermissionError)
+    from egid_core.security import require_egid_client
+    user = require_egid_client("expert_session_request")
+    roles = set(frappe.get_roles(user))
     data = _payload(payload)
     allowed = {"service_request", "session_type", "preferred_start", "preferred_end", "session_mode", "client_notes"}
     if set(data) - allowed:
@@ -185,6 +218,7 @@ def request_expert_session(payload=None):
 def get_my_expert_sessions():
     user, roles = _actor()
     if roles & STAFF_ROLES:
+        _require_expert_staff(roles)
         filters = {}
     elif EXPERT_ROLE in roles and _approved_expert(user):
         filters = {"expert_user": user}
@@ -259,6 +293,8 @@ def manage_expert_session(session_name=None, payload=None):
         frappe.throw("تحديث الجلسة يحتوي على حقول غير مسموح بها.")
     doc = frappe.get_doc("EGID Expert Session", (session_name or "").strip())
     staff = bool(roles & STAFF_ROLES)
+    if staff:
+        _require_expert_staff(roles)
     assigned_expert = EXPERT_ROLE in roles and doc.expert_user == user and bool(_approved_expert(user))
     if not (staff or assigned_expert):
         frappe.throw("إدارة الجلسة متاحة لفريق EGID أو الخبير المعين والمعتمد فقط.", frappe.PermissionError)
