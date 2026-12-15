@@ -405,6 +405,18 @@ class TestEGIDProject(FrappeTestCase):
         )
 
 
+    def test_owner_has_read_only_project_scope_including_financial_summary(self):
+        from egid_core.permissions import egid_project_has_permission, egid_project_query
+
+        with patch("frappe.get_roles", return_value=["EGID Owner"]):
+            self.assertIsNone(egid_project_query("owner@example.test"))
+            self.assertIsNone(egid_project_has_permission(
+                frappe._dict(), "owner@example.test", "read"
+            ))
+            self.assertFalse(egid_project_has_permission(
+                frappe._dict(), "owner@example.test", "write"
+            ))
+
     def test_project_auditor_keeps_portfolio_read_scope_without_mutation(self):
         from egid_core.permissions import (
             egid_project_has_permission, egid_project_query,
