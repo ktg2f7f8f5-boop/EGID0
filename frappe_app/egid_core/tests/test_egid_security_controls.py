@@ -933,3 +933,47 @@ class TestEGIDSecurityControls(FrappeTestCase):
             with self.assertRaises(frappe.PermissionError):
                 doc.validate()
 
+    def test_project_assignee_validators_reject_mixed_and_external_identities(self):
+        from egid_core.api.v1.projects import (
+            _validate_milestone_assignee, _validate_project_manager,
+        )
+
+        for validator, user, roles in (
+            (_validate_project_manager, "pm-finance-target@example.test",
+             {"EGID Project Manager", "EGID Finance Officer"}),
+            (_validate_milestone_assignee, "broker-client-target@example.test",
+             {"EGID Brokerage Officer", "EGID Client"}),
+        ):
+            with (
+                patch("egid_core.security.frappe.db.exists", return_value=True),
+                patch("egid_core.security.frappe.db.get_value", return_value=1),
+                patch("egid_core.security.frappe.get_roles", return_value=roles),
+                patch("egid_core.security.frappe.log_error"),
+                patch("egid_core.security.frappe.logger"),
+                patch("egid_core.security.frappe.throw", side_effect=frappe.PermissionError),
+            ):
+                with self.assertRaises(frappe.PermissionError):
+                    validator(user)
+
+    def test_project_manager_field_cannot_be_changed_outside_assignment_api(self):
+        from egid_core.egid_projects.doctype.egid_project.egid_project import EGIDProject
+
+        doc = EGIDProject({
+            "doctype": "EGID Project", "name": "EGID-PRJ-ASSIGNMENT-TEST",
+            "project_manager": "new-pm@example.test",
+        })
+        doc.get_doc_before_save = lambda: frappe._dict(
+            project_manager="old-pm@example.test", milestones=[], responsibilities=[],
+        )
+        with (
+            patch.dict(frappe.session, {"user": "project-manager@example.test"}),
+            patch("frappe.get_roles", return_value={"EGID Project Manager"}),
+            patch("egid_core.security.frappe.db.exists", return_value=True),
+            patch("egid_core.security.frappe.db.get_value", return_value=1),
+            patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
+            patch("egid_core.security.frappe.throw", side_effect=frappe.PermissionError),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                doc.validate()
+
