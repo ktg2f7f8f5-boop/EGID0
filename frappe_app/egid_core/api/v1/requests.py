@@ -105,7 +105,12 @@ def transition_service_request(name, status, assigned_to=None):
     if assigned_to:
         doc.assigned_to = assigned_to
     doc.status = status
-    doc.save()
+    previous_action = getattr(frappe.flags, "egid_service_request_workflow_action", False)
+    frappe.flags.egid_service_request_workflow_action = True
+    try:
+        doc.save(ignore_permissions=True)
+    finally:
+        frappe.flags.egid_service_request_workflow_action = previous_action
     if status == "Assigned" and not doc.follow_up_event:
         # Internal reminder only; it is not a confirmed customer appointment.
         starts_on = frappe.utils.now_datetime() + timedelta(days=1)
@@ -138,7 +143,12 @@ def confirm_external_provider_agreement(name, agreement_signed, agreement_file, 
     doc.provider_agreement_reference = agreement_reference
     doc.provider_agreement_signed_on = frappe.utils.now_datetime()
     doc.external_provider_agreement_signed = 1
-    doc.save()
+    previous_action = getattr(frappe.flags, "egid_service_request_agreement_action", False)
+    frappe.flags.egid_service_request_agreement_action = True
+    try:
+        doc.save(ignore_permissions=True)
+    finally:
+        frappe.flags.egid_service_request_agreement_action = previous_action
     return {"name": doc.name, "external_provider_agreement_signed": 1}
 
 
@@ -157,7 +167,12 @@ def confirm_service_cost(name, service_cost, confirmation_file):
     doc.service_cost_confirmed_on = frappe.utils.now_datetime()
     # Finance officers may perform this controlled operation only through this
     # role-checked endpoint; they do not receive generic document write access.
-    doc.save(ignore_permissions=True)
+    previous_action = getattr(frappe.flags, "egid_service_request_finance_action", False)
+    frappe.flags.egid_service_request_finance_action = True
+    try:
+        doc.save(ignore_permissions=True)
+    finally:
+        frappe.flags.egid_service_request_finance_action = previous_action
     return {"name": doc.name, "service_cost": doc.service_cost, "service_cost_confirmed": 1}
 
 
@@ -387,7 +402,12 @@ def confirm_consultation_appointment(name):
     doc.consultation_duration_minutes = 60
     doc.consultation_event = event.name
     doc.consultation_appointment_status = "Confirmed"
-    doc.save(ignore_permissions=True)
+    previous_action = getattr(frappe.flags, "egid_consultation_appointment_action", False)
+    frappe.flags.egid_consultation_appointment_action = True
+    try:
+        doc.save(ignore_permissions=True)
+    finally:
+        frappe.flags.egid_consultation_appointment_action = previous_action
     return {"name": doc.name, "appointment_status": "Confirmed",
             "event": event.name, "starts_on": str(starts_on),
             "ends_on": str(ends_on), "duration_minutes": 60}
