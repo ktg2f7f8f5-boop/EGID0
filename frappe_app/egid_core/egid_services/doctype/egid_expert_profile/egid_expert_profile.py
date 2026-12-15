@@ -4,22 +4,18 @@ from frappe.model.document import Document
 from frappe.utils import now_datetime
 
 
-REVIEW_ROLES = {"System Manager", "EGID Owner", "EGID Project Manager", "EGID Verification Officer"}
-
-
 class EGIDExpertProfile(Document):
     def validate(self):
-        roles = set(frappe.get_roles(frappe.session.user))
+        from egid_core.security import require_verification_officer
+
         previous = self.get_doc_before_save() if not self.is_new() else None
 
         if previous and previous.approval_status != self.approval_status:
-            if not roles.intersection(REVIEW_ROLES):
-                frappe.throw(_("Only authorized EGID reviewers may change provider approval status."), frappe.PermissionError)
+            require_verification_officer("expert_profile_approval")
 
         if self.approval_status == "Approved":
-            if not roles.intersection(REVIEW_ROLES):
-                if not previous or previous.approval_status != "Approved":
-                    frappe.throw(_("Provider approval requires an authorized EGID reviewer."), frappe.PermissionError)
+            if not previous or previous.approval_status != "Approved":
+                require_verification_officer("expert_profile_approval")
             if not self.reviewed_by:
                 self.reviewed_by = frappe.session.user
             if not self.reviewed_on:
@@ -28,12 +24,10 @@ class EGIDExpertProfile(Document):
         if self.public_listing_enabled:
             if self.approval_status != "Approved":
                 frappe.throw(_("A provider must be approved before public listing can be enabled."))
-            if not roles.intersection(REVIEW_ROLES):
-                frappe.throw(_("Only authorized EGID reviewers may enable public provider listing."), frappe.PermissionError)
+            require_verification_officer("expert_profile_public_listing")
 
         if self.provider_user:
-            if not roles.intersection(REVIEW_ROLES):
-                frappe.throw(_("Only authorized EGID reviewers may link an expert login account."), frappe.PermissionError)
+            require_verification_officer("expert_profile_login_link")
             if "EGID Expert" not in set(frappe.get_roles(self.provider_user)):
                 frappe.throw(_("The linked account must have the EGID Expert role."))
             existing = frappe.db.get_value(
