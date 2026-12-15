@@ -59,6 +59,18 @@ class TestEGIDExpertProfile(FrappeTestCase):
             with self.assertRaises(frappe.PermissionError):
                 doc.validate()
 
+    def test_expert_profiles_are_retained_and_cannot_be_deleted(self):
+        meta = frappe.get_meta("EGID Expert Profile")
+        self.assertFalse(any(permission.delete for permission in meta.permissions))
+        doc = frappe.get_doc({
+            "doctype": "EGID Expert Profile",
+            "provider_name": "_Test EGID Expert Retention",
+            "provider_type": "Individual Expert",
+            "service_category": "Engineering",
+        })
+        with self.assertRaises(frappe.PermissionError):
+            doc.on_trash()
+
     def test_public_listing_requires_approval(self):
         doc = frappe.get_doc({
             "doctype": "EGID Expert Profile",
