@@ -33,6 +33,8 @@ test("authenticated customer inquiry endpoint does not require Desk access", () 
   const inquiryStart = assets.indexOf("def submit_inquiry");
   const inquiry = assets.slice(inquiryStart, assets.indexOf("def review_asset(", inquiryStart));
   assert.match(inquiry, /require_egid_client\("industrial_asset_inquiry_submission"\)/);
+  assert.match(inquiry, /contact_data_consent=0/);
+  assert.match(inquiry, /build_contact_data_consent_snapshot/);
   assert.match(inquiry, /asset_doc\.verification_status != "Verified"/);
   assert.match(inquiry, /asset_doc\.publication_status != "Published"/);
   assert.match(inquiry, /doc\.insert\(ignore_permissions=True\)/);
