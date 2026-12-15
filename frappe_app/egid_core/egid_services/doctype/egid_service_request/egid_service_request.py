@@ -121,6 +121,15 @@ class EGIDServiceRequest(Document):
             frappe.throw("يرجى إدخال رقم هاتف أو بريد إلكتروني واحد على الأقل.")
         if not self.contact_data_consent:
             frappe.throw("يلزم تسجيل الموافقة الصريحة على حفظ بيانات التواصل للرد على الطلب.")
+        if not all((
+            self.consent_text, self.consent_timestamp,
+            self.privacy_policy_version, self.consent_purpose,
+        )):
+            frappe.throw("يلزم حفظ نسخة الموافقة وتوقيتها والغرض منها وإصدار سياسة الخصوصية.")
+        if self.is_new():
+            from egid_core.privacy import PRIVACY_POLICY_VERSION
+            if self.privacy_policy_version != PRIVACY_POLICY_VERSION:
+                frappe.throw("يجب استخدام إصدار سياسة الخصوصية الحالي عند إنشاء الطلب.")
         if self.service_catalog_item:
             service = frappe.get_doc("EGID Service Catalog Item", self.service_catalog_item)
             if service.publication_status != "Published":
