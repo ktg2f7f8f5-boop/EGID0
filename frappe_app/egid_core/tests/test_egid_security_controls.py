@@ -14,6 +14,7 @@ class TestEGIDSecurityControls(FrappeTestCase):
             patch("egid_core.security.frappe.get_roles", return_value=set(roles)),
             patch.dict(frappe.session, {"user": user}),
             patch("egid_core.security.frappe.log_error") as log_error,
+            patch("egid_core.security.frappe.logger") as security_logger,
             patch("egid_core.security.frappe.throw", side_effect=frappe.PermissionError),
         ):
             if expected:
@@ -23,6 +24,7 @@ class TestEGIDSecurityControls(FrappeTestCase):
                 with self.assertRaises(frappe.PermissionError):
                     helper(action)
                 log_error.assert_called_once()
+                security_logger.return_value.warning.assert_called_once()
                 args, kwargs = log_error.call_args
                 self.assertEqual(kwargs.get("title"), "EGID security: authorization denied")
                 self.assertIn(action, kwargs.get("message", ""))
@@ -122,6 +124,7 @@ class TestEGIDSecurityControls(FrappeTestCase):
         with (
             patch("frappe.get_roles", return_value=roles),
             patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
         ):
             self.assertEqual(service_request_query(user), "1=0")
             self.assertFalse(service_request_has_permission(frappe._dict(), user, "read"))
@@ -136,6 +139,7 @@ class TestEGIDSecurityControls(FrappeTestCase):
         with (
             patch("frappe.get_roles", return_value=roles),
             patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
         ):
             self.assertEqual(service_request_query(user), "1=0")
             self.assertFalse(service_request_has_permission(frappe._dict(), user, "read"))
@@ -150,6 +154,7 @@ class TestEGIDSecurityControls(FrappeTestCase):
             patch("egid_core.security.frappe.get_roles", return_value=roles),
             patch.dict(frappe.session, {"user": "sys-finance@example.test"}),
             patch("egid_core.security.frappe.log_error") as log_error,
+            patch("egid_core.security.frappe.logger") as security_logger,
             patch("egid_core.security.frappe.throw", side_effect=frappe.PermissionError),
         ):
             with self.assertRaises(frappe.PermissionError):
