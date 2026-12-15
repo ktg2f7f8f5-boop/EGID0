@@ -372,7 +372,10 @@ def create_project_from_service_request(service_request, project_title, project_
             "relationship": "Originating Request",
         }],
     })
-    doc.insert()
+    # This internal conversion is guarded above by require_project_manager().
+    # Keep the controlled service operation independent of Desk DocType grants;
+    # validation hooks and the explicit EGID authorization gate still execute.
+    doc.insert(ignore_permissions=True)
     request.project_reference = doc.name
     request.save(ignore_permissions=True)
     return {"name": doc.name, "service_request": request.name,
@@ -436,7 +439,10 @@ def create_project_from_brokerage_deal(brokerage_deal, project_title, project_ty
              "relationship": "Project Asset"},
         ],
     })
-    doc.insert()
+    # This internal conversion is guarded above by require_project_manager().
+    # Keep the controlled service operation independent of Desk DocType grants;
+    # validation hooks and the explicit EGID authorization gate still execute.
+    doc.insert(ignore_permissions=True)
     return {"name": doc.name, "brokerage_deal": deal.name,
             "project_status": doc.project_status, "project_stage": doc.project_stage}
 
