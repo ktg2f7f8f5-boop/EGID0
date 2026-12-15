@@ -61,11 +61,28 @@ class EGIDProject(Document):
                 frappe.throw("لا يمكن ربط السجل نفسه بالمشروع أكثر من مرة.")
             seen.add(key)
 
+        previous = self.get_doc_before_save() if not self.is_new() else None
+        previous_milestones = {
+            row.name: row for row in (previous.milestones or [])
+        } if previous else {}
         for milestone in self.milestones or []:
             if milestone.status == "Completed" and not milestone.completed_on:
                 frappe.throw("يلزم تسجيل تاريخ إتمام كل مرحلة مكتملة.")
             if milestone.status != "Completed" and milestone.completed_on:
                 frappe.throw("تاريخ الإتمام لا يستخدم إلا للمرحلة المكتملة.")
+            old_milestone = previous_milestones.get(milestone.name)
+            if old_milestone and old_milestone.status != milestone.status:
+                if not getattr(frappe.flags, "egid_project_milestone_action", False):
+                    frappe.throw("تغيير حالة المعلم يتم حصرياً من خلال إجراء دورة العمل المعتمد.", frappe.PermissionError)
+                if milestone.status == "Completed":
+                    from egid_core.security import require_verification_officer
+                    require_verification_officer("project_milestone_document_completion")
+                    if not milestone.completed_by:
+                        milestone.completed_by = frappe.session.user
+                else:
+                    from egid_core.security import require_project_manager
+                    require_project_manager("project_milestone_document_workflow")
+                    milestone.completed_by = None
 
         if self.is_new():
             self.project_owner = frappe.session.user
@@ -78,6 +95,17 @@ class EGIDProject(Document):
             ):
                 if not getattr(frappe.flags, "egid_project_workflow_action", False):
                     frappe.throw("تغيير حالة المشروع أو مرحلته يتم حصرياً من خلال إجراءات دورة العمل المعتمدة.")
+                delivery_approval = (
+                    self.project_status == "Completed" and previous.project_status != "Completed"
+                ) or (
+                    self.project_stage == "Closed" and previous.project_stage != "Closed"
+                )
+                if delivery_approval:
+                    from egid_core.security import require_verification_officer
+                    require_verification_officer("project_document_delivery_approval")
+                else:
+                    from egid_core.security import require_project_manager
+                    require_project_manager("project_document_workflow_change")
             if previous and (
                 self.brokerage_officer != previous.brokerage_officer
                 or self.finance_officer != previous.finance_officer
