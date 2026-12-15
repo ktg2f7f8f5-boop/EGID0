@@ -132,8 +132,12 @@ class EGIDProject(Document):
                 )
             elif responsibility.assigned_user:
                 frappe.throw("لا يجوز إسناد مستخدم داخلي عندما تكون المسؤولية على العميل أو جهة خارجية أو مؤجلة.")
-            if responsibility.responsibility == "Client Internal Team" and not responsibility.client_responsible_name:
-                frappe.throw("يرجى تحديد مسؤول فريق العميل الداخلي.")
+            if (
+                responsibility.responsibility == "Client Internal Team"
+                and responsibility.status in ("In Progress", "Under Review", "Completed")
+                and not responsibility.client_responsible_name
+            ):
+                frappe.throw("يرجى تحديد مسؤول فريق العميل الداخلي قبل بدء التنفيذ.")
             if responsibility.responsibility == "External Approved Party":
                 if not responsibility.external_provider_verified or not responsibility.external_agreement_signed or not responsibility.external_agreement_file:
                     frappe.throw("لا يجوز بدء الجهة الخارجية قبل التحقق وتوقيع الاتفاق المكتوب.")
