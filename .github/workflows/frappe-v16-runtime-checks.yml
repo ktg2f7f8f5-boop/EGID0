@@ -100,8 +100,8 @@ jobs:
               --admin-password=egid_ci_admin \
               --install-app erpnext \
               egid.local
-            bench --site egid.local install-app egid_core
             bench --site egid.local install-app crm
+            bench --site egid.local install-app egid_core
           '
 
       - name: Run Frappe migrations and app tests
