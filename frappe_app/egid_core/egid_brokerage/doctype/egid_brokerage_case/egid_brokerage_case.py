@@ -21,3 +21,6 @@ class EGIDBrokerageCase(Document):
         asset = frappe.get_doc("EGID Industrial Asset", self.industrial_asset)
         if asset.verification_status != "Verified" or asset.publication_status != "Published":
             frappe.throw("Brokerage cases require a verified and published industrial asset.")
+
+    def on_trash(self):
+        frappe.throw("Brokerage case records are retained for audit and cannot be deleted.", frappe.PermissionError)
