@@ -1,5 +1,45 @@
 from frappe.model.document import Document
 
 
+PROTECTED_REVIEW_FIELDS = {"review_status", "review_notes", "publication_status", "indexing_status"}
+
+
 class EGIDOperatingWorkflowTemplate(Document):
-    pass
+    def validate(self):
+        from egid_core.security import require_project_manager, require_system_manager
+
+        roles = set(frappe.get_roles(frappe.session.user))
+        if "System Manager" in roles:
+            require_system_manager("rc7_workflow_document_write")
+        elif "EGID Project Manager" in roles:
+            require_project_manager("rc7_workflow_document_write")
+        else:
+            frappe.throw("Reference template changes require a dedicated Project Manager or System Manager.", frappe.PermissionError)
+
+        previous = self.get_doc_before_save() if not self.is_new() else None
+        if previous:
+            changed = {{
+                field.fieldname for field in self.meta.fields
+                if field.fieldname and previous.get(field.fieldname) != self.get(field.fieldname)
+            }}
+            protected = set(PROTECTED_REVIEW_FIELDS)
+            changed_protected = changed.intersection(protected)
+            action_fields = {{
+                "egid_rc7_review_action": {{"review_status", "review_notes", "publication_status"}},
+                "egid_rc7_publication_action": {{"publication_status", "indexing_status"}},
+            }}
+            if "{mapping}" == "stage":
+                action_fields["egid_rc7_mapping_action"] = {{"mapping_status", "review_notes"}}
+            active = {{name: fields for name, fields in action_fields.items()
+                      if getattr(frappe.flags, name, False)}}
+            if changed_protected:
+                if len(active) != 1 or not changed_protected.issubset(next(iter(active.values()))):
+                    frappe.throw("Review, mapping and publication fields can only change through the RC7 governance APIs.", frappe.PermissionError)
+                require_system_manager("rc7_reference_controlled_action")
+            elif active:
+                allowed = set().union(*active.values())
+                if changed - allowed:
+                    frappe.throw("An RC7 governance action cannot modify unrelated reference fields.", frappe.PermissionError)
+
+    def on_trash(self):
+        frappe.throw("RC7 reference templates are retained for audit and cannot be deleted.", frappe.PermissionError)
