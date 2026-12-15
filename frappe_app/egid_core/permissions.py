@@ -22,6 +22,22 @@ def _roles(user):
     return set(frappe.get_roles(user))
 
 
+def _is_owner_finance_read_only(roles):
+    """Allow a combined Owner/Finance identity to view finance records only.
+
+    Approval and operational actions still use the strict separation-of-duties
+    guards in security.py; this exception is limited to read access.
+    """
+    from egid_core.security import has_conflicted_egid_roles
+
+    roles = set(roles or ())
+    if not {"EGID Owner", "EGID Finance Officer"}.issubset(roles):
+        return False
+    # Removing Finance must leave a non-conflicted Owner-only identity. This
+    # rejects any additional operational, reviewer, system, or customer role.
+    return not has_conflicted_egid_roles(roles - {"EGID Finance Officer"})
+
+
 def _owner_query(user, staff_roles):
     from egid_core.security import has_conflicted_egid_roles
 
@@ -223,7 +239,7 @@ def erpnext_financial_report_query(user=None):
     roles = _roles(user)
     if (
         user in {"Guest", "Administrator"}
-        or has_conflicted_finance_roles(roles)
+        or (has_conflicted_finance_roles(roles) and not _is_owner_finance_read_only(roles))
         or not roles.intersection({"EGID Owner", "EGID Finance Officer"})
     ):
         _record_denial("erpnext_financial_report.list", user, roles,
@@ -253,7 +269,7 @@ def erpnext_financial_report_has_permission(doc, user=None, ptype=None):
     roles = _roles(user)
     if (
         user in {"Guest", "Administrator"}
-        or has_conflicted_finance_roles(roles)
+        or (has_conflicted_finance_roles(roles) and not _is_owner_finance_read_only(roles))
         or not roles.intersection({"EGID Owner", "EGID Finance Officer"})
     ):
         _record_denial("erpnext_financial_report." + str(ptype or "read"), user, roles,
@@ -274,7 +290,7 @@ def erpnext_financial_record_query(user=None):
     roles = _roles(user)
     if (
         user in {"Guest", "Administrator"}
-        or has_conflicted_finance_roles(roles)
+        or (has_conflicted_finance_roles(roles) and not _is_owner_finance_read_only(roles))
         or not roles.intersection({"EGID Owner", "EGID Finance Officer"})
     ):
         _record_denial("erpnext_financial_record.list", user, roles,
@@ -291,7 +307,7 @@ def erpnext_financial_record_has_permission(doc, user=None, ptype=None):
     roles = _roles(user)
     if (
         user in {"Guest", "Administrator"}
-        or has_conflicted_finance_roles(roles)
+        or (has_conflicted_finance_roles(roles) and not _is_owner_finance_read_only(roles))
         or not roles.intersection({"EGID Owner", "EGID Finance Officer"})
     ):
         _record_denial("erpnext_financial_record." + str(ptype or "read"), user, roles,
@@ -322,7 +338,7 @@ def egid_finance_record_has_permission(doc, user=None, ptype=None):
 
     user = user or frappe.session.user
     roles = _roles(user)
-    if user in {"Guest", "Administrator"} or has_conflicted_finance_roles(roles) or "System Manager" in roles:
+    if user in {"Guest", "Administrator"} or (has_conflicted_finance_roles(roles) and not _is_owner_finance_read_only(roles)) or "System Manager" in roles:
         _record_denial("financial_record." + str(ptype or "read"), user, roles,
                        "system_manager_or_superuser_finance_access_denied")
         return False
