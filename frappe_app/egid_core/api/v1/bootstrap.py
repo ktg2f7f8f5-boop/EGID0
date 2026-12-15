@@ -56,31 +56,93 @@ def get_context():
             for doctype in PERMISSION_DOCTYPES
         }
 
+    # Capabilities mirror the same dedicated-role boundaries as the server APIs.
+    # They are presentation hints only; every mutation is re-authorized server-side.
+    active_actor = authenticated and user != "Administrator"
+    conflicts = {
+        "System Manager": {
+            "EGID Owner", "EGID Finance Officer", "EGID Project Manager",
+            "EGID Verification Officer", "EGID Brokerage Officer",
+            "EGID Read Only Auditor", "EGID Client", "EGID Expert", "EGID Consultant",
+            "EGID AI Operations Manager", "EGID AI Agent Supervisor",
+        },
+        "EGID Project Manager": {
+            "System Manager", "EGID Owner", "EGID Finance Officer",
+            "EGID Verification Officer", "EGID Brokerage Officer", "EGID Read Only Auditor",
+        },
+        "EGID Verification Officer": {
+            "System Manager", "EGID Owner", "EGID Finance Officer",
+            "EGID Project Manager", "EGID Brokerage Officer", "EGID Read Only Auditor",
+        },
+        "EGID Brokerage Officer": {
+            "System Manager", "EGID Owner", "EGID Finance Officer",
+            "EGID Project Manager", "EGID Verification Officer", "EGID Read Only Auditor",
+        },
+        "EGID Finance Officer": {
+            "EGID Owner", "System Manager", "EGID Project Manager",
+            "EGID Verification Officer", "EGID Brokerage Officer", "EGID Read Only Auditor",
+        },
+        "EGID Owner": {
+            "EGID Finance Officer", "System Manager", "EGID Project Manager",
+            "EGID Verification Officer", "EGID Brokerage Officer", "EGID Read Only Auditor",
+        },
+    }
+
+    def dedicated(role):
+        return bool(
+            active_actor and role in role_set
+            and not role_set.intersection(conflicts.get(role, set()))
+        )
+
+    client_only = bool(
+        active_actor and "EGID Client" in role_set
+        and not role_set.intersection({
+            "System Manager", "EGID Owner", "EGID Verification Officer",
+            "EGID Brokerage Officer", "EGID Finance Officer", "EGID Project Manager",
+            "EGID Consultant", "EGID Expert", "EGID Read Only Auditor",
+            "EGID AI Operations Manager", "EGID AI Agent Supervisor",
+        })
+    )
+    ai_staff = bool(
+        active_actor
+        and role_set.intersection({"EGID AI Operations Manager", "EGID AI Agent Supervisor"})
+        and not role_set.intersection({
+            "System Manager", "EGID Owner", "EGID Verification Officer",
+            "EGID Brokerage Officer", "EGID Finance Officer", "EGID Project Manager",
+            "EGID Read Only Auditor", "EGID Client", "EGID Expert", "EGID Consultant",
+        })
+    )
+    system_manager = dedicated("System Manager")
+    project_manager = dedicated("EGID Project Manager")
+    verifier = dedicated("EGID Verification Officer")
+    brokerage = dedicated("EGID Brokerage Officer")
+    finance = dedicated("EGID Finance Officer")
+    owner = dedicated("EGID Owner")
+    auditor = bool(
+        active_actor and "EGID Read Only Auditor" in role_set
+        and not role_set.intersection({
+            "System Manager", "EGID Owner", "EGID Finance Officer",
+            "EGID Project Manager", "EGID Verification Officer", "EGID Brokerage Officer",
+        })
+    )
+
     capabilities = {
-        # Public catalogue access is intentionally available to guests.
         "read_published_assets": True,
-        "submit_asset": authenticated,
-        "create_inquiry": authenticated,
-        "review_assets": bool(role_set.intersection({"System Manager", "EGID Verification Officer"})),
-        "manage_inquiries": bool(role_set.intersection({"System Manager", "EGID Brokerage Officer"})),
-        "view_projects": bool(role_set.intersection({
-            "System Manager", "EGID Project Manager", "EGID Verification Officer",
-            "EGID Read Only Auditor", "EGID Brokerage Officer", "EGID Finance Officer"
-        })),
-        "manage_projects": bool(role_set.intersection({"System Manager", "EGID Project Manager", "EGID Verification Officer"})),
-        "manage_licenses": bool(role_set.intersection({
-            "System Manager", "EGID Project Manager", "EGID Verification Officer"
-        })),
-        "manage_brokerage": bool(role_set.intersection({
-            "System Manager", "EGID Project Manager", "EGID Brokerage Officer"
-        })),
-        "review_consultation_payments": bool(role_set.intersection({
-            "System Manager", "EGID Project Manager", "EGID Finance Officer"
-        })),
-        "audit_read_only": "EGID Read Only Auditor" in role_set,
-        "manage_ai_operations": bool(role_set.intersection({
-            "System Manager", "EGID AI Operations Manager", "EGID AI Agent Supervisor"
-        })),
+        "submit_asset": client_only,
+        "create_inquiry": client_only,
+        "review_assets": verifier,
+        "view_asset_review_queue": verifier or system_manager,
+        "manage_inquiries": brokerage or system_manager,
+        "view_projects": (
+            system_manager or project_manager or verifier or auditor or brokerage or finance or owner
+        ),
+        "manage_projects": project_manager,
+        "manage_licenses": project_manager or verifier,
+        "manage_brokerage": brokerage or system_manager,
+        "review_consultation_payments": finance,
+        "approve_financial_disclosure": owner,
+        "audit_read_only": auditor,
+        "manage_ai_operations": system_manager or ai_staff,
     }
 
     return {
