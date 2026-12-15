@@ -32,6 +32,55 @@ REFERENCE_DOCTYPES = {
 
 class EGIDProject(Document):
     def validate(self):
+        user = frappe.session.user
+        roles = set(frappe.get_roles(user))
+        if self.is_new():
+            from egid_core.security import require_project_manager
+            require_project_manager("project_document_create")
+        elif "EGID Project Manager" in roles:
+            from egid_core.security import require_project_manager
+            require_project_manager("project_document_update")
+        elif getattr(frappe.flags, "egid_project_reference_action", False):
+            from egid_core.security import (
+                require_brokerage_operator, require_finance_operator,
+                require_system_manager, require_verification_officer,
+            )
+            if "EGID Project Manager" in roles:
+                require_project_manager("project_reference_update")
+            elif "EGID Verification Officer" in roles:
+                require_verification_officer("project_reference_update")
+            elif "EGID Brokerage Officer" in roles:
+                require_brokerage_operator("project_reference_update")
+            elif "EGID Finance Officer" in roles:
+                require_finance_operator("project_reference_update")
+            elif "System Manager" in roles:
+                require_system_manager("project_reference_update")
+            else:
+                frappe.throw("غير مصرح بتعديل روابط المشروع.", frappe.PermissionError)
+        elif getattr(frappe.flags, "egid_project_workflow_action", False):
+            from egid_core.security import require_verification_officer, require_project_manager
+            if "EGID Verification Officer" in roles:
+                require_verification_officer("project_workflow_update")
+            else:
+                require_project_manager("project_workflow_update")
+        elif getattr(frappe.flags, "egid_project_responsibility_action", False):
+            from egid_core.security import require_verification_officer, require_project_manager
+            if "EGID Verification Officer" in roles:
+                require_verification_officer("project_responsibility_update")
+            else:
+                require_project_manager("project_responsibility_update")
+        elif getattr(frappe.flags, "egid_project_milestone_action", False):
+            from egid_core.security import require_verification_officer, require_project_manager
+            if "EGID Verification Officer" in roles:
+                require_verification_officer("project_milestone_update")
+            else:
+                require_project_manager("project_milestone_update")
+        elif getattr(frappe.flags, "egid_project_domain_owner_action", False):
+            from egid_core.security import require_project_manager
+            require_project_manager("project_domain_assignment")
+        else:
+            frappe.throw("تعديل المشروع متاح لمدير المشروع أو من خلال إجراء مراجعة مخول.", frappe.PermissionError)
+
         if self.estimated_investment is not None and self.estimated_investment < 0:
             frappe.throw("لا يمكن أن تكون قيمة الاستثمار التقديرية سالبة.")
 
