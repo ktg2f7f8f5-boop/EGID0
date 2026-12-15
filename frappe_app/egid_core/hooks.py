@@ -13,6 +13,7 @@ after_migrate = "egid_core.install.after_migrate"
 # Customer records are owner-scoped; authorized EGID staff use controlled queues.
 permission_query_conditions = {
     "EGID Project": "egid_core.permissions.egid_project_query",
+    "EGID License Compliance Record": "egid_core.permissions.license_compliance_query",
     "EGID Asset Inquiry": "egid_core.permissions.asset_inquiry_query",
     "EGID Service Request": "egid_core.permissions.service_request_query",
     "EGID Expert Session": "egid_core.permissions.expert_session_query",
@@ -20,6 +21,7 @@ permission_query_conditions = {
 }
 has_permission = {
     "EGID Project": "egid_core.permissions.egid_project_has_permission",
+    "EGID License Compliance Record": "egid_core.permissions.license_compliance_has_permission",
     "EGID Asset Inquiry": "egid_core.permissions.asset_inquiry_has_permission",
     "EGID Service Request": "egid_core.permissions.service_request_has_permission",
     "EGID Expert Session": "egid_core.permissions.expert_session_has_permission",
