@@ -37,7 +37,7 @@ test("RC7 content reference preserves the complete top-level template counts", (
 
 test("service import is draft-only, idempotent and privileged", () => {
   assert.match(api, /def seed_rc7_service_catalog_drafts\(\)/);
-  assert.match(api, /"System Manager" not in set\(frappe\.get_roles\(\)\)/);
+  assert.match(api, /_require_system_manager\("rc7_service_catalog_seed"\)/);
   assert.match(api, /frappe\.db\.get_value\("EGID Service Catalog Item", \{"service_code": code\}, "name"\)/);
   assert.match(api, /"publication_status": "Draft"/);
   assert.match(api, /"indexing_status": "Noindex"/);
