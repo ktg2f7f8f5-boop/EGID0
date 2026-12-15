@@ -197,15 +197,24 @@ def erpnext_financial_report_query(user=None):
         _record_denial("erpnext_financial_report.list", user, roles,
                        "erpnext_financial_report_access_denied")
         escaped = ", ".join(frappe.db.escape(value) for value in sorted(ERP_FINANCIAL_REPORT_DOCTYPES))
-        return "ifnull(tabReport.ref_doctype, '') not in ({0})".format(escaped)
+        return (
+            "ifnull(tabReport.ref_doctype, '') not in ({0}) "
+            "and ifnull(tabReport.report_type, '') not in ('Query Report', 'Script Report')"
+        ).format(escaped)
     return None
 
 
 def erpnext_financial_report_has_permission(doc, user=None, ptype=None):
-    """Apply the finance boundary to reports whose reference DocType is financial."""
+    """Apply the finance boundary to financial DocType reports and raw SQL reports."""
     from egid_core.security import _record_denial, has_conflicted_finance_roles
 
-    if not doc or getattr(doc, "ref_doctype", None) not in ERP_FINANCIAL_REPORT_DOCTYPES:
+    if not doc:
+        return None
+    sensitive_report = (
+        getattr(doc, "ref_doctype", None) in ERP_FINANCIAL_REPORT_DOCTYPES
+        or getattr(doc, "report_type", None) in {"Query Report", "Script Report"}
+    )
+    if not sensitive_report:
         return None
 
     user = user or frappe.session.user
