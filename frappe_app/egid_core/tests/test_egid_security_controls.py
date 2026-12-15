@@ -883,3 +883,53 @@ class TestEGIDSecurityControls(FrappeTestCase):
                 self.assertEqual(service_request_query(user), "1=0")
                 self.assertEqual(expert_session_query(user), "1=0")
 
+    def test_rc7_stage_template_cannot_be_published_by_direct_project_manager_edit(self):
+        from egid_core.egid_projects.doctype.egid_project_stage_template.egid_project_stage_template import (
+            EGIDProjectStageTemplate,
+        )
+
+        doc = EGIDProjectStageTemplate({
+            "doctype": "EGID Project Stage Template",
+            "name": "RC7-STAGE-TEST",
+            "publication_status": "Published",
+            "review_status": "Approved",
+            "indexing_status": "Index",
+            "mapping_status": "Approved",
+        })
+        doc.get_doc_before_save = lambda: frappe._dict({
+            "publication_status": "Draft",
+            "review_status": "Pending Review",
+            "indexing_status": "Noindex",
+            "mapping_status": "Pending Review",
+            "mapped_lifecycle_stage": "Opportunity",
+            "review_notes": "",
+        })
+        with (
+            patch.dict(frappe.session, {"user": "pm-rc7@example.test"}),
+            patch("frappe.get_roles", return_value={"EGID Project Manager"}),
+            patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
+            patch("egid_core.security.frappe.throw", side_effect=frappe.PermissionError),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                doc.validate()
+
+    def test_rc7_template_governance_rejects_mixed_system_manager_identity(self):
+        from egid_core.egid_projects.doctype.egid_operating_workflow_template.egid_operating_workflow_template import (
+            EGIDOperatingWorkflowTemplate,
+        )
+
+        doc = EGIDOperatingWorkflowTemplate({
+            "doctype": "EGID Operating Workflow Template",
+            "name": "RC7-WORKFLOW-TEST",
+        })
+        with (
+            patch.dict(frappe.session, {"user": "system-finance-rc7@example.test"}),
+            patch("frappe.get_roles", return_value={"System Manager", "EGID Finance Officer"}),
+            patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
+            patch("egid_core.security.frappe.throw", side_effect=frappe.PermissionError),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                doc.validate()
+
