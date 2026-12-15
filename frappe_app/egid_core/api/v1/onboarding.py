@@ -18,7 +18,6 @@ CONSENT = (
     "وفق سياسة الخصوصية وقانون حماية البيانات رقم 151 لسنة 2020."
 )
 POLICY_VERSION = "2026-12-14"
-REVIEW_ROLES = {"EGID Verification Officer", "System Manager"}
 OPEN_STATUSES = ("Pending Review", "Under Verification", "Approved", "Suspended")
 PHONE_PATTERN = re.compile(r"^\+?[0-9][0-9\s().-]{7,18}$")
 EMAIL_PATTERN = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
