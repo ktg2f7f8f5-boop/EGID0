@@ -109,7 +109,10 @@ test("asset verification and publication approvals require an independent verifi
     ["calculate_asset_cad_calibration", "industrial_asset_cad_calibration"]
   ]) {
     const start = api.indexOf(`def ${name}(`);
-    const end = api.indexOf("\n\n@frappe.whitelist", start);
+    const nextFunction = api.indexOf("\n\ndef ", start + 5);
+    const nextDecorator = api.indexOf("\n\n@frappe.whitelist", start + 5);
+    const ends = [nextFunction, nextDecorator].filter(index => index >= 0);
+    const end = ends.length ? Math.min(...ends) : -1;
     const block = api.slice(start, end < 0 ? undefined : end);
     assert.match(block, /require_verification_officer\("(?:industrial_asset_coordinate_review|industrial_asset_license_review|industrial_asset_verification|industrial_asset_publication|industrial_asset_cad_boundary_review|industrial_asset_cad_calibration)"\)/ , name);
     assert.doesNotMatch(block, /System Manager/ , name);
