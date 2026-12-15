@@ -667,3 +667,35 @@ class TestEGIDSecurityControls(FrappeTestCase):
                 result = license_compliance_has_permission(doc, user, "read")
                 self.assertEqual(result is None, allowed, user)
 
+    def test_expert_session_controller_rejects_mixed_staff_identity(self):
+        from egid_core.egid_services.doctype.egid_expert_session.egid_expert_session import (
+            EGIDExpertSession,
+        )
+
+        doc = EGIDExpertSession({"doctype": "EGID Expert Session"})
+        with (
+            patch.dict(frappe.session, {"user": "system-finance-expert@example.test"}),
+            patch("frappe.get_roles", return_value={"System Manager", "EGID Finance Officer"}),
+            patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
+            patch("egid_core.security.frappe.throw", side_effect=frappe.PermissionError),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                doc.validate()
+
+    def test_finance_policy_controller_rejects_mixed_system_manager_identity(self):
+        from egid_core.egid_finance.doctype.egid_finance_policy.egid_finance_policy import (
+            EGIDFinancePolicy,
+        )
+
+        doc = EGIDFinancePolicy({"doctype": "EGID Finance Policy"})
+        with (
+            patch.dict(frappe.session, {"user": "system-finance-policy@example.test"}),
+            patch("egid_core.security.frappe.get_roles", return_value={"System Manager", "EGID Finance Officer"}),
+            patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
+            patch("egid_core.security.frappe.throw", side_effect=frappe.PermissionError),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                doc.validate()
+
