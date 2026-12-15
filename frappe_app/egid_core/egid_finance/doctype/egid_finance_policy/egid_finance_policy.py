@@ -4,6 +4,8 @@ from frappe.model.document import Document
 
 class EGIDFinancePolicy(Document):
     def validate(self):
+        from egid_core.security import require_system_manager
+        require_system_manager("finance_policy_document_governance")
         if not self.policy_code or not self.policy_name:
             frappe.throw("يلزم تحديد رمز السياسة واسمها.")
         if not self.policy_version or self.policy_version < 1:
