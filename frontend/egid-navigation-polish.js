@@ -21,7 +21,7 @@
       if (!push && main && main.lastElementChild) main.lastElementChild.remove();
       originalRender(name, arg, push);
       const page = main && main.lastElementChild;
-      if (!page || name === "home" || page.querySelector(".egid-v29-nav-strip")) return;
+      if (!page || name === "home" || page.querySelector(".ios-nav-strip")) return;
       const previous = typeof hi === "number" && hi > 0 && Array.isArray(hist)
         ? hist[hi - 1] : { view: "home" };
       const strip = document.createElement("nav");
