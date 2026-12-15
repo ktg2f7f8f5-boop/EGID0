@@ -12,13 +12,13 @@ from contextlib import contextmanager
 
 import frappe
 
+from egid_core.privacy import PRIVACY_POLICY_VERSION
+
 
 CONSENT = (
     "أوافق على استخدام بيانات التواصل لمراجعة طلب التسجيل والرد عليه "
-    "وفق سياسة الخصوصية وقانون حماية البيانات رقم 151 لسنة 2020."
+    "وفق سياسة الخصوصية وقانون حماية البيانات الشخصية المصري رقم 151 لسنة 2020."
 )
-from egid_core.privacy import PRIVACY_POLICY_VERSION
-
 POLICY_VERSION = PRIVACY_POLICY_VERSION
 OPEN_STATUSES = ("Pending Review", "Under Verification", "Approved", "Suspended")
 PHONE_PATTERN = re.compile(r"^\+?[0-9][0-9\s().-]{7,18}$")
