@@ -10,7 +10,15 @@ class EGIDAssetInquiry(Document):
         if asset.publication_status != "Published" or asset.verification_status != "Verified":
             frappe.throw("Inquiries can only be linked to verified, published assets.")
 
+        if not self.contact_data_consent or not all((
+            self.consent_text, self.consent_timestamp,
+            self.privacy_policy_version, self.consent_purpose,
+        )):
+            frappe.throw("يلزم حفظ الموافقة الصريحة ونسختها وتوقيتها والغرض منها.")
         if self.is_new():
+            from egid_core.privacy import PRIVACY_POLICY_VERSION
+            if self.privacy_policy_version != PRIVACY_POLICY_VERSION:
+                frappe.throw("يجب استخدام إصدار سياسة الخصوصية الحالي عند إنشاء الاستفسار.")
             from egid_core.security import require_egid_client, require_system_manager
             roles = set(frappe.get_roles(frappe.session.user))
             if "System Manager" in roles:
@@ -30,7 +38,11 @@ class EGIDAssetInquiry(Document):
             else:
                 frappe.throw("تعديل الاستفسارات متاح لفريق الوساطة أو مدير نظام مستقل فقط.", frappe.PermissionError)
             previous = self.get_doc_before_save()
-            protected_fields = ("asset", "requested_by", "status", "assigned_to")
+            protected_fields = (
+                "asset", "requested_by", "status", "assigned_to",
+                "contact_data_consent", "consent_text", "consent_timestamp",
+                "privacy_policy_version", "consent_purpose",
+            )
             if previous and not getattr(frappe.flags, "egid_inquiry_workflow_action", False):
                 changed = [field for field in protected_fields if self.get(field) != previous.get(field)]
                 if changed:
