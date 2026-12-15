@@ -15,7 +15,10 @@ class TestEGIDServiceCatalogContent(FrappeTestCase):
         self.assertTrue(seed_path.is_file())
         seed = json.loads(seed_path.read_text(encoding="utf-8"))
         self.assertEqual(len(seed["services"]), 15)
-        required = ("title_en", "category_en", "description_en", "deliverables_en", "limitations_en")
+        required = (
+            "title_en", "category_en", "description_en", "deliverables_en", "limitations_en",
+            "slug_en", "seo_title_ar", "seo_title_en", "meta_description_ar", "meta_description_en",
+        )
         for item in seed["services"]:
             for field in required:
                 self.assertTrue(item.get(field), f"{item['service_code']} is missing {field}")
@@ -35,6 +38,12 @@ class TestEGIDServiceCatalogContent(FrappeTestCase):
             self.assertEqual(doc.description_en, item["description_en"])
             self.assertEqual(doc.deliverables_en, item["deliverables_en"])
             self.assertEqual(doc.limitations_en, item["limitations_en"])
+            self.assertEqual(doc.slug_en, item["slug_en"])
+            self.assertEqual(doc.seo_title_ar, item["seo_title_ar"])
+            self.assertEqual(doc.seo_title_en, item["seo_title_en"])
+            self.assertEqual(doc.meta_description_ar, item["meta_description_ar"])
+            self.assertEqual(doc.meta_description_en, item["meta_description_en"])
+            self.assertEqual(doc.indexing_status, "Noindex")
             if item["external_provider_allowed"]:
                 self.assertTrue(doc.written_agreement_required)
 
