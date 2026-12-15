@@ -765,3 +765,51 @@ class TestEGIDSecurityControls(FrappeTestCase):
             with self.assertRaises(frappe.PermissionError):
                 doc.validate()
 
+    def test_asset_and_inquiry_doc_controllers_reject_finance_only_creation(self):
+        from egid_core.egid_core.doctype.egid_industrial_asset.egid_industrial_asset import (
+            EGIDIndustrialAsset,
+        )
+        from egid_core.egid_core.doctype.egid_asset_inquiry.egid_asset_inquiry import (
+            EGIDAssetInquiry,
+        )
+
+        actors = (
+            ("finance-asset@example.test", EGIDIndustrialAsset({
+                "doctype": "EGID Industrial Asset", "asset_title": "Blocked asset",
+                "asset_type": "Factory",
+            })),
+            ("finance-inquiry@example.test", EGIDAssetInquiry({
+                "doctype": "EGID Asset Inquiry", "asset": "EGID-AST-TEST",
+            })),
+        )
+        for user, doc in actors:
+            with (
+                patch.dict(frappe.session, {"user": user}),
+                patch("frappe.get_roles", return_value={"EGID Finance Officer"}),
+                patch("egid_core.security.frappe.log_error"),
+                patch("egid_core.security.frappe.logger"),
+                patch("egid_core.security.frappe.throw", side_effect=frappe.PermissionError),
+                patch("egid_core.egid_core.doctype.egid_asset_inquiry.egid_asset_inquiry.frappe.get_doc"),
+            ):
+                with self.assertRaises(frappe.PermissionError):
+                    doc.validate()
+
+    def test_mixed_system_manager_cannot_edit_existing_industrial_asset(self):
+        from egid_core.egid_core.doctype.egid_industrial_asset.egid_industrial_asset import (
+            EGIDIndustrialAsset,
+        )
+
+        doc = EGIDIndustrialAsset({
+            "doctype": "EGID Industrial Asset", "name": "EGID-AST-TEST",
+            "asset_title": "Existing asset",
+        })
+        with (
+            patch.dict(frappe.session, {"user": "system-finance-asset@example.test"}),
+            patch("frappe.get_roles", return_value={"System Manager", "EGID Finance Officer"}),
+            patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
+            patch("egid_core.security.frappe.throw", side_effect=frappe.PermissionError),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                doc.validate()
+
