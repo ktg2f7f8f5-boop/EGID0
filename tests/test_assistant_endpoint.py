@@ -86,7 +86,6 @@ class AssistantEndpointTests(unittest.TestCase):
             "egid_core": types.ModuleType("egid_core"),
             "egid_core.security": types.ModuleType("egid_core.security"),
         })
-        sys.modules["egid_core"].__path__ = []
         def has_conflicted_egid_roles(roles):
             roles = set(roles or ())
             internal = roles.intersection({
@@ -108,6 +107,8 @@ class AssistantEndpointTests(unittest.TestCase):
 
         sys.modules["egid_core.security"].has_conflicted_egid_roles = has_conflicted_egid_roles
         self.modules_patch.start()
+        # patch.dict installs the module stubs only after start(); set __path__ afterward.
+        sys.modules["egid_core"].__path__ = []
         for package_name in (
             "frappe_app", "frappe_app.egid_core",
             "frappe_app.egid_core.api", "frappe_app.egid_core.api.v1",
