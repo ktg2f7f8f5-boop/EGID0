@@ -163,16 +163,27 @@ def license_compliance_query(user=None):
 
 
 def license_compliance_has_permission(doc, user=None, ptype=None):
-    """Deny direct licensing-record access to System Manager + Finance dual-role accounts."""
+    """Limit direct licensing records to the dedicated project and verification domains."""
     from egid_core.security import _record_denial, has_conflicted_finance_roles
 
     user = user or frappe.session.user
     roles = _roles(user)
-    if has_conflicted_finance_roles(roles):
+    if (
+        user in {"Guest", "Administrator"}
+        or "System Manager" in roles
+        or has_conflicted_finance_roles(roles)
+        or roles.intersection({"EGID Owner", "EGID Finance Officer", "EGID Brokerage Officer"})
+    ):
         _record_denial("license_compliance." + str(ptype or "read"), user, roles,
-                       "system_manager_finance_combo_denied")
+                       "compliance_domain_role_missing_or_conflicted")
         return False
-    return None
+    if roles.intersection({"EGID Project Manager", "EGID Verification Officer"}):
+        if {"EGID Project Manager", "EGID Verification Officer"}.issubset(roles):
+            _record_denial("license_compliance." + str(ptype or "read"), user, roles,
+                           "compliance_dual_role_denied")
+            return False
+        return None
+    return False
 
 
 ERP_FINANCIAL_REPORT_DOCTYPES = {
