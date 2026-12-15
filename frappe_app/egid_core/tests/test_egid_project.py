@@ -286,6 +286,37 @@ class TestEGIDProject(FrappeTestCase):
         with self.assertRaises(frappe.ValidationError):
             _validate_milestone_transition("Blocked", "Completed")
 
+    def test_project_responsibility_completion_requires_independent_verifier(self):
+        from egid_core.api.v1 import projects
+
+        fn = frappe.get_attr("egid_core.api.v1.projects.update_egid_project_responsibility")
+        self.assertEqual(
+            set(frappe.allowed_http_methods_for_whitelisted_func.get(fn) or []),
+            {"POST"},
+        )
+        with (
+            patch.dict(frappe.session, {"user": "pm-responsibility@example.test"}),
+            patch("egid_core.api.v1.projects.frappe.get_roles", return_value={"EGID Project Manager"}),
+            patch("egid_core.api.v1.projects.frappe.log_error"),
+            patch("egid_core.api.v1.projects.frappe.logger"),
+            patch("egid_core.api.v1.projects.frappe.throw", side_effect=frappe.PermissionError),
+            patch("egid_core.api.v1.projects.frappe.get_doc") as get_doc,
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                projects.update_egid_project_responsibility(
+                    "PRJ-RESP-1", "RESP-1", "Completed"
+                )
+        get_doc.assert_not_called()
+
+    def test_responsibility_status_transition_requires_review_before_completion(self):
+        from egid_core.api.v1.projects import _validate_project_responsibility_transition
+
+        _validate_project_responsibility_transition("Under Review", "Completed")
+        with self.assertRaises(frappe.ValidationError):
+            _validate_project_responsibility_transition("Not Started", "Completed")
+        with self.assertRaises(frappe.ValidationError):
+            _validate_project_responsibility_transition("Completed", "In Progress")
+
     def test_project_manager_cannot_complete_project_or_milestone(self):
         from egid_core.api.v1 import projects
 
