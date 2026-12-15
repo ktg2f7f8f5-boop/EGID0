@@ -88,6 +88,39 @@ class TestEGIDSecurityControls(FrappeTestCase):
         ):
             self.assertFalse(egid_finance_record_has_permission(doc, "Administrator", "read"))
 
+    def test_system_manager_conflicts_are_denied_on_all_financial_parent_records(self):
+        from egid_core.permissions import (
+            egid_project_has_permission, egid_project_query,
+            license_compliance_has_permission, license_compliance_query,
+            service_request_has_permission, service_request_query,
+        )
+        roles = {"System Manager", "EGID Finance Officer"}
+        user = "system-finance-matrix@example.test"
+        with (
+            patch("frappe.get_roles", return_value=roles),
+            patch("egid_core.security.frappe.log_error"),
+        ):
+            self.assertEqual(service_request_query(user), "1=0")
+            self.assertFalse(service_request_has_permission(frappe._dict(), user, "read"))
+            self.assertEqual(egid_project_query(user), "1=0")
+            self.assertFalse(egid_project_has_permission(frappe._dict(), user, "read"))
+            self.assertEqual(license_compliance_query(user), "1=0")
+            self.assertFalse(license_compliance_has_permission(frappe._dict(), user, "read"))
+
+        # Owner + System Manager is also denied so a super-role cannot inherit
+        # the Owner's protected field-level read grant.
+        roles = {"System Manager", "EGID Owner"}
+        with (
+            patch("frappe.get_roles", return_value=roles),
+            patch("egid_core.security.frappe.log_error"),
+        ):
+            self.assertEqual(service_request_query(user), "1=0")
+            self.assertFalse(service_request_has_permission(frappe._dict(), user, "read"))
+            self.assertEqual(egid_project_query(user), "1=0")
+            self.assertFalse(egid_project_has_permission(frappe._dict(), user, "read"))
+            self.assertEqual(license_compliance_query(user), "1=0")
+            self.assertFalse(license_compliance_has_permission(frappe._dict(), user, "read"))
+
     def test_denied_attempt_audit_contains_identity_and_action_not_financial_payload(self):
         roles = {"System Manager", "EGID Finance Officer"}
         with (
