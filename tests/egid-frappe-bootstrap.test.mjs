@@ -6,7 +6,10 @@ const install = await readFile(new URL("../frappe_app/egid_core/install.py", imp
 const bootstrap = await readFile(new URL("../frappe_app/egid_core/api/v1/bootstrap.py", import.meta.url), "utf8");
 const assets = await readFile(new URL("../frappe_app/egid_core/api/v1/assets.py", import.meta.url), "utf8");
 
+const hooks = await readFile(new URL("../frappe_app/egid_core/hooks.py", import.meta.url), "utf8");
+
 test("EGID roles separate customer portal access from internal Desk access", () => {
+  assert.match(hooks, /required_apps = \["erpnext", "crm"\]/);
   assert.match(install, /"EGID Client": False/);
   assert.match(install, /"EGID Verification Officer": True/);
   assert.match(install, /"EGID Brokerage Officer": True/);
