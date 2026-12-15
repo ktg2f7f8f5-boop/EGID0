@@ -391,8 +391,10 @@ class TestEGIDFinanceApprovalGate(FrappeTestCase):
 
         # Client submits a genuine consultation request through the DocType controller.
         frappe.set_user(client)
+        from egid_core.privacy import build_contact_data_consent_snapshot
         request = frappe.get_doc({
             "doctype": "EGID Service Request",
+            **build_contact_data_consent_snapshot(),
             "request_type": "Consultation",
             "subject": "EGID end-to-end consultation cycle test",
             "contact_name": "EGID Cycle Client",
