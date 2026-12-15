@@ -892,6 +892,20 @@ class TestEGIDFoundation(FrappeTestCase):
         ):
             assets.create_plot18_reference_draft()
 
+    def test_system_manager_cannot_perform_asset_review_even_with_verifier_role(self):
+        from egid_core.api.v1 import assets
+
+        with (
+            patch.dict(frappe.session, {"user": "system-verifier@example.test"}),
+            patch("egid_core.api.v1.assets.frappe.get_roles",
+                  return_value=["System Manager", "EGID Verification Officer"]),
+            patch("egid_core.api.v1.assets.frappe.log_error"),
+            patch("egid_core.api.v1.assets.frappe.get_doc") as get_doc,
+            self.assertRaises(frappe.PermissionError),
+        ):
+            assets.review_asset("EGID-AST-TEST", "Verified")
+        get_doc.assert_not_called()
+
 
     def test_industrial_asset_has_governed_cad_calibration_fields(self):
         meta = frappe.get_meta("EGID Industrial Asset")
