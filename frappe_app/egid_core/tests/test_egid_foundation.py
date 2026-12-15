@@ -1060,12 +1060,18 @@ class TestEGIDFoundation(FrappeTestCase):
         from egid_core import install
 
         with (
-            patch("egid_core.install.ensure_roles"),
-            patch("egid_core.install.ensure_configured_owner_roles"),
-            patch("egid_core.install.ensure_erpnext_finance_doc_permissions"),
-            patch("egid_core.install.seed_service_catalog_drafts"),
+            patch.object(install, "ensure_roles"),
+            patch.object(install, "ensure_configured_owner_roles"),
+            patch.object(install, "ensure_erpnext_finance_doc_permissions"),
+            patch.object(install, "seed_service_catalog_drafts"),
             patch("egid_core.api.v1.assets.ensure_plot18_reference_draft") as seed,
-            patch("egid_core.install.frappe.db.exists", side_effect=[True, False]),
+            patch.object(
+                install.frappe.db,
+                "exists",
+                side_effect=lambda doctype, name=None: (
+                    doctype == "DocType" and name == "EGID Industrial Asset"
+                ),
+            ),
         ):
             install.after_migrate()
 
