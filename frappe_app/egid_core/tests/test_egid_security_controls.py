@@ -992,3 +992,15 @@ class TestEGIDSecurityControls(FrappeTestCase):
                     contact_phone="01000000000",
                 )
 
+    def test_customer_portal_api_rejects_customer_plus_internal_role(self):
+        from egid_core.api.v1.projects import get_my_egid_portal_overview
+
+        with (
+            patch.dict(frappe.session, {"user": "client-finance-portal@example.test"}),
+            patch("egid_core.security.frappe.get_roles", return_value={"EGID Client", "EGID Finance Officer"}),
+            patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                get_my_egid_portal_overview()
+
