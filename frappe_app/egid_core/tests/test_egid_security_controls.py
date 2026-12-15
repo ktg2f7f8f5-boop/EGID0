@@ -164,8 +164,16 @@ class TestEGIDSecurityControls(FrappeTestCase):
             "Payment Ledger Entry", "Advance Payment Ledger Entry",
         )
         for doctype in protected:
-            self.assertEqual(hooks.get(doctype), "egid_core.permissions.erpnext_financial_record_has_permission", doctype)
-            self.assertEqual(query_hooks.get(doctype), "egid_core.permissions.erpnext_financial_record_query", doctype)
+            has_permission_hooks = hooks.get(doctype) or []
+            query_condition_hooks = query_hooks.get(doctype) or []
+            if isinstance(has_permission_hooks, str):
+                has_permission_hooks = [has_permission_hooks]
+            if isinstance(query_condition_hooks, str):
+                query_condition_hooks = [query_condition_hooks]
+            self.assertIn("egid_core.permissions.erpnext_financial_record_has_permission",
+                          has_permission_hooks, doctype)
+            self.assertIn("egid_core.permissions.erpnext_financial_record_query",
+                          query_condition_hooks, doctype)
 
         doc = frappe._dict(doctype="Sales Invoice")
         matrix = [
