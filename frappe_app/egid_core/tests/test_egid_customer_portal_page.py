@@ -14,7 +14,7 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
         page = (route_root / "egid-portal.html").read_text()
         controller = (route_root / "egid_portal.py").read_text()
         self.assertIn("get_my_egid_portal_overview", page)
-        self.assertIn("EGID Client", controller)
+        self.assertIn("require_egid_client", controller)
         self.assertIn("frappe.PermissionError", controller)
         self.assertIn('type:"GET"', page)
         self.assertIn('scope !== "owner_only"', page)
