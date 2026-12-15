@@ -727,3 +727,41 @@ class TestEGIDSecurityControls(FrappeTestCase):
             with self.assertRaises(frappe.PermissionError):
                 doc.validate()
 
+    def test_service_catalog_controller_rejects_conflicted_system_manager(self):
+        from egid_core.egid_services.doctype.egid_service_catalog_item.egid_service_catalog_item import (
+            EGIDServiceCatalogItem,
+        )
+
+        doc = EGIDServiceCatalogItem({
+            "doctype": "EGID Service Catalog Item",
+            "service_code": "conflicted_catalog_test",
+            "availability_status": "قيد الإعداد",
+            "publication_status": "Draft",
+            "indexing_status": "Noindex",
+        })
+        with (
+            patch.dict(frappe.session, {"user": "system-finance-catalog@example.test"}),
+            patch("frappe.get_roles", return_value={"System Manager", "EGID Finance Officer"}),
+            patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
+            patch("egid_core.security.frappe.throw", side_effect=frappe.PermissionError),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                doc.validate()
+
+    def test_expert_availability_controller_rejects_conflicted_staff_identity(self):
+        from egid_core.egid_services.doctype.egid_expert_availability.egid_expert_availability import (
+            EGIDExpertAvailability,
+        )
+
+        doc = EGIDExpertAvailability({"doctype": "EGID Expert Availability"})
+        with (
+            patch.dict(frappe.session, {"user": "pm-finance-availability@example.test"}),
+            patch("frappe.get_roles", return_value={"EGID Project Manager", "EGID Finance Officer"}),
+            patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
+            patch("egid_core.security.frappe.throw", side_effect=frappe.PermissionError),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                doc.validate()
+
