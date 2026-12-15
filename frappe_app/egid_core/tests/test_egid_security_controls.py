@@ -1004,3 +1004,41 @@ class TestEGIDSecurityControls(FrappeTestCase):
             with self.assertRaises(frappe.PermissionError):
                 get_my_egid_portal_overview()
 
+    def test_brokerage_case_and_deal_reject_direct_system_manager_writes(self):
+        from egid_core.egid_brokerage.doctype.egid_brokerage_case.egid_brokerage_case import (
+            EGIDBrokerageCase,
+        )
+        from egid_core.egid_brokerage.doctype.egid_brokerage_deal.egid_brokerage_deal import (
+            EGIDBrokerageDeal,
+        )
+
+        case = EGIDBrokerageCase({"doctype": "EGID Brokerage Case"})
+        deal = EGIDBrokerageDeal({"doctype": "EGID Brokerage Deal"})
+        with (
+            patch.dict(frappe.session, {"user": "system-brokerage@example.test"}),
+            patch("egid_core.security.frappe.get_roles", return_value={"System Manager"}),
+            patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
+            patch("egid_core.security.frappe.throw", side_effect=frappe.PermissionError),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                case.validate()
+            with self.assertRaises(frappe.PermissionError):
+                deal.before_insert()
+
+    def test_brokerage_mandate_cannot_be_created_by_governance_actor(self):
+        from egid_core.egid_brokerage.doctype.egid_brokerage_mandate.egid_brokerage_mandate import (
+            EGIDBrokerageMandate,
+        )
+
+        doc = EGIDBrokerageMandate({"doctype": "EGID Brokerage Mandate"})
+        with (
+            patch.dict(frappe.session, {"user": "system-mandate@example.test"}),
+            patch("egid_core.security.frappe.get_roles", return_value={"System Manager"}),
+            patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
+            patch("egid_core.security.frappe.throw", side_effect=frappe.PermissionError),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                doc.validate()
+
