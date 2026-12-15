@@ -3,8 +3,8 @@ import frappe
 
 
 def _require_policy_admin():
-    if frappe.session.user == "Guest" or "System Manager" not in set(frappe.get_roles()):
-        frappe.throw("اعتماد السياسات المالية متاح لمدير النظام المخول فقط.", frappe.PermissionError)
+    from egid_core.security import require_system_manager
+    return require_system_manager("finance_policy_administration")
 
 
 @frappe.whitelist(methods=["POST"])
