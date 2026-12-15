@@ -1064,7 +1064,7 @@ class TestEGIDFoundation(FrappeTestCase):
         with (
             patch.dict(frappe.session, {"user": "consultation-project-manager@example.test"}),
             patch("frappe.get_roles", return_value={"EGID Project Manager"}),
-            patch.object(frappe.flags, "egid_consultation_appointment_action", True, create=True),
+            patch.object(frappe, "flags", frappe._dict(egid_consultation_appointment_action=True)),
         ):
             EGIDServiceRequest.validate(doc)
         self.assertEqual(doc.consultation_duration_minutes, 60)
@@ -1091,7 +1091,7 @@ class TestEGIDFoundation(FrappeTestCase):
         with (
             patch.dict(frappe.session, {"user": "consultation-project-manager@example.test"}),
             patch("frappe.get_roles", return_value={"EGID Project Manager"}),
-            patch.object(frappe.flags, "egid_consultation_appointment_action", True, create=True),
+            patch.object(frappe, "flags", frappe._dict(egid_consultation_appointment_action=True)),
         ):
             with self.assertRaises(frappe.ValidationError):
                 EGIDServiceRequest.validate(doc)
