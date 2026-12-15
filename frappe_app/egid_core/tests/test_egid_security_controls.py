@@ -151,6 +151,8 @@ class TestEGIDSecurityControls(FrappeTestCase):
             self.assertFalse(egid_finance_record_has_permission(doc, "Administrator", "read"))
 
     def test_erpnext_financial_documents_are_owner_finance_only(self):
+        from egid_core.install import ensure_erpnext_finance_doc_permissions
+        ensure_erpnext_finance_doc_permissions()
         from egid_core.permissions import (
             erpnext_financial_record_has_permission,
             erpnext_financial_record_query,
