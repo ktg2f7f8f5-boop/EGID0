@@ -17,6 +17,19 @@ ALLOWED_AVAILABILITY = {
 
 class EGIDServiceCatalogItem(Document):
     def validate(self):
+        if getattr(frappe.flags, "egid_service_catalog_seed_action", False):
+            if frappe.session.user != "Administrator":
+                frappe.throw("Catalog bootstrap flag is restricted to the Frappe migration actor.", frappe.PermissionError)
+        else:
+            from egid_core.security import require_project_manager, require_system_manager
+            roles = set(frappe.get_roles(frappe.session.user))
+            if "EGID Project Manager" in roles:
+                require_project_manager("service_catalog_document_write")
+            elif "System Manager" in roles:
+                require_system_manager("service_catalog_document_governance")
+            else:
+                frappe.throw("إدارة محتوى الخدمات متاحة لمدير المشروع أو مدير نظام مستقل فقط.", frappe.PermissionError)
+
         if not SERVICE_CODE_RE.fullmatch(self.service_code or ""):
             frappe.throw("Service code must use lowercase letters, digits and underscores.")
 
