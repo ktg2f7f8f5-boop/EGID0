@@ -92,6 +92,9 @@ class TestEGIDSecurityControls(FrappeTestCase):
             ("triple@example.test", {"System Manager", "EGID Owner", "EGID Finance Officer"}, False, False),
             ("system-only@example.test", {"System Manager"}, False, False),
             ("project-only@example.test", {"EGID Project Manager"}, False, False),
+            ("finance-project@example.test", {"EGID Finance Officer", "EGID Project Manager"}, False, False),
+            ("finance-verifier@example.test", {"EGID Finance Officer", "EGID Verification Officer"}, False, False),
+            ("finance-brokerage@example.test", {"EGID Finance Officer", "EGID Brokerage Officer"}, False, False),
         ]
         for user, roles, can_read, can_write in matrix:
             with (
