@@ -699,3 +699,31 @@ class TestEGIDSecurityControls(FrappeTestCase):
             with self.assertRaises(frappe.PermissionError):
                 doc.validate()
 
+    def test_project_controller_denies_direct_creation_by_non_project_managers(self):
+        from egid_core.egid_projects.doctype.egid_project.egid_project import EGIDProject
+
+        doc = EGIDProject({"doctype": "EGID Project", "project_title": "Blocked direct creation"})
+        with (
+            patch.dict(frappe.session, {"user": "verifier-project@example.test"}),
+            patch("egid_core.security.frappe.get_roles", return_value={"EGID Verification Officer"}),
+            patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
+            patch("egid_core.security.frappe.throw", side_effect=frappe.PermissionError),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                doc.validate()
+
+    def test_project_controller_denies_unflagged_system_manager_direct_updates(self):
+        from egid_core.egid_projects.doctype.egid_project.egid_project import EGIDProject
+
+        doc = EGIDProject({"doctype": "EGID Project", "name": "EGID-PRJ-TEST"})
+        with (
+            patch.dict(frappe.session, {"user": "system-project@example.test"}),
+            patch("egid_core.security.frappe.get_roles", return_value={"System Manager"}),
+            patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
+            patch("egid_core.security.frappe.throw", side_effect=frappe.PermissionError),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                doc.validate()
+
