@@ -93,7 +93,10 @@ def require_project_manager(action="project_management"):
     """Project execution belongs to a dedicated Project Manager account."""
     user = frappe.session.user
     roles = _roles_for(user)
-    conflicts = {"System Manager", "EGID Owner", "EGID Finance Officer", "EGID Verification Officer", "EGID Brokerage Officer"}
+    conflicts = {
+        "System Manager", "EGID Owner", "EGID Finance Officer",
+        "EGID Verification Officer", "EGID Brokerage Officer", "EGID Read Only Auditor",
+    }
     if user in {"Guest", "Administrator"} or "EGID Project Manager" not in roles or roles.intersection(conflicts):
         _deny(action, user, roles, "project_manager_role_missing_or_conflicted")
     return user
