@@ -12,7 +12,7 @@ test("AI operations Frappe bridge is restricted to authenticated operations role
   assert.match(api, /ALLOWED_ROLES = \{"System Manager", "EGID AI Operations Manager", "EGID AI Agent Supervisor"\}/);
   assert.match(api, /def _require_operations_access\(/);
   assert.match(api, /def _require_manager_admin\(/);
-  assert.match(api, /frappe\.session\.user == "Guest"/);
+  assert.match(api, /user != "Guest"/);
   assert.match(api, /def _runtime_config\(/);
   assert.match(api, /config\.get\("egid_agent_admin_token"\)/);
   assert.match(api, /config\.get\("egid_agent_proxy_secret"\)/);
@@ -102,5 +102,5 @@ test("privileged manager assignment is checked in Frappe before proxying", () =>
   assert.match(assign, /_require_manager_admin\(\)/);
   assert.match(assign, /frappe\.db\.get_value\("User", user, "enabled"\)/);
   assert.match(assign, /frappe\.get_roles\(user\)/);
-  assert.match(assign, /approved EGID human-supervisor role/);
+  assert.match(assign, /dedicated EGID human-supervisor role/);
 });
