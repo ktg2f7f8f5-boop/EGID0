@@ -205,6 +205,37 @@ class TestEGIDSecurityControls(FrappeTestCase):
         self.assertNotIn("payment_reference", message)
         self.assertNotIn("amount", message.lower())
 
+    def test_brokerage_execution_and_mandate_approval_are_separate(self):
+        from egid_core.security import require_brokerage_operator, require_brokerage_mandate_approver
+
+        self._check(require_brokerage_operator, "broker-only@example.test",
+                    {"EGID Brokerage Officer"}, "brokerage.execute", True)
+        for suffix, conflict in (
+            ("system", "System Manager"),
+            ("owner", "EGID Owner"),
+            ("finance", "EGID Finance Officer"),
+            ("project", "EGID Project Manager"),
+            ("verifier", "EGID Verification Officer"),
+            ("auditor", "EGID Read Only Auditor"),
+        ):
+            self._check(require_brokerage_operator, f"broker-conflict-{suffix}@example.test",
+                        {"EGID Brokerage Officer", conflict}, "brokerage.execute.conflict", False)
+
+        self._check(require_brokerage_mandate_approver, "mandate-approver@example.test",
+                    {"System Manager"}, "brokerage.mandate.approve", True)
+        for suffix, conflict in (
+            ("broker", "EGID Brokerage Officer"),
+            ("owner", "EGID Owner"),
+            ("finance", "EGID Finance Officer"),
+            ("project", "EGID Project Manager"),
+            ("verifier", "EGID Verification Officer"),
+            ("auditor", "EGID Read Only Auditor"),
+        ):
+            self._check(require_brokerage_mandate_approver, f"mandate-conflict-{suffix}@example.test",
+                        {"System Manager", conflict}, "brokerage.mandate.approve.conflict", False)
+        self._check(require_brokerage_mandate_approver, "Administrator",
+                    {"System Manager"}, "brokerage.mandate.approve.admin", False)
+
     def test_project_management_and_verification_roles_are_mutually_exclusive(self):
         from egid_core.security import require_project_manager, require_verification_officer
 
