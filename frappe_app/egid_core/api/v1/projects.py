@@ -85,8 +85,8 @@ def _require_project_staff():
 
 
 def _require_project_manager_staff():
-    if frappe.session.user == "Guest" or not set(frappe.get_roles()).intersection({"System Manager", "EGID Project Manager"}):
-        frappe.throw("يلزم مدير مشروعات EGID أو مدير النظام لإنشاء مشروع من طلب خدمة.", frappe.PermissionError)
+    from egid_core.security import require_project_manager
+    return require_project_manager("project_management")
 
 
 def _get_project(name):
@@ -300,7 +300,7 @@ def create_egid_project(project_title, project_type, client_name, company_name=N
                         industrial_zone=None, target_start_date=None,
                         target_completion_date=None, estimated_investment=None,
                         currency="EGP", project_manager=None):
-    _require_project_staff()
+    _require_project_manager_staff()
     if not client_phone and not client_email:
         frappe.throw("يلزم إدخال رقم هاتف أو بريد إلكتروني للعميل.")
     _validate_project_manager(project_manager)
@@ -474,7 +474,11 @@ def add_project_reference(project, reference_type, reference_name,
 
 @frappe.whitelist(methods=["POST"])
 def transition_egid_project(project, project_status=None, project_stage=None, note=None):
-    _require_project_staff()
+    if project_status == "Completed" or project_stage == "Closed":
+        from egid_core.security import require_verification_officer
+        require_verification_officer("project_delivery_approval")
+    else:
+        _require_project_manager_staff()
     doc = _get_project(project)
     if project_status:
         if project_status not in STATUS_TRANSITIONS.get(doc.project_status, set()):
@@ -556,7 +560,7 @@ def add_egid_project_comment(project, content):
 
 @frappe.whitelist(methods=["POST"])
 def assign_egid_project_manager(project, project_manager):
-    _require_project_staff()
+    _require_project_manager_staff()
     _validate_project_manager(project_manager)
     doc = _get_project(project)
     doc.project_manager = project_manager
@@ -597,7 +601,7 @@ def add_egid_project_milestone(project, milestone_title, lifecycle_stage,
                                target_date=None, responsible_user=None,
                                milestone_note=None):
     """Add an accountable milestone to an active EGID project."""
-    _require_project_staff()
+    _require_project_manager_staff()
     title = (milestone_title or "").strip()
     if not title or len(title) > 140:
         frappe.throw("اسم المعلم مطلوب وبحد أقصى 140 حرفاً.")
@@ -636,8 +640,12 @@ def add_egid_project_milestone(project, milestone_title, lifecycle_stage,
 def update_egid_project_milestone(project, milestone, status=None,
                                   target_date=None, responsible_user=None,
                                   milestone_note=None):
-    """Update an existing milestone using a validated, forward-only status flow."""
-    _require_project_staff()
+    """Update an existing milestone; only an independent verifier may complete it."""
+    if status == "Completed":
+        from egid_core.security import require_verification_officer
+        require_verification_officer("project_milestone_completion")
+    else:
+        _require_project_manager_staff()
     doc = _get_project(project)
     if doc.project_status in ("Cancelled", "Completed", "Archived"):
         frappe.throw("لا يمكن تعديل معالم مشروع ملغى أو مكتمل أو مؤرشف.")
@@ -649,8 +657,10 @@ def update_egid_project_milestone(project, milestone, status=None,
         row.status = status
         if status == "Completed":
             row.completed_on = frappe.utils.getdate()
+            row.completed_by = frappe.session.user
         else:
             row.completed_on = None
+            row.completed_by = None
     if target_date is not None:
         row.target_date = target_date
     if responsible_user is not None:
@@ -658,8 +668,13 @@ def update_egid_project_milestone(project, milestone, status=None,
         row.responsible_user = responsible_user
     if milestone_note is not None:
         row.milestone_note = milestone_note
-    doc.save()
+    frappe.flags.egid_project_milestone_action = True
+    try:
+        doc.save()
+    finally:
+        frappe.flags.egid_project_milestone_action = False
     return {
         "project": doc.name, "milestone": row.name,
         "status": row.status, "completed_on": row.completed_on,
+        "completed_by": row.completed_by,
     }
