@@ -149,6 +149,32 @@ def egid_project_query(user=None):
     return "(" + " OR ".join(conditions) + ")"
 
 
+def license_compliance_query(user=None):
+    """Hide licensing records from accounts combining System Manager and Finance."""
+    from egid_core.security import _record_denial
+
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if "System Manager" in roles and "EGID Finance Officer" in roles:
+        _record_denial("license_compliance.list", user, roles,
+                       "system_manager_finance_combo_denied")
+        return "1=0"
+    return None
+
+
+def license_compliance_has_permission(doc, user=None, ptype=None):
+    """Deny direct licensing-record access to System Manager + Finance dual-role accounts."""
+    from egid_core.security import _record_denial
+
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if "System Manager" in roles and "EGID Finance Officer" in roles:
+        _record_denial("license_compliance." + str(ptype or "read"), user, roles,
+                       "system_manager_finance_combo_denied")
+        return False
+    return None
+
+
 def egid_finance_record_has_permission(doc, user=None, ptype=None):
     """Only Owner (read-only) or a dedicated Finance Officer may access financial records."""
     from egid_core.security import _record_denial
