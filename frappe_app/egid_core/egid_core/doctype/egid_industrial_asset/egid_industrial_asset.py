@@ -113,3 +113,6 @@ class EGIDIndustrialAsset(Document):
                 frappe.throw("Only verified industrial assets can be published.")
             if not self.reviewed_by:
                 frappe.throw("A reviewer is required before publication.")
+
+    def on_trash(self):
+        frappe.throw("Industrial asset records are retained for verification and publication audit and cannot be deleted.", frappe.PermissionError)
