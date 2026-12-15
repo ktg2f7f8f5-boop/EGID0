@@ -56,6 +56,7 @@ class TestEGIDExpertProfile(FrappeTestCase):
             patch("egid_core.egid_services.doctype.egid_expert_profile.egid_expert_profile.frappe.get_roles",
                   return_value={"System Manager", "EGID Verification Officer"}),
             patch("egid_core.egid_services.doctype.egid_expert_profile.egid_expert_profile.frappe.log_error"),
+            patch("egid_core.egid_services.doctype.egid_expert_profile.egid_expert_profile.frappe.logger"),
         ):
             with self.assertRaises(frappe.PermissionError):
                 doc.validate()
