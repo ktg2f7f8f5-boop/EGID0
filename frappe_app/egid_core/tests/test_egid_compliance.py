@@ -102,6 +102,7 @@ class TestEGIDCompliance(FrappeTestCase):
             patch("egid_core.api.v1.compliance.frappe.get_roles",
                   return_value={"System Manager", "EGID Project Manager"}),
             patch("egid_core.api.v1.compliance.frappe.log_error"),
+            patch("egid_core.api.v1.compliance.frappe.logger"),
             patch("egid_core.api.v1.compliance.frappe.throw", side_effect=frappe.PermissionError),
             patch("egid_core.api.v1.compliance.frappe.get_doc") as get_doc,
         ):
