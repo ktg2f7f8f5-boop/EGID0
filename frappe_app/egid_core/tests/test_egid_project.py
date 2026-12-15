@@ -286,6 +286,51 @@ class TestEGIDProject(FrappeTestCase):
         with self.assertRaises(frappe.ValidationError):
             _validate_milestone_transition("Blocked", "Completed")
 
+    def test_project_manager_cannot_complete_project_or_milestone(self):
+        from egid_core.api.v1 import projects
+
+        with (
+            patch.dict(frappe.session, {"user": "pm-delivery@example.test"}),
+            patch("egid_core.api.v1.projects.frappe.get_roles", return_value={"EGID Project Manager"}),
+            patch("egid_core.api.v1.projects.frappe.log_error"),
+            patch("egid_core.api.v1.projects.frappe.throw", side_effect=frappe.PermissionError),
+            patch("egid_core.api.v1.projects.frappe.get_doc") as get_doc,
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                projects.transition_egid_project("PRJ-DELIVERY-1", project_status="Completed")
+            with self.assertRaises(frappe.PermissionError):
+                projects.update_egid_project_milestone(
+                    "PRJ-DELIVERY-1", "MILESTONE-1", status="Completed"
+                )
+        get_doc.assert_not_called()
+
+    def test_direct_project_completion_requires_independent_verifier(self):
+        from egid_core.egid_projects.doctype.egid_project.egid_project import EGIDProject
+
+        doc = EGIDProject({
+            "doctype": "EGID Project",
+            "project_title": "Independent delivery approval test",
+            "project_type": "New Industrial Establishment",
+            "project_stage": "Closed",
+            "project_status": "Completed",
+            "actual_completion_date": "2026-12-15",
+            "client_name": "Test client",
+            "references": [],
+            "milestones": [],
+        })
+        doc.is_new = lambda: False
+        doc.get_doc_before_save = lambda: frappe._dict(
+            project_status="Active", project_stage="Operation",
+            brokerage_officer=None, finance_officer=None, milestones=[],
+        )
+        with (
+            patch.dict(frappe.flags, {"egid_project_workflow_action": True}),
+            patch("egid_core.security.frappe.get_roles", return_value={"EGID Project Manager"}),
+            patch("egid_core.security.frappe.log_error"),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                doc.validate()
+
     def test_project_milestone_api_methods_are_post_only(self):
         for method in ("add_egid_project_milestone", "update_egid_project_milestone"):
             fn = frappe.get_attr(f"egid_core.api.v1.projects.{method}")
