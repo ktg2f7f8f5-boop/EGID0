@@ -772,6 +772,7 @@ class TestEGIDSecurityControls(FrappeTestCase):
         from egid_core.egid_core.doctype.egid_asset_inquiry.egid_asset_inquiry import (
             EGIDAssetInquiry,
         )
+        from egid_core.privacy import build_contact_data_consent_snapshot
 
         actors = (
             ("finance-asset@example.test", EGIDIndustrialAsset({
@@ -780,7 +781,7 @@ class TestEGIDSecurityControls(FrappeTestCase):
             })),
             ("finance-inquiry@example.test", EGIDAssetInquiry({
                 "doctype": "EGID Asset Inquiry", "asset": "EGID-AST-TEST",
-                **__import__("egid_core.privacy", fromlist=["build_contact_data_consent_snapshot"]).build_contact_data_consent_snapshot(),
+                **build_contact_data_consent_snapshot(),
             })),
         )
         for user, doc in actors:
