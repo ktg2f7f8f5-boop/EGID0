@@ -34,7 +34,7 @@ A denied privileged action emits a structured event to the `egid_security` appli
 
 The denial response is generic and does not disclose internal role-policy details.
 
-ERPNext Report records with a financial `ref_doctype` are filtered and permission-checked. Query Reports or Script Reports with an empty/non-financial `ref_doctype` that nevertheless query financial tables cannot be classified reliably by DocType hooks; they require a separate report inventory and manual SQL review before production.
+ERPNext Report records with a financial `ref_doctype` are filtered and permission-checked. Query Reports and Script Reports are also restricted to Owner/Finance even when their `ref_doctype` is blank or non-financial, because they may execute raw SQL. Any custom endpoint or report type that runs SQL outside the Report DocType still requires a separate inventory and manual review before production.
 
 Automatic account lockout is not enabled. Locking an account solely because of denied requests can be abused to deny service to legitimate finance/owner accounts. Security-log monitoring, alert thresholds, retention, and incident response must be configured operationally before production.
 
