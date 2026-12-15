@@ -92,3 +92,6 @@ class EGIDServiceRequest(Document):
     def before_insert(self):
         if frappe.session.user == "Guest":
             frappe.throw("يلزم تسجيل الدخول لإرسال الطلب في هذه المرحلة.", frappe.PermissionError)
+
+    def on_trash(self):
+        frappe.throw("Service request records are retained for financial and operational audit and cannot be deleted.", frappe.PermissionError)
