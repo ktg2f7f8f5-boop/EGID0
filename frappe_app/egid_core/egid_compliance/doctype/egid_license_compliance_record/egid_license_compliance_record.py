@@ -12,6 +12,14 @@ PRIVATE_EVIDENCE_FIELDS = (
 
 class EGIDLicenseComplianceRecord(Document):
     def validate(self):
+        previous = self.get_doc_before_save() if not self.is_new() else None
+        if previous and previous.status != self.status:
+            if not getattr(frappe.flags, "egid_license_workflow_action", False):
+                frappe.throw("تغيير حالة الترخيص يتم حصرياً من خلال مسار المراجعة المعتمد.", frappe.PermissionError)
+            if self.status == "Approved":
+                from egid_core.security import require_verification_officer
+                require_verification_officer("license_document_approval")
+
         if self.license_type == "Other" and not self.other_license_type:
             frappe.throw("يرجى تحديد نوع الترخيص أو الموافقة.")
         if self.service_request and not frappe.db.exists("EGID Service Request", self.service_request):
