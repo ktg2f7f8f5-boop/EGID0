@@ -167,12 +167,11 @@ def _require_project_link_access(reference_type, project, user=None, roles=None)
 
 
 def _validate_project_manager(project_manager):
-    if not project_manager:
-        return
-    if not frappe.db.exists("User", project_manager) or not frappe.db.get_value("User", project_manager, "enabled"):
-        frappe.throw("مدير المشروع المحدد غير موجود أو حسابه غير نشط.")
-    if "EGID Project Manager" not in set(frappe.get_roles(project_manager)):
-        frappe.throw("يجب أن يحمل مدير المشروع دور EGID Project Manager.")
+    from egid_core.security import validate_project_assignee
+
+    return validate_project_assignee(
+        project_manager, {"EGID Project Manager"}, "project_manager_assignment"
+    )
 
 
 def _get_project_dashboard_filters(user, roles):
@@ -632,7 +631,12 @@ def assign_egid_project_manager(project, project_manager):
     _validate_project_manager(project_manager)
     doc = _get_project(project)
     doc.project_manager = project_manager
-    doc.save()
+    previous_action = getattr(frappe.flags, "egid_project_manager_assignment_action", False)
+    frappe.flags.egid_project_manager_assignment_action = True
+    try:
+        doc.save()
+    finally:
+        frappe.flags.egid_project_manager_assignment_action = previous_action
     return {"name": doc.name, "project_manager": doc.project_manager}
 
 
@@ -650,13 +654,11 @@ MILESTONE_TRANSITIONS = {
 
 
 def _validate_milestone_assignee(user):
-    if not user:
-        return
-    if not frappe.db.exists("User", user) or not frappe.db.get_value("User", user, "enabled"):
-        frappe.throw("المسؤول المحدد غير موجود أو حسابه غير نشط.")
-    roles = set(frappe.get_roles(user))
-    if not roles.intersection(MILESTONE_ROLES):
-        frappe.throw("يجب أن يحمل المسؤول دوراً تشغيلياً معتمداً في EGID.")
+    from egid_core.security import validate_project_assignee
+
+    return validate_project_assignee(
+        user, MILESTONE_ROLES, "project_milestone_assignment"
+    )
 
 
 def _validate_milestone_transition(current_status, next_status):
