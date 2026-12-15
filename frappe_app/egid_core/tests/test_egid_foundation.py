@@ -408,7 +408,10 @@ class TestEGIDFoundation(FrappeTestCase):
     def test_reference_only_commission_invoicing_fails_closed(self):
         from egid_core.api.v1.brokerage import issue_commission_invoice
 
-        with patch("frappe.get_roles", return_value=["EGID Finance Officer"]):
+        with (
+            patch.dict(frappe.session, {"user": "egid-finance-test@example.test"}),
+            patch("frappe.get_roles", return_value=["EGID Finance Officer"]),
+        ):
             with self.assertRaises(frappe.ValidationError):
                 issue_commission_invoice("EGID-COM-TEST", "INV-REFERENCE-ONLY")
 
@@ -634,6 +637,7 @@ class TestEGIDFoundation(FrappeTestCase):
             status="Invoiced", currency="EGP", commission_amount=100
         )
         with (
+            patch.dict(frappe.session, {"user": "egid-finance-test@example.test"}),
             patch("frappe.db.get_value", return_value=1),
             patch("frappe.db.sql", side_effect=[
                 [frappe._dict(status="Invoiced", currency="EGP", commission_amount=100)],
@@ -838,6 +842,7 @@ class TestEGIDFoundation(FrappeTestCase):
         draft.verification_status = "Pending Review"
         draft.publication_status = "Unpublished"
         with (
+            patch.dict(frappe.session, {"user": "egid-verifier-test@example.test"}),
             patch("egid_core.api.v1.assets.frappe.get_roles",
                   return_value=["EGID Verification Officer"]),
             patch("egid_core.api.v1.assets.frappe.db.get_value", return_value=None),
@@ -871,6 +876,7 @@ class TestEGIDFoundation(FrappeTestCase):
         existing.verification_status = "Pending Review"
         existing.publication_status = "Unpublished"
         with (
+            patch.dict(frappe.session, {"user": "egid-verifier-test@example.test"}),
             patch("egid_core.api.v1.assets.frappe.get_roles",
                   return_value=["EGID Verification Officer"]),
             patch("egid_core.api.v1.assets.frappe.db.get_value",
@@ -999,6 +1005,7 @@ class TestEGIDFoundation(FrappeTestCase):
             {"source_x": 0, "source_y": 1, "target_x": 0, "target_y": 1},
         ]
         with (
+            patch.dict(frappe.session, {"user": "egid-verifier-test@example.test"}),
             patch("egid_core.api.v1.assets.frappe.get_roles",
                   return_value=["EGID Verification Officer"]),
             self.assertRaises(frappe.ValidationError),
