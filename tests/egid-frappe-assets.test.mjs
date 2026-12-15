@@ -8,6 +8,7 @@ const clientSource = await readFile(new URL("../frontend/egid-frappe-client.js",
 const workflowSource = await readFile(new URL("../frontend/egid-frappe-workflows.js", import.meta.url), "utf8");
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const document = await readFile(new URL("../frappe_app/egid_core/egid_core/doctype/egid_industrial_asset/egid_industrial_asset.py", import.meta.url), "utf8");
+const security = await readFile(new URL("../frappe_app/egid_core/security.py", import.meta.url), "utf8");
 
 test("industrial asset Frappe schema preserves bilingual and separate commercial property fields", () => {
   const fields = new Map(schema.fields.map(field => [field.fieldname, field]));
@@ -52,8 +53,16 @@ test("licence evidence status can only be changed through an authorized human re
   assert.match(api, /"license_status", "license_expiry_date",/);
   assert.match(clientSource, /reviewAssetLicense: \(input\) => request\("egid_core\.api\.v1\.assets\.review_asset_license", input, "POST"\)/);
   assert.match(workflowSource, /data-egid-license-review/);
-  assert.match(api, /"EGID Verification Officer" in frappe\.get_roles\(\)/);
-  assert.match(api, /"System Manager" in frappe\.get_roles\(\)/);
+  assert.match(api, /from egid_core\.security import require_verification_officer/);
+  assert.match(api, /require_verification_officer\("industrial_asset_license_review"\)/);
+  const verifier = security.slice(security.indexOf("def require_verification_officer"), security.indexOf("def require_compliance_operator"));
+  assert.ok(verifier.length > 0, "verification officer guard must exist");
+  assert.match(verifier, /_roles_for\(user\)/);
+  assert.match(verifier, /"EGID Verification Officer" not in roles/);
+  assert.match(verifier, /"System Manager", "EGID Owner", "EGID Finance Officer"/);
+  assert.match(verifier, /"EGID Project Manager", "EGID Brokerage Officer", "EGID Read Only Auditor"/);
+  assert.match(verifier, /user in \{"Guest", "Administrator"\}/);
+  assert.match(verifier, /_deny\(action, user, roles, "verification_role_missing_or_conflicted"\)/);
   assert.match(api, /allowed = \("valid", "renewed", "renewal_required", "expired", "unavailable"\)/);
   assert.match(api, /_save_asset_workflow\(doc\)/);
   assert.match(document, /"license_status", "license_expiry_date"/);
