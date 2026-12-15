@@ -39,7 +39,7 @@ class TestEGIDCompliance(FrappeTestCase):
         from egid_core.egid_compliance.doctype.egid_license_compliance_record.egid_license_compliance_record import (
             EGIDLicenseComplianceRecord,
         )
-        doc = EGIDLicenseComplianceRecord({
+        doc = frappe.get_doc({
             "doctype": "EGID License Compliance Record",
             "license_subject": "اختبار ترخيص",
             "license_type": "Industrial Operating License",
@@ -59,7 +59,7 @@ class TestEGIDCompliance(FrappeTestCase):
         from egid_core.egid_compliance.doctype.egid_license_compliance_record.egid_license_compliance_record import (
             EGIDLicenseComplianceRecord,
         )
-        doc = EGIDLicenseComplianceRecord({
+        doc = frappe.get_doc({
             "doctype": "EGID License Compliance Record",
             "license_subject": "Pre-approved license attempt",
             "license_type": "Industrial Operating License",
@@ -81,7 +81,7 @@ class TestEGIDCompliance(FrappeTestCase):
         from egid_core.egid_compliance.doctype.egid_license_compliance_record.egid_license_compliance_record import (
             EGIDLicenseComplianceRecord,
         )
-        doc = EGIDLicenseComplianceRecord({
+        doc = frappe.get_doc({
             "doctype": "EGID License Compliance Record",
             "license_subject": "Test license",
             "license_type": "Industrial Operating License",
@@ -114,7 +114,7 @@ class TestEGIDCompliance(FrappeTestCase):
         from egid_core.egid_compliance.doctype.egid_license_compliance_record.egid_license_compliance_record import (
             EGIDLicenseComplianceRecord,
         )
-        doc = EGIDLicenseComplianceRecord({
+        doc = frappe.get_doc({
             "doctype": "EGID License Compliance Record",
             "license_subject": "اختبار متطلب مؤجل",
             "license_type": "Environmental Approval",
