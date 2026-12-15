@@ -40,7 +40,12 @@ class TestEGIDServiceCatalogContent(FrappeTestCase):
 
         sample = frappe.get_doc("EGID Service Catalog Item", seed["services"][0]["service_code"])
         sample.description_ar = "تحرير محلي محفوظ للاختبار."
-        sample.save(ignore_permissions=True)
+        from unittest.mock import patch
+        with (
+            patch.dict(frappe.session, {"user": "catalog-pm@example.test"}),
+            patch("egid_core.security.frappe.get_roles", return_value={"EGID Project Manager"}),
+        ):
+            sample.save(ignore_permissions=True)
         seed_service_catalog_drafts()
         self.assertEqual(
             frappe.db.get_value("EGID Service Catalog Item", sample.name, "description_ar"),
