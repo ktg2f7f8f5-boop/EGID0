@@ -102,10 +102,10 @@ ERP_FINANCE_DOCTYPES = {
     "Sales Invoice", "Purchase Invoice", "Payment Entry", "Journal Entry",
     "GL Entry", "Bank Transaction", "Payment Request", "Expense Claim",
     "Sales Order", "Purchase Order", "Quotation", "Supplier Quotation",
-    "Payment Ledger Entry", "Advance Payment Ledger Entry",
+    "Payment Ledger Entry", "Advance Payment Ledger Entry", "Report",
 }
 ERP_READ_ONLY_LEDGER_DOCTYPES = {
-    "GL Entry", "Payment Ledger Entry", "Advance Payment Ledger Entry",
+    "GL Entry", "Payment Ledger Entry", "Advance Payment Ledger Entry", "Report",
 }
 
 
