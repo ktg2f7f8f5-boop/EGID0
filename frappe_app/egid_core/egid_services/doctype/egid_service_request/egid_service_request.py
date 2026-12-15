@@ -8,6 +8,115 @@ PRIVACY_POLICY_VERSION = "2026-12-12"
 
 class EGIDServiceRequest(Document):
     def validate(self):
+        user = frappe.session.user
+        roles = set(frappe.get_roles(user))
+        if self.is_new():
+            from egid_core.security import require_egid_client
+            require_egid_client("service_request_document_create")
+        else:
+            from egid_core.security import (
+                require_brokerage_operator, require_finance_operator,
+                require_owner_approver, require_project_manager, require_system_manager,
+            )
+            action_fields = {
+                "egid_service_request_workflow_action": {
+                    "status", "assigned_to", "follow_up_event",
+                },
+                "egid_service_request_agreement_action": {
+                    "provider_agreement_file", "provider_agreement_reference",
+                    "provider_agreement_signed_on", "external_provider_agreement_signed",
+                },
+                "egid_service_request_finance_action": {
+                    "service_cost", "service_cost_confirmation_file",
+                    "service_cost_confirmed", "service_cost_confirmed_on",
+                },
+                "egid_consultation_payment_action": {
+                    "requested_consultation_datetime", "consultation_duration_minutes",
+                    "consultation_appointment_status", "consultation_payment_status",
+                    "consultation_remaining_balance", "consultation_amount_paid",
+                    "consultation_fee_amount", "consultation_fee_currency",
+                    "consultation_due_date", "consultation_fee_rate",
+                    "consultation_payment_reviewed_by", "consultation_payment_reviewed_on",
+                    "consultation_payment_review_note",
+                },
+                "egid_consultation_appointment_action": {
+                    "consultation_event", "consultation_appointment_status",
+                    "consultation_duration_minutes",
+                },
+                "egid_finance_approval_action": {
+                    "finance_review_status", "finance_reviewed_by", "finance_reviewed_on",
+                    "finance_review_note", "owner_approval_status", "owner_approved_by",
+                    "owner_approved_on", "owner_approval_note",
+                    "consultation_payment_reviewed_by", "consultation_payment_reviewed_on",
+                    "consultation_payment_review_note",
+                },
+                "egid_service_request_project_link_action": {"project_reference"},
+            }
+            active_actions = {
+                name: fields for name, fields in action_fields.items()
+                if getattr(frappe.flags, name, False)
+            }
+            if not active_actions:
+                frappe.throw("تعديل طلب الخدمة متاح حصرياً عبر إجراءات EGID المعتمدة.", frappe.PermissionError)
+
+            if "egid_service_request_workflow_action" in active_actions:
+                if "EGID Project Manager" in roles:
+                    require_project_manager("service_request_document_workflow")
+                elif "EGID Brokerage Officer" in roles:
+                    require_brokerage_operator("service_request_document_workflow")
+                elif "System Manager" in roles:
+                    require_system_manager("service_request_document_workflow")
+                else:
+                    frappe.throw("غير مصرح بتحديث دورة طلب الخدمة.", frappe.PermissionError)
+            if "egid_service_request_agreement_action" in active_actions:
+                if "EGID Project Manager" in roles:
+                    require_project_manager("service_request_agreement_document")
+                elif "System Manager" in roles:
+                    require_system_manager("service_request_agreement_document")
+                else:
+                    frappe.throw("غير مصرح باعتماد اتفاق الجهة الخارجية.", frappe.PermissionError)
+            if "egid_service_request_finance_action" in active_actions:
+                require_finance_operator("service_request_cost_document")
+            if "egid_consultation_payment_action" in active_actions:
+                if "EGID Client" in roles:
+                    from egid_core.security import require_egid_client
+                    require_egid_client("consultation_request_document")
+                elif "EGID Finance Officer" in roles:
+                    require_finance_operator("consultation_payment_document")
+                else:
+                    frappe.throw("غير مصرح بتعديل سجل دفعات الاستشارة.", frappe.PermissionError)
+            if "egid_consultation_appointment_action" in active_actions:
+                if "EGID Project Manager" in roles:
+                    require_project_manager("consultation_appointment_document")
+                elif "System Manager" in roles:
+                    require_system_manager("consultation_appointment_document")
+                else:
+                    frappe.throw("غير مصرح بتأكيد موعد الاستشارة.", frappe.PermissionError)
+            if "egid_finance_approval_action" in active_actions:
+                if "EGID Finance Officer" in roles:
+                    require_finance_operator("service_request_finance_approval_document")
+                elif "EGID Owner" in roles:
+                    require_owner_approver("service_request_owner_approval_document")
+                else:
+                    frappe.throw("غير مصرح بمراجعة الإفصاح المالي.", frappe.PermissionError)
+            if "egid_service_request_project_link_action" in active_actions:
+                require_project_manager("service_request_project_link_document")
+
+            previous = self.get_doc_before_save()
+            if previous:
+                changed = {
+                    field.fieldname for field in self.meta.fields
+                    if field.fieldname and previous.get(field.fieldname) != self.get(field.fieldname)
+                }
+                allowed = set().union(*active_actions.values())
+                if changed - allowed:
+                    frappe.throw(
+                        "يتضمن التعديل حقولاً خارج نطاق الإجراء المخول: {0}".format(
+                            ", ".join(sorted(changed - allowed))
+                        ),
+                        frappe.PermissionError,
+                    )
+
         if not self.contact_phone and not self.contact_email:
             frappe.throw("يرجى إدخال رقم هاتف أو بريد إلكتروني واحد على الأقل.")
         if not self.contact_data_consent:
