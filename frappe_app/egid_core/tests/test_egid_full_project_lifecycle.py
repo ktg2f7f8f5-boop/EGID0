@@ -33,9 +33,13 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
                 "enabled": 1,
                 "user_type": "System User",
                 "send_welcome_email": 0,
-                "roles": [{"role": "EGID Finance Officer"}],
             })
             user.insert(ignore_permissions=True)
+        user = frappe.get_doc("User", email)
+        user.add_roles("EGID Finance Officer")
+        frappe.clear_cache(user=email)
+        if "EGID Finance Officer" not in set(frappe.get_roles(email)):
+            raise AssertionError("The dedicated EGID Finance Officer role was not persisted.")
         return email
 
     def test_client_request_to_project_licensing_milestone_and_owner_portal(self):
