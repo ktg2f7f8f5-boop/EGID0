@@ -100,6 +100,13 @@ class TestEGIDFinanceApprovalGate(FrappeTestCase):
             with self.assertRaises(frappe.PermissionError):
                 EGIDConsultationPaymentReceipt.validate(receipt)
 
+    def test_service_request_records_are_non_deletable(self):
+        meta = frappe.get_meta("EGID Service Request")
+        self.assertFalse(any(permission.delete for permission in meta.permissions))
+        doc = frappe.get_doc({"doctype": "EGID Service Request"})
+        with self.assertRaises(frappe.PermissionError):
+            doc.on_trash()
+
     def test_system_manager_without_finance_cannot_create_consultation_settlement(self):
         from egid_core.egid_services.doctype.egid_consultation_payment_receipt.egid_consultation_payment_receipt import (
             EGIDConsultationPaymentReceipt,
