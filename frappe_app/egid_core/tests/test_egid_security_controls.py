@@ -545,3 +545,46 @@ class TestEGIDSecurityControls(FrappeTestCase):
                         roles=roles,
                     )
 
+    def test_asset_inquiry_and_expert_session_requests_reject_non_customer_roles(self):
+        from egid_core.api.v1 import assets, expert_sessions
+
+        with (
+            patch.dict(frappe.session, {"user": "egid.finance@example.test"}),
+            patch("egid_core.security.frappe.get_roles", return_value={"EGID Finance Officer"}),
+            patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
+            patch("egid_core.api.v1.assets.frappe.get_doc") as get_doc,
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                assets.submit_inquiry(
+                    asset="EGID-AST-1", subject="Test", contact_name="Test",
+                    contact_phone="01000000000",
+                )
+            get_doc.assert_not_called()
+
+        with (
+            patch.dict(frappe.session, {"user": "egid.finance@example.test"}),
+            patch("egid_core.security.frappe.get_roles", return_value={"EGID Finance Officer"}),
+            patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                expert_sessions.request_expert_session(payload={})
+
+    def test_expert_staff_actions_reject_conflicted_staff_roles(self):
+        from egid_core.api.v1.expert_sessions import _require_expert_staff
+
+        for user, roles in (
+            ("pm-finance@example.test", {"EGID Project Manager", "EGID Finance Officer"}),
+            ("owner-pm@example.test", {"EGID Owner", "EGID Project Manager"}),
+            ("system-verifier@example.test", {"System Manager", "EGID Verification Officer"}),
+        ):
+            with (
+                patch.dict(frappe.session, {"user": user}),
+                patch("egid_core.security.frappe.get_roles", return_value=roles),
+                patch("egid_core.security.frappe.log_error"),
+                patch("egid_core.security.frappe.logger"),
+            ):
+                with self.assertRaises(frappe.PermissionError):
+                    _require_expert_staff(roles)
+
