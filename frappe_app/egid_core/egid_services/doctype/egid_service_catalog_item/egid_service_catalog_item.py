@@ -67,3 +67,6 @@ class EGIDServiceCatalogItem(Document):
 
         if self.publication_status != "Published" and self.indexing_status == "Index":
             frappe.throw("Only published service content may be indexed.")
+
+    def on_trash(self):
+        frappe.throw("Service catalog records are retained for publication and change audit and cannot be deleted.", frappe.PermissionError)
