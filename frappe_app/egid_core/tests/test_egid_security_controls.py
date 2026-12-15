@@ -84,6 +84,18 @@ class TestEGIDSecurityControls(FrappeTestCase):
         self._check(require_owner_approver, "profile-user@example.test", profile_roles,
                     "role_profile.owner", False)
 
+    def test_lifecycle_audit_records_cannot_be_deleted(self):
+        for doctype in (
+            "EGID Asset Inquiry", "EGID Industrial Asset",
+            "EGID Expert Availability", "EGID Expert Session",
+            "EGID Service Catalog Item", "EGID Expert Profile",
+        ):
+            meta = frappe.get_meta(doctype)
+            self.assertFalse(any(permission.delete for permission in meta.permissions), doctype)
+            doc = frappe.get_doc({"doctype": doctype})
+            with self.assertRaises(frappe.PermissionError, msg=doctype):
+                doc.on_trash()
+
     def test_real_frappe_role_profile_expands_conflicting_roles_and_is_denied(self):
         suffix = frappe.generate_hash(length=8)
         profile_name = f"EGID SoD Profile {suffix}"
