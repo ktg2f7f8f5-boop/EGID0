@@ -334,7 +334,12 @@ def review_rc7_reference_template(doctype, name, decision, note=None):
             frappe.throw(_("The V16 lifecycle mapping must be approved separately before approving this stage template."))
     if note:
         doc.review_notes = note
-    doc.save(ignore_permissions=True)
+    previous_action = getattr(frappe.flags, "egid_rc7_review_action", False)
+    frappe.flags.egid_rc7_review_action = True
+    try:
+        doc.save(ignore_permissions=True)
+    finally:
+        frappe.flags.egid_rc7_review_action = previous_action
     doc.add_comment("Edit", _("RC7 reference template {0} by {1}.").format(
         decision, frappe.session.user))
     return {"name": doc.name, "doctype": doctype,
@@ -355,9 +360,13 @@ def approve_rc7_stage_mapping(name, decision, note=None):
     doc.mapping_status = decision
     if note:
         existing = (doc.review_notes or "").strip()
-        doc.review_notes = (existing + "\
-" if existing else "") + note
-    doc.save(ignore_permissions=True)
+        doc.review_notes = (existing + "\n" if existing else "") + note
+    previous_action = getattr(frappe.flags, "egid_rc7_mapping_action", False)
+    frappe.flags.egid_rc7_mapping_action = True
+    try:
+        doc.save(ignore_permissions=True)
+    finally:
+        frappe.flags.egid_rc7_mapping_action = previous_action
     return {"name": doc.name, "mapping_status": doc.mapping_status,
             "project_lifecycle_unchanged": True}
 
@@ -376,7 +385,12 @@ def publish_rc7_reference_template(doctype, name, allow_indexing=0):
         frappe.throw(_("Approve the V16 lifecycle mapping before publishing this stage template."))
     doc.publication_status = "Published"
     doc.indexing_status = "Index" if str(allow_indexing).lower() in ("1", "true", "yes") else "Noindex"
-    doc.save(ignore_permissions=True)
+    previous_action = getattr(frappe.flags, "egid_rc7_publication_action", False)
+    frappe.flags.egid_rc7_publication_action = True
+    try:
+        doc.save(ignore_permissions=True)
+    finally:
+        frappe.flags.egid_rc7_publication_action = previous_action
     doc.add_comment("Edit", _("RC7 reference template published by {0}.").format(frappe.session.user))
     return {"name": doc.name, "doctype": doctype,
             "publication_status": doc.publication_status,
