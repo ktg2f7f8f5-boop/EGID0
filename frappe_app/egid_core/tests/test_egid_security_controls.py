@@ -278,6 +278,8 @@ class TestEGIDSecurityControls(FrappeTestCase):
             self.assertFalse(frappe.has_permission("GL Entry", "write", doc=ledger_doc, user="finance-only@example.test"))
 
     def test_financial_report_definitions_are_hidden_from_nonfinance_roles(self):
+        from egid_core.install import ensure_erpnext_finance_doc_permissions
+        ensure_erpnext_finance_doc_permissions()
         from egid_core.permissions import (
             erpnext_financial_report_has_permission,
             erpnext_financial_report_query,
