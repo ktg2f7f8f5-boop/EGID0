@@ -288,7 +288,7 @@ def erpnext_financial_report_has_permission(doc, user=None, ptype=None):
         return None
     roles = _roles(user)
     if (
-        user == "Guest"
+        user in {"Guest", "Administrator"}
         or (has_conflicted_finance_roles(roles) and not _is_owner_finance_read_only(roles))
         or not roles.intersection({"EGID Owner", "EGID Finance Officer"})
     ):
@@ -330,7 +330,7 @@ def erpnext_financial_record_has_permission(doc, user=None, ptype=None):
         return None
     roles = _roles(user)
     if (
-        user == "Guest"
+        user in {"Guest", "Administrator"}
         or (has_conflicted_finance_roles(roles) and not _is_owner_finance_read_only(roles))
         or not roles.intersection({"EGID Owner", "EGID Finance Officer"})
     ):
