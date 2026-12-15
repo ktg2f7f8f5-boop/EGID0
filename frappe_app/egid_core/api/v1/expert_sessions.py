@@ -30,34 +30,9 @@ def _actor():
 
 
 def _require_expert_staff(roles):
-    """Reject mixed/conflicted privileged identities before broad expert operations."""
-    from egid_core.security import (
-        has_conflicted_finance_roles,
-        require_owner_approver,
-        require_project_manager,
-        require_verification_officer,
-    )
+    from egid_core.security import require_expert_operations_staff
 
-    roles = set(roles or ())
-    if has_conflicted_finance_roles(roles):
-        frappe.throw("لا يمكن تنفيذ عمليات الخبراء لحساب يحمل أدواراً متعارضة.", frappe.PermissionError)
-    if "System Manager" in roles:
-        if roles.intersection({
-            "EGID Owner", "EGID Finance Officer", "EGID Project Manager",
-            "EGID Verification Officer", "EGID Brokerage Officer", "EGID Read Only Auditor",
-        }):
-            frappe.throw("حساب مدير النظام يحمل أدواراً متعارضة.", frappe.PermissionError)
-        return
-    if "EGID Owner" in roles:
-        require_owner_approver("expert_operations")
-        return
-    if "EGID Project Manager" in roles:
-        require_project_manager("expert_operations")
-        return
-    if "EGID Verification Officer" in roles:
-        require_verification_officer("expert_operations")
-        return
-    frappe.throw("عمليات الخبراء متاحة للمسؤولين المخولين فقط.", frappe.PermissionError)
+    return require_expert_operations_staff("expert_operations")
 
 
 def _payload(payload):
