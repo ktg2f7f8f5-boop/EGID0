@@ -59,3 +59,6 @@ class EGIDExpertSession(Document):
         if previous.session_status != self.session_status:
             if self.session_status not in TRANSITIONS.get(previous.session_status, set()):
                 frappe.throw("انتقال حالة الجلسة غير مسموح.")
+
+    def on_trash(self):
+        frappe.throw("Expert session records are retained for consultation and service audit and cannot be deleted.", frappe.PermissionError)
