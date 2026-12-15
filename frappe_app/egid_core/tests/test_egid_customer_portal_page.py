@@ -111,16 +111,24 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
         self.assertEqual(egid_items[0].get("reference_doctype"), "EGID Service Request")
 
     def test_after_migrate_synchronizes_native_portal_menu(self):
-        from egid_core.install import after_migrate
+        from egid_core import install
 
         settings = frappe._dict(sync_menu=lambda: None)
         with (
-            patch("egid_core.install.ensure_roles"),
-            patch("egid_core.install.ensure_configured_owner_roles"),
-            patch("egid_core.install.ensure_erpnext_finance_doc_permissions"),
-            patch("egid_core.install.frappe.db.exists", return_value=True),
-            patch("egid_core.install.frappe.get_single", return_value=settings) as get_single,
+            patch.object(install, "ensure_roles"),
+            patch.object(install, "ensure_configured_owner_roles"),
+            patch.object(install, "ensure_erpnext_finance_doc_permissions"),
+            patch.object(install, "seed_service_catalog_drafts"),
+            patch("egid_core.api.v1.assets.ensure_plot18_reference_draft"),
+            patch.object(
+                install.frappe.db,
+                "exists",
+                side_effect=lambda doctype, name=None: (
+                    doctype == "DocType" and name in {"EGID Industrial Asset", "Portal Settings"}
+                ),
+            ),
+            patch.object(install.frappe, "get_single", return_value=settings) as get_single,
         ):
-            after_migrate()
+            install.after_migrate()
 
         get_single.assert_called_once_with("Portal Settings")
