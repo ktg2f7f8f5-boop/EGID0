@@ -17,10 +17,13 @@ test("EGID roles separate customer portal access from internal Desk access", () 
 test("bootstrap is guest-accessible and returns role-derived workflow capabilities", () => {
   assert.match(bootstrap, /@frappe\.whitelist\(allow_guest=True,\s*methods=\["GET"\]\)\s+def get_context\(\):/);
   assert.match(bootstrap, /"read_published_assets": True/);
-  assert.match(bootstrap, /"submit_asset": authenticated/);
-  assert.match(bootstrap, /"create_inquiry": authenticated/);
-  assert.match(bootstrap, /"review_assets": bool\(role_set\.intersection/);
-  assert.match(bootstrap, /"manage_inquiries": bool\(role_set\.intersection/);
+  assert.match(bootstrap, /"submit_asset": client_only/);
+  assert.match(bootstrap, /"create_inquiry": client_only/);
+  assert.match(bootstrap, /"review_assets": verifier/);
+  assert.match(bootstrap, /"manage_inquiries": brokerage or system_manager/);
+  assert.match(bootstrap, /"review_consultation_payments": finance/);
+  assert.match(bootstrap, /"approve_financial_disclosure": owner/);
+  assert.match(bootstrap, /active_actor = authenticated and user != "Administrator"/);
 });
 
 test("authenticated customer inquiry endpoint does not require Desk access", () => {
