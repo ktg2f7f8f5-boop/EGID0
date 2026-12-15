@@ -26,7 +26,7 @@ test("bootstrap is guest-accessible and returns role-derived workflow capabiliti
 test("authenticated customer inquiry endpoint does not require Desk access", () => {
   const inquiryStart = assets.indexOf("def submit_inquiry");
   const inquiry = assets.slice(inquiryStart, assets.indexOf("def review_asset(", inquiryStart));
-  assert.match(inquiry, /frappe\.session\.user == "Guest"/);
+  assert.match(inquiry, /require_egid_client\("industrial_asset_inquiry_submission"\)/);
   assert.match(inquiry, /asset_doc\.verification_status != "Verified"/);
   assert.match(inquiry, /asset_doc\.publication_status != "Published"/);
   assert.match(inquiry, /doc\.insert\(ignore_permissions=True\)/);
