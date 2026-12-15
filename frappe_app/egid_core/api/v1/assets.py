@@ -320,8 +320,8 @@ def review_asset_license(asset, decision, expiry_date=None, notes=None):
 
 @frappe.whitelist(methods=["POST"])
 def submit_inquiry(asset, subject, contact_name, contact_phone, contact_email=None, message=None):
-    if frappe.session.user == "Guest":
-        frappe.throw(_("Please sign in before submitting an inquiry."), frappe.PermissionError)
+    from egid_core.security import require_egid_client
+    require_egid_client("industrial_asset_inquiry_submission")
 
     asset = _clean_text(asset, _("Asset"), 140, required=True)
     subject = _clean_text(subject, _("Subject"), 180, required=True)
