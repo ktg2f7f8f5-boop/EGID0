@@ -156,6 +156,9 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             )
 
             # 3. Project lifecycle and licensing/compliance record are linked.
+            # Compliance preparation is a Project Manager responsibility; execute it
+            # under that dedicated actor rather than the customer session.
+            frappe.set_user(project_manager_email)
             compliance_result = compliance.create_license_compliance_record(
                 license_subject=f"ترخيص تشغيل مصنع {suffix}",
                 license_type="Industrial Operating License",
