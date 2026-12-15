@@ -42,3 +42,6 @@ class EGIDExpertProfile(Document):
             frappe.throw(_("Enter a valid provider email address."))
         if self.phone and len(self.phone.strip()) < 6:
             frappe.throw(_("Enter a valid provider phone number."))
+
+    def on_trash(self):
+        frappe.throw(_("Expert verification profiles are retained for audit and cannot be deleted."), frappe.PermissionError)
