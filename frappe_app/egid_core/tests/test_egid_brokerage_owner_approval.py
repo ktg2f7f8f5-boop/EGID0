@@ -46,7 +46,7 @@ class TestEGIDBrokerageOwnerApproval(FrappeTestCase):
                             owner_approval_status="Pending Owner Approval",
                             reconciled_by=None,
                         )):
-                            with self.assertRaises(frappe.ValidationError):
+                            with self.assertRaises(frappe.PermissionError):
                                 brokerage.review_commission_receipt_owner_approval(
                                     name="EGID-RCP-TEST", decision="Approved"
                                 )
