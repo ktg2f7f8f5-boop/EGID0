@@ -34,3 +34,6 @@ class EGIDExpertAvailability(Document):
             frappe.throw("تاريخ نهاية التوافر لا يمكن أن يسبق تاريخ بدايته.")
         if self.availability_notes and len(self.availability_notes) > 1000:
             frappe.throw("ملاحظات التوافر تتجاوز الحد المسموح.")
+
+    def on_trash(self):
+        frappe.throw("Expert availability records are retained for scheduling audit and cannot be deleted.", frappe.PermissionError)
