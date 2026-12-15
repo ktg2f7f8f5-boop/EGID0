@@ -18,6 +18,52 @@ class TestEGIDBrokerageWorkflow(FrappeTestCase):
         offer.accepted_on = None
         return offer
 
+    def test_system_manager_and_broker_dual_role_cannot_execute_brokerage_workflow(self):
+        offer = self._offer()
+        with (
+            patch.dict(frappe.session, {"user": "dual-broker-admin@example.test"}),
+            patch("egid_core.api.v1.brokerage.frappe.get_roles",
+                  return_value={"System Manager", "EGID Brokerage Officer"}),
+            patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
+            patch("egid_core.security.frappe.throw", side_effect=frappe.PermissionError),
+            patch("egid_core.api.v1.brokerage.frappe.get_doc") as get_doc,
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                brokerage.transition_offer(offer.name, "Accepted")
+            with self.assertRaises(frappe.PermissionError):
+                brokerage.submit_mandate("EGID-MAN-TEST")
+        get_doc.assert_not_called()
+
+    def test_mandate_approval_is_separate_from_brokerage_execution(self):
+        mandate = MagicMock()
+        mandate.name = "EGID-MAN-TEST"
+        mandate.status = "Pending Approval"
+        with (
+            patch.dict(frappe.session, {"user": "broker-only@example.test"}),
+            patch("egid_core.api.v1.brokerage.frappe.get_roles", return_value={"EGID Brokerage Officer"}),
+            patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
+            patch("egid_core.security.frappe.throw", side_effect=frappe.PermissionError),
+            patch("egid_core.api.v1.brokerage.frappe.get_doc") as get_doc,
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                brokerage.approve_mandate(mandate.name)
+        get_doc.assert_not_called()
+
+        with (
+            patch.dict(frappe.session, {"user": "mandate-approver@example.test"}),
+            patch("egid_core.api.v1.brokerage.frappe.get_roles", return_value={"System Manager"}),
+            patch("egid_core.api.v1.brokerage.frappe.get_doc", return_value=mandate),
+            patch("egid_core.api.v1.brokerage.frappe.utils.now_datetime", return_value="2026-12-15 10:00:00"),
+            patch("egid_core.api.v1.brokerage._save_workflow_action",
+                  return_value={"name": mandate.name, "status": "Active"}) as save_action,
+        ):
+            result = brokerage.approve_mandate(mandate.name)
+        self.assertEqual(result["status"], "Active")
+        self.assertEqual(mandate.approved_by, "mandate-approver@example.test")
+        save_action.assert_called_once_with(mandate)
+
     def test_acceptance_locks_case_then_checks_for_existing_accepted_offer(self):
         offer = self._offer()
         with patch("egid_core.api.v1.brokerage.frappe.get_roles", return_value={"EGID Brokerage Officer"}):
