@@ -186,7 +186,34 @@
       if (status) status.textContent = tr("تعذر الاتصال بكتالوج EGID؛ ما زال الفهرس المحلي متاحًا.","Could not connect to the EGID catalog; the local index remains available.");
     }
   }
-  function createButton(label, route, className) {
+  function appendGuideMessage(role, content) {
+    const chat = document.getElementById("egid-guide-conversation");
+    if (!chat) return null;
+    const bubble = document.createElement("div");
+    bubble.className = "egid-guide-message " + (role === "user" ? "me" : "bot");
+    bubble.textContent = String(content || "");
+    chat.appendChild(bubble);
+    chat.scrollTop = chat.scrollHeight;
+    return bubble;
+  }
+  function showPath(label, route, detail) {
+    const title = (routeTitles[route] || routeTitles.home)[isAr()?0:1];
+    appendGuideMessage("assistant", (detail ? detail + "\n\n" : "") + tr("المسار المقترح: ","Suggested destination: ") + label + " — " + title + ". " + tr("لم يتم الانتقال بعد؛ استخدم زر فتح الصفحة إذا كان هذا هو اختيارك.","You have not navigated yet; use Open page if this is the destination you want."));
+    const chat = document.getElementById("egid-guide-conversation");
+    if (!chat || typeof window.canSee === "function" && !window.canSee(route || "home")) return;
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "egid-guide-open-page";
+    open.textContent = tr("فتح الصفحة المطلوبة","Open this page");
+    open.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      navigate(route);
+    });
+    chat.appendChild(open);
+    chat.scrollTop = chat.scrollHeight;
+  }
+  function createButton(label, route, className, detail) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = className || "egid-guide-result";
@@ -197,8 +224,39 @@
       button.setAttribute("aria-disabled","true");
       button.title = tr("هذا القسم غير متاح وفق صلاحيات الحساب الحالي.","This section is unavailable for the current account role.");
     }
-    button.addEventListener("click", () => { if (permitted) navigate(route); });
+    button.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (permitted) showPath(label,route,detail || "");
+    });
     return button;
+  }
+  function submitQuestion(value) {
+    const query = String(value || "").trim();
+    if (!query) return;
+    appendGuideMessage("user",query);
+    const q = normalize(query);
+    const page = currentRoute();
+    let answer = "";
+    if (/اشرح.*(الصفحه|صفحة)|explain.*page|current page/.test(q)) {
+      answer = tr("أنت الآن في صفحة «"+page.title+"». أستطيع شرح القسم واقتراح الخطوة التالية. اختر أحد المسارات أدناه، وسأوضح وجهته قبل فتحها.","You are on “"+page.title+"”. I can explain this section and suggest the next step. Choose a path below and I will explain its destination before opening it.");
+    } else {
+      const generalHit = general.find(item => {
+        const haystack = normalize(item.keys + " " + item.title.join(" "));
+        return haystack.includes(q) || q.split(/\s+/).some(token => token.length > 1 && haystack.includes(token));
+      });
+      const matches = allItems().filter(item => {
+        const haystack = normalize([item.ar,item.en,item.keys,item.descriptionAr,item.descriptionEn].join(" "));
+        return haystack.includes(q) || q.split(/\s+/).some(token => token.length > 1 && haystack.includes(token));
+      }).filter(item => typeof window.canSee !== "function" || window.canSee(item.route)).slice(0,3);
+      if (generalHit) answer = tr(generalHit.body[0],generalHit.body[1]);
+      else if (matches.length) answer = tr("وجدت "+matches.length+" مسارًا قريبًا من سؤالك. اختر أحد النتائج لأشرح وجهته، ولن أفتح صفحة جديدة إلا بطلبك.","I found "+matches.length+" related paths. Choose a result to see its destination; I will not navigate until you ask.");
+      else answer = tr("لم أجد إجابة مباشرة في الفهرس المحلي لهذا السؤال. جرّب اسم خدمة أو مرحلة أو أصل صناعي، أو اختر أحد التصنيفات. لن أفتح أي صفحة دون تأكيدك.","I could not find a direct answer in the local index. Try a service, stage or industrial asset, or choose a category. I will not open a page without your confirmation.");
+    }
+    appendGuideMessage("assistant",answer);
+    renderResults(query);
+    const input = document.getElementById("egid-guide-query");
+    if (input) input.value = "";
   }
   function navigate(route) {
     const target = route || "home";
@@ -214,7 +272,8 @@
     const body = '<div class="egid-customer-guide">'+
       '<p class="note" role="status">'+tr("مساعد إرشادي يشرح أقسام EGID ويقترح مسارات الوصول. لا ينفذ طلبات أو يعتمد بيانات.","A guidance assistant for EGID sections and navigation. It does not submit requests or approve data.")+'</p>'+
       '<div class="egid-guide-context">'+tr("الصفحة الحالية: ","Current page: ")+page.title+'</div>'+
-      '<p class="egid-guide-context" id="egid-guide-data-status" role="status"></p><div class="egid-guide-search"><input id="egid-guide-query" type="search" maxlength="180" placeholder="'+tr("ابحث عن احتياجك أو الخدمة أو الإجراء...","Search a need, service or process...")+'"><button id="egid-guide-search-btn" type="button">'+tr("بحث","Search")+'</button></div>'+
+      '<div id="egid-guide-conversation" class="egid-guide-conversation" aria-live="polite"><div class="egid-guide-message bot">'+tr("مرحبًا، أنا مساعد EGID الشخصي. اكتب سؤالك أو اختر موضوعًا. سأعرض لك الإرشاد هنا، ولن أنقلك إلى صفحة أخرى إلا بعد اختيارك زر فتح الصفحة.","Hello, I am your EGID personal guide. Ask a question or choose a topic. I will show guidance here and will not navigate until you select Open page.")+'</div></div>'+
+      '<p class="egid-guide-context" id="egid-guide-data-status" role="status"></p><div class="egid-guide-search"><input id="egid-guide-query" type="search" maxlength="180" placeholder="'+tr("اكتب سؤالك للمساعد...","Ask your assistant...")+'"><button id="egid-guide-search-btn" type="button">'+tr("إرسال","Send")+'</button></div>'+
       '<div class="egid-guide-quick" id="egid-guide-quick"></div>'+
       '<div id="egid-guide-results" aria-live="polite"></div>'+
       '<details class="egid-guide-details"><summary>'+tr("استعراض المنظومة كاملة","Browse the full EGID system")+'</summary><div id="egid-guide-catalog"></div></details>'+
@@ -338,7 +397,8 @@
     heading.textContent = tr("المسارات المقترحة","Suggested paths");
     box.appendChild(heading);
     matches.forEach(item => {
-      const button = createButton(tr(item.ar,item.en),item.route);
+      const detail = item.body ? tr(item.body[0],item.body[1]) : tr(item.descriptionAr || "",item.descriptionEn || item.descriptionAr || "");
+      const button = createButton(tr(item.ar,item.en),item.route,"egid-guide-result",detail);
       box.appendChild(button);
       const description = item.body ? tr(item.body[0],item.body[1]) : tr(item.descriptionAr || "",item.descriptionEn || item.descriptionAr || "");
       if (description) {
@@ -388,10 +448,16 @@
     const input = document.getElementById("egid-guide-query");
     const search = document.getElementById("egid-guide-search-btn");
     if (input) {
-      input.addEventListener("input", () => renderResults(input.value));
-      input.addEventListener("keydown", event => { if (event.key === "Enter") renderResults(input.value); });
+      input.addEventListener("keydown", event => {
+        event.stopPropagation();
+        if (event.key === "Enter") { event.preventDefault(); submitQuestion(input.value); }
+      });
     }
-    if (search) search.addEventListener("click", () => renderResults(input ? input.value : ""));
+    if (search) search.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      submitQuestion(input ? input.value : "");
+    });
   }
   function installStyles() {
     if (document.getElementById("egid-customer-guide-styles")) return;
@@ -402,7 +468,12 @@
       .egid-guide-context,.egid-guide-foot{font-size:12px;color:var(--muted,#888);line-height:1.6}
       .egid-guide-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}
       .egid-guide-search input{min-width:0;width:100%;border:1px solid var(--line);border-radius:12px;padding:11px;background:var(--card);color:var(--text)}
-      .egid-guide-search button,.egid-guide-result,.egid-guide-chip{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);padding:9px 11px;text-align:start;font:inherit}
+      .egid-guide-search button,.egid-guide-result,.egid-guide-chip,.egid-guide-open-page{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);padding:9px 11px;text-align:start;font:inherit}
+      .egid-guide-conversation{display:grid;gap:8px;max-height:28dvh;overflow:auto;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+      .egid-guide-message{white-space:pre-wrap;border-radius:12px;padding:9px 11px;line-height:1.6;font-size:13px}
+      .egid-guide-message.me{background:var(--gold);color:#111;justify-self:end;max-width:92%}
+      .egid-guide-message.bot{background:var(--card2);color:var(--text);justify-self:start;max-width:100%}
+      .egid-guide-open-page{justify-self:start;background:var(--gold);color:#111;font-weight:700;cursor:pointer}
       .egid-guide-quick,.egid-guide-grid{display:flex;flex-wrap:wrap;gap:7px}
       .egid-guide-chip{font-size:12px}
       .egid-guide-result{display:block;width:100%;margin:5px 0;cursor:pointer}
