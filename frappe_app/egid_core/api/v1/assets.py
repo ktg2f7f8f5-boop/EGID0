@@ -376,12 +376,6 @@ def review_asset(asset, decision, notes=None):
 
 
 
-def _require_any_role(*roles):
-    if not any(role in frappe.get_roles() for role in roles):
-        frappe.throw(_("You are not authorized to access this EGID operation."),
-                     frappe.PermissionError)
-
-
 def _require_asset_review_access(action):
     from egid_core.security import require_system_manager, require_verification_officer
 
