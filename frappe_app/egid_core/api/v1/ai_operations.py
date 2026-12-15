@@ -28,7 +28,8 @@ AI_OPERATIONS_CONFLICT_ROLES = {
 def _require_operations_access():
     user = frappe.session.user
     roles = set(frappe.get_roles(user)) if user and user != "Guest" else set()
-    if roles.intersection(AI_OPERATIONS_CONFLICT_ROLES):
+    from egid_core.security import has_conflicted_egid_roles
+    if roles.intersection(AI_OPERATIONS_CONFLICT_ROLES) or has_conflicted_egid_roles(roles):
         frappe.throw(_("Mixed business and AI-operations roles are not permitted."), frappe.PermissionError)
     if "System Manager" in roles:
         from egid_core.security import require_system_manager
@@ -41,7 +42,8 @@ def _require_operations_access():
 def _require_manager_admin():
     user = frappe.session.user
     roles = set(frappe.get_roles(user)) if user and user != "Guest" else set()
-    if roles.intersection(AI_OPERATIONS_CONFLICT_ROLES):
+    from egid_core.security import has_conflicted_egid_roles
+    if roles.intersection(AI_OPERATIONS_CONFLICT_ROLES) or has_conflicted_egid_roles(roles):
         frappe.throw(_("Mixed business and AI-operations roles are not permitted."), frappe.PermissionError)
     if "System Manager" in roles:
         from egid_core.security import require_system_manager
@@ -179,11 +181,13 @@ def assign_agent_manager(agent_id, manager_user, backup_manager_user=None, scope
         if user and not frappe.db.get_value("User", user, "enabled"):
             frappe.throw(_("The selected manager is not an enabled Frappe user."))
         manager_roles = set(frappe.get_roles(user)) if user else set()
+        from egid_core.security import has_conflicted_egid_roles
         if user and (
             not manager_roles.intersection(
                 {"System Manager", "EGID AI Operations Manager", "EGID AI Agent Supervisor"}
             )
             or manager_roles.intersection(AI_OPERATIONS_CONFLICT_ROLES)
+            or has_conflicted_egid_roles(manager_roles)
         ):
             frappe.throw(_("Each assigned manager must hold a dedicated EGID human-supervisor role."))
     payload = {
