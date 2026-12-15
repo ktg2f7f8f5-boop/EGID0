@@ -6,6 +6,14 @@ from frappe.tests.utils import FrappeTestCase
 
 
 class TestEGIDProject(FrappeTestCase):
+    def _validate_as_project_manager(self, doc):
+        doc.is_new = lambda: True
+        with (
+            patch.dict(frappe.session, {"user": "project-manager-validation@example.test"}),
+            patch("frappe.get_roles", return_value={"EGID Project Manager"}),
+        ):
+            doc.validate()
+
     def test_project_doctype_and_children_exist(self):
         self.assertTrue(frappe.db.exists("DocType", "EGID Project"))
         self.assertTrue(frappe.db.exists("DocType", "EGID Project Reference"))
@@ -244,7 +252,7 @@ class TestEGIDProject(FrappeTestCase):
             "estimated_investment": -1,
         })
         with self.assertRaises(frappe.ValidationError):
-            doc.validate()
+            self._validate_as_project_manager(doc)
 
     def test_project_requires_completion_date_before_completed_status(self):
         from egid_core.egid_projects.doctype.egid_project.egid_project import EGIDProject
@@ -257,7 +265,7 @@ class TestEGIDProject(FrappeTestCase):
             "client_name": "عميل اختبار",
         })
         with self.assertRaises(frappe.ValidationError):
-            doc.validate()
+            self._validate_as_project_manager(doc)
 
     def test_project_reference_type_is_allowlisted(self):
         from egid_core.egid_projects.doctype.egid_project.egid_project import EGIDProject
@@ -275,7 +283,7 @@ class TestEGIDProject(FrappeTestCase):
             }],
         })
         with self.assertRaises(frappe.ValidationError):
-            doc.validate()
+            self._validate_as_project_manager(doc)
 
 
     def test_project_milestone_status_flow_is_forward_only(self):
