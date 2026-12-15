@@ -424,11 +424,18 @@ class TestEGIDProject(FrappeTestCase):
                         "Sales Invoice", project, user="staff@example.test", roles={role}
                     )
 
-        with patch("egid_core.api.v1.projects.frappe.throw", side_effect=frappe.PermissionError):
+        with (
+            patch.dict(frappe.session, {"user": "finance@example.test"}),
+            patch("egid_core.api.v1.projects.frappe.get_roles", return_value={"EGID Finance Officer"}),
+        ):
             _require_project_link_access(
                 "Sales Invoice", project, user="finance@example.test",
                 roles={"EGID Finance Officer"},
             )
+        with (
+            patch.dict(frappe.session, {"user": "other-finance@example.test"}),
+            patch("egid_core.api.v1.projects.frappe.get_roles", return_value={"EGID Finance Officer"}),
+        ):
             with self.assertRaises(frappe.PermissionError):
                 _require_project_link_access(
                     "Payment Entry", project, user="other-finance@example.test",
