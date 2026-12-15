@@ -15,6 +15,16 @@ def _require_finance_operator():
     return require_finance_operator("brokerage_finance")
 
 
+def _require_brokerage_operator(action):
+    from egid_core.security import require_brokerage_operator
+    return require_brokerage_operator(action)
+
+
+def _require_brokerage_mandate_approver():
+    from egid_core.security import require_brokerage_mandate_approver
+    return require_brokerage_mandate_approver("brokerage_mandate_approval")
+
+
 def _save_workflow_action(doc):
     frappe.flags.egid_brokerage_workflow_action = True
     try:
@@ -26,7 +36,7 @@ def _save_workflow_action(doc):
 
 @frappe.whitelist(methods=["POST"])
 def submit_mandate(name):
-    _require_role("EGID Brokerage Officer", "System Manager")
+    _require_brokerage_operator("brokerage_mandate_submission")
     doc = frappe.get_doc("EGID Brokerage Mandate", name)
     if doc.status != "Draft":
         frappe.throw("Only draft mandates can be submitted for approval.")
@@ -36,7 +46,7 @@ def submit_mandate(name):
 
 @frappe.whitelist(methods=["POST"])
 def approve_mandate(name):
-    _require_role("System Manager")
+    _require_brokerage_mandate_approver()
     doc = frappe.get_doc("EGID Brokerage Mandate", name)
     if doc.status != "Pending Approval":
         frappe.throw("Only mandates pending approval can be activated.")
@@ -48,7 +58,7 @@ def approve_mandate(name):
 
 @frappe.whitelist(methods=["POST"])
 def transition_viewing(name, status):
-    _require_role("EGID Brokerage Officer", "System Manager")
+    _require_brokerage_operator("brokerage_viewing_workflow")
     allowed = {
         "Scheduled": {"Confirmed", "Cancelled", "No Show"},
         "Confirmed": {"Completed", "Cancelled", "No Show"},
@@ -82,7 +92,7 @@ def _lock_brokerage_offer(offer_name):
 
 @frappe.whitelist(methods=["POST"])
 def transition_offer(name, status):
-    _require_role("EGID Brokerage Officer", "System Manager")
+    _require_brokerage_operator("brokerage_offer_workflow")
     allowed = {
         "Submitted": {"Countered", "Accepted", "Rejected", "Withdrawn"},
         "Countered": {"Accepted", "Rejected", "Withdrawn"},
@@ -142,7 +152,7 @@ def _lock_brokerage_deal(deal_name):
 
 @frappe.whitelist(methods=["POST"])
 def complete_deal(name, agreement_reference=None):
-    _require_role("EGID Brokerage Officer", "System Manager")
+    _require_brokerage_operator("brokerage_deal_completion")
     # Serialize completion requests on the deal row. Read the locked current
     # state because the ORM document may otherwise reflect an older snapshot.
     locked_deal = _lock_brokerage_deal(name)
@@ -390,7 +400,7 @@ def reconcile_commission_receipt(name, reconciliation_status="Reconciled", recon
 @frappe.whitelist(methods=["POST"])
 def qualify_brokerage_case(name, qualification_notes=None):
     """Qualify a new brokerage case after its linked inquiry and asset checks."""
-    _require_role("EGID Brokerage Officer", "System Manager")
+    _require_brokerage_operator("brokerage_case_qualification")
     doc = frappe.get_doc("EGID Brokerage Case", name)
     if doc.status != "New":
         frappe.throw("Only new brokerage cases can be qualified.")
@@ -405,7 +415,7 @@ def qualify_brokerage_case(name, qualification_notes=None):
 @frappe.whitelist(methods=["POST"])
 def assign_brokerage_case(name, broker):
     """Assign a qualified case to an enabled EGID brokerage officer."""
-    _require_role("EGID Brokerage Officer", "System Manager")
+    _require_brokerage_operator("brokerage_case_assignment")
     doc = frappe.get_doc("EGID Brokerage Case", name)
     if doc.status not in ("Qualified", "Assigned"):
         frappe.throw("Only qualified or already assigned cases can be reassigned.")
@@ -423,7 +433,7 @@ def assign_brokerage_case(name, broker):
 @frappe.whitelist(methods=["POST"])
 def transition_brokerage_case(name, status, transition_notes=None):
     """Apply an explicitly allowed brokerage case lifecycle transition."""
-    _require_role("EGID Brokerage Officer", "System Manager")
+    _require_brokerage_operator("brokerage_case_workflow")
     allowed = {
         "Qualified": {"On Hold", "Lost"},
         "Assigned": {"Viewing", "Offer", "Negotiation", "On Hold", "Lost"},
