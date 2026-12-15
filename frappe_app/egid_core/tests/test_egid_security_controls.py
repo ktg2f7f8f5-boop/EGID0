@@ -850,3 +850,36 @@ class TestEGIDSecurityControls(FrappeTestCase):
             with self.assertRaises(frappe.PermissionError):
                 existing_request.validate()
 
+    def test_all_egid_actor_domains_are_mutually_separated(self):
+        from egid_core.security import has_conflicted_egid_roles
+
+        conflicts = (
+            {"System Manager", "EGID Brokerage Officer"},
+            {"EGID Owner", "EGID Expert"},
+            {"EGID Finance Officer", "EGID Client"},
+            {"EGID Project Manager", "EGID Consultant"},
+            {"EGID Verification Officer", "EGID AI Operations Manager"},
+            {"EGID Brokerage Officer", "EGID Read Only Auditor"},
+            {"EGID Client", "EGID Expert"},
+        )
+        for roles in conflicts:
+            self.assertTrue(has_conflicted_egid_roles(roles), sorted(roles))
+        self.assertFalse(has_conflicted_egid_roles({"EGID Expert", "EGID Consultant"}))
+        self.assertFalse(has_conflicted_egid_roles({"EGID AI Operations Manager"}))
+
+    def test_row_level_queries_deny_conflicted_staff_and_customer_identities(self):
+        from egid_core.permissions import (
+            asset_inquiry_query, expert_session_query, service_request_query,
+        )
+
+        cases = (
+            ("mixed-system-broker@example.test", {"System Manager", "EGID Brokerage Officer"}),
+            ("mixed-client-expert@example.test", {"EGID Client", "EGID Expert"}),
+            ("mixed-pm-finance@example.test", {"EGID Project Manager", "EGID Finance Officer"}),
+        )
+        for user, roles in cases:
+            with patch("egid_core.permissions.frappe.get_roles", return_value=roles):
+                self.assertEqual(asset_inquiry_query(user), "1=0")
+                self.assertEqual(service_request_query(user), "1=0")
+                self.assertEqual(expert_session_query(user), "1=0")
+
