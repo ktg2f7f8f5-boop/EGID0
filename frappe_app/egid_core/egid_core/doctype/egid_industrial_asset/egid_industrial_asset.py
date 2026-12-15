@@ -91,6 +91,16 @@ class EGIDIndustrialAsset(Document):
             "latitude", "longitude", "coordinate_source", "coordinate_status",
             "coordinate_reviewed_by", "coordinate_reviewed_on", "coordinate_review_note",
         )
+        if not self.is_new():
+            from egid_core.security import require_system_manager, require_verification_officer
+            roles = set(frappe.get_roles(frappe.session.user))
+            if "EGID Verification Officer" in roles:
+                require_verification_officer("industrial_asset_document_update")
+            elif "System Manager" in roles:
+                require_system_manager("industrial_asset_document_update")
+            else:
+                frappe.throw("تعديل بيانات الأصل متاح لمسؤول تحقق أو مدير نظام مستقل فقط.", frappe.PermissionError)
+
         if self.is_new():
             self.submitted_by = frappe.session.user
             if self.verification_status in ("Verified", "Rejected"):
