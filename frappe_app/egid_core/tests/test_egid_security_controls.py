@@ -277,6 +277,34 @@ class TestEGIDSecurityControls(FrappeTestCase):
             self.assertTrue(frappe.has_permission("GL Entry", "read", doc=ledger_doc, user="finance-only@example.test"))
             self.assertFalse(frappe.has_permission("GL Entry", "write", doc=ledger_doc, user="finance-only@example.test"))
 
+    def test_financial_report_definitions_are_hidden_from_nonfinance_roles(self):
+        from egid_core.permissions import (
+            erpnext_financial_report_has_permission,
+            erpnext_financial_report_query,
+        )
+        self.assertIn(
+            "egid_core.permissions.erpnext_financial_report_has_permission",
+            frappe.get_hooks("has_permission").get("Report", []),
+        )
+        report = frappe._dict(ref_doctype="Sales Invoice")
+        with (
+            patch("egid_core.permissions.frappe.get_roles", return_value={"EGID Finance Officer"}),
+        ):
+            self.assertTrue(erpnext_financial_report_has_permission(report, "finance-report@example.test", "read"))
+            self.assertIsNone(erpnext_financial_report_query("finance-report@example.test"))
+        with (
+            patch("egid_core.permissions.frappe.get_roles", return_value={"EGID Owner"}),
+        ):
+            self.assertTrue(erpnext_financial_report_has_permission(report, "owner-report@example.test", "read"))
+            self.assertFalse(erpnext_financial_report_has_permission(report, "owner-report@example.test", "write"))
+        with (
+            patch("egid_core.permissions.frappe.get_roles", return_value={"System Manager"}),
+            patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
+        ):
+            self.assertFalse(erpnext_financial_report_has_permission(report, "system-report@example.test", "read"))
+            self.assertIn("not in", erpnext_financial_report_query("system-report@example.test"))
+
     def test_system_manager_conflicts_are_denied_on_all_financial_parent_records(self):
         from egid_core.permissions import (
             egid_project_has_permission, egid_project_query,
