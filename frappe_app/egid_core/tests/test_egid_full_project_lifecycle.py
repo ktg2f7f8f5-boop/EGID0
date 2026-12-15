@@ -119,7 +119,8 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             project_manager_email = self._make_project_manager(suffix)
             verification_email = self._make_verification_officer(suffix)
             frappe.set_user(project_manager_email)
-            project_manager_roles = set(frappe.get_roles(project_manager_email))
+            self.assertEqual(frappe.session.user, project_manager_email)
+            project_manager_roles = set(frappe.get_roles())
             self.assertIn("EGID Project Manager", project_manager_roles)
             self.assertNotIn("EGID Finance Officer", project_manager_roles)
             self.assertTrue(
@@ -450,7 +451,8 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             # never Administrator / EGID Owner or a dual-role owner account.
             finance_email = self._make_finance_officer(suffix)
             frappe.set_user(finance_email)
-            finance_roles = set(frappe.get_roles(finance_email))
+            self.assertEqual(frappe.session.user, finance_email)
+            finance_roles = set(frappe.get_roles())
             self.assertIn("EGID Finance Officer", finance_roles)
             self.assertFalse(
                 finance_roles.intersection({
