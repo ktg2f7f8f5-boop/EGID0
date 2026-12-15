@@ -91,7 +91,19 @@ class EGIDIndustrialAsset(Document):
             "latitude", "longitude", "coordinate_source", "coordinate_status",
             "coordinate_reviewed_by", "coordinate_reviewed_on", "coordinate_review_note",
         )
-        if not self.is_new():
+        if getattr(frappe.flags, "egid_asset_seed_action", False):
+            if frappe.session.user != "Administrator":
+                frappe.throw("Asset reference seed flag is restricted to Frappe migration.", frappe.PermissionError)
+        elif self.is_new():
+            from egid_core.security import require_egid_client, require_system_manager
+            roles = set(frappe.get_roles(frappe.session.user))
+            if "EGID Client" in roles:
+                require_egid_client("industrial_asset_document_create")
+            elif "System Manager" in roles:
+                require_system_manager("industrial_asset_document_create")
+            else:
+                frappe.throw("إنشاء الأصل متاح للعميل أو مدير نظام مستقل فقط.", frappe.PermissionError)
+        else:
             from egid_core.security import require_system_manager, require_verification_officer
             roles = set(frappe.get_roles(frappe.session.user))
             if "EGID Verification Officer" in roles:
