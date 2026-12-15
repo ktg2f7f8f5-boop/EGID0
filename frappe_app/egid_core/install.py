@@ -152,9 +152,9 @@ def ensure_erpnext_finance_doc_permissions():
                     limit=1,
                 )
                 values = {
+                    # Custom DocPerm is a standalone DocType in Frappe v16.
+                    # Its schema has "parent" but no child-table parenttype/parentfield columns.
                     "parent": doctype,
-                    "parenttype": "DocType",
-                    "parentfield": "permissions",
                     "role": role,
                     "permlevel": permlevel,
                     "if_owner": 0,
