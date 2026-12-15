@@ -588,3 +588,26 @@ class TestEGIDSecurityControls(FrappeTestCase):
                 with self.assertRaises(frappe.PermissionError):
                     _require_expert_staff(roles)
 
+    def test_system_manager_governance_guard_rejects_mixed_business_roles(self):
+        from egid_core.security import require_system_manager
+
+        self._check(
+            require_system_manager, "governance-admin@example.test",
+            {"System Manager"}, "governance.approve", True,
+        )
+        conflicts = (
+            "EGID Owner", "EGID Finance Officer", "EGID Project Manager",
+            "EGID Verification Officer", "EGID Brokerage Officer",
+            "EGID Read Only Auditor", "EGID Client", "EGID Expert",
+            "EGID Consultant",
+        )
+        for role in conflicts:
+            self._check(
+                require_system_manager, f"system-{role.lower().replace(' ', '-')}@example.test",
+                {"System Manager", role}, "governance.approve.conflict", False,
+            )
+        self._check(
+            require_system_manager, "Administrator", {"System Manager"},
+            "governance.approve.administrator", False,
+        )
+
