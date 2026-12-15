@@ -17,7 +17,9 @@ CONSENT = (
     "أوافق على استخدام بيانات التواصل لمراجعة طلب التسجيل والرد عليه "
     "وفق سياسة الخصوصية وقانون حماية البيانات رقم 151 لسنة 2020."
 )
-POLICY_VERSION = "2026-12-14"
+from egid_core.privacy import PRIVACY_POLICY_VERSION
+
+POLICY_VERSION = PRIVACY_POLICY_VERSION
 OPEN_STATUSES = ("Pending Review", "Under Verification", "Approved", "Suspended")
 PHONE_PATTERN = re.compile(r"^\+?[0-9][0-9\s().-]{7,18}$")
 EMAIL_PATTERN = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
