@@ -816,3 +816,37 @@ class TestEGIDSecurityControls(FrappeTestCase):
             with self.assertRaises(frappe.PermissionError):
                 doc.validate()
 
+    def test_service_request_doc_controller_rejects_non_customer_creation_and_unflagged_updates(self):
+        from egid_core.egid_services.doctype.egid_service_request.egid_service_request import (
+            EGIDServiceRequest,
+        )
+
+        new_request = EGIDServiceRequest({
+            "doctype": "EGID Service Request",
+            "contact_name": "Finance Actor",
+            "contact_email": "finance@example.test",
+            "contact_data_consent": 1,
+        })
+        with (
+            patch.dict(frappe.session, {"user": "finance-request@example.test"}),
+            patch("frappe.get_roles", return_value={"EGID Finance Officer"}),
+            patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
+            patch("egid_core.security.frappe.throw", side_effect=frappe.PermissionError),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                new_request.validate()
+
+        existing_request = EGIDServiceRequest({
+            "doctype": "EGID Service Request", "name": "EGID-SR-TEST",
+        })
+        with (
+            patch.dict(frappe.session, {"user": "pm-request@example.test"}),
+            patch("frappe.get_roles", return_value={"EGID Project Manager"}),
+            patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
+            patch("egid_core.security.frappe.throw", side_effect=frappe.PermissionError),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                existing_request.validate()
+
