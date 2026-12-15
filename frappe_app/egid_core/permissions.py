@@ -42,8 +42,10 @@ def _owner_query(user, staff_roles):
     from egid_core.security import has_conflicted_egid_roles
 
     user = user or frappe.session.user
+    if user == "Administrator":
+        return None
     roles = _roles(user)
-    if user in {"Guest", "Administrator"} or has_conflicted_egid_roles(roles):
+    if user == "Guest" or has_conflicted_egid_roles(roles):
         return "1=0"
     if roles.intersection(staff_roles):
         return None
@@ -84,8 +86,10 @@ def service_request_query(user=None):
     from egid_core.security import _record_denial, has_conflicted_finance_roles
 
     user = user or frappe.session.user
+    if user == "Administrator":
+        return None
     roles = _roles(user)
-    if user in {"Guest", "Administrator"}:
+    if user == "Guest":
         return "1=0"
     if has_conflicted_finance_roles(roles):
         _record_denial("service_request.list", user, roles, "system_manager_finance_combo_denied")
@@ -120,6 +124,7 @@ def service_request_has_permission(doc, user=None, ptype=None):
             and ptype in ("write", "create", "delete", "submit", "cancel", "amend", "share")
         ):
             return False
+        # Pass the v16 controller gate; native DocType role permissions still decide access.
         return True
     if ptype == "read" and doc is not None:
         if "EGID Client" in roles:
@@ -171,8 +176,10 @@ def egid_project_query(user=None):
     from egid_core.security import _record_denial, has_conflicted_finance_roles
 
     user = user or frappe.session.user
+    if user == "Administrator":
+        return None
     roles = _roles(user)
-    if user in {"Guest", "Administrator"}:
+    if user == "Guest":
         return "1=0"
     if has_conflicted_finance_roles(roles):
         _record_denial("project.list", user, roles, "system_manager_finance_combo_denied")
@@ -195,8 +202,10 @@ def license_compliance_query(user=None):
     from egid_core.security import _record_denial, has_conflicted_finance_roles
 
     user = user or frappe.session.user
+    if user == "Administrator":
+        return None
     roles = _roles(user)
-    if user in {"Guest", "Administrator"}:
+    if user == "Guest":
         return "1=0"
     if has_conflicted_finance_roles(roles):
         _record_denial("license_compliance.list", user, roles,
@@ -225,6 +234,7 @@ def license_compliance_has_permission(doc, user=None, ptype=None):
             _record_denial("license_compliance." + str(ptype or "read"), user, roles,
                            "compliance_dual_role_denied")
             return False
+        # Pass the v16 controller gate; native DocType role permissions still decide access.
         return True
     return False
 
@@ -242,9 +252,11 @@ def erpnext_financial_report_query(user=None):
     from egid_core.security import _record_denial, has_conflicted_finance_roles
 
     user = user or frappe.session.user
+    if user == "Administrator":
+        return None
     roles = _roles(user)
     if (
-        user in {"Guest", "Administrator"}
+        user == "Guest"
         or (has_conflicted_finance_roles(roles) and not _is_owner_finance_read_only(roles))
         or not roles.intersection({"EGID Owner", "EGID Finance Officer"})
     ):
@@ -272,6 +284,8 @@ def erpnext_financial_report_has_permission(doc, user=None, ptype=None):
         return True
 
     user = user or frappe.session.user
+    if user == "Administrator":
+        return None
     roles = _roles(user)
     if (
         user in {"Guest", "Administrator"}
@@ -293,9 +307,11 @@ def erpnext_financial_record_query(user=None):
     from egid_core.security import _record_denial, has_conflicted_finance_roles
 
     user = user or frappe.session.user
+    if user == "Administrator":
+        return None
     roles = _roles(user)
     if (
-        user in {"Guest", "Administrator"}
+        user == "Guest"
         or (has_conflicted_finance_roles(roles) and not _is_owner_finance_read_only(roles))
         or not roles.intersection({"EGID Owner", "EGID Finance Officer"})
     ):
@@ -310,6 +326,8 @@ def erpnext_financial_record_has_permission(doc, user=None, ptype=None):
     from egid_core.security import _record_denial, has_conflicted_finance_roles
 
     user = user or frappe.session.user
+    if user == "Administrator":
+        return None
     roles = _roles(user)
     if (
         user in {"Guest", "Administrator"}
@@ -379,9 +397,12 @@ def egid_project_has_permission(doc, user=None, ptype=None):
     if user == "Guest":
         return False
     if roles.intersection(PROJECT_STAFF_ROLES):
+        # Pass the v16 controller gate; native DocType role permissions still decide access.
         return True
     if "EGID Owner" in roles:
-        return True if ptype == "read" else False
+        # The v16 controller hook must return True to let native read-only Owner
+        # DocType permissions decide access; deny mutation explicitly.
+        return True if ptype in ("read", "report") else False
     if not roles.intersection({"EGID Brokerage Officer", "EGID Finance Officer"}):
         return False
     if ptype != "read":
@@ -403,8 +424,10 @@ def expert_session_query(user=None):
     from egid_core.security import has_conflicted_egid_roles
 
     user = user or frappe.session.user
+    if user == "Administrator":
+        return None
     roles = _roles(user)
-    if user in {"Guest", "Administrator"} or has_conflicted_egid_roles(roles):
+    if user == "Guest" or has_conflicted_egid_roles(roles):
         return "1=0"
     if roles.intersection(EXPERT_STAFF_ROLES):
         return None
@@ -439,8 +462,10 @@ def expert_availability_query(user=None):
     from egid_core.security import has_conflicted_egid_roles
 
     user = user or frappe.session.user
+    if user == "Administrator":
+        return None
     roles = _roles(user)
-    if user in {"Guest", "Administrator"}:
+    if user == "Guest":
         return "1=0"
     if has_conflicted_egid_roles(roles):
         return "1=0"

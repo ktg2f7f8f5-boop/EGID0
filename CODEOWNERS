@@ -1,0 +1,10 @@
+# EGID repository ownership and review routing.
+# The repository owner is the accountable reviewer for all source changes.
+* @ktg2f7f8f5-boop
+
+# Explicitly protect authorization, security, and Frappe runtime boundaries.
+/frappe_app/egid_core/permissions.py @ktg2f7f8f5-boop
+/frappe_app/egid_core/hooks.py @ktg2f7f8f5-boop
+/frappe_app/egid_core/security.py @ktg2f7f8f5-boop
+/frappe_app/egid_core/api/ @ktg2f7f8f5-boop
+/.github/workflows/ @ktg2f7f8f5-boop
