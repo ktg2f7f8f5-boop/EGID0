@@ -61,7 +61,7 @@ def service_request_query(user=None):
 
     user = user or frappe.session.user
     roles = _roles(user)
-    if "System Manager" in roles and "EGID Finance Officer" in roles:
+    if "System Manager" in roles and roles.intersection({"EGID Finance Officer", "EGID Owner"}):
         _record_denial("service_request.list", user, roles, "system_manager_finance_combo_denied")
         return "1=0"
     if roles.intersection(REQUEST_STAFF_ROLES):
@@ -80,7 +80,7 @@ def service_request_has_permission(doc, user=None, ptype=None):
 
     user = user or frappe.session.user
     roles = _roles(user)
-    if "System Manager" in roles and "EGID Finance Officer" in roles:
+    if "System Manager" in roles and roles.intersection({"EGID Finance Officer", "EGID Owner"}):
         _record_denial("service_request." + str(ptype or "read"), user, roles,
                        "system_manager_finance_combo_denied")
         return False
@@ -133,7 +133,7 @@ def egid_project_query(user=None):
 
     user = user or frappe.session.user
     roles = _roles(user)
-    if "System Manager" in roles and "EGID Finance Officer" in roles:
+    if "System Manager" in roles and roles.intersection({"EGID Finance Officer", "EGID Owner"}):
         _record_denial("project.list", user, roles, "system_manager_finance_combo_denied")
         return "1=0"
     if roles.intersection(PROJECT_STAFF_ROLES):
@@ -155,7 +155,7 @@ def license_compliance_query(user=None):
 
     user = user or frappe.session.user
     roles = _roles(user)
-    if "System Manager" in roles and "EGID Finance Officer" in roles:
+    if "System Manager" in roles and roles.intersection({"EGID Finance Officer", "EGID Owner"}):
         _record_denial("license_compliance.list", user, roles,
                        "system_manager_finance_combo_denied")
         return "1=0"
@@ -168,7 +168,7 @@ def license_compliance_has_permission(doc, user=None, ptype=None):
 
     user = user or frappe.session.user
     roles = _roles(user)
-    if "System Manager" in roles and "EGID Finance Officer" in roles:
+    if "System Manager" in roles and roles.intersection({"EGID Finance Officer", "EGID Owner"}):
         _record_denial("license_compliance." + str(ptype or "read"), user, roles,
                        "system_manager_finance_combo_denied")
         return False
@@ -207,7 +207,7 @@ def egid_project_has_permission(doc, user=None, ptype=None):
 
     user = user or frappe.session.user
     roles = _roles(user)
-    if "System Manager" in roles and "EGID Finance Officer" in roles:
+    if "System Manager" in roles and roles.intersection({"EGID Finance Officer", "EGID Owner"}):
         _record_denial("project." + str(ptype or "read"), user, roles,
                        "system_manager_finance_combo_denied")
         return False
@@ -215,6 +215,8 @@ def egid_project_has_permission(doc, user=None, ptype=None):
         return False
     if roles.intersection(PROJECT_STAFF_ROLES):
         return None
+    if "EGID Owner" in roles:
+        return None if ptype == "read" else False
     if not roles.intersection({"EGID Brokerage Officer", "EGID Finance Officer"}):
         return False
     if ptype != "read":
