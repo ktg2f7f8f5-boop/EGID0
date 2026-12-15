@@ -518,3 +518,30 @@ class TestEGIDSecurityControls(FrappeTestCase):
             )
         request_get_doc.assert_not_called()
 
+    def test_project_dashboard_and_reference_link_reject_conflicted_actors(self):
+        from egid_core.api.v1.projects import (
+            _get_project_dashboard_filters,
+            _require_project_link_access,
+        )
+
+        for user, roles in (
+            ("pm-finance@example.test", {"EGID Project Manager", "EGID Finance Officer"}),
+            ("system-finance@example.test", {"System Manager", "EGID Finance Officer"}),
+            ("pm-owner@example.test", {"EGID Project Manager", "EGID Owner"}),
+        ):
+            with (
+                patch.dict(frappe.session, {"user": user}),
+                patch("egid_core.security.frappe.get_roles", return_value=roles),
+                patch("egid_core.security.frappe.log_error"),
+                patch("egid_core.security.frappe.logger"),
+            ):
+                with self.assertRaises(frappe.PermissionError):
+                    _get_project_dashboard_filters(user, roles)
+                with self.assertRaises(frappe.PermissionError):
+                    _require_project_link_access(
+                        "EGID Service Request",
+                        frappe._dict({"name": "EGID-TEST-PROJECT"}),
+                        user=user,
+                        roles=roles,
+                    )
+
