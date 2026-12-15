@@ -193,7 +193,7 @@ class TestEGIDFinanceApprovalGate(FrappeTestCase):
             consultation_event=None,
         )
         with (
-            patch("egid_core.api.v1.requests._require_any_role"),
+            patch("egid_core.api.v1.requests._require_project_workflow_admin"),
             patch("egid_core.api.v1.requests._get_owned_consultation", return_value=doc),
             patch("egid_core.api.v1.requests.frappe.throw", side_effect=frappe.ValidationError),
             patch("egid_core.api.v1.requests._lock_consultation_days") as lock_days,
@@ -217,7 +217,7 @@ class TestEGIDFinanceApprovalGate(FrappeTestCase):
             consultation_event=None,
         )
         with (
-            patch("egid_core.api.v1.requests._require_any_role"),
+            patch("egid_core.api.v1.requests._require_project_workflow_admin"),
             patch("egid_core.api.v1.requests._get_owned_consultation", return_value=doc),
             patch("egid_core.api.v1.requests.frappe.throw", side_effect=frappe.ValidationError),
             patch("egid_core.api.v1.requests._lock_consultation_days") as lock_days,
