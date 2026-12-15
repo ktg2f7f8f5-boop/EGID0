@@ -98,6 +98,65 @@ def seed_service_catalog_drafts():
 
 
 
+ERP_FINANCE_DOCTYPES = {
+    "Sales Invoice", "Purchase Invoice", "Payment Entry", "Journal Entry",
+    "GL Entry", "Bank Transaction", "Payment Request", "Expense Claim",
+    "Sales Order", "Purchase Order", "Quotation", "Supplier Quotation",
+    "Payment Ledger Entry", "Advance Payment Ledger Entry",
+}
+ERP_READ_ONLY_LEDGER_DOCTYPES = {
+    "GL Entry", "Payment Ledger Entry", "Advance Payment Ledger Entry",
+}
+
+
+def ensure_erpnext_finance_doc_permissions():
+    """Provision explicit Owner-read / Finance-operational Custom DocPerms idempotently."""
+    for doctype in sorted(ERP_FINANCE_DOCTYPES):
+        if not frappe.db.exists("DocType", doctype):
+            continue
+
+        frappe.permissions.setup_custom_perms(doctype)
+        finance_can_operate = doctype not in ERP_READ_ONLY_LEDGER_DOCTYPES
+        permission_rows = {
+            "EGID Owner": {
+                "read": 1, "write": 0, "create": 0, "delete": 0,
+                "submit": 0, "cancel": 0, "amend": 0,
+                "report": 1, "export": 0, "import": 0,
+                "print": 1, "email": 0, "share": 0,
+            },
+            "EGID Finance Officer": {
+                "read": 1, "write": 1 if finance_can_operate else 0,
+                "create": 1 if finance_can_operate else 0, "delete": 0,
+                "submit": 1 if finance_can_operate else 0,
+                "cancel": 1 if finance_can_operate else 0,
+                "amend": 1 if finance_can_operate else 0,
+                "report": 1, "export": 1, "import": 0,
+                "print": 1, "email": 1, "share": 0,
+            },
+        }
+        for role, permissions in permission_rows.items():
+            existing = frappe.get_all(
+                "Custom DocPerm",
+                filters={"parent": doctype, "role": role, "permlevel": 0, "if_owner": 0},
+                pluck="name",
+                limit=1,
+            )
+            values = {
+                "parent": doctype,
+                "parenttype": "DocType",
+                "parentfield": "permissions",
+                "role": role,
+                "permlevel": 0,
+                "if_owner": 0,
+                **permissions,
+            }
+            if existing:
+                frappe.db.set_value("Custom DocPerm", existing[0], values, update_modified=False)
+            else:
+                frappe.get_doc({"doctype": "Custom DocPerm", **values}).insert(ignore_permissions=True)
+        frappe.clear_cache(doctype=doctype)
+
+
 def ensure_configured_owner_roles():
     """Keep the configured business Owner separate from the Frappe System Manager."""
     owner_user = frappe.conf.get("egid_owner_user")
@@ -138,6 +197,7 @@ def after_migrate():
     """Restore EGID roles, seed missing unpublished service drafts and AST-18, then sync portal."""
     ensure_roles()
     ensure_configured_owner_roles()
+    ensure_erpnext_finance_doc_permissions()
     seed_service_catalog_drafts()
     # Import lazily to avoid coupling app installation to API module initialization.
     from egid_core.api.v1.assets import ensure_plot18_reference_draft
