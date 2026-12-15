@@ -817,7 +817,12 @@ class TestEGIDFoundation(FrappeTestCase):
             "longitude": 0.0,
             "coordinate_status": "Not Provided",
         })
-        unlocated.validate()
+        from unittest.mock import patch
+        with (
+            patch.dict(frappe.session, {"user": "asset-client@example.test"}),
+            patch("frappe.get_roles", return_value={"EGID Client"}),
+        ):
+            unlocated.validate()
 
         explicit_origin = EGIDIndustrialAsset({
             "doctype": "EGID Industrial Asset",
@@ -830,7 +835,11 @@ class TestEGIDFoundation(FrappeTestCase):
             "coordinate_source": "Owner supplied pin",
             "coordinate_status": "Submitted",
         })
-        explicit_origin.validate()
+        with (
+            patch.dict(frappe.session, {"user": "asset-client@example.test"}),
+            patch("frappe.get_roles", return_value={"EGID Client"}),
+        ):
+            explicit_origin.validate()
 
     def test_plot18_draft_creation_is_reviewer_only_and_never_publishes(self):
         from unittest.mock import MagicMock
