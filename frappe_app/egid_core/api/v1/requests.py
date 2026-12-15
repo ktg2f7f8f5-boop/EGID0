@@ -3,11 +3,6 @@ import frappe
 from datetime import timedelta
 
 
-def _require_any_role(roles):
-    if frappe.session.user == "Guest" or not set(frappe.get_roles()).intersection(roles):
-        frappe.throw("غير مصرح بتنفيذ هذا الإجراء.", frappe.PermissionError)
-
-
 def _require_client():
     from egid_core.security import require_egid_client
     return require_egid_client("service_request_submission")
@@ -266,14 +261,14 @@ def set_consultation_fee(name, fee_amount, currency="EGP", due_date=None):
 @frappe.whitelist(methods=["POST"])
 def submit_consultation_transfer_reference(name, transfer_reference):
     """Legacy compatibility endpoint: customers may not submit payment references."""
-    _require_any_role({"EGID Finance Officer"})
+    _require_finance_operator()
     frappe.throw("Use the finance-only record_consultation_payment workflow; customer payment submissions are disabled.")
 
 
 @frappe.whitelist(methods=["POST"])
 def review_consultation_payment(name, approved, review_note=None):
     """Legacy compatibility endpoint; settlement must be recorded as an append-only receipt."""
-    _require_any_role({"System Manager", "EGID Finance Officer"})
+    _require_finance_operator()
     frappe.throw("Use record_consultation_payment to record a verified instalment or manual Paid confirmation.")
 
 
