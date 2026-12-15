@@ -638,3 +638,32 @@ class TestEGIDSecurityControls(FrappeTestCase):
                     with self.assertRaises(frappe.PermissionError):
                         _require_manager_admin()
 
+    def test_compliance_doc_access_is_limited_to_separated_project_and_verification_roles(self):
+        from egid_core.permissions import license_compliance_has_permission
+
+        meta = frappe.get_meta("EGID License Compliance Record")
+        self.assertFalse(
+            any(permission.role == "System Manager" and permission.permlevel == 0
+                and (permission.read or permission.write or permission.create)
+                for permission in meta.permissions),
+            "System Manager must not receive direct compliance DocType access.",
+        )
+        cases = (
+            ("pm-compliance@example.test", {"EGID Project Manager"}, True),
+            ("verifier-compliance@example.test", {"EGID Verification Officer"}, True),
+            ("system-compliance@example.test", {"System Manager"}, False),
+            ("owner-compliance@example.test", {"EGID Owner"}, False),
+            ("finance-compliance@example.test", {"EGID Finance Officer"}, False),
+            ("pm-verifier-compliance@example.test",
+             {"EGID Project Manager", "EGID Verification Officer"}, False),
+        )
+        doc = frappe._dict(doctype="EGID License Compliance Record")
+        for user, roles, allowed in cases:
+            with (
+                patch("egid_core.permissions.frappe.get_roles", return_value=roles),
+                patch("egid_core.security.frappe.log_error"),
+                patch("egid_core.security.frappe.logger"),
+            ):
+                result = license_compliance_has_permission(doc, user, "read")
+                self.assertEqual(result is None, allowed, user)
+
