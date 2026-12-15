@@ -110,14 +110,30 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in $(seq 1 60); do
-            if mariadb-admin ping -h 127.0.0.1 -uroot -proot >/dev/null 2>&1 \
-              && redis-cli -h 127.0.0.1 ping | grep -q PONG; then
+            mariadb_ready=false
+            redis_ready=false
+
+            if mariadb-admin --protocol=tcp ping -h 127.0.0.1 -P 3306 -uroot -proot; then
+              mariadb_ready=true
+            else
+              echo "MariaDB TCP readiness check failed (attempt ${attempt}/60)." >&2
+            fi
+
+            redis_response="$(redis-cli -h 127.0.0.1 -p 6379 ping 2>&1 || true)"
+            if [ "$redis_response" = "PONG" ]; then
+              redis_ready=true
+            else
+              echo "Redis readiness check failed (attempt ${attempt}/60): ${redis_response}" >&2
+            fi
+
+            if [ "$mariadb_ready" = true ] && [ "$redis_ready" = true ]; then
               echo "MariaDB and Redis are ready."
               exit 0
             fi
             sleep 2
           done
-          echo "Timed out waiting for MariaDB or Redis." >&2
+
+          echo "Timed out waiting for MariaDB or Redis; see the individual diagnostics above." >&2
           exit 1
 
       - name: Fetch ERPNext and EGID Core
