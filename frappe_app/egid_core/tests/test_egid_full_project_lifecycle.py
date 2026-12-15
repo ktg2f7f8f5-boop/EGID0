@@ -23,88 +23,67 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             user.insert(ignore_permissions=True)
         return email
 
+    def _make_staff_user(self, email, first_name, role):
+        """Create and verify staff fixtures under Administrator, independent of the test actor."""
+        original_user = frappe.session.user
+        try:
+            frappe.set_user("Administrator")
+            if not frappe.db.exists("User", email):
+                user = frappe.get_doc({
+                    "doctype": "User",
+                    "email": email,
+                    "first_name": first_name,
+                    "enabled": 1,
+                    "user_type": "System User",
+                    "send_welcome_email": 0,
+                    "roles": [{"role": role}],
+                })
+                user.insert(ignore_permissions=True)
+
+            user = frappe.get_doc("User", email)
+            if role not in {row.role for row in user.roles}:
+                user.add_roles(role)
+            frappe.clear_cache(user=email)
+            if role not in set(frappe.get_roles(email)):
+                raise AssertionError(f"The dedicated {role} role was not persisted.")
+            return email
+        finally:
+            frappe.set_user(original_user)
+
     def _make_project_manager(self, suffix):
-        email = f"egid-project-manager-{suffix}@example.test"
-        if not frappe.db.exists("User", email):
-            user = frappe.get_doc({
-                "doctype": "User", "email": email,
-                "first_name": f"EGID Project Manager {suffix}",
-                "enabled": 1, "user_type": "System User", "send_welcome_email": 0,
-                "roles": [{"role": "EGID Project Manager"}],
-            })
-            user.insert(ignore_permissions=True)
-        user = frappe.get_doc("User", email)
-        frappe.clear_cache(user=email)
-        if "EGID Project Manager" not in set(frappe.get_roles(email)):
-            raise AssertionError("The dedicated EGID Project Manager role was not persisted.")
-        return email
+        return self._make_staff_user(
+            f"egid-project-manager-{suffix}@example.test",
+            f"EGID Project Manager {suffix}",
+            "EGID Project Manager",
+        )
 
     def _make_brokerage_officer(self, suffix):
-        email = f"egid-brokerage-{suffix}@example.test"
-        if not frappe.db.exists("User", email):
-            user = frappe.get_doc({
-                "doctype": "User", "email": email,
-                "first_name": f"EGID Brokerage Officer {suffix}",
-                "enabled": 1, "user_type": "System User", "send_welcome_email": 0,
-                "roles": [{"role": "EGID Brokerage Officer"}],
-            })
-            user.insert(ignore_permissions=True)
-        user = frappe.get_doc("User", email)
-        frappe.clear_cache(user=email)
-        if "EGID Brokerage Officer" not in set(frappe.get_roles(email)):
-            raise AssertionError("The dedicated EGID Brokerage Officer role was not persisted.")
-        return email
+        return self._make_staff_user(
+            f"egid-brokerage-{suffix}@example.test",
+            f"EGID Brokerage Officer {suffix}",
+            "EGID Brokerage Officer",
+        )
 
     def _make_system_manager(self, suffix):
-        email = f"egid-mandate-approver-{suffix}@example.test"
-        if not frappe.db.exists("User", email):
-            user = frappe.get_doc({
-                "doctype": "User", "email": email,
-                "first_name": f"EGID Mandate Approver {suffix}",
-                "enabled": 1, "user_type": "System User", "send_welcome_email": 0,
-                "roles": [{"role": "System Manager"}],
-            })
-            user.insert(ignore_permissions=True)
-        user = frappe.get_doc("User", email)
-        frappe.clear_cache(user=email)
-        if "System Manager" not in set(frappe.get_roles(email)):
-            raise AssertionError("The dedicated System Manager mandate approver role was not persisted.")
-        return email
+        return self._make_staff_user(
+            f"egid-mandate-approver-{suffix}@example.test",
+            f"EGID Mandate Approver {suffix}",
+            "System Manager",
+        )
 
     def _make_verification_officer(self, suffix):
-        email = f"egid-verification-{suffix}@example.test"
-        if not frappe.db.exists("User", email):
-            user = frappe.get_doc({
-                "doctype": "User", "email": email,
-                "first_name": f"EGID Verification Officer {suffix}",
-                "enabled": 1, "user_type": "System User", "send_welcome_email": 0,
-                "roles": [{"role": "EGID Verification Officer"}],
-            })
-            user.insert(ignore_permissions=True)
-        user = frappe.get_doc("User", email)
-        frappe.clear_cache(user=email)
-        if "EGID Verification Officer" not in set(frappe.get_roles(email)):
-            raise AssertionError("The dedicated EGID Verification Officer role was not persisted.")
-        return email
+        return self._make_staff_user(
+            f"egid-verification-{suffix}@example.test",
+            f"EGID Verification Officer {suffix}",
+            "EGID Verification Officer",
+        )
 
     def _make_finance_officer(self, suffix):
-        email = f"egid-finance-{suffix}@example.test"
-        if not frappe.db.exists("User", email):
-            user = frappe.get_doc({
-                "doctype": "User",
-                "email": email,
-                "first_name": f"EGID Finance {suffix}",
-                "enabled": 1,
-                "user_type": "System User",
-                "send_welcome_email": 0,
-                "roles": [{"role": "EGID Finance Officer"}],
-            })
-            user.insert(ignore_permissions=True)
-        user = frappe.get_doc("User", email)
-        frappe.clear_cache(user=email)
-        if "EGID Finance Officer" not in set(frappe.get_roles(email)):
-            raise AssertionError("The dedicated EGID Finance Officer role was not persisted.")
-        return email
+        return self._make_staff_user(
+            f"egid-finance-{suffix}@example.test",
+            f"EGID Finance {suffix}",
+            "EGID Finance Officer",
+        )
 
     def test_client_request_to_project_licensing_milestone_and_owner_portal(self):
         from egid_core.api.v1 import requests, projects, compliance
