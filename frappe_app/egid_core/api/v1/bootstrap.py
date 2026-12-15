@@ -44,6 +44,8 @@ def _doctype_permissions(user, doctype):
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
 def get_context():
+    from egid_core.security import has_conflicted_egid_roles
+
     user = frappe.session.user
     authenticated = bool(user and user != "Guest")
     roles = frappe.get_roles(user) if authenticated else []
@@ -91,11 +93,13 @@ def get_context():
     def dedicated(role):
         return bool(
             active_actor and role in role_set
+            and not has_conflicted_egid_roles(role_set)
             and not role_set.intersection(conflicts.get(role, set()))
         )
 
     client_only = bool(
         active_actor and "EGID Client" in role_set
+        and not has_conflicted_egid_roles(role_set)
         and not role_set.intersection({
             "System Manager", "EGID Owner", "EGID Verification Officer",
             "EGID Brokerage Officer", "EGID Finance Officer", "EGID Project Manager",
@@ -106,6 +110,7 @@ def get_context():
     ai_staff = bool(
         active_actor
         and role_set.intersection({"EGID AI Operations Manager", "EGID AI Agent Supervisor"})
+        and not has_conflicted_egid_roles(role_set)
         and not role_set.intersection({
             "System Manager", "EGID Owner", "EGID Verification Officer",
             "EGID Brokerage Officer", "EGID Finance Officer", "EGID Project Manager",
