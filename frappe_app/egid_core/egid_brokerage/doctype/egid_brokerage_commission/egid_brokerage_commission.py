@@ -27,6 +27,8 @@ class EGIDBrokerageCommission(Document):
         self.commission_amount = expected_amount
 
     def validate(self):
+        from egid_core.security import require_finance_operator
+        require_finance_operator("brokerage_commission_document_update")
         previous = self.get_doc_before_save() if not self.is_new() else None
         if previous:
             immutable_snapshot_fields = (
