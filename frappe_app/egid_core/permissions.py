@@ -175,6 +175,56 @@ def license_compliance_has_permission(doc, user=None, ptype=None):
     return None
 
 
+def erpnext_financial_record_query(user=None):
+    """Restrict ERPNext financial transaction lists to Owner and non-conflicted Finance."""
+    from egid_core.security import _record_denial, has_conflicted_finance_roles
+
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if (
+        user in {"Guest", "Administrator"}
+        or has_conflicted_finance_roles(roles)
+        or not roles.intersection({"EGID Owner", "EGID Finance Officer"})
+    ):
+        _record_denial("erpnext_financial_record.list", user, roles,
+                       "erpnext_financial_access_denied")
+        return "1=0"
+    return None
+
+
+def erpnext_financial_record_has_permission(doc, user=None, ptype=None):
+    """Finance operates ERPNext transactions; Owner is read-only; other roles are denied."""
+    from egid_core.security import _record_denial, has_conflicted_finance_roles
+
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if (
+        user in {"Guest", "Administrator"}
+        or has_conflicted_finance_roles(roles)
+        or not roles.intersection({"EGID Owner", "EGID Finance Officer"})
+    ):
+        _record_denial("erpnext_financial_record." + str(ptype or "read"), user, roles,
+                       "erpnext_financial_access_denied")
+        return False
+
+    if "EGID Owner" in roles:
+        return ptype in ("read", "report", "export", "print")
+
+    doctype = getattr(doc, "doctype", None) if doc else None
+    form_dict = getattr(frappe.local, "form_dict", None)
+    if not doctype and form_dict:
+        doctype = form_dict.get("doctype")
+    read_only_ledgers = {"GL Entry", "Payment Ledger Entry", "Advance Payment Ledger Entry"}
+    if doctype in read_only_ledgers:
+        return ptype in ("read", "report", "export", "print")
+    if "EGID Finance Officer" in roles:
+        return ptype in (
+            "read", "report", "export", "print", "email",
+            "write", "create", "submit", "cancel", "amend",
+        )
+    return False
+
+
 def egid_finance_record_has_permission(doc, user=None, ptype=None):
     """Only Owner (read-only) or a dedicated Finance Officer may access financial records."""
     from egid_core.security import _record_denial, has_conflicted_finance_roles
