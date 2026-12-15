@@ -4,6 +4,8 @@ from frappe.model.document import Document
 
 class EGIDBrokerageCase(Document):
     def validate(self):
+        from egid_core.security import require_brokerage_operator
+        require_brokerage_operator("brokerage_case_document_workflow")
         if self.is_new():
             if self.status != "New" or self.assigned_broker:
                 frappe.throw("New brokerage cases must start unassigned in New status.")
