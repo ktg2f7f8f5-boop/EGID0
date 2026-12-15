@@ -175,6 +175,56 @@ def license_compliance_has_permission(doc, user=None, ptype=None):
     return None
 
 
+ERP_FINANCIAL_REPORT_DOCTYPES = {
+    "Sales Invoice", "Purchase Invoice", "Payment Entry", "Journal Entry",
+    "GL Entry", "Bank Transaction", "Payment Request", "Expense Claim",
+    "Sales Order", "Purchase Order", "Quotation", "Supplier Quotation",
+    "Payment Ledger Entry", "Advance Payment Ledger Entry",
+}
+
+
+def erpnext_financial_report_query(user=None):
+    """Hide DocType-linked financial reports from non-finance and conflicted roles."""
+    from egid_core.security import _record_denial, has_conflicted_finance_roles
+
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if (
+        user in {"Guest", "Administrator"}
+        or has_conflicted_finance_roles(roles)
+        or not roles.intersection({"EGID Owner", "EGID Finance Officer"})
+    ):
+        _record_denial("erpnext_financial_report.list", user, roles,
+                       "erpnext_financial_report_access_denied")
+        escaped = ", ".join(frappe.db.escape(value) for value in sorted(ERP_FINANCIAL_REPORT_DOCTYPES))
+        return "ifnull(tabReport.ref_doctype, '') not in ({0})".format(escaped)
+    return None
+
+
+def erpnext_financial_report_has_permission(doc, user=None, ptype=None):
+    """Apply the finance boundary to reports whose reference DocType is financial."""
+    from egid_core.security import _record_denial, has_conflicted_finance_roles
+
+    if not doc or getattr(doc, "ref_doctype", None) not in ERP_FINANCIAL_REPORT_DOCTYPES:
+        return None
+
+    user = user or frappe.session.user
+    roles = _roles(user)
+    if (
+        user in {"Guest", "Administrator"}
+        or has_conflicted_finance_roles(roles)
+        or not roles.intersection({"EGID Owner", "EGID Finance Officer"})
+    ):
+        _record_denial("erpnext_financial_report." + str(ptype or "read"), user, roles,
+                       "erpnext_financial_report_access_denied")
+        return False
+    if "EGID Owner" in roles:
+        return ptype in ("read", "report")
+    if "EGID Finance Officer" in roles:
+        return ptype in ("read", "report", "export", "print")
+    return False
+
+
 def erpnext_financial_record_query(user=None):
     """Restrict ERPNext financial transaction lists to Owner and non-conflicted Finance."""
     from egid_core.security import _record_denial, has_conflicted_finance_roles
