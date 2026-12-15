@@ -23,6 +23,11 @@ STAFF_ROLES = {
 }
 
 
+def _require_system_manager(action):
+    from egid_core.security import require_system_manager
+    return require_system_manager(action)
+
+
 def _is_internal_user():
     return frappe.session.user != "Guest" and bool(set(frappe.get_roles()).intersection(STAFF_ROLES))
 
@@ -145,9 +150,7 @@ def get_published_service_catalog(start=0, page_length=50, category=None):
 @frappe.whitelist(methods=["POST"])
 def seed_rc7_service_catalog_drafts():
     """Idempotently import missing RC7 service categories as unpublished Frappe drafts."""
-    if frappe.session.user == "Guest" or "System Manager" not in set(frappe.get_roles()):
-        frappe.throw(_("Only an EGID System Manager can import RC7 service drafts."),
-                     frappe.PermissionError)
+    _require_system_manager("rc7_service_catalog_seed")
 
     created, existing = [], []
     for item in SERVICE_CATEGORIES:
@@ -188,9 +191,7 @@ def seed_rc7_service_catalog_drafts():
 @frappe.whitelist(methods=["POST"])
 def seed_rc7_project_templates():
     """Import RC7 stage and workflow templates as governed, unpublished Frappe records."""
-    if frappe.session.user == "Guest" or "System Manager" not in set(frappe.get_roles()):
-        frappe.throw(_("Only an EGID System Manager can import RC7 project templates."),
-                     frappe.PermissionError)
+    _require_system_manager("rc7_project_template_seed")
 
     import json
     from egid_core.api.v1.rc7_content import OPTIONAL_STAGES
@@ -316,9 +317,7 @@ def seed_rc7_project_templates():
 @frappe.whitelist(methods=["POST"])
 def review_rc7_reference_template(doctype, name, decision, note=None):
     """System Manager review gate for imported stage/workflow templates."""
-    if frappe.session.user == "Guest" or "System Manager" not in set(frappe.get_roles()):
-        frappe.throw(_("Only an EGID System Manager can review RC7 reference templates."),
-                     frappe.PermissionError)
+    _require_system_manager("rc7_reference_review")
     allowed_doctypes = {"EGID Project Stage Template", "EGID Operating Workflow Template"}
     if doctype not in allowed_doctypes:
         frappe.throw(_("Unsupported reference template type."))
@@ -345,9 +344,7 @@ def review_rc7_reference_template(doctype, name, decision, note=None):
 @frappe.whitelist(methods=["POST"])
 def approve_rc7_stage_mapping(name, decision, note=None):
     """Approve/reject the proposed mapping without changing canonical project states."""
-    if frappe.session.user == "Guest" or "System Manager" not in set(frappe.get_roles()):
-        frappe.throw(_("Only an EGID System Manager can approve stage mappings."),
-                     frappe.PermissionError)
+    _require_system_manager("rc7_stage_mapping_approval")
     if decision not in ("Approved", "Rejected"):
         frappe.throw(_("Mapping decision must be Approved or Rejected."))
     doc = frappe.get_doc("EGID Project Stage Template", name)
@@ -368,9 +365,7 @@ def approve_rc7_stage_mapping(name, decision, note=None):
 @frappe.whitelist(methods=["POST"])
 def publish_rc7_reference_template(doctype, name, allow_indexing=0):
     """Publish only a separately reviewed template; stage mapping approval is mandatory."""
-    if frappe.session.user == "Guest" or "System Manager" not in set(frappe.get_roles()):
-        frappe.throw(_("Only an EGID System Manager can publish RC7 reference templates."),
-                     frappe.PermissionError)
+    _require_system_manager("rc7_reference_publication")
     allowed_doctypes = {"EGID Project Stage Template", "EGID Operating Workflow Template"}
     if doctype not in allowed_doctypes:
         frappe.throw(_("Unsupported reference template type."))
