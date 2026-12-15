@@ -611,3 +611,30 @@ class TestEGIDSecurityControls(FrappeTestCase):
             "governance.approve.administrator", False,
         )
 
+    def test_ai_operations_access_rejects_mixed_business_roles(self):
+        from egid_core.api.v1.ai_operations import (
+            _require_manager_admin, _require_operations_access,
+        )
+
+        for user, roles, allowed_operations, allowed_admin in (
+            ("ai-manager@example.test", {"EGID AI Operations Manager"}, True, True),
+            ("ai-supervisor@example.test", {"EGID AI Agent Supervisor"}, True, False),
+            ("ai-finance@example.test", {"EGID AI Operations Manager", "EGID Finance Officer"}, False, False),
+            ("system-finance@example.test", {"System Manager", "EGID Finance Officer"}, False, False),
+            ("Administrator", {"System Manager"}, False, False),
+        ):
+            with (
+                patch.dict(frappe.session, {"user": user}),
+                patch("egid_core.api.v1.ai_operations.frappe.get_roles", return_value=roles),
+            ):
+                if allowed_operations:
+                    self.assertEqual(_require_operations_access(), user)
+                else:
+                    with self.assertRaises(frappe.PermissionError):
+                        _require_operations_access()
+                if allowed_admin:
+                    self.assertEqual(_require_manager_admin(), user)
+                else:
+                    with self.assertRaises(frappe.PermissionError):
+                        _require_manager_admin()
+
