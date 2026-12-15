@@ -38,11 +38,14 @@ class EGIDAssetInquiry(Document):
             else:
                 frappe.throw("تعديل الاستفسارات متاح لفريق الوساطة أو مدير نظام مستقل فقط.", frappe.PermissionError)
             previous = self.get_doc_before_save()
-            protected_fields = (
-                "asset", "requested_by", "status", "assigned_to",
-                "contact_data_consent", "consent_text", "consent_timestamp",
-                "privacy_policy_version", "consent_purpose",
-            )
+            if previous:
+                consent_fields = (
+                    "contact_data_consent", "consent_text", "consent_timestamp",
+                    "privacy_policy_version", "consent_purpose",
+                )
+                if any(self.get(field) != previous.get(field) for field in consent_fields):
+                    frappe.throw("لا يمكن تعديل سجل الموافقة الأصلي بعد إرسال الاستفسار.", frappe.PermissionError)
+            protected_fields = ("asset", "requested_by", "status", "assigned_to")
             if previous and not getattr(frappe.flags, "egid_inquiry_workflow_action", False):
                 changed = [field for field in protected_fields if self.get(field) != previous.get(field)]
                 if changed:
