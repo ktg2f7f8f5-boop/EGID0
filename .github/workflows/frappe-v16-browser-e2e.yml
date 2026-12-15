@@ -84,8 +84,8 @@ jobs:
             bench new-site --no-mariadb-socket --mariadb-user-host-login-scope="%" \
               --db-root-username=root --db-root-password=egid_ci_root \
               --admin-password=egid_ci_admin --install-app erpnext egid.local
-            bench --site egid.local install-app egid_core
             bench --site egid.local install-app crm
+            bench --site egid.local install-app egid_core
             bench --site egid.local migrate
             # Frappe v16 uses the plural --apps option with a comma-separated app list.
             # EGID is static hook-served assets, not an independent esbuild app.
