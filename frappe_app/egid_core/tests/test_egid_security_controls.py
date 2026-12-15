@@ -780,6 +780,7 @@ class TestEGIDSecurityControls(FrappeTestCase):
             })),
             ("finance-inquiry@example.test", EGIDAssetInquiry({
                 "doctype": "EGID Asset Inquiry", "asset": "EGID-AST-TEST",
+                **__import__("egid_core.privacy", fromlist=["build_contact_data_consent_snapshot"]).build_contact_data_consent_snapshot(),
             })),
         )
         for user, doc in actors:
@@ -976,4 +977,17 @@ class TestEGIDSecurityControls(FrappeTestCase):
         ):
             with self.assertRaises(frappe.PermissionError):
                 doc.validate()
+
+    def test_customer_cannot_submit_asset_inquiry_without_explicit_consent(self):
+        from egid_core.api.v1.assets import submit_inquiry
+
+        with (
+            patch.dict(frappe.session, {"user": "client-no-consent@example.test"}),
+            patch("egid_core.security.frappe.get_roles", return_value={"EGID Client"}),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                submit_inquiry(
+                    asset="EGID-AST-1", subject="Inquiry", contact_name="Client",
+                    contact_phone="01000000000",
+                )
 
