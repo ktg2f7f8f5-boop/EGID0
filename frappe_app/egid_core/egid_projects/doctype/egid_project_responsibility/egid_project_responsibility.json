@@ -107,19 +107,22 @@
     {
       "fieldname": "estimated_cost",
       "label": "Estimated Cost",
-      "fieldtype": "Currency"
+      "fieldtype": "Currency",
+      "permlevel": 2
     },
     {
       "fieldname": "approved_cost",
       "label": "Approved / Confirmed Cost",
-      "fieldtype": "Currency"
+      "fieldtype": "Currency",
+      "permlevel": 2
     },
     {
       "fieldname": "currency",
       "label": "Currency",
       "fieldtype": "Link",
       "options": "Currency",
-      "default": "EGP"
+      "default": "EGP",
+      "permlevel": 2
     },
     {
       "fieldname": "supporting_document",
