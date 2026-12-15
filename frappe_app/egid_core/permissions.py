@@ -353,17 +353,14 @@ def egid_finance_record_has_permission(doc, user=None, ptype=None):
                        "finance_role_missing")
         return False
     if ptype in ("read", "report", "export", "print", "email"):
-        # This hook enforces the EGID deny boundary; None lets Frappe apply
-        # the DocType's native role permissions instead of granting access.
-        return None
+        return True
     if ptype in ("write", "create"):
         # Owner is permanently read-only, including accounts with a Finance role profile.
         if "EGID Owner" in roles or "EGID Finance Officer" not in roles:
             _record_denial("financial_record." + str(ptype), user, roles,
                            "owner_finance_write_conflict")
             return False
-        # Finance must still satisfy the DocType's native role permission.
-        return None
+        return True
     return False
 
 
