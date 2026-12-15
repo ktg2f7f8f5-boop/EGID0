@@ -87,14 +87,26 @@ class AssistantEndpointTests(unittest.TestCase):
             "egid_core.security": types.ModuleType("egid_core.security"),
         })
         sys.modules["egid_core"].__path__ = []
-        sys.modules["egid_core.security"].has_conflicted_egid_roles = lambda roles: (
-            len(set(roles).intersection({
+        def has_conflicted_egid_roles(roles):
+            roles = set(roles or ())
+            internal = roles.intersection({
                 "System Manager", "EGID Owner", "EGID Finance Officer",
                 "EGID Project Manager", "EGID Verification Officer",
                 "EGID Brokerage Officer", "EGID Read Only Auditor",
                 "EGID AI Operations Manager", "EGID AI Agent Supervisor",
-            })) > 1
-        )
+            })
+            external = roles.intersection({"EGID Client", "EGID Expert", "EGID Consultant"})
+            if len(internal) > 1 and internal != {
+                "EGID AI Operations Manager", "EGID AI Agent Supervisor",
+            }:
+                return True
+            if internal and external:
+                return True
+            if "EGID Client" in external and len(external) > 1:
+                return True
+            return False
+
+        sys.modules["egid_core.security"].has_conflicted_egid_roles = has_conflicted_egid_roles
         self.modules_patch.start()
         for package_name in (
             "frappe_app", "frappe_app.egid_core",
