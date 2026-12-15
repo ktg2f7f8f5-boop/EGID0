@@ -562,7 +562,11 @@ class TestEGIDFoundation(FrappeTestCase):
             "limitations_ar": "بيانات اختبار اصطناعية.",
             "availability_status": "قيد الإعداد",
         })
-        item.insert(ignore_permissions=True)
+        with (
+            patch.dict(frappe.session, {"user": "catalog-project-manager@example.test"}),
+            patch("frappe.get_roles", return_value={"EGID Project Manager"}),
+        ):
+            item.insert(ignore_permissions=True)
         self.assertEqual(item.publication_status, "Draft")
         self.assertEqual(item.indexing_status, "Noindex")
         self.assertEqual(item.written_agreement_required, 1)
@@ -705,6 +709,7 @@ class TestEGIDFoundation(FrappeTestCase):
 
     def test_service_request_requires_consent_and_blocks_external_start_without_agreement(self):
         from egid_core.egid_services.doctype.egid_service_request.egid_service_request import EGIDServiceRequest
+        from egid_core.privacy import build_contact_data_consent_snapshot
         doc = EGIDServiceRequest({
             "doctype": "EGID Service Request",
             "request_type": "Service Request",
@@ -713,13 +718,18 @@ class TestEGIDFoundation(FrappeTestCase):
             "contact_phone": "01000000000",
             "contact_data_consent": 0,
         })
-        with self.assertRaises(frappe.ValidationError):
-            doc.validate()
-        doc.contact_data_consent = 1
-        doc.external_provider_selected = 1
-        doc.status = "In Progress"
-        with self.assertRaises(frappe.ValidationError):
-            doc.validate()
+        doc.is_new = lambda: True
+        with (
+            patch.dict(frappe.session, {"user": "egid-client-consent-test@example.test"}),
+            patch("frappe.get_roles", return_value={"EGID Client"}),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                doc.validate()
+            doc.update(build_contact_data_consent_snapshot())
+            doc.external_provider_selected = 1
+            doc.status = "In Progress"
+            with self.assertRaises(frappe.ValidationError):
+                doc.validate()
 
 
     def test_brokerage_receipt_evidence_requires_erpnext_reconciliation_fields(self):
@@ -760,6 +770,8 @@ class TestEGIDFoundation(FrappeTestCase):
         deal = SimpleNamespace(status="Completed", currency="EGP", agreed_amount=1000)
 
         with (
+            patch.dict(frappe.session, {"user": "finance-receipt-test@example.test"}),
+            patch("frappe.get_roles", return_value={"EGID Finance Officer"}),
             patch("frappe.get_doc", return_value=deal),
             patch("frappe.db.sql", return_value=[]) as sql,
         ):
@@ -817,6 +829,7 @@ class TestEGIDFoundation(FrappeTestCase):
             "longitude": 0.0,
             "coordinate_status": "Not Provided",
         })
+        unlocated.is_new = lambda: True
         from unittest.mock import patch
         with (
             patch.dict(frappe.session, {"user": "asset-client@example.test"}),
@@ -835,6 +848,7 @@ class TestEGIDFoundation(FrappeTestCase):
             "coordinate_source": "Owner supplied pin",
             "coordinate_status": "Submitted",
         })
+        explicit_origin.is_new = lambda: True
         with (
             patch.dict(frappe.session, {"user": "asset-client@example.test"}),
             patch("frappe.get_roles", return_value={"EGID Client"}),
@@ -1047,7 +1061,12 @@ class TestEGIDFoundation(FrappeTestCase):
             consultation_fee_amount=100, consultation_event="EVT-CONSULT-TEST",
             is_new=lambda: False, get_doc_before_save=lambda: None,
         )
-        EGIDServiceRequest.validate(doc)
+        with (
+            patch.dict(frappe.session, {"user": "consultation-project-manager@example.test"}),
+            patch("frappe.get_roles", return_value={"EGID Project Manager"}),
+            patch.object(frappe.flags, "egid_consultation_appointment_action", True, create=True),
+        ):
+            EGIDServiceRequest.validate(doc)
         self.assertEqual(doc.consultation_duration_minutes, 60)
 
     def test_consultation_appointment_rejects_paid_without_finance_review(self):
@@ -1069,8 +1088,13 @@ class TestEGIDFoundation(FrappeTestCase):
             consultation_fee_amount=100, consultation_event="EVT-CONSULT-TEST",
             is_new=lambda: False, get_doc_before_save=lambda: None,
         )
-        with self.assertRaises(frappe.ValidationError):
-            EGIDServiceRequest.validate(doc)
+        with (
+            patch.dict(frappe.session, {"user": "consultation-project-manager@example.test"}),
+            patch("frappe.get_roles", return_value={"EGID Project Manager"}),
+            patch.object(frappe.flags, "egid_consultation_appointment_action", True, create=True),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                EGIDServiceRequest.validate(doc)
 
     def test_after_migrate_seeds_plot18_as_private_draft(self):
         from egid_core import install
