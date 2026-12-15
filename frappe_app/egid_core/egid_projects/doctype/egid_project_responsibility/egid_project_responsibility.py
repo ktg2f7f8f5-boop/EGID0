@@ -16,8 +16,10 @@ class EGIDProjectResponsibility(Document):
 
         if self.status == "Completed" and not self.completed_on:
             frappe.throw("يلزم تسجيل تاريخ الإتمام عند إغلاق بند المسؤولية كمكتمل.")
-        if self.status != "Completed" and self.completed_on:
-            frappe.throw("تاريخ الإتمام لا يستخدم إلا للبند المكتمل.")
+        if self.status == "Completed" and not self.completed_by:
+            frappe.throw("يلزم تسجيل مسؤول التحقق الذي اعتمد إتمام بند المسؤولية.")
+        if self.status != "Completed" and (self.completed_on or self.completed_by):
+            frappe.throw("بيانات الاعتماد لا تستخدم إلا للبند المكتمل.")
 
         if self.responsibility == "External Approved Party":
             if not self.external_provider_name:
