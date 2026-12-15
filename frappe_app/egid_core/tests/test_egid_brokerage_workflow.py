@@ -18,6 +18,13 @@ class TestEGIDBrokerageWorkflow(FrappeTestCase):
         offer.accepted_on = None
         return offer
 
+    def test_brokerage_case_records_are_non_deletable(self):
+        meta = frappe.get_meta("EGID Brokerage Case")
+        self.assertFalse(any(permission.delete for permission in meta.permissions))
+        doc = frappe.get_doc({"doctype": "EGID Brokerage Case"})
+        with self.assertRaises(frappe.PermissionError):
+            doc.on_trash()
+
     def test_system_manager_and_broker_dual_role_cannot_execute_brokerage_workflow(self):
         offer = self._offer()
         with (
