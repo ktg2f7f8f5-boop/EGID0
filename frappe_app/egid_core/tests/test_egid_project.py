@@ -324,6 +324,7 @@ class TestEGIDProject(FrappeTestCase):
             brokerage_officer=None, finance_officer=None, milestones=[],
         )
         with (
+            patch.dict(frappe.session, {"user": "pm-direct-delivery@example.test"}),
             patch.dict(frappe.flags, {"egid_project_workflow_action": True}),
             patch("egid_core.security.frappe.get_roles", return_value={"EGID Project Manager"}),
             patch("egid_core.security.frappe.log_error"),
