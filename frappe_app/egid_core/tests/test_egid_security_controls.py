@@ -238,6 +238,37 @@ class TestEGIDSecurityControls(FrappeTestCase):
             self.assertTrue(erpnext_financial_record_has_permission(ledger_doc, "finance-erp@example.test", "read"))
             self.assertFalse(erpnext_financial_record_has_permission(ledger_doc, "finance-erp@example.test", "write"))
 
+    def test_frappe_permission_engine_enforces_erpnext_finance_custom_docperms(self):
+        from egid_core.install import ensure_erpnext_finance_doc_permissions
+        ensure_erpnext_finance_doc_permissions()
+
+        cases = [
+            ("finance-only@example.test", {"EGID Finance Officer"}, True, True),
+            ("owner-only@example.test", {"EGID Owner"}, True, False),
+            ("owner-finance@example.test", {"EGID Owner", "EGID Finance Officer"}, True, False),
+            ("system-only@example.test", {"System Manager"}, False, False),
+            ("system-finance@example.test", {"System Manager", "EGID Finance Officer"}, False, False),
+            ("pm-finance@example.test", {"EGID Project Manager", "EGID Finance Officer"}, False, False),
+        ]
+        for user, roles, can_read, can_write in cases:
+            with (
+                patch.dict(frappe.session, {"user": user}),
+                patch("frappe.permissions.get_roles", return_value=roles),
+                patch("egid_core.permissions.frappe.get_roles", return_value=roles),
+                patch("egid_core.security.frappe.log_error"),
+                patch("egid_core.security.frappe.logger"),
+            ):
+                self.assertEqual(frappe.has_permission("Sales Invoice", "read", user=user), can_read, user)
+                self.assertEqual(frappe.has_permission("Sales Invoice", "write", user=user), can_write, user)
+
+        with (
+            patch.dict(frappe.session, {"user": "finance-only@example.test"}),
+            patch("frappe.permissions.get_roles", return_value={"EGID Finance Officer"}),
+            patch("egid_core.permissions.frappe.get_roles", return_value={"EGID Finance Officer"}),
+        ):
+            self.assertTrue(frappe.has_permission("GL Entry", "read", user="finance-only@example.test"))
+            self.assertFalse(frappe.has_permission("GL Entry", "write", user="finance-only@example.test"))
+
     def test_system_manager_conflicts_are_denied_on_all_financial_parent_records(self):
         from egid_core.permissions import (
             egid_project_has_permission, egid_project_query,
