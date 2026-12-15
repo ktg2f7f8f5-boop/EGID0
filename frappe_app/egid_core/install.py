@@ -134,26 +134,36 @@ def ensure_erpnext_finance_doc_permissions():
                 "print": 1, "email": 1, "share": 0,
             },
         }
-        for role, permissions in permission_rows.items():
-            existing = frappe.get_all(
-                "Custom DocPerm",
-                filters={"parent": doctype, "role": role, "permlevel": 0, "if_owner": 0},
-                pluck="name",
-                limit=1,
-            )
-            values = {
-                "parent": doctype,
-                "parenttype": "DocType",
-                "parentfield": "permissions",
-                "role": role,
-                "permlevel": 0,
-                "if_owner": 0,
-                **permissions,
-            }
-            if existing:
-                frappe.db.set_value("Custom DocPerm", existing[0], values, update_modified=False)
-            else:
-                frappe.get_doc({"doctype": "Custom DocPerm", **values}).insert(ignore_permissions=True)
+        permlevels = {0}
+        permlevels.update(
+            int(field.permlevel or 0)
+            for field in frappe.get_meta(doctype).fields
+            if getattr(field, "permlevel", None) is not None
+        )
+        for permlevel in sorted(permlevels):
+            for role, permissions in permission_rows.items():
+                existing = frappe.get_all(
+                    "Custom DocPerm",
+                    filters={
+                        "parent": doctype, "role": role,
+                        "permlevel": permlevel, "if_owner": 0,
+                    },
+                    pluck="name",
+                    limit=1,
+                )
+                values = {
+                    "parent": doctype,
+                    "parenttype": "DocType",
+                    "parentfield": "permissions",
+                    "role": role,
+                    "permlevel": permlevel,
+                    "if_owner": 0,
+                    **permissions,
+                }
+                if existing:
+                    frappe.db.set_value("Custom DocPerm", existing[0], values, update_modified=False)
+                else:
+                    frappe.get_doc({"doctype": "Custom DocPerm", **values}).insert(ignore_permissions=True)
         frappe.clear_cache(doctype=doctype)
 
 
