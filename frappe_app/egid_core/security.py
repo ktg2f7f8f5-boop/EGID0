@@ -39,17 +39,21 @@ def _record_denial(action, user, roles, reason):
         "reason": str(reason or "policy_denied")[:160],
         "occurred_at": str(frappe.utils.now_datetime()),
     }
+    # Write to the application security log first: a database Error Log may be
+    # rolled back with the denied request's transaction.
+    try:
+        frappe.logger("egid_security").warning(frappe.as_json(event))
+    except Exception:
+        pass
+    # Keep a searchable Desk Error Log copy as a secondary audit surface.
+    # Failure to persist this copy never changes the authorization decision.
     try:
         frappe.log_error(
             title="EGID security: authorization denied",
             message=frappe.as_json(event),
         )
     except Exception:
-        # A logging failure must not turn a denied action into an allowed action.
-        try:
-            frappe.logger("egid_security").warning(frappe.as_json(event))
-        except Exception:
-            pass
+        pass
 
 
 def _deny(action, user, roles, reason):
