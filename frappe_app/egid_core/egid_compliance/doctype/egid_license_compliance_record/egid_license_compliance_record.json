@@ -169,24 +169,28 @@
     {
       "fieldname": "estimated_cost",
       "label": "Estimated Cost",
-      "fieldtype": "Currency"
+      "fieldtype": "Currency",
+      "permlevel": 2
     },
     {
       "fieldname": "confirmed_cost",
       "label": "Confirmed Cost",
-      "fieldtype": "Currency"
+      "fieldtype": "Currency",
+      "permlevel": 2
     },
     {
       "fieldname": "currency",
       "label": "Currency",
       "fieldtype": "Link",
       "options": "Currency",
-      "default": "EGP"
+      "default": "EGP",
+      "permlevel": 2
     },
     {
       "fieldname": "cost_confirmation_file",
       "label": "Written Cost Confirmation",
-      "fieldtype": "Attach"
+      "fieldtype": "Attach",
+      "permlevel": 2
     },
     {
       "fieldname": "application_reference",
@@ -287,6 +291,24 @@
       "read": 1,
       "write": 1,
       "permlevel": 1
+    },
+    {
+      "role": "EGID Finance Officer",
+      "read": 1,
+      "write": 1,
+      "create": 0,
+      "delete": 0,
+      "report": 1,
+      "permlevel": 2
+    },
+    {
+      "role": "EGID Owner",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0,
+      "report": 1,
+      "permlevel": 2
     }
   ],
   "sort_field": "modified",
