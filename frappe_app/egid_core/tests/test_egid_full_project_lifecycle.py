@@ -200,6 +200,7 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             frappe.set_user(project_manager_email)
             self.assertEqual(completed_milestone["status"], "Completed")
             self.assertTrue(completed_milestone["completed_on"])
+            self.assertEqual(completed_milestone["completed_by"], verification_email)
 
             # 5. Move the project forward; backwards movement is prohibited.
             projects.transition_egid_project(
