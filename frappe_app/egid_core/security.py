@@ -264,7 +264,11 @@ def validate_brokerage_operator_user(user, action="brokerage_assignment"):
         "System Manager", "EGID Owner", "EGID Finance Officer",
         "EGID Project Manager", "EGID Verification Officer", "EGID Read Only Auditor",
     }
-    if user in {"Guest", "Administrator"} or "EGID Brokerage Officer" not in roles or roles.intersection(conflicts)
-        or has_conflicted_egid_roles(roles):
+    if (
+        user in {"Guest", "Administrator"}
+        or "EGID Brokerage Officer" not in roles
+        or roles.intersection(conflicts)
+        or has_conflicted_egid_roles(roles)
+    ):
         _deny(action, user, roles, "brokerage_assignee_role_missing_or_conflicted")
     return user
