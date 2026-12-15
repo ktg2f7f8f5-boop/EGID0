@@ -49,6 +49,9 @@ test("DocType permissions expose staff queues and owner-scoped client inquiry re
   assert.ok(inquiry.permissions.some(p => p.role === "EGID Brokerage Officer" && p.read && p.write));
   assert.ok(inquiry.permissions.some(p => p.role === "EGID Read Only Auditor" && p.read && !p.write));
   assert.ok(inquiry.permissions.some(p => p.role === "EGID Client" && p.create && p.read && !p.write));
+  for (const fieldname of ["contact_data_consent", "consent_text", "consent_timestamp", "privacy_policy_version", "consent_purpose"]) {
+    assert.ok(inquiry.fields.some(field => field.fieldname === fieldname), fieldname);
+  }
 });
 
 const health = await readFile(new URL("../frappe_app/egid_core/api/v1/health.py", import.meta.url), "utf8");
