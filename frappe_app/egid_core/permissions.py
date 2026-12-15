@@ -120,7 +120,8 @@ def service_request_has_permission(doc, user=None, ptype=None):
             and ptype in ("write", "create", "delete", "submit", "cancel", "amend", "share")
         ):
             return False
-        return True
+        # Defer permitted actions to the DocType's native role matrix.
+        return None
     if ptype == "read" and doc is not None:
         if "EGID Client" in roles:
             return doc.get("requested_by") == user
@@ -225,7 +226,8 @@ def license_compliance_has_permission(doc, user=None, ptype=None):
             _record_denial("license_compliance." + str(ptype or "read"), user, roles,
                            "compliance_dual_role_denied")
             return False
-        return True
+        # Let the DocType role matrix decide the allowed read/write actions.
+        return None
     return False
 
 
@@ -379,9 +381,11 @@ def egid_project_has_permission(doc, user=None, ptype=None):
     if user == "Guest":
         return False
     if roles.intersection(PROJECT_STAFF_ROLES):
-        return True
+        # Preserve native DocType role permissions (e.g. auditors are read-only).
+        return None
     if "EGID Owner" in roles:
-        return True if ptype == "read" else False
+        # Owner's native role grants read/report only; never grant mutation here.
+        return None if ptype in ("read", "report") else False
     if not roles.intersection({"EGID Brokerage Officer", "EGID Finance Officer"}):
         return False
     if ptype != "read":
