@@ -23,8 +23,12 @@ def _roles(user):
 
 
 def _owner_query(user, staff_roles):
+    from egid_core.security import has_conflicted_egid_roles
+
     user = user or frappe.session.user
     roles = _roles(user)
+    if has_conflicted_egid_roles(roles):
+        return "1=0"
     if roles.intersection(staff_roles):
         return None
     if "EGID Client" not in roles:
@@ -39,8 +43,12 @@ def asset_inquiry_query(user=None):
 
 def asset_inquiry_has_permission(doc, user=None, ptype=None):
     """Enforce owner scope for direct document reads as well as writes."""
+    from egid_core.security import has_conflicted_egid_roles
+
     user = user or frappe.session.user
     roles = _roles(user)
+    if has_conflicted_egid_roles(roles):
+        return False
     if roles.intersection(INQUIRY_STAFF_ROLES):
         return None
     if "EGID Client" not in roles:
@@ -102,6 +110,11 @@ def service_request_has_permission(doc, user=None, ptype=None):
 
 def egid_comment_has_permission(doc, ptype="read", user=None, debug=False):
     """Hide internal timeline comments from customer accounts on owner-readable records."""
+    from egid_core.security import has_conflicted_egid_roles
+
+    user = user or frappe.session.user
+    if has_conflicted_egid_roles(_roles(user)):
+        return False
     if ptype != "read":
         # True means this deny-only hook has no objection; Frappe continues
         # evaluating its native Comment controller and document permissions.
@@ -355,8 +368,12 @@ EXPERT_STAFF_ROLES = {"System Manager", "EGID Owner", "EGID Project Manager", "E
 
 def expert_session_query(user=None):
     """Clients see their own sessions; experts see only sessions assigned to them."""
+    from egid_core.security import has_conflicted_egid_roles
+
     user = user or frappe.session.user
     roles = _roles(user)
+    if has_conflicted_egid_roles(roles):
+        return "1=0"
     if roles.intersection(EXPERT_STAFF_ROLES):
         return None
     escaped = frappe.db.escape(user)
@@ -368,8 +385,12 @@ def expert_session_query(user=None):
 
 
 def expert_session_has_permission(doc, user=None, ptype=None):
+    from egid_core.security import has_conflicted_egid_roles
+
     user = user or frappe.session.user
     roles = _roles(user)
+    if has_conflicted_egid_roles(roles):
+        return False
     if roles.intersection(EXPERT_STAFF_ROLES):
         return None
     if doc is None:
@@ -383,8 +404,12 @@ def expert_session_has_permission(doc, user=None, ptype=None):
 
 def expert_availability_query(user=None):
     """Experts see only their own availability; authorized staff see the roster."""
+    from egid_core.security import has_conflicted_egid_roles
+
     user = user or frappe.session.user
     roles = _roles(user)
+    if has_conflicted_egid_roles(roles):
+        return "1=0"
     if roles.intersection(EXPERT_STAFF_ROLES):
         return None
     if "EGID Expert" in roles:
@@ -393,8 +418,12 @@ def expert_availability_query(user=None):
 
 
 def expert_availability_has_permission(doc, user=None, ptype=None):
+    from egid_core.security import has_conflicted_egid_roles
+
     user = user or frappe.session.user
     roles = _roles(user)
+    if has_conflicted_egid_roles(roles):
+        return False
     if roles.intersection(EXPERT_STAFF_ROLES):
         return None
     if "EGID Expert" in roles:
