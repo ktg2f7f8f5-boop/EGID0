@@ -120,8 +120,8 @@ def service_request_has_permission(doc, user=None, ptype=None):
             and ptype in ("write", "create", "delete", "submit", "cancel", "amend", "share")
         ):
             return False
-        # Defer permitted actions to the DocType's native role matrix.
-        return None
+        # Pass the v16 controller gate; native DocType role permissions still decide access.
+        return True
     if ptype == "read" and doc is not None:
         if "EGID Client" in roles:
             return doc.get("requested_by") == user
@@ -226,8 +226,8 @@ def license_compliance_has_permission(doc, user=None, ptype=None):
             _record_denial("license_compliance." + str(ptype or "read"), user, roles,
                            "compliance_dual_role_denied")
             return False
-        # Let the DocType role matrix decide the allowed read/write actions.
-        return None
+        # Pass the v16 controller gate; native DocType role permissions still decide access.
+        return True
     return False
 
 
@@ -381,11 +381,12 @@ def egid_project_has_permission(doc, user=None, ptype=None):
     if user == "Guest":
         return False
     if roles.intersection(PROJECT_STAFF_ROLES):
-        # Preserve native DocType role permissions (e.g. auditors are read-only).
-        return None
+        # Pass the v16 controller gate; native DocType role permissions still decide access.
+        return True
     if "EGID Owner" in roles:
-        # Owner's native role grants read/report only; never grant mutation here.
-        return None if ptype in ("read", "report") else False
+        # The v16 controller hook must return True to let native read-only Owner
+        # DocType permissions decide access; deny mutation explicitly.
+        return True if ptype in ("read", "report") else False
     if not roles.intersection({"EGID Brokerage Officer", "EGID Finance Officer"}):
         return False
     if ptype != "read":
