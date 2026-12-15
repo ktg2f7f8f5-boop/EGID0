@@ -1,0 +1,47 @@
+# EGID Security and Segregation of Duties
+
+Status: enforced in application APIs and DocType controllers; runtime verification pending on the current branch head.
+
+## Role separation matrix
+
+| Capability | Required role | Conflicting roles |
+|---|---|---|
+| Record/reconcile commission and consultation settlements | EGID Finance Officer | EGID Owner, System Manager, Project Manager, Verification Officer, Brokerage Officer, Read Only Auditor |
+| Final owner approval of financial disclosure/settlement | EGID Owner | Finance Officer, System Manager, Project Manager, Verification Officer, Brokerage Officer, Read Only Auditor |
+| Project execution and ordinary project workflow | EGID Project Manager | System Manager, Owner, Finance Officer, Verification Officer, Brokerage Officer |
+| Independent verification and approval | EGID Verification Officer | System Manager, Owner, Finance Officer, Project Manager, Brokerage Officer, Read Only Auditor |
+| License preparation | Project Manager or Verification Officer | System Manager, Owner, Finance Officer; combined PM + Verifier is denied |
+| Expert certification, public listing, login linkage | Verification Officer only | System Manager, Owner, Finance Officer, Project Manager, Brokerage Officer, Read Only Auditor |
+| Project delivery / milestone completion | Verification Officer only | Same conflicts as independent verification |
+
+Frappe's effective role set (`frappe.get_roles`) is evaluated, so roles inherited through a Role Profile are included. The same role matrix is tested across API guards and permission hooks.
+
+## Financial visibility
+
+- EGID Service Request fee, payment, reconciliation, and owner-approval fields remain at protected field permission levels.
+- EGID Project investment and EGID Project Responsibility cost fields are restricted to Owner read-only and Finance read/write at the field-permission layer.
+- EGID License Compliance Record cost values and cost evidence are restricted to Owner read-only and Finance read/write.
+- Brokerage commission and receipt records are Owner read-only / Finance operational.
+- Conflicting role combinations are denied by query and document permission hooks on service requests, projects, licensing records, and financial records.
+- Commercial offer/deal amounts remain available to the brokerage workflow because they are required to negotiate and complete industrial deals; they are not the internal commission/payment ledger.
+
+## Denial audit
+
+A denied privileged action emits a structured event to the `egid_security` application log before raising the permission error. A searchable Frappe Error Log copy is also attempted. Events contain the actor, effective roles, action identifier, denial reason, and timestamp; they intentionally exclude amounts, bank references, settlement evidence, and other financial payloads.
+
+The denial response is generic and does not disclose internal role-policy details.
+
+Automatic account lockout is not enabled. Locking an account solely because of denied requests can be abused to deny service to legitimate finance/owner accounts. Security-log monitoring, alert thresholds, retention, and incident response must be configured operationally before production.
+
+## Frappe Administrator limitation — production blocker
+
+Frappe v16's `frappe.permissions.has_permission` returns `True` immediately when the user is `Administrator`, before DocType permission hooks are evaluated. Consequently, ordinary DocType permissions and `has_permission` hooks cannot prevent the built-in Administrator superuser from directly reading records in Desk.
+
+EGID's sensitive APIs and DocType write controllers explicitly reject `Administrator` for finance operations and owner approvals. This does **not** make direct Desk reads by Administrator impossible. Treat Administrator as a break-glass technical identity only, never as a business operator. Enforce MFA, credential vaulting, limited custodians, session monitoring, and review of administrative access. If the business requirement is that even the platform superuser must not read financial records, standard Frappe role permissions are insufficient; this needs a separately designed and independently tested data-isolation/encryption boundary before production.
+
+## Test evidence required before closing this gate
+
+- Static checks and DocType schema validation.
+- Frappe v16 + MariaDB runtime tests for role combinations, controller bypass attempts, denial logging, and field-level visibility.
+- Browser acceptance of RC7 customer guide, reference stages, operating workflows, published service/opportunity catalog states, guide search/navigation, and Arabic RTL / English LTR behavior.
+- No production-readiness claim until the above are green and the Administrator limitation has an approved operational/security treatment.
