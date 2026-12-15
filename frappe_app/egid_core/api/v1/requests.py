@@ -3,7 +3,6 @@ import frappe
 from datetime import timedelta
 
 
-CLIENT_ROLES = {"EGID Client"}
 STAFF_ROLES = {"System Manager", "EGID Project Manager", "EGID Brokerage Officer"}
 
 
