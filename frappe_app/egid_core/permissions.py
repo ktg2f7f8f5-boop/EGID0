@@ -27,7 +27,7 @@ def _owner_query(user, staff_roles):
 
     user = user or frappe.session.user
     roles = _roles(user)
-    if has_conflicted_egid_roles(roles):
+    if user in {"Guest", "Administrator"} or has_conflicted_egid_roles(roles):
         return "1=0"
     if roles.intersection(staff_roles):
         return None
@@ -47,7 +47,7 @@ def asset_inquiry_has_permission(doc, user=None, ptype=None):
 
     user = user or frappe.session.user
     roles = _roles(user)
-    if has_conflicted_egid_roles(roles):
+    if user in {"Guest", "Administrator"} or has_conflicted_egid_roles(roles):
         return False
     if roles.intersection(INQUIRY_STAFF_ROLES):
         return None
@@ -113,7 +113,7 @@ def egid_comment_has_permission(doc, ptype="read", user=None, debug=False):
     from egid_core.security import has_conflicted_egid_roles
 
     user = user or frappe.session.user
-    if has_conflicted_egid_roles(_roles(user)):
+    if user in {"Guest", "Administrator"} or has_conflicted_egid_roles(_roles(user)):
         return False
     if ptype != "read":
         # True means this deny-only hook has no objection; Frappe continues
@@ -372,7 +372,7 @@ def expert_session_query(user=None):
 
     user = user or frappe.session.user
     roles = _roles(user)
-    if has_conflicted_egid_roles(roles):
+    if user in {"Guest", "Administrator"} or has_conflicted_egid_roles(roles):
         return "1=0"
     if roles.intersection(EXPERT_STAFF_ROLES):
         return None
@@ -389,7 +389,7 @@ def expert_session_has_permission(doc, user=None, ptype=None):
 
     user = user or frappe.session.user
     roles = _roles(user)
-    if has_conflicted_egid_roles(roles):
+    if user in {"Guest", "Administrator"} or has_conflicted_egid_roles(roles):
         return False
     if roles.intersection(EXPERT_STAFF_ROLES):
         return None
