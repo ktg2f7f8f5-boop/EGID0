@@ -117,8 +117,8 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
                  land_area_sqm=None, built_area_sqm=None, asking_price=None,
                  currency="EGP", license_expiry_date=None, latitude=None, longitude=None, coordinate_source=None):
     """Authenticated client submission. New assets are always unpublished and pending review."""
-    if frappe.session.user == "Guest":
-        frappe.throw(_("Please sign in before submitting an industrial opportunity."), frappe.PermissionError)
+    from egid_core.security import require_egid_client
+    require_egid_client("industrial_asset_submission")
 
     asset_title = _clean_text(asset_title, _("Asset title"), MAX_TITLE_LENGTH, required=True)
     city = _clean_text(city, _("City"), MAX_CITY_LENGTH, required=True)
