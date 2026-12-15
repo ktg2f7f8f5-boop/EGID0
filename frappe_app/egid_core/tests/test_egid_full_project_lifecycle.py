@@ -476,6 +476,13 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
                 "currency": "EGP",
                 "status": "Pending",
             })
+            self.assertEqual(frappe.session.user, finance_email)
+            self.assertTrue(
+                frappe.has_permission(
+                    "EGID Brokerage Commission", "create", doc=commission, user=finance_email
+                ),
+                "Finance Officer must retain document-level create permission for a new commission.",
+            )
             commission.insert()
             self.assertEqual(float(commission.base_amount), 5000000.0)
             self.assertEqual(float(commission.commission_value_snapshot), 2.0)
