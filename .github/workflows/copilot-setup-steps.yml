@@ -1,0 +1,157 @@
+name: Copilot setup steps
+
+on:
+  push:
+    paths:
+      - ".github/workflows/copilot-setup-steps.yml"
+  pull_request:
+    paths:
+      - ".github/workflows/copilot-setup-steps.yml"
+  workflow_dispatch:
+
+jobs:
+  copilot-setup-steps:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    permissions:
+      contents: read
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mariadb-admin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Add local-only Git excludes
+        shell: bash
+        run: |
+          set -euo pipefail
+          EXCLUDE_FILE="$(git rev-parse --git-path info/exclude)"
+          touch "$EXCLUDE_FILE"
+          for pattern in "__pycache__/" "*.py[cod]" ".pytest_cache/" ".mypy_cache/" ".ruff_cache/" ".venv/"; do
+            grep -Fqx "$pattern" "$EXCLUDE_FILE" || printf '%s\n' "$pattern" >> "$EXCLUDE_FILE"
+          done
+
+      - name: Install operating-system dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential curl git libffi-dev libssl-dev \
+            libmariadb-dev libmariadb-dev-compat pkg-config \
+            xvfb libfontconfig1
+
+      - name: Install Python 3.14 with uv
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/bin:$PATH"
+          uv python install 3.14
+          PYTHON_BIN="$(uv python find 3.14)"
+          "$PYTHON_BIN" --version
+          printf 'FRAPPE_PYTHON=%s\n' "$PYTHON_BIN" >> "$GITHUB_ENV"
+
+      - name: Install Node.js 24 and Yarn with nvm
+        shell: bash
+        run: |
+          set -euo pipefail
+          export NVM_DIR="$HOME/.nvm"
+          curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
+          source "$NVM_DIR/nvm.sh"
+          nvm install 24
+          nvm use 24
+          npm install --global yarn
+          node --version
+          yarn --version
+          printf '%s\n' "$(dirname "$(command -v node)")" >> "$GITHUB_PATH"
+
+      - name: Install Frappe Bench CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$PATH"
+          uv tool install frappe-bench
+          bench --version
+
+      - name: Initialize Frappe v16 bench
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$PATH"
+          test -x "$FRAPPE_PYTHON"
+          "$FRAPPE_PYTHON" --version
+          node --version
+          bench init --frappe-branch version-16 --python "$FRAPPE_PYTHON" frappe-bench
+
+      - name: Wait for MariaDB and Redis
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 60); do
+            if mariadb-admin ping -h 127.0.0.1 -uroot -proot >/dev/null 2>&1 \
+              && redis-cli -h 127.0.0.1 ping | grep -q PONG; then
+              echo "MariaDB and Redis are ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Timed out waiting for MariaDB or Redis." >&2
+          exit 1
+
+      - name: Fetch ERPNext and EGID Core
+        working-directory: frappe-bench
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$PATH"
+          bench get-app erpnext --branch version-16
+          bench get-app egid_core ../frappe_app
+
+      - name: Create site and install ERPNext
+        working-directory: frappe-bench
+        shell: bash
+        env:
+          CI: "1"
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$PATH"
+          bench new-site trial.local \
+            --mariadb-root-password root \
+            --admin-password ci-only-admin-password \
+            --no-mariadb-socket \
+            --install-app erpnext
+
+      - name: Install EGID Core and run migrations
+        working-directory: frappe-bench
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$PATH"
+          bench --site trial.local install-app egid_core
+          bench --site trial.local migrate
+          bench --site trial.local list-apps | tee installed-apps.txt
+          grep -qx "frappe" installed-apps.txt
+          grep -qx "erpnext" installed-apps.txt
+          grep -qx "egid_core" installed-apps.txt
