@@ -18,15 +18,38 @@ ALLOWED_ROLES = {"System Manager", "EGID AI Operations Manager", "EGID AI Agent 
 MANAGER_ADMIN_ROLES = {"System Manager", "EGID AI Operations Manager"}
 
 
+AI_OPERATIONS_CONFLICT_ROLES = {
+    "EGID Owner", "EGID Finance Officer", "EGID Project Manager",
+    "EGID Verification Officer", "EGID Brokerage Officer",
+    "EGID Read Only Auditor", "EGID Client", "EGID Expert", "EGID Consultant",
+}
+
+
 def _require_operations_access():
-    if frappe.session.user == "Guest" or not ALLOWED_ROLES.intersection(set(frappe.get_roles(frappe.session.user))):
+    user = frappe.session.user
+    roles = set(frappe.get_roles(user)) if user and user != "Guest" else set()
+    if roles.intersection(AI_OPERATIONS_CONFLICT_ROLES):
+        frappe.throw(_("Mixed business and AI-operations roles are not permitted."), frappe.PermissionError)
+    if "System Manager" in roles:
+        from egid_core.security import require_system_manager
+        return require_system_manager("ai_operations_access")
+    if not roles.intersection(ALLOWED_ROLES - {"System Manager"}):
         frappe.throw(_("You are not authorized to manage EGID AI operations."), frappe.PermissionError)
+    return user
 
 
 def _require_manager_admin():
-    if frappe.session.user == "Guest" or not MANAGER_ADMIN_ROLES.intersection(set(frappe.get_roles(frappe.session.user))):
+    user = frappe.session.user
+    roles = set(frappe.get_roles(user)) if user and user != "Guest" else set()
+    if roles.intersection(AI_OPERATIONS_CONFLICT_ROLES):
+        frappe.throw(_("Mixed business and AI-operations roles are not permitted."), frappe.PermissionError)
+    if "System Manager" in roles:
+        from egid_core.security import require_system_manager
+        return require_system_manager("ai_operations_manager_administration")
+    if "EGID AI Operations Manager" not in roles:
         frappe.throw(_("Only EGID AI Operations Managers may assign or change agent managers."),
                      frappe.PermissionError)
+    return user
 
 
 def _runtime_config():
@@ -155,9 +178,14 @@ def assign_agent_manager(agent_id, manager_user, backup_manager_user=None, scope
     for user in (manager_user, backup_manager_user):
         if user and not frappe.db.get_value("User", user, "enabled"):
             frappe.throw(_("The selected manager is not an enabled Frappe user."))
-        if user and not set(frappe.get_roles(user)).intersection(
-                {"System Manager", "EGID AI Operations Manager", "EGID AI Agent Supervisor"}):
-            frappe.throw(_("Each assigned manager must hold an approved EGID human-supervisor role."))
+        manager_roles = set(frappe.get_roles(user)) if user else set()
+        if user and (
+            not manager_roles.intersection(
+                {"System Manager", "EGID AI Operations Manager", "EGID AI Agent Supervisor"}
+            )
+            or manager_roles.intersection(AI_OPERATIONS_CONFLICT_ROLES)
+        ):
+            frappe.throw(_("Each assigned manager must hold a dedicated EGID human-supervisor role."))
     payload = {
         "manager_id": "human:" + manager_user,
         "backup_manager_id": ("human:" + backup_manager_user) if backup_manager_user else "",
