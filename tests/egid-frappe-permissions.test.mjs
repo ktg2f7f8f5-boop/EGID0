@@ -111,7 +111,7 @@ test("asset verification and publication approvals require an independent verifi
     const start = api.indexOf(`def ${name}(`);
     const end = api.indexOf("\n\n@frappe.whitelist", start);
     const block = api.slice(start, end < 0 ? undefined : end);
-    assert.match(block, /require_verification_officer/ , name);
+    assert.match(block, /require_verification_officer\("(?:industrial_asset_coordinate_review|industrial_asset_license_review|industrial_asset_verification|industrial_asset_publication|industrial_asset_cad_boundary_review|industrial_asset_cad_calibration)"\)/ , name);
     assert.doesNotMatch(block, /System Manager/ , name);
   }
 });
