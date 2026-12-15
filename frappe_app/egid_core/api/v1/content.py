@@ -4,8 +4,14 @@ import frappe
 
 
 def _require_role(*roles):
-    if frappe.session.user == "Guest" or not any(role in frappe.get_roles() for role in roles):
-        frappe.throw("You are not authorized to perform this EGID content action.", frappe.PermissionError)
+    from egid_core.security import require_project_manager, require_system_manager
+
+    effective_roles = set(frappe.get_roles(frappe.session.user))
+    if "EGID Project Manager" in roles and "EGID Project Manager" in effective_roles:
+        return require_project_manager("service_catalog_content")
+    if "System Manager" in roles and "System Manager" in effective_roles:
+        return require_system_manager("service_catalog_governance")
+    frappe.throw("You are not authorized to perform this EGID content action.", frappe.PermissionError)
 
 
 def _save_content_action(doc):
