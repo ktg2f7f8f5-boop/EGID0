@@ -430,7 +430,7 @@ class TestEGIDFoundation(FrappeTestCase):
             save=Mock(),
         )
         with (
-            patch("egid_core.api.v1.brokerage._require_role"),
+            patch("egid_core.security.require_owner_approver"),
             patch("egid_core.api.v1.brokerage.frappe.get_doc", return_value=stale_doc),
             patch("egid_core.api.v1.brokerage._lock_brokerage_commission") as lock_commission,
             patch(
