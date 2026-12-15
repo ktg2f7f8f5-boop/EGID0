@@ -418,6 +418,8 @@ class TestEGIDSecurityControls(FrappeTestCase):
             ("owner", {"EGID Owner", "EGID Project Manager"}),
             ("finance", {"EGID Finance Officer", "EGID Project Manager"}),
             ("verifier", {"EGID Verification Officer", "EGID Project Manager"}),
+            ("brokerage", {"EGID Brokerage Officer", "EGID Project Manager"}),
+            ("auditor", {"EGID Read Only Auditor", "EGID Project Manager"}),
         ):
             self._check(require_project_manager, f"pm-conflict-{suffix}@example.test", roles,
                         "project.manager.conflict", False)
@@ -430,6 +432,7 @@ class TestEGIDSecurityControls(FrappeTestCase):
             ("finance", {"EGID Finance Officer", "EGID Verification Officer"}),
             ("project", {"EGID Project Manager", "EGID Verification Officer"}),
             ("brokerage", {"EGID Brokerage Officer", "EGID Verification Officer"}),
+            ("auditor", {"EGID Read Only Auditor", "EGID Verification Officer"}),
         ):
             self._check(require_verification_officer, f"verifier-conflict-{suffix}@example.test",
                         roles, "verification.approve.conflict", False)
