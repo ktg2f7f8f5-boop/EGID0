@@ -4,6 +4,8 @@ from frappe.model.document import Document
 
 class EGIDBrokerageOffer(Document):
     def validate(self):
+        from egid_core.security import require_brokerage_operator
+        require_brokerage_operator("brokerage_offer_document_workflow")
         case = frappe.get_doc("EGID Brokerage Case", self.brokerage_case)
         mandate = frappe.get_doc("EGID Brokerage Mandate", self.mandate)
         if mandate.brokerage_case != case.name or case.industrial_asset != self.industrial_asset:
