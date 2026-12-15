@@ -22,6 +22,14 @@ STATUS_TRANSITIONS = {
     "Cancelled": {"Archived"},
     "Archived": set(),
 }
+RESPONSIBILITY_TRANSITIONS = {
+    "Not Started": {"In Progress", "Deferred"},
+    "In Progress": {"Under Review", "Blocked", "Deferred"},
+    "Under Review": {"In Progress", "Blocked", "Completed"},
+    "Blocked": {"In Progress", "Deferred"},
+    "Deferred": {"Not Started"},
+    "Completed": set(),
+}
 PROJECT_LINK_ROLES = {
     "EGID Service Request": {"System Manager", "EGID Project Manager", "EGID Verification Officer"},
     "EGID Industrial Asset": {"System Manager", "EGID Project Manager", "EGID Verification Officer"},
@@ -594,6 +602,53 @@ def _validate_milestone_assignee(user):
 def _validate_milestone_transition(current_status, next_status):
     if next_status not in MILESTONE_TRANSITIONS.get(current_status, set()):
         frappe.throw("انتقال حالة المعلم غير مسموح به.")
+
+
+def _validate_project_responsibility_transition(current_status, next_status):
+    if next_status not in RESPONSIBILITY_TRANSITIONS.get(current_status, set()):
+        frappe.throw("انتقال حالة بند المسؤولية غير مسموح به.")
+
+
+
+@frappe.whitelist(methods=["POST"])
+def update_egid_project_responsibility(project, responsibility, status):
+    """Update responsibility execution status; independent verification closes the item."""
+    if status == "Completed":
+        from egid_core.security import require_verification_officer
+        require_verification_officer("project_responsibility_completion")
+    else:
+        _require_project_manager_staff()
+
+    doc = _get_project(project)
+    if doc.project_status in ("Cancelled", "Completed", "Archived"):
+        frappe.throw("لا يمكن تعديل مسؤوليات مشروع ملغى أو مكتمل أو مؤرشف.")
+    row = next((item for item in doc.responsibilities if item.name == responsibility), None)
+    if not row:
+        frappe.throw("بند المسؤولية غير موجود ضمن هذا المشروع.")
+    _validate_project_responsibility_transition(row.status, status)
+    if row.responsibility == "Deferred / Not Required" and status not in ("Not Started", "Deferred"):
+        frappe.throw("البند المؤجل أو غير المطلوب لا يمكن تسجيله قيد التنفيذ أو مكتملاً.")
+
+    row.status = status
+    if status == "Completed":
+        row.completed_on = frappe.utils.getdate()
+        row.completed_by = frappe.session.user
+    else:
+        row.completed_on = None
+        row.completed_by = None
+
+    frappe.flags.egid_project_responsibility_action = True
+    try:
+        doc.save()
+    finally:
+        frappe.flags.egid_project_responsibility_action = False
+    return {
+        "project": doc.name,
+        "responsibility": row.name,
+        "status": row.status,
+        "completed_on": row.completed_on,
+        "completed_by": row.completed_by,
+    }
 
 
 @frappe.whitelist(methods=["POST"])
