@@ -68,6 +68,8 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
         frappe.throw("يلزم قبول موافقة الخصوصية قبل إرسال الطلب.")
     if request_type not in ("Service Request", "Consultation", "Industrial Opportunity"):
         frappe.throw("نوع الطلب غير صحيح.")
+    from egid_core.privacy import build_contact_data_consent_snapshot
+    consent_snapshot = build_contact_data_consent_snapshot()
     doc = frappe.get_doc({
         "doctype": "EGID Service Request",
         # Persist ownership explicitly; portal queries must not depend on a DocType default.
@@ -83,7 +85,7 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
         "service_catalog_item": service_catalog_item,
         "project_reference": project_reference,
         "request_details": request_details,
-        "contact_data_consent": 1,
+        **consent_snapshot,
     })
     # The endpoint has already enforced the EGID Client role and consent.
     # Persist through this controlled API without granting generic DocType create access.
