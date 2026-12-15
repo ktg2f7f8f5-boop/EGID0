@@ -84,6 +84,42 @@ class TestEGIDSecurityControls(FrappeTestCase):
         self._check(require_owner_approver, "profile-user@example.test", profile_roles,
                     "role_profile.owner", False)
 
+    def test_real_frappe_role_profile_expands_conflicting_roles_and_is_denied(self):
+        suffix = frappe.generate_hash(length=8)
+        profile_name = f"EGID SoD Profile {suffix}"
+        email = f"egid-sod-profile-{suffix}@example.test"
+        profile = frappe.get_doc({
+            "doctype": "Role Profile",
+            "role_profile": profile_name,
+            "roles": [
+                {"role": "EGID Finance Officer"},
+                {"role": "EGID Project Manager"},
+            ],
+        })
+        profile.insert(ignore_permissions=True)
+        user = frappe.get_doc({
+            "doctype": "User",
+            "email": email,
+            "first_name": "EGID SoD Role Profile Test",
+            "enabled": 1,
+            "user_type": "System User",
+            "send_welcome_email": 0,
+            "role_profiles": [{"role_profile": profile_name}],
+        })
+        user.insert(ignore_permissions=True)
+        frappe.clear_cache(user=email)
+        effective_roles = set(frappe.get_roles(email))
+        self.assertIn("EGID Finance Officer", effective_roles)
+        self.assertIn("EGID Project Manager", effective_roles)
+
+        with (
+            patch.dict(frappe.session, {"user": email}),
+            patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                require_finance_operator("real_role_profile.finance")
+
     def test_financial_record_access_matrix_denies_system_manager_and_superuser(self):
         doc = frappe._dict()
         matrix = [
