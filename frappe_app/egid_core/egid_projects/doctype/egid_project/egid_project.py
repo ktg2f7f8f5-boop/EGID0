@@ -78,7 +78,9 @@ class EGIDProject(Document):
                 require_verification_officer("project_responsibility_completion")
                 if not responsibility.completed_by:
                     responsibility.completed_by = frappe.session.user
-            elif status_changed and old_responsibility:
+            elif status_changed and (
+                old_responsibility or responsibility.status not in ("Not Started", "Deferred")
+            ):
                 if not getattr(frappe.flags, "egid_project_responsibility_action", False):
                     frappe.throw("تغيير حالة بند المسؤولية يتم حصرياً من خلال إجراء دورة العمل المعتمد.", frappe.PermissionError)
                 from egid_core.security import require_project_manager
