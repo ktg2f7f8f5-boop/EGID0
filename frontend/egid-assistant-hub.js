@@ -77,11 +77,15 @@
       chat.appendChild(bubble);
     });
     chat.scrollTop = chat.scrollHeight;
-    document.querySelectorAll("[data-provider]").forEach(button => button.addEventListener("click", async () => {
+    document.querySelectorAll("#sheetBody [data-provider]").forEach(button => button.addEventListener("click", async event => {
+      event.preventDefault();
+      event.stopPropagation();
       provider = button.dataset.provider;
       render();
     }));
-    document.querySelectorAll("[data-prompt]").forEach(button => button.addEventListener("click", () => {
+    document.querySelectorAll("#sheetBody [data-prompt]").forEach(button => button.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
       const prompts = {
         explain:tr("اشرح الصفحة الحالية والغرض منها وطريقة استخدامها.","Explain the current page, its purpose and how to use it."),
         next:tr("ما الخطوة التالية المناسبة في الصفحة الحالية؟","What is the next appropriate step on this page?"),
@@ -90,8 +94,13 @@
       send(prompts[button.dataset.prompt]);
     }));
     const input = document.getElementById("egid-ai-hub-input");
-    document.getElementById("egid-ai-hub-send").addEventListener("click", () => send());
+    document.getElementById("egid-ai-hub-send").addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      send();
+    });
     input.addEventListener("keydown", event => {
+      event.stopPropagation();
       if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); send(); }
     });
     if (provider !== "local") checkProvider();
