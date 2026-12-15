@@ -235,7 +235,7 @@ class TestEGIDBrokerageOwnerApproval(FrappeTestCase):
 
         doc = SimpleNamespace()
         with patch("frappe.get_roles", return_value={"EGID Owner", "EGID Finance Officer"}):
-            self.assertIsNone(egid_finance_record_has_permission(
+            self.assertTrue(egid_finance_record_has_permission(
                 doc, "dual-role-finance-test@example.test", "read"
             ))
             self.assertFalse(egid_finance_record_has_permission(
@@ -287,8 +287,12 @@ class TestEGIDBrokerageOwnerApproval(FrappeTestCase):
             is_new=lambda: False,
             get_doc_before_save=lambda: previous,
         )
-        with self.assertRaises(frappe.ValidationError):
-            EGIDBrokerageCommission.validate(current)
+        with (
+            patch.dict(frappe.session, {"user": "finance-snapshot-test@example.test"}),
+            patch("frappe.get_roles", return_value={"EGID Finance Officer"}),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                EGIDBrokerageCommission.validate(current)
 
     def test_only_one_commission_can_be_created_for_a_deal(self):
         from egid_core.egid_brokerage.doctype.egid_brokerage_commission.egid_brokerage_commission import (
