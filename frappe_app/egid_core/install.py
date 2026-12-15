@@ -91,7 +91,13 @@ def seed_service_catalog_drafts():
             "canonical_path": item.get("canonical_path") or "",
             "schema_type": "Service",
         })
-        doc.insert(ignore_permissions=True)
+        # Migration-only seed operation; the DocType controller accepts this
+        # scoped flag only for Frappe's Administrator migration actor.
+        frappe.flags.egid_service_catalog_seed_action = True
+        try:
+            doc.insert(ignore_permissions=True)
+        finally:
+            frappe.flags.egid_service_catalog_seed_action = False
         inserted += 1
 
     return inserted
