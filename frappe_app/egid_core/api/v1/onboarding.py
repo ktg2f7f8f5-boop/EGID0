@@ -41,10 +41,15 @@ def _workflow_write():
 
 
 def _require_reviewer():
+    from egid_core.security import require_system_manager, require_verification_officer
+
     user = frappe.session.user
-    if not user or user == "Guest" or not set(frappe.get_roles(user)).intersection(REVIEW_ROLES):
-        frappe.throw("يلزم مسؤول تحقق مخوّل لتنفيذ هذا الإجراء.", frappe.PermissionError)
-    return user
+    roles = set(frappe.get_roles(user)) if user and user != "Guest" else set()
+    if "EGID Verification Officer" in roles:
+        return require_verification_officer("client_onboarding_review")
+    if "System Manager" in roles:
+        return require_system_manager("client_onboarding_governance")
+    frappe.throw("يلزم مسؤول تحقق مخوّل لتنفيذ هذا الإجراء.", frappe.PermissionError)
 
 
 def _normalise_contact(email=None, phone=None):
