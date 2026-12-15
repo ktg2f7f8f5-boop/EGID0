@@ -2,7 +2,7 @@
 import frappe
 
 
-PRIVACY_POLICY_VERSION = "EGID-PRIVACY-1.0"
+PRIVACY_POLICY_VERSION = "2026-12-14"
 CONTACT_CONSENT_PURPOSE_AR = "الرد على الاستفسار أو الطلب ومتابعته والتنسيق بشأنه فقط، دون استخدام البيانات للتسويق."
 CONTACT_CONSENT_TEXT = (
     "أوافق على جمع وحفظ بيانات التواصل التي أدخلتها (الاسم ورقم الهاتف والبريد الإلكتروني واسم المنشأة إن وجد) "
@@ -10,7 +10,7 @@ CONTACT_CONSENT_TEXT = (
     "الإصدار 1.0 وأحكام قانون حماية البيانات الشخصية المصري رقم 151 لسنة 2020. "
     "لا تشمل هذه الموافقة الرسائل التسويقية.\n\n"
     "I consent to EGID collecting and storing the contact details I provide (name, phone, email and company, if any) "
-    "solely to respond to and follow up on this inquiry or request, in accordance with EGID Privacy Policy v1.0 "
+    "solely to respond to and follow up on this inquiry or request, in accordance with EGID Privacy Policy version 2026-12-14 "
     "and Egypt's Personal Data Protection Law No. 151 of 2020. This consent does not cover marketing communications."
 )
 
