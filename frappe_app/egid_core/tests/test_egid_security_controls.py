@@ -175,6 +175,24 @@ class TestEGIDSecurityControls(FrappeTestCase):
             self.assertIn("egid_core.permissions.erpnext_financial_record_query",
                           query_condition_hooks, doctype)
 
+        for doctype in protected:
+            owner_perm = frappe.db.get_value(
+                "Custom DocPerm",
+                {"parent": doctype, "role": "EGID Owner", "permlevel": 0, "if_owner": 0},
+                ["read", "write", "create", "delete"],
+                as_dict=True,
+            )
+            finance_perm = frappe.db.get_value(
+                "Custom DocPerm",
+                {"parent": doctype, "role": "EGID Finance Officer", "permlevel": 0, "if_owner": 0},
+                ["read", "write", "create", "delete"],
+                as_dict=True,
+            )
+            self.assertTrue(owner_perm and owner_perm.read, doctype)
+            self.assertFalse(owner_perm.write or owner_perm.create or owner_perm.delete, doctype)
+            self.assertTrue(finance_perm and finance_perm.read, doctype)
+            self.assertFalse(finance_perm.delete, doctype)
+
         doc = frappe._dict(doctype="Sales Invoice")
         matrix = [
             ("finance-erp@example.test", {"EGID Finance Officer"}, True, True),
@@ -203,6 +221,15 @@ class TestEGIDSecurityControls(FrappeTestCase):
                     erpnext_financial_record_query(user) is None,
                     can_read, user,
                 )
+
+        ledger_perm = frappe.db.get_value(
+            "Custom DocPerm",
+            {"parent": "GL Entry", "role": "EGID Finance Officer", "permlevel": 0, "if_owner": 0},
+            ["read", "write", "create", "delete"],
+            as_dict=True,
+        )
+        self.assertTrue(ledger_perm.read)
+        self.assertFalse(ledger_perm.write or ledger_perm.create or ledger_perm.delete)
 
         ledger_doc = frappe._dict(doctype="GL Entry")
         with patch("egid_core.permissions.frappe.get_roles", return_value={"EGID Finance Officer"}):
