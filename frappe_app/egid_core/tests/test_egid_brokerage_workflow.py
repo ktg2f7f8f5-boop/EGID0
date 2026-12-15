@@ -184,9 +184,13 @@ class TestEGIDBrokerageWorkflow(FrappeTestCase):
         )
 
         deal = SimpleNamespace(accepted_offer="EGID-OFR-TEST")
-        with patch(
-            "egid_core.egid_brokerage.doctype.egid_brokerage_deal.egid_brokerage_deal.frappe.db.exists",
-            return_value="EGID-DAL-EXISTING",
+        with (
+            patch.dict(frappe.session, {"user": "brokerage-duplicate-test@example.test"}),
+            patch("frappe.get_roles", return_value={"EGID Brokerage Officer"}),
+            patch(
+                "egid_core.egid_brokerage.doctype.egid_brokerage_deal.egid_brokerage_deal.frappe.db.exists",
+                return_value="EGID-DAL-EXISTING",
+            ),
         ):
             with self.assertRaises(frappe.ValidationError):
                 EGIDBrokerageDeal.before_insert(deal)
