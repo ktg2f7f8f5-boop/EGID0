@@ -106,11 +106,11 @@ class TestEGIDFoundation(FrappeTestCase):
             self.assertFalse(service_request_has_permission(
                 doc, "egid.finance@example.test", "write"
             ))
-            self.assertIsNone(service_request_has_permission(
+            self.assertTrue(service_request_has_permission(
                 doc, "egid.finance@example.test", "read"
             ))
         with patch("frappe.get_roles", return_value=["EGID Project Manager"]):
-            self.assertIsNone(service_request_has_permission(
+            self.assertTrue(service_request_has_permission(
                 doc, "egid.pm@example.test", "write"
             ))
 
