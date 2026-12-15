@@ -2,12 +2,9 @@
 import frappe
 
 
-STAFF_ROLES = {"System Manager", "EGID Project Manager", "EGID Verification Officer"}
-
-
 def _require_compliance_staff():
-    if frappe.session.user == "Guest" or not set(frappe.get_roles()).intersection(STAFF_ROLES):
-        frappe.throw("غير مصرح بتنفيذ هذا الإجراء.", frappe.PermissionError)
+    from egid_core.security import require_compliance_operator
+    return require_compliance_operator("license_compliance_workflow")
 
 
 @frappe.whitelist(methods=["POST"])
@@ -41,7 +38,11 @@ def create_license_compliance_record(
 
 @frappe.whitelist(methods=["POST"])
 def transition_license_compliance_record(name, status, note=None, application_reference=None):
-    _require_compliance_staff()
+    if status == "Approved":
+        from egid_core.security import require_verification_officer
+        require_verification_officer("license_approval")
+    else:
+        _require_compliance_staff()
     allowed = {
         "Identified": {"Preparing", "On Hold", "Not Required"},
         "Preparing": {"Submitted", "On Hold", "Not Required"},
@@ -66,7 +67,13 @@ def transition_license_compliance_record(name, status, note=None, application_re
     doc.last_reviewed_on = frappe.utils.now_datetime()
     if note:
         doc.evidence_notes = (doc.evidence_notes or "") + "\n" + note
-    doc.save()
+    frappe.flags.egid_license_workflow_action = True
+    frappe.flags.egid_license_approval_action = status == "Approved"
+    try:
+        doc.save()
+    finally:
+        frappe.flags.egid_license_workflow_action = False
+        frappe.flags.egid_license_approval_action = False
     return {"name": doc.name, "status": doc.status, "application_reference": doc.application_reference}
 
 
