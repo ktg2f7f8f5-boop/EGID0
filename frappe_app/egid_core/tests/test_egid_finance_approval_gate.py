@@ -36,6 +36,34 @@ class TestEGIDFinanceApprovalGate(FrappeTestCase):
         ]
         self.assertFalse(project_manager_permissions)
 
+    def test_project_and_license_cost_fields_are_owner_finance_only(self):
+        project = frappe.get_meta("EGID Project")
+        for fieldname in ("estimated_investment", "currency"):
+            field = project.get_field(fieldname)
+            self.assertEqual(field.permlevel, 2, fieldname)
+        project_finance = [p for p in project.permissions if p.role == "EGID Finance Officer" and p.permlevel == 2]
+        project_owner = [p for p in project.permissions if p.role == "EGID Owner" and p.permlevel == 2]
+        self.assertTrue(any(p.read and p.write for p in project_finance))
+        self.assertTrue(any(p.read and not p.write for p in project_owner))
+        self.assertFalse(any(p.role in {"System Manager", "EGID Project Manager", "EGID Verification Officer"} and p.permlevel == 2 for p in project.permissions))
+
+        responsibility = frappe.get_meta("EGID Project Responsibility")
+        for fieldname in ("estimated_cost", "approved_cost", "currency"):
+            self.assertEqual(responsibility.get_field(fieldname).permlevel, 2, fieldname)
+
+        license_meta = frappe.get_meta("EGID License Compliance Record")
+        for fieldname in ("estimated_cost", "confirmed_cost", "currency", "cost_confirmation_file"):
+            self.assertEqual(license_meta.get_field(fieldname).permlevel, 2, fieldname)
+        license_finance = [p for p in license_meta.permissions if p.role == "EGID Finance Officer" and p.permlevel == 2]
+        license_owner = [p for p in license_meta.permissions if p.role == "EGID Owner" and p.permlevel == 2]
+        self.assertTrue(any(p.read and p.write for p in license_finance))
+        self.assertTrue(any(p.read and not p.write for p in license_owner))
+        self.assertFalse(any(p.role in {"System Manager", "EGID Project Manager", "EGID Verification Officer", "EGID Read Only Auditor"} and p.permlevel == 2 for p in license_meta.permissions))
+        self.assertIn(
+            "egid_core.permissions.license_compliance_has_permission",
+            frappe.get_hooks("has_permission").get("EGID License Compliance Record", []),
+        )
+
     def test_finance_and_owner_retain_financial_field_read_access(self):
         meta = frappe.get_meta("EGID Service Request")
         level_two_readers = {
