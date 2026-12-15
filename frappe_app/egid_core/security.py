@@ -155,8 +155,12 @@ def require_project_manager(action="project_management"):
         "System Manager", "EGID Owner", "EGID Finance Officer",
         "EGID Verification Officer", "EGID Brokerage Officer", "EGID Read Only Auditor",
     }
-    if user in {"Guest", "Administrator"} or "EGID Project Manager" not in roles or roles.intersection(conflicts)
-        or has_conflicted_egid_roles(roles):
+    if (
+        user in {"Guest", "Administrator"}
+        or "EGID Project Manager" not in roles
+        or roles.intersection(conflicts)
+        or has_conflicted_egid_roles(roles)
+    ):
         _deny(action, user, roles, "project_manager_role_missing_or_conflicted")
     return user
 
@@ -169,8 +173,12 @@ def require_verification_officer(action="independent_verification"):
         "System Manager", "EGID Owner", "EGID Finance Officer",
         "EGID Project Manager", "EGID Brokerage Officer", "EGID Read Only Auditor",
     }
-    if user in {"Guest", "Administrator"} or "EGID Verification Officer" not in roles or roles.intersection(conflicts)
-        or has_conflicted_egid_roles(roles):
+    if (
+        user in {"Guest", "Administrator"}
+        or "EGID Verification Officer" not in roles
+        or roles.intersection(conflicts)
+        or has_conflicted_egid_roles(roles)
+    ):
         _deny(action, user, roles, "verification_role_missing_or_conflicted")
     return user
 
@@ -221,8 +229,12 @@ def require_brokerage_operator(action="brokerage_operation"):
         "System Manager", "EGID Owner", "EGID Finance Officer",
         "EGID Project Manager", "EGID Verification Officer", "EGID Read Only Auditor",
     }
-    if user in {"Guest", "Administrator"} or "EGID Brokerage Officer" not in roles or roles.intersection(conflicts)
-        or has_conflicted_egid_roles(roles):
+    if (
+        user in {"Guest", "Administrator"}
+        or "EGID Brokerage Officer" not in roles
+        or roles.intersection(conflicts)
+        or has_conflicted_egid_roles(roles)
+    ):
         _deny(action, user, roles, "brokerage_operator_role_missing_or_conflicted")
     return user
 
@@ -235,8 +247,12 @@ def require_brokerage_mandate_approver(action="brokerage_mandate_approval"):
         "EGID Brokerage Officer", "EGID Owner", "EGID Finance Officer",
         "EGID Project Manager", "EGID Verification Officer", "EGID Read Only Auditor",
     }
-    if user in {"Guest", "Administrator"} or "System Manager" not in roles or roles.intersection(conflicts)
-        or has_conflicted_egid_roles(roles):
+    if (
+        user in {"Guest", "Administrator"}
+        or "System Manager" not in roles
+        or roles.intersection(conflicts)
+        or has_conflicted_egid_roles(roles)
+    ):
         _deny(action, user, roles, "brokerage_mandate_approver_missing_or_conflicted")
     return user
 
