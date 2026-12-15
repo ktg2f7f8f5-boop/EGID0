@@ -246,16 +246,6 @@
   ],
   "permissions": [
     {
-      "role": "System Manager",
-      "read": 1,
-      "write": 1,
-      "create": 1,
-      "delete": 0,
-      "report": 1,
-      "export": 1,
-      "share": 1
-    },
-    {
       "role": "EGID Project Manager",
       "read": 1,
       "write": 1,
@@ -273,12 +263,6 @@
       "role": "EGID Read Only Auditor",
       "read": 1,
       "report": 1
-    },
-    {
-      "role": "System Manager",
-      "read": 1,
-      "write": 1,
-      "permlevel": 1
     },
     {
       "role": "EGID Project Manager",
