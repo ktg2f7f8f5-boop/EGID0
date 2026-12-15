@@ -4,6 +4,24 @@ from frappe.model.document import Document
 
 class EGIDBrokerageMandate(Document):
     def validate(self):
+        from egid_core.security import (
+            require_brokerage_mandate_approver, require_brokerage_operator,
+        )
+        roles = set(frappe.get_roles(frappe.session.user))
+        previous = self.get_doc_before_save() if not self.is_new() else None
+        if "EGID Brokerage Officer" in roles:
+            require_brokerage_operator("brokerage_mandate_document_workflow")
+        elif (
+            "System Manager" in roles
+            and getattr(frappe.flags, "egid_brokerage_workflow_action", False)
+            and previous
+            and previous.status != self.status
+            and self.status == "Active"
+        ):
+            require_brokerage_mandate_approver("brokerage_mandate_document_approval")
+        else:
+            frappe.throw("صلاحية إنشاء وتعديل التفويضات للوساطة؛ والاعتماد لمدير نظام مستقل فقط.", frappe.PermissionError)
+
         case = frappe.get_doc("EGID Brokerage Case", self.brokerage_case)
         if case.industrial_asset != self.industrial_asset or case.client != self.client:
             frappe.throw("Mandate asset and client must match its brokerage case.")
