@@ -2945,8 +2945,13 @@ ${sheets}
   const _v13Render = render;
   render = function(name, arg, push) {
     _v13Render(name, arg, push);
-    const pg = document.getElementById('main')?.lastElementChild;
-    if (!pg || name === 'home') return;
+    const main = document.getElementById('main');
+    const pg = main?.lastElementChild;
+    if (!pg) return;
+    // Remove stale breadcrumb strips before adding the one for the active page.
+    // Re-renders and stacked page wrappers must never leave duplicate back bars.
+    main.querySelectorAll('.ios-nav-strip').forEach(node => node.remove());
+    if (name === 'home') return;
     const prevItem = hi > 0 ? hist[hi - 1] : { view: 'home' };
     const prevTitle = t(prevItem.view) || prevItem.view;
     const curTitle = t(name) || name;
