@@ -416,8 +416,8 @@ def assign_brokerage_case(name, broker):
         frappe.throw("A valid broker user is required.")
     if not frappe.db.get_value("User", broker, "enabled"):
         frappe.throw("The selected broker account is disabled.")
-    if "EGID Brokerage Officer" not in frappe.get_roles(broker) and "System Manager" not in frappe.get_roles(broker):
-        frappe.throw("The selected user does not have an EGID brokerage role.")
+    from egid_core.security import validate_brokerage_operator_user
+    validate_brokerage_operator_user(broker, "brokerage_case_assignee_validation")
     doc.assigned_broker = broker
     doc.status = "Assigned"
     return _save_workflow_action(doc)
