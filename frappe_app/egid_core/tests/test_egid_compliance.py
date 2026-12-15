@@ -72,6 +72,7 @@ class TestEGIDCompliance(FrappeTestCase):
             patch.dict(frappe.session, {"user": "project-manager-license@example.test"}),
             patch("egid_core.security.frappe.get_roles", return_value={"EGID Project Manager"}),
             patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
         ):
             with self.assertRaises(frappe.PermissionError):
                 doc.validate()
