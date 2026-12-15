@@ -42,6 +42,8 @@ Automatic account lockout is not enabled. Locking an account solely because of d
 
 Frappe v16's `frappe.permissions.has_permission` returns `True` immediately when the user is `Administrator`, before DocType permission hooks are evaluated. Consequently, ordinary DocType permissions and `has_permission` hooks cannot prevent the built-in Administrator superuser from directly reading records in Desk.
 
+A second governance boundary remains: a Frappe System Manager can administer Users and Role Profiles and could provision a separate account with a privileged EGID role. EGID detects conflicting roles on the same effective account (including roles expanded from a Role Profile), but privileged role assignment across different accounts is not yet restricted by an EGID-owned approval workflow. Before production, restrict assignment of EGID Owner, Finance Officer, Verification Officer, Brokerage Officer, and Project Manager roles to a designated trusted role-provisioning process and audit every change.
+
 EGID's sensitive APIs and DocType write controllers explicitly reject `Administrator` for finance operations and owner approvals. This does **not** make direct Desk reads by Administrator impossible. Treat Administrator as a break-glass technical identity only, never as a business operator. Enforce MFA, credential vaulting, limited custodians, session monitoring, and review of administrative access. If the business requirement is that even the platform superuser must not read financial records, standard Frappe role permissions are insufficient; this needs a separately designed and independently tested data-isolation/encryption boundary before production.
 
 ## Test evidence required before closing this gate
