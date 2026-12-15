@@ -4,10 +4,14 @@ from frappe.model.document import Document
 
 class EGIDBrokerageDeal(Document):
     def before_insert(self):
+        from egid_core.security import require_brokerage_operator
+        require_brokerage_operator("brokerage_deal_document_create")
         if frappe.db.exists("EGID Brokerage Deal", {"accepted_offer": self.accepted_offer}):
             frappe.throw("An accepted brokerage offer can have only one deal record.")
 
     def validate(self):
+        from egid_core.security import require_brokerage_operator
+        require_brokerage_operator("brokerage_deal_document_workflow")
         if self.is_new() and (self.status != "Pending" or self.closed_on):
             frappe.throw("New deals must start as Pending and cannot be pre-completed.")
         previous = self.get_doc_before_save() if not self.is_new() else None
