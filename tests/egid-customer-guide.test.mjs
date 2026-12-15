@@ -93,10 +93,10 @@ test("customer assistant suggestions and search results respect the active role'
 });
 
 test("catalog and quick-navigation buttons disable forbidden routes and require explicit navigation confirmation", () => {
-  assert.match(guide, /const permitted = typeof window\\.canSee !== "function" \\|\\| window\\.canSee\\(route \\|\\| "home"\\)/);
-  assert.match(guide, /button\\.disabled = !permitted/);
-  assert.match(guide, /if \\(permitted\\) showPath\\(label,route,detail \\|\\| ""\\)/);
-  assert.match(guide, /window\\.canSee\\(route \\|\\| "home"\\)/);
-  assert.match(guide, /open\\.addEventListener\\("click"/);
-  assert.match(guide, /navigate\\(route\\)/);
+  assert.match(guide, /const permitted = typeof window\.canSee !== "function" \|\| window\.canSee\(route \|\| "home"\)/);
+  assert.match(guide, /button\.disabled = !permitted/);
+  assert.match(guide, /if \(permitted\) showPath\(label,route,detail \|\| ""\)/);
+  assert.match(guide, /window\.canSee\(route \|\| "home"\)/);
+  assert.match(guide, /open\.addEventListener\("click"/);
+  assert.match(guide, /navigate\(route\)/);
 });
