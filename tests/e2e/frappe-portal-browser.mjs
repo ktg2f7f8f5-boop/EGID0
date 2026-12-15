@@ -96,13 +96,18 @@ try {
     "RC7 guide search did not return relevant content");
   results.checks.push({ name: "rc7_guide_search_returns_content", passed: true });
   const firstGuideTarget = rc7.locator("#egid-guide-results [data-guide-target]").first();
-  if (await firstGuideTarget.count()) {
-    await firstGuideTarget.click();
-    results.checks.push({ name: "rc7_guide_navigation_target_works", passed: true });
-  }
+  assert.ok(await firstGuideTarget.count() > 0, "RC7 guide results did not expose an in-page destination");
+  const guideTargetId = await firstGuideTarget.getAttribute("data-guide-target");
+  assert.ok(await clientPage.locator(`[id="${guideTargetId}"]`).count() > 0,
+    `RC7 guide destination does not exist: ${guideTargetId}`);
+  await firstGuideTarget.click();
+  await clientPage.locator(`[id="${guideTargetId}"]`).waitFor({ state: "attached" });
+  assert.equal(await clientPage.locator(`[id="${guideTargetId}"]`).getAttribute("tabindex"), "-1");
+  results.checks.push({ name: "rc7_guide_navigation_target_works", passed: true });
 
   await clientPage.locator("#egid-portal-language").click();
   await clientPage.waitForFunction(() => document.querySelector("#egid-portal")?.getAttribute("dir") === "ltr");
+  await clientPage.waitForFunction(() => document.querySelector("#egid-customer-guide h2")?.textContent.includes("EGID Personal Guide"));
   assert.match(await clientPage.locator("h1[data-i18n='welcome']").innerText(), /^Welcome,/);
   assert.ok((await clientPage.locator("#egid-customer-guide h2").innerText()).includes("EGID Personal Guide"),
     "RC7 guide heading did not switch to English");
@@ -114,6 +119,7 @@ try {
 
   await clientPage.locator("#egid-portal-language").click();
   await clientPage.waitForFunction(() => document.querySelector("#egid-portal")?.getAttribute("dir") === "rtl");
+  await clientPage.waitForFunction(() => document.querySelector("#egid-customer-guide h2")?.textContent.includes("المساعد الشخصي ودليل EGID"));
   assert.match(await clientPage.locator("h1[data-i18n='welcome']").innerText(), /^مرحباً/);
   assert.ok((await clientPage.locator("#egid-customer-guide h2").innerText()).includes("دليل EGID"),
     "RC7 guide heading did not restore Arabic");
