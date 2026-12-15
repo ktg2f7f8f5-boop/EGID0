@@ -65,6 +65,26 @@ class EGIDProject(Document):
         previous_milestones = {
             row.name: row for row in (previous.milestones or [])
         } if previous else {}
+        previous_responsibilities = {
+            row.name: row for row in (previous.responsibilities or [])
+        } if previous else {}
+        for responsibility in self.responsibilities or []:
+            old_responsibility = previous_responsibilities.get(responsibility.name)
+            status_changed = not old_responsibility or old_responsibility.status != responsibility.status
+            if status_changed and responsibility.status == "Completed":
+                if not getattr(frappe.flags, "egid_project_responsibility_action", False):
+                    frappe.throw("اعتماد إتمام بند المسؤولية يتم حصرياً من خلال إجراء المراجعة المعتمد.", frappe.PermissionError)
+                from egid_core.security import require_verification_officer
+                require_verification_officer("project_responsibility_completion")
+                if not responsibility.completed_by:
+                    responsibility.completed_by = frappe.session.user
+            elif status_changed and old_responsibility:
+                if not getattr(frappe.flags, "egid_project_responsibility_action", False):
+                    frappe.throw("تغيير حالة بند المسؤولية يتم حصرياً من خلال إجراء دورة العمل المعتمد.", frappe.PermissionError)
+                from egid_core.security import require_project_manager
+                require_project_manager("project_responsibility_workflow")
+                responsibility.completed_by = None
+
         for milestone in self.milestones or []:
             if milestone.status == "Completed" and not milestone.completed_on:
                 frappe.throw("يلزم تسجيل تاريخ إتمام كل مرحلة مكتملة.")
