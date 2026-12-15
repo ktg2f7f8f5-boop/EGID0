@@ -67,3 +67,25 @@ def require_owner_approver(action="owner_approval"):
     ):
         _deny(action, user, roles, "owner_role_missing_or_conflicted")
     return user
+
+def require_project_manager(action="project_management"):
+    """Project execution belongs to a dedicated Project Manager account."""
+    user = frappe.session.user
+    roles = _roles_for(user)
+    conflicts = {"System Manager", "EGID Owner", "EGID Finance Officer", "EGID Verification Officer"}
+    if user in {"Guest", "Administrator"} or "EGID Project Manager" not in roles or roles.intersection(conflicts):
+        _deny(action, user, roles, "project_manager_role_missing_or_conflicted")
+    return user
+
+
+def require_verification_officer(action="independent_verification"):
+    """Independent verification cannot be performed by managers, owners, or finance operators."""
+    user = frappe.session.user
+    roles = _roles_for(user)
+    conflicts = {
+        "System Manager", "EGID Owner", "EGID Finance Officer",
+        "EGID Project Manager", "EGID Brokerage Officer",
+    }
+    if user in {"Guest", "Administrator"} or "EGID Verification Officer" not in roles or roles.intersection(conflicts):
+        _deny(action, user, roles, "verification_role_missing_or_conflicted")
+    return user
