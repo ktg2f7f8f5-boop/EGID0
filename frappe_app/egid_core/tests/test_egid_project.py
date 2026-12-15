@@ -123,33 +123,23 @@ class TestEGIDProject(FrappeTestCase):
                 with self.assertRaises(frappe.PermissionError):
                     _require_project_staff()
 
-    def test_project_dashboard_combines_brokerage_and_finance_assignments(self):
+    def test_project_dashboard_denies_conflicted_brokerage_and_finance_roles(self):
         from egid_core.api.v1.projects import _get_project_dashboard_filters
 
-        with patch("egid_core.api.v1.projects.frappe.get_all", return_value=["PRJ-001", "PRJ-002"]) as get_all:
-            filters = _get_project_dashboard_filters(
+        with self.assertRaises(frappe.PermissionError):
+            _get_project_dashboard_filters(
                 "dual@example.test",
                 {"EGID Brokerage Officer", "EGID Finance Officer"},
             )
-        self.assertEqual(filters, {"name": ["in", ["PRJ-001", "PRJ-002"]]})
-        get_all.assert_called_once_with(
-            "EGID Project",
-            or_filters=[
-                ["EGID Project", "brokerage_officer", "=", "dual@example.test"],
-                ["EGID Project", "finance_officer", "=", "dual@example.test"],
-            ],
-            pluck="name",
-        )
 
-    def test_project_dashboard_returns_empty_scope_for_dual_role_without_assignments(self):
+    def test_project_dashboard_denies_conflicted_roles_even_without_assignments(self):
         from egid_core.api.v1.projects import _get_project_dashboard_filters
 
-        with patch("egid_core.api.v1.projects.frappe.get_all", return_value=[]):
-            filters = _get_project_dashboard_filters(
+        with self.assertRaises(frappe.PermissionError):
+            _get_project_dashboard_filters(
                 "dual@example.test",
                 {"EGID Brokerage Officer", "EGID Finance Officer"},
             )
-        self.assertEqual(filters, {"name": ["in", ["__egid_no_assigned_project__"]]})
 
     def test_project_workflow_apis_are_post_only(self):
         for method in (
@@ -207,24 +197,40 @@ class TestEGIDProject(FrappeTestCase):
             "brokerage_officer": "broker@example.test",
             "finance_officer": "finance@example.test",
         })
-        _require_project_link_access(
-            "Brokerage Deal", project,
-            user="broker@example.test", roles={"EGID Brokerage Officer"},
-        )
-        with self.assertRaises(frappe.PermissionError):
+        with (
+            patch.dict(frappe.session, {"user": "broker@example.test"}),
+            patch("egid_core.security.frappe.get_roles", return_value={"EGID Brokerage Officer"}),
+        ):
             _require_project_link_access(
                 "Brokerage Deal", project,
-                user="other-broker@example.test", roles={"EGID Brokerage Officer"},
+                user="broker@example.test", roles={"EGID Brokerage Officer"},
             )
-        _require_project_link_access(
-            "Sales Invoice", project,
-            user="finance@example.test", roles={"EGID Finance Officer"},
-        )
-        with self.assertRaises(frappe.PermissionError):
+        with (
+            patch.dict(frappe.session, {"user": "other-broker@example.test"}),
+            patch("egid_core.security.frappe.get_roles", return_value={"EGID Brokerage Officer"}),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                _require_project_link_access(
+                    "Brokerage Deal", project,
+                    user="other-broker@example.test", roles={"EGID Brokerage Officer"},
+                )
+        with (
+            patch.dict(frappe.session, {"user": "finance@example.test"}),
+            patch("egid_core.security.frappe.get_roles", return_value={"EGID Finance Officer"}),
+        ):
             _require_project_link_access(
                 "Sales Invoice", project,
-                user="other-finance@example.test", roles={"EGID Finance Officer"},
+                user="finance@example.test", roles={"EGID Finance Officer"},
             )
+        with (
+            patch.dict(frappe.session, {"user": "other-finance@example.test"}),
+            patch("egid_core.security.frappe.get_roles", return_value={"EGID Finance Officer"}),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                _require_project_link_access(
+                    "Sales Invoice", project,
+                    user="other-finance@example.test", roles={"EGID Finance Officer"},
+                )
 
     def test_project_rejects_negative_investment(self):
         from egid_core.egid_projects.doctype.egid_project.egid_project import EGIDProject
