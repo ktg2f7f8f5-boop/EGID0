@@ -319,9 +319,14 @@ def review_asset_license(asset, decision, expiry_date=None, notes=None):
 
 
 @frappe.whitelist(methods=["POST"])
-def submit_inquiry(asset, subject, contact_name, contact_phone, contact_email=None, message=None):
+def submit_inquiry(asset, subject, contact_name, contact_phone, contact_email=None, message=None,
+                   contact_data_consent=0):
     from egid_core.security import require_egid_client
     require_egid_client("industrial_asset_inquiry_submission")
+    if str(contact_data_consent).lower() not in ("1", "true", "yes"):
+        frappe.throw(_("Consent to store contact details is required before submitting an inquiry."))
+    from egid_core.privacy import build_contact_data_consent_snapshot
+    consent_snapshot = build_contact_data_consent_snapshot()
 
     asset = _clean_text(asset, _("Asset"), 140, required=True)
     subject = _clean_text(subject, _("Subject"), 180, required=True)
@@ -343,6 +348,7 @@ def submit_inquiry(asset, subject, contact_name, contact_phone, contact_email=No
         "contact_email": contact_email,
         "message": message,
         "requested_by": frappe.session.user,
+        **consent_snapshot,
     })
     # This authenticated endpoint enforces its own ownership, validation and published-asset checks.
     # Keep the customer web flow independent from Desk role grants.
