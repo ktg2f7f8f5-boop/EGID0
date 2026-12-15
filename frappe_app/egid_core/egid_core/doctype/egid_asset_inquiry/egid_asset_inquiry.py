@@ -25,3 +25,6 @@ class EGIDAssetInquiry(Document):
                     frappe.throw(
                         "Inquiry ownership and workflow fields can only be changed through EGID workflow actions."
                     )
+
+    def on_trash(self):
+        frappe.throw("Industrial asset inquiry records are retained for audit and cannot be deleted.", frappe.PermissionError)
