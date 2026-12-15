@@ -19,8 +19,8 @@ Frappe's effective role set (`frappe.get_roles`) is evaluated, so roles inherite
 ## Financial visibility
 
 - EGID Service Request fee, payment, reconciliation, and owner-approval fields remain at protected field permission levels.
-- EGID Project investment and EGID Project Responsibility cost fields are restricted to Owner read-only and Finance read/write at the field-permission layer.
-- EGID License Compliance Record cost values and cost evidence are restricted to Owner read-only and Finance read/write.
+- EGID Project investment and EGID Project Responsibility cost fields are restricted to Owner read-only and Finance at the protected field-permission level. Project-level Finance access remains assignment-scoped and read-only; no direct Desk write path is enabled.
+- EGID License Compliance Record cost values and cost evidence are restricted to Owner read-only and Finance at the protected field-permission level. Direct Desk writes remain disabled; a dedicated finance mutation API is still required before cost maintenance is considered complete.
 - Brokerage commission and receipt records are Owner read-only / Finance operational.
 - Conflicting role combinations are denied by query and document permission hooks on service requests, projects, licensing records, and financial records.
 - Commercial offer/deal amounts remain available to the brokerage workflow because they are required to negotiate and complete industrial deals; they are not the internal commission/payment ledger.
