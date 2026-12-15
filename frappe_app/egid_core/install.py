@@ -58,6 +58,23 @@ def seed_service_catalog_drafts():
         if not code:
             frappe.throw("EGID service catalog seed contains an item without service_code.")
         if frappe.db.exists(doctype, code):
+            existing_doc = frappe.get_doc(doctype, code)
+            seo_fields = (
+                "slug_en", "seo_title_ar", "seo_title_en",
+                "meta_description_ar", "meta_description_en",
+            )
+            backfilled = []
+            if existing_doc.publication_status == "Draft":
+                for fieldname in seo_fields:
+                    if not existing_doc.get(fieldname) and item.get(fieldname):
+                        existing_doc.set(fieldname, item[fieldname])
+                        backfilled.append(fieldname)
+            if backfilled:
+                frappe.flags.egid_service_catalog_seed_action = True
+                try:
+                    existing_doc.save(ignore_permissions=True)
+                finally:
+                    frappe.flags.egid_service_catalog_seed_action = False
             continue
 
         technical_required = 1 if item.get("technical_review_required") else 0
@@ -86,8 +103,11 @@ def seed_service_catalog_drafts():
             "publication_status": "Draft",
             "indexing_status": "Noindex",
             "slug_ar": item.get("slug_ar") or "",
+            "slug_en": item.get("slug_en") or "",
             "seo_title_ar": item.get("seo_title_ar") or "",
+            "seo_title_en": item.get("seo_title_en") or "",
             "meta_description_ar": item.get("meta_description_ar") or "",
+            "meta_description_en": item.get("meta_description_en") or "",
             "canonical_path": item.get("canonical_path") or "",
             "schema_type": "Service",
         })
