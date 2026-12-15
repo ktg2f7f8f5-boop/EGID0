@@ -57,8 +57,13 @@ def asset_inquiry_has_permission(doc, user=None, ptype=None):
 
 def service_request_query(user=None):
     """Clients see their own requests; assigned experts see only their assigned requests."""
+    from egid_core.security import _record_denial
+
     user = user or frappe.session.user
     roles = _roles(user)
+    if "System Manager" in roles and "EGID Finance Officer" in roles:
+        _record_denial("service_request.list", user, roles, "system_manager_finance_combo_denied")
+        return "1=0"
     if roles.intersection(REQUEST_STAFF_ROLES):
         return None
     escaped = frappe.db.escape(user)
@@ -70,9 +75,15 @@ def service_request_query(user=None):
 
 
 def service_request_has_permission(doc, user=None, ptype=None):
-    """Enforce customer ownership and keep finance writes behind dedicated server APIs."""
+    """Enforce customer ownership and deny System Manager + Finance dual-role access."""
+    from egid_core.security import _record_denial
+
     user = user or frappe.session.user
     roles = _roles(user)
+    if "System Manager" in roles and "EGID Finance Officer" in roles:
+        _record_denial("service_request." + str(ptype or "read"), user, roles,
+                       "system_manager_finance_combo_denied")
+        return False
     if roles.intersection(REQUEST_STAFF_ROLES):
         privileged_request_staff = {"System Manager", "EGID Project Manager", "EGID Brokerage Officer"}
         if (
@@ -117,9 +128,14 @@ PROJECT_STAFF_ROLES = {
 
 
 def egid_project_query(user=None):
-    """Limit brokerage and finance project lists to the user's own assignments."""
+    """Limit project lists and deny System Manager + Finance dual-role accounts."""
+    from egid_core.security import _record_denial
+
     user = user or frappe.session.user
     roles = _roles(user)
+    if "System Manager" in roles and "EGID Finance Officer" in roles:
+        _record_denial("project.list", user, roles, "system_manager_finance_combo_denied")
+        return "1=0"
     if roles.intersection(PROJECT_STAFF_ROLES):
         return None
     escaped_user = frappe.db.escape(user)
@@ -160,9 +176,15 @@ def egid_finance_record_has_permission(doc, user=None, ptype=None):
 
 
 def egid_project_has_permission(doc, user=None, ptype=None):
-    """Grant assigned domain officers read-only access to their project records."""
+    """Grant assigned domain officers read-only access; deny System Manager + Finance."""
+    from egid_core.security import _record_denial
+
     user = user or frappe.session.user
     roles = _roles(user)
+    if "System Manager" in roles and "EGID Finance Officer" in roles:
+        _record_denial("project." + str(ptype or "read"), user, roles,
+                       "system_manager_finance_combo_denied")
+        return False
     if user == "Guest":
         return False
     if roles.intersection(PROJECT_STAFF_ROLES):
