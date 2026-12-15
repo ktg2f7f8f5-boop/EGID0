@@ -287,6 +287,15 @@ class TestEGIDSecurityControls(FrappeTestCase):
             frappe.get_hooks("has_permission").get("Report", []),
         )
         report = frappe._dict(ref_doctype="Sales Invoice")
+        for role in ("EGID Owner", "EGID Finance Officer"):
+            permission = frappe.db.get_value(
+                "Custom DocPerm",
+                {"parent": "Report", "role": role, "permlevel": 0, "if_owner": 0},
+                ["read", "write", "create", "delete"],
+                as_dict=True,
+            )
+            self.assertTrue(permission and permission.read, role)
+            self.assertFalse(permission.write or permission.create or permission.delete, role)
         with (
             patch("egid_core.permissions.frappe.get_roles", return_value={"EGID Finance Officer"}),
         ):
