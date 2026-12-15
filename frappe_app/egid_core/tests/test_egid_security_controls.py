@@ -106,6 +106,33 @@ class TestEGIDSecurityControls(FrappeTestCase):
         self.assertNotIn("payment_reference", message)
         self.assertNotIn("amount", message.lower())
 
+    def test_project_management_and_verification_roles_are_mutually_exclusive(self):
+        from egid_core.security import require_project_manager, require_verification_officer
+
+        project_manager_allowed = {"EGID Project Manager"}
+        self._check(require_project_manager, "pm-only@example.test", project_manager_allowed,
+                    "project.manager", True)
+        for suffix, roles in (
+            ("system", {"System Manager", "EGID Project Manager"}),
+            ("owner", {"EGID Owner", "EGID Project Manager"}),
+            ("finance", {"EGID Finance Officer", "EGID Project Manager"}),
+            ("verifier", {"EGID Verification Officer", "EGID Project Manager"}),
+        ):
+            self._check(require_project_manager, f"pm-conflict-{suffix}@example.test", roles,
+                        "project.manager.conflict", False)
+
+        self._check(require_verification_officer, "verifier-only@example.test",
+                    {"EGID Verification Officer"}, "verification.approve", True)
+        for suffix, roles in (
+            ("system", {"System Manager", "EGID Verification Officer"}),
+            ("owner", {"EGID Owner", "EGID Verification Officer"}),
+            ("finance", {"EGID Finance Officer", "EGID Verification Officer"}),
+            ("project", {"EGID Project Manager", "EGID Verification Officer"}),
+            ("brokerage", {"EGID Brokerage Officer", "EGID Verification Officer"}),
+        ):
+            self._check(require_verification_officer, f"verifier-conflict-{suffix}@example.test",
+                        roles, "verification.approve.conflict", False)
+
     def test_denial_message_is_generic_and_does_not_disclose_internal_policy_details(self):
         with (
             patch("egid_core.security.frappe.get_roles", return_value={"EGID Owner", "EGID Finance Officer"}),
