@@ -151,3 +151,15 @@ def require_brokerage_mandate_approver(action="brokerage_mandate_approval"):
     if user in {"Guest", "Administrator"} or "System Manager" not in roles or roles.intersection(conflicts):
         _deny(action, user, roles, "brokerage_mandate_approver_missing_or_conflicted")
     return user
+
+
+def validate_brokerage_operator_user(user, action="brokerage_assignment"):
+    """Validate the target assignee, not only the current actor."""
+    roles = _roles_for(user)
+    conflicts = {
+        "System Manager", "EGID Owner", "EGID Finance Officer",
+        "EGID Project Manager", "EGID Verification Officer", "EGID Read Only Auditor",
+    }
+    if user in {"Guest", "Administrator"} or "EGID Brokerage Officer" not in roles or roles.intersection(conflicts):
+        _deny(action, user, roles, "brokerage_assignee_role_missing_or_conflicted")
+    return user
