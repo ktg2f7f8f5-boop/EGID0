@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
@@ -48,6 +50,38 @@ class TestEGIDCompliance(FrappeTestCase):
         })
         with self.assertRaises(frappe.ValidationError):
             doc.validate()
+
+    def test_direct_license_status_change_is_denied_outside_workflow_api(self):
+        from egid_core.egid_compliance.doctype.egid_license_compliance_record.egid_license_compliance_record import (
+            EGIDLicenseComplianceRecord,
+        )
+        doc = EGIDLicenseComplianceRecord({
+            "doctype": "EGID License Compliance Record",
+            "license_subject": "Test license",
+            "license_type": "Industrial Operating License",
+            "authority": "Test authority",
+            "responsibility": "EGID",
+            "requirement_status": "Required",
+            "status": "Approved",
+        })
+        doc.is_new = lambda: False
+        doc.get_doc_before_save = lambda: frappe._dict(status="Submitted")
+        with self.assertRaises(frappe.PermissionError):
+            doc.validate()
+
+    def test_project_manager_cannot_approve_license_even_with_system_manager_role(self):
+        from egid_core.api.v1 import compliance
+        with (
+            patch.dict(frappe.session, {"user": "system-compliance@example.test"}),
+            patch("egid_core.api.v1.compliance.frappe.get_roles",
+                  return_value={"System Manager", "EGID Project Manager"}),
+            patch("egid_core.api.v1.compliance.frappe.log_error"),
+            patch("egid_core.api.v1.compliance.frappe.throw", side_effect=frappe.PermissionError),
+            patch("egid_core.api.v1.compliance.frappe.get_doc") as get_doc,
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                compliance.transition_license_compliance_record("LIC-1", "Approved")
+        get_doc.assert_not_called()
 
     def test_compliance_workflow_rejects_invalid_requirement_state(self):
         from egid_core.egid_compliance.doctype.egid_license_compliance_record.egid_license_compliance_record import (
