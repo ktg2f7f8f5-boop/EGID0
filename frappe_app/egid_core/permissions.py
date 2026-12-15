@@ -57,11 +57,11 @@ def asset_inquiry_has_permission(doc, user=None, ptype=None):
 
 def service_request_query(user=None):
     """Clients see their own requests; assigned experts see only their assigned requests."""
-    from egid_core.security import _record_denial
+    from egid_core.security import _record_denial, has_conflicted_finance_roles
 
     user = user or frappe.session.user
     roles = _roles(user)
-    if "System Manager" in roles and roles.intersection({"EGID Finance Officer", "EGID Owner"}):
+    if has_conflicted_finance_roles(roles):
         _record_denial("service_request.list", user, roles, "system_manager_finance_combo_denied")
         return "1=0"
     if roles.intersection(REQUEST_STAFF_ROLES):
@@ -76,11 +76,11 @@ def service_request_query(user=None):
 
 def service_request_has_permission(doc, user=None, ptype=None):
     """Enforce customer ownership and deny System Manager + Finance dual-role access."""
-    from egid_core.security import _record_denial
+    from egid_core.security import _record_denial, has_conflicted_finance_roles
 
     user = user or frappe.session.user
     roles = _roles(user)
-    if "System Manager" in roles and roles.intersection({"EGID Finance Officer", "EGID Owner"}):
+    if has_conflicted_finance_roles(roles):
         _record_denial("service_request." + str(ptype or "read"), user, roles,
                        "system_manager_finance_combo_denied")
         return False
@@ -129,11 +129,11 @@ PROJECT_STAFF_ROLES = {
 
 def egid_project_query(user=None):
     """Limit project lists and deny System Manager + Finance dual-role accounts."""
-    from egid_core.security import _record_denial
+    from egid_core.security import _record_denial, has_conflicted_finance_roles
 
     user = user or frappe.session.user
     roles = _roles(user)
-    if "System Manager" in roles and roles.intersection({"EGID Finance Officer", "EGID Owner"}):
+    if has_conflicted_finance_roles(roles):
         _record_denial("project.list", user, roles, "system_manager_finance_combo_denied")
         return "1=0"
     if roles.intersection(PROJECT_STAFF_ROLES) or "EGID Owner" in roles:
@@ -151,11 +151,11 @@ def egid_project_query(user=None):
 
 def license_compliance_query(user=None):
     """Hide licensing records from accounts combining System Manager and Finance."""
-    from egid_core.security import _record_denial
+    from egid_core.security import _record_denial, has_conflicted_finance_roles
 
     user = user or frappe.session.user
     roles = _roles(user)
-    if "System Manager" in roles and roles.intersection({"EGID Finance Officer", "EGID Owner"}):
+    if has_conflicted_finance_roles(roles):
         _record_denial("license_compliance.list", user, roles,
                        "system_manager_finance_combo_denied")
         return "1=0"
@@ -164,11 +164,11 @@ def license_compliance_query(user=None):
 
 def license_compliance_has_permission(doc, user=None, ptype=None):
     """Deny direct licensing-record access to System Manager + Finance dual-role accounts."""
-    from egid_core.security import _record_denial
+    from egid_core.security import _record_denial, has_conflicted_finance_roles
 
     user = user or frappe.session.user
     roles = _roles(user)
-    if "System Manager" in roles and roles.intersection({"EGID Finance Officer", "EGID Owner"}):
+    if has_conflicted_finance_roles(roles):
         _record_denial("license_compliance." + str(ptype or "read"), user, roles,
                        "system_manager_finance_combo_denied")
         return False
@@ -177,11 +177,11 @@ def license_compliance_has_permission(doc, user=None, ptype=None):
 
 def egid_finance_record_has_permission(doc, user=None, ptype=None):
     """Only Owner (read-only) or a dedicated Finance Officer may access financial records."""
-    from egid_core.security import _record_denial
+    from egid_core.security import _record_denial, has_conflicted_finance_roles
 
     user = user or frappe.session.user
     roles = _roles(user)
-    if user in {"Guest", "Administrator"} or "System Manager" in roles:
+    if user in {"Guest", "Administrator"} or has_conflicted_finance_roles(roles) or "System Manager" in roles:
         _record_denial("financial_record." + str(ptype or "read"), user, roles,
                        "system_manager_or_superuser_finance_access_denied")
         return False
@@ -203,11 +203,11 @@ def egid_finance_record_has_permission(doc, user=None, ptype=None):
 
 def egid_project_has_permission(doc, user=None, ptype=None):
     """Grant assigned domain officers read-only access; deny System Manager + Finance."""
-    from egid_core.security import _record_denial
+    from egid_core.security import _record_denial, has_conflicted_finance_roles
 
     user = user or frappe.session.user
     roles = _roles(user)
-    if "System Manager" in roles and roles.intersection({"EGID Finance Officer", "EGID Owner"}):
+    if has_conflicted_finance_roles(roles):
         _record_denial("project." + str(ptype or "read"), user, roles,
                        "system_manager_finance_combo_denied")
         return False
