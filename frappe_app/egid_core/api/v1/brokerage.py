@@ -2,13 +2,6 @@
 import frappe
 
 
-def _require_role(*roles):
-    if frappe.session.user == "Guest" or not any(role in frappe.get_roles() for role in roles):
-        frappe.throw("You are not authorized to perform this EGID brokerage action.", frappe.PermissionError)
-
-
-
-
 def _require_finance_operator():
     """Use the centralized SoD guard for every brokerage finance action."""
     from egid_core.security import require_finance_operator
