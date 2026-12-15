@@ -18,6 +18,20 @@ class EGIDExpertSession(Document):
         user = frappe.session.user
         roles = set(frappe.get_roles(user))
         staff = bool(roles & STAFF_ROLES)
+        if staff:
+            from egid_core.security import require_expert_operations_staff
+            require_expert_operations_staff("expert_session_document_workflow")
+        elif "EGID Client" in roles:
+            from egid_core.security import require_egid_client
+            require_egid_client("expert_session_document_request")
+        elif "EGID Expert" in roles:
+            if roles.intersection({
+                "EGID Owner", "System Manager", "EGID Project Manager",
+                "EGID Verification Officer", "EGID Brokerage Officer",
+                "EGID Finance Officer", "EGID Read Only Auditor",
+                "EGID Consultant", "EGID AI Operations Manager", "EGID AI Agent Supervisor",
+            }):
+                frappe.throw("حساب الخبير يحمل أدواراً متعارضة ولا يمكنه إدارة الجلسات.", frappe.PermissionError)
         previous = self.get_doc_before_save() if not self.is_new() else None
 
         if not self.service_request or not self.client_user:
