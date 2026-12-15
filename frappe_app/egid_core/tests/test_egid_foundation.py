@@ -1134,19 +1134,27 @@ class TestEGIDFoundation(FrappeTestCase):
         receipt.currency = "EGP"
         receipt.confirmation_type = "Manual Confirmation"
         receipt.confirmation_note = "تم التحقق من السداد بواسطة الإدارة المالية."
+        original_get_doc = frappe.get_doc
+        def get_doc_for_commission(doctype, *args, **kwargs):
+            if doctype == "EGID Brokerage Commission":
+                return frappe._dict(status="Invoiced", currency="EGP", commission_amount=100)
+            return original_get_doc(doctype, *args, **kwargs)
+
         with (
+            patch.dict(frappe.session, {"user": "egid-finance-test@example.test"}),
             patch("frappe.db.sql", side_effect=[
                 [frappe._dict(status="Invoiced", currency="EGP", commission_amount=100)],
                 [],
                 [],
             ]),
-            patch("frappe.get_doc", return_value=SimpleNamespace(status="Invoiced", currency="EGP", commission_amount=100)),
+            patch("frappe.get_doc", side_effect=get_doc_for_commission),
             patch("frappe.get_all", return_value=[]),
             patch("frappe.get_roles", return_value=["EGID Finance Officer"]),
         ):
             receipt.validate()
         receipt.confirmation_note = ""
         with (
+            patch.dict(frappe.session, {"user": "egid-finance-test@example.test"}),
             patch("frappe.db.sql", return_value=[]),
             patch("frappe.get_roles", return_value=["EGID Finance Officer"]),
         ):
@@ -1162,23 +1170,36 @@ class TestEGIDFoundation(FrappeTestCase):
         receipt.paid_on = frappe.utils.now_datetime()
         receipt.confirmation_type = "Manual Confirmation"
         receipt.confirmation_note = "تم التحقق من السداد بواسطة الإدارة المالية."
+        original_get_doc = frappe.get_doc
+        def get_doc_for_service_request(doctype, *args, **kwargs):
+            if doctype == "EGID Service Request":
+                return frappe._dict(
+                    request_type="Consultation", consultation_fee_amount=100,
+                    consultation_fee_currency="EGP",
+                )
+            return original_get_doc(doctype, *args, **kwargs)
+
         with (
+            patch.dict(frappe.session, {"user": "egid-finance-test@example.test"}),
             patch("frappe.get_roles", return_value=["EGID Finance Officer"]),
             patch("frappe.db.sql", return_value=[]),
             patch("frappe.db.exists", return_value=False),
-            patch("frappe.get_doc", return_value=SimpleNamespace(
-                request_type="Consultation", consultation_fee_amount=100,
-                consultation_fee_currency="EGP",
-            )),
+            patch("frappe.get_doc", side_effect=get_doc_for_service_request),
             patch("frappe.get_all", return_value=[]),
         ):
             receipt.validate()
         receipt.confirmation_note = ""
-        with patch("frappe.get_roles", return_value=["EGID Finance Officer"]):
+        with (
+            patch.dict(frappe.session, {"user": "egid-finance-test@example.test"}),
+            patch("frappe.get_roles", return_value=["EGID Finance Officer"]),
+        ):
             with self.assertRaises(frappe.ValidationError):
                 receipt.validate()
         receipt.confirmation_note = "تم التحقق من السداد."
-        with patch("frappe.get_roles", return_value=["EGID Client"]):
+        with (
+            patch.dict(frappe.session, {"user": "egid-client-test@example.test"}),
+            patch("frappe.get_roles", return_value=["EGID Client"]),
+        ):
             with self.assertRaises(frappe.PermissionError):
                 receipt.validate()
 
