@@ -382,10 +382,32 @@ def _require_any_role(*roles):
                      frappe.PermissionError)
 
 
+def _require_asset_review_access(action):
+    from egid_core.security import require_system_manager, require_verification_officer
+
+    roles = set(frappe.get_roles(frappe.session.user))
+    if "EGID Verification Officer" in roles:
+        return require_verification_officer(action)
+    if "System Manager" in roles:
+        return require_system_manager(action)
+    frappe.throw(_("You are not authorized to perform this EGID review action."), frappe.PermissionError)
+
+
+def _require_brokerage_access(action):
+    from egid_core.security import require_brokerage_operator, require_system_manager
+
+    roles = set(frappe.get_roles(frappe.session.user))
+    if "EGID Brokerage Officer" in roles:
+        return require_brokerage_operator(action)
+    if "System Manager" in roles:
+        return require_system_manager(action)
+    frappe.throw(_("You are not authorized to perform this EGID brokerage action."), frappe.PermissionError)
+
+
 @frappe.whitelist(methods=["GET"])
 def list_review_queue(start=0, page_length=20, verification_status="Pending Review"):
     """Reviewer-only queue. Internal notes are deliberately excluded from list projection."""
-    _require_any_role("System Manager", "EGID Verification Officer")
+    _require_asset_review_access("asset_review_queue_read")
     start = max(cint(start), 0)
     page_length = min(max(cint(page_length), 1), 50)
     allowed = ("Pending Review", "Verified", "Rejected")
@@ -415,7 +437,7 @@ def list_review_queue(start=0, page_length=20, verification_status="Pending Revi
 @frappe.whitelist(methods=["GET"])
 def list_inquiries(start=0, page_length=20, status=None):
     """Brokerage/manager-only inquiry queue; clients cannot enumerate other customers' inquiries."""
-    _require_any_role("System Manager", "EGID Brokerage Officer")
+    _require_brokerage_access("asset_inquiry_queue_read")
     start = max(cint(start), 0)
     page_length = min(max(cint(page_length), 1), 50)
     filters = {}
@@ -439,7 +461,7 @@ def list_inquiries(start=0, page_length=20, status=None):
 @frappe.whitelist(methods=["POST"])
 def update_inquiry(inquiry, status=None, assigned_to=None):
     """Update inquiry workflow only for authorized EGID brokerage staff."""
-    _require_any_role("System Manager", "EGID Brokerage Officer")
+    _require_brokerage_access("asset_inquiry_update")
     inquiry = _clean_text(inquiry, _("Inquiry"), 140, required=True)
     doc = frappe.get_doc("EGID Asset Inquiry", inquiry)
     changes = []
