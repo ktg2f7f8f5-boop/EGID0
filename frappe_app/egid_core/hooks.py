@@ -5,6 +5,10 @@ app_description = "Integrated industrial development, brokerage and project oper
 app_email = ""
 app_license = "MIT"
 
+# EGID's approved runtime is Frappe + ERPNext + Frappe CRM; do not install
+# this application as a parallel or standalone business backend.
+required_apps = ["erpnext", "crm"]
+
 before_install = "egid_core.install.before_install"
 after_install = "egid_core.install.after_install"
 # Frappe runs this hook after site migrations; keep EGID operational roles deterministic.
