@@ -39,6 +39,38 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             raise AssertionError("The dedicated EGID Project Manager role was not persisted.")
         return email
 
+    def _make_brokerage_officer(self, suffix):
+        email = f"egid-brokerage-{suffix}@example.test"
+        if not frappe.db.exists("User", email):
+            user = frappe.get_doc({
+                "doctype": "User", "email": email,
+                "first_name": f"EGID Brokerage Officer {suffix}",
+                "enabled": 1, "user_type": "System User", "send_welcome_email": 0,
+            })
+            user.insert(ignore_permissions=True)
+        user = frappe.get_doc("User", email)
+        user.add_roles("EGID Brokerage Officer")
+        frappe.clear_cache(user=email)
+        if "EGID Brokerage Officer" not in set(frappe.get_roles(email)):
+            raise AssertionError("The dedicated EGID Brokerage Officer role was not persisted.")
+        return email
+
+    def _make_system_manager(self, suffix):
+        email = f"egid-mandate-approver-{suffix}@example.test"
+        if not frappe.db.exists("User", email):
+            user = frappe.get_doc({
+                "doctype": "User", "email": email,
+                "first_name": f"EGID Mandate Approver {suffix}",
+                "enabled": 1, "user_type": "System User", "send_welcome_email": 0,
+            })
+            user.insert(ignore_permissions=True)
+        user = frappe.get_doc("User", email)
+        user.add_roles("System Manager")
+        frappe.clear_cache(user=email)
+        if "System Manager" not in set(frappe.get_roles(email)):
+            raise AssertionError("The dedicated System Manager mandate approver role was not persisted.")
+        return email
+
     def _make_verification_officer(self, suffix):
         email = f"egid-verification-{suffix}@example.test"
         if not frappe.db.exists("User", email):
@@ -319,7 +351,9 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
                 contact_email=client_email,
                 message="طلب معاينة وشراء.",
             )
-            frappe.set_user("Administrator")
+            brokerage_email = self._make_brokerage_officer(suffix)
+            mandate_approver_email = self._make_system_manager(suffix)
+            frappe.set_user(brokerage_email)
             case = frappe.get_doc({
                 "doctype": "EGID Brokerage Case",
                 "subject": f"وساطة شراء مصنع {suffix}",
@@ -355,7 +389,9 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             })
             mandate.insert()
             brokerage.submit_mandate(mandate.name)
+            frappe.set_user(mandate_approver_email)
             brokerage.approve_mandate(mandate.name)
+            frappe.set_user(brokerage_email)
             self.assertEqual(
                 frappe.db.get_value("EGID Brokerage Mandate", mandate.name, "status"), "Active"
             )
