@@ -86,6 +86,7 @@ class AssistantEndpointTests(unittest.TestCase):
             "egid_core": types.ModuleType("egid_core"),
             "egid_core.security": types.ModuleType("egid_core.security"),
         })
+        self.modules_patch.start()
         sys.modules["egid_core"].__path__ = []
         def has_conflicted_egid_roles(roles):
             roles = set(roles or ())
@@ -107,7 +108,6 @@ class AssistantEndpointTests(unittest.TestCase):
             return False
 
         sys.modules["egid_core.security"].has_conflicted_egid_roles = has_conflicted_egid_roles
-        self.modules_patch.start()
         for package_name in (
             "frappe_app", "frappe_app.egid_core",
             "frappe_app.egid_core.api", "frappe_app.egid_core.api.v1",
