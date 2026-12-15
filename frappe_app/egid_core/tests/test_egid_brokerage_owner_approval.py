@@ -46,7 +46,7 @@ class TestEGIDBrokerageOwnerApproval(FrappeTestCase):
                             owner_approval_status="Pending Owner Approval",
                             reconciled_by=None,
                         )):
-                            with self.assertRaises(frappe.PermissionError):
+                            with self.assertRaises(frappe.ValidationError):
                                 brokerage.review_commission_receipt_owner_approval(
                                     name="EGID-RCP-TEST", decision="Approved"
                                 )
@@ -68,7 +68,7 @@ class TestEGIDBrokerageOwnerApproval(FrappeTestCase):
                             owner_approval_status="Pending Owner Approval",
                             reconciled_by="dual-role@example.test",
                         )):
-                            with self.assertRaises(frappe.ValidationError):
+                            with self.assertRaises(frappe.PermissionError):
                                 brokerage.review_commission_receipt_owner_approval(
                                     name="EGID-RCP-TEST", decision="Approved"
                                 )
@@ -211,6 +211,7 @@ class TestEGIDBrokerageOwnerApproval(FrappeTestCase):
             patch("egid_core.api.v1.brokerage.frappe.get_roles", return_value=dual_roles),
             patch.dict(frappe.session, {"user": "dual-role-finance-test@example.test"}),
             patch("egid_core.api.v1.brokerage.frappe.get_doc") as get_doc,
+            patch("egid_core.security.frappe.log_error") as log_error,
         ):
             with self.assertRaises(frappe.PermissionError):
                 brokerage.record_commission_receipt(
@@ -227,6 +228,7 @@ class TestEGIDBrokerageOwnerApproval(FrappeTestCase):
             with self.assertRaises(frappe.PermissionError):
                 brokerage.issue_commission_invoice(name="EGID-COM-TEST")
         get_doc.assert_not_called()
+        self.assertEqual(log_error.call_count, 3)
 
     def test_owner_with_finance_role_is_read_only_on_brokerage_financial_records(self):
         from egid_core.permissions import egid_finance_record_has_permission
