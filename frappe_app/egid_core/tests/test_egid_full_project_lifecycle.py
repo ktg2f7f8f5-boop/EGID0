@@ -119,6 +119,13 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             project_manager_email = self._make_project_manager(suffix)
             verification_email = self._make_verification_officer(suffix)
             frappe.set_user(project_manager_email)
+            project_manager_roles = set(frappe.get_roles(project_manager_email))
+            self.assertIn("EGID Project Manager", project_manager_roles)
+            self.assertNotIn("EGID Finance Officer", project_manager_roles)
+            self.assertTrue(
+                frappe.has_permission("EGID License Compliance Record", "create", user=project_manager_email),
+                f"Project Manager cannot create compliance records; effective roles={sorted(project_manager_roles)}",
+            )
             project_result = projects.create_project_from_service_request(
                 service_request=service_request.name,
                 project_title=f"مصنع تجريبي - {suffix}",
@@ -443,6 +450,20 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             # never Administrator / EGID Owner or a dual-role owner account.
             finance_email = self._make_finance_officer(suffix)
             frappe.set_user(finance_email)
+            finance_roles = set(frappe.get_roles(finance_email))
+            self.assertIn("EGID Finance Officer", finance_roles)
+            self.assertFalse(
+                finance_roles.intersection({
+                    "System Manager", "EGID Owner", "EGID Project Manager",
+                    "EGID Verification Officer", "EGID Brokerage Officer",
+                    "EGID Read Only Auditor",
+                }),
+                f"Finance test actor has conflicting effective roles: {sorted(finance_roles)}",
+            )
+            self.assertTrue(
+                frappe.has_permission("EGID Brokerage Commission", "create", user=finance_email),
+                f"Finance Officer cannot create commission records; effective roles={sorted(finance_roles)}",
+            )
             commission = frappe.get_doc({
                 "doctype": "EGID Brokerage Commission",
                 "commission_reference": f"COMMISSION-{suffix}",
