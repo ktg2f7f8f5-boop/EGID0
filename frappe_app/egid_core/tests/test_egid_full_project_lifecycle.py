@@ -30,10 +30,10 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
                 "doctype": "User", "email": email,
                 "first_name": f"EGID Project Manager {suffix}",
                 "enabled": 1, "user_type": "System User", "send_welcome_email": 0,
+                "roles": [{"role": "EGID Project Manager"}],
             })
             user.insert(ignore_permissions=True)
         user = frappe.get_doc("User", email)
-        user.add_roles("EGID Project Manager")
         frappe.clear_cache(user=email)
         if "EGID Project Manager" not in set(frappe.get_roles(email)):
             raise AssertionError("The dedicated EGID Project Manager role was not persisted.")
@@ -46,10 +46,10 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
                 "doctype": "User", "email": email,
                 "first_name": f"EGID Brokerage Officer {suffix}",
                 "enabled": 1, "user_type": "System User", "send_welcome_email": 0,
+                "roles": [{"role": "EGID Brokerage Officer"}],
             })
             user.insert(ignore_permissions=True)
         user = frappe.get_doc("User", email)
-        user.add_roles("EGID Brokerage Officer")
         frappe.clear_cache(user=email)
         if "EGID Brokerage Officer" not in set(frappe.get_roles(email)):
             raise AssertionError("The dedicated EGID Brokerage Officer role was not persisted.")
@@ -62,10 +62,10 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
                 "doctype": "User", "email": email,
                 "first_name": f"EGID Mandate Approver {suffix}",
                 "enabled": 1, "user_type": "System User", "send_welcome_email": 0,
+                "roles": [{"role": "System Manager"}],
             })
             user.insert(ignore_permissions=True)
         user = frappe.get_doc("User", email)
-        user.add_roles("System Manager")
         frappe.clear_cache(user=email)
         if "System Manager" not in set(frappe.get_roles(email)):
             raise AssertionError("The dedicated System Manager mandate approver role was not persisted.")
@@ -78,10 +78,10 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
                 "doctype": "User", "email": email,
                 "first_name": f"EGID Verification Officer {suffix}",
                 "enabled": 1, "user_type": "System User", "send_welcome_email": 0,
+                "roles": [{"role": "EGID Verification Officer"}],
             })
             user.insert(ignore_permissions=True)
         user = frappe.get_doc("User", email)
-        user.add_roles("EGID Verification Officer")
         frappe.clear_cache(user=email)
         if "EGID Verification Officer" not in set(frappe.get_roles(email)):
             raise AssertionError("The dedicated EGID Verification Officer role was not persisted.")
@@ -97,10 +97,10 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
                 "enabled": 1,
                 "user_type": "System User",
                 "send_welcome_email": 0,
+                "roles": [{"role": "EGID Finance Officer"}],
             })
             user.insert(ignore_permissions=True)
         user = frappe.get_doc("User", email)
-        user.add_roles("EGID Finance Officer")
         frappe.clear_cache(user=email)
         if "EGID Finance Officer" not in set(frappe.get_roles(email)):
             raise AssertionError("The dedicated EGID Finance Officer role was not persisted.")
