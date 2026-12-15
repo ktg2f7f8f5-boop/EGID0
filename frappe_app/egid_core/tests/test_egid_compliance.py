@@ -48,8 +48,33 @@ class TestEGIDCompliance(FrappeTestCase):
             "requirement_status": "Required",
             "status": "Approved",
         })
-        with self.assertRaises(frappe.ValidationError):
-            doc.validate()
+        with (
+            patch.dict(frappe.session, {"user": "independent-verifier@example.test"}),
+            patch("egid_core.security.frappe.get_roles", return_value={"EGID Verification Officer"}),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                doc.validate()
+
+    def test_project_manager_cannot_create_preapproved_license_record(self):
+        from egid_core.egid_compliance.doctype.egid_license_compliance_record.egid_license_compliance_record import (
+            EGIDLicenseComplianceRecord,
+        )
+        doc = EGIDLicenseComplianceRecord({
+            "doctype": "EGID License Compliance Record",
+            "license_subject": "Pre-approved license attempt",
+            "license_type": "Industrial Operating License",
+            "authority": "Test authority",
+            "responsibility": "EGID",
+            "requirement_status": "Required",
+            "status": "Approved",
+        })
+        with (
+            patch.dict(frappe.session, {"user": "project-manager-license@example.test"}),
+            patch("egid_core.security.frappe.get_roles", return_value={"EGID Project Manager"}),
+            patch("egid_core.security.frappe.log_error"),
+        ):
+            with self.assertRaises(frappe.PermissionError):
+                doc.validate()
 
     def test_direct_license_status_change_is_denied_outside_workflow_api(self):
         from egid_core.egid_compliance.doctype.egid_license_compliance_record.egid_license_compliance_record import (
