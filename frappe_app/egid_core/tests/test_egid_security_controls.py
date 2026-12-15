@@ -102,6 +102,7 @@ class TestEGIDSecurityControls(FrappeTestCase):
             with (
                 patch("egid_core.permissions.frappe.get_roles", return_value=roles),
                 patch("egid_core.security.frappe.log_error"),
+                patch("egid_core.security.frappe.logger"),
             ):
                 read = egid_finance_record_has_permission(doc, user, "read")
                 write = egid_finance_record_has_permission(doc, user, "write")
@@ -159,6 +160,7 @@ class TestEGIDSecurityControls(FrappeTestCase):
         ):
             with self.assertRaises(frappe.PermissionError):
                 require_finance_operator("commission.receipt.create")
+        security_logger.return_value.warning.assert_called_once()
         message = log_error.call_args.kwargs["message"]
         self.assertIn("sys-finance@example.test", message)
         self.assertIn("System Manager", message)
@@ -199,6 +201,7 @@ class TestEGIDSecurityControls(FrappeTestCase):
             patch("egid_core.security.frappe.get_roles", return_value={"EGID Owner", "EGID Finance Officer"}),
             patch.dict(frappe.session, {"user": "dual-role@example.test"}),
             patch("egid_core.security.frappe.log_error"),
+            patch("egid_core.security.frappe.logger"),
             patch("egid_core.security.frappe.throw", side_effect=frappe.PermissionError) as thrown,
         ):
             with self.assertRaises(frappe.PermissionError):
