@@ -12,6 +12,7 @@ after_migrate = "egid_core.install.after_migrate"
 
 # Customer records are owner-scoped; authorized EGID staff use controlled queues.
 permission_query_conditions = {
+    "Report": "egid_core.permissions.erpnext_financial_report_query",
     "Sales Invoice": "egid_core.permissions.erpnext_financial_record_query",
     "Purchase Invoice": "egid_core.permissions.erpnext_financial_record_query",
     "Payment Entry": "egid_core.permissions.erpnext_financial_record_query",
@@ -34,6 +35,7 @@ permission_query_conditions = {
     "EGID Expert Availability": "egid_core.permissions.expert_availability_query",
 }
 has_permission = {
+    "Report": "egid_core.permissions.erpnext_financial_report_has_permission",
     "Sales Invoice": "egid_core.permissions.erpnext_financial_record_has_permission",
     "Purchase Invoice": "egid_core.permissions.erpnext_financial_record_has_permission",
     "Payment Entry": "egid_core.permissions.erpnext_financial_record_has_permission",
