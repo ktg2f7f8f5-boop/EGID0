@@ -2,8 +2,25 @@
 import frappe
 
 
-FINANCE_CONFLICT_ROLES = {"EGID Owner", "System Manager"}
-OWNER_CONFLICT_ROLES = {"EGID Finance Officer", "System Manager"}
+FINANCE_CONFLICT_ROLES = {
+    "EGID Owner", "System Manager", "EGID Project Manager",
+    "EGID Verification Officer", "EGID Brokerage Officer", "EGID Read Only Auditor",
+}
+OWNER_CONFLICT_ROLES = {
+    "EGID Finance Officer", "System Manager", "EGID Project Manager",
+    "EGID Verification Officer", "EGID Brokerage Officer", "EGID Read Only Auditor",
+}
+FINANCE_READ_CONFLICT_ROLES = {
+    "System Manager", "EGID Project Manager", "EGID Verification Officer",
+    "EGID Brokerage Officer", "EGID Read Only Auditor",
+}
+
+
+def has_conflicted_finance_roles(roles):
+    roles = set(roles or ())
+    if "System Manager" in roles and roles.intersection({"EGID Owner", "EGID Finance Officer"}):
+        return True
+    return "EGID Finance Officer" in roles and bool(roles.intersection(FINANCE_READ_CONFLICT_ROLES))
 
 
 def _roles_for(user):
@@ -72,7 +89,7 @@ def require_project_manager(action="project_management"):
     """Project execution belongs to a dedicated Project Manager account."""
     user = frappe.session.user
     roles = _roles_for(user)
-    conflicts = {"System Manager", "EGID Owner", "EGID Finance Officer", "EGID Verification Officer"}
+    conflicts = {"System Manager", "EGID Owner", "EGID Finance Officer", "EGID Verification Officer", "EGID Brokerage Officer"}
     if user in {"Guest", "Administrator"} or "EGID Project Manager" not in roles or roles.intersection(conflicts):
         _deny(action, user, roles, "project_manager_role_missing_or_conflicted")
     return user
@@ -96,6 +113,11 @@ def require_compliance_operator(action="license_compliance"):
     roles = _roles_for(user)
     allowed = {"EGID Project Manager", "EGID Verification Officer"}
     conflicts = {"System Manager", "EGID Owner", "EGID Finance Officer"}
-    if user in {"Guest", "Administrator"} or not roles.intersection(allowed) or roles.intersection(conflicts):
+    if (
+        user in {"Guest", "Administrator"}
+        or not roles.intersection(allowed)
+        or roles.intersection(conflicts)
+        or {"EGID Project Manager", "EGID Verification Officer"}.issubset(roles)
+    ):
         _deny(action, user, roles, "compliance_role_missing_or_conflicted")
     return user
