@@ -41,6 +41,41 @@
       "reqd": 1
     },
     {
+      "fieldname": "contact_data_consent",
+      "fieldtype": "Check",
+      "label": "Consent to Store Contact Details for This Inquiry",
+      "reqd": 1,
+      "default": 0
+    },
+    {
+      "fieldname": "consent_text",
+      "fieldtype": "Small Text",
+      "label": "Consent Text Snapshot",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "consent_timestamp",
+      "fieldtype": "Datetime",
+      "label": "Consent Timestamp",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "privacy_policy_version",
+      "fieldtype": "Data",
+      "label": "Privacy Policy Version",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "consent_purpose",
+      "fieldtype": "Data",
+      "label": "Consent Purpose",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
       "fieldname": "message",
       "label": "Message",
       "fieldtype": "Small Text"
