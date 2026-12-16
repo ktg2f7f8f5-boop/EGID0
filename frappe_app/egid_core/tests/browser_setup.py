@@ -48,13 +48,31 @@ def create_browser_test_user():
         contact_data_consent=1,
     )
 
+    # Project creation is intentionally restricted to a dedicated Project Manager.
+    # Do not use Administrator here: the EGID separation-of-duties boundary denies it.
     frappe.set_user("Administrator")
+    project_manager_email = f"egid-browser-project-manager-{suffix}@example.test"
+    project_manager = frappe.get_doc({
+        "doctype": "User",
+        "email": project_manager_email,
+        "first_name": "EGID Browser Test Project Manager",
+        "enabled": 1,
+        "user_type": "System User",
+        "send_welcome_email": 0,
+        "roles": [{"role": "EGID Project Manager"}],
+    })
+    project_manager.insert(ignore_permissions=True)
+    frappe.clear_cache(user=project_manager_email)
+    if "EGID Project Manager" not in set(frappe.get_roles(project_manager_email)):
+        raise RuntimeError("Disposable browser Project Manager role was not assigned.")
+    frappe.set_user(project_manager_email)
     project_result = projects.create_project_from_service_request(
         service_request=request_result["name"],
         project_title=f"Browser acceptance project {suffix}",
         project_type="Factory / Facility Development",
         project_summary="Disposable CI fixture; owner-scoped portal visibility check.",
     )
+    frappe.set_user("Administrator")
     frappe.db.commit()
     return {
         "email": email,
