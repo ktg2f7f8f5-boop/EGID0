@@ -131,6 +131,7 @@ jobs:
         run: |
           set -euo pipefail
           EGID_E2E_PASSWORD="$(openssl rand -hex 32)"
+          echo "::add-mask::$EGID_E2E_PASSWORD"
           echo "EGID_E2E_PASSWORD=$EGID_E2E_PASSWORD" >> "$GITHUB_ENV"
           docker exec -u frappe -e EGID_E2E_PASSWORD="$EGID_E2E_PASSWORD" egid-backend bash -lc '
             set -euo pipefail
