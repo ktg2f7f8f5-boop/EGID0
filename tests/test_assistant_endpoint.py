@@ -105,8 +105,8 @@ class AssistantEndpointTests(unittest.TestCase):
                 return True
             return False
 
-        sys.modules["egid_core.security"].has_conflicted_egid_roles = has_conflicted_egid_roles
         self.modules_patch.start()
+        sys.modules["egid_core.security"].has_conflicted_egid_roles = has_conflicted_egid_roles
         # patch.dict installs the module stubs only after start(); set __path__ afterward.
         sys.modules["egid_core"].__path__ = []
         for package_name in (
