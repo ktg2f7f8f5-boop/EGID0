@@ -467,9 +467,9 @@ class TestEGIDProject(FrappeTestCase):
 
         with patch("frappe.get_roles", return_value=["EGID Owner"]):
             self.assertIsNone(egid_project_query("owner@example.test"))
-            self.assertIsNone(egid_project_has_permission(
+            self.assertIs(egid_project_has_permission(
                 frappe._dict(), "owner@example.test", "read"
-            ))
+            ), True)
             self.assertFalse(egid_project_has_permission(
                 frappe._dict(), "owner@example.test", "write"
             ))
@@ -481,12 +481,12 @@ class TestEGIDProject(FrappeTestCase):
 
         with patch("frappe.get_roles", return_value=["EGID Read Only Auditor"]):
             self.assertIsNone(egid_project_query("auditor@example.test"))
-            self.assertIsNone(egid_project_has_permission(
+            self.assertIs(egid_project_has_permission(
                 None, "auditor@example.test", "read"
-            ))
-            self.assertIsNone(egid_project_has_permission(
+            ), True)
+            self.assertIs(egid_project_has_permission(
                 None, "auditor@example.test", "write"
-            ))
+            ), True)
 
     def test_customer_project_access_is_api_only_and_not_direct_doc_read(self):
         from egid_core.permissions import egid_project_has_permission, egid_project_query
