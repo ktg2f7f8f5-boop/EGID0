@@ -106,13 +106,13 @@ class TestEGIDFoundation(FrappeTestCase):
             self.assertFalse(service_request_has_permission(
                 doc, "egid.finance@example.test", "write"
             ))
-            self.assertIsNone(service_request_has_permission(
+            self.assertIs(service_request_has_permission(
                 doc, "egid.finance@example.test", "read"
-            ))
+            ), True)
         with patch("frappe.get_roles", return_value=["EGID Project Manager"]):
-            self.assertIsNone(service_request_has_permission(
+            self.assertIs(service_request_has_permission(
                 doc, "egid.pm@example.test", "write"
-            ))
+            ), True)
 
     def test_service_request_field_visibility_uses_actual_frappe_permlevels(self):
         meta = frappe.get_meta("EGID Service Request")
@@ -530,11 +530,11 @@ class TestEGIDFoundation(FrappeTestCase):
         from egid_core.permissions import egid_finance_record_has_permission
 
         with patch("egid_core.permissions.frappe.get_roles", return_value=["EGID Owner"]):
-            self.assertIsNone(egid_finance_record_has_permission(None, "owner@example.test", "read"))
+            self.assertIs(egid_finance_record_has_permission(None, "owner@example.test", "read"), True)
             self.assertFalse(egid_finance_record_has_permission(None, "owner@example.test", "write"))
         with patch("egid_core.permissions.frappe.get_roles", return_value=["EGID Finance Officer"]):
-            self.assertIsNone(egid_finance_record_has_permission(None, "finance@example.test", "read"))
-            self.assertIsNone(egid_finance_record_has_permission(None, "finance@example.test", "create"))
+            self.assertIs(egid_finance_record_has_permission(None, "finance@example.test", "read"), True)
+            self.assertIs(egid_finance_record_has_permission(None, "finance@example.test", "create"), True)
         for role in ("EGID Read Only Auditor", "System Manager", "EGID Brokerage Officer", "EGID Client"):
             with patch("egid_core.permissions.frappe.get_roles", return_value=[role]):
                 self.assertFalse(egid_finance_record_has_permission(None, "other@example.test", "read"), role)
