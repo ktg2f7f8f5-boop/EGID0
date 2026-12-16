@@ -88,7 +88,7 @@ jobs:
             set -euo pipefail
             export PATH="/usr/local/bin:$PATH"
             cd /home/frappe/frappe-bench
-            ./env/bin/pip install -e apps/egid_core
+            bench pip install -e apps/egid_core
             bench get-app --branch version-16 crm https://github.com/frappe/crm
             printf "\negid_core\n" >> sites/apps.txt
             bench set-config -g db_host egid-db
