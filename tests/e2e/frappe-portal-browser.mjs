@@ -106,8 +106,8 @@ try {
   results.checks.push({ name: "rc7_guide_navigation_target_works", passed: true });
 
   await clientPage.locator("#egid-portal-language").click();
-  await clientPage.waitForFunction(() => document.querySelector("#egid-portal")?.getAttribute("dir") === "ltr", undefined, { timeout: 30000 }));
-  await clientPage.waitForFunction(() => document.querySelector("#egid-customer-guide h2")?.textContent.includes("EGID Personal Guide"), undefined, { timeout: 30000 }));
+  await clientPage.waitForFunction(() => document.querySelector("#egid-portal")?.getAttribute("dir") === "ltr", undefined, { timeout: 30000 });
+  await clientPage.waitForFunction(() => document.querySelector("#egid-customer-guide h2")?.textContent.includes("EGID Personal Guide"), undefined, { timeout: 30000 });
   assert.match(await clientPage.locator("h1[data-i18n='welcome']").innerText(), /^Welcome,/);
   assert.ok((await clientPage.locator("#egid-customer-guide h2").innerText()).includes("EGID Personal Guide"),
     "RC7 guide heading did not switch to English");
@@ -118,8 +118,8 @@ try {
   results.checks.push({ name: "english_ltr_toggle", passed: true });
 
   await clientPage.locator("#egid-portal-language").click();
-  await clientPage.waitForFunction(() => document.querySelector("#egid-portal")?.getAttribute("dir") === "rtl", undefined, { timeout: 30000 }));
-  await clientPage.waitForFunction(() => document.querySelector("#egid-customer-guide h2")?.textContent.includes("المساعد الشخصي ودليل EGID"), undefined, { timeout: 30000 }));
+  await clientPage.waitForFunction(() => document.querySelector("#egid-portal")?.getAttribute("dir") === "rtl", undefined, { timeout: 30000 });
+  await clientPage.waitForFunction(() => document.querySelector("#egid-customer-guide h2")?.textContent.includes("المساعد الشخصي ودليل EGID"), undefined, { timeout: 30000 });
   assert.match(await clientPage.locator("h1[data-i18n='welcome']").innerText(), /^مرحباً/);
   assert.ok((await clientPage.locator("#egid-customer-guide h2").innerText()).includes("دليل EGID"),
     "RC7 guide heading did not restore Arabic");
