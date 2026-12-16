@@ -665,7 +665,7 @@ class TestEGIDSecurityControls(FrappeTestCase):
                 patch("egid_core.security.frappe.logger"),
             ):
                 result = license_compliance_has_permission(doc, user, "read")
-                self.assertEqual(result is None, allowed, user)
+                self.assertIs(result, True if allowed else False, user)
 
     def test_expert_session_controller_rejects_mixed_staff_identity(self):
         from egid_core.egid_services.doctype.egid_expert_session.egid_expert_session import (
