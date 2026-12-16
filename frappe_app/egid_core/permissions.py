@@ -225,7 +225,9 @@ def license_compliance_has_permission(doc, user=None, ptype=None):
             _record_denial("license_compliance." + str(ptype or "read"), user, roles,
                            "compliance_dual_role_denied")
             return False
-        return None
+        # Read access remains governed by DocPerm; designated staff may create/update
+        # compliance records through the controlled compliance workflow.
+        return None if ptype == "read" else True
     return False
 
 
@@ -352,17 +354,17 @@ def egid_finance_record_has_permission(doc, user=None, ptype=None):
         _record_denial("financial_record." + str(ptype or "read"), user, roles,
                        "finance_role_missing")
         return False
-    if "EGID Owner" in roles and ptype in ("read", "report", "export", "print", "email"):
-        return None
     if ptype in ("read", "report", "export", "print", "email"):
-        return True
+        # Defer permitted reads to Frappe DocPerm; do not grant access here.
+        return None
     if ptype in ("write", "create"):
         # Owner is permanently read-only, including accounts with a Finance role profile.
         if "EGID Owner" in roles or "EGID Finance Officer" not in roles:
             _record_denial("financial_record." + str(ptype), user, roles,
                            "owner_finance_write_conflict")
             return False
-        return True
+        # Finance writes/creates are constrained by DocPerm and the DocType controller.
+        return None
     return False
 
 
