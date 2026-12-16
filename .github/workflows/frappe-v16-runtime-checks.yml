@@ -32,8 +32,8 @@ jobs:
             --collation-server=utf8mb4_unicode_ci \
             --skip-character-set-client-handshake \
             --innodb-snapshot-isolation=OFF
-          docker run -d --name egid-redis-cache --network egid-runtime-test redis:7-alpine
-          docker run -d --name egid-redis-queue --network egid-runtime-test redis:7-alpine
+          docker run -d --name egid-redis-cache --network egid-runtime-test public.ecr.aws/docker/library/redis:7-alpine
+          docker run -d --name egid-redis-queue --network egid-runtime-test public.ecr.aws/docker/library/redis:7-alpine
           for attempt in $(seq 1 60); do
             if docker exec egid-db mariadb-admin ping -h 127.0.0.1 -uroot -pegid_ci_root --silent >/dev/null 2>&1; then
               break
