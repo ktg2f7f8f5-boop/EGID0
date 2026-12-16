@@ -202,7 +202,7 @@ test("inquiry creation is limited to signed-in users and verified published asse
   const inquiryStart = api.indexOf("def submit_inquiry");
   const submit = api.slice(inquiryStart, api.indexOf("def review_asset(", inquiryStart));
   assert.match(controller, /asset\.publication_status != "Published" or asset\.verification_status != "Verified"/);
-  assert.match(controller, /frappe\.session\.user == "Guest"/);
+  assert.match(controller, /require_egid_client\("asset_inquiry_document_create"\)/);
   assert.match(submit, /require_egid_client\("industrial_asset_inquiry_submission"\)/);
   assert.match(submit, /asset_doc\.verification_status != "Verified" or asset_doc\.publication_status != "Published"/);
   assert.match(submit, /"requested_by": frappe\.session\.user/);
@@ -244,6 +244,6 @@ test("bootstrap exposes guest-safe context and derives privileged capabilities f
   assert.match(bootstrap, /"read_published_assets": True/);
   assert.match(bootstrap, /"submit_asset": client_only/);
   assert.match(bootstrap, /"create_inquiry": client_only/);
-  assert.match(bootstrap, /role_set\.intersection\(\{"System Manager", "EGID Verification Officer"\}\)/);
-  assert.match(bootstrap, /role_set\.intersection\(\{"System Manager", "EGID Brokerage Officer"\}\)/);
+  assert.match(bootstrap, /verifier = dedicated\("EGID Verification Officer"\)/);
+  assert.match(bootstrap, /brokerage = dedicated\("EGID Brokerage Officer"\)/);
 });
