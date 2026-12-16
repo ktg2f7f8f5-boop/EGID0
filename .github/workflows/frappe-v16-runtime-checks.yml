@@ -27,7 +27,7 @@ jobs:
           docker network create egid-runtime-test
           docker run -d --name egid-db --network egid-runtime-test \
             -e MARIADB_ROOT_PASSWORD=egid_ci_root \
-            mariadb:11.8 \
+            ghcr.io/mariadb/mariadb:11.8-noble \
             --character-set-server=utf8mb4 \
             --collation-server=utf8mb4_unicode_ci \
             --skip-character-set-client-handshake \
