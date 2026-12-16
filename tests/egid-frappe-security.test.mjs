@@ -18,7 +18,7 @@ test("inquiry queue and workflow updates are restricted to brokerage staff or sy
   const list = api.slice(api.indexOf("def list_inquiries"), api.indexOf("def update_inquiry"));
   const update = api.slice(api.indexOf("def update_inquiry"), api.indexOf("def publish_asset"));
   assert.match(list, /_require_brokerage_access\("asset_inquiry_queue_read"\)/);
-  assert.match(update, /_require_any_role\("System Manager", "EGID Brokerage Officer"\)/);
+  assert.match(update, /_require_brokerage_access\("asset_inquiry_update"\)/);
   assert.match(update, /"New", "Under Review", "Contacted", "Closed"/);
   assert.match(update, /doc\.add_comment\("Edit"/);
 });
