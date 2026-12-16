@@ -731,10 +731,21 @@ class TestEGIDFoundation(FrappeTestCase):
             self.assertTrue(doc.consent_timestamp)
             self.assertEqual(doc.privacy_policy_version, build_contact_data_consent_snapshot()["privacy_policy_version"])
             self.assertTrue(doc.consent_purpose)
+            # Model the subsequent persisted workflow transition. New requests are
+            # normalized to "Received" during creation, so testing "In Progress"
+            # on the same new document would never exercise the external-provider guard.
+            doc.is_new = lambda: False
+            doc.get_doc_before_save = lambda: None
             doc.external_provider_selected = 1
             doc.status = "In Progress"
-            with self.assertRaises(frappe.ValidationError):
-                doc.validate()
+            with (
+                patch.dict(frappe.session, {"user": "egid-project-manager-consent-test@example.test"}),
+                patch("frappe.get_roles", return_value={"EGID Project Manager"}),
+                patch("egid_core.security.require_project_manager"),
+                patch.dict(frappe.flags, {"egid_service_request_workflow_action": True}),
+            ):
+                with self.assertRaises(frappe.ValidationError):
+                    doc.validate()
 
 
     def test_brokerage_receipt_evidence_requires_erpnext_reconciliation_fields(self):
