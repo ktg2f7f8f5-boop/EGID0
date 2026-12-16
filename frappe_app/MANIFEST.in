@@ -1,1 +1,2 @@
 recursive-include egid_core *.json *.py *.js *.css *.html
+recursive-include egid_core *.txt
