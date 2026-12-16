@@ -488,6 +488,17 @@ class TestEGIDProject(FrappeTestCase):
                 None, "auditor@example.test", "write"
             ), True)
 
+        # The hook is deny-only; the actual mutation boundary is the DocPerm.
+        auditor_permissions = [
+            row for row in frappe.get_meta("EGID Project").permissions
+            if row.role == "EGID Read Only Auditor" and row.permlevel == 0
+        ]
+        self.assertTrue(any(row.read for row in auditor_permissions))
+        self.assertFalse(any(
+            row.write or row.create or row.delete or row.submit or row.cancel
+            for row in auditor_permissions
+        ))
+
     def test_customer_project_access_is_api_only_and_not_direct_doc_read(self):
         from egid_core.permissions import egid_project_has_permission, egid_project_query
         with patch("frappe.get_roles", return_value=["EGID Client"]):
