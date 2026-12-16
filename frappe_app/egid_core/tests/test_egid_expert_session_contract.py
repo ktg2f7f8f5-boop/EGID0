@@ -62,13 +62,13 @@ class TestEGIDExpertSessionContract(FrappeTestCase):
     def test_expert_availability_doctype_rejects_invalid_time_range(self):
         doc = frappe.get_doc({
             "doctype": "EGID Expert Availability",
-            "expert_user": "Administrator",
+            "expert_user": "expert@example.test",
             "weekday": "Monday",
             "start_time": "17:00:00",
             "end_time": "09:00:00",
             "enabled": 1,
         })
-        with patch(
+        with patch.dict(frappe.session, {"user": "expert@example.test"}), patch(
             "egid_core.egid_services.doctype.egid_expert_availability.egid_expert_availability.frappe.get_roles",
             return_value={"EGID Expert"},
         ), patch(
