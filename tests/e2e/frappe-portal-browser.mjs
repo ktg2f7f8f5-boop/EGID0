@@ -47,7 +47,7 @@ try {
       status.textContent.trim() === "" ||
       status.classList.contains("egid-portal__error")
     );
-  }, { timeout: 30000 });
+  }, undefined, { timeout: 30000 });
   const portalStatus = await clientPage.locator("#egid-portal-status").innerText();
   assert.equal(portalStatus, "", `Portal data API did not complete successfully: ${portalStatus}; page errors: ${results.pageErrors.join(" | ")}`);
   const requestsCount = await clientPage.locator("#egid-requests-count").innerText();
@@ -69,7 +69,7 @@ try {
     const loading = value => value && /جارٍ تحميل|Loading/.test(value.textContent || "");
     return stages && workflows && services && opportunities &&
       !loading(stages) && !loading(workflows) && !loading(services) && !loading(opportunities);
-  }, { timeout: 30000 });
+  }, undefined, { timeout: 30000 });
   assert.ok(await rc7.locator("#egid-customer-guide").isVisible(), "RC7 customer guide did not render");
   assert.ok(await rc7.locator("#egid-v16-project-stages .egid-portal__stage-card").count() > 0,
     "RC7 project stages did not render from the reference catalog API");
