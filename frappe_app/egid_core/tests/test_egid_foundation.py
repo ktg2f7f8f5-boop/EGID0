@@ -725,7 +725,12 @@ class TestEGIDFoundation(FrappeTestCase):
         ):
             with self.assertRaises(frappe.ValidationError):
                 doc.validate()
-            doc.update(build_contact_data_consent_snapshot())
+            doc.contact_data_consent = 1
+            doc.validate()
+            self.assertTrue(doc.consent_text)
+            self.assertTrue(doc.consent_timestamp)
+            self.assertEqual(doc.privacy_policy_version, build_contact_data_consent_snapshot()["privacy_policy_version"])
+            self.assertTrue(doc.consent_purpose)
             doc.external_provider_selected = 1
             doc.status = "In Progress"
             with self.assertRaises(frappe.ValidationError):
