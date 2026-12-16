@@ -1049,6 +1049,8 @@ class TestEGIDFoundation(FrappeTestCase):
         now = frappe.utils.now_datetime()
         doc = SimpleNamespace(
             contact_phone="01000000000", contact_email=None, contact_data_consent=1,
+            consent_text="Approved test consent", consent_timestamp=now,
+            consent_purpose="Consultation request", privacy_policy_version="2026-12-12",
             service_catalog_item=None, external_provider_selected=0,
             external_provider_agreement_signed=0, status="Received",
             service_cost_confirmed=0, request_type="Consultation",
@@ -1076,6 +1078,8 @@ class TestEGIDFoundation(FrappeTestCase):
         now = frappe.utils.now_datetime()
         doc = SimpleNamespace(
             contact_phone="01000000000", contact_email=None, contact_data_consent=1,
+            consent_text="Approved test consent", consent_timestamp=now,
+            consent_purpose="Consultation request", privacy_policy_version="2026-12-12",
             service_catalog_item=None, external_provider_selected=0,
             external_provider_agreement_signed=0, status="Received",
             service_cost_confirmed=0, request_type="Consultation",
