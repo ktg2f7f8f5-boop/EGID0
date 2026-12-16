@@ -66,6 +66,22 @@ jobs:
             /usr/local/bin/yarn --version
           '
 
+      - name: Initialize pinned Frappe v16 Bench and ERPNext
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec -u frappe egid-backend bash -lc '
+            set -euo pipefail
+            cd /home/frappe
+            bench init --frappe-branch v16.63.0 \
+              --frappe-path https://github.com/frappe/frappe \
+              --no-procfile --no-backups --skip-redis-config-generation \
+              --verbose /home/frappe/frappe-bench
+            cd /home/frappe/frappe-bench
+            bench get-app --branch v16.63.0 erpnext https://github.com/frappe/erpnext
+            bench build --apps frappe,erpnext
+          '
+
       - name: Install EGID app into disposable Bench
         shell: bash
         run: |
