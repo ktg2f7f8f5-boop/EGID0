@@ -42,10 +42,10 @@ jobs:
           docker exec egid-redis-cache redis-cli ping | grep -q PONG
           docker exec egid-redis-queue redis-cli ping | grep -q PONG
 
-      - name: Start Frappe v16 container with browser-accessible web port
+      - name: Start Frappe v16 build image with browser-accessible web port
         run: |
           docker run -d --name egid-backend --network egid-browser-test -p 127.0.0.1:8000:8000 \
-            --entrypoint bash frappe/erpnext:v16.63.0 -lc "sleep infinity"
+            --entrypoint bash ghcr.io/frappe/build:version-16 -lc "sleep infinity"
 
       - name: Prepare Node and Yarn inside Frappe container
         shell: bash
