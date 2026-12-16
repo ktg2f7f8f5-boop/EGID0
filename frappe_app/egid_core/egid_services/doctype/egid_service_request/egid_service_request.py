@@ -206,13 +206,7 @@ class EGIDServiceRequest(Document):
             self.consultation_payment_reviewed_by = None
             self.consultation_payment_reviewed_on = None
             self.status = "Received"
-            self.requested_by = frappe.session.user
-            self.consent_text = CONSENT_TEXT
-            self.consent_timestamp = frappe.utils.now_datetime()
-            self.privacy_policy_version = PRIVACY_POLICY_VERSION
-            self.consent_purpose = "الرد على الطلب والتواصل بشأنه فقط"
-            self.provider_agreement_acknowledgment = PROVIDER_ACK
-            self.external_provider_agreement_signed = 0
+            self.requested_by = user
 
     def before_insert(self):
         if frappe.session.user == "Guest":
