@@ -44,10 +44,10 @@ jobs:
           docker exec egid-redis-cache redis-cli ping | grep -q PONG
           docker exec egid-redis-queue redis-cli ping | grep -q PONG
 
-      - name: Start official Frappe v16 runtime image
+      - name: Start official Frappe v16 build image
         run: |
           docker run -d --name egid-backend --network egid-runtime-test \
-            --entrypoint bash frappe/erpnext:v16.63.0 -lc "sleep infinity"
+            --entrypoint bash ghcr.io/frappe/build:version-16 -lc "sleep infinity"
 
       - name: Install Yarn Classic for Frappe app builds
         shell: bash
