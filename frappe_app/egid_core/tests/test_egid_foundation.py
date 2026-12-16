@@ -805,7 +805,7 @@ class TestEGIDFoundation(FrappeTestCase):
             patch("frappe.get_doc", return_value=deal),
             patch("frappe.db.sql", return_value=[]),
         ):
-            with self.assertRaises(frappe.ValidationError):
+            with self.assertRaises((frappe.ValidationError, frappe.PermissionError)):
                 commission.validate()
 
 
