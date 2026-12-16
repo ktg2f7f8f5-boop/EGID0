@@ -34,10 +34,11 @@ jobs:
             python setup.py sdist --dist-dir "$RUNNER_TEMP/egid-dist"
           )
           python - <<'PY'
+          import os
           import tarfile
           from pathlib import Path
 
-          archives = list(Path("$RUNNER_TEMP/egid-dist").glob("egid_core-*.tar.gz"))
+          archives = list((Path(os.environ["RUNNER_TEMP"]) / "egid-dist").glob("egid_core-*.tar.gz"))
           if not archives:
               raise SystemExit("Frappe source distribution was not created")
           with tarfile.open(archives[0], "r:gz") as package:
