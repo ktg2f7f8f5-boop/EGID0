@@ -116,11 +116,12 @@ def service_request_has_permission(doc, user=None, ptype=None):
         privileged_request_staff = {"System Manager", "EGID Project Manager", "EGID Brokerage Officer"}
         if "EGID Finance Officer" in roles and not roles.intersection(privileged_request_staff):
             if ptype == "read":
-                return None
+                # True lets Frappe continue to the DocPerm check; None is a denial.
+                return True
             if ptype in ("write", "create", "delete", "submit", "cancel", "amend", "share"):
                 return False
-        # This hook only denies exceptional Finance writes; DocPerm controls staff access.
-        return None
+        # This hook only denies exceptional Finance writes; True defers to DocPerm.
+        return True
     if ptype == "read" and doc is not None:
         if "EGID Client" in roles:
             return doc.get("requested_by") == user
@@ -225,9 +226,9 @@ def license_compliance_has_permission(doc, user=None, ptype=None):
             _record_denial("license_compliance." + str(ptype or "read"), user, roles,
                            "compliance_dual_role_denied")
             return False
-        # Read access remains governed by DocPerm; designated staff may create/update
-        # compliance records through the controlled compliance workflow.
-        return None if ptype == "read" else True
+        # This hook is deny-only: True permits Frappe to continue to DocPerm.
+        # Designated staff may create/update through the controlled compliance workflow.
+        return True
     return False
 
 
@@ -355,16 +356,16 @@ def egid_finance_record_has_permission(doc, user=None, ptype=None):
                        "finance_role_missing")
         return False
     if ptype in ("read", "report", "export", "print", "email"):
-        # Defer permitted reads to Frappe DocPerm; do not grant access here.
-        return None
+        # True is non-denial; Frappe still enforces the matching DocPerm.
+        return True
     if ptype in ("write", "create"):
         # Owner is permanently read-only, including accounts with a Finance role profile.
         if "EGID Owner" in roles or "EGID Finance Officer" not in roles:
             _record_denial("financial_record." + str(ptype), user, roles,
                            "owner_finance_write_conflict")
             return False
-        # Finance writes/creates are constrained by DocPerm and the DocType controller.
-        return None
+        # True is non-denial; Frappe still enforces DocPerm and the DocType controller.
+        return True
     return False
 
 
@@ -383,11 +384,11 @@ def egid_project_has_permission(doc, user=None, ptype=None):
     if user == "Guest":
         return False
     if roles.intersection(PROJECT_STAFF_ROLES):
-        # This hook is deny-only for staff; role-specific DocPerm grants determine
-        # whether an auditor can read only and whether project staff can operate.
-        return None
+        # True is non-denial; role-specific DocPerm grants determine the operation.
+        return True
     if "EGID Owner" in roles:
-        return None if ptype == "read" else False
+        # The business Owner is read-only; DocPerm still controls actual read access.
+        return True if ptype == "read" else False
     if not roles.intersection({"EGID Brokerage Officer", "EGID Finance Officer"}):
         return False
     if ptype != "read":
