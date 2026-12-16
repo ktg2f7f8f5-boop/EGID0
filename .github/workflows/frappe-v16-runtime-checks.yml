@@ -99,7 +99,7 @@ jobs:
             node --version
             command -v yarn
             yarn --version
-            ./env/bin/pip install -e apps/egid_core
+            bench pip install -e apps/egid_core
             bench get-app --branch version-16 crm https://github.com/frappe/crm
             bench build --app crm
             printf "\negid_core\n" >> sites/apps.txt
