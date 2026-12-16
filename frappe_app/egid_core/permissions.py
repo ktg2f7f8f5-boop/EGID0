@@ -114,12 +114,11 @@ def service_request_has_permission(doc, user=None, ptype=None):
         return False
     if roles.intersection(REQUEST_STAFF_ROLES):
         privileged_request_staff = {"System Manager", "EGID Project Manager", "EGID Brokerage Officer"}
-        if (
-            "EGID Finance Officer" in roles
-            and not roles.intersection(privileged_request_staff)
-            and ptype in ("write", "create", "delete", "submit", "cancel", "amend", "share")
-        ):
-            return False
+        if "EGID Finance Officer" in roles and not roles.intersection(privileged_request_staff):
+            if ptype == "read":
+                return None
+            if ptype in ("write", "create", "delete", "submit", "cancel", "amend", "share"):
+                return False
         return True
     if ptype == "read" and doc is not None:
         if "EGID Client" in roles:
@@ -225,7 +224,7 @@ def license_compliance_has_permission(doc, user=None, ptype=None):
             _record_denial("license_compliance." + str(ptype or "read"), user, roles,
                            "compliance_dual_role_denied")
             return False
-        return True
+        return None
     return False
 
 
@@ -352,6 +351,8 @@ def egid_finance_record_has_permission(doc, user=None, ptype=None):
         _record_denial("financial_record." + str(ptype or "read"), user, roles,
                        "finance_role_missing")
         return False
+    if "EGID Owner" in roles and ptype in ("read", "report", "export", "print", "email"):
+        return None
     if ptype in ("read", "report", "export", "print", "email"):
         return True
     if ptype in ("write", "create"):
@@ -379,9 +380,11 @@ def egid_project_has_permission(doc, user=None, ptype=None):
     if user == "Guest":
         return False
     if roles.intersection(PROJECT_STAFF_ROLES):
-        return True
+        # Project Manager, Verification Officer and Auditor are read-only here.
+        # Let Frappe DocPerm decide read access; never grant mutations via this hook.
+        return None if ptype == "read" else False
     if "EGID Owner" in roles:
-        return True if ptype == "read" else False
+        return None if ptype == "read" else False
     if not roles.intersection({"EGID Brokerage Officer", "EGID Finance Officer"}):
         return False
     if ptype != "read":
