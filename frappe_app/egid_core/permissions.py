@@ -119,7 +119,8 @@ def service_request_has_permission(doc, user=None, ptype=None):
                 return None
             if ptype in ("write", "create", "delete", "submit", "cancel", "amend", "share"):
                 return False
-        return True
+        # This hook only denies exceptional Finance writes; DocPerm controls staff access.
+        return None
     if ptype == "read" and doc is not None:
         if "EGID Client" in roles:
             return doc.get("requested_by") == user
@@ -380,9 +381,9 @@ def egid_project_has_permission(doc, user=None, ptype=None):
     if user == "Guest":
         return False
     if roles.intersection(PROJECT_STAFF_ROLES):
-        # Project Manager, Verification Officer and Auditor are read-only here.
-        # Let Frappe DocPerm decide read access; never grant mutations via this hook.
-        return None if ptype == "read" else False
+        # This hook is deny-only for staff; role-specific DocPerm grants determine
+        # whether an auditor can read only and whether project staff can operate.
+        return None
     if "EGID Owner" in roles:
         return None if ptype == "read" else False
     if not roles.intersection({"EGID Brokerage Officer", "EGID Finance Officer"}):
