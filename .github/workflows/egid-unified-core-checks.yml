@@ -78,7 +78,7 @@ jobs:
               json.loads(path.read_text(encoding="utf-8"))
               print(f"valid: {path}")
           PY
-      - name: Check active Frappe browser adapter and Desk script syntax
+      - name: Check Frappe Desk and public asset script syntax
         run: |
           node --check frappe_app/egid_core/egid_core/page/egid_ai_operations/egid_ai_operations.js
           node --check frappe_app/egid_core/public/js/egid-portal-rc7-catalog.js

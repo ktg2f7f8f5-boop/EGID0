@@ -146,7 +146,7 @@ jobs:
           bench set-config -g redis_queue redis://127.0.0.1:6379
           bench set-config -g redis_socketio redis://127.0.0.1:6379
 
-      - name: Fetch ERPNext and EGID Core
+      - name: Fetch ERPNext, CRM and EGID Core
         working-directory: frappe-bench
         shell: bash
         run: |
