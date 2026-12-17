@@ -98,7 +98,7 @@ class TestEGIDProject(FrappeTestCase):
         from pathlib import Path
 
         app_root = Path(__file__).resolve().parents[1]
-        page_root = app_root / "page" / "egid_project_control"
+        page_root = app_root / "egid_projects" / "page" / "egid_project_control"
         page = json.loads((page_root / "egid_project_control.json").read_text())
         script = (page_root / "egid_project_control.js").read_text()
         workspace = frappe.get_doc("Workspace", "EGID Projects")

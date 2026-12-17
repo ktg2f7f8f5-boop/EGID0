@@ -12,6 +12,10 @@ on:
       - "agent-runtime/**"
       - ".github/workflows/agent-runtime.yml"
 
+concurrency:
+  group: egid-agent-runtime-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

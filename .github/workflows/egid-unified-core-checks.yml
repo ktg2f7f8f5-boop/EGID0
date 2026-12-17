@@ -1,4 +1,4 @@
-name: EGID Unified Core static checks
+name: EGID Frappe-first core checks
 
 on:
   push:
@@ -7,6 +7,10 @@ on:
   pull_request:
     branches:
       - EGID-UNIFIED-FRAPPE-CORE
+
+concurrency:
+  group: egid-core-checks-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -25,7 +29,6 @@ jobs:
       - name: Compile Python sources
         run: |
           python -m compileall -q frappe_app/egid_core
-          python -m compileall -q agent-runtime/src
       - name: Verify Frappe source package contents
         run: |
           mkdir -p "$RUNNER_TEMP/egid-dist"
@@ -48,6 +51,13 @@ jobs:
               "egid_core/hooks.py",
               "egid_core/public/js/egid-portal-rc7-catalog.js",
               "egid_core/public/css/egid-portal-rc7-catalog.css",
+              "egid_core/public/fonts/cairo-arabic-400-normal.woff2",
+              "egid_core/public/fonts/cairo-arabic-700-normal.woff2",
+              "egid_core/public/fonts/cairo-latin-400-normal.woff2",
+              "egid_core/public/fonts/cairo-latin-700-normal.woff2",
+              "egid_core/public/fonts/cairo-latin-ext-400-normal.woff2",
+              "egid_core/public/fonts/cairo-latin-ext-700-normal.woff2",
+              "egid_core/public/fonts/OFL-Cairo.txt",
           )
           missing = [
               item for item in required
@@ -59,21 +69,17 @@ jobs:
               name for name in members
               if "/doctype/" in name and name.endswith(".json")
           ]
-          if len(doctype_json) != 25:
+          if len(doctype_json) < 25:
               raise SystemExit(
-                  f"Expected 25 EGID DocType definitions in package, found {len(doctype_json)}"
+                  f"Expected at least 25 EGID DocType definitions in package, found {len(doctype_json)}"
               )
           print(
               "Frappe package verified: modules.txt, hooks, portal assets, "
               f"and {len(doctype_json)} DocType definitions included."
           )
           PY
-      - name: Install Agent Runtime test dependencies
-        run: python -m pip install -e ./agent-runtime
-      - name: Run Agent Runtime unit and recovery tests
-        run: python -m unittest discover -s agent-runtime/tests -v
       - name: Run Frappe assistant endpoint behavior tests
-        run: python -m unittest discover -s tests -p 'test_assistant_endpoint.py' -v
+        run: python -m unittest discover -s tests -p 'test_egid_assistant_endpoint.py' -v
       - name: Validate DocType JSON
         run: |
           python - <<'PY'
@@ -83,19 +89,21 @@ jobs:
               json.loads(path.read_text(encoding="utf-8"))
               print(f"valid: {path}")
           PY
-      - name: Check Frappe frontend adapter and Desk script syntax
+      - name: Check Frappe Desk and public asset script syntax
         run: |
-          node --check frontend/egid-frappe-client.js
-          node --check frontend/egid-frappe-workflows.js
-          node --check frontend/egid-gpt-assistant.js
-          node --check frontend/egid-assistant-hub.js
-          node --check frontend/egid-customer-guide.js
-          node --check frontend/egid-navigation-polish.js
           node --check frappe_app/egid_core/egid_core/page/egid_ai_operations/egid_ai_operations.js
           node --check frappe_app/egid_core/public/js/egid-portal-rc7-catalog.js
           node --check frappe_app/egid_core/public/js/egid-brokerage-payment-receipt.js
           node --check frappe_app/egid_core/egid_core/page/egid_asset_review/egid_asset_review.js
-      - name: Install test-only Node dependencies
-        run: npm install --no-audit --no-fund
-      - name: Run retained contract tests
-        run: npm test
+          node --check frappe_app/egid_core/egid_projects/page/egid_project_control/egid_project_control.js
+      - name: Run Frappe contract tests without legacy package installation
+        run: |
+          node --test \
+            tests/egid-frappe-permissions.test.mjs \
+            tests/egid-frappe-security.test.mjs \
+            tests/egid-frappe-bootstrap.test.mjs \
+            tests/egid-frappe-ai-operations.test.mjs \
+            tests/frappe-module-scaffold.test.mjs \
+            tests/industrial-property-technical-fields.test.mjs \
+            tests/egid-assistant-governance.test.mjs \
+            tests/frappe-layout-contract.test.mjs

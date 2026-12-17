@@ -7,7 +7,7 @@ import httpx
 
 OWNER = "ktg2f7f8f5-boop"
 REPOSITORY = "EGID0"
-ALLOWED_REFS = {"main", "crewai/egid0-agent-bootstrap"}
+ALLOWED_REFS = {"EGID-UNIFIED-FRAPPE-CORE", "chore/frappe-only-repository-cleanup"}
 MAX_FILES = 35
 MAX_FILE_BYTES = 12000
 MAX_TOTAL_CHARS = 30000
@@ -15,8 +15,8 @@ SKIP_PARTS = {".git", "node_modules", "dist", "build", ".venv",
               "__pycache__", "coverage", "vendor"}
 SKIP_NAMES = {".env", ".env.local", ".env.production", "secrets.json",
               "credentials.json", "service-account.json"}
-ALLOWED_SUFFIXES = {".py", ".ts", ".tsx", ".js", ".jsx", ".json", ".yaml",
-                    ".yml", ".toml", ".md", ".sql", ".html", ".css"}
+ALLOWED_SUFFIXES = {".py", ".js", ".mjs", ".json", ".yaml", ".yml", ".toml",
+                    ".md", ".html", ".css", ".txt", ".in"}
 SECRET_PATTERNS = [
     re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
     re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"),
@@ -61,14 +61,14 @@ def _file_priority(path: str) -> tuple[int, str]:
         priority = 2
     elif name in {"pyproject.toml", "requirements.txt", "dockerfile"}:
         priority = 3
-    elif lower.endswith((".py", ".ts", ".tsx", ".js", ".jsx", ".sql")):
+    elif lower.endswith((".py", ".js", ".mjs", ".html", ".css", ".json")):
         priority = 4
     else:
         priority = 5
     return priority, lower
 
 
-async def discover_repository(ref: str = "main") -> dict:
+async def discover_repository(ref: str = "EGID-UNIFIED-FRAPPE-CORE") -> dict:
     if ref not in ALLOWED_REFS:
         raise ValueError("Requested Git ref is not allowed.")
     token = os.getenv("EGID_GITHUB_READ_TOKEN", "")
