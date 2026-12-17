@@ -1,1 +1,0 @@
-"""EGID CRM DocTypes."""

@@ -1,1 +1,0 @@
-"""EGID Projects DocTypes."""

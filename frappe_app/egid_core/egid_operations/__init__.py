@@ -1,1 +1,0 @@
-"""EGID Operations Frappe module."""

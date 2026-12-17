@@ -1,1 +1,0 @@
-"""EGID Governance Frappe module."""
