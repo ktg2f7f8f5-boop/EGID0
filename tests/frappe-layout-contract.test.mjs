@@ -103,6 +103,8 @@ test("Frappe runtime and browser workflows install CRM before EGID Core and use 
   const runtime = await readFile(path.join(root, ".github/workflows/frappe-v16-runtime-checks.yml"), "utf8");
   const browser = await readFile(path.join(root, ".github/workflows/frappe-v16-browser-e2e.yml"), "utf8");
   const copilot = await readFile(path.join(root, ".github/workflows/copilot-setup-steps.yml"), "utf8");
+  assert.ok(copilot.includes("jobs:\n  copilot-setup-steps:"));
+  assert.ok(copilot.includes("runs-on: ubuntu-24.04"));
   const hooks = await readFile(path.join(appRoot, "hooks.py"), "utf8");
   assert.match(hooks, /required_apps\s*=\s*\["erpnext",\s*"crm"\]/);
   for (const [name, workflow, site] of [

@@ -1,7 +1,12 @@
+name: Copilot Setup Steps
 on:
   workflow_dispatch:
 
-permissions:
+jobs:
+  copilot-setup-steps:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    permissions:
       contents: read
     services:
       mariadb:
