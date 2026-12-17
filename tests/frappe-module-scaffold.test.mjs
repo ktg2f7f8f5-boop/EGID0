@@ -22,12 +22,14 @@ test("Frappe module registry has unique names and matching import packages", asy
   }
 });
 
-test("Frappe v16 is the target primary shell while current preview ownership remains staged", async () => {
+test("Frappe v16 is the active branch shell while external legacy preview ownership remains isolated", async () => {
   const adr = await readFile(path.join(root, "docs/ADR-002-FRAPPE-V16-PRIMARY-ARCHITECTURE.md"), "utf8");
   const readme = await readFile(path.join(root, "frappe_app/README.md"), "utf8");
   assert.match(adr, /Frappe Framework v16 is the primary EGID application shell/);
   assert.match(adr, /Frappe Web Portal is the default customer-facing interface/);
   assert.match(adr, /No dual-write/);
-  assert.match(adr, /Supabase remains the current authoritative writer/);
+  assert.match(adr, /legacy preview domain that remains deployed outside this branch/);
+  assert.match(adr, /Frappe DocTypes on MariaDB are the active implementation and target transaction model in this branch/);
+  assert.match(adr, /archive\\/react-supabase-original/);
   assert.match(readme, /module directories are architectural scaffolding/);
 });

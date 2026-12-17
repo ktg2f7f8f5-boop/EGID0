@@ -21,7 +21,7 @@ EGID is a centrally governed industrial opportunity, brokerage and project-lifec
 
 ## Architecture boundary
 
-Frappe v16 + ERPNext + Frappe CRM + MariaDB are the sole active business application and transactional system of record in this repository. Frappe Desk and Frappe Web Portal own the staff and customer-facing workflows.
+Frappe v16 + ERPNext + Frappe CRM + MariaDB define the sole active business application and transaction model in this branch. Frappe Desk and Frappe Web Portal own the staff and customer-facing workflows. This repository cleanup does not cut over any external legacy preview or production data; any such domain remains on its existing owner-approved writer until a separately approved and tested migration.
 
 React, Vite, Supabase client code, Supabase migrations, standalone preview bundles, and their implementation-specific files are not part of this branch. The preserved source snapshot is on the separate branch `archive/react-supabase-original`; it is not imported, installed, built, or deployed by this Frappe branch.
 

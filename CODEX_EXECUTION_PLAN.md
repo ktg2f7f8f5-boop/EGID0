@@ -7,7 +7,7 @@ Execute one phase at a time. Do not silently skip acceptance criteria. Each phas
 - Current cleanup branch: `chore/frappe-only-repository-cleanup`; integration target: `EGID-UNIFIED-FRAPPE-CORE`.
 - Runtime: Frappe Framework v16 + ERPNext v16 + Frappe CRM v16 + MariaDB 11.8.
 - Custom application: `frappe_app/egid_core`; all business UI, APIs, DocTypes, permissions and workflows belong to this app.
-- React/Vite/Supabase source is preserved only on `archive/react-supabase-original`; it is not an active dependency or writer.
+- React/Vite/Supabase source is preserved only on `archive/react-supabase-original`; it is not an active dependency or writer in this branch. Any external legacy preview data ownership remains unchanged until a separately approved domain cutover.
 - Do not modify `main`, EGID1, EGID3, production systems, or branch protections. Do not merge or deploy without owner approval.
 
 ## Phase 0 — Repository and engineering controls

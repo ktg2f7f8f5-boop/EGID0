@@ -32,7 +32,7 @@ These are temporary CI environments. They do not create a persistent public prev
 
 ## Data ownership and migration safety
 
-Frappe/MariaDB is the sole active transactional system of record. No React/Vite/Supabase application files, packages, migrations or workflows belong in this branch. The original non-Frappe source snapshot is preserved on `archive/react-supabase-original` for historical reference only; it is not a runtime dependency.
+Frappe/MariaDB is the sole transactional model for this Frappe application and branch. This does not cut over any external legacy preview or production data; those domains remain on their existing owner-approved writer until a separately approved and tested migration. No React/Vite/Supabase application files, packages, migrations or workflows belong in this branch. The original non-Frappe source snapshot is preserved on `archive/react-supabase-original` for historical reference only; it is not a runtime dependency.
 
 A future data migration requires inventory, field mapping, stable IDs, rehearsal, reconciliation, permission tests, rollback and explicit acceptance.
 

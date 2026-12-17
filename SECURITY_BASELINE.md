@@ -4,7 +4,7 @@
 1. Threat model covering account takeover, IDOR/BOLA, privilege escalation, injection, XSS, CSRF, SSRF, file abuse, data leakage, prompt injection, and integration compromise.
 2. MFA for administrators and privileged staff; secure session rotation and revocation.
 3. RBAC plus resource-level authorization (organization, case, property, and field scope).
-4. Frappe server-side authorization tested on disposable MariaDB: DocType Role Permissions, `has_permission`, `permission_query_conditions`, whitelisted API methods, document ownership and assigned-scope checks. MariaDB is the transactional database; PostgreSQL RLS is not an active control in this architecture.
+4. Frappe server-side authorization tested on disposable MariaDB: DocType Role Permissions, `has_permission`, `permission_query_conditions`, whitelisted API methods, document ownership and assigned-scope checks. MariaDB is the transactional database for the Frappe branch; PostgreSQL RLS is not an active control in this application. Any external legacy preview retains its existing security boundary until a separately approved cutover; do not add or apply Supabase migrations in this branch.
 5. Server-side module-state enforcement and fail-closed behavior.
 6. Encryption in transit and at rest; managed secrets; key rotation; backups with restore tests.
 7. Append-only audit trail for privileged actions, approvals, exports, access to restricted recordings, and admin changes.
