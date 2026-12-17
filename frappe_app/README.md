@@ -5,7 +5,7 @@ EGID Core is the authoritative custom Frappe application for the EGID industrial
 **Runtime:** Frappe Framework v16 + ERPNext v16 + Frappe CRM v16 + MariaDB 11.8.  
 **Application package:** `frappe_app/egid_core`.
 
-Frappe Desk is the staff/administration interface; Frappe Web Portal is the customer/expert interface. The application owns EGID business records, permissions, workflows, APIs, and the deployable assets under `egid_core/public/`.
+Frappe Desk is the staff/administration interface; Frappe Web Portal is the customer/expert interface. The application owns EGID business records, permissions, workflows, APIs, and the deployable assets under `egid_core/public/`. The customer portal uses self-hosted Cairo WOFF2 subsets in `egid_core/public/fonts/`; `MANIFEST.in` includes these files and their OFL license in the Frappe source distribution.
 
 ## Current implementation status
 

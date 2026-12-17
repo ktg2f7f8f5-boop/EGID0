@@ -12,6 +12,7 @@
 | `frappe_app/egid_core/` | EGID Frappe app: DocTypes, controllers, APIs, hooks, pages, reports, workflows | `.py`, `.json`, `.js`, `.css`, `.html`, `.md` |
 | `frappe_app/egid_core/public/js/` | Frappe-served browser assets registered by hooks/metadata | `.js` |
 | `frappe_app/egid_core/public/css/` | Frappe-served styles registered by hooks/metadata | `.css` |
+| `frappe_app/egid_core/public/fonts/` | Self-hosted Cairo WOFF2 subsets and their OFL license, packaged with the app | `.woff2`, `.txt` |
 | `tests/` | Frappe-focused Python and Node contract/browser tests | `test_*.py`, `*.test.mjs`, `*.mjs` |
 | `agent-runtime/` | Optional isolated AI review/supervision service; not the business system of record | Python `.py`, `.toml`, `.yaml`, `.yml`, `.md` |
 | `.github/workflows/` | CI and disposable Frappe validation | `.yml` |
@@ -24,7 +25,7 @@
 - Node contract tests: `*.test.mjs`; Python tests: `test_*.py`.
 - GitHub Actions workflows: lowercase `kebab-case.yml`; active Frappe workflows use the `frappe-v16-` or `egid-unified-` prefix.
 - New documentation: lowercase `kebab-case.md`. Existing root reference documents retain their established names until every inbound link is traced; do not bulk-rename documentation.
-- No root-level ZIP bundles, Node package manifests, React entrypoints, Supabase clients, Supabase migrations or password-policy modules from the archived stack.
+- No root-level static `fonts/`, `content/` or `robots.txt` preview artifacts; no root-level ZIP bundles, Node package manifests, React entrypoints, Supabase clients, Supabase migrations or password-policy modules from the archived stack. Historical copies remain on `archive/react-supabase-original`.
 
 ## Runtime ownership rules
 - Frappe hooks, DocType/page metadata and the app package define what is deployed. Only files inside the Frappe app package are eligible for deployment.

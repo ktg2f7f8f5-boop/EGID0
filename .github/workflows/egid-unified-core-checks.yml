@@ -47,6 +47,13 @@ jobs:
               "egid_core/hooks.py",
               "egid_core/public/js/egid-portal-rc7-catalog.js",
               "egid_core/public/css/egid-portal-rc7-catalog.css",
+              "egid_core/public/fonts/cairo-arabic-400-normal.woff2",
+              "egid_core/public/fonts/cairo-arabic-700-normal.woff2",
+              "egid_core/public/fonts/cairo-latin-400-normal.woff2",
+              "egid_core/public/fonts/cairo-latin-700-normal.woff2",
+              "egid_core/public/fonts/cairo-latin-ext-400-normal.woff2",
+              "egid_core/public/fonts/cairo-latin-ext-700-normal.woff2",
+              "egid_core/public/fonts/OFL-Cairo.txt",
           )
           missing = [
               item for item in required

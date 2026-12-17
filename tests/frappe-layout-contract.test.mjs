@@ -171,3 +171,30 @@ test("Frappe CI Redis endpoints match each workflow's service topology", async (
     assert.match(copilot, new RegExp("bench set-config -g " + key + " redis://127\\.0\\.0\\.1:6379"));
   }
 });
+
+
+test("Cairo font assets are packaged under Frappe public assets; legacy root preview assets are absent", async () => {
+  const fontNames = [
+    "cairo-arabic-400-normal.woff2",
+    "cairo-arabic-700-normal.woff2",
+    "cairo-latin-400-normal.woff2",
+    "cairo-latin-700-normal.woff2",
+    "cairo-latin-ext-400-normal.woff2",
+    "cairo-latin-ext-700-normal.woff2",
+    "OFL-Cairo.txt",
+  ];
+  const fontDir = path.join(appRoot, "public", "fonts");
+  const css = await readFile(path.join(appRoot, "public", "css", "egid-portal-rc7-catalog.css"), "utf8");
+  const manifest = await readFile(path.join(frappeRoot, "MANIFEST.in"), "utf8");
+  for (const name of fontNames) {
+    assert.ok(await exists(path.join(fontDir, name)), "missing packaged Cairo asset: " + name);
+    if (name.endsWith(".woff2")) {
+      assert.ok(css.includes("/assets/egid_core/fonts/" + name), "Cairo font not referenced by Frappe asset URL: " + name);
+    }
+  }
+  assert.match(css, /#egid-portal[\\s\\S]*font-family:\\s*'Cairo'/);
+  assert.match(manifest, /recursive-include egid_core \\*\\.woff2/);
+  assert.equal(await exists(path.join(root, "fonts")), false, "legacy root fonts directory must be removed");
+  assert.equal(await exists(path.join(root, "content")), false, "legacy root content directory must be removed");
+  assert.equal(await exists(path.join(root, "robots.txt")), false, "legacy standalone preview robots.txt must be removed");
+});

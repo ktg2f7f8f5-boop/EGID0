@@ -39,6 +39,23 @@ try {
 
   await clientPage.goto(`${baseUrl}/egid-portal`, { waitUntil: "domcontentloaded" });
   await clientPage.locator("#egid-portal").waitFor({ state: "visible", timeout: 30000 });
+  const cairoFontState = await clientPage.evaluate(async () => {
+    await document.fonts.load("400 16px Cairo", "مرحباً EGID");
+    await document.fonts.load("700 16px Cairo", "مرحباً EGID");
+    await document.fonts.ready;
+    const faces = Array.from(document.fonts).filter(face => face.family.replace(/["']/g, "") === "Cairo");
+    return {
+      family: getComputedStyle(document.querySelector("#egid-portal")).fontFamily,
+      loadedWeights: faces.filter(face => face.status === "loaded").map(face => face.weight),
+      resources: performance.getEntriesByType("resource").map(entry => entry.name).filter(url => url.includes("/assets/egid_core/fonts/")),
+    };
+  });
+  assert.match(cairoFontState.family, /Cairo/i, "EGID portal must use the approved Cairo font family");
+  assert.ok(cairoFontState.loadedWeights.includes("400") && cairoFontState.loadedWeights.includes("700"),
+    "Both regular and bold Cairo font faces must load from Frappe assets");
+  assert.ok(cairoFontState.resources.some(url => url.includes("cairo-arabic-400-normal.woff2")),
+    "Arabic Cairo font must be served from the packaged Frappe public directory");
+  results.checks.push({ name: "cairo_font_loaded_from_frappe_package", passed: true, family: cairoFontState.family });
   assert.equal(await clientPage.locator("#egid-portal").getAttribute("dir"), "rtl");
   assert.match(await clientPage.locator("h1[data-i18n='welcome']").innerText(), /مرحباً/);
   await clientPage.waitForFunction(() => {
