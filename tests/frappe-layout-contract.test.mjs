@@ -113,6 +113,7 @@ test("Frappe runtime and browser workflows install CRM before EGID Core and use 
     const crmInstall = workflow.indexOf("bench --site " + site + " install-app crm");
     const egidInstall = workflow.indexOf("bench --site " + site + " install-app egid_core");
     assert.ok(crmInstall >= 0 && egidInstall > crmInstall, name + " workflow must install CRM before EGID Core");
+    assert.match(workflow, /printf "\\negid_core\\n" >> sites\\/apps\\.txt/);
   }
   assert.match(runtime, /docker cp frappe_app\/\. egid-backend:/);
   assert.match(browser, /docker cp frappe_app\/\. egid-backend:/);

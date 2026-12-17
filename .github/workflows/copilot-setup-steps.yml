@@ -167,6 +167,7 @@ jobs:
           git -C "$EGID_SOURCE" add .
           git -C "$EGID_SOURCE" commit -m "Prepare EGID Core source for Bench CI"
           bench get-app egid_core "$EGID_SOURCE" --skip-assets
+          printf "\negid_core\n" >> sites/apps.txt
 
       - name: Create site and install ERPNext and CRM
         working-directory: frappe-bench
