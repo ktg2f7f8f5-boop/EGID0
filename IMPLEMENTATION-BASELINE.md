@@ -23,8 +23,8 @@ Use a Frappe modular monolith. Frappe owns identity/session handling, server aut
 | Experience | Frappe Desk for staff/admin; Frappe Web Portal for clients/approved experts |
 | Domain modules | CRM, industrial assets, brokerage, services, projects, finance, compliance, operations |
 | Shared platform | Identity, RBAC, localization, workflow, audit, documents, notifications |
-| AI orchestration | Separate scoped agent runtime; drafts/recommendations with human approval |
-| Persistence | MariaDB as the target transactional system of record |
+| AI orchestration | Optional isolated review/supervision sidecar; drafts and recommendations require human approval |
+| Persistence | MariaDB 11.8 as the transactional system of record |
 
 Use ERPNext for adopted ERP/project/accounting capabilities and Frappe CRM for leads, deals, contacts, organizations and follow-ups. Add EGID DocTypes only for EGID-specific concepts. Modules communicate through documented application interfaces and stable references, not unrestricted cross-module table manipulation.
 
@@ -51,15 +51,19 @@ Support anonymous visitor, authenticated client, owner/representative, expert/se
 ## 7. Localization and documents
 Arabic and English are first-class. RTL/LTR applies to Desk, Portal, forms, reports and A4 exports. Preserve source text and distinguish translations from user-entered values.
 
-## 8. Data and legacy transition
-- Frappe/MariaDB is the target system of record.
-- React/Vite/Supabase code and migrations are archived under `legacy/react-supabase/`; they are not active dependencies.
-- Do not dual-write. A domain migration requires inventory, field mapping, stable-ID mapping, rehearsal, reconciliation, permission tests, rollback plan and explicit acceptance.
-- Archived SQL migrations are not to be applied to production.
+## 8. Legacy separation and data ownership
+- Frappe/MariaDB is the sole active business system of record.
+- React/Vite/Supabase source, client code, migrations and historical bundles are preserved only on `archive/react-supabase-original`.
+- They are not part of the active Frappe tree, dependencies, build, import, deployment or data-write path.
+- Do not dual-write or apply archived SQL migrations.
+- Any future data migration must have inventory, field mapping, stable-ID mapping, rehearsal, reconciliation, permission tests, rollback plan and explicit owner acceptance.
 - Synthetic data only in tests.
 
-## 9. Security and operations
+## 9. GIS boundary
+Industrial maps, plot/block identifiers, coordinate provenance and spatial search remain product requirements. The storage/query implementation must be explicitly reconciled with the accepted MariaDB baseline. Do not claim PostGIS is installed in the Frappe/MariaDB runtime or introduce a second database implicitly. Record a separate architecture decision before choosing MariaDB spatial types or an isolated spatial service.
+
+## 10. Security and operations
 Secrets belong in private runtime configuration or a secret manager. Enforce server-side authorization, parameterized database access, private storage, rate limits, audit logging, separate environments and backup/restore tests. AI agents use scoped tools and cannot independently publish assets, approve payments, sign contracts or send final official decisions.
 
-## 10. Release gates
+## 11. Release gates
 Frappe v16 installation/migration, DocType/controller/workflow tests, customer ownership isolation, Desk/Portal Arabic-English acceptance, browser E2E, backup/restore, security review and integrated staging sign-off are required before production.
