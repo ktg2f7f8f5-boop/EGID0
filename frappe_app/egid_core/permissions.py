@@ -42,6 +42,8 @@ def _owner_query(user, staff_roles):
     from egid_core.security import has_conflicted_egid_roles
 
     user = user or frappe.session.user
+    if user == "Administrator":
+        return None
     roles = _roles(user)
     if user in {"Guest", "Administrator"} or has_conflicted_egid_roles(roles):
         return "1=0"
@@ -84,8 +86,10 @@ def service_request_query(user=None):
     from egid_core.security import _record_denial, has_conflicted_finance_roles
 
     user = user or frappe.session.user
+    if user == "Administrator":
+        return None
     roles = _roles(user)
-    if user in {"Guest", "Administrator"}:
+    if user == "Guest":
         return "1=0"
     if has_conflicted_finance_roles(roles):
         _record_denial("service_request.list", user, roles, "system_manager_finance_combo_denied")
@@ -172,8 +176,10 @@ def egid_project_query(user=None):
     from egid_core.security import _record_denial, has_conflicted_finance_roles
 
     user = user or frappe.session.user
+    if user == "Administrator":
+        return None
     roles = _roles(user)
-    if user in {"Guest", "Administrator"}:
+    if user == "Guest":
         return "1=0"
     if has_conflicted_finance_roles(roles):
         _record_denial("project.list", user, roles, "system_manager_finance_combo_denied")
@@ -196,8 +202,10 @@ def license_compliance_query(user=None):
     from egid_core.security import _record_denial, has_conflicted_finance_roles
 
     user = user or frappe.session.user
+    if user == "Administrator":
+        return None
     roles = _roles(user)
-    if user in {"Guest", "Administrator"}:
+    if user == "Guest":
         return "1=0"
     if has_conflicted_finance_roles(roles):
         _record_denial("license_compliance.list", user, roles,
@@ -245,9 +253,11 @@ def erpnext_financial_report_query(user=None):
     from egid_core.security import _record_denial, has_conflicted_finance_roles
 
     user = user or frappe.session.user
+    if user == "Administrator":
+        return None
     roles = _roles(user)
     if (
-        user in {"Guest", "Administrator"}
+        user == "Guest"
         or (has_conflicted_finance_roles(roles) and not _is_owner_finance_read_only(roles))
         or not roles.intersection({"EGID Owner", "EGID Finance Officer"})
     ):
@@ -296,9 +306,11 @@ def erpnext_financial_record_query(user=None):
     from egid_core.security import _record_denial, has_conflicted_finance_roles
 
     user = user or frappe.session.user
+    if user == "Administrator":
+        return None
     roles = _roles(user)
     if (
-        user in {"Guest", "Administrator"}
+        user == "Guest"
         or (has_conflicted_finance_roles(roles) and not _is_owner_finance_read_only(roles))
         or not roles.intersection({"EGID Owner", "EGID Finance Officer"})
     ):
@@ -410,8 +422,10 @@ def expert_session_query(user=None):
     from egid_core.security import has_conflicted_egid_roles
 
     user = user or frappe.session.user
+    if user == "Administrator":
+        return None
     roles = _roles(user)
-    if user in {"Guest", "Administrator"} or has_conflicted_egid_roles(roles):
+    if user == "Guest" or has_conflicted_egid_roles(roles):
         return "1=0"
     if roles.intersection(EXPERT_STAFF_ROLES):
         return None
@@ -446,8 +460,10 @@ def expert_availability_query(user=None):
     from egid_core.security import has_conflicted_egid_roles
 
     user = user or frappe.session.user
+    if user == "Administrator":
+        return None
     roles = _roles(user)
-    if user in {"Guest", "Administrator"}:
+    if user == "Guest":
         return "1=0"
     if has_conflicted_egid_roles(roles):
         return "1=0"
