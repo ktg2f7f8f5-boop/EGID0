@@ -390,6 +390,133 @@
       "label": "Licence Expiry Date",
       "fieldtype": "Date",
       "description": "Reported date from submitted evidence; it remains unverified until an EGID reviewer checks it."
+    },
+    {
+      "fieldname": "technical_legal_section",
+      "label": "Technical, Infrastructure & Legal Evidence",
+      "fieldtype": "Section Break",
+      "description": "Reported technical and legal evidence. Unknown or unverified information must remain explicit and must not be treated as compliant."
+    },
+    {
+      "fieldname": "plot_number",
+      "label": "Plot Number",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "block_number",
+      "label": "Block Number",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "plot_length_m",
+      "label": "Plot Length (m)",
+      "fieldtype": "Float",
+      "precision": "3"
+    },
+    {
+      "fieldname": "plot_width_m",
+      "label": "Plot Width (m)",
+      "fieldtype": "Float",
+      "precision": "3"
+    },
+    {
+      "fieldname": "building_height_m",
+      "label": "Building Height (m)",
+      "fieldtype": "Float",
+      "precision": "3"
+    },
+    {
+      "fieldname": "clear_height_m",
+      "label": "Clear Height (m)",
+      "fieldtype": "Float",
+      "precision": "3"
+    },
+    {
+      "fieldname": "building_structure_type",
+      "label": "Building Structure Type",
+      "fieldtype": "Select",
+      "options": "Unknown\nSteel\nReinforced Concrete\nMixed\nOther",
+      "default": "Unknown"
+    },
+    {
+      "fieldname": "electrical_capacity_kva",
+      "label": "Electrical Capacity (kVA)",
+      "fieldtype": "Float",
+      "precision": "2"
+    },
+    {
+      "fieldname": "electrical_connection_status",
+      "label": "Electrical Connection Status",
+      "fieldtype": "Select",
+      "options": "Unknown\nConnected\nAvailable\nNot Available\nPending",
+      "default": "Unknown"
+    },
+    {
+      "fieldname": "water_status",
+      "label": "Water Service Status",
+      "fieldtype": "Select",
+      "options": "Unknown\nConnected\nAvailable\nNot Available\nPending",
+      "default": "Unknown"
+    },
+    {
+      "fieldname": "drainage_status",
+      "label": "Drainage Status",
+      "fieldtype": "Select",
+      "options": "Unknown\nConnected\nAvailable\nNot Available\nPending",
+      "default": "Unknown"
+    },
+    {
+      "fieldname": "natural_gas_status",
+      "label": "Natural Gas Status",
+      "fieldtype": "Select",
+      "options": "Unknown\nConnected\nAvailable\nNot Available\nPending",
+      "default": "Unknown"
+    },
+    {
+      "fieldname": "telecom_status",
+      "label": "Telecommunications Status",
+      "fieldtype": "Select",
+      "options": "Unknown\nConnected\nAvailable\nNot Available\nPending",
+      "default": "Unknown"
+    },
+    {
+      "fieldname": "fire_safety_status",
+      "label": "Fire Safety Evidence Status",
+      "fieldtype": "Select",
+      "options": "Unknown\nSubmitted\nUnder Review\nVerified\nNon-compliant\nNot Available",
+      "default": "Unknown"
+    },
+    {
+      "fieldname": "fire_safety_notes",
+      "label": "Fire Safety Evidence Notes",
+      "fieldtype": "Small Text",
+      "permlevel": 1
+    },
+    {
+      "fieldname": "ownership_status",
+      "label": "Ownership Evidence Status",
+      "fieldtype": "Select",
+      "options": "Unknown\nSubmitted\nUnder Review\nVerified\nDisputed\nNot Available",
+      "default": "Unknown"
+    },
+    {
+      "fieldname": "ownership_reference",
+      "label": "Ownership Evidence Reference",
+      "fieldtype": "Data",
+      "permlevel": 1
+    },
+    {
+      "fieldname": "building_permit_status",
+      "label": "Building Permit Status",
+      "fieldtype": "Select",
+      "options": "Unknown\nSubmitted\nUnder Review\nVerified\nNot Available\nNot Required",
+      "default": "Unknown"
+    },
+    {
+      "fieldname": "building_permit_reference",
+      "label": "Building Permit Reference",
+      "fieldtype": "Data",
+      "permlevel": 1
     }
   ],
   "permissions": [
