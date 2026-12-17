@@ -1,91 +1,65 @@
 # EGID — Implementation Baseline
 
-**Status:** Approved working baseline for the initial engineering workspace. Items marked “to decide” must not be silently treated as approved.
+**Approved target:** Frappe-first modular monolith.  
+**Runtime baseline:** Frappe Framework v16, ERPNext v16, Frappe CRM v16, MariaDB 11.8.  
+**Custom application:** `frappe_app/egid_core`.
 
 ## 1. Platform model
-EGID is an integrated brokerage and management platform. EGID administration controls intake, verification, matching, assignments, visits, negotiation tracking, deal progression, and commission records. Do not implement an unrestricted public marketplace for industrial properties.
+EGID is an integrated industrial brokerage and lifecycle-management platform. EGID controls intake, verification, matching, assignments, visits, negotiation tracking, deal progression and commission records. No unrestricted self-service marketplace.
 
-## 2. Initial scope
-- Industrial real estate only.
-- Industrial property owners and authorized representatives.
-- Industrial property listings/offers managed by EGID.
-- Clients, brokerage assignments, visits, negotiations, deals, commissions, and verification.
-- Professional/industrial advisory and company project services are part of the broader platform roadmap; implement them as separate bounded modules.
+## 2. Initial business scope
+- Industrial assets: land, factories, warehouses and workshops.
+- Owners and authorized representatives, client inquiries and qualification.
+- EGID-controlled verification and publication.
+- Brokerage mandates, assignments, visits, offers, negotiations and deals.
+- Service requests, experts, feasibility, licensing, engineering and projects as bounded modules.
+- Fees, commissions, payment evidence and settlement review under role separation.
 
-## 3. Architectural style
-Use a **Modular Monolith** with explicit module boundaries and five layers:
+## 3. Application architecture
+Use a Frappe modular monolith. Frappe owns identity/session handling, server authorization, DocTypes, workflows, APIs, background jobs, audit conventions and portal delivery.
 
 | Layer | Responsibility |
 |---|---|
-| UI / Portals | Public browsing, client portal, expert/partner portal, admin portal |
-| Domain Engines | Industrial real estate, brokerage, services/projects, expert registry, finance |
-| Shared Engines | Identity, authorization, localization, notifications, audit, documents/exports, search |
-| AI Orchestration | Controlled assistance, extraction, classification, translation, speech-to-text |
-| Data & Platform | PostgreSQL, PostGIS, authentication, protected storage, realtime/events |
+| Experience | Frappe Desk for staff/admin; Frappe Web Portal for clients/approved experts |
+| Domain modules | CRM, industrial assets, brokerage, services, projects, finance, compliance, operations |
+| Shared platform | Identity, RBAC, localization, workflow, audit, documents, notifications |
+| AI orchestration | Separate scoped agent runtime; drafts/recommendations with human approval |
+| Persistence | MariaDB as the target transactional system of record |
 
-Modules should communicate through defined application interfaces and domain events, not direct cross-module table manipulation.
+Use ERPNext for adopted ERP/project/accounting capabilities and Frappe CRM for leads, deals, contacts, organizations and follow-ups. Add EGID DocTypes only for EGID-specific concepts. Modules communicate through documented application interfaces and stable references, not unrestricted cross-module table manipulation.
 
-## 4. Industrial real-estate lifecycle
-1. Owner/representative intake
-2. Identity and authority verification
-3. Property record creation and data validation
-4. Offer review and publication approval
-5. Client inquiry and qualification
-6. Brokerage assignment by EGID
-7. Visit scheduling and visit outcome
-8. Negotiation and offer history
-9. Deal completion or closure
-10. Commission calculation and settlement tracking
+## 4. Industrial asset and brokerage lifecycle
+1. Owner/representative intake.
+2. Identity and authority verification.
+3. Asset record creation and validation.
+4. EGID review and publication approval.
+5. Client inquiry and qualification.
+6. Brokerage assignment.
+7. Visit scheduling and outcome.
+8. Negotiation and offer history.
+9. Deal completion or closure.
+10. Commission and settlement tracking.
 
-Every state transition must be attributable to an actor and timestamp and recorded in the audit trail.
+Every consequential state transition records actor, timestamp, decision and reason.
 
-## 5. Unified Project File
-The broader EGID roadmap uses a unified project file linking relevant client/company records, investment opportunities, GIS assets, feasibility studies, licensing, engineering/construction, equipment/suppliers, and HR/workforce records. Implement this as a governed aggregate/reference model; do not create unrestricted access between modules.
+## 5. Unified project lifecycle
+Link client/company, opportunity, asset, feasibility, licensing, engineering, construction, equipment, suppliers, workforce and operations through governed DocTypes and stable IDs. A unified project view must not imply unrestricted data access between modules.
 
 ## 6. Roles and access
-At minimum, design authorization for:
-- Anonymous visitor
-- Registered client
-- Property owner/representative
-- Expert/service provider
-- Operations staff
-- Finance staff
-- Administrator / platform owner
-
-Use least privilege, server-side authorization, and deny-by-default policies. Admin-only functions must never be protected solely by hiding UI elements.
+Support anonymous visitor, authenticated client, owner/representative, expert/service provider, brokerage, verification, project, finance, auditor, owner and platform administrator roles. Enforce least privilege and record-level ownership on the server. Administrator is a break-glass framework identity and must be separately audited; application hooks do not override Frappe's Administrator bypass.
 
 ## 7. Localization and documents
-- Arabic and English must be supported throughout the application.
-- Directionality must follow the active language (RTL for Arabic, LTR for English).
-- Provide a persistent language switch.
-- Translation/dictionary assistance should be available where useful without replacing the original source text.
-- Printable/exported documents across modules should support a bilingual Arabic-English layout. Preserve the source values and distinguish translated labels from user-entered content.
+Arabic and English are first-class. RTL/LTR applies to Desk, Portal, forms, reports and A4 exports. Preserve source text and distinguish translations from user-entered values.
 
-## 8. Data and demo mode
-- Use synthetic records only during initial testing.
-- Mark demo records explicitly and prevent demo data from entering production workflows.
-- Define seed scripts that can be safely rerun.
-- Do not use real customer names, phone numbers, addresses, identity documents, or financial records in fixtures.
+## 8. Data and legacy transition
+- Frappe/MariaDB is the target system of record.
+- React/Vite/Supabase code and migrations are archived under `legacy/react-supabase/`; they are not active dependencies.
+- Do not dual-write. A domain migration requires inventory, field mapping, stable-ID mapping, rehearsal, reconciliation, permission tests, rollback plan and explicit acceptance.
+- Archived SQL migrations are not to be applied to production.
+- Synthetic data only in tests.
 
-## 9. File and media restrictions
-- No general customer file-upload feature in the initial public experience.
-- Customer-facing image/video upload and publication are disabled.
-- Media publication is an administration-controlled capability.
-- If a narrowly scoped evidence intake is later approved, it must have file-type/size controls, malware scanning, quarantine, authorization, audit logging, retention rules, and explicit review status before use.
+## 9. Security and operations
+Secrets belong in private runtime configuration or a secret manager. Enforce server-side authorization, parameterized database access, private storage, rate limits, audit logging, separate environments and backup/restore tests. AI agents use scoped tools and cannot independently publish assets, approve payments, sign contracts or send final official decisions.
 
-## 10. Audio handling
-The approved test behavior is speech-to-text while retaining the original recording in a dedicated protected channel. Before production use, specify encryption, access roles, retention/deletion schedule, consent notice, and audit events. Never expose original recordings through public URLs.
-
-## 11. Security baseline
-- Secrets only in deployment secret stores/environment configuration; never commit them.
-- Enforce authorization on the server and database layer.
-- Validate and normalize all inputs.
-- Use parameterized database access.
-- Apply rate limits to authentication and public intake endpoints.
-- Maintain immutable audit events for sensitive operations.
-- Use private storage by default; issue short-lived authorized access only when required.
-- Separate development, test, staging, and production environments.
-- Add dependency, static-analysis, and automated test checks to CI.
-
-## 12. Explicitly unresolved
-The following require a separate decision before production implementation: final hosting/domain, production identity provider configuration, database region/backups, legal/privacy notices, data retention periods, payment provider, exact commission rules for each service, and operational SLAs.
+## 10. Release gates
+Frappe v16 installation/migration, DocType/controller/workflow tests, customer ownership isolation, Desk/Portal Arabic-English acceptance, browser E2E, backup/restore, security review and integrated staging sign-off are required before production.
