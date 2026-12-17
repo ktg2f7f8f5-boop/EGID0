@@ -4,6 +4,8 @@ Use this index as the entry point for current Frappe architecture, implementatio
 
 ## Current authority and layout
 
+- [Frappe runtime lock](frappe-runtime-lock.md) — pinned framework, ERPNext and CRM references used by all disposable setup workflows.
+
 - [Repository layout and naming standard](repository-layout.md) — authoritative ownership of paths, file types, naming conventions, deployment boundaries and safe path-change procedure.
 - [README](../README.md) — active stack, repository layout, setup and security boundaries.
 - [Repository agent instructions](../AGENTS.md) — branch, architecture, security and execution rules.

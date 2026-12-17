@@ -116,6 +116,10 @@ test("Frappe runtime and browser workflows install CRM before EGID Core and use 
   }
   assert.match(runtime, /docker cp frappe_app\/\. egid-backend:/);
   assert.match(browser, /docker cp frappe_app\/\. egid-backend:/);
+  for (const workflow of [runtime, browser, copilot]) {
+    assert.match(workflow, /v16\.63\.0/);
+    assert.match(workflow, /77a694a4e0c6820781923654da9b48237ec53b96/);
+  }
 });
 
 test("the active Frappe tree has no standalone React, Vite or Supabase application artifacts", async () => {

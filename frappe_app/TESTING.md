@@ -1,7 +1,7 @@
 # EGID Core — Frappe v16 runtime acceptance
 
 This app is maintained in the current modular layout under `frappe_app/egid_core/`.
-Run runtime tests only on a disposable Frappe v16 Bench site backed by MariaDB.
+Run runtime tests only on a disposable Frappe v16 Bench site backed by MariaDB. The CI dependency lock is recorded in docs/frappe-runtime-lock.md.
 Do not point these commands at production or at a site containing real customer data.
 
 ## Install and dependency order
@@ -23,7 +23,8 @@ bench --site <disposable-site> execute egid_core.tests.smoke.verify_installation
 
 ## Required EGID checks
 
-- Frappe v16 and MariaDB are the runtime under test; static compilation alone is not runtime acceptance.
+- Frappe Framework and ERPNext are pinned to v16.63.0; Frappe CRM is pinned to commit 77a694a4e0c6820781923654da9b48237ec53b96 (16.9.0).
+- MariaDB 11.8 and Redis 7 are the isolated CI services; static compilation alone is not runtime acceptance.
 - ERPNext, CRM and EGID Core are installed on the same disposable site.
 - EGID migrations complete and the smoke check confirms the expected DocTypes and restricted review page.
 - Customer-owned records are scoped server-side; direct document reads and writes must enforce ownership and role permissions.

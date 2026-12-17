@@ -103,7 +103,7 @@ jobs:
           test -x "$FRAPPE_PYTHON"
           "$FRAPPE_PYTHON" --version
           node --version
-          bench init --frappe-branch version-16 --python "$FRAPPE_PYTHON" frappe-bench
+          bench init --frappe-branch v16.63.0 --python "$FRAPPE_PYTHON" frappe-bench
 
       - name: Wait for MariaDB and Redis
         shell: bash
@@ -142,8 +142,8 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="$HOME/.local/bin:$PATH"
-          bench get-app erpnext --branch version-16
-          bench get-app crm --branch version-16
+          bench get-app erpnext --branch v16.63.0
+          bench get-app crm --branch 77a694a4e0c6820781923654da9b48237ec53b96
           # The EGID app lives inside the monorepo, not in a standalone Git repository.
           # Bench requires a Git repository for a local get-app source, so create an
           # isolated temporary source copy without adding nested .git data to the checkout.
