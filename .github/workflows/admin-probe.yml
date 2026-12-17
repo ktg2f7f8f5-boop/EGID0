@@ -1,0 +1,130 @@
+name: EGID Administrator access probe (disposable Frappe v16)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  administrator-probe:
+    name: Run isolated Administrator probe on Frappe v16
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout target branch
+        uses: actions/checkout@v4
+        with:
+          ref: audit/admin-probe-20261215
+
+      - name: Start isolated database and Redis services
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker network create egid-admin-probe
+          docker run -d --name egid-probe-db --network egid-admin-probe \
+            -e MARIADB_ROOT_PASSWORD=egid_probe_root \
+            mariadb:11.8 \
+            --character-set-server=utf8mb4 \
+            --collation-server=utf8mb4_unicode_ci \
+            --skip-character-set-client-handshake \
+            --innodb-snapshot-isolation=OFF
+          docker run -d --name egid-probe-redis-cache --network egid-admin-probe redis:7-alpine
+          docker run -d --name egid-probe-redis-queue --network egid-admin-probe redis:7-alpine
+          for attempt in $(seq 1 60); do
+            if docker exec egid-probe-db mariadb-admin ping -h 127.0.0.1 -uroot -pegid_probe_root --silent >/dev/null 2>&1; then
+              break
+            fi
+            if [ "$attempt" -eq 60 ]; then docker logs egid-probe-db; exit 1; fi
+            sleep 2
+          done
+          docker exec egid-probe-redis-cache redis-cli ping | grep -q PONG
+          docker exec egid-probe-redis-queue redis-cli ping | grep -q PONG
+
+      - name: Start official Frappe ERPNext v16 runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name egid-probe-backend --network egid-admin-probe \
+            --entrypoint bash frappe/erpnext:v16.63.0 -lc "sleep infinity"
+
+      - name: Install Yarn Classic
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec -u root egid-probe-backend bash -lc '
+            set -euo pipefail
+            node --version
+            npm --version
+            NODE_BIN="$(command -v node)"
+            test -x "$NODE_BIN"
+            install -m 0755 "$NODE_BIN" /usr/local/bin/node
+            /usr/local/bin/node --version
+            npm install --global --prefix /usr/local --allow-scripts=yarn yarn@1.22.22
+            test -x /usr/local/bin/yarn
+            /usr/local/bin/yarn --version
+          '
+
+      - name: Install EGID, ERPNext and CRM on disposable Bench site
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec egid-probe-backend mkdir -p /home/frappe/frappe-bench/apps/egid_core/egid_core
+          docker cp frappe_app/egid_core/. egid-probe-backend:/home/frappe/frappe-bench/apps/egid_core/egid_core/
+          docker cp frappe_app/setup.py egid-probe-backend:/home/frappe/frappe-bench/apps/egid_core/setup.py
+          docker exec -u root egid-probe-backend chown -R frappe:"$(docker exec egid-probe-backend id -gn frappe)" /home/frappe/frappe-bench/apps/egid_core
+          docker exec -u frappe egid-probe-backend bash -lc '
+            set -euo pipefail
+            export PATH="/usr/local/bin:$PATH"
+            cd /home/frappe/frappe-bench
+            command -v node && node --version
+            command -v yarn && yarn --version
+            ./env/bin/pip install -e apps/egid_core
+            bench get-app --branch version-16 crm https://github.com/frappe/crm
+            bench build --app crm
+            printf "\negid_core\n" >> sites/apps.txt
+            bench set-config -g db_host egid-probe-db
+            bench set-config -gp db_port 3306
+            bench set-config -g redis_cache redis://egid-probe-redis-cache:6379
+            bench set-config -g redis_queue redis://egid-probe-redis-queue:6379
+            bench set-config -g redis_socketio redis://egid-probe-redis-queue:6379
+            bench set-config -gp socketio_port 9000
+            bench new-site --no-mariadb-socket \
+              --mariadb-user-host-login-scope="%" \
+              --db-root-username=root \
+              --db-root-password=egid_probe_root \
+              --admin-password=egid_probe_admin \
+              --install-app erpnext \
+              egid-probe.local
+            bench --site egid-probe.local install-app crm
+            bench --site egid-probe.local install-app egid_core
+          '
+
+      - name: Verify runtime and run only the Administrator probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec -u frappe egid-probe-backend bash -lc '
+            set -euo pipefail
+            cd /home/frappe/frappe-bench
+            bench --site egid-probe.local migrate
+            bench --site egid-probe.local set-config allow_tests true
+            ./env/bin/python -c "import frappe, egid_core; print(\"FRAPPE_VERSION\", frappe.__version__); print(\"EGID_PACKAGE\", egid_core.__file__); print(\"EGID_PROJECT_DOCTYPE\", frappe.db.exists(\"DocType\", \"EGID Project\"))"
+            bench --site egid-probe.local run-tests --module egid_core.tests.test_administrator_probe
+          '
+
+      - name: Capture diagnostics on failure
+        if: failure()
+        shell: bash
+        run: |
+          docker logs egid-probe-db || true
+          docker logs egid-probe-redis-cache || true
+          docker logs egid-probe-redis-queue || true
+          docker logs egid-probe-backend || true
+
+      - name: Remove disposable containers
+        if: always()
+        shell: bash
+        run: |
+          docker rm -f egid-probe-backend egid-probe-db egid-probe-redis-cache egid-probe-redis-queue || true
+          docker network rm egid-admin-probe || true
