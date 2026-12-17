@@ -131,3 +131,24 @@ test("the active Frappe tree has no standalone React, Vite or Supabase applicati
   const forbiddenFiles = tracked.filter(file => /\.(tsx|jsx|sql|zip)$/i.test(file));
   assert.deepEqual(forbiddenFiles.map(relative), [], "legacy React/Supabase file extensions remain in active branch");
 });
+
+test("Python, workflow and Frappe asset filenames follow stable conventions without case collisions", async () => {
+  const tracked = await walk(root);
+  const folded = tracked.map(relative).map(x => x.toLowerCase());
+  assert.equal(new Set(folded).size, folded.length, "case-insensitive path collision detected");
+  for (const file of tracked.filter(x => x.endsWith(".py"))) {
+    const name = path.basename(file);
+    assert.match(name, /^(?:__init__|setup|[a-z0-9_]+)\.py$/, "Python module must use snake_case: " + relative(file));
+  }
+  for (const file of tracked.filter(x => x.startsWith(path.join(root, ".github", "workflows") + path.sep) && x.endsWith(".yml"))) {
+    assert.match(path.basename(file), /^[a-z0-9]+(?:-[a-z0-9]+)*\.yml$/, "workflow name must use kebab-case: " + relative(file));
+  }
+  for (const file of tracked.filter(x => /\.(js|css)$/.test(x))) {
+    const name = path.basename(file);
+    if (file.includes(path.sep + "page" + path.sep)) {
+      assert.match(name, /^[a-z0-9_]+\.(js|css)$/, "Frappe Page assets use the page snake_case stem: " + relative(file));
+    } else if (file.includes(path.sep + "public" + path.sep)) {
+      assert.match(name, /^[a-z0-9]+(?:-[a-z0-9]+)*\.(js|css)$/, "public assets use kebab-case: " + relative(file));
+    }
+  }
+});
