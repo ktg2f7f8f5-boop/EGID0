@@ -98,7 +98,8 @@ jobs:
             command -v yarn
             yarn --version
             bench pip install -e apps/egid_core
-            bench get-app --branch 77a694a4e0c6820781923654da9b48237ec53b96 crm https://github.com/frappe/crm
+            bench get-app --branch version-16 crm https://github.com/frappe/crm
+            test "$(git -C apps/crm rev-parse HEAD)" = "77a694a4e0c6820781923654da9b48237ec53b96"
             bench build --app crm
             printf "\negid_core\n" >> sites/apps.txt
             bench set-config -g db_host egid-db

@@ -88,7 +88,8 @@ jobs:
             export PATH="/usr/local/bin:$PATH"
             cd /home/frappe/frappe-bench
             bench pip install -e apps/egid_core
-            bench get-app --branch 77a694a4e0c6820781923654da9b48237ec53b96 crm https://github.com/frappe/crm
+            bench get-app --branch version-16 crm https://github.com/frappe/crm
+            test "$(git -C apps/crm rev-parse HEAD)" = "77a694a4e0c6820781923654da9b48237ec53b96"
             printf "\negid_core\n" >> sites/apps.txt
             bench set-config -g db_host egid-db
             bench set-config -gp db_port 3306

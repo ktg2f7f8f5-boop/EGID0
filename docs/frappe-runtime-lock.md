@@ -6,7 +6,7 @@ This file records the exact application identity and framework references used b
 |---|---|---|
 | Frappe Framework | tag v16.63.0 | Bench initialization reference |
 | ERPNext | tag v16.63.0 | Installed before EGID Core |
-| Frappe CRM | commit 77a694a4e0c6820781923654da9b48237ec53b96 | Frappe CRM release 16.9.0, commit dated 2026-12-15 |
+| Frappe CRM | branch version-16, exact HEAD 77a694a4e0c6820781923654da9b48237ec53b96 | Frappe CRM release 16.9.0, commit dated 2026-12-15; each workflow asserts the checked-out HEAD before install |
 | EGID application | package/app name egid_core, version 0.1.0 | frappe_app/setup.py, hooks.py and Python package must agree |
 | Transaction database | MariaDB 11.8 | Disposable CI database; not a production topology declaration |
 | Cache and queue | Redis 7 | Separate disposable cache and queue services |
@@ -24,7 +24,7 @@ All three setup paths — Frappe runtime validation, browser acceptance and Copi
 
 ## Change control
 
-- Do not use floating version-16 branches for the framework, ERPNext or CRM in release-validation workflows.
+- Frappe and ERPNext use exact v16.63.0 tags. CRM is fetched from version-16 only as a transport ref; every workflow must assert that apps/crm HEAD equals the locked SHA above before installation. A moved branch must fail CI until the lock is deliberately updated.
 - When updating a lock, update all three workflows, the layout-contract test and this document in one change.
 - A version change requires runtime, browser and static CI to pass on the same final commit.
 - This lock does not authorize a production upgrade or deployment.
