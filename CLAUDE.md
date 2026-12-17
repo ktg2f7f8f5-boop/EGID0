@@ -1,9 +1,9 @@
 # Claude Code — EGID0 Entry Point
 
-Read `AGENTS.md` at the repository root before performing any task. It is the single authoritative instruction set for repository scope, architecture, security, branch policy, execution protocol, and release gates.
+Read `AGENTS.md` and `docs/repository-layout.md` before any task. They are the authoritative instructions for architecture, paths, naming, branch policy, security, and release gates.
 
-Work only in `ktg2f7f8f5-boop/EGID0` on the explicitly authorized branch `EGID-UNIFIED-FRAPPE-CORE`. Do not access or modify EGID1. Do not commit to or merge into `main`. Do not mutate production Supabase or deploy infrastructure.
+Work only in `ktg2f7f8f5-boop/EGID0` on the currently authorized branch `chore/frappe-only-repository-cleanup` for PR #104, targeting `EGID-UNIFIED-FRAPPE-CORE`. Do not create branches. Do not modify EGID1, EGID3, or `main`. Do not merge or deploy.
 
-Verify the actual repository state and test output; do not assume a task is complete from prior notes. Make the smallest evidence-based change, run the relevant checks, and report exact changed paths, commit SHA, test/build results, CI URL, and unresolved risks.
+The active application is Frappe v16 + ERPNext v16 + Frappe CRM v16 + MariaDB 11.8. Do not restore React/Vite/Supabase files, dependencies, workflows, or migrations. The historical source snapshot exists only on `archive/react-supabase-original`.
 
-If any instruction here conflicts with root `AGENTS.md`, follow `AGENTS.md`.
+Verify actual repository state and test output; do not assume completion from prior notes. Trace references before changing paths. Report exact changed paths, commit SHA, test/build results, CI URL, and unresolved risks.

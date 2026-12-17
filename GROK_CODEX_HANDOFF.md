@@ -1,51 +1,36 @@
-# EGID0 — Multi-Agent Work Order (Grok + Codex)
+# EGID0 — Independent Review Work Order (Grok + Codex)
 
-This work order supplements `CLAUDE_HANDOFF.md`. Follow `AGENTS.md` first.
+This work order supplements root `AGENTS.md`. Read it first and follow its branch and security constraints.
 
 ## Assignment
-Perform an independent, evidence-based engineering and security review of EGID0. Your role is a second-opinion reviewer and implementation assistant, not an authority to merge or deploy.
+Perform independent, evidence-based engineering and security review of EGID0's Frappe v16 implementation. The role is reviewer/implementation assistant, not authority to merge or deploy.
 
 ## Start here
-- Repository: `ktg2f7f8f5-boop/EGID0`
-- Required branch: `audit/initial-baseline`
-- Read: `AGENTS.md`, `CLAUDE_HANDOFF.md`, then all project reference documents named by the handoff.
-- Confirm the current branch and commit before touching files.
+- Repository: `ktg2f7f8f5-boop/EGID0`.
+- Authorized working branch: `chore/frappe-only-repository-cleanup`.
+- Target branch: `EGID-UNIFIED-FRAPPE-CORE`.
+- Read `AGENTS.md`, `README.md`, `docs/repository-layout.md`, then relevant Frappe app documentation.
+- Confirm current branch and commit before editing.
 
-## Work to perform
-A. Independently map the application architecture, database schema/migrations, authentication, authorization, RLS, storage/audio handling, messaging workflow, payments, admin controls, localization, exports, and responsive UI.
+## Review scope
+- Frappe app structure, package contents, hooks, DocTypes, APIs and migrations.
+- Authentication, server-side authorization, Administrator bypass, role boundaries and owner isolation.
+- Customer portal, guest denial, official reply approval and audit evidence.
+- Brokerage, projects, services, experts, finance and approval workflows.
+- GIS coordinates, parcel references and provenance; never invent missing values.
+- Arabic/English localization, RTL/LTR, mobile layout and accessibility.
+- Runtime, backup/restore and browser acceptance.
+- Confirm there are no React/Vite/Supabase dependencies, migrations, workflows or imports in the active Frappe tree.
 
-B. Validate the project's accepted rules:
-- Arabic and English on all relevant screens, with correct RTL/LTR.
-- Bilingual Arabic/English print and export.
-- Client may submit text or voice; voice is transcribed while the original recording remains in a protected, access-controlled channel.
-- Platform replies are written only, formal, and cannot be sent before authorized approval.
-- No public client uploads of images, video, or arbitrary files; any narrowly approved registration-data exception must be validated, reviewed, and monitored.
-- Admin controls what is public versus internal.
-- License status includes valid, renewed, and renewal required.
-- Area is represented by minimum and maximum values.
-- Authorization must be enforced server-side and through database policies, not merely hidden UI controls.
+## Execution rules
+1. Inspect before editing; trace imports and path references before renaming or deleting.
+2. Make minimal, reversible changes only on the authorized working branch.
+3. Add regression tests for verified defects.
+4. Run actual tests and record commands, exit codes, exact commit SHA and workflow URLs.
+5. Do not modify EGID1, EGID3, `main`, production services, production data or secrets.
+6. Do not create branches, change branch protection, merge or deploy.
+7. Do not weaken permissions or disable tests to obtain a passing result.
+8. Store review findings in `reports/agent-reviews/GROK-REVIEW.md` or `reports/agent-reviews/CODEX-REVIEW.md`, as applicable.
 
-C. Report concrete vulnerabilities and defects with file paths, line references, reproducible evidence, severity, and remediation. Distinguish verified issues from questions or hypotheses.
-
-D. Run available automated checks. At minimum attempt `npm test` and `npm run build` if scripts exist; also run lint/typecheck if defined. Record actual outputs and exit codes.
-
-E. Make only small, safe code/test/documentation fixes on `audit/initial-baseline` when the fix is clearly supported. If a fix requires a production DB change, migration, secret, new dependency, or product decision, do not implement it; document the issue and proposed safe plan.
-
-## Coordination and non-duplication
-- Do not assume another agent's report is correct; independently verify important claims.
-- Do not overwrite another agent's changes. Inspect git status and recent commits before editing.
-- If Claude has already committed changes, review them first and build on them without reverting unrelated work.
-- Leave findings in `reports/agent-reviews/GROK-REVIEW.md` or `reports/agent-reviews/CODEX-REVIEW.md`, according to your identity.
-- Commit your report and any safe fixes to this branch, then provide the commit SHA and a concise summary in a GitHub PR/issue comment if one exists. If no PR/issue exists, provide the report path and commit SHA in your final response.
-- Do not create or merge a PR unless the owner explicitly requests it.
-
-## Hard prohibitions
-- Never access or modify EGID1.
-- Never commit to or modify `main`.
-- Never deploy.
-- Never mutate the live Supabase project, apply migrations, change RLS/policies, users, roles, storage, or secrets.
-- Never add real customer, identity, financial, or credential data.
-- Never claim execution or test success without actual evidence.
-
-## Final response required
-Return: branch, base/final SHA, report path, changed files, findings by severity, exact tests and outcomes, unresolved risks, and explicit confirmation that all hard prohibitions were respected.
+## Final response
+Return branch, base/head SHA, report path, changed files, findings by severity, exact test outcomes, unresolved risks, and confirmation that restricted operations were not performed.
