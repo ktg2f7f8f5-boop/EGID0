@@ -15,7 +15,7 @@
 - Frappe Desk is the staff/admin interface; Frappe Web Portal is the customer/expert interface.
 - No React, Vite, Supabase client, Supabase migrations, Node application manifest, or parallel frontend/backend belongs in this branch.
 - The original React/Supabase source snapshot is preserved only on `archive/react-supabase-original`; do not import, copy, build, or deploy it from the Frappe branch.
-- `frontend/` contains plain Frappe-oriented browser integration source and contract-test fixtures. Deployable assets must live under `frappe_app/egid_core/public/` and be explicitly registered by Frappe hooks/page metadata.
+- All application UI, templates, controllers, JavaScript and CSS must live inside `frappe_app/egid_core/` and be registered through Frappe hooks or page metadata. No repository-root `frontend/` directory or standalone web application belongs in this branch.
 - `agent-runtime/` is an optional, isolated AI review/supervision sidecar. It is not the ERP, system of record, or a prerequisite for Frappe installation. It cannot perform business writes, payments, merges, or deployments.
 - EGID is a controlled industrial brokerage/lifecycle platform, not an open self-service marketplace.
 

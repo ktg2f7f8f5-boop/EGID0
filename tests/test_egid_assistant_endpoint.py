@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 ENDPOINT = ROOT / "frappe_app/egid_core/api/v1/assistant.py"
-MODULE_NAME = "frappe_app.egid_core.api.v1.assistant"
+MODULE_NAME = "egid_core.api.v1.assistant"
 
 
 class FrappeError(Exception):
@@ -66,7 +66,7 @@ class AssistantEndpointTests(unittest.TestCase):
         self.requests.Timeout = type("Timeout", (self.requests.RequestException,), {})
         self.requests.post = Mock()
 
-        self.knowledge = types.ModuleType("frappe_app.egid_core.api.v1.assistant_knowledge")
+        self.knowledge = types.ModuleType("egid_core.api.v1.assistant_knowledge")
         self.knowledge.EGID_KNOWLEDGE_VERSION = "test-knowledge-v1"
         self.knowledge.get_assistant_knowledge = Mock(return_value="Approved EGID facts")
 
@@ -74,16 +74,10 @@ class AssistantEndpointTests(unittest.TestCase):
             "frappe": self.frappe,
             "frappe.utils": self.frappe.utils,
             "requests": self.requests,
-            "frappe_app": types.ModuleType("frappe_app"),
-            "frappe_app.egid_core": types.ModuleType("frappe_app.egid_core"),
-            "frappe_app.egid_core.api": types.ModuleType("frappe_app.egid_core.api"),
-            "frappe_app.egid_core.api.v1": types.ModuleType("frappe_app.egid_core.api.v1"),
-            "frappe_app.egid_core.api.v1.assistant_knowledge": self.knowledge,
-            # The production app is imported as egid_core by Frappe, while
-            # this isolated endpoint test loads it from the repository as
-            # frappe_app.egid_core. Stub the security dependency explicitly
-            # so the test exercises the endpoint rather than the import path.
             "egid_core": types.ModuleType("egid_core"),
+            "egid_core.api": types.ModuleType("egid_core.api"),
+            "egid_core.api.v1": types.ModuleType("egid_core.api.v1"),
+            "egid_core.api.v1.assistant_knowledge": self.knowledge,
             "egid_core.security": types.ModuleType("egid_core.security"),
         })
         self.modules_patch.start()
@@ -108,10 +102,7 @@ class AssistantEndpointTests(unittest.TestCase):
             return False
 
         sys.modules["egid_core.security"].has_conflicted_egid_roles = has_conflicted_egid_roles
-        for package_name in (
-            "frappe_app", "frappe_app.egid_core",
-            "frappe_app.egid_core.api", "frappe_app.egid_core.api.v1",
-        ):
+        for package_name in ("egid_core", "egid_core.api", "egid_core.api.v1"):
             sys.modules[package_name].__path__ = []
 
         spec = importlib.util.spec_from_file_location(MODULE_NAME, ENDPOINT)

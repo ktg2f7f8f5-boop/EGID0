@@ -1,1 +1,1 @@
-"""EGID Services DocType package."""
+"""EGID expert session DocType package."""

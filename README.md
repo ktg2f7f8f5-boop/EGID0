@@ -14,7 +14,6 @@ EGID is a centrally governed industrial opportunity, brokerage and project-lifec
 |---|---|---|
 | `frappe_app/egid_core/` | Authoritative EGID Frappe application, DocTypes, APIs, hooks and app assets | Active |
 | `frappe_app/egid_core/public/` | Assets packaged and served by Frappe hooks | Active |
-| `frontend/` | Frappe-oriented browser integration source and contract-test fixtures; not a standalone React/Vite application | Source under integration review |
 | `agent-runtime/` | Optional private AI review/supervision sidecar; not the ERP, not a transactional system of record, and not required to install or run Frappe | Separate optional service |
 | `tests/` | Frappe API, permission, security, browser-contract and metadata tests | Active |
 | `.github/workflows/frappe-v16-*.yml` | Disposable Frappe v16 + MariaDB runtime and browser acceptance | Active |

@@ -14,7 +14,7 @@
 - MariaDB 11.8 for transactional data.
 - Custom application: `frappe_app/egid_core`.
 - Frappe browser assets: `frappe_app/egid_core/public/`.
-- Browser integration sources and contract fixtures: `frontend/`.
+- All browser UI, templates, controllers and assets are owned by `frappe_app/egid_core/`; there is no separate root frontend.
 - Optional isolated AI review sidecar: `agent-runtime/`; it is not required to install or run the Frappe application.
 
 ## Work protocol

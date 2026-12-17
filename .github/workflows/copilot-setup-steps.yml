@@ -143,6 +143,7 @@ jobs:
           set -euo pipefail
           export PATH="$HOME/.local/bin:$PATH"
           bench get-app erpnext --branch version-16
+          bench get-app crm --branch version-16
           # The EGID app lives inside the monorepo, not in a standalone Git repository.
           # Bench requires a Git repository for a local get-app source, so create an
           # isolated temporary source copy without adding nested .git data to the checkout.
@@ -156,7 +157,7 @@ jobs:
           git -C "$EGID_SOURCE" commit -m "Prepare EGID Core source for Bench CI"
           bench get-app egid_core "$EGID_SOURCE" --skip-assets
 
-      - name: Create site and install ERPNext
+      - name: Create site and install ERPNext and CRM
         working-directory: frappe-bench
         shell: bash
         env:
@@ -169,6 +170,8 @@ jobs:
             --admin-password ci-only-admin-password \
             --no-mariadb-socket \
             --install-app erpnext
+          bench --site trial.local install-app crm
+          bench build --apps frappe,erpnext,crm
 
       - name: Install EGID Core and run migrations
         working-directory: frappe-bench
@@ -181,6 +184,7 @@ jobs:
           bench --site trial.local list-apps | tee installed-apps.txt
           grep -qx "frappe" installed-apps.txt
           grep -qx "erpnext" installed-apps.txt
+          grep -qx "crm" installed-apps.txt
           grep -qx "egid_core" installed-apps.txt
 
       - name: Run EGID Core Frappe runtime tests

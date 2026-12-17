@@ -20,6 +20,8 @@ The app currently contains a first vertical slice, not a complete EGID ERP:
 
 The module directories are architectural scaffolding. They do not claim that all module DocTypes, workflows, permissions, screens or end-to-end business journeys are implemented.
 
+All customer and staff UI, web templates, Desk pages, controllers, JavaScript and CSS are part of this Frappe application package. There is no separate root-level frontend.
+
 ## Runtime validation
 
 The `frappe-v16-runtime-checks` workflow installs EGID into a disposable Frappe v16 + MariaDB + Redis Bench and runs migrations and app tests.
