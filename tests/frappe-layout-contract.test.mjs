@@ -152,3 +152,20 @@ test("Python, workflow and Frappe asset filenames follow stable conventions with
     }
   }
 });
+
+
+test("Frappe CI Redis endpoints match each workflow's service topology", async () => {
+  const runtime = await readFile(path.join(root, ".github", "workflows", "frappe-v16-runtime-checks.yml"), "utf8");
+  const browser = await readFile(path.join(root, ".github", "workflows", "frappe-v16-browser-e2e.yml"), "utf8");
+  const copilot = await readFile(path.join(root, ".github", "workflows", "copilot-setup-steps.yml"), "utf8");
+
+  for (const workflow of [runtime, browser]) {
+    assert.match(workflow, /bench set-config -g redis_cache redis:\/\/egid-redis-cache:6379/);
+    assert.match(workflow, /bench set-config -g redis_queue redis:\/\/egid-redis-queue:6379/);
+    assert.match(workflow, /bench set-config -g redis_socketio redis:\/\/egid-redis-queue:6379/);
+  }
+
+  for (const key of ["redis_cache", "redis_queue", "redis_socketio"]) {
+    assert.match(copilot, new RegExp("bench set-config -g " + key + " redis://127\\.0\\.0\\.1:6379"));
+  }
+});
