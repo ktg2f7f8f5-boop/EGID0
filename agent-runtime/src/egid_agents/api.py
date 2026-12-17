@@ -34,7 +34,7 @@ class ReviewRequest(BaseModel):
 
 class GitHubReviewRequest(BaseModel):
     request: str = Field(min_length=1, max_length=8000)
-    ref: str = Field(default="main", max_length=100)
+    ref: str = Field(default="EGID-UNIFIED-FRAPPE-CORE", max_length=100)
 
 
 class AgentLifecycleRequest(BaseModel):
