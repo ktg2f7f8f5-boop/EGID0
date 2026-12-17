@@ -7,7 +7,7 @@ Do not point these commands at production or at a site containing real customer 
 ## Install and dependency order
 
 The repository runtime workflow provisions an isolated Frappe v16 + MariaDB environment,
-installs ERPNext, then installs EGID Core and Frappe CRM. Keep this dependency order
+installs ERPNext, then Frappe CRM, and installs EGID Core last. Keep this dependency order
 consistent with `.github/workflows/frappe-v16-runtime-checks.yml`.
 
 ## Runtime acceptance commands
