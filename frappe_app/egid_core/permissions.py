@@ -42,6 +42,8 @@ def _owner_query(user, staff_roles):
     from egid_core.security import has_conflicted_egid_roles
 
     user = user or frappe.session.user
+    if user == "Administrator":
+        return None
     roles = _roles(user)
     if user in {"Guest", "Administrator"} or has_conflicted_egid_roles(roles):
         return "1=0"
@@ -84,8 +86,10 @@ def service_request_query(user=None):
     from egid_core.security import _record_denial, has_conflicted_finance_roles
 
     user = user or frappe.session.user
+    if user == "Administrator":
+        return None
     roles = _roles(user)
-    if user in {"Guest", "Administrator"}:
+    if user == "Guest":
         return "1=0"
     if has_conflicted_finance_roles(roles):
         _record_denial("service_request.list", user, roles, "system_manager_finance_combo_denied")
@@ -114,12 +118,13 @@ def service_request_has_permission(doc, user=None, ptype=None):
         return False
     if roles.intersection(REQUEST_STAFF_ROLES):
         privileged_request_staff = {"System Manager", "EGID Project Manager", "EGID Brokerage Officer"}
-        if (
-            "EGID Finance Officer" in roles
-            and not roles.intersection(privileged_request_staff)
-            and ptype in ("write", "create", "delete", "submit", "cancel", "amend", "share")
-        ):
-            return False
+        if "EGID Finance Officer" in roles and not roles.intersection(privileged_request_staff):
+            if ptype == "read":
+                # True lets Frappe continue to the DocPerm check; None is a denial.
+                return True
+            if ptype in ("write", "create", "delete", "submit", "cancel", "amend", "share"):
+                return False
+        # This hook only denies exceptional Finance writes; True defers to DocPerm.
         return True
     if ptype == "read" and doc is not None:
         if "EGID Client" in roles:
@@ -171,8 +176,10 @@ def egid_project_query(user=None):
     from egid_core.security import _record_denial, has_conflicted_finance_roles
 
     user = user or frappe.session.user
+    if user == "Administrator":
+        return None
     roles = _roles(user)
-    if user in {"Guest", "Administrator"}:
+    if user == "Guest":
         return "1=0"
     if has_conflicted_finance_roles(roles):
         _record_denial("project.list", user, roles, "system_manager_finance_combo_denied")
@@ -195,8 +202,10 @@ def license_compliance_query(user=None):
     from egid_core.security import _record_denial, has_conflicted_finance_roles
 
     user = user or frappe.session.user
+    if user == "Administrator":
+        return None
     roles = _roles(user)
-    if user in {"Guest", "Administrator"}:
+    if user == "Guest":
         return "1=0"
     if has_conflicted_finance_roles(roles):
         _record_denial("license_compliance.list", user, roles,
@@ -225,6 +234,8 @@ def license_compliance_has_permission(doc, user=None, ptype=None):
             _record_denial("license_compliance." + str(ptype or "read"), user, roles,
                            "compliance_dual_role_denied")
             return False
+        # This hook is deny-only: True permits Frappe to continue to DocPerm.
+        # Designated staff may create/update through the controlled compliance workflow.
         return True
     return False
 
@@ -242,9 +253,11 @@ def erpnext_financial_report_query(user=None):
     from egid_core.security import _record_denial, has_conflicted_finance_roles
 
     user = user or frappe.session.user
+    if user == "Administrator":
+        return None
     roles = _roles(user)
     if (
-        user in {"Guest", "Administrator"}
+        user == "Guest"
         or (has_conflicted_finance_roles(roles) and not _is_owner_finance_read_only(roles))
         or not roles.intersection({"EGID Owner", "EGID Finance Officer"})
     ):
@@ -293,9 +306,11 @@ def erpnext_financial_record_query(user=None):
     from egid_core.security import _record_denial, has_conflicted_finance_roles
 
     user = user or frappe.session.user
+    if user == "Administrator":
+        return None
     roles = _roles(user)
     if (
-        user in {"Guest", "Administrator"}
+        user == "Guest"
         or (has_conflicted_finance_roles(roles) and not _is_owner_finance_read_only(roles))
         or not roles.intersection({"EGID Owner", "EGID Finance Officer"})
     ):
@@ -353,6 +368,7 @@ def egid_finance_record_has_permission(doc, user=None, ptype=None):
                        "finance_role_missing")
         return False
     if ptype in ("read", "report", "export", "print", "email"):
+        # True is non-denial; Frappe still enforces the matching DocPerm.
         return True
     if ptype in ("write", "create"):
         # Owner is permanently read-only, including accounts with a Finance role profile.
@@ -360,6 +376,7 @@ def egid_finance_record_has_permission(doc, user=None, ptype=None):
             _record_denial("financial_record." + str(ptype), user, roles,
                            "owner_finance_write_conflict")
             return False
+        # True is non-denial; Frappe still enforces DocPerm and the DocType controller.
         return True
     return False
 
@@ -379,8 +396,10 @@ def egid_project_has_permission(doc, user=None, ptype=None):
     if user == "Guest":
         return False
     if roles.intersection(PROJECT_STAFF_ROLES):
+        # True is non-denial; role-specific DocPerm grants determine the operation.
         return True
     if "EGID Owner" in roles:
+        # The business Owner is read-only; DocPerm still controls actual read access.
         return True if ptype == "read" else False
     if not roles.intersection({"EGID Brokerage Officer", "EGID Finance Officer"}):
         return False
@@ -403,8 +422,10 @@ def expert_session_query(user=None):
     from egid_core.security import has_conflicted_egid_roles
 
     user = user or frappe.session.user
+    if user == "Administrator":
+        return None
     roles = _roles(user)
-    if user in {"Guest", "Administrator"} or has_conflicted_egid_roles(roles):
+    if user == "Guest" or has_conflicted_egid_roles(roles):
         return "1=0"
     if roles.intersection(EXPERT_STAFF_ROLES):
         return None
@@ -439,8 +460,10 @@ def expert_availability_query(user=None):
     from egid_core.security import has_conflicted_egid_roles
 
     user = user or frappe.session.user
+    if user == "Administrator":
+        return None
     roles = _roles(user)
-    if user in {"Guest", "Administrator"}:
+    if user == "Guest":
         return "1=0"
     if has_conflicted_egid_roles(roles):
         return "1=0"

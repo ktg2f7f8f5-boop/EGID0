@@ -47,7 +47,7 @@ try {
       status.textContent.trim() === "" ||
       status.classList.contains("egid-portal__error")
     );
-  }, { timeout: 30000 });
+  }, undefined, { timeout: 30000 });
   const portalStatus = await clientPage.locator("#egid-portal-status").innerText();
   assert.equal(portalStatus, "", `Portal data API did not complete successfully: ${portalStatus}; page errors: ${results.pageErrors.join(" | ")}`);
   const requestsCount = await clientPage.locator("#egid-requests-count").innerText();
@@ -69,7 +69,7 @@ try {
     const loading = value => value && /جارٍ تحميل|Loading/.test(value.textContent || "");
     return stages && workflows && services && opportunities &&
       !loading(stages) && !loading(workflows) && !loading(services) && !loading(opportunities);
-  }, { timeout: 30000 });
+  }, undefined, { timeout: 30000 });
   assert.ok(await rc7.locator("#egid-customer-guide").isVisible(), "RC7 customer guide did not render");
   assert.ok(await rc7.locator("#egid-v16-project-stages .egid-portal__stage-card").count() > 0,
     "RC7 project stages did not render from the reference catalog API");
@@ -106,8 +106,8 @@ try {
   results.checks.push({ name: "rc7_guide_navigation_target_works", passed: true });
 
   await clientPage.locator("#egid-portal-language").click();
-  await clientPage.waitForFunction(() => document.querySelector("#egid-portal")?.getAttribute("dir") === "ltr");
-  await clientPage.waitForFunction(() => document.querySelector("#egid-customer-guide h2")?.textContent.includes("EGID Personal Guide"));
+  await clientPage.waitForFunction(() => document.querySelector("#egid-portal")?.getAttribute("dir") === "ltr", undefined, { timeout: 30000 });
+  await clientPage.waitForFunction(() => document.querySelector("#egid-customer-guide h2")?.textContent.includes("EGID Personal Guide"), undefined, { timeout: 30000 });
   assert.match(await clientPage.locator("h1[data-i18n='welcome']").innerText(), /^Welcome,/);
   assert.ok((await clientPage.locator("#egid-customer-guide h2").innerText()).includes("EGID Personal Guide"),
     "RC7 guide heading did not switch to English");
@@ -118,8 +118,8 @@ try {
   results.checks.push({ name: "english_ltr_toggle", passed: true });
 
   await clientPage.locator("#egid-portal-language").click();
-  await clientPage.waitForFunction(() => document.querySelector("#egid-portal")?.getAttribute("dir") === "rtl");
-  await clientPage.waitForFunction(() => document.querySelector("#egid-customer-guide h2")?.textContent.includes("المساعد الشخصي ودليل EGID"));
+  await clientPage.waitForFunction(() => document.querySelector("#egid-portal")?.getAttribute("dir") === "rtl", undefined, { timeout: 30000 });
+  await clientPage.waitForFunction(() => document.querySelector("#egid-customer-guide h2")?.textContent.includes("المساعد الشخصي ودليل EGID"), undefined, { timeout: 30000 });
   assert.match(await clientPage.locator("h1[data-i18n='welcome']").innerText(), /^مرحباً/);
   assert.ok((await clientPage.locator("#egid-customer-guide h2").innerText()).includes("دليل EGID"),
     "RC7 guide heading did not restore Arabic");

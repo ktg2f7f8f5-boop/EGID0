@@ -235,9 +235,9 @@ class TestEGIDBrokerageOwnerApproval(FrappeTestCase):
 
         doc = SimpleNamespace()
         with patch("frappe.get_roles", return_value={"EGID Owner", "EGID Finance Officer"}):
-            self.assertTrue(egid_finance_record_has_permission(
+            self.assertIs(egid_finance_record_has_permission(
                 doc, "dual-role-finance-test@example.test", "read"
-            ))
+            ), True)
             self.assertFalse(egid_finance_record_has_permission(
                 doc, "dual-role-finance-test@example.test", "write"
             ))

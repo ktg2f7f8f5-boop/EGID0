@@ -154,8 +154,8 @@ class TestEGIDSecurityControls(FrappeTestCase):
             ):
                 read = egid_finance_record_has_permission(doc, user, "read")
                 write = egid_finance_record_has_permission(doc, user, "write")
-                self.assertEqual(read is True, can_read, user)
-                self.assertEqual(write is True, can_write, user)
+                self.assertIs(read, can_read, user)
+                self.assertIs(write, can_write, user)
         with (
             patch("egid_core.permissions.frappe.get_roles", return_value={"System Manager", "EGID Finance Officer"}),
             patch("egid_core.security.frappe.log_error"),
@@ -665,7 +665,7 @@ class TestEGIDSecurityControls(FrappeTestCase):
                 patch("egid_core.security.frappe.logger"),
             ):
                 result = license_compliance_has_permission(doc, user, "read")
-                self.assertEqual(result is None, allowed, user)
+                self.assertIs(result, True if allowed else False, user)
 
     def test_expert_session_controller_rejects_mixed_staff_identity(self):
         from egid_core.egid_services.doctype.egid_expert_session.egid_expert_session import (

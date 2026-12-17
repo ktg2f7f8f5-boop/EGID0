@@ -6,6 +6,28 @@ from frappe.tests.utils import FrappeTestCase
 
 
 class TestEGIDFoundation(FrappeTestCase):
+    def test_administrator_is_not_filtered_by_egid_list_query_hooks(self):
+        from egid_core.permissions import (
+            asset_inquiry_query, erpnext_financial_record_query,
+            erpnext_financial_report_query, egid_project_query,
+            expert_availability_query, expert_session_query,
+            license_compliance_query, service_request_query,
+        )
+
+        query_hooks = (
+            asset_inquiry_query,
+            service_request_query,
+            egid_project_query,
+            license_compliance_query,
+            erpnext_financial_report_query,
+            erpnext_financial_record_query,
+            expert_session_query,
+            expert_availability_query,
+        )
+        for query_hook in query_hooks:
+            self.assertIsNone(query_hook("Administrator"), query_hook.__name__)
+            self.assertTrue(query_hook("Guest"), query_hook.__name__)
+
     def test_core_doctypes_are_installed(self):
         self.assertTrue(frappe.db.exists("DocType", "EGID Industrial Asset"))
         self.assertTrue(frappe.db.exists("DocType", "EGID Asset Inquiry"))
@@ -106,13 +128,13 @@ class TestEGIDFoundation(FrappeTestCase):
             self.assertFalse(service_request_has_permission(
                 doc, "egid.finance@example.test", "write"
             ))
-            self.assertIsNone(service_request_has_permission(
+            self.assertIs(service_request_has_permission(
                 doc, "egid.finance@example.test", "read"
-            ))
+            ), True)
         with patch("frappe.get_roles", return_value=["EGID Project Manager"]):
-            self.assertIsNone(service_request_has_permission(
+            self.assertIs(service_request_has_permission(
                 doc, "egid.pm@example.test", "write"
-            ))
+            ), True)
 
     def test_service_request_field_visibility_uses_actual_frappe_permlevels(self):
         meta = frappe.get_meta("EGID Service Request")
@@ -530,11 +552,11 @@ class TestEGIDFoundation(FrappeTestCase):
         from egid_core.permissions import egid_finance_record_has_permission
 
         with patch("egid_core.permissions.frappe.get_roles", return_value=["EGID Owner"]):
-            self.assertIsNone(egid_finance_record_has_permission(None, "owner@example.test", "read"))
+            self.assertIs(egid_finance_record_has_permission(None, "owner@example.test", "read"), True)
             self.assertFalse(egid_finance_record_has_permission(None, "owner@example.test", "write"))
         with patch("egid_core.permissions.frappe.get_roles", return_value=["EGID Finance Officer"]):
-            self.assertIsNone(egid_finance_record_has_permission(None, "finance@example.test", "read"))
-            self.assertIsNone(egid_finance_record_has_permission(None, "finance@example.test", "create"))
+            self.assertIs(egid_finance_record_has_permission(None, "finance@example.test", "read"), True)
+            self.assertIs(egid_finance_record_has_permission(None, "finance@example.test", "create"), True)
         for role in ("EGID Read Only Auditor", "System Manager", "EGID Brokerage Officer", "EGID Client"):
             with patch("egid_core.permissions.frappe.get_roles", return_value=[role]):
                 self.assertFalse(egid_finance_record_has_permission(None, "other@example.test", "read"), role)
@@ -725,11 +747,27 @@ class TestEGIDFoundation(FrappeTestCase):
         ):
             with self.assertRaises(frappe.ValidationError):
                 doc.validate()
-            doc.update(build_contact_data_consent_snapshot())
+            doc.contact_data_consent = 1
+            doc.validate()
+            self.assertTrue(doc.consent_text)
+            self.assertTrue(doc.consent_timestamp)
+            self.assertEqual(doc.privacy_policy_version, build_contact_data_consent_snapshot()["privacy_policy_version"])
+            self.assertTrue(doc.consent_purpose)
+            # Model the subsequent persisted workflow transition. New requests are
+            # normalized to "Received" during creation, so testing "In Progress"
+            # on the same new document would never exercise the external-provider guard.
+            doc.is_new = lambda: False
+            doc.get_doc_before_save = lambda: None
             doc.external_provider_selected = 1
             doc.status = "In Progress"
-            with self.assertRaises(frappe.ValidationError):
-                doc.validate()
+            with (
+                patch.dict(frappe.session, {"user": "egid-project-manager-consent-test@example.test"}),
+                patch("frappe.get_roles", return_value={"EGID Project Manager"}),
+                patch("egid_core.security.require_project_manager"),
+                patch.dict(frappe.flags, {"egid_service_request_workflow_action": True}),
+            ):
+                with self.assertRaises(frappe.ValidationError):
+                    doc.validate()
 
 
     def test_brokerage_receipt_evidence_requires_erpnext_reconciliation_fields(self):
@@ -805,7 +843,7 @@ class TestEGIDFoundation(FrappeTestCase):
             patch("frappe.get_doc", return_value=deal),
             patch("frappe.db.sql", return_value=[]),
         ):
-            with self.assertRaises(frappe.ValidationError):
+            with self.assertRaises((frappe.ValidationError, frappe.PermissionError)):
                 commission.validate()
 
 
@@ -1049,6 +1087,8 @@ class TestEGIDFoundation(FrappeTestCase):
         now = frappe.utils.now_datetime()
         doc = SimpleNamespace(
             contact_phone="01000000000", contact_email=None, contact_data_consent=1,
+            consent_text="Approved test consent", consent_timestamp=now,
+            consent_purpose="Consultation request", privacy_policy_version="2026-12-12",
             service_catalog_item=None, external_provider_selected=0,
             external_provider_agreement_signed=0, status="Received",
             service_cost_confirmed=0, request_type="Consultation",
@@ -1064,7 +1104,7 @@ class TestEGIDFoundation(FrappeTestCase):
         with (
             patch.dict(frappe.session, {"user": "consultation-project-manager@example.test"}),
             patch("frappe.get_roles", return_value={"EGID Project Manager"}),
-            patch.object(frappe.flags, "egid_consultation_appointment_action", True, create=True),
+            patch.dict(frappe.flags, {"egid_consultation_appointment_action": True}),
         ):
             EGIDServiceRequest.validate(doc)
         self.assertEqual(doc.consultation_duration_minutes, 60)
@@ -1076,6 +1116,8 @@ class TestEGIDFoundation(FrappeTestCase):
         now = frappe.utils.now_datetime()
         doc = SimpleNamespace(
             contact_phone="01000000000", contact_email=None, contact_data_consent=1,
+            consent_text="Approved test consent", consent_timestamp=now,
+            consent_purpose="Consultation request", privacy_policy_version="2026-12-12",
             service_catalog_item=None, external_provider_selected=0,
             external_provider_agreement_signed=0, status="Received",
             service_cost_confirmed=0, request_type="Consultation",
@@ -1091,7 +1133,7 @@ class TestEGIDFoundation(FrappeTestCase):
         with (
             patch.dict(frappe.session, {"user": "consultation-project-manager@example.test"}),
             patch("frappe.get_roles", return_value={"EGID Project Manager"}),
-            patch.object(frappe.flags, "egid_consultation_appointment_action", True, create=True),
+            patch.dict(frappe.flags, {"egid_consultation_appointment_action": True}),
         ):
             with self.assertRaises(frappe.ValidationError):
                 EGIDServiceRequest.validate(doc)

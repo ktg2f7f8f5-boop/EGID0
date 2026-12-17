@@ -26,6 +26,48 @@ jobs:
         run: |
           python -m compileall -q frappe_app/egid_core
           python -m compileall -q agent-runtime/src
+      - name: Verify Frappe source package contents
+        run: |
+          mkdir -p "$RUNNER_TEMP/egid-dist"
+          (
+            cd frappe_app
+            python setup.py sdist --dist-dir "$RUNNER_TEMP/egid-dist"
+          )
+          python - <<'PY'
+          import os
+          import tarfile
+          from pathlib import Path
+
+          archives = list((Path(os.environ["RUNNER_TEMP"]) / "egid-dist").glob("egid_core-*.tar.gz"))
+          if not archives:
+              raise SystemExit("Frappe source distribution was not created")
+          with tarfile.open(archives[0], "r:gz") as package:
+              members = package.getnames()
+          required = (
+              "egid_core/modules.txt",
+              "egid_core/hooks.py",
+              "egid_core/public/js/egid-portal-rc7-catalog.js",
+              "egid_core/public/css/egid-portal-rc7-catalog.css",
+          )
+          missing = [
+              item for item in required
+              if not any(name.endswith(item) for name in members)
+          ]
+          if missing:
+              raise SystemExit("Frappe source distribution is missing: " + ", ".join(missing))
+          doctype_json = [
+              name for name in members
+              if "/doctype/" in name and name.endswith(".json")
+          ]
+          if len(doctype_json) != 25:
+              raise SystemExit(
+                  f"Expected 25 EGID DocType definitions in package, found {len(doctype_json)}"
+              )
+          print(
+              "Frappe package verified: modules.txt, hooks, portal assets, "
+              f"and {len(doctype_json)} DocType definitions included."
+          )
+          PY
       - name: Install Agent Runtime test dependencies
         run: python -m pip install -e ./agent-runtime
       - name: Run Agent Runtime unit and recovery tests

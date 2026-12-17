@@ -27,13 +27,13 @@ jobs:
           docker network create egid-browser-test
           docker run -d --name egid-db --network egid-browser-test \
             -e MARIADB_ROOT_PASSWORD=egid_ci_root \
-            mariadb:11.8 \
+            ghcr.io/mariadb/mariadb:11.8-noble \
             --character-set-server=utf8mb4 \
             --collation-server=utf8mb4_unicode_ci \
             --skip-character-set-client-handshake \
             --innodb-snapshot-isolation=OFF
-          docker run -d --name egid-redis-cache --network egid-browser-test redis:7-alpine
-          docker run -d --name egid-redis-queue --network egid-browser-test redis:7-alpine
+          docker run -d --name egid-redis-cache --network egid-browser-test public.ecr.aws/docker/library/redis:7-alpine
+          docker run -d --name egid-redis-queue --network egid-browser-test public.ecr.aws/docker/library/redis:7-alpine
           for attempt in $(seq 1 60); do
             if docker exec egid-db mariadb-admin ping -h 127.0.0.1 -uroot -pegid_ci_root --silent >/dev/null 2>&1; then break; fi
             if [ "$attempt" -eq 60 ]; then docker logs egid-db; exit 1; fi
@@ -42,10 +42,10 @@ jobs:
           docker exec egid-redis-cache redis-cli ping | grep -q PONG
           docker exec egid-redis-queue redis-cli ping | grep -q PONG
 
-      - name: Start Frappe v16 container with browser-accessible web port
+      - name: Start Frappe v16 build image with browser-accessible web port
         run: |
           docker run -d --name egid-backend --network egid-browser-test -p 127.0.0.1:8000:8000 \
-            --entrypoint bash frappe/erpnext:v16.63.0 -lc "sleep infinity"
+            --entrypoint bash ghcr.io/frappe/build:version-16 -lc "sleep infinity"
 
       - name: Prepare Node and Yarn inside Frappe container
         shell: bash
@@ -60,6 +60,22 @@ jobs:
             /usr/local/bin/yarn --version
           '
 
+      - name: Initialize pinned Frappe v16 Bench and ERPNext
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec -u frappe egid-backend bash -lc '
+            set -euo pipefail
+            cd /home/frappe
+            bench init --frappe-branch v16.63.0 \
+              --frappe-path https://github.com/frappe/frappe \
+              --no-procfile --no-backups --skip-redis-config-generation \
+              --verbose /home/frappe/frappe-bench
+            cd /home/frappe/frappe-bench
+            bench get-app --branch v16.63.0 erpnext https://github.com/frappe/erpnext
+            bench build --apps frappe,erpnext
+          '
+
       - name: Install EGID, ERPNext and CRM into a disposable Bench
         shell: bash
         run: |
@@ -72,7 +88,7 @@ jobs:
             set -euo pipefail
             export PATH="/usr/local/bin:$PATH"
             cd /home/frappe/frappe-bench
-            ./env/bin/pip install -e apps/egid_core
+            bench pip install -e apps/egid_core
             bench get-app --branch version-16 crm https://github.com/frappe/crm
             printf "\negid_core\n" >> sites/apps.txt
             bench set-config -g db_host egid-db
@@ -115,6 +131,7 @@ jobs:
         run: |
           set -euo pipefail
           EGID_E2E_PASSWORD="$(openssl rand -hex 32)"
+          echo "::add-mask::$EGID_E2E_PASSWORD"
           echo "EGID_E2E_PASSWORD=$EGID_E2E_PASSWORD" >> "$GITHUB_ENV"
           docker exec -u frappe -e EGID_E2E_PASSWORD="$EGID_E2E_PASSWORD" egid-backend bash -lc '
             set -euo pipefail
