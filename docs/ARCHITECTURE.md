@@ -11,7 +11,7 @@
 - MariaDB is the target transactional database.
 
 ## Legacy boundary
-React/Vite, Supabase client code, Supabase SQL migrations and the old standalone preview are archived under `legacy/react-supabase/`. They are not active build/runtime dependencies and must not be imported, executed, deployed or used as a second writer. The archived migrations are retained for historical review and possible controlled domain reconciliation only; do not apply them to production.
+React/Vite source, Supabase client code, historical SQL migrations and the standalone preview are preserved on the separate EGID0 branch `archive/react-supabase-original`. The active Frappe branch contains no such application or migration paths. The archive is not an active build/runtime dependency and must not be imported, copied into this branch, executed, deployed or used as a second writer. Historical migrations are evidence only; do not apply them to production.
 
 ## Domain and security invariants
 - Modular monolith with explicit boundaries among CRM, Assets, Brokerage, Services, Projects, Finance, Compliance and Operations.
