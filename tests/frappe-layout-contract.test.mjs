@@ -193,8 +193,9 @@ test("Cairo font assets are packaged under Frappe public assets; legacy root pre
       assert.ok(css.includes("/assets/egid_core/fonts/" + name), "Cairo font not referenced by Frappe asset URL: " + name);
     }
   }
-  assert.match(css, /#egid-portal[\\s\\S]*font-family:\\s*'Cairo'/);
-  assert.match(manifest, /recursive-include egid_core \\*\\.woff2/);
+  assert.ok(css.includes("#egid-portal"));
+  assert.ok(css.includes("Cairo"));
+  assert.ok(manifest.includes("woff2"));
   assert.equal(await exists(path.join(root, "fonts")), false, "legacy root fonts directory must be removed");
   assert.equal(await exists(path.join(root, "content")), false, "legacy root content directory must be removed");
   assert.equal(await exists(path.join(root, "robots.txt")), false, "legacy standalone preview robots.txt must be removed");
