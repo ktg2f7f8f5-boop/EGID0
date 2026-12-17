@@ -15,7 +15,7 @@
 |---|---|---|---:|---|
 | EGID-UNIFIED-FRAPPE-CORE | e18bd720fc47 | Protected | 488 | Still mixed; React/Supabase artifacts remain until PR #104 is approved and merged |
 | main | 7da2d548c6dd | Unprotected | 475 | Mixed legacy stack; intentionally untouched |
-| chore/frappe-only-repository-cleanup | 95d32d9b7861 | Unprotected | 372 | Frappe-only tree after current cleanup changes |
+| chore/frappe-only-repository-cleanup | 68d4d35d6d97 | Unprotected | 371 | Frappe-only tree; Cairo assets packaged in-app; no legacy root preview assets |
 | archive/react-supabase-original | 04a679859107 | Unprotected | 253 | Preserved React/Vite/Supabase snapshot; no Frappe app package |
 
 Only the cleanup branch is currently verified as Frappe-only. A clean feature branch does not automatically clean the canonical branch or the other historical branches.
@@ -36,7 +36,7 @@ Classification is based on recursive tree-path inspection at the time of this re
 | audit/phase0-baseline-2026-12-06 | Legacy non-Frappe | dc039baa | unprotected |
 | chore/ast18-content-dedup | Mixed: Frappe + legacy stack | dd1b39f1 | unprotected |
 | chore/egid0-manual-only-unconfigured-deploys | Legacy non-Frappe | 60f425db | unprotected |
-| chore/frappe-only-repository-cleanup | Frappe-only working branch | 95d32d9b | unprotected |
+| chore/frappe-only-repository-cleanup | Frappe-only working branch | 68d4d35d6d97 | unprotected |
 | codex/egid0-controlled-implementation | Legacy non-Frappe | d9220522 | unprotected |
 | codex/egid0-egid3-frappe-reuse-audit-20261214 | Mixed: Frappe + legacy stack | fe028b78 | unprotected |
 | codex/egid0-frappe-client-registration-complete-20261214 | Mixed: Frappe + legacy stack | 1a238801 | unprotected |
@@ -163,6 +163,12 @@ Other open PRs currently target main or older intermediate branches rather than 
 9. All three disposable setup paths now install Frappe CRM before EGID Core, matching hooks.py required_apps.
 10. The Frappe core checks no longer install or run the optional agent-runtime package; that service retains its own independent workflow.
 11. A repository-layout contract test now checks app identity, modules.txt package mapping, DocType JSON/controller/package paths, Page module paths, web route controller names, public asset references, CRM install order and forbidden legacy artifacts.
+12. Six Cairo WOFF2 subsets and the OFL license were moved from the repository root into `frappe_app/egid_core/public/fonts/`; `MANIFEST.in` packages them and portal CSS loads them from Frappe asset URLs.
+13. The obsolete root service-catalog JSON duplicate and standalone-preview `robots.txt` were removed; the canonical service seed remains inside `egid_core/egid_services/`.
+14. Portal browser acceptance now checks that Cairo regular and bold Arabic font faces load from the packaged Frappe assets.
+15. Architecture, security, acceptance and execution documents now distinguish the Frappe-only branch from any external legacy preview data ownership; no production cutover is implied.
+16. Agent Runtime review is restricted to the canonical Frappe branch and this cleanup branch; legacy React/SQL extensions are excluded, and its default ref is canonical.
+17. CodeQL now scans the canonical Frappe branch. Validation workflows use per-ref concurrency groups to cancel superseded future runs. Copilot setup is manual-only, not an automatic PR check.
 
 ## Remaining repository and branch risks
 
@@ -176,11 +182,13 @@ Other open PRs currently target main or older intermediate branches rather than 
 
 ## CI evidence and release gate
 
-- Commit b0f2e3ec4afa ran Frappe Core Checks and failed 3 of 52 tests. The failure exposed two stale tests importing the removed frontend adapter and an over-strict test assumption that every Desk Page requires a Python controller. Both issues were corrected in commit 95d32d9b7861.
-- The corrected commit is 95d32d9b786185417819b6d6a209d020d23f38aa. Its new CI results must be checked before this branch is considered build-ready.
-- Runtime, browser, Copilot setup and static checks must all complete successfully on the exact final HEAD SHA.
-- A passing static check is not a successful Frappe runtime migration or browser acceptance.
-- PR #104 remains draft and unmerged. No deployment has been performed.
+- The initial cleanup commit `b0f2e3ec4afa` failed 3 of 52 tests. The failures exposed stale frontend-adapter imports and an over-strict Desk Page controller assumption; those issues were corrected in the subsequent cleanup commits.
+- Static Frappe Core run **2037** passed **58/58** tests on source snapshot `cce17e12c4a78bbd6221ed087a13eb2724a583a8`. The source distribution check verified `modules.txt`, hooks, portal assets and all 25 DocType definitions.
+- The current audited branch snapshot is `68d4d35d6d97bac81c0c71d9e614a012abaa8abd`, with 371 tracked files and no root `fonts/`, `content/` or `robots.txt` preview artifacts. The changes after the static pass are the Frappe install-order guide and workflow concurrency settings; exact-head reruns remain required.
+- Browser acceptance run **532** was still in progress on the source-equivalent snapshot; runtime validation run **1386**, Agent Runtime run **262** and CodeQL run **166** were queued at report time. Do not infer success from queued or in-progress runs.
+- The optional Copilot setup workflow is manual-only and is not a required PR check while `main` remains untouched. The Frappe runtime and browser workflows independently validate the disposable installation path.
+- A passing static check is not a successful Frappe runtime migration or browser acceptance. All required checks must pass on the same final HEAD SHA.
+- PR #104 remains draft and unmerged. No deployment or production data operation has been performed.
 
 ## Branch and naming standard for future work
 
