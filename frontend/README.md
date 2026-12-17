@@ -1,13 +1,17 @@
-# EGID frontend runtime assets
+# Frappe browser integration sources
 
-The published standalone entry point at the repository root loads these first-party runtime assets:
+This directory contains plain JavaScript/CSS integration sources and contract-test fixtures for the Frappe web experience. It is **not** a React, Vite, Node application, or standalone preview.
+
+## File ownership
 
 - `egid-frappe-client.js` — same-origin Frappe session/CSRF API adapter.
-- `egid-frappe-workflows.js` — controlled workflow helpers.
-- `egid-gpt-assistant.js` — legacy assistant compatibility layer.
-- `egid-assistant-hub.js` — unified Local/GPT/Gemini assistant interface.
-- `egid-mobile-polish.css` — iOS safe-area, viewport, rotation and assistant layout corrections.
+- `egid-frappe-workflows.js` — browser workflow helpers that call the Frappe API.
+- `egid-assistant-hub.js`, `egid-gpt-assistant.js` — assistant interface adapters; provider secrets remain server-side.
+- `egid-customer-guide.js` — customer guidance UI.
+- `egid-map-polish.js`, `egid-map-polish.css`, `egid-mobile-polish.css`, `egid-navigation-polish.js` — presentation and navigation enhancements.
 
-The root preview can use the offline Local knowledge pack. GPT and Gemini require a deployed same-origin Frappe server, authenticated session, and server-side provider secrets. A configured secret is not proof of upstream connectivity.
+## Deployment rule
 
-The service worker caches all first-party runtime assets as part of its app shell. Remote services and live account data are not represented as available offline.
+The deployable app assets are the files under `frappe_app/egid_core/public/` that are explicitly registered in Frappe hooks or DocType/page metadata. Files in this directory are source/integration material and must not be assumed to be served by Frappe unless a corresponding hook, template, or page reference exists.
+
+The Frappe-first CI workflow syntax-checks the supported browser sources and contract tests. Keep browser code vanilla JavaScript/CSS and same-origin; do not add React/Vite/Supabase dependencies or a parallel build system.

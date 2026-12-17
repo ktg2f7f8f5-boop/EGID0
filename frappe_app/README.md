@@ -1,8 +1,11 @@
 # EGID Core — Frappe v16 primary application
 
-EGID Core is the custom Frappe application for the EGID industrial-development platform.
+EGID Core is the authoritative custom Frappe application for the EGID industrial-development platform.
 
-**Active architecture:** Frappe Framework v16 is the application shell and business-logic platform. Frappe Desk is the staff/administration interface; Frappe Web Portal is the customer/expert interface. React/Vite/Supabase are isolated in the repository's `legacy/react-supabase/` archive and are not active dependencies or runtime services.
+**Runtime:** Frappe Framework v16 + ERPNext v16 + Frappe CRM v16 + MariaDB 11.8.  
+**Application package:** `frappe_app/egid_core`.
+
+Frappe Desk is the staff/administration interface; Frappe Web Portal is the customer/expert interface. The application owns EGID business records, permissions, workflows, APIs, and the deployable assets under `egid_core/public/`.
 
 ## Current implementation status
 
@@ -17,17 +20,19 @@ The app currently contains a first vertical slice, not a complete EGID ERP:
 
 The module directories are architectural scaffolding. They do not claim that all module DocTypes, workflows, permissions, screens or end-to-end business journeys are implemented.
 
-## Disposable Frappe runtime validation
+## Runtime validation
 
 The `frappe-v16-runtime-checks` workflow installs EGID into a disposable Frappe v16 + MariaDB + Redis Bench and runs migrations and app tests.
 
 The `frappe-v16-browser-e2e` workflow starts the Frappe web server, provisions a disposable Website User with only the EGID Client role, and runs Chromium checks for guest denial, client login, owner-scoped portal response, and Arabic/English RTL/LTR switching.
 
-These are temporary CI environments. They do not create a persistent public preview or production service. Browser acceptance is valid only when the workflow completes successfully and its artifact is available.
+These are temporary CI environments. They do not create a persistent public preview or production service. Browser acceptance is valid only when the workflow completes successfully and its evidence artifact is available.
 
 ## Data ownership and migration safety
 
-Frappe/MariaDB is the target transactional system of record. Legacy preview code and Supabase migrations are archived only. Do not restore parallel Frappe/legacy writes. A future domain migration requires inventory, field mapping, stable IDs, rehearsal, reconciliation, permission tests, rollback and explicit acceptance.
+Frappe/MariaDB is the sole active transactional system of record. No React/Vite/Supabase application files, packages, migrations or workflows belong in this branch. The original non-Frappe source snapshot is preserved on `archive/react-supabase-original` for historical reference only; it is not a runtime dependency.
+
+A future data migration requires inventory, field mapping, stable IDs, rehearsal, reconciliation, permission tests, rollback and explicit acceptance.
 
 ## Roles
 
