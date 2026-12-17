@@ -115,10 +115,10 @@ test("Frappe runtime and browser workflows install CRM before EGID Core and use 
     const crmInstall = workflow.indexOf("bench --site " + site + " install-app crm");
     const egidInstall = workflow.indexOf("bench --site " + site + " install-app egid_core");
     assert.ok(crmInstall >= 0 && egidInstall > crmInstall, name + " workflow must install CRM before EGID Core");
-    assert.match(workflow, /printf "\\negid_core\\n" >> sites\\/apps\\.txt/);
+    assert.ok(workflow.includes('printf "\\negid_core\\n" >> sites/apps.txt'));
   }
-  assert.match(runtime, /docker cp frappe_app\/\. egid-backend:/);
-  assert.match(browser, /docker cp frappe_app\/\. egid-backend:/);
+  assert.ok(runtime.includes("docker cp frappe_app/. egid-backend:"));
+  assert.ok(browser.includes("docker cp frappe_app/. egid-backend:"));
   for (const workflow of [runtime, browser, copilot]) {
     assert.match(workflow, /v16\.63\.0/);
     assert.match(workflow, /--branch version-16/);
@@ -165,13 +165,13 @@ test("Frappe CI Redis endpoints match each workflow's service topology", async (
   const copilot = await readFile(path.join(root, ".github", "workflows", "copilot-setup-steps.yml"), "utf8");
 
   for (const workflow of [runtime, browser]) {
-    assert.match(workflow, /bench set-config -g redis_cache redis:\/\/egid-redis-cache:6379/);
-    assert.match(workflow, /bench set-config -g redis_queue redis:\/\/egid-redis-queue:6379/);
-    assert.match(workflow, /bench set-config -g redis_socketio redis:\/\/egid-redis-queue:6379/);
+    assert.ok(workflow.includes("bench set-config -g redis_cache redis://egid-redis-cache:6379"));
+    assert.ok(workflow.includes("bench set-config -g redis_queue redis://egid-redis-queue:6379"));
+    assert.ok(workflow.includes("bench set-config -g redis_socketio redis://egid-redis-queue:6379"));
   }
 
   for (const key of ["redis_cache", "redis_queue", "redis_socketio"]) {
-    assert.match(copilot, new RegExp("bench set-config -g " + key + " redis://127\\.0\\.0\\.1:6379"));
+    assert.ok(copilot.includes("bench set-config -g " + key + " redis://127.0.0.1:6379"));
   }
 });
 
