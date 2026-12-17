@@ -1327,6 +1327,9 @@ class TestEGIDFoundation(FrappeTestCase):
             "area_sqm": 1000,
             "transaction_type": "Sale",
             "currency": "EGP",
+            "land_area_sqm": 0,
+            "built_area_sqm": 0,
+            "asking_price": 0,
         })
         # Empty Frappe Float fields materialize as 0.0 and must not block a valid submission.
         doc.validate()

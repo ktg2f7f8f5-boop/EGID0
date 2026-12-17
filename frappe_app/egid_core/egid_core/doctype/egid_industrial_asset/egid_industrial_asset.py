@@ -57,10 +57,15 @@ class EGIDIndustrialAsset(Document):
 
         for fieldname in ("land_area_sqm", "built_area_sqm", "asking_price"):
             value = self.get(fieldname)
-            if value is not None and value < 0:
-                frappe.throw("%s must be non-negative." % fieldname.replace("_", " ").title())
-        if self.land_area_sqm is not None and self.land_area_sqm == 0:
-            frappe.throw("Land area must be greater than zero when supplied.")
+            # Optional Frappe numeric fields may materialize as 0.0 when omitted.
+            if value in (None, "", 0, 0.0):
+                continue
+            try:
+                numeric_value = float(value)
+            except (TypeError, ValueError):
+                frappe.throw("%s must be a valid number when supplied." % fieldname.replace("_", " ").title())
+            if not math.isfinite(numeric_value) or numeric_value < 0:
+                frappe.throw("%s must be a finite non-negative number." % fieldname.replace("_", " ").title())
 
         if self.currency and self.currency not in ("EGP", "USD", "EUR"):
             frappe.throw("Unsupported currency.")
