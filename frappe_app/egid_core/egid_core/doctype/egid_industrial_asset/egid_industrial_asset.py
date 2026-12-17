@@ -45,8 +45,15 @@ class EGIDIndustrialAsset(Document):
 
         for fieldname in ("plot_length_m", "plot_width_m", "building_height_m", "clear_height_m", "electrical_capacity_kva"):
             value = self.get(fieldname)
-            if value not in (None, "") and (not math.isfinite(float(value)) or float(value) <= 0):
-                frappe.throw("%s must be greater than zero when supplied." % fieldname.replace("_", " ").title())
+            # Frappe materializes blank Float fields as 0.0; treat that framework default as not supplied.
+            if value in (None, "", 0, 0.0):
+                continue
+            try:
+                numeric_value = float(value)
+            except (TypeError, ValueError):
+                frappe.throw("%s must be a valid positive number when supplied." % fieldname.replace("_", " ").title())
+            if not math.isfinite(numeric_value) or numeric_value < 0:
+                frappe.throw("%s must be a valid positive number when supplied." % fieldname.replace("_", " ").title())
 
         for fieldname in ("land_area_sqm", "built_area_sqm", "asking_price"):
             value = self.get(fieldname)

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const asset = JSON.parse(await readFile(new URL("../frappe_app/egid_core/egid_core/doctype/egid_industrial_asset/egid_industrial_asset.json", import.meta.url), "utf8"));
+const controller = await readFile(new URL("../frappe_app/egid_core/egid_core/doctype/egid_industrial_asset/egid_industrial_asset.py", import.meta.url), "utf8");
 const fields = new Map(asset.fields.map((field) => [field.fieldname, field]));
 
 test("Frappe industrial asset DocType carries plot, building and infrastructure evidence fields", () => {
@@ -24,4 +25,9 @@ test("technical dimensions and capacity are numeric fields", () => {
   for (const name of ["plot_length_m","plot_width_m","building_height_m","clear_height_m","electrical_capacity_kva"]) {
     assert.equal(fields.get(name)?.fieldtype, "Float", name);
   }
+});
+
+test("optional technical Float defaults do not block Frappe asset creation", () => {
+  assert.match(controller, /value in \(None, "", 0, 0\.0\)/);
+  assert.match(controller, /not math\.isfinite\(numeric_value\) or numeric_value < 0/);
 });
