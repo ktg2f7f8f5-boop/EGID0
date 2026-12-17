@@ -1,6 +1,6 @@
 # EGID0 documentation index
 
-Use this index as the entry point for current Frappe architecture, implementation decisions, operating status and historical evidence.
+Use this index as the entry point for current Frappe architecture, implementation decisions, operating status and release evidence.
 
 ## Current authority and layout
 
@@ -9,8 +9,8 @@ Use this index as the entry point for current Frappe architecture, implementatio
 - [Repository agent instructions](../AGENTS.md) — branch, architecture, security and execution rules.
 - [Frappe application guide](../frappe_app/README.md) — application scope, implementation status and release gates.
 - [Frappe testing guide](../frappe_app/TESTING.md) — disposable Frappe v16 + MariaDB validation.
-- [Frappe v16 completion master plan and AI review gates](EGID_FRAPPE_COMPLETION_MASTER_PLAN_AND_AI_REVIEW_GATES_2026-12-12.md) — phased build order, canonical ownership, reviewer boundaries and release acceptance.
-- [Current readiness](CURRENT_READINESS_2026-12-12.md) — latest dated Frappe readiness snapshot; verify against the current commit before relying on it.
+- [Frappe v16 completion master plan and AI review gates](EGID_FRAPPE_COMPLETION_MASTER_PLAN_AND_AI_REVIEW_GATES_2026-12-12.md).
+- [Current readiness](CURRENT_READINESS_2026-12-12.md) — dated Frappe readiness snapshot; verify against the current commit before relying on it.
 - [Canonical branch and source reconciliation](EGID_CANONICAL_BRANCH_AND_SOURCE_RECONCILIATION_2026-12-14.md) — branch inventory, source dispositions and Frappe-native completion queue.
 
 ## Product and domain references
@@ -37,11 +37,9 @@ Use this index as the entry point for current Frappe architecture, implementatio
 - [Backup and disaster recovery plan](EGID_BACKUP_AND_DISASTER_RECOVERY_PLAN_2026-12-12.md).
 - [Runtime backup/restore drill runbook](EGID_RUNTIME_BACKUP_RESTORE_DRILL_RUNBOOK_2026-12-12.md).
 
-## Historical records — not current runtime instructions
+## Historical records
 
-- [Initial security review snapshot](archive/SECURITY_REVIEW_HISTORICAL_2026-12-03.md) — historical Supabase/PostGIS inspection, retained for audit history only.
-- [Initial engineering audit](ENGINEERING_AUDIT_2026-12-03.md) — historical baseline from 2026-12-03; not a statement of the current runtime.
-- Historical React/Vite/Supabase source, migrations and old bundles are preserved on the separate branch `archive/react-supabase-original`; they are not part of this Frappe branch.
+The 2026-12-03 React/Vite/Supabase implementation, database/security audits, password-policy report and Supabase/PostGIS remediation notes are preserved in the separate branch `archive/react-supabase-original`. They are not active Frappe documentation, configuration, dependencies or runtime instructions. Do not use those historical records to direct current Frappe operations.
 
 ## Maintenance rules
 
