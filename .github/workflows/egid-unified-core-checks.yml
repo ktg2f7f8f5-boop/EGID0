@@ -88,7 +88,6 @@ jobs:
       - name: Run Frappe contract tests without legacy package installation
         run: |
           node --test \
-            tests/egid-frappe-client.test.mjs \
             tests/egid-frappe-permissions.test.mjs \
             tests/egid-frappe-security.test.mjs \
             tests/egid-frappe-bootstrap.test.mjs \

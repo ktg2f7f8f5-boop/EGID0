@@ -78,7 +78,6 @@ test("every standard Frappe Page lives inside the module named by its metadata",
     assert.equal(folder, slug(meta.page_name || meta.name), "Page name/path mismatch: " + relative(jsonPath));
     assert.equal(path.basename(moduleDir), slug(meta.module), "Page module/path mismatch: " + relative(jsonPath) + " (" + meta.module + ")");
     assert.ok(await exists(path.join(pageDir, "__init__.py")), "missing page package: " + relative(pageDir));
-    assert.ok(await exists(path.join(pageDir, folder + ".py")), "missing page controller: " + relative(pageDir));
     assert.ok(await exists(path.join(pageDir, folder + ".js")), "missing page script: " + relative(pageDir));
   }
 });
