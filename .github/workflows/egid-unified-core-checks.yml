@@ -8,6 +8,10 @@ on:
     branches:
       - EGID-UNIFIED-FRAPPE-CORE
 
+concurrency:
+  group: egid-core-checks-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

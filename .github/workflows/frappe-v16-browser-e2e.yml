@@ -9,6 +9,10 @@ on:
       - EGID-UNIFIED-FRAPPE-CORE
   workflow_dispatch:
 
+concurrency:
+  group: egid-frappe-browser-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

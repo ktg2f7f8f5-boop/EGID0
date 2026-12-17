@@ -19,6 +19,10 @@ on:
   schedule:
     - cron: '19 15 * * 2'
 
+concurrency:
+  group: egid-codeql-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
