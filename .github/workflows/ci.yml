@@ -1,10 +1,10 @@
-name: EGID0 CI
+name: EGID0 CI (Frappe-only structure)
 
 on:
   push:
-    branches: [main]
+    branches: [main, EGID-UNIFIED-FRAPPE-CORE, chore/frappe-only-strip-legacy-ui]
   pull_request:
-    branches: [main]
+    branches: [main, EGID-UNIFIED-FRAPPE-CORE]
   workflow_dispatch:
 
 permissions:
@@ -15,64 +15,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: Test, build, and package verified delivery
+  structure:
+    name: Assert Frappe app tree present; no Vite package.json
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
-      - name: Checkout EGID0
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
-      - name: Run security and workflow contract tests
-        run: npm test
-      - name: Type-check and build
-        run: npm run build
-      - name: Archive production build for controlled deployment
-        uses: actions/upload-artifact@v4
-        with:
-          name: egid0-vite-dist
-          path: dist/
-          if-no-files-found: error
-          retention-days: 14
-      - name: Assemble complete source and UI delivery package
+      - uses: actions/checkout@v4
+      - name: Require frappe_app
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p delivery/EGID0
-          git archive --format=tar HEAD | tar -xf - -C delivery/EGID0
-          rm -f delivery/EGID0/EGID-Workspace-Foundation.zip
-          rm -f delivery/EGID0/EGID0_Starter_Kit_v0.2.zip
-          rm -f delivery/EGID0/EGID0_build_foundation_v0.1.zip
-          mkdir -p delivery/EGID0/build
-          cp -a dist/. delivery/EGID0/build/
-          cat > delivery/EGID0/DELIVERY-MANIFEST.txt <<EOF
-          EGID0 VERIFIED DELIVERY PACKAGE
-          Repository: ${GITHUB_REPOSITORY}
-          Commit: ${GITHUB_SHA}
-          Ref: ${GITHUB_REF}
-          Built at (UTC): $(date -u +%Y-%m-%dT%H:%M:%SZ)
-          Validation: npm test; npm run build
-          Contents: tracked source, documentation, SQL schema/migrations, tests, configuration examples, and production UI build.
-          Excluded: .git history, node_modules, local .env files, secrets, and historical nested starter ZIP files.
-          Environment: test/preview only. Not production certified.
-          EOF
-          (
-            cd delivery/EGID0
-            find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
-          )
-          cd delivery
-          zip -qr "../EGID0-Delivery-${GITHUB_SHA}.zip" EGID0
-      - name: Upload complete delivery package
-        uses: actions/upload-artifact@v4
-        with:
-          name: egid0-complete-delivery
-          path: EGID0-Delivery-${{ github.sha }}.zip
-          if-no-files-found: error
-          retention-days: 30
+          test -d frappe_app || { echo "::error::frappe_app missing"; exit 1; }
+          if test -f package.json; then
+            echo "::error::package.json must not exist on Frappe-only product path"
+            exit 1
+          fi
+          if test -f App.tsx || test -f supabase.ts; then
+            echo "::error::legacy React/Supabase entry files must not exist"
+            exit 1
+          fi
+          if test -d supabase/migrations && ls supabase/migrations/*.sql >/dev/null 2>&1; then
+            echo "::error::supabase/migrations must be empty on Frappe-only path"
+            exit 1
+          fi
+          echo "Structure OK: frappe_app present; Vite/Supabase client tree absent."
