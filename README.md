@@ -1,46 +1,50 @@
-name: Deploy EGID0 preview to GitHub Pages
+# EGID0 — بوابة مصر للتنمية الصناعية (Frappe-only)
 
-on:
-  push:
-    branches: ["main"]
-  workflow_dispatch:
+مسار المنتج المعتمد: **Frappe Framework + ERPNext + تطبيق `egid_core`**.
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+## الحالة
 
-concurrency:
-  group: "egid0-pages"
-  cancel-in-progress: true
+- فرع التكامل المرجعي: `EGID-UNIFIED-FRAPPE-CORE`
+- فرع التنظيف هذا: `chore/frappe-only-strip-legacy-ui`
+- أُزيلت طبقة React/Vite/Supabase من شجرة المستودع (ملفات Git فقط).
+- **لا يمس** قواعد بيانات حية ولا ملكية بيانات تاريخية (انظر ADR-002).
 
-jobs:
-  build:
-    name: Build Vite site
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      - uses: actions/configure-pages@v5
-      - run: npm install --no-audit --no-fund
-      - run: npm run build
-        env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: ./dist
+## البنية الأساسية
 
-  deploy:
-    name: Deploy EGID0 preview
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+| المسار | الدور |
+|--------|--------|
+| `frappe_app/` | تطبيق Frappe (`egid_core`) — DocTypes · hooks · permissions |
+| `docs/` | وثائق ومعايير جودة |
+| `reports/` | تقارير تدقيق |
+
+## ما لم يعد جزءاً من المنتج
+
+- لا `App.tsx` / Vite / `package.json` لتطبيق الواجهة
+- لا `supabase/` migrations أو client في الشجرة
+- لا تشغيل `npm run build` كمسار إنتاج
+
+معاينات HTML ثابتة قد تبقى للمرجع البصري فقط؛ التشغيل الحقيقي عبر **Bench + Frappe**.
+
+## التشغيل (مختصر)
+
+```bash
+# على بيئة Bench معتمدة
+bench get-app /path/to/EGID0   # أو ربط apps/egid_core من frappe_app
+bench --site <site> install-app egid_core
+bench --site <site> migrate
+```
+
+التفاصيل والبوابات: `docs/` و Stage 8 transfer package.
+
+## الفروع
+
+| فرع | الاستخدام |
+|-----|-----------|
+| `EGID-UNIFIED-FRAPPE-CORE` | تكامل Frappe |
+| `chore/frappe-only-strip-legacy-ui` | تنظيف legacy UI/DB client |
+| `main` | لا يُعتمد للبناء حتى مراجعة الجودة |
+
+## الأمان
+
+- لا تضع مفاتيح حقيقية في المستودع.
+- الصلاحيات عبر Roles / Permission Manager / User Permissions في Frappe.
