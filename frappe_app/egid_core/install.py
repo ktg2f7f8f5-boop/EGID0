@@ -235,16 +235,27 @@ def ensure_configured_owner_roles():
         )
     return True
 
+def ensure_cairo_time():
+    """Frappe falls back to India time. Appointments and the log need Cairo time; a zone someone chose is kept."""
+    settings = frappe.get_single("System Settings")
+    if settings.time_zone in (None, "", "Asia/Kolkata"):
+        settings.time_zone = "Africa/Cairo"
+        settings.flags.ignore_mandatory = True
+        settings.save(ignore_permissions=True)
+
+
 def before_install():
     ensure_roles()
 
 
 def after_install():
     ensure_roles()
+    ensure_cairo_time()
 
 
 def after_migrate():
     """Restore EGID roles, seed missing unpublished service drafts and AST-18, then sync portal."""
+    ensure_cairo_time()
     ensure_roles()
     ensure_configured_owner_roles()
     ensure_erpnext_finance_doc_permissions()

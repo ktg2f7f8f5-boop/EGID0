@@ -67,6 +67,7 @@
     if (button) button.hidden = !allowed;
   }
 
+  const STRUCTURES = { Steel: ["هيكل معدني (جمالون)", "Steel"], "Reinforced Concrete": ["خرساني", "Reinforced concrete"], Mixed: ["مختلط", "Mixed"], Other: ["أخرى", "Other"] };
   function mapAsset(row) {
     const typeAr = {
       "Industrial Land": "أرض صناعية", Factory: "مصنع", Warehouse: "مخزن",
@@ -77,7 +78,8 @@
       Workshop: "Workshop", "Full Project": "Full Project", Opportunity: "Opportunity"
     };
     const transactionAr = { Sale: "بيع", Lease: "إيجار", Investment: "شراكة / استثمار" };
-    const areaValue = row.land_area_sqm != null ? row.land_area_sqm : row.area_sqm;
+    // The server stores an empty number as 0; that means "not provided".
+    const areaValue = Number(row.land_area_sqm) || Number(row.area_sqm) || null;
     const area = areaValue == null ? "" : Number(areaValue).toLocaleString();
     const name = (isArabic() ? row.title_ar : row.title_en) || row.asset_title || row.name;
     let cadVertices = null;
@@ -115,9 +117,11 @@
       opEn: row.transaction_type || "",
       area: area ? area + " م²" : tr("غير محدد","Not provided"),
       areaNum: areaValue == null ? null : Number(areaValue),
-      price: row.asking_price == null ? tr("السعر غير مدرج","Price not listed") : Number(row.asking_price).toLocaleString() + " " + (row.currency || "EGP"),
-      power: tr("غير متاح","Not provided"),
-      struct: tr("غير محدد","Not specified"),
+      price: !Number(row.asking_price) ? tr("السعر غير مدرج","Price not listed") : Number(row.asking_price).toLocaleString() + " " + (row.currency || "EGP"),
+      power: Number(row.electrical_capacity_kva) ? Number(row.electrical_capacity_kva).toLocaleString() + " kVA" : tr("غير متاح","Not provided"),
+      struct: (STRUCTURES[row.building_structure_type] || ["غير محدد", "Not specified"])[0],
+      structEn: (STRUCTURES[row.building_structure_type] || ["غير محدد", "Not specified"])[1],
+      specs: row,
       license: row.license_status || tr("حالة الترخيص غير متاحة","Licence status unavailable"),
       desc: row.description_ar || row.description || "",
       descEn: row.description_en || row.description || "",

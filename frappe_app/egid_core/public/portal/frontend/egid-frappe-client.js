@@ -124,6 +124,8 @@
       submitIndustrialAsset: (input) => request("egid_core.api.v1.assets.submit_asset", input, "POST"),
       submitAssetInquiry: (input) => request("egid_core.api.v1.assets.submit_inquiry", input, "POST"),
       getMyPortalOverview: () => request("egid_core.api.v1.projects.get_my_egid_portal_overview"),
+      getMyNotices: () => request("egid_core.api.v1.notices.get_my_notices"),
+      markNoticesRead: () => request("egid_core.api.v1.notices.mark_all_read", {}, "POST"),
       getRequestMessages: (name) => request("egid_core.api.v1.messages.get_messages", { service_request: name }),
       sendRequestMessage: (name, body) => request("egid_core.api.v1.messages.send_message", { service_request: name, body }, "POST"),
       getMyRequirement: () => request("egid_core.api.v1.requirements.get_my_requirement"),
