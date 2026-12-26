@@ -381,8 +381,8 @@
         if (!options.has(pick[key])) pick[key] = "";
         return `<select data-pick="${key}" aria-label="${tr(arabic, english)}" style="margin:0"><option value="">${tr(arabic, english)}: ${tr("الكل", "All")}</option>${
           [...options].map(([id, text]) => `<option value="${esc(id)}"${id === pick[key] ? " selected" : ""}>${esc(text)}</option>`).join("")}</select>`;
-      }).join("") + `<input data-pick="area" type="number" min="0" style="margin:0" value="${esc(pick.area)}" placeholder="${tr("أقل مساحة م²", "Minimum area m²")}" aria-label="${tr("أقل مساحة م²", "Minimum area m²")}">
-        <input data-pick="price" type="number" min="0" style="margin:0" value="${esc(pick.price)}" placeholder="${tr("أعلى سعر ج.م", "Maximum price EGP")}" aria-label="${tr("أعلى سعر ج.م", "Maximum price EGP")}">
+      }).join("") + `<input data-pick="area" type="number" min="0" style="margin:0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;padding:10px 12px;font:inherit;width:100%" value="${esc(pick.area)}" placeholder="${tr("أقل مساحة م²", "Minimum area m²")}" aria-label="${tr("أقل مساحة م²", "Minimum area m²")}">
+        <input data-pick="price" type="number" min="0" style="margin:0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;padding:10px 12px;font:inherit;width:100%" value="${esc(pick.price)}" placeholder="${tr("أعلى سعر ج.م", "Maximum price EGP")}" aria-label="${tr("أعلى سعر ج.م", "Maximum price EGP")}">
         <select data-pick="sort" aria-label="${tr("الترتيب", "Sort")}" style="margin:0">${[["", "الأحدث", "Newest"], ["area", "الأكبر مساحة", "Largest area"], ["price", "الأقل سعرًا", "Lowest price"]]
     .map(([id, arabic, english]) => `<option value="${id}"${id === pick.sort ? " selected" : ""}>${tr(arabic, english)}</option>`).join("")}</select>
         <small id="egid-opp-count" role="status" style="grid-column:1/-1;color:var(--sec)"></small>`;
@@ -538,7 +538,7 @@
         ${messages.length ? messages.map((item) => `<div style="margin:0 0 8px;padding:10px 12px;border-radius:12px;border:1px solid ${item.from_egid ? "var(--gold)" : "var(--line)"}">
           <small style="color:var(--sec)">${item.from_egid ? tr("رد رسمي من EGID", "Official EGID reply") : tr("رسالتك", "Your message")} · ${esc(minute(item.sent_on))}</small>
           <div style="white-space:pre-wrap;margin-top:3px">${esc(item.body)}</div></div>`).join("") : empty(tr("لا توجد رسائل بعد", "No messages yet"))}
-        <textarea id="egid-message-body" rows="4" maxlength="5000" aria-label="${tr("رسالتك", "Your message")}" placeholder="${tr("اكتب رسالتك إلى فريق EGID", "Write to the EGID team")}"></textarea>
+        <textarea id="egid-message-body" rows="4" style="margin:8px 0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;padding:10px 12px;font:inherit;width:100%" maxlength="5000" aria-label="${tr("رسالتك", "Your message")}" placeholder="${tr("اكتب رسالتك إلى فريق EGID", "Write to the EGID team")}"></textarea>
         <button class="btn" type="button" data-egid-send-message="${esc(name)}">${tr("إرسال الرسالة", "Send message")}</button></div>`);
     } catch (error) { toastM(esc(error.message)); }
   }
@@ -575,7 +575,7 @@
         ${select("first_city", tr("المدينة المفضلة", "Preferred city"), cityOptions("first_city"))}
         ${select("second_city", tr("المدينة البديلة", "Alternative city"), cityOptions("second_city"))}
         ${number("minimum_area_sqm", tr("أقل مساحة م²", "Minimum area m²"))}${number("maximum_budget", tr("أقصى ميزانية ج.م", "Maximum budget EGP"))}
-        <textarea id="egid-need-details" rows="3" maxlength="2000" aria-label="${tr("تفاصيل أخرى", "More details")}" placeholder="${tr("تفاصيل أخرى", "More details")}">${esc(saved.details || "")}</textarea>
+        <textarea id="egid-need-details" rows="3" style="margin:8px 0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;padding:10px 12px;font:inherit;width:100%" maxlength="2000" aria-label="${tr("تفاصيل أخرى", "More details")}" placeholder="${tr("تفاصيل أخرى", "More details")}">${esc(saved.details || "")}</textarea>
         <button class="btn" type="button" data-egid-save-requirement>${tr("حفظ", "Save")}</button></div>`);
     } catch (error) { toastM(esc(error.message)); }
   }
