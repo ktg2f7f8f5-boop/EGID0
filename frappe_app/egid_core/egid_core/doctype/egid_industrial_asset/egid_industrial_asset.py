@@ -44,7 +44,7 @@ class EGIDIndustrialAsset(Document):
         from egid_core.classification import normalize_location, validate_activity
         normalize_location(self)
         validate_activity(self)
-        if self.area_sqm is not None and self.area_sqm <= 0:
+        if (self.area_sqm or 0) < 0:
             frappe.throw(_("Area must be greater than zero."))
 
         for fieldname in ("plot_length_m", "plot_width_m", "building_height_m", "clear_height_m", "electrical_capacity_kva"):
@@ -58,6 +58,13 @@ class EGIDIndustrialAsset(Document):
                 frappe.throw("%s must be a valid positive number when supplied." % fieldname.replace("_", " ").title())
             if not math.isfinite(numeric_value) or numeric_value < 0:
                 frappe.throw("%s must be a valid positive number when supplied." % fieldname.replace("_", " ").title())
+
+        if self.payment_method not in ("Installments", "Cash or Installments"):
+            self.down_payment_percent = self.installment_months = 0
+        if not 0 <= float(self.down_payment_percent or 0) <= 100:
+            frappe.throw(_("Down payment must be between 0 and 100 percent."))
+        if int(self.installment_months or 0) < 0:
+            frappe.throw(_("Installment period cannot be negative."))
 
         for fieldname in ("land_area_sqm", "built_area_sqm", "asking_price"):
             value = self.get(fieldname)
@@ -73,6 +80,8 @@ class EGIDIndustrialAsset(Document):
         # Blank floats become 0.0, so only a recorded area being replaced by zero is an error here.
         # The submission API rejects an explicitly entered zero.
         before = self.get_doc_before_save()
+        if before and before.area_sqm and not self.area_sqm:
+            frappe.throw(_("Area must be greater than zero."))
         if before and before.land_area_sqm and self.land_area_sqm == 0:
             frappe.throw(_("Land area must be greater than zero when supplied."))
 

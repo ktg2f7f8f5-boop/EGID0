@@ -2294,7 +2294,7 @@ view = function(name, arg) {
       </div>
       <div class="chips">${cats.map(([val, lbl]) => `<span class="chip ${filter === val ? 'on' : ''}" data-filter="${val}">${lbl}</span>`).join('')}</div>
       <div class="group">${list.map(a => `<div class="cell" data-go="opp" data-arg="${esc(a.id)}"><div style="flex:1"><div>${esc(isAr ? a.name : (a.nameEn || a.name))}</div><div class="s">${esc(isAr ? (a.type || '') : (a.typeEn || a.type || ''))} · ${esc(isAr ? a.city : (a.cityEn || a.city))} · ${esc(a.area)} · ${esc(a.price)} · <span class="v9-tag">${a.verificationStage || 14}/14</span></div></div><span class="chev">›</span></div>`).join('')}</div>
-      ${cmp.length >= 2 ? `<div class="card"><h3>⚖️ ${isAr ? 'مقارنة الأصول المحددة' : 'Selected Assets Comparison'}</h3><table class="v9-tbl"><thead><tr><th>${isAr ? 'الأصل' : 'Asset'}</th><th>${isAr ? 'المساحة' : 'Area'}</th><th>${isAr ? 'السعر' : 'Price'}</th></tr></thead><tbody>${cmp.map(x => `<tr><td>${esc(x.id)}</td><td>${esc(x.area)}</td><td>${esc(x.price)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+      ${cmp.length >= 2 && window.egidCompareTable ? window.egidCompareTable(cmp) : ''}
       <button class="btn sec" id="btn-submit-asset">➕ ${isAr ? 'إضافة مصنع / مخزن / ورشة / أرض / مشروع' : 'Add Factory / Warehouse / Workshop / Land / Project'}</button>
       <p class="note">${t('disc')}</p>` };
   }

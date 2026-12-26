@@ -83,6 +83,13 @@ doc_events = {
         doctype: {"on_update": "egid_core.governance.record_save", "after_delete": "egid_core.governance.record_delete"}
         for doctype in GOVERNED
     },
+    # These three also tell the people concerned, after the step is logged.
+    **{
+        doctype: {"on_update": ["egid_core.governance.record_save", f"egid_core.notices.{handler}"],
+                  "after_delete": "egid_core.governance.record_delete"}
+        for doctype, handler in {"EGID Service Request": "on_service_request", "EGID Request Message": "on_request_message",
+                                 "EGID Project": "on_project"}.items()
+    },
 }
 
 # Frappe Desk is the primary staff/administration interface. Frappe Web Portal is

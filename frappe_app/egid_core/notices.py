@@ -1,0 +1,74 @@
+"""In-app notices about requests, replies and projects: a title and the record number, never its content or contacts."""
+import frappe
+from frappe import _
+
+LINKED = ("EGID Service Request", "EGID Request Message", "EGID Project")
+REQUEST_STAFF = ("EGID Project Manager", "EGID Brokerage Officer")
+
+
+def _staff(*roles):
+    from egid_core.security import has_conflicted_egid_roles
+
+    users = frappe.get_all("Has Role", {"role": ["in", roles], "parenttype": "User"}, pluck="parent", distinct=True)
+    active = frappe.get_all("User", {"name": ["in", users or [""]], "enabled": 1, "user_type": "System User"}, pluck="name")
+    return [user for user in active if user != "Administrator" and not has_conflicted_egid_roles(set(frappe.get_roles(user)))]
+
+
+def _send(doc, users, message, *values, include_actor=False):
+    """A notice is a courtesy: a failure is logged and never cancels the work it describes."""
+    for user in {user for user in users if user and user != "Guest" and (include_actor or user != frappe.session.user)}:
+        frappe.db.savepoint("egid_notice")
+        try:
+            language = frappe.db.get_value("User", user, "language") or "ar"
+            title = _(message, lang=language).format(*[_(value, lang=language) for value in values])
+            frappe.get_doc({"doctype": "Notification Log", "type": "Alert", "for_user": user, "title": title,
+                            "document_type": doc.doctype, "document_name": doc.name}).insert(ignore_permissions=True)
+        except Exception:
+            frappe.db.rollback(save_point="egid_notice")
+            frappe.log_error(title="EGID notice was not delivered")
+
+
+def _changed(doc, field):
+    before = doc.get_doc_before_save()
+    return before is not None and before.get(field) != doc.get(field)
+
+
+def on_service_request(doc, method=None):
+    if doc.get_doc_before_save() is None:
+        _send(doc, _staff(*REQUEST_STAFF), "New request: {0}", doc.name)
+        _send(doc, [doc.requested_by], "We received your request {0}.", doc.name, include_actor=True)
+        return
+    if _changed(doc, "status"):
+        _send(doc, [doc.requested_by], "Request {0}: {1}", doc.name, doc.status)
+    if _changed(doc, "assigned_to"):
+        _send(doc, [doc.assigned_to], "Request {0} was assigned to you.", doc.name)
+
+
+def on_request_message(doc, method=None):
+    if doc.get_doc_before_save() is not None and not _changed(doc, "status"):
+        return
+    request = doc.service_request
+    if doc.kind == "Client Message":
+        if doc.status == "New":
+            _send(doc, _staff(*REQUEST_STAFF), "New client message on request {0}", request)
+    elif doc.status == "Pending Review":
+        _send(doc, _staff("EGID Verification Officer"), "An official reply on request {0} awaits your review", request)
+    elif doc.status == "Reviewed":
+        approvers = set(_staff("EGID Owner", "EGID Project Manager")) - {doc.author, doc.reviewed_by}
+        _send(doc, approvers, "An official reply on request {0} awaits your approval", request)
+    elif doc.status == "Rejected":
+        _send(doc, [doc.author], "Your reply on request {0} was returned with a reason", request)
+    elif doc.status == "Sent":
+        owner = frappe.db.get_value("EGID Service Request", request, "requested_by")
+        _send(doc, [owner], "EGID replied to your request {0}.", request)
+
+
+def on_project(doc, method=None):
+    before = doc.get_doc_before_save()
+    if before is None or not doc.client_user:
+        return
+    old = {row.name: row.status for row in before.milestones}
+    if _changed(doc, "project_status"):
+        _send(doc, [doc.client_user], "Project {0}: {1}", doc.name, doc.project_status)
+    elif any(row.name in old and old[row.name] != row.status for row in doc.milestones):
+        _send(doc, [doc.client_user], "A step in project {0} was updated.", doc.name)

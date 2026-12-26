@@ -106,6 +106,7 @@
       const register = links.querySelector('a[href="/egid-register"]');
       if (register) register.hidden = context.authenticated;
     }
+    loadNotices().catch(() => {});
     return context;
   }
   const isClient = () => Boolean(context && context.capabilities && context.capabilities.view_own_portal);
@@ -530,6 +531,59 @@
     return result;
   };
 
+  // Up to three opportunities side by side. A value nobody recorded shows as missing, never as a guess.
+  const SERVICE = { Connected: ["موصل", "Connected"], Available: ["متاح", "Available"], "Not Available": ["غير متاح", "Not available"], Pending: ["قيد التوصيل", "Pending"] };
+  const PAYMENT = { Cash: ["نقدًا", "Cash"], Installments: ["تقسيط", "Installments"], "Cash or Installments": ["نقدًا أو تقسيط", "Cash or installments"], Negotiable: ["قابل للتفاوض", "Negotiable"] };
+  window.egidCompareTable = (assets) => {
+    const word = (list, id) => list[id] && tr(...list[id]);
+    const metres = (number) => Number(number) ? `${Number(number).toLocaleString()} ${tr("م", "m")}` : "";
+    const specs = (asset) => asset.specs || {};
+    const rows = [
+      [tr("النشاط", "Activity"), (a) => tr(a.sector, a.sectorEn)],
+      [tr("المدينة", "City"), (a) => tr(a.city, a.cityEn)],
+      [tr("المساحة", "Area"), (a) => a.area],
+      [tr("المباني", "Built area"), (a) => Number(specs(a).built_area_sqm) ? `${Number(specs(a).built_area_sqm).toLocaleString()} ${tr("م²", "m²")}` : ""],
+      [tr("أبعاد الأرض", "Plot size"), (a) => metres(specs(a).plot_length_m) && metres(specs(a).plot_width_m) ? `${metres(specs(a).plot_length_m)} × ${metres(specs(a).plot_width_m)}` : ""],
+      [tr("الارتفاع الصافي", "Clear height"), (a) => metres(specs(a).clear_height_m)],
+      [tr("الهيكل", "Structure"), (a) => tr(a.struct, a.structEn)],
+      [tr("الكهرباء", "Power"), (a) => a.power],
+      [tr("الغاز", "Gas"), (a) => word(SERVICE, specs(a).natural_gas_status)],
+      [tr("المياه", "Water"), (a) => word(SERVICE, specs(a).water_status)],
+      [tr("الصرف", "Drainage"), (a) => word(SERVICE, specs(a).drainage_status)],
+      [tr("السعر", "Price"), (a) => a.price],
+      [tr("السداد", "Payment"), (a) => word(PAYMENT, specs(a).payment_method)],
+      [tr("المقدم", "Down payment"), (a) => Number(specs(a).down_payment_percent) ? `${Number(specs(a).down_payment_percent)}%` : ""],
+      [tr("مدة التقسيط", "Installments"), (a) => Number(specs(a).installment_months) ? `${Number(specs(a).installment_months)} ${tr("شهر", "months")}` : ""]
+    ];
+    return `<div class="card" id="egid-compare"><h3>⚖️ ${tr("مقارنة الفرص المحددة", "Selected opportunities")}</h3><div style="overflow-x:auto"><table class="v9-tbl">
+      <thead><tr><th></th>${assets.map((a) => `<th>${esc(tr(a.name, a.nameEn || a.name))}</th>`).join("")}</tr></thead>
+      <tbody>${rows.map(([label, read]) => [label, assets.map(read)]).filter(([, values]) => values.some(Boolean))
+        .map(([label, values]) => `<tr><th>${label}</th>${values.map((item) => `<td>${esc(item || "—")}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`;
+  };
+
+  // The bell shows this account's own notices from the server.
+  let notices = null;
+  function loadNotices() {
+    if (!isClient()) return Promise.resolve();
+    return api.getMyNotices().then((data) => {
+      notices = data;
+      const badge = document.getElementById("bellN");
+      if (badge) { badge.textContent = data.unread; badge.hidden = !data.unread; }
+    });
+  }
+  async function openNotices() {
+    const title = "🔔 " + tr("الإشعارات", "Notifications");
+    if (!context) await loadContext().catch(() => {});
+    if (!isClient()) { showSheet(title, context && context.authenticated ? staffPanel() : signInPanel()); return; }
+    try {
+      await loadNotices();
+      showSheet(title, `<div data-egid-fixed><div class="group">${notices.items.length ? notices.items.map((item) => `<div class="cell" data-go="${item.about === "project" ? "projects" : "acc"}">
+          <div style="flex:1">${item.read ? "" : "● "}${item.read ? esc(item.title) : `<b>${esc(item.title)}</b>`}<div class="s">${esc(minute(item.sent_on))}</div></div></div>`).join("") : empty(tr("لا توجد إشعارات", "No notifications"))}</div>
+        ${notices.unread ? `<button class="btn sec" type="button" data-egid-notices-read>✓ ${tr("تحديد الكل كمقروء", "Mark all read")}</button>` : ""}</div>`);
+    } catch (error) { toastM(esc(error.message)); }
+  }
+  document.getElementById("bellBtn").onclick = openNotices;
+
   // The conversation about one request. A reply appears here only after EGID has approved it.
   async function openMessages(name) {
     try {
@@ -721,6 +775,7 @@
   const ACTIONS = [
     ["#egid-rq-send", (node) => sendRequest(node)],
     ["[data-egid-reload]", () => { overviewRequest = null; context = null; rerender(); }],
+    ["[data-egid-notices-read]", () => api.markNoticesRead().then(loadNotices).then(() => closeAll()).catch((error) => toastM(esc(error.message)))],
     ["[data-egid-messages]", (node) => openMessages(node.dataset.egidMessages)],
     ["[data-egid-send-message]", (node) => sendMessage(node)],
     ["[data-egid-requirement]", () => openRequirement()],
