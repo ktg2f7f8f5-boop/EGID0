@@ -123,6 +123,7 @@
       listStoreProducts: (filters) => request("egid_core.api.v1.store.list_products", filters || {}),
       submitIndustrialAsset: (input) => request("egid_core.api.v1.assets.submit_asset", input, "POST"),
       submitAssetInquiry: (input) => request("egid_core.api.v1.assets.submit_inquiry", input, "POST"),
+      acknowledgeViewing: (name) => request("egid_core.api.v1.brokerage.acknowledge_viewing", { name }, "POST"),
       getMyPortalOverview: () => request("egid_core.api.v1.projects.get_my_egid_portal_overview"),
       getMyNotices: () => request("egid_core.api.v1.notices.get_my_notices"),
       markNoticesRead: () => request("egid_core.api.v1.notices.mark_all_read", {}, "POST"),

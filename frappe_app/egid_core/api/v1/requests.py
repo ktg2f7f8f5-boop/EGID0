@@ -80,7 +80,8 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
     limit_submissions("service_request")
     if str(contact_data_consent).lower() not in ("1", "true", "yes"):
         frappe.throw(_("يلزم قبول موافقة الخصوصية قبل إرسال الطلب."))
-    if request_type not in ("Service Request", "Consultation", "Industrial Opportunity", "Product Quotation"):
+    if request_type not in ("Service Request", "Consultation", "Industrial Opportunity", "Product Quotation",
+                            "Complaint", "Personal Data Request"):
         frappe.throw(_("نوع الطلب غير صحيح."))
     if project_reference and frappe.db.get_value(
         "EGID Project", project_reference, "client_user"

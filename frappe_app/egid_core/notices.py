@@ -2,7 +2,7 @@
 import frappe
 from frappe import _
 
-LINKED = ("EGID Service Request", "EGID Request Message", "EGID Project")
+LINKED = ("EGID Service Request", "EGID Request Message", "EGID Project", "EGID Asset Inquiry", "EGID Brokerage Viewing")
 REQUEST_STAFF = ("EGID Project Manager", "EGID Brokerage Officer")
 
 
@@ -72,3 +72,20 @@ def on_project(doc, method=None):
         _send(doc, [doc.client_user], "Project {0}: {1}", doc.name, doc.project_status)
     elif any(row.name in old and old[row.name] != row.status for row in doc.milestones):
         _send(doc, [doc.client_user], "A step in project {0} was updated.", doc.name)
+
+
+def on_asset_inquiry(doc, method=None):
+    if doc.get_doc_before_save() is None:
+        title = {"Viewing": "New viewing request: {0}", "Deal": "New deal request: {0}"}.get(doc.inquiry_kind, "New asset inquiry: {0}")
+        _send(doc, _staff("EGID Brokerage Officer"), title, doc.name)
+        _send(doc, [doc.requested_by], "EGID was notified of your request {0}.", doc.name, include_actor=True)
+        return
+    if _changed(doc, "status"):
+        _send(doc, [doc.requested_by], "Request {0}: {1}", doc.name, doc.status)
+    if _changed(doc, "assigned_to"):
+        _send(doc, [doc.assigned_to], "Request {0} was assigned to you.", doc.name)
+
+
+def on_viewing(doc, method=None):
+    if doc.get_doc_before_save() is None or _changed(doc, "status") or _changed(doc, "scheduled_at"):
+        _send(doc, [doc.client], "Your viewing {0}: {1}", doc.name, doc.status)

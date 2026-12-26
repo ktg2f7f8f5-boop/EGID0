@@ -18,7 +18,7 @@ class EGIDFinancePolicy(Document):
         })
         if duplicate_version:
             frappe.throw(_("رقم الإصدار مستخدم بالفعل لهذا الرمز؛ استخدم إصداراً جديداً."))
-        if self.policy_basis not in ("Percentage", "Fixed Amount"):
+        if self.policy_basis not in ("Percentage", "Fixed Amount", "Rent Months"):
             frappe.throw(_("أساس قيمة السياسة غير معتمد."))
         if self.policy_value is None or self.policy_value < 0:
             frappe.throw(_("قيمة السياسة لا يمكن أن تكون سالبة أو فارغة."))

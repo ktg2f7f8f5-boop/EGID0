@@ -1,0 +1,392 @@
+{
+ "creation": "2026-12-26 00:00:00.000000",
+ "modified": "2026-12-26 00:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "docstatus": 0,
+ "idx": 0,
+ "doctype": "Workspace",
+ "name": "EGID",
+ "label": "EGID",
+ "title": "EGID",
+ "module": "EGID Core",
+ "app": "egid_core",
+ "type": "Workspace",
+ "icon": "organization",
+ "public": 1,
+ "is_hidden": 0,
+ "for_user": "",
+ "parent_page": "",
+ "sequence_id": 1.0,
+ "content": "[{\"id\": \"egid-h\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\">EGID</span>\", \"col\": 12}}, {\"id\": \"egid-c0\", \"type\": \"card\", \"data\": {\"card_name\": \"Requests\", \"col\": 4}}, {\"id\": \"egid-c1\", \"type\": \"card\", \"data\": {\"card_name\": \"Assets and Brokerage\", \"col\": 4}}, {\"id\": \"egid-c2\", \"type\": \"card\", \"data\": {\"card_name\": \"Projects and Licences\", \"col\": 4}}, {\"id\": \"egid-c3\", \"type\": \"card\", \"data\": {\"card_name\": \"Finance\", \"col\": 4}}, {\"id\": \"egid-c4\", \"type\": \"card\", \"data\": {\"card_name\": \"Site Content\", \"col\": 4}}, {\"id\": \"egid-c5\", \"type\": \"card\", \"data\": {\"card_name\": \"Governance\", \"col\": 4}}]",
+ "links": [
+  {
+   "type": "Card Break",
+   "label": "Requests",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 5,
+   "link_type": "DocType"
+  },
+  {
+   "type": "Link",
+   "label": "EGID Service Request",
+   "link_to": "EGID Service Request",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Request Message",
+   "link_to": "EGID Request Message",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Asset Inquiry",
+   "link_to": "EGID Asset Inquiry",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Expert Session",
+   "link_to": "EGID Expert Session",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Client Onboarding",
+   "link_to": "EGID Client Onboarding",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Card Break",
+   "label": "Assets and Brokerage",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 6,
+   "link_type": "DocType"
+  },
+  {
+   "type": "Link",
+   "label": "EGID Industrial Asset",
+   "link_to": "EGID Industrial Asset",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Brokerage Case",
+   "link_to": "EGID Brokerage Case",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Brokerage Viewing",
+   "link_to": "EGID Brokerage Viewing",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Brokerage Mandate",
+   "link_to": "EGID Brokerage Mandate",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Brokerage Offer",
+   "link_to": "EGID Brokerage Offer",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Brokerage Deal",
+   "link_to": "EGID Brokerage Deal",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Card Break",
+   "label": "Projects and Licences",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 4,
+   "link_type": "DocType"
+  },
+  {
+   "type": "Link",
+   "label": "EGID Project",
+   "link_to": "EGID Project",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID License Compliance Record",
+   "link_to": "EGID License Compliance Record",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Project Stage Template",
+   "link_to": "EGID Project Stage Template",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Shared Access",
+   "link_to": "EGID Shared Access",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Card Break",
+   "label": "Finance",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 3,
+   "link_type": "DocType"
+  },
+  {
+   "type": "Link",
+   "label": "EGID Finance Policy",
+   "link_to": "EGID Finance Policy",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Brokerage Commission",
+   "link_to": "EGID Brokerage Commission",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Brokerage Payment Receipt",
+   "link_to": "EGID Brokerage Payment Receipt",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Card Break",
+   "label": "Site Content",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 9,
+   "link_type": "DocType"
+  },
+  {
+   "type": "Link",
+   "label": "EGID Site Item",
+   "link_to": "EGID Site Item",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Site Section",
+   "link_to": "EGID Site Section",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Site Text",
+   "link_to": "EGID Site Text",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Hidden Block",
+   "link_to": "EGID Hidden Block",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Site Example",
+   "link_to": "EGID Site Example",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Classification",
+   "link_to": "EGID Classification",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Service Catalog Item",
+   "link_to": "EGID Service Catalog Item",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Store Product",
+   "link_to": "EGID Store Product",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Document Template",
+   "link_to": "EGID Document Template",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Card Break",
+   "label": "Governance",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 1,
+   "link_type": "DocType"
+  },
+  {
+   "type": "Link",
+   "label": "EGID Governance Log",
+   "link_to": "EGID Governance Log",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  }
+ ],
+ "shortcuts": [],
+ "charts": [],
+ "number_cards": [],
+ "quick_lists": [],
+ "custom_blocks": [],
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "EGID Owner"
+  },
+  {
+   "role": "EGID Project Manager"
+  },
+  {
+   "role": "EGID Verification Officer"
+  },
+  {
+   "role": "EGID Brokerage Officer"
+  },
+  {
+   "role": "EGID Finance Officer"
+  },
+  {
+   "role": "EGID Read Only Auditor"
+  },
+  {
+   "role": "EGID AI Operations Manager"
+  },
+  {
+   "role": "EGID AI Agent Supervisor"
+  }
+ ]
+}

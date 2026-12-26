@@ -5,7 +5,7 @@
   "custom": 0,
   "istable": 0,
   "track_changes": 1,
-  "autoname": "format:EGID-FPOL-.YYYY.-.#####",
+  "autoname": "format:EGID-FPOL-{YYYY}-{#####}",
   "title_field": "policy_code",
   "search_fields": "policy_code,policy_name",
   "fields": [
@@ -35,7 +35,7 @@
       "fieldname": "policy_basis",
       "label": "Value Basis",
       "fieldtype": "Select",
-      "options": "Percentage\nFixed Amount",
+      "options": "Percentage\nFixed Amount\nRent Months",
       "reqd": 1,
       "default": "Percentage"
     },
@@ -104,7 +104,8 @@
       "write": 1,
       "create": 1,
       "report": 1,
-      "export": 1
+      "export": 1,
+      "import": 1
     },
     {
       "role": "EGID Finance Officer",
@@ -119,5 +120,6 @@
   ],
   "sort_field": "modified",
   "sort_order": "DESC",
-  "is_submittable": 0
+  "is_submittable": 0,
+  "allow_import": 1
 }

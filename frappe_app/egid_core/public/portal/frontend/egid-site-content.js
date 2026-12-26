@@ -362,7 +362,8 @@
   function drawBar() {
     bar.replaceChildren(...(editing ? [
       button(tr("✓ إنهاء التعديل", "✓ Finish editing"), () => setEditing(false)),
-      button(tr("＋ إضافة قسم", "＋ Add section"), () => editSection(null), true)
+      button(tr("＋ إضافة قسم", "＋ Add section"), () => editSection(null), true),
+      button(tr("☰ الخدمات والمصطلحات والصفحات", "☰ Services, terms and pages"), () => window.open("/app/egid-site-item", "_blank", "noopener"), true)
     ] : [button(tr("✏️ تعديل المحتوى", "✏️ Edit content"), () => setEditing(true))]));
   }
 

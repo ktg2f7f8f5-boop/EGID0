@@ -14,11 +14,11 @@ class TestEGIDRC7Catalog(FrappeTestCase):
         )
 
         self.assertEqual(CONTENT_STATUS, "Draft - EGID Review Required")
-        self.assertEqual(len(PROJECT_STAGES), 13)
+        self.assertEqual(len(PROJECT_STAGES), 14)
         self.assertEqual(len(OPTIONAL_STAGES), 5)
         self.assertEqual(len(SERVICE_CATEGORIES), 13)
         self.assertEqual(len(OPERATING_WORKFLOWS), 7)
-        self.assertEqual([item["number"] for item in PROJECT_STAGES], list(range(1, 14)))
+        self.assertEqual([item["number"] for item in PROJECT_STAGES], list(range(1, 15)))
         self.assertTrue(all(item.get("tasks") and item.get("documents") for item in PROJECT_STAGES))
         self.assertTrue(all(item.get("steps") for item in OPERATING_WORKFLOWS))
 
@@ -28,7 +28,7 @@ class TestEGIDRC7Catalog(FrappeTestCase):
         with patch.dict(frappe.session, {"user": "Guest"}):
             result = rc7_catalog.get_reference_catalog(include_internal_fields=1)
 
-        self.assertEqual(len(result["project_stages"]), 13)
+        self.assertEqual(len(result["project_stages"]), 14)
         self.assertEqual(len(result["optional_project_stages"]), 5)
         self.assertEqual(len(result["service_categories"]), 13)
         self.assertEqual(len(result["operating_workflows"]), 7)
@@ -170,7 +170,7 @@ class TestEGIDRC7Catalog(FrappeTestCase):
             self.assertTrue(stage.get("description_ar"), stage.get("id"))
             self.assertTrue(stage.get("description_en"), stage.get("id"))
 
-    def test_project_template_import_creates_18_stages_and_7_workflows_as_drafts(self):
+    def test_project_template_import_creates_19_stages_and_7_workflows_as_drafts(self):
         from egid_core.api.v1 import rc7_catalog
 
         with (
@@ -189,12 +189,12 @@ class TestEGIDRC7Catalog(FrappeTestCase):
         ):
             result = rc7_catalog.seed_rc7_project_templates()
 
-        self.assertEqual(result["stage_templates_created_count"], 18)
+        self.assertEqual(result["stage_templates_created_count"], 19)
         self.assertEqual(result["workflow_templates_created_count"], 7)
         self.assertEqual(result["publication_status"], "Draft")
         self.assertEqual(result["indexing_status"], "Noindex")
         self.assertEqual(result["mapping_status"], "Pending Review")
-        self.assertEqual(get_doc.call_count, 25)
+        self.assertEqual(get_doc.call_count, 26)
         first_stage = get_doc.call_args_list[0].args[0]
         self.assertEqual(first_stage["doctype"], "EGID Project Stage Template")
         self.assertEqual(first_stage["publication_status"], "Draft")

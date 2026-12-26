@@ -79,6 +79,39 @@
       "in_list_view": 0
     },
     {
+      "fieldname": "commission_payer",
+      "label": "Commission Payer",
+      "fieldtype": "Select",
+      "options": "\nOwner or Lessor\nBuyer or Lessee\nBoth Parties",
+      "description": "Required before the mandate is submitted for approval."
+    },
+    {
+      "fieldname": "commission_tax_treatment",
+      "label": "Commission Tax Treatment",
+      "fieldtype": "Select",
+      "options": "\nTax Added to Commission\nTax Included in Commission\nTo Be Confirmed by Accountant"
+    },
+    {
+      "fieldname": "protection_period_months",
+      "label": "Protection Period (Months)",
+      "fieldtype": "Int",
+      "description": "The lawyer sets this period. Leave it empty until then."
+    },
+    {
+      "fieldname": "document_template",
+      "label": "Contract Template",
+      "fieldtype": "Link",
+      "options": "EGID Document Template"
+    },
+    {
+      "fieldname": "contract_text",
+      "label": "Contract Text",
+      "fieldtype": "Text Editor",
+      "read_only": 1,
+      "no_copy": 1,
+      "description": "Copied from the approved template when the mandate is approved."
+    },
+    {
       "fieldname": "start_date",
       "label": "Start Date",
       "fieldtype": "Date",

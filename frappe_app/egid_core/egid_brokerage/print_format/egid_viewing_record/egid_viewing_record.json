@@ -1,0 +1,11 @@
+{
+  "doctype": "Print Format",
+  "name": "EGID Viewing Record",
+  "doc_type": "EGID Brokerage Viewing",
+  "module": "EGID Brokerage",
+  "standard": "Yes",
+  "custom_format": 1,
+  "print_format_type": "Jinja",
+  "disabled": 0,
+  "html": "<style>.egid-doc{direction:rtl;text-align:right;font-family:Cairo,Tahoma,Arial,sans-serif;line-height:1.8}.egid-doc table{width:100%;border-collapse:collapse;margin:12px 0}.egid-doc td{border:1px solid #bbb;padding:6px 10px}.egid-doc td:first-child{width:34%;font-weight:700}.egid-draft{border:2px solid #b3261e;color:#b3261e;padding:8px 12px;font-weight:700;text-align:center}.egid-sign td{height:70px;vertical-align:top}</style><div class=\"egid-doc\">{% set asset = frappe.db.get_value(\"EGID Industrial Asset\", doc.industrial_asset, [\"asset_title\",\"governorate\",\"city\"], as_dict=1) or {} %}{% set template = frappe.get_all(\"EGID Document Template\", filters={\"template_type\":\"Viewing Record\",\"status\":\"Approved\"}, fields=[\"body\"], order_by=\"approved_on desc\", limit=1) %}{% if not template or doc.status != \"Completed\" %}<p class=\"egid-draft\">مسودة تحت المراجعة — غير صالحة للتوقيع / Draft under review — not for signature</p>{% endif %}<h2>محضر معاينة أصل صناعي / Viewing Record</h2><table><tr><td>رقم المحضر</td><td>{{ doc.viewing_reference }}</td></tr><tr><td>التاريخ والوقت</td><td>{{ doc.get_formatted(\"scheduled_at\") or \"……\" }}</td></tr><tr><td>رقم الأصل</td><td>{{ doc.industrial_asset }}</td></tr><tr><td>الأصل</td><td>{{ asset.asset_title }}</td></tr><tr><td>الموقع</td><td>{{ [asset.governorate, asset.city] | select | join(\" - \") }}</td></tr><tr><td>العميل</td><td>{{ frappe.db.get_value(\"User\", doc.client, \"full_name\") or \"……\" }}</td></tr><tr><td>الحضور وصفاتهم</td><td>{{ doc.attendees or \"……\" }}</td></tr><tr><td>ممثل EGID</td><td>{{ frappe.db.get_value(\"User\", doc.egid_representative, \"full_name\") or \"……\" }}</td></tr><tr><td>الحالة</td><td>{{ _(doc.status, \"ar\") }}</td></tr><tr><td>إقرار العميل داخل الحساب</td><td>{{ doc.get_formatted(\"client_acknowledged_on\") or \"……\" }}</td></tr></table><p>أقر بأنني عاينت الأصل الصناعي الموضح أعلاه من خلال EGID. / I confirm that I viewed the asset above through EGID.</p>{{ template[0].body if template else \"\" }}<table class=\"egid-sign\"><tr><td>توقيع العميل / Client</td><td>توقيع ممثل EGID</td></tr></table></div>"
+}

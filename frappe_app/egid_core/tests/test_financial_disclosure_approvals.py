@@ -172,6 +172,8 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
             [],
             [],
             [],
+            [],
+            [],
         ]
         with patch.dict(projects.frappe.session, {"user": "client-a@example.test"}, clear=False):
             result = projects.get_my_egid_portal_overview()
@@ -206,6 +208,8 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
                 consultation_payment_status="Partially Paid",
                 consultation_due_date="2026-12-20",
             )],
+            [],
+            [],
         ]
         with patch.dict(projects.frappe.session, {"user": "client-a@example.test"}, clear=False):
             result = projects.get_my_egid_portal_overview()

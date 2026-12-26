@@ -219,6 +219,7 @@ def seed_rc7_project_templates():
         11: "Operation",
         12: "Operation",
         13: "Expansion",
+        14: "Closed",
     }
     created_stages, existing_stages = [], []
     stage_rows = [

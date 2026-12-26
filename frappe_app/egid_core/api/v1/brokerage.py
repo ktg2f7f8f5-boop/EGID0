@@ -44,6 +44,12 @@ def approve_mandate(name):
     doc = frappe.get_doc("EGID Brokerage Mandate", name)
     if doc.status != "Pending Approval":
         frappe.throw(_("Only mandates pending approval can be activated."))
+    if doc.document_template:
+        template = frappe.db.get_value("EGID Document Template", doc.document_template, ["status", "body"], as_dict=True)
+        if template.status != "Approved":
+            frappe.throw(_("The contract text must be approved before the mandate."))
+        # The agreed wording stays with the mandate even if the template is replaced later.
+        doc.contract_text = template.body
     doc.status = "Active"
     doc.approved_by = frappe.session.user
     doc.approved_on = frappe.utils.now_datetime()
@@ -65,6 +71,42 @@ def transition_viewing(name, status):
         doc.completed_by = frappe.session.user
         doc.completed_on = frappe.utils.now_datetime()
     return _save_workflow_action(doc)
+
+
+@frappe.whitelist(methods=["POST"])
+def acknowledge_viewing(name):
+    """The client confirms having seen the asset through EGID. This is a plain acknowledgement, not an e-signature."""
+    from egid_core.security import require_egid_client
+    user = require_egid_client("brokerage_viewing_acknowledgement")
+    doc = frappe.get_doc("EGID Brokerage Viewing", name) if frappe.db.exists("EGID Brokerage Viewing", name) else None
+    if not doc or doc.client != user:
+        frappe.throw(_("This viewing is not available for your account."), frappe.PermissionError)
+    if doc.status != "Completed":
+        frappe.throw(_("A viewing can be acknowledged only after it is completed."))
+    if not doc.client_acknowledged_on:
+        doc.client_acknowledged_on = frappe.utils.now_datetime()
+        doc.flags.egid_client_acknowledgement = True
+        with preserve_workflow_flags("egid_brokerage_workflow_action"):
+            doc.save(ignore_permissions=True)
+    return {"name": doc.name, "client_acknowledged_on": str(doc.client_acknowledged_on)}
+
+
+@frappe.whitelist(methods=["POST"])
+def open_case_from_inquiry(inquiry, request_type):
+    """Start the brokerage file from the client's own request, so the asset and client are never retyped."""
+    _require_brokerage_operator("brokerage_case_from_inquiry")
+    row = frappe.db.get_value("EGID Asset Inquiry", inquiry, ["name", "subject", "asset", "requested_by", "message"],
+                              as_dict=True, for_update=True)
+    if not row:
+        frappe.throw(_("The referenced inquiry does not exist."))
+    existing = frappe.db.get_value("EGID Brokerage Case", {"source_inquiry": row.name}, "name")
+    if existing:
+        return {"name": existing, "created": False}
+    case = frappe.get_doc({
+        "doctype": "EGID Brokerage Case", "subject": row.subject, "source_inquiry": row.name, "industrial_asset": row.asset,
+        "client": row.requested_by, "request_type": request_type, "requirements": row.message, "status": "New",
+    }).insert()
+    return {"name": case.name, "created": True}
 
 
 def _lock_brokerage_offer(offer_name):

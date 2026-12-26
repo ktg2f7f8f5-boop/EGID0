@@ -199,7 +199,7 @@ def _reference_catalog_knowledge(language="ar"):
         "كتالوج RC7 مرجعي قيد مراجعة EGID. لا تعرض أي بند أدناه باعتباره إتاحة تشغيلية "
         "أو اشتراطاً قانونياً رسمياً أو مدة جهة حكومية أو تكلفة معتمدة أو حالة مشروع فعلية.",
         "",
-        "PROJECT STAGES (13):" if english else "مراحل المشروع الأساسية (13):",
+        "PROJECT STAGES (14):" if english else "مراحل المشروع الأساسية (14):",
     ]
     for stage in PROJECT_STAGES:
         title = stage.get("title_en" if english else "title_ar") or stage.get("title_ar")
