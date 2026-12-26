@@ -184,6 +184,22 @@ try {
   assert.ok(await clientPage.locator("#sheetBody .cell").count() >= 20, "The glossary list did not load");
   results.checks.push({ name: "editable_lists_and_service_availability", passed: true });
 
+  // Official bodies come from the editable list, with secure links only.
+  await clientPage.evaluate(() => { closeAll(); window.go("entities9"); });
+  await page.locator('a.chip[href^="https://"]').first().waitFor({ state: "visible" });
+  assert.equal(await page.locator('a.chip[target="_blank"]:not([href^="https://"])').count(), 0, "An official link is not secure");
+
+  // A client withdraws a request that nobody has started to review.
+  await clientPage.evaluate(() => { state.wsTab = "req"; window.go("workspace"); });
+  const cancel = page.locator("[data-egid-cancel]").first();
+  await cancel.waitFor({ state: "visible", timeout: 30000 });
+  const cancelled = await cancel.getAttribute("data-egid-cancel");
+  await cancel.click();
+  await clientPage.locator("[data-egid-cancel-confirm]").click();
+  await page.locator(`[data-egid-cancel="${cancelled}"]`).waitFor({ state: "detached", timeout: 30000 });
+  await page.getByText("ملغي").first().waitFor({ state: "visible" });
+  results.checks.push({ name: "client_cancels_unreviewed_request", passed: true });
+
   // A viewing request about a real asset is stored against that asset and shown to its client.
   await clientPage.evaluate(() => { closeAll(); window.go("opps"); });
   await clientPage.waitForFunction(() => allAssets().some((row) => !row.example), undefined, { timeout: 30000 });

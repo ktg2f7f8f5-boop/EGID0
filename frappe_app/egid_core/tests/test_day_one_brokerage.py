@@ -1,6 +1,6 @@
 """Asset requests, viewings, contract texts and the editable public lists."""
 import frappe
-from frappe.utils import add_days, nowdate
+from frappe.utils import add_days, add_to_date, now_datetime, nowdate
 
 from egid_core import site_content as store
 from egid_core.api.v1 import assets, brokerage, documents, projects, requests
@@ -118,8 +118,14 @@ class TestDayOneBrokerage(Base):
         self.assertRaises(frappe.ValidationError, brokerage.submit_mandate, mandate.name)
         mandate.reload()
         mandate.update({"commission_payer": "Owner or Lessor", "document_template": template.name}).save()
+        mandate.db_set("disposal_right_note", None)
+        self.assertRaises(frappe.ValidationError, brokerage.submit_mandate, mandate.name)
+        mandate.reload()
+        mandate.update({"disposal_right_note": "Synthetic check"}).save()
         self.assertIn("غير صالحة للتوقيع", frappe.get_print("EGID Brokerage Mandate", mandate.name, "EGID Mandate Contract"))
         brokerage.submit_mandate(mandate.name)
+        frappe.set_user(self.client_a)
+        self.assertNotIn(mandate.name, [row.name for row in projects.get_my_egid_portal_overview()["mandates"]])
         frappe.set_user(self.sysmgr_user)
         self.assertRaises(frappe.ValidationError, brokerage.approve_mandate, mandate.name)
         frappe.set_user(self.owner_user)
@@ -129,6 +135,10 @@ class TestDayOneBrokerage(Base):
         frappe.set_user(self.broker_user)
         page = frappe.get_print("EGID Brokerage Mandate", mandate.name, "EGID Mandate Contract")
         self.assertIn("Agreed wording", page)
+        for user, shown in ((self.client_a, True), (self.client_b, False)):
+            frappe.set_user(user)
+            self.assertEqual(mandate.name in [row.name for row in projects.get_my_egid_portal_overview()["mandates"]], shown)
+        frappe.set_user(self.broker_user)
         self.assertNotIn("غير صالحة للتوقيع", page)
         self.assertIn("غير صالحة للتوقيع", frappe.get_print("EGID Brokerage Viewing", viewing.name, "EGID Viewing Record"))
 
@@ -170,6 +180,57 @@ class TestDayOneBrokerage(Base):
         for kind in ("Complaint", "Personal Data Request"):
             made = requests.create_service_request(kind, "Subject", "Client A", contact_phone="+201000000000", contact_data_consent=1)
             self.assertEqual(made["request_type"], kind)
+
+    def _request(self, kind="Service Request", user=None):
+        frappe.set_user(user or self.client_a)
+        return requests.create_service_request(kind, "Subject", "Client", contact_phone="+201000000000", contact_data_consent=1)["name"]
+
+    def test_client_cancels_only_an_own_request_before_review(self):
+        name = self._request()
+        frappe.set_user(self.client_b)
+        self.assertRaises(frappe.PermissionError, requests.cancel_service_request, name)
+        frappe.set_user(self.manager_user)
+        self.assertRaises(frappe.PermissionError, requests.cancel_service_request, name)
+        frappe.set_user(self.client_a)
+        self.assertEqual(requests.cancel_service_request(name)["status"], "Cancelled")
+        self.assertRaises(frappe.ValidationError, requests.cancel_service_request, name)
+        started = self._request("Expert or Supplier Application")
+        frappe.set_user(self.manager_user)
+        self.assertRaises(frappe.ValidationError, requests.transition_service_request, name, "Under Review")
+        requests.transition_service_request(started, "Under Review")
+        frappe.set_user(self.client_a)
+        self.assertRaises(frappe.ValidationError, requests.cancel_service_request, started)
+
+    def test_reminders_are_sent_once(self):
+        from egid_core import reminders
+        name = self._request("Consultation")
+        frappe.set_user("Administrator")
+        start = add_to_date(now_datetime(), minutes=10)
+        frappe.get_doc("EGID Service Request", name).db_set(
+            {"consultation_appointment_status": "Confirmed", "requested_consultation_datetime": start})
+        licence = frappe.get_doc({"doctype": "EGID License Compliance Record", "license_subject": "Synthetic", "status": "Approved",
+                                  "expiry_date": add_days(nowdate(), 20)})
+        licence.flags.name_set = True
+        licence.name = "EGID-LIC-REMINDER-TEST"
+        licence.db_insert()
+
+        def told(doctype, record):
+            return frappe.get_all("Notification Log", {"document_type": doctype, "document_name": record}, pluck="for_user")
+        earlier = told("EGID Service Request", name).count(self.client_a)
+        for _round in range(2):
+            reminders.consultation_start()
+            reminders.licence_expiry()
+        self.assertEqual(told("EGID Service Request", name).count(self.client_a) - earlier, 1)
+        self.assertEqual(told("EGID License Compliance Record", licence.name).count(self.manager_user), 1)
+        reminders.licence_expiry(add_days(nowdate(), 14))
+        self.assertEqual(told("EGID License Compliance Record", licence.name).count(self.manager_user), 2)
+
+    def test_official_links_must_be_secure(self):
+        frappe.set_user(self.manager_user)
+        for link in ("http://example.test", "javascript:alert(1)", 'https://example.test/" onclick="x'):
+            with self.subTest(link):
+                self.assertRaises(frappe.ValidationError, frappe.get_doc({"doctype": "EGID Site Item", "kind": "Government Body",
+                    "title_ar": "جهة", "title_en": "Body", "link_url": link}).insert)
 
     def test_every_rate_can_have_its_own_draft_policy(self):
         frappe.set_user(self.sysmgr_user)

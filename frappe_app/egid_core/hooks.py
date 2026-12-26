@@ -85,6 +85,11 @@ add_to_apps_screen = [
     }
 ]
 
+scheduler_events = {
+    "daily": ["egid_core.reminders.licence_expiry"],
+    "cron": {"*/5 * * * *": ["egid_core.reminders.consultation_start"]},
+}
+
 doc_events = {
     # Covers every upload route, including Frappe's own upload_file endpoint.
     "File": {"before_insert": "egid_core.security.restrict_file_upload"},

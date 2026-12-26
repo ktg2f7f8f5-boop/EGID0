@@ -20,7 +20,7 @@ EXAMPLE_FIELDS = [
 
 ITEM_FIELDS = [
     "name", "kind", "item_key", "title_ar", "title_en", "details_ar", "details_en", "points_ar", "points_en",
-    "availability", "review_status",
+    "link_url", "availability", "review_status",
 ]
 
 
@@ -109,13 +109,19 @@ def seed_examples_once():
 
 
 def seed_items_once():
-    """Move the services, specialties, terms and information pages into editable lists, once."""
-    if frappe.db.get_default("egid_site_items_seeded"):
+    """Move each built-in list into editable records, once. A list that staff empty later stays empty."""
+    done = set(filter(None, (frappe.db.get_default("egid_site_item_kinds_seeded") or "").split(",")))
+    rows = [row for row in frappe.get_file_json(frappe.get_app_path("egid_core", "egid_core", "site_items.json")) if row["kind"] not in done]
+    if not rows:
         return
     frappe.flags.egid_seed_site_items = True
     try:
-        for row in frappe.get_file_json(frappe.get_app_path("egid_core", "egid_core", "site_items.json")):
-            frappe.get_doc({"doctype": "EGID Site Item", "published": 1, **row}).insert()
+        for kind in dict.fromkeys(row["kind"] for row in rows):
+            if not frappe.db.exists("EGID Site Item", {"kind": kind}):
+                for row in rows:
+                    if row["kind"] == kind:
+                        frappe.get_doc({"doctype": "EGID Site Item", "published": 1, **row}).insert()
+            done.add(kind)
     finally:
         frappe.flags.egid_seed_site_items = False
-    frappe.db.set_default("egid_site_items_seeded", "1")
+    frappe.db.set_default("egid_site_item_kinds_seeded", ",".join(sorted(done)))

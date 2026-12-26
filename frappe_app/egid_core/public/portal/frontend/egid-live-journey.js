@@ -34,9 +34,10 @@
     "Pre-Operation": "ما قبل التشغيل", "Operation": "التشغيل", "Expansion": "التوسع",
     "On Hold": "موقوف مؤقتًا", "Active": "نشط", "Draft": "مسودة", "Approved": "معتمد",
     "Service Request": "طلب خدمة", "Consultation": "استشارة", "Industrial Opportunity": "فرصة صناعية / وساطة",
-    "Product Quotation": "طلب عرض سعر", "Complaint": "شكوى", "Personal Data Request": "طلب يخص البيانات الشخصية",
+    "Product Quotation": "طلب عرض سعر", "Complaint": "شكوى", "Expert or Supplier Application": "طلب انضمام خبير أو مورد", "Personal Data Request": "طلب يخص البيانات الشخصية",
     "Inquiry": "استفسار", "Viewing": "معاينة", "Deal": "بدء صفقة", "Flexible": "أي فترة مناسبة", "New": "جديد", "Contacted": "تم التواصل",
-    "Scheduled": "مجدولة", "No Show": "لم يتم الحضور", "In Stock": "متوفر", "Made to Order": "يُصنع عند الطلب", "Out of Stock": "غير متوفر حاليًا",
+    "Scheduled": "مجدولة", "No Show": "لم يتم الحضور", "Owner or Lessor": "المالك أو المؤجر", "Buyer or Lessee": "المشتري أو المستأجر", "Both Parties": "الطرفان",
+    "Tax Added to Commission": "تُضاف إلى العمولة", "Tax Included in Commission": "داخلة في العمولة", "To Be Confirmed by Accountant": "يؤكدها المحاسب", "In Stock": "متوفر", "Made to Order": "يُصنع عند الطلب", "Out of Stock": "غير متوفر حاليًا",
     "Waiting for Client": "بانتظارك", "External Party": "جهة خارجية", "Missing Document": "مستند ناقص", "Technical": "سبب فني",
     "Financial": "سبب مالي", "Management Decision": "قرار إداري", "Scope Change": "تغيير في النطاق",
     "Client": "العميل", "Government Authority": "جهة حكومية", "EGID": "EGID",
@@ -187,7 +188,8 @@
     const step = STATUS_ORDER.indexOf(row.status) + 1;
     return `<div class="card" data-egid-fixed style="padding:4px 4px 12px">${requestRow(row)}
       <div style="padding:0 12px">${step ? `<small style="color:var(--sec)">${tr("المرحلة", "Stage")}: ${step}/${STATUS_ORDER.length}</small>${progress(step, STATUS_ORDER.length)}` : ""}
-      ${row.request_type === "Product Quotation" ? "" : `<button class="pill" type="button" style="margin-top:8px" data-egid-again="${esc(row.name)}">🔄 ${tr("إعادة طلب", "Request again")}</button>`}</div></div>`;
+      ${row.request_type === "Product Quotation" ? "" : `<button class="pill" type="button" style="margin-top:8px" data-egid-again="${esc(row.name)}">🔄 ${tr("إعادة طلب", "Request again")}</button>`}
+      ${row.status === "Received" ? `<button class="pill" type="button" style="margin-top:8px" data-egid-cancel="${esc(row.name)}">✕ ${tr("إلغاء الطلب", "Cancel request")}</button>` : ""}</div></div>`;
   }
   const exampleRequests = () => examples("Request").map((row) => `<div class="card" data-egid-fixed>
     <div style="display:flex;justify-content:space-between;gap:6px"><h3>${esc(ar() ? row.title_ar : row.title_en)}</h3><span class="bdg" style="margin:0">${esc(ar() ? row.terms_ar : row.terms_en)}</span></div>
@@ -206,7 +208,13 @@
     <p class="note">${ltr(minute(row.scheduled_at))}</p>
     ${row.client_acknowledged_on ? `<p class="note">${tr("أكدت حضور المعاينة: ", "You confirmed this viewing: ")}${ltr(minute(row.client_acknowledged_on))}</p>`
       : row.status === "Completed" ? `<button class="btn sec" type="button" data-egid-acknowledge="${esc(row.name)}">${tr("أؤكد أنني عاينت هذا الأصل من خلال EGID", "I confirm that I viewed this asset through EGID")}</button>` : ""}</div>`;
-  const assetCards = (data) => (data.inquiries || []).map(inquiryCard).join("") + (data.viewings || []).map(viewingCard).join("");
+  const mandateCard = (row) => `<div class="card"><h3>${tr("تفويض وساطة", "Brokerage mandate")} ${esc(row.industrial_asset)}</h3><span class="bdg">${esc(label(row.status))}</span>
+    <p class="note">${tr("العمولة: ", "Commission: ")}${ltr(row.commission_value + (row.commission_basis === "Percentage" ? "%" : " " + row.currency))}
+      ${row.commission_payer ? ` · ${tr("يدفعها: ", "Paid by: ")}${esc(label(row.commission_payer))}` : ""}</p>
+    ${row.commission_tax_treatment ? `<p class="note">${tr("الضريبة: ", "Tax: ")}${esc(label(row.commission_tax_treatment))}</p>` : ""}
+    <p class="note">${row.start_date ? `${tr("من ", "From ")}${ltr(day(row.start_date))} ` : ""}${row.end_date ? `${tr("إلى ", "to ")}${ltr(day(row.end_date))}` : ""}
+      ${row.protection_period_months ? ` · ${tr("مدة الحماية بالشهور: ", "Protection months: ")}${esc(row.protection_period_months)}` : ""}</p></div>`;
+  const assetCards = (data) => (data.mandates || []).map(mandateCard).join("") + (data.inquiries || []).map(inquiryCard).join("") + (data.viewings || []).map(viewingCard).join("");
   async function acknowledgeViewing(button) {
     button.disabled = true;
     try {
@@ -217,6 +225,23 @@
     } catch (error) {
       button.disabled = false;
       toastM(tr("لم يُسجل التأكيد: ", "Not recorded: ") + error.message);
+    }
+  }
+  function cancelRequest(button) {
+    showSheet(tr("إلغاء الطلب", "Cancel request"), `<p>${tr("سيُلغى الطلب ويبقى في سجلك.", "The request will be cancelled and stay in your history.")} ${esc(button.dataset.egidCancel)}</p>
+      <button class="btn" type="button" data-egid-cancel-confirm="${esc(button.dataset.egidCancel)}">${tr("نعم، ألغِ الطلب", "Yes, cancel it")}</button>`);
+  }
+  async function confirmCancel(button) {
+    button.disabled = true;
+    try {
+      await api.cancelServiceRequest(button.dataset.egidCancelConfirm);
+      closeAll();
+      await loadOverview(true);
+      go("workspace");
+      toastM(tr("تم إلغاء الطلب.", "The request was cancelled."));
+    } catch (error) {
+      button.disabled = false;
+      toastM(tr("لم يُلغَ الطلب: ", "Not cancelled: ") + error.message);
     }
   }
   function workspacePanel(data) {
@@ -837,6 +862,8 @@
   const ACTIONS = [
     ["#egid-rq-send", (node) => sendRequest(node)],
     ["[data-egid-acknowledge]", (node) => acknowledgeViewing(node)],
+    ["[data-egid-cancel]", (node) => cancelRequest(node)],
+    ["[data-egid-cancel-confirm]", (node) => confirmCancel(node)],
     ["[data-egid-reload]", () => { overviewRequest = null; context = null; rerender(); }],
     ["[data-egid-notices-read]", () => api.markNoticesRead().then(loadNotices).then(() => closeAll()).catch((error) => toastM(esc(error.message)))],
     ["[data-egid-messages]", (node) => openMessages(node.dataset.egidMessages)],

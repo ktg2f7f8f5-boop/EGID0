@@ -280,7 +280,13 @@ def _my_brokerage(user):
         "EGID Brokerage Viewing", filters={"client": user},
         fields=["name", "industrial_asset", "scheduled_at", "status", "client_acknowledged_on"],
         order_by="scheduled_at desc", limit=50)
-    return {"inquiries": inquiries, "viewings": viewings}
+    # Only approved terms are shown; a draft rate is never presented as agreed.
+    mandates = frappe.get_all(
+        "EGID Brokerage Mandate", filters={"client": user, "status": ["in", ["Active", "Completed"]]},
+        fields=["name", "industrial_asset", "mandate_type", "exclusivity", "commission_basis", "commission_value", "currency",
+                "commission_payer", "commission_tax_treatment", "protection_period_months", "start_date", "end_date", "status"],
+        order_by="creation desc", limit=50)
+    return {"inquiries": inquiries, "viewings": viewings, "mandates": mandates}
 
 
 @frappe.whitelist(methods=["GET"])

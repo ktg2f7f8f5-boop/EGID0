@@ -2,7 +2,7 @@
 import frappe
 from frappe import _
 
-OPEN_REQUESTS = ["not in", ["Completed", "Closed", "Rejected"]]
+OPEN_REQUESTS = ["not in", ["Completed", "Closed", "Rejected", "Cancelled"]]
 NEW_REQUESTS = ("طلبات خدمة جديدة", "New service requests", "EGID Service Request", {"status": "Received"})
 OPEN_SERVICE_REQUESTS = ("طلبات خدمة مفتوحة", "Open service requests", "EGID Service Request", {"status": OPEN_REQUESTS})
 ACTIVE_PROJECTS = ("مشروعات نشطة", "Active projects", "EGID Project", {"project_status": "Active"})
