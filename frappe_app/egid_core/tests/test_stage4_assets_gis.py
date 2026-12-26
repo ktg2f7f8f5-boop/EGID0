@@ -155,6 +155,25 @@ class TestStage4AssetsGIS(FrappeTestCase):
         self.assertIsNotNone(match["latitude"])
         self.assertIsNotNone(match["cad_transformed_vertices_json"])
 
+    def test_payment_terms_are_checked_and_cleared_for_cash(self):
+        frappe.set_user(self.client_user)
+        name = assets_api.submit_asset(asset_title="Terms", asset_type="Factory", city="10th of Ramadan City")["name"]
+        frappe.set_user(self.verifier_user)
+        doc = frappe.get_doc("EGID Industrial Asset", name)
+        doc.update({"payment_method": "Installments", "down_payment_percent": 120})
+        self.assertRaises(frappe.ValidationError, doc.save)
+        doc.reload()
+        doc.update({"payment_method": "Installments", "down_payment_percent": 25, "installment_months": 36})
+        doc.save()
+        self.assertEqual((doc.down_payment_percent, doc.installment_months), (25, 36))
+        doc.payment_method = "Cash"
+        doc.save()
+        self.assertEqual((doc.down_payment_percent, doc.installment_months), (0, 0))
+        doc.area_sqm = 500
+        doc.save()
+        doc.area_sqm = 0
+        self.assertRaises(frappe.ValidationError, doc.save)
+
     # ------------------------------------------------------------------
     # 2. Guest isolation for unverified coordinates & unapproved CAD
     # ------------------------------------------------------------------

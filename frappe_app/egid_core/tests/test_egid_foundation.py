@@ -1351,3 +1351,20 @@ class TestEGIDFoundation(FrappeTestCase):
             doc.plot_length_m = -1
             with self.assertRaises(frappe.ValidationError):
                 doc.validate()
+
+    def test_site_runs_on_cairo_time_unless_someone_chose_another_zone(self):
+        from egid_core.install import ensure_cairo_time
+
+        frappe.set_user("Administrator")
+        def set_zone(zone):
+            settings = frappe.get_single("System Settings")
+            settings.time_zone = zone
+            settings.flags.ignore_mandatory = True
+            settings.save()
+            frappe.get_system_settings("time_zone")  # refill the cache for tests that replace frappe.get_doc
+
+        self.addCleanup(set_zone, frappe.get_single("System Settings").time_zone)
+        for zone, expected in (("Asia/Kolkata", "Africa/Cairo"), ("Asia/Dubai", "Asia/Dubai")):
+            set_zone(zone)
+            ensure_cairo_time()
+            self.assertEqual(frappe.get_single("System Settings").time_zone, expected)

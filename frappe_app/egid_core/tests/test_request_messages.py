@@ -1,7 +1,9 @@
+from unittest.mock import patch
+
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-from egid_core.api.v1 import messages, requirements
+from egid_core.api.v1 import messages, notices, requests, requirements
 
 
 class TestRequestMessages(FrappeTestCase):
@@ -22,7 +24,8 @@ class TestRequestMessages(FrappeTestCase):
     def _user(self, role):
         user = frappe.get_doc({
             "doctype": "User", "email": f"msg-{frappe.generate_hash(length=10)}@example.test", "first_name": "Msg",
-            "user_type": "Website User" if role == "EGID Client" else "System User", "send_welcome_email": 0, "roles": [{"role": role}],
+            "user_type": "Website User" if role == "EGID Client" else "System User", "send_welcome_email": 0,
+            "enabled": 1, "roles": [{"role": role}],
         })
         before, frappe.flags.in_import = frappe.flags.in_import, True
         try:
@@ -112,3 +115,49 @@ class TestRequestMessages(FrappeTestCase):
         self.assertTrue(frappe.has_permission("EGID Client Requirement", "read", name, user=self.manager))
         for user in (self.other, self.finance, self.verifier):
             self.assertFalse(frappe.has_permission("EGID Client Requirement", "read", name, user=user))
+
+    def _notices(self, user):
+        return self._as(user, notices.get_my_notices)
+
+    def test_each_step_tells_only_the_person_who_acts_next(self):
+        self._as(self.client, messages.send_message, self.request, "SECRET-TEXT")
+        self.assertEqual(self._notices(self.manager)["unread"], 1)
+        self.assertEqual(self._notices(self.finance)["unread"], 0)
+        reply = self._as(self.manager, messages.write_reply, self.request, "SECRET-TEXT")["name"]
+        self._as(self.manager, messages.submit_reply, reply)
+        self.assertEqual(self._notices(self.verifier)["unread"], 1)
+        self._as(self.verifier, messages.review_reply, reply, "Approved")
+        self.assertEqual(self._notices(self.owner)["unread"], 1)
+        self.assertEqual(self._notices(self.manager)["unread"], 1)
+        self.assertEqual(self._notices(self.client)["unread"], 0)
+        self._as(self.owner, messages.approve_reply, reply, "Approved")
+        mine = self._notices(self.client)
+        self.assertEqual((mine["unread"], len(mine["items"])), (1, 1))
+        self.assertIn(self.request, mine["items"][0]["title"])
+        self.assertEqual(self._notices(self.other)["items"], [])
+        frappe.set_user("Administrator")
+        texts = frappe.get_all("Notification Log", {"document_type": "EGID Request Message"}, ["title", "subject", "description"])
+        self.assertNotIn("SECRET-TEXT", str(texts))
+        self._as(self.client, notices.mark_all_read)
+        self.assertEqual(self._notices(self.client)["unread"], 0)
+        self.assertEqual(self._notices(self.verifier)["unread"], 1)
+
+    def test_visitor_has_no_notices(self):
+        self._denied("Guest", notices.get_my_notices)
+        self._denied("Guest", notices.mark_all_read)
+
+    def test_a_failed_notice_does_not_cancel_the_message(self):
+        with patch("egid_core.notices._", side_effect=RuntimeError("broken")):
+            sent = self._as(self.client, messages.send_message, self.request, "Hello")["name"]
+        self.assertTrue(frappe.db.exists("EGID Request Message", sent))
+        self.assertEqual(self._notices(self.manager)["unread"], 0)
+
+    def test_client_is_told_a_new_request_arrived_and_when_it_moves(self):
+        frappe.set_user(self.client)
+        name = requests.create_service_request("Service Request", "Demo", "Demo", contact_email="demo@example.test",
+                                               contact_data_consent=1)["name"]
+        self.assertEqual(self._notices(self.client)["unread"], 1)
+        self.assertEqual(self._notices(self.manager)["unread"], 1)
+        frappe.set_user(self.manager)
+        requests.transition_service_request(name, "Under Review")
+        self.assertEqual(self._notices(self.client)["unread"], 2)

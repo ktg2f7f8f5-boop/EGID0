@@ -380,6 +380,25 @@
       "default": "EGP"
     },
     {
+      "fieldname": "payment_method",
+      "label": "Payment Method",
+      "fieldtype": "Select",
+      "options": "\nCash\nInstallments\nCash or Installments\nNegotiable"
+    },
+    {
+      "fieldname": "down_payment_percent",
+      "label": "Down Payment (%)",
+      "fieldtype": "Percent",
+      "depends_on": "eval:['Installments','Cash or Installments'].includes(doc.payment_method)"
+    },
+    {
+      "fieldname": "installment_months",
+      "label": "Installment Period (Months)",
+      "fieldtype": "Int",
+      "non_negative": 1,
+      "depends_on": "eval:['Installments','Cash or Installments'].includes(doc.payment_method)"
+    },
+    {
       "fieldname": "license_section",
       "label": "Industrial Licence",
       "fieldtype": "Section Break"

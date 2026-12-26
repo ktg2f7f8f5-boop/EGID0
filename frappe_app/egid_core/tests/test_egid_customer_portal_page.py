@@ -116,6 +116,7 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
 
         settings = frappe._dict(sync_menu=lambda: None)
         with (
+            patch.object(install, "ensure_cairo_time") as cairo_time,
             patch.object(install, "ensure_roles"),
             patch.object(install, "ensure_configured_owner_roles"),
             patch.object(install, "ensure_erpnext_finance_doc_permissions"),
@@ -132,4 +133,5 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
         ):
             install.after_migrate()
 
+        cairo_time.assert_called_once_with()
         get_single.assert_called_once_with("Portal Settings")

@@ -35,6 +35,7 @@ A reviewer is required before publication.,يلزم وجود مراجع قبل �
 A settlement confirmation type is required.,نوع تأكيد التسوية مطلوب.
 "A site page such as opps, a path such as /about, or an https address.",صفحة في الموقع مثل opps، أو مسار مثل /about، أو عنوان https.
 A step cannot stop without a recorded reason.,لا يمكن إيقاف خطوة بدون تسجيل السبب.
+A step in project {0} was updated.,تم تحديث خطوة في المشروع {0}.
 A step that has started cannot be removed.,لا يمكن حذف خطوة بدأ العمل فيها.
 A store product can only be linked to a quotation request.,لا يُربط منتج المتجر إلا بطلب عرض سعر.
 A sub-project cannot wait for its own main project.,لا يمكن أن ينتظر المشروع الفرعي مشروعه الرئيسي.
@@ -82,6 +83,8 @@ An agreement reference is required to complete a deal.,يلزم مرجع اتف�
 An approved mandate must identify its approver.,يجب تحديد من اعتمد التفويض المعتمد.
 An industrial asset is required.,يلزم تحديد أصل صناعي.
 An offer cannot be its own counter-offer parent.,لا يمكن أن يكون العرض أصلًا لعرضه المقابل نفسه.
+An official reply on request {0} awaits your approval,رد رسمي على الطلب {0} ينتظر اعتمادك
+An official reply on request {0} awaits your review,رد رسمي على الطلب {0} ينتظر مراجعتك
 Any,أي طريقة
 Apple Maps Reference Link,رابط مرجعي لخرائط Apple
 Applicant Details,بيانات مقدّم الطلب
@@ -242,6 +245,8 @@ Canonical industrial project lifecycle records,سجلات دورة حياة ال
 Canonical path must be a local absolute path.,يجب أن يكون المسار الأساسي مسارًا محليًا كاملًا.
 Case Subject,موضوع الحالة
 Case assignment and status changes must use the EGID brokerage workflow.,يجب أن يتم إسناد الحالة وتغيير حالتها عبر مسار وساطة EGID.
+Cash,نقدًا
+Cash or Installments,نقدًا أو تقسيط
 Catalog bootstrap flag is restricted to the Frappe migration actor.,علامة تهيئة الكتالوج مقصورة على مستخدم ترحيل Frappe.
 Category,الفئة
 "Central lifecycle workspace for industrial investment, development, delivery and operation. Use the controlled workflow actions for status changes and assignments.",مساحة عمل مركزية لدورة حياة الاستثمار الصناعي والتطوير والتنفيذ والتشغيل. استخدم إجراءات سير العمل المضبوطة لتغيير الحالات والإسناد.
@@ -418,6 +423,8 @@ Direct manager,المدير المباشر
 Disabled by configuration,معطّل في الإعدادات
 Disputed,متنازع عليه
 Distribution & Export,التوزيع والتصدير
+Down Payment (%),المقدم (%)
+Down payment must be between 0 and 100 percent.,المقدم لازم يكون بين 0 و100 في المية.
 Draft,مسودة
 Drainage Status,حالة الصرف
 Due Date,تاريخ الاستحقاق
@@ -486,6 +493,7 @@ EGID field survey,رفع ميداني من EGID
 EGID inquiry workflow updated by {0}: {1},حدّث {0} سير عمل الاستفسار في EGID: ‏{1}
 EGID licence evidence reviewed as {0} by {1}.,راجع {1} أدلة الرخصة في EGID بنتيجة {0}.
 EGID publication paused by {0}.,أوقف {0} النشر في EGID مؤقتًا.
+EGID replied to your request {0}.,ردّت EGID على طلبك {0}.
 EGID runtime request failed ({0}): {1},فشل طلب بيئة تشغيل EGID ({0}): {1}
 EGID service catalog seed contains an item without service_code.,يحتوي ملف كتالوج خدمات EGID على بند بدون service_code.
 EGID verification decision: {0} by {1}.,قرار التحقق في EGID: ‏{0} بواسطة {1}.
@@ -680,6 +688,9 @@ Inquiries can only be assigned to enabled EGID brokerage staff.,لا يمكن إ
 Inquiry,الاستفسار
 Inquiry ownership and workflow fields can only be changed through EGID workflow actions.,لا يمكن تغيير حقول ملكية الاستفسار وسير عمله إلا عبر إجراءات EGID.
 Inquiry status,حالة الاستفسار
+Installment Period (Months),مدة التقسيط (بالشهور)
+Installment period cannot be negative.,مدة التقسيط لا يمكن أن تكون بالسالب.
+Installments,تقسيط
 Institution,مؤسسة
 Integrity check failed — do not rely on this output,فشل فحص السلامة — لا تعتمد على هذه المخرجات
 Internal Finance Review Note,ملاحظة المراجعة المالية الداخلية
@@ -816,6 +827,7 @@ Must be a public file. Use only images EGID may publish.,يجب أن يكون م
 Naming Series,سلسلة الترقيم
 Natural Gas Status,حالة الغاز الطبيعي
 Navigation link to the submitted reference pin. It is not evidence of a verified parcel boundary.,رابط ملاحة إلى النقطة المرجعية المقدَّمة. لا يُعد دليلًا على حدود قطعة مُتحقق منها.
+Negotiable,قابل للتفاوض
 Negotiation,تفاوض
 New,جديد
 New Industrial Establishment,إنشاء صناعي جديد
@@ -828,10 +840,12 @@ New assets cannot be pre-reviewed or pre-published.,لا يمكن أن تكون 
 New assets cannot contain pre-verified coordinates.,لا يمكن أن تحتوي الأصول الجديدة على إحداثيات مُتحقق منها مسبقًا.
 New assets must pass the EGID review workflow.,يجب أن تمر الأصول الجديدة بمسار مراجعة EGID.
 New brokerage cases must start unassigned in New status.,يجب أن تبدأ حالات الوساطة الجديدة بحالة «جديد» وبدون إسناد.
+New client message on request {0},رسالة جديدة من العميل على الطلب {0}
 New commissions must start as Pending and cannot be pre-paid.,يجب أن تبدأ العمولات الجديدة «قيد الانتظار» ولا يمكن تسجيلها مدفوعة مسبقًا.
 New deals must start as Pending and cannot be pre-completed.,يجب أن تبدأ الصفقات الجديدة «قيد الانتظار» ولا يمكن تسجيلها مكتملة مسبقًا.
 New mandates must start as Draft and cannot be pre-approved.,يجب أن تبدأ التفويضات الجديدة كمسودة ولا يمكن اعتمادها مسبقًا.
 New offers must start as Submitted and cannot be pre-accepted.,يجب أن تبدأ العروض الجديدة بحالة «مُقدَّم» ولا يمكن قبولها مسبقًا.
+New request: {0},طلب جديد: {0}
 New service catalog items cannot be pre-reviewed or pre-published.,لا يمكن أن تكون بنود كتالوج الخدمات الجديدة مُراجعة أو منشورة مسبقًا.
 New service catalog items must start as Draft and Noindex.,يجب أن تبدأ بنود كتالوج الخدمات الجديدة كمسودة وبدون فهرسة.
 New status,الحالة الجديدة
@@ -966,6 +980,7 @@ Pause reason,سبب الإيقاف المؤقت
 Paused,متوقف مؤقتًا
 Payment Entries,قيود الدفع
 Payment Entry,قيد دفع
+Payment Method,طريقة السداد
 Payment Review Status,حالة مراجعة الدفع
 Payment Reviewed By,راجع الدفع
 Payment Reviewed On,تاريخ مراجعة الدفع
@@ -1045,6 +1060,7 @@ Project manager,مدير المشروع
 Project path,مسار المشروع
 Project portfolio,محفظة المشروعات
 Project portfolio unavailable,محفظة المشروعات غير متاحة
+Project {0}: {1},المشروع {0}: {1}
 "Projected CRS with linear units in metres, confirmed by survey control.",نظام إحداثيات مسقط بوحدات طولية بالمتر، مؤكد بنقاط الضبط المساحي.
 Projects,المشروعات
 Projects by lifecycle stage,المشروعات حسب مرحلة دورة الحياة
@@ -1141,6 +1157,8 @@ Reported technical and legal evidence. Unknown or unverified information must re
 Request,طلب
 Request Details,تفاصيل الطلب
 Request Type,نوع الطلب
+Request {0} was assigned to you.,أُسند إليك الطلب {0}.
+Request {0}: {1},الطلب {0}: {1}
 Requested,مطلوبة
 Requested At,وقت الطلب
 Requested By,مقدّم الطلب
@@ -1250,6 +1268,7 @@ Show messages,عرض الرسائل
 Showing projects assigned to your EGID role.,تظهر المشروعات المسندة إلى دورك في EGID.
 Showing the EGID project portfolio.,تظهر محفظة مشروعات EGID.
 "Shown to customers with a demo label. Needs no supplier or review, and can be edited or deleted at any time.",يظهر للعملاء بعلامة «تجريبي». لا يحتاج مورّدًا أو مراجعة، ويمكن تعديله أو حذفه في أي وقت.
+Sign in to see your notices.,سجّل الدخول لعرض إشعاراتك.
 Sign in with an authorized EGID staff account.,سجّل الدخول بحساب موظف مصرّح له في EGID.
 Signed External Provider Agreement (Private File),اتفاق مقدم الخدمة الخارجي الموقّع (ملف خاص)
 Site Page,صفحة الموقع
@@ -1496,6 +1515,7 @@ Warehouse,مخزن
 Warranty (Months),الضمان (بالشهور)
 Warranty Verified,تم التحقق من الضمان
 Water Service Status,حالة خدمة المياه
+We received your request {0}.,استلمنا طلبك {0}.
 Wednesday,الأربعاء
 Weekday,يوم الأسبوع
 WhatsApp,واتساب
@@ -1525,6 +1545,7 @@ You are not authorized to perform this EGID brokerage action.,ليست لديك 
 You are not authorized to perform this EGID content action.,ليست لديك صلاحية تنفيذ إجراء المحتوى هذا في EGID.
 You are not authorized to perform this EGID review action.,ليست لديك صلاحية تنفيذ إجراء المراجعة هذا في EGID.
 You are not permitted to perform this operation.,غير مصرح لك بتنفيذ هذا الإجراء.
+Your reply on request {0} was returned with a reason,أُعيد ردك على الطلب {0} مع ذكر السبب
 drawing units,وحدات الرسم
 expired,منتهية
 renewal_required,تحتاج تجديدًا
