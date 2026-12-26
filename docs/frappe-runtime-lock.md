@@ -6,7 +6,7 @@ This file records the exact application identity and framework references used b
 |---|---|---|
 | Frappe Framework | tag v16.63.0 | Bench initialization reference |
 | ERPNext | tag v16.63.0 | Installed before EGID Core |
-| Frappe CRM | branch version-16, exact HEAD 77a694a4e0c6820781923654da9b48237ec53b96 | Frappe CRM release 16.9.0, commit dated 2026-12-15; each workflow asserts the checked-out HEAD before install |
+| Frappe CRM | tag v16.9.0, exact commit 77a694a4e0c6820781923654da9b48237ec53b96 | Frappe CRM release 16.9.0, commit dated 2026-12-15; each workflow asserts the checked-out HEAD before install |
 | EGID application | package/app name egid_core, version 0.1.0 | frappe_app/setup.py, hooks.py and Python package must agree |
 | Transaction database | MariaDB 11.8 | Disposable CI database; not a production topology declaration |
 | Cache and queue | Redis 7 | Separate disposable cache and queue services |

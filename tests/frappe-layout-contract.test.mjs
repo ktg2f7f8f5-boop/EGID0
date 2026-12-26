@@ -121,7 +121,9 @@ test("Frappe runtime and browser workflows install CRM before EGID Core and use 
   assert.ok(browser.includes("docker cp frappe_app/. egid-backend:"));
   for (const workflow of [runtime, browser, copilot]) {
     assert.match(workflow, /v16\.63\.0/);
-    assert.match(workflow, /--branch version-16/);
+    // Pin CRM to its immutable release tag: the version-16 branch moves and breaks the SHA check.
+    assert.match(workflow, /bench get-app .*--branch v16\.9\.0/);
+    assert.doesNotMatch(workflow, /bench get-app .*--branch version-16/);
     assert.ok(workflow.includes('test "$(git -C apps/crm rev-parse HEAD)" = "77a694a4e0c6820781923654da9b48237ec53b96"'));
     assert.doesNotMatch(workflow, /--branch\s+77a694a4e0c6820781923654da9b48237ec53b96/);
   }
