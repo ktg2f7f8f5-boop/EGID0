@@ -5,7 +5,7 @@ from frappe.tests.utils import FrappeTestCase
 
 
 class TestEGIDFutureModulesDormant(FrappeTestCase):
-    def test_account_hub_is_preserved_and_company_store_is_preview_only(self):
+    def test_account_hub_is_preserved_and_company_store_has_no_payments(self):
         app_root = Path(__file__).resolve().parents[1]
         registry_path = app_root / "config" / "egid_future_modules.json"
         registry = json.loads(registry_path.read_text(encoding="utf-8"))
@@ -36,10 +36,10 @@ class TestEGIDFutureModulesDormant(FrappeTestCase):
         self.assertTrue(financial["staff_reconciliation_audited"])
 
         self.assertTrue(store["enabled"])
-        self.assertTrue(store["experimental_preview_enabled"])
+        self.assertFalse(store["experimental_preview_enabled"])
         self.assertTrue(store["customer_visible"])
         self.assertTrue(store["portal_menu_registered"])
-        self.assertFalse(store["api_exposed"])
+        self.assertTrue(store["api_exposed"])
         self.assertFalse(store["doctype_seed_enabled"])
         self.assertFalse(store["notifications_enabled"])
         self.assertFalse(store["supplier_self_service_publication"])
@@ -48,4 +48,4 @@ class TestEGIDFutureModulesDormant(FrappeTestCase):
         self.assertFalse(store["payment_processing_enabled"])
         self.assertFalse(store["payment_gateway_enabled"])
         self.assertTrue(store["external_payment_and_collection_only"])
-        self.assertFalse(store["product_inquiries_enabled"])
+        self.assertTrue(store["product_inquiries_enabled"])

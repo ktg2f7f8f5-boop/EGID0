@@ -196,6 +196,25 @@ try {
   assert.equal(upload, 403, "A customer upload was accepted");
   results.checks.push({ name: "interface_booking_sent_and_upload_denied", passed: true });
 
+  // Company store: browse a published product and send a quotation request to the server.
+  await clientPage.evaluate(() => window.go("store"));
+  await page.locator('[data-store-category="Industrial Machinery"]').click();
+  await page.locator("[data-egid-product]").first().click();
+  const sheet = clientPage.locator("#sheetBody");
+  assert.match(await sheet.innerText(), /يُصنع عند الطلب/, "A verified claim is not shown");
+  assert.match(await sheet.innerText(), /غير مُتحقق منه/, "An unverified claim is not labelled");
+  assert.doesNotMatch(await sheet.innerText(), /Synthetic Supplier/, "The supplier name reached a customer");
+  await clientPage.screenshot({ path: "artifacts/egid-store-product.png" });
+  await clientPage.locator("[data-egid-quote]").click();
+  const quotation = `Interface quotation ${Date.now()}`;
+  await clientPage.locator("#egid-rq-subject").fill(quotation);
+  await clientPage.locator("#egid-rq-quantity").fill("3");
+  await clientPage.locator("#egid-rq-name").fill("EGID Browser Test Client");
+  await clientPage.locator("#egid-rq-consent").check();
+  await clientPage.locator("#egid-rq-send").click();
+  await page.getByText(quotation).waitFor({ state: "visible", timeout: 30000 });
+  results.checks.push({ name: "store_quotation_request_sent", passed: true });
+
   const manifestResponse = await clientPage.request.get(`${baseUrl}/manifest.webmanifest`);
   assert.equal(manifestResponse.status(), 200);
   assert.match(manifestResponse.headers()["content-type"], /application\/manifest\+json/);

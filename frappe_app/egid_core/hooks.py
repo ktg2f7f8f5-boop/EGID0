@@ -94,6 +94,7 @@ web_include_js = ["/assets/egid_core/js/egid-portal-rc7-catalog.js"]
 web_include_css = ["/assets/egid_core/css/egid-portal-rc7-catalog.css"]
 
 doctype_js = {
+    "EGID Store Product": "public/js/egid-store-product.js",
     "EGID Brokerage Payment Receipt": "public/js/egid-brokerage-payment-receipt.js",
     "EGID Client Onboarding": "public/js/egid-client-onboarding.js",
 }

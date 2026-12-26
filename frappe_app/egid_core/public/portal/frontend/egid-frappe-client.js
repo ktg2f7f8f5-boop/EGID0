@@ -103,6 +103,7 @@
       getPublishedServiceCatalog: (filters) => request("egid_core.api.v1.rc7_catalog.get_published_service_catalog", filters || {}),
       listPublishedServiceCatalog: (filters) => request("egid_core.api.v1.rc7_catalog.get_published_service_catalog", filters || {}),
       listPublishedAssets: (filters) => request("egid_core.api.v1.assets.list_published", filters || {}),
+      listStoreProducts: (filters) => request("egid_core.api.v1.store.list_products", filters || {}),
       submitIndustrialAsset: (input) => request("egid_core.api.v1.assets.submit_asset", input, "POST"),
       submitAssetInquiry: (input) => request("egid_core.api.v1.assets.submit_inquiry", input, "POST"),
       getMyPortalOverview: () => request("egid_core.api.v1.projects.get_my_egid_portal_overview"),

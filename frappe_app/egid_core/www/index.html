@@ -1404,21 +1404,20 @@ function view(name, arg) {
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
         <h3>🏭 ${isAr?'متجر الشركات':'Company Store'}</h3>
-        <span class="pill" style="background:var(--gold);color:#172b46">${isAr?'تجربة أولية':'Experimental preview'}</span>
+        <span class="pill" style="background:var(--gold);color:#172b46">${isAr?'بمراجعة EGID':'Reviewed by EGID'}</span>
       </div>
-      <p class="note">${isAr?'استعراض تجريبي لمنتجات صناعية نموذجية. هذه ليست عروضاً حقيقية أو مخزوناً مؤكداً ولا يمكن الشراء أو الدفع من هنا.':'Experimental showcase of illustrative industrial products. These are not real offers or verified stock; checkout and payment are disabled.'}</p>
-      <div class="group">
+      <p class="note">${isAr?'منتجات صناعية راجعتها EGID. اطلب عرض سعر وسيتابعه الفريق معك. لا يوجد شراء أو دفع من هنا.':'Industrial products reviewed by EGID. Request a quotation and the team will follow up. Nothing is bought or paid for here.'}</p>
+      <div class="group" id="egid-store-categories">
         ${[
           {ar:'خطوط إنتاج وتعبئة',en:'Production & Packaging Lines',desc:isAr?'معدات وخطوط إنتاج صناعية':'Industrial equipment and production lines',icon:'⚙️'},
           {ar:'معدات وآلات صناعية',en:'Industrial Machinery',desc:isAr?'آلات ومعدات للمصانع':'Machinery and equipment for factories',icon:'🏗️'},
           {ar:'قطع غيار ومستلزمات',en:'Spare Parts & Supplies',desc:isAr?'مستلزمات التشغيل والصيانة':'Operating and maintenance supplies',icon:'🔩'},
           {ar:'خامات ومواد صناعية',en:'Industrial Materials',desc:isAr?'خامات وتعبئة وتغليف':'Raw materials and packaging',icon:'📦'},
           {ar:'الطاقة وحلول التشغيل',en:'Energy & Operations',desc:isAr?'حلول الطاقة والتشغيل':'Energy and operations solutions',icon:'⚡'}
-        ].map((p,i)=>`<div class="cell" style="display:flex;gap:12px;align-items:center"><span class="ico-badge">${p.icon}</span><span style="flex:1"><b>${isAr?p.ar:p.en}</b><small class="s" style="display:block">${p.desc}</small></span><span class="pill">${isAr?'قريباً':'Coming soon'}</span></div>`).join('')}
+        ].map((p,i)=>`<div class="cell" data-store-category="${p.en}" style="display:flex;gap:12px;align-items:center"><span class="ico-badge">${p.icon}</span><span style="flex:1"><b>${isAr?p.ar:p.en}</b><small class="s" style="display:block">${p.desc}</small></span><span class="pill" data-store-count>${isAr?'قريباً':'Coming soon'}</span></div>`).join('')}
       </div>
-      <div class="note" style="margin-top:12px">${isAr?'مرحلة التجربة الحالية تختبر التصنيف وتجربة التصفح فقط. ستُضاف منتجات الشركات المعتمدة بعد مراجعة EGID.':'This preview tests categories and browsing only. Approved company products will be added after EGID review.'}</div>
     </div>` };
-  if (name === 'more') return { h: `<div class="group">${['calc','rooms','supply','comms','workspace','consult','lic','store','export','settings'].filter(canSee).map(v => `<div class="cell" data-go="${v}"><span>${v==='store'?(isAr?'🏭 متجر الشركات · تجربة':'🏭 Company Store · Preview'):t(v)}</span><span class="chev">›</span></div>`).join('')}</div>` };
+  if (name === 'more') return { h: `<div class="group">${['calc','rooms','supply','comms','workspace','consult','lic','store','export','settings'].filter(canSee).map(v => `<div class="cell" data-go="${v}"><span>${v==='store'?'🏭 '+t(v):t(v)}</span><span class="chev">›</span></div>`).join('')}</div>` };
   return { h: `<div class="lock">—</div>` };
 }
 
@@ -4771,7 +4770,7 @@ window.egidSetBase = function(which){
 <script src="/assets/egid_core/portal/frontend/egid-navigation-polish.js"></script>
 <script src="/assets/egid_core/portal/frontend/egid-map-polish.js" defer></script>
 
-<div id="egid-portal-links" style="position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 76px);left:12px;z-index:9999;display:flex;gap:8px;font-family:var(--font-ui, 'IBM Plex Sans Arabic', 'Cairo', system-ui, sans-serif);font-size:12px;"><a href="/egid-portal" style="background:var(--cd,#131519);color:var(--gd,#cbb082);border:1px solid var(--gd,#cbb082);padding:6px 12px;border-radius:999px;text-decoration:none;font-weight:700;" data-ar="بوابة العملاء" data-en="Client portal">بوابة العملاء</a><a href="/egid-register" style="background:var(--nv,#282b33);color:var(--text,#f6f6f8);border:1px solid var(--line,rgba(203,176,130,0.18));padding:6px 12px;border-radius:999px;text-decoration:none;font-weight:600;" data-ar="تسجيل حساب" data-en="Register">تسجيل حساب</a></div>
+<div id="egid-portal-links" style="position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 76px);left:12px;z-index:30;display:flex;gap:8px;font-family:var(--font-ui, 'IBM Plex Sans Arabic', 'Cairo', system-ui, sans-serif);font-size:12px;"><a href="/egid-portal" style="background:var(--cd,#131519);color:var(--gd,#cbb082);border:1px solid var(--gd,#cbb082);padding:6px 12px;border-radius:999px;text-decoration:none;font-weight:700;" data-ar="بوابة العملاء" data-en="Client portal">بوابة العملاء</a><a href="/egid-register" style="background:var(--nv,#282b33);color:var(--text,#f6f6f8);border:1px solid var(--line,rgba(203,176,130,0.18));padding:6px 12px;border-radius:999px;text-decoration:none;font-weight:600;" data-ar="تسجيل حساب" data-en="Register">تسجيل حساب</a></div>
 <script id="egid-static-language">
 /* Fixed header, banner and button labels, in the current language. */
 (function () {

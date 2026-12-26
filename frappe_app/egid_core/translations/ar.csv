@@ -11,16 +11,21 @@
 A V16 lifecycle mapping is required.,يلزم الربط بمرحلة من دورة الحياة في V16.
 A broker must be assigned before the case can return to Assigned.,يجب إسناد وسيط قبل إعادة الحالة إلى «مُسند».
 A brokerage deal can have only one commission record.,لا يمكن أن يكون لصفقة الوساطة أكثر من سجل عمولة واحد.
+A claim without EGID verification is shown to customers as not verified.,أي بيان لم تتحقق منه EGID يظهر للعملاء «غير مُتحقق منه».
+A claim without a value cannot be verified.,لا يمكن التحقق من بيان بلا قيمة.
 A controlled overview of industrial projects across the EGID lifecycle.,نظرة عامة مضبوطة على المشروعات الصناعية عبر دورة حياة EGID.
 A counter-offer must belong to the same case and mandate.,يجب أن ينتمي العرض المقابل إلى الحالة والتفويض أنفسهما.
 A deal can only be opened under an active approved mandate.,لا يمكن فتح صفقة إلا بموجب تفويض معتمد ونشط.
 A deal must reference an accepted offer.,يجب أن تشير الصفقة إلى عرض مقبول.
 A file is required.,يلزم إرفاق ملف.
 A private settlement document or statement is required.,يلزم مستند تسوية خاص أو كشف تسوية خاص.
+A product cannot be approved before the supplier and product are verified.,لا يمكن اعتماد المنتج قبل التحقق من المورّد والمنتج.
 A provider must be approved before public listing can be enabled.,يجب اعتماد مقدم الخدمة قبل تفعيل ظهوره للعامة.
+A reason is required.,السبب مطلوب.
 A reasoned finance confirmation note is required.,تلزم ملاحظة تأكيد مالي مسببة.
 A reviewer is required before publication.,يلزم وجود مراجع قبل النشر.
 A settlement confirmation type is required.,نوع تأكيد التسوية مطلوب.
+A store product can only be linked to a quotation request.,لا يُربط منتج المتجر إلا بطلب عرض سعر.
 A valid broker user is required.,يلزم تحديد مستخدم وسيط صالح.
 "A valid task, review decision and reason are required.",يلزم إدخال مهمة صالحة وقرار مراجعة وسبب.
 AI Operations,عمليات الذكاء الاصطناعي
@@ -69,6 +74,7 @@ Approval Status,حالة الاعتماد
 Approve CAD boundary,اعتماد حدود CAD
 Approve EGID client,اعتماد عميل EGID
 Approve boundary,اعتماد الحدود
+Approve product,اعتماد المنتج
 Approve the V16 lifecycle mapping before publishing this stage template.,اعتمد الربط بدورة الحياة في V16 قبل نشر قالب المرحلة هذا.
 Approved,معتمد
 Approved / Confirmed Cost,التكلفة المعتمدة أو المؤكدة
@@ -82,8 +88,10 @@ Arabic Deliverables,المخرجات بالعربية
 Arabic Description,الوصف بالعربية
 Arabic Limitations and Disclaimers,الحدود وإخلاء المسؤولية بالعربية
 Arabic Meta Description,وصف البحث بالعربية
+Arabic Product Name,اسم المنتج بالعربية
 Arabic SEO Title,عنوان البحث بالعربية
 Arabic Service Name,اسم الخدمة بالعربية
+Arabic Specifications,المواصفات بالعربية
 Arabic Stage Title,عنوان المرحلة بالعربية
 Arabic Terms,الشروط بالعربية
 Arabic Title,العنوان بالعربية
@@ -194,6 +202,8 @@ Case Subject,موضوع الحالة
 Case assignment and status changes must use the EGID brokerage workflow.,يجب أن يتم إسناد الحالة وتغيير حالتها عبر مسار وساطة EGID.
 Catalog bootstrap flag is restricted to the Frappe migration actor.,علامة تهيئة الكتالوج مقصورة على مستخدم ترحيل Frappe.
 "Central lifecycle workspace for industrial investment, development, delivery and operation. Use the controlled workflow actions for status changes and assignments.",مساحة عمل مركزية لدورة حياة الاستثمار الصناعي والتطوير والتنفيذ والتشغيل. استخدم إجراءات سير العمل المضبوطة لتغيير الحالات والإسناد.
+Certifications,الشهادات
+Certifications Verified,تم التحقق من الشهادات
 Change manager,تغيير المدير
 Checking private runtime…,جارٍ فحص بيئة التشغيل الخاصة…
 Checksum verified,تم التحقق من البصمة
@@ -320,6 +330,7 @@ Created,تاريخ الإنشاء
 Created By,أنشأه
 Created By / Owner,أنشأه / المالك
 Currency,العملة
+Customers will see this product in the store. Publish it?,سيظهر المنتج للعملاء في المتجر. هل تريد نشره؟
 Dead-letter tasks,المهام المتعذرة نهائيًا
 Deal,الصفقة
 Deal Amount Snapshot,مبلغ الصفقة وقت التسجيل
@@ -392,6 +403,7 @@ EGID Responsible User,المستخدم المسؤول في EGID
 EGID Review,مراجعة EGID
 EGID Service Catalog Item,بند كتالوج خدمات EGID
 EGID Service Request,طلب خدمة EGID
+EGID Store Product,منتج متجر EGID
 EGID Verification Officer,مسؤول التحقق في EGID
 EGID Vetting and Approval,فحص EGID واعتمادها
 EGID asset published by {0}.,نشر {0} الأصل في EGID.
@@ -405,6 +417,7 @@ EGID verification decision: {0} by {1}.,قرار التحقق في EGID: ‏{0} 
 ERPNext Allocation Reference,مرجع تخصيص ERPNext
 ERPNext Company,شركة ERPNext
 ERPNext Invoice Status Snapshot,حالة فاتورة ERPNext وقت التسجيل
+ERPNext Item,الصنف في ERPNext
 ERPNext Payment Entry,قيد دفع ERPNext
 ERPNext Sales Invoice,فاتورة مبيعات ERPNext
 ERPNext invoice integration is not enabled. A free-text reference cannot mark a commission Invoiced.,ربط فواتير ERPNext غير مفعّل. لا يمكن لمرجع مكتوب يدويًا أن يجعل العمولة «تمت الفوترة».
@@ -416,6 +429,7 @@ Electrical Connection Status,حالة توصيل الكهرباء
 Email,البريد الإلكتروني
 Enabled,مفعّل
 End Date,تاريخ النهاية
+Energy & Operations,الطاقة وحلول التشغيل
 Engineering,الهندسة
 Engineering & Design,الهندسة والتصميم
 Engineering Consultation,استشارة هندسية
@@ -425,8 +439,10 @@ English Deliverables,المخرجات بالإنجليزية
 English Description,الوصف بالإنجليزية
 English Limitations and Disclaimers,الحدود وإخلاء المسؤولية بالإنجليزية
 English Meta Description,وصف البحث بالإنجليزية
+English Product Name,اسم المنتج بالإنجليزية
 English SEO Title,عنوان البحث بالإنجليزية
 English Service Name,اسم الخدمة بالإنجليزية
+English Specifications,المواصفات بالإنجليزية
 English Stage Title,عنوان المرحلة بالإنجليزية
 English Terms,الشروط بالإنجليزية
 English Title,العنوان بالإنجليزية
@@ -435,6 +451,7 @@ English Workflow Title,عنوان المسار بالإنجليزية
 English description,الوصف بالإنجليزية
 English title,العنوان بالإنجليزية
 Ensure AST-18 reference draft,التأكد من مسودة مرجع AST-18
+Enter a quantity greater than zero.,اكتب كمية أكبر من صفر.
 Enter a valid HTTPS Google Maps share link.,أدخل رابط مشاركة HTTPS صالحًا من خرائط Google.
 Enter a valid provider email address.,أدخل بريدًا إلكترونيًا صالحًا لمقدم الخدمة.
 Enter a valid provider phone number.,أدخل رقم هاتف صالحًا لمقدم الخدمة.
@@ -530,6 +547,7 @@ Import / Export Registration,سجل الاستيراد والتصدير
 In Person,حضوريًا
 In Progress,قيد التنفيذ
 In Review,في المراجعة
+In Stock,متوفر
 In-person review,مراجعة حضورية
 Index,مفهرس
 "Indexed Arabic pages require slug, SEO title, meta description and canonical path.",تتطلب الصفحات العربية المفهرسة رابطًا وعنوان بحث ووصفًا ومسارًا أساسيًا.
@@ -543,6 +561,8 @@ Industrial Expansion,توسع صناعي
 Industrial Land,أرض صناعية
 Industrial Land Acquisition,حيازة أرض صناعية
 Industrial Licence,الرخصة الصناعية
+Industrial Machinery,معدات وآلات صناعية
+Industrial Materials,خامات ومواد صناعية
 Industrial Operating License,رخصة التشغيل الصناعية
 Industrial Opportunity,فرصة صناعية
 Industrial Real Estate,العقارات الصناعية
@@ -566,6 +586,8 @@ Internal Review Note,ملاحظة مراجعة داخلية
 Internal Review Notes,ملاحظات المراجعة الداخلية
 Internal licence review notes,ملاحظات مراجعة الرخصة الداخلية
 Internal notes,ملاحظات داخلية
+Internal only. Customers never see the supplier name.,داخلي فقط. لا يظهر اسم المورّد للعملاء.
+"Internal. Where the product details came from, such as a data sheet or an official supplier letter.",داخلي. مصدر بيانات المنتج، مثل نشرة فنية أو خطاب رسمي من المورّد.
 Invalid brokerage case status transition.,انتقال حالة الوساطة غير صالح.
 Invalid offer status transition.,انتقال حالة العرض غير صالح.
 Invalid review queue limit.,حد قائمة المراجعة غير صالح.
@@ -584,11 +606,14 @@ Land area,مساحة الأرض
 Land area must be greater than zero when supplied.,يجب أن تكون مساحة الأرض أكبر من صفر عند إدخالها.
 Last Reviewed By,آخر من راجعه
 Last Reviewed On,تاريخ آخر مراجعة
+Last Verified On,تاريخ آخر تحقق
 Last manager assignment,آخر تعيين مدير
 Latest Status Note,آخر ملاحظة عن الحالة
 Latitude,خط العرض
 Latitude and longitude must be supplied together.,يجب إدخال خط العرض وخط الطول معًا.
 Latitude must be between -90 and 90.,يجب أن يكون خط العرض بين -90 و90.
+Lead Time (Days),مدة التوريد (بالأيام)
+Lead Time Verified,تم التحقق من مدة التوريد
 Lease,إيجار
 Legal,قانوني
 Legal Consultation,استشارة قانونية
@@ -631,6 +656,7 @@ Longitude,خط الطول
 Longitude must be between -180 and 180.,يجب أن يكون خط الطول بين -180 و180.
 Lost,مفقودة
 Low,منخفضة
+Made to Order,يُصنع عند الطلب
 Manager assigned,تم تعيين المدير
 Mandate,التفويض
 Mandate Reference,مرجع التفويض
@@ -661,6 +687,7 @@ Mixed,مختلط
 Mixed business and AI-operations roles are not permitted.,لا يُسمح بالجمع بين أدوار الأعمال وأدوار تشغيل الذكاء الاصطناعي.
 Monday,الاثنين
 Must be a projected CRS whose first two axes use metres. Enter an authoritative EPSG or CRS definition.,يجب أن يكون نظام إحداثيات مسقطًا يستخدم أول محورين فيه المتر. أدخل كود EPSG أو تعريفًا موثوقًا.
+Must be a public file. Use only images EGID may publish.,يجب أن يكون ملفًا عامًا. استخدم فقط الصور التي يحق لـEGID نشرها.
 Naming Series,سلسلة الترقيم
 Natural Gas Status,حالة الغاز الطبيعي
 Navigation link to the submitted reference pin. It is not evidence of a verified parcel boundary.,رابط ملاحة إلى النقطة المرجعية المقدَّمة. لا يُعد دليلًا على حدود قطعة مُتحقق منها.
@@ -775,6 +802,7 @@ Originating Request,الطلب الأصلي
 Other,أخرى
 Other License Type,نوع ترخيص آخر
 Other Service Area,مجال خدمة آخر
+Out of Stock,غير متوفر حاليًا
 Owner / senior management fallback — direct manager required,الرجوع إلى المالك / الإدارة العليا — يلزم مدير مباشر
 Owner Approval Note,ملاحظة اعتماد المالك
 Owner Approval Status,حالة اعتماد المالك
@@ -845,6 +873,10 @@ Private Status Token Hash,بصمة رمز المتابعة الخاص
 Private login identity for an EGID-approved expert. Not publicly displayed.,هوية دخول خاصة لخبير معتمد من EGID. لا تظهر للعامة.
 Procurement,المشتريات
 Procurement & Supplies,المشتريات والتوريدات
+Product Content,محتوى المنتج
+Product Image,صورة المنتج
+Product Quotation,طلب عرض سعر
+Production & Packaging Lines,خطوط إنتاج وتعبئة
 Production Line / Equipment,خط إنتاج / معدات
 Production Lines,خطوط الإنتاج
 Production Lines & Equipment,خطوط الإنتاج والمعدات
@@ -880,9 +912,11 @@ Provider Type,نوع مقدم الخدمة
 Provider Vetted and Approved by EGID,مقدم خدمة فحصته EGID واعتمدته
 Publication Status,حالة النشر
 Publication and SEO,النشر وتحسين الظهور في البحث
+Publish in store,نشر في المتجر
 Published,منشور
 Published By,نشره
 Published On,تاريخ النشر
+Published products require a publication record.,يلزم وجود سجل نشر للمنتجات المنشورة.
 Published service content requires a completed review and publication record.,يتطلب محتوى الخدمة المنشور سجل مراجعة ونشر مكتملًا.
 Purchase,شراء
 Purchase Invoice,فاتورة مشتريات
@@ -922,6 +956,7 @@ Record,السجل
 Record Type,نوع السجل
 Record decision,تسجيل القرار
 Record human review,تسجيل المراجعة البشرية
+Record the source evidence before sending the product for review.,سجّل دليل المصدر قبل إرسال المنتج للمراجعة.
 Recorded By,سجّله
 Recorded On,تاريخ التسجيل
 Recorded at,وقت التسجيل
@@ -951,6 +986,7 @@ Requested,مطلوبة
 Requested At,وقت الطلب
 Requested By,مقدّم الطلب
 Requested Consultation Date and Time,تاريخ ووقت الاستشارة المطلوب
+Requested Quantity,الكمية المطلوبة
 Requested Service,الخدمة المطلوبة
 Requests & Services,الطلبات والخدمات
 Required,مطلوب
@@ -970,10 +1006,12 @@ Retired,متوقف العمل به
 Retry queue,قائمة إعادة المحاولة
 Return,إعادة
 Return for correction,إعادة للتصحيح
+Return to draft,إعادة إلى المسودة
 Review Status,حالة المراجعة
 Review and Identity Verification,المراجعة والتحقق من الهوية
 Review and Publication,المراجعة والنشر
 Review and convert qualified requests into projects,راجع الطلبات المؤهلة وحوّلها إلى مشروعات
+Review and publication fields can only change through EGID store actions.,لا تتغير حقول المراجعة والنشر إلا من إجراءات متجر EGID.
 Review and publication fields can only change through RC7 governance APIs.,لا يمكن تغيير حقول المراجعة والنشر إلا عبر إجراءات حوكمة RC7.
 Review decision recorded,تم تسجيل قرار المراجعة
 Review evidence and decision rationale,أدلة المراجعة ومبررات القرار
@@ -990,6 +1028,7 @@ Sales Invoice,فاتورة مبيعات
 Sales Invoices,فواتير المبيعات
 Saturday,السبت
 Save assignment,حفظ الإسناد
+Save your changes first.,احفظ التعديلات أولًا.
 Scheduled,مجدول
 Scheduled At,موعد المعاينة
 Scheduled End,النهاية المجدولة
@@ -997,6 +1036,7 @@ Scheduled Start,البداية المجدولة
 Scope Reference,مرجع النطاق
 Search Indexing,فهرسة محركات البحث
 Select a valid eligible agent.,اختر وكيلًا مؤهلًا صالحًا.
+Send for review,إرسال للمراجعة
 Sequence,الترتيب
 Server-side CAD calibration ·,معايرة CAD على الخادم ·
 Service,خدمة
@@ -1035,15 +1075,22 @@ Source CAD CRS,نظام إحداثيات CAD المصدر
 Source CAD CRS / local grid,نظام إحداثيات CAD المصدر / الشبكة المحلية
 Source CAD X/Y,س/ص في CAD المصدر
 Source CRS,نظام الإحداثيات المصدر
+Source Evidence,دليل المصدر
 Source Inquiry,الاستفسار الأصلي
 Source Label,اسم المصدر
 Source URL,رابط المصدر
+Spare Parts & Supplies,قطع غيار ومستلزمات
 Specialties,التخصصات
 Stable EGID reference for controlled imports and duplicate prevention.,مرجع EGID ثابت لضبط الاستيراد ومنع التكرار.
 Stage,المرحلة
 Start Date,تاريخ البداية
 Status,الحالة
 Steel,حديد
+Stock Status,حالة التوفر
+Stock Status Verified,تم التحقق من التوفر
+Store Category,قسم المتجر
+Store Product,منتج المتجر
+Store product records are retained for audit and cannot be deleted.,تُحفظ سجلات منتجات المتجر للتدقيق ولا يمكن حذفها.
 Structured Data Type,نوع البيانات المنظمة
 Subject,الموضوع
 Submitted,مُقدَّم
@@ -1053,6 +1100,8 @@ Substitute agent,الوكيل البديل
 Substitution reason,سبب الاستبدال
 Sunday,الأحد
 Supplier,مورّد
+Supplier Claims,بيانات المورّد
+Supplier Identity Verified,تم التحقق من هوية المورّد
 Supporting Document,المستند المؤيد
 Supporting Documents,المستندات المؤيدة
 Supporting Record,سجل مؤيد
@@ -1106,12 +1155,14 @@ The internal EGID assistant is restricted to authorized staff and reviewers.,م�
 The internal EGID assistant requires a dedicated role identity.,يتطلب مساعد EGID الداخلي هوية بدور مخصص.
 The issued commission and its approved deal/mandate snapshot are immutable.,لا يمكن تعديل العمولة الصادرة أو بيانات الصفقة والتفويض المعتمدة الخاصة بها.
 The linked account must have the EGID Expert role.,يجب أن يحمل الحساب المرتبط دور خبير EGID.
+The linked item or supplier is disabled.,الصنف أو المورّد المرتبط موقوف.
 The owner approver must be independent from the Finance reviewer.,يجب أن يكون معتمِد المالك مستقلًا عن المراجع المالي.
 The private EGID agent runtime connection is not configured.,الاتصال ببيئة تشغيل وكلاء EGID الخاصة غير مُعدّ.
 The private EGID agent runtime is temporarily unavailable.,بيئة تشغيل وكلاء EGID الخاصة غير متاحة مؤقتًا.
 The private EGID agent runtime returned an invalid response.,أعادت بيئة تشغيل وكلاء EGID الخاصة استجابة غير صالحة.
 The private EGID agent runtime returned an unexpected redirect.,أعادت بيئة تشغيل وكلاء EGID الخاصة تحويلًا غير متوقع.
 The private runtime could not provide evidence for this task. The review decision remains pending.,لم تتمكن بيئة التشغيل الخاصة من تقديم أدلة لهذه المهمة. يبقى قرار المراجعة قيد الانتظار.
+The product image must be a public file uploaded to EGID.,يجب أن تكون صورة المنتج ملفًا عامًا مرفوعًا على EGID.
 The referenced brokerage case does not exist.,حالة الوساطة المشار إليها غير موجودة.
 The referenced brokerage deal does not exist.,صفقة الوساطة المشار إليها غير موجودة.
 The referenced brokerage offer does not exist.,عرض الوساطة المشار إليه غير موجود.
@@ -1123,10 +1174,12 @@ The server could not return the project overview. No project data was changed.,�
 The settlement receipt commission link changed; reload and retry.,تغيّر ارتباط إيصال التسوية بالعمولة؛ أعد التحميل وحاول مرة أخرى.
 The uploaded file exceeds the maximum allowed size of 10 MB.,يتجاوز الملف المرفوع الحد الأقصى المسموح وهو 10 ميجابايت.
 The uploaded file is empty.,الملف المرفوع فارغ.
+This action is not available in the product's current status.,هذا الإجراء غير متاح في حالة المنتج الحالية.
 This asset is not available for inquiry.,هذا الأصل غير متاح للاستفسار.
 This commission settlement reference has already been recorded.,سبق تسجيل مرجع تسوية العمولة هذا.
 This consultation settlement reference has already been recorded.,سبق تسجيل مرجع تسوية الاستشارة هذا.
 This login account is already linked to another expert profile.,حساب الدخول هذا مرتبط بالفعل بملف خبير آخر.
+This product is not available for quotation requests.,هذا المنتج غير متاح لطلب عرض سعر.
 This receipt has already received an owner decision.,صدر قرار المالك بالفعل بشأن هذا الإيصال.
 This result is not approved or published.,هذه النتيجة غير معتمدة وغير منشورة.
 Thursday,الخميس
@@ -1187,6 +1240,7 @@ Verified Brokerage Service Item,بند خدمة الوساطة المُتحقق 
 Verified ERPNext Company,شركة ERPNext المُتحقق منها
 Verified ERPNext Customer,عميل ERPNext المُتحقق منه
 "Verified coordinates require coordinates, a source and a reviewer.",تتطلب الإحداثيات المُتحقق منها إحداثيات ومصدرًا ومراجعًا.
+Verify the supplier's identity and authority before approval.,تحقق من هوية المورّد وصفته قبل الاعتماد.
 Version,الإصدار
 View execution evidence,عرض أدلة التنفيذ
 Viewing,معاينة
@@ -1196,10 +1250,14 @@ Viewing status changes must use the EGID brokerage workflow.,يجب أن تتم 
 WGS84 Map Vertices (Reviewed Boundary),رؤوس الخريطة WGS84 (الحدود المُراجعة)
 Waived,متنازل عنه
 Warehouse,مخزن
+Warranty (Months),الضمان (بالشهور)
+Warranty Verified,تم التحقق من الضمان
 Water Service Status,حالة خدمة المياه
 Wednesday,الأربعاء
 Weekday,يوم الأسبوع
 WhatsApp,واتساب
+Withdraw from store,سحب من المتجر
+Withdraw this product to draft before editing it.,اسحب المنتج إلى المسودة قبل تعديله.
 Withdrawn,مسحوب
 Won,مكتسبة
 Worker and execution health,سلامة المنفّذات والتنفيذ

@@ -167,6 +167,8 @@ class EGIDServiceRequest(Document):
                 frappe.throw(_("لا يمكن طلب خدمة غير منشورة."))
             if service.availability_status not in ("متاحة", "متاحة بشروط", "إحالة إلى مقدم خارجي معتمد"):
                 frappe.throw(_("الخدمة غير متاحة لاستقبال الطلبات حالياً."))
+        if self.is_new():
+            self._validate_product_quotation()
         if self.external_provider_selected and self.status == "In Progress":
             if not self.external_provider_agreement_signed or not self.provider_agreement_file:
                 frappe.throw(_("لا يجوز بدء العمل لدى جهة خارجية قبل توقيع وإرفاق الاتفاق المكتوب."))
@@ -241,6 +243,18 @@ class EGIDServiceRequest(Document):
             self.consultation_payment_reviewed_on = None
             self.status = "Received"
             self.requested_by = user
+
+    def _validate_product_quotation(self):
+        """Checked once, so a later withdrawal of the product does not block staff follow-up."""
+        if self.request_type != "Product Quotation":
+            if self.store_product or self.requested_quantity:
+                frappe.throw(_("A store product can only be linked to a quotation request."))
+            return
+        from egid_core.api.v1.store import is_product_available
+        if not self.store_product or not is_product_available(self.store_product):
+            frappe.throw(_("This product is not available for quotation requests."))
+        if frappe.utils.flt(self.requested_quantity) <= 0:
+            frappe.throw(_("Enter a quantity greater than zero."))
 
     def before_insert(self):
         if frappe.session.user == "Guest":
