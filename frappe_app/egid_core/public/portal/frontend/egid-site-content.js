@@ -47,7 +47,7 @@
     const source = sourceOf(node, "text", node.data);
     const custom = content.texts[lang()][clean(source)];
     const next = custom === undefined ? source : source.match(/^\s*/)[0] + custom + source.match(/\s*$/)[0];
-    if (next !== node.data) node.data = next;
+    if (next !== node.data) node.nodeValue = next;
     remember(node, "text", source, next);
   }
   function replaceAttributes(element) {
@@ -139,7 +139,8 @@
       link.addEventListener("click", (event) => {
         event.stopPropagation();
         if (/^[a-zA-Z0-9_]+$/.test(row.button_link)) typeof window.go === "function" ? window.go(row.button_link) : window.location.assign("/");
-        else if (/^(\/(?![/\\])|https:\/\/)/.test(row.button_link)) window.location.assign(row.button_link);
+        else if (/^\/(?![/\\])/.test(row.button_link)) window.location.assign("/" + row.button_link.slice(1));
+        else if (row.button_link.startsWith("https://")) window.location.assign("https://" + row.button_link.slice(8));
       });
     }
     return box;
