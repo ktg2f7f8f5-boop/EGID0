@@ -181,5 +181,6 @@ jobs:
           name: egid-frappe-portal-browser-evidence
           path: |
             artifacts/egid-portal-client.png
+            artifacts/egid-interface-client.png
             artifacts/egid-portal-browser-results.json
           if-no-files-found: ignore

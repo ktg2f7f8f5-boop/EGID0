@@ -129,7 +129,7 @@
         const link = document.createElement("link");
         link.id = "egid-leaflet-css";
         link.rel = "stylesheet";
-        link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+        link.href = "/assets/egid_core/vendor/leaflet/leaflet.css";
         document.head.appendChild(link);
       }
       let script = document.getElementById("egid-leaflet-js");
@@ -141,7 +141,7 @@
       }
       script = document.createElement("script");
       script.id = "egid-leaflet-js";
-      script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+      script.src = "/assets/egid_core/vendor/leaflet/leaflet.js";
       script.onload = resolve;
       script.onerror = reject;
       document.head.appendChild(script);

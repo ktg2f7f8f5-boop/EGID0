@@ -142,6 +142,39 @@ try {
     "RC7 guide heading did not restore Arabic");
   results.checks.push({ name: "arabic_rtl_restore", passed: true });
 
+  // The public interface shows the same account data and saves requests through the server.
+  await clientPage.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
+  const page = clientPage.locator("#main .page").last();
+  await clientPage.waitForFunction(() => document.querySelector('.tabs .tab[data-v="projects"]'), undefined, { timeout: 30000 });
+  await clientPage.evaluate(() => window.go("workspace"));
+  await page.getByText(/^Browser acceptance opportunity/).waitFor({ state: "visible", timeout: 30000 });
+  await page.getByText(/^Browser acceptance project/).waitFor({ state: "visible", timeout: 30000 });
+  results.checks.push({ name: "interface_shows_owner_records", passed: true });
+
+  await page.locator('[data-egid-new-request="Service Request"]').click();
+  const subject = `Interface request ${Date.now()}`;
+  await clientPage.locator("#egid-rq-subject").fill(subject);
+  await clientPage.locator("#egid-rq-name").fill("EGID Browser Test Client");
+  await clientPage.locator("#egid-rq-phone").fill("01000000001");
+  await clientPage.locator("#egid-rq-send").click();
+  await clientPage.locator("#egid-rq-error").waitFor({ state: "visible" });
+  await clientPage.locator("#egid-rq-consent").check();
+  await clientPage.locator("#egid-rq-send").click();
+  await page.getByText(subject).waitFor({ state: "visible", timeout: 30000 });
+  await clientPage.reload({ waitUntil: "domcontentloaded" });
+  await clientPage.waitForFunction(() => typeof window.go === "function");
+  await clientPage.evaluate(() => window.go("workspace"));
+  await page.getByText(subject).waitFor({ state: "visible", timeout: 30000 });
+  results.checks.push({ name: "interface_request_saved_on_server_after_consent", passed: true });
+  await clientPage.screenshot({ path: "artifacts/egid-interface-client.png", fullPage: true });
+
+  const manifestResponse = await clientPage.request.get(`${baseUrl}/manifest.webmanifest`);
+  assert.equal(manifestResponse.status(), 200);
+  assert.match(manifestResponse.headers()["content-type"], /application\/manifest\+json/);
+  assert.equal((await clientPage.request.get(`${baseUrl}/sw.js`)).status(), 200);
+  results.checks.push({ name: "interface_manifest_and_service_worker_served", passed: true });
+  assert.deepEqual(results.pageErrors, [], "The interface raised JavaScript errors");
+
   results.finishedAt = new Date().toISOString();
   results.status = "passed";
   await writeFile("artifacts/egid-portal-browser-results.json", JSON.stringify(results, null, 2));

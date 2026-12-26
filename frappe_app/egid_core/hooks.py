@@ -69,6 +69,8 @@ has_permission = {
 
 # Frappe Desk is the primary staff/administration interface. Frappe Web Portal is
 # the default customer/expert experience; do not add parallel frontend workflows.
+home_page = "index"
+page_renderer = ["egid_core.manifest_renderer.ManifestRenderer"]
 
 standard_portal_menu_items = [
     {

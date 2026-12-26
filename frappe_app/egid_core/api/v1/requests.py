@@ -78,6 +78,10 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
         frappe.throw("يلزم قبول موافقة الخصوصية قبل إرسال الطلب.")
     if request_type not in ("Service Request", "Consultation", "Industrial Opportunity"):
         frappe.throw("نوع الطلب غير صحيح.")
+    if project_reference and frappe.db.get_value(
+        "EGID Project", project_reference, "client_user"
+    ) != frappe.session.user:
+        frappe.throw("المشروع المحدد غير متاح لهذا الحساب.", frappe.PermissionError)
     from egid_core.privacy import build_contact_data_consent_snapshot
     consent_snapshot = build_contact_data_consent_snapshot()
     doc = frappe.get_doc({

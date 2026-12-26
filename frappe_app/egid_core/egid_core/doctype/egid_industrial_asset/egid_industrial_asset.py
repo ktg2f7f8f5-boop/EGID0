@@ -66,6 +66,11 @@ class EGIDIndustrialAsset(Document):
                 frappe.throw("%s must be a valid number when supplied." % fieldname.replace("_", " ").title())
             if not math.isfinite(numeric_value) or numeric_value < 0:
                 frappe.throw("%s must be a finite non-negative number." % fieldname.replace("_", " ").title())
+        # Blank floats become 0.0, so only a recorded area being replaced by zero is an error here.
+        # The submission API rejects an explicitly entered zero.
+        before = self.get_doc_before_save()
+        if before and before.land_area_sqm and self.land_area_sqm == 0:
+            frappe.throw("Land area must be greater than zero when supplied.")
 
         if self.currency and self.currency not in ("EGP", "USD", "EUR"):
             frappe.throw("Unsupported currency.")
