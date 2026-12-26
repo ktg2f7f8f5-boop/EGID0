@@ -92,7 +92,7 @@
 
   function requestRow(row) {
     const money = row.financial_summary;
-    return `<div class="cell" style="display:block;padding:12px">
+    return `<div class="cell" data-egid-fixed style="display:block;padding:12px">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(row.subject)}</b><span class="chip" style="font-size:11px">${esc(label(row.status))}</span></div>
       <small style="display:block;color:var(--sec);margin-top:3px">${esc(row.name)} · ${esc(label(row.request_type))} · ${esc(day(row.creation))}</small>
       ${row.project_reference ? `<small style="display:block;color:var(--gold);margin-top:2px">${tr("المشروع: ", "Project: ")}${esc(row.project_reference)}</small>` : ""}
@@ -103,7 +103,7 @@
   function projectRow(project) {
     const milestones = project.milestones || [];
     const done = milestones.filter((item) => item.status === "Completed").length;
-    return `<div class="cell" style="display:block;padding:12px">
+    return `<div class="cell" data-egid-fixed style="display:block;padding:12px">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(project.project_title || project.name)}</b><span class="chip" style="font-size:11px">${esc(label(project.project_status))}</span></div>
       <small style="display:block;color:var(--sec);margin-top:3px">${esc(project.name)} · ${tr("المرحلة", "Stage")}: ${esc(label(project.project_stage))}</small>
       ${milestones.length ? `<small style="display:block;color:var(--gold);margin-top:4px">${tr("المراحل المكتملة", "Completed milestones")}: ${done}/${milestones.length}</small>` : ""}

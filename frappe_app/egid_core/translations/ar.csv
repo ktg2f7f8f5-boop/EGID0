@@ -11,6 +11,7 @@
 A V16 lifecycle mapping is required.,يلزم الربط بمرحلة من دورة الحياة في V16.
 A broker must be assigned before the case can return to Assigned.,يجب إسناد وسيط قبل إعادة الحالة إلى «مُسند».
 A brokerage deal can have only one commission record.,لا يمكن أن يكون لصفقة الوساطة أكثر من سجل عمولة واحد.
+"A button needs Arabic text, English text and a link.",يحتاج الزر إلى نص عربي ونص إنجليزي ورابط.
 A claim without EGID verification is shown to customers as not verified.,أي بيان لم تتحقق منه EGID يظهر للعملاء «غير مُتحقق منه».
 A claim without a value cannot be verified.,لا يمكن التحقق من بيان بلا قيمة.
 A controlled overview of industrial projects across the EGID lifecycle.,نظرة عامة مضبوطة على المشروعات الصناعية عبر دورة حياة EGID.
@@ -26,6 +27,7 @@ A reason is required.,السبب مطلوب.
 A reasoned finance confirmation note is required.,تلزم ملاحظة تأكيد مالي مسببة.
 A reviewer is required before publication.,يلزم وجود مراجع قبل النشر.
 A settlement confirmation type is required.,نوع تأكيد التسوية مطلوب.
+"A site page such as opps, a path such as /about, or an https address.",صفحة في الموقع مثل opps، أو مسار مثل /about، أو عنوان https.
 A store product can only be linked to a quotation request.,لا يُربط منتج المتجر إلا بطلب عرض سعر.
 A valid broker user is required.,يلزم تحديد مستخدم وسيط صالح.
 "A valid task, review decision and reason are required.",يلزم إدخال مهمة صالحة وقرار مراجعة وسبب.
@@ -86,6 +88,7 @@ Approved Expert Login User,حساب دخول الخبير المعتمد
 Approved Expert Profile,ملف الخبير المعتمد
 Approved On,تاريخ الاعتماد
 Approved for Public Service Listing,معتمد للظهور في قائمة الخدمات العامة
+Arabic Button,الزر بالعربية
 Arabic Category,الفئة بالعربية
 Arabic Deliverables,المخرجات بالعربية
 Arabic Description,الوصف بالعربية
@@ -97,6 +100,7 @@ Arabic Service Name,اسم الخدمة بالعربية
 Arabic Specifications,المواصفات بالعربية
 Arabic Stage Title,عنوان المرحلة بالعربية
 Arabic Terms,الشروط بالعربية
+Arabic Text,النص العربي
 Arabic Title,العنوان بالعربية
 Arabic URL Slug,رابط الصفحة العربي
 Arabic Workflow Title,عنوان المسار بالعربية
@@ -149,8 +153,10 @@ Backup manager,المدير البديل
 Bank Transfer Reference,مرجع التحويل البنكي
 Bilingual & Commercial Data,البيانات التجارية باللغتين
 Block Number,رقم البلوك
+Block Size,حجم العنصر
 Blocked,متعثر
 Both valid coordinates are required before verification.,يلزم إدخال الإحداثيين معًا بشكل صالح قبل التحقق.
+Bottom,أسفل
 Boundary,الحدود
 Brokerage & Finance,الوساطة والمالية
 Brokerage Case,حالة الوساطة
@@ -168,6 +174,7 @@ Building Permit Status,حالة رخصة البناء
 Building Structure Type,نوع إنشاء المبنى
 Built Area (m²),المساحة المبنية (م²)
 Built area,المساحة المبنية
+Button Link,رابط الزر
 CAD Calculated Area (m²),مساحة CAD المحسوبة (م²)
 CAD Calculated Perimeter (m),محيط CAD المحسوب (م)
 CAD Calibration Status,حالة معايرة CAD
@@ -389,6 +396,7 @@ EGID Expert Profile,ملف خبير EGID
 EGID Expert Session,جلسة خبير EGID
 EGID Finance Officer,المسؤول المالي في EGID
 EGID Finance Policy,السياسة المالية لـ EGID
+EGID Hidden Block,عنصر مخفي في الموقع
 EGID Industrial Asset,أصل صناعي EGID
 EGID License Compliance Record,سجل ترخيص وامتثال EGID
 EGID Operating Workflow Template,قالب مسار تشغيل EGID
@@ -408,6 +416,8 @@ EGID Responsible User,المستخدم المسؤول في EGID
 EGID Review,مراجعة EGID
 EGID Service Catalog Item,بند كتالوج خدمات EGID
 EGID Service Request,طلب خدمة EGID
+EGID Site Section,قسم في الموقع
+EGID Site Text,نص الموقع
 EGID Store Product,منتج متجر EGID
 EGID Verification Officer,مسؤول التحقق في EGID
 EGID Vetting and Approval,فحص EGID واعتمادها
@@ -439,6 +449,7 @@ Engineering,الهندسة
 Engineering & Design,الهندسة والتصميم
 Engineering Consultation,استشارة هندسية
 Engineering Firm,شركة هندسية
+English Button,الزر بالإنجليزية
 English Category,الفئة بالإنجليزية
 English Deliverables,المخرجات بالإنجليزية
 English Description,الوصف بالإنجليزية
@@ -450,6 +461,7 @@ English Service Name,اسم الخدمة بالإنجليزية
 English Specifications,المواصفات بالإنجليزية
 English Stage Title,عنوان المرحلة بالإنجليزية
 English Terms,الشروط بالإنجليزية
+English Text,النص الإنجليزي
 English Title,العنوان بالإنجليزية
 English URL Slug,رابط الصفحة الإنجليزي
 English Workflow Title,عنوان المسار بالإنجليزية
@@ -548,6 +560,7 @@ Human supervision history,سجل الإشراف البشري
 Human-supervised AI operations,عمليات ذكاء اصطناعي بإشراف بشري
 Identified,تم التحديد
 Identity Verified,تم التحقق من الهوية
+Image,الصورة
 Import / Export Registration,سجل الاستيراد والتصدير
 In Person,حضوريًا
 In Progress,قيد التنفيذ
@@ -594,6 +607,7 @@ Internal notes,ملاحظات داخلية
 Internal only. Customers never see the supplier name.,داخلي فقط. لا يظهر اسم المورّد للعملاء.
 "Internal. Where the product details came from, such as a data sheet or an official supplier letter.",داخلي. مصدر بيانات المنتج، مثل نشرة فنية أو خطاب رسمي من المورّد.
 Invalid brokerage case status transition.,انتقال حالة الوساطة غير صالح.
+Invalid content change.,تعديل المحتوى غير صالح.
 Invalid offer status transition.,انتقال حالة العرض غير صالح.
 Invalid review queue limit.,حد قائمة المراجعة غير صالح.
 Invalid viewing status transition.,انتقال حالة المعاينة غير صالح.
@@ -603,12 +617,14 @@ Invoice Creation Idempotency Key,مفتاح منع تكرار إنشاء الف�
 Invoice Reference,مرجع الفاتورة
 Invoiced,تمت الفوترة
 Issuing Authority,جهة الإصدار
+Item,عنصر
 Land / Facility Acquisition,حيازة الأرض أو المنشأة
 Land Acquisition,حيازة الأرض
 Land Allocation / Industrial Authority,تخصيص الأرض / الهيئة الصناعية
 Land Area (m²),مساحة الأرض (م²)
 Land area,مساحة الأرض
 Land area must be greater than zero when supplied.,يجب أن تكون مساحة الأرض أكبر من صفر عند إدخالها.
+Language,اللغة
 Last Reviewed By,آخر من راجعه
 Last Reviewed On,تاريخ آخر مراجعة
 Last Verified On,تاريخ آخر تحقق
@@ -620,6 +636,7 @@ Latitude must be between -90 and 90.,يجب أن يكون خط العرض بين
 Lead Time (Days),مدة التوريد (بالأيام)
 Lead Time Verified,تم التحقق من مدة التوريد
 Lease,إيجار
+Leave empty to remove the text from the site. Delete this record to restore the original.,اتركه فارغًا لإزالة النص من الموقع. احذف هذا السجل لاسترجاع الأصل.
 Legal,قانوني
 Legal Consultation,استشارة قانونية
 Legal Office,مكتب قانوني
@@ -799,9 +816,11 @@ Optional,اختياري
 Optional Extension,إضافة اختيارية
 Optional HTTPS Google Maps link. No map/GIS integration is required.,رابط HTTPS اختياري من خرائط Google. لا يلزم أي ربط بالخرائط أو نظم المعلومات الجغرافية.
 Optional written address or location directions.,عنوان مكتوب أو إرشادات وصول اختيارية.
+Order,الترتيب
 Original CAD / Survey File,ملف CAD / الرفع المساحي الأصلي
 Original CAD Vertices (Uncalibrated),رؤوس CAD الأصلية (غير معايرة)
 Original CAD drawing units,وحدات رسم CAD الأصلي
+Original Text,النص الأصلي
 Originating Deal,الصفقة الأصلية
 Originating Opportunity,الفرصة الأصلية
 Originating Request,الطلب الأصلي
@@ -856,6 +875,7 @@ Point,النقطة
 Policy Code,كود السياسة
 Policy Name,اسم السياسة
 Policy Value,قيمة السياسة
+Position,المكان
 Pre-Feasibility,ما قبل دراسة الجدوى
 Pre-Operation,ما قبل التشغيل
 Preferred Contact Channel,وسيلة التواصل المفضلة
@@ -986,6 +1006,7 @@ Related Service Request,طلب الخدمة المرتبط
 Relationship,العلاقة
 Remove all demo products from the store?,هل تريد حذف كل المنتجات التجريبية من المتجر؟
 Remove demo products,حذف المنتجات التجريبية
+Replacement Text,النص البديل
 Reported date from submitted evidence; it remains unverified until an EGID reviewer checks it.,التاريخ الوارد في الأدلة المقدَّمة، ويبقى غير مُتحقق منه حتى يراجعه مراجع من EGID.
 Reported technical and legal evidence. Unknown or unverified information must remain explicit and must not be treated as compliant.,أدلة فنية وقانونية كما وردت. يجب أن تبقى المعلومات غير المعروفة أو غير المُتحقق منها واضحة، ولا تُعامل كأنها مطابقة.
 Request Details,تفاصيل الطلب
@@ -1043,6 +1064,7 @@ Scheduled End,النهاية المجدولة
 Scheduled Start,البداية المجدولة
 Scope Reference,مرجع النطاق
 Search Indexing,فهرسة محركات البحث
+Section,قسم
 Select a valid eligible agent.,اختر وكيلًا مؤهلًا صالحًا.
 Send for review,إرسال للمراجعة
 Sequence,الترتيب
@@ -1080,6 +1102,7 @@ Showing the EGID project portfolio.,تظهر محفظة مشروعات EGID.
 "Shown to customers with a demo label. Needs no supplier or review, and can be edited or deleted at any time.",يظهر للعملاء بعلامة «تجريبي». لا يحتاج مورّدًا أو مراجعة، ويمكن تعديله أو حذفه في أي وقت.
 Sign in with an authorized EGID staff account.,سجّل الدخول بحساب موظف مصرّح له في EGID.
 Signed External Provider Agreement (Private File),اتفاق مقدم الخدمة الخارجي الموقّع (ملف خاص)
+Site Page,صفحة الموقع
 Site Selection,اختيار الموقع
 Source CAD CRS,نظام إحداثيات CAD المصدر
 Source CAD CRS / local grid,نظام إحداثيات CAD المصدر / الشبكة المحلية
@@ -1148,6 +1171,7 @@ Technical review must be approved before publication.,يجب اعتماد الم
 "Technical, Infrastructure & Legal Evidence",الأدلة الفنية والقانونية وأدلة المرافق
 Telecommunications Status,حالة الاتصالات
 Template Code,كود القالب
+Text Key,مفتاح النص
 The EGID assistant is not activated on the server yet.,مساعد EGID غير مفعّل على الخادم بعد.
 The V16 lifecycle mapping must be approved separately before approving this stage template.,يجب اعتماد الربط بدورة الحياة في V16 بشكل منفصل قبل اعتماد قالب المرحلة هذا.
 The assigned user does not exist or is disabled.,المستخدم المكلّف غير موجود أو معطّل.
@@ -1160,11 +1184,14 @@ The assistant service needs administrator configuration.,خدمة المساعد
 The assistant took too long to respond. Please try again.,استغرق المساعد وقتًا طويلًا للرد. حاول مرة أخرى.
 The brokerage offer case link changed; reload and retry.,تغيّر ارتباط العرض بحالة الوساطة؛ أعد التحميل وحاول مرة أخرى.
 The configured Gemini model identifier is invalid.,معرّف نموذج Gemini المضبوط غير صالح.
+The hidden block needs a title.,يلزم عنوان للعنصر المخفي.
+The image must be a public file uploaded to EGID.,يجب أن تكون الصورة ملفًا عامًا مرفوعًا على EGID.
 The internal EGID assistant is restricted to authorized staff and reviewers.,مساعد EGID الداخلي مقصور على الموظفين والمراجعين المصرّح لهم.
 The internal EGID assistant requires a dedicated role identity.,يتطلب مساعد EGID الداخلي هوية بدور مخصص.
 The issued commission and its approved deal/mandate snapshot are immutable.,لا يمكن تعديل العمولة الصادرة أو بيانات الصفقة والتفويض المعتمدة الخاصة بها.
 The linked account must have the EGID Expert role.,يجب أن يحمل الحساب المرتبط دور خبير EGID.
 The linked item or supplier is disabled.,الصنف أو المورّد المرتبط موقوف.
+The original text is required.,النص الأصلي مطلوب.
 The owner approver must be independent from the Finance reviewer.,يجب أن يكون معتمِد المالك مستقلًا عن المراجع المالي.
 The private EGID agent runtime connection is not configured.,الاتصال ببيئة تشغيل وكلاء EGID الخاصة غير مُعدّ.
 The private EGID agent runtime is temporarily unavailable.,بيئة تشغيل وكلاء EGID الخاصة غير متاحة مؤقتًا.
@@ -1192,6 +1219,7 @@ This product is not available for quotation requests.,هذا المنتج غير
 This receipt has already received an owner decision.,صدر قرار المالك بالفعل بشأن هذا الإيصال.
 This result is not approved or published.,هذه النتيجة غير معتمدة وغير منشورة.
 Thursday,الخميس
+Top,أعلى
 Total projects,إجمالي المشروعات
 "Track authority requirements, submissions and decisions",تابع متطلبات الجهات والتقديمات والقرارات
 Transaction Type,نوع المعاملة
@@ -1212,6 +1240,7 @@ Under Verification,قيد التحقق
 Units,الوحدات
 Unknown,غير معروف
 Unknown attachment field.,حقل مرفق غير معروف.
+Unknown site page.,صفحة غير معروفة في الموقع.
 Unpaid,غير مدفوع
 Unpublished,غير منشور
 Unsupported EGID service availability status.,حالة إتاحة خدمة EGID غير مدعومة.
@@ -1231,6 +1260,7 @@ Unsupported verification status.,حالة تحقق غير مدعومة.
 Unverified RC7 Source References,مراجع مصدر RC7 غير المُتحقق منها
 Updating settlement review…,جارٍ تحديث مراجعة التسوية…
 Urgent,عاجلة
+"Use a site page, a path that starts with /, or an https address.",استخدم صفحة في الموقع، أو مسارًا يبدأ بـ /، أو عنوان https.
 Use record_consultation_payment to record a verified instalment or manual Paid confirmation.,استخدم record_consultation_payment لتسجيل دفعة مُتحقق منها أو تأكيد السداد يدويًا.
 Use the CAD source vertex list P1–P4 from the supplied drawing. Confirm units and point order before submitting.,استخدم قائمة رؤوس CAD المصدر من P1 إلى P4 من الرسم المقدَّم. أكّد الوحدات وترتيب النقاط قبل الإرسال.
 Use the finance-only record_consultation_payment workflow; customer payment submissions are disabled.,استخدم إجراء record_consultation_payment المخصص للمالية؛ إرسال الدفعات من العملاء معطّل.
@@ -1256,6 +1286,7 @@ Viewing,معاينة
 Viewing Reference,مرجع المعاينة
 Viewing asset and client must match its brokerage case.,يجب أن يطابق أصل المعاينة وعميلها حالة الوساطة الخاصة بها.
 Viewing status changes must use the EGID brokerage workflow.,يجب أن تتم تغييرات حالة المعاينة عبر مسار وساطة EGID.
+Visible on Site,ظاهر في الموقع
 WGS84 Map Vertices (Reviewed Boundary),رؤوس الخريطة WGS84 (الحدود المُراجعة)
 Waived,متنازل عنه
 Warehouse,مخزن
@@ -1286,6 +1317,7 @@ You are not authorized to manage EGID AI operations.,ليست لديك صلاح�
 You are not authorized to perform this EGID brokerage action.,ليست لديك صلاحية تنفيذ إجراء الوساطة هذا في EGID.
 You are not authorized to perform this EGID content action.,ليست لديك صلاحية تنفيذ إجراء المحتوى هذا في EGID.
 You are not authorized to perform this EGID review action.,ليست لديك صلاحية تنفيذ إجراء المراجعة هذا في EGID.
+You are not permitted to perform this operation.,غير مصرح لك بتنفيذ هذا الإجراء.
 drawing units,وحدات الرسم
 expired,منتهية
 renewal_required,تحتاج تجديدًا

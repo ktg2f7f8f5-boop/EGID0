@@ -47,6 +47,7 @@ def _doctype_permissions(user, doctype):
 def get_context():
     from frappe.sessions import get_csrf_token
 
+    from egid_core.api.v1.panels import panel_role
     from egid_core.security import has_conflicted_egid_roles
 
     user = frappe.session.user
@@ -152,6 +153,8 @@ def get_context():
         "review_consultation_payments": finance,
         "approve_financial_disclosure": owner,
         "audit_read_only": auditor,
+        "view_panel": panel_role(user) is not None,
+        "edit_site_content": system_manager or project_manager or owner,
         "manage_ai_operations": system_manager or ai_staff,
     }
 

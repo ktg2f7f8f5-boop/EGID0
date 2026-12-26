@@ -101,3 +101,17 @@ test("the company store shows only server products and never offers payment", as
   assert.match(journey, /request_type: "Product Quotation"/);
   assert.ok(!product.fields.some((field) => field.fieldtype === "Currency" || /price|payment/.test(field.fieldname)));
 });
+
+test("site editing never offers customer or staff records", async () => {
+  const [editor, workflows, page] = await Promise.all([
+    read(`${frontend}/egid-site-content.js`), read(`${frontend}/egid-frappe-workflows.js`), read("www/egid-portal.html"),
+  ]);
+  const guarded = editor.match(/const PRIVATE = "([^"]+)"/)[1].split(",");
+  for (const selector of ["#egid-live-journey", "#egid-project-list", "#egid-request-list", ".egid-portal__hero"]) {
+    assert.ok(guarded.includes(selector), selector);
+  }
+  assert.match(page, /id="egid-project-list"/);
+  assert.match(page, /id="egid-request-list"/);
+  assert.match(workflows, /target\.dataset\.egidFixed = ""/);
+  assert.doesNotMatch(editor, /innerHTML = (?!view\()/);
+});

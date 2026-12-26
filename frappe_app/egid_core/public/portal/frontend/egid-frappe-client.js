@@ -96,7 +96,24 @@
       }
     }
 
+    async function uploadSiteImage(file) {
+      if (!file) throw new Error("Choose an image first");
+      const body = new FormData();
+      body.append("file", file);
+      body.append("is_private", "0");
+      const response = await fetch(base + "/api/method/upload_file", {
+        method: "POST", credentials: "same-origin", headers: { Accept: "application/json", "X-Frappe-CSRF-Token": await sessionCsrfToken() }, body
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(serverMessage(payload));
+      return payload.message.file_url;
+    }
+
     return Object.freeze({
+      getPanel: () => request("egid_core.api.v1.panels.get_panel"),
+      getSiteContent: () => request("egid_core.api.v1.site_content.get_content"),
+      siteContent: (method, input) => request("egid_core.api.v1.site_content." + method, input, "POST"),
+      uploadSiteImage,
       getHealth: () => request("egid_core.api.v1.health.get_health"),
       getContext: () => request("egid_core.api.v1.bootstrap.get_context"),
       getReferenceCatalog: () => request("egid_core.api.v1.rc7_catalog.get_reference_catalog"),

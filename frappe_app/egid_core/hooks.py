@@ -90,7 +90,11 @@ standard_portal_menu_items = [
     }
 ]
 
-web_include_js = ["/assets/egid_core/js/egid-portal-rc7-catalog.js"]
+web_include_js = [
+    "/assets/egid_core/js/egid-portal-rc7-catalog.js",
+    "/assets/egid_core/portal/frontend/egid-frappe-client.js",
+    "/assets/egid_core/portal/frontend/egid-site-content.js",
+]
 web_include_css = ["/assets/egid_core/css/egid-portal-rc7-catalog.css"]
 
 doctype_list_js = {"EGID Store Product": "public/js/egid-store-product-list.js"}
