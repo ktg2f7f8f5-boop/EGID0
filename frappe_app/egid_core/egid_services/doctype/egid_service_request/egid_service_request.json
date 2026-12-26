@@ -21,7 +21,7 @@
       "fieldname": "request_type",
       "label": "Request Type",
       "fieldtype": "Select",
-      "options": "Service Request\nConsultation\nIndustrial Opportunity\nProduct Quotation",
+      "options": "Service Request\nConsultation\nIndustrial Opportunity\nProduct Quotation\nComplaint\nPersonal Data Request",
       "reqd": 1,
       "in_list_view": 1
     },

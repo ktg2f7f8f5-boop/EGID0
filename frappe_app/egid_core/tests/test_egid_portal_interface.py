@@ -63,7 +63,7 @@ class TestEGIDPortalInterface(FrappeTestCase):
         stages = get_context(frappe._dict()).project_stages
         self.assertEqual(stages, interface_stages())
         self.assertEqual([row["ar"] for row in stages], [row["title_ar"] for row in PROJECT_STAGES])
-        self.assertEqual(set(STAGE_DETAILS_EN), set(range(1, 14)))
+        self.assertEqual(set(STAGE_DETAILS_EN), set(range(1, 15)))
         for row in stages:
             self.assertEqual(len(row["docs"]), len(row["docsEn"]), row["en"])
             self.assertEqual(len(row["tasks"]), len(row["tasksEn"]), row["en"])

@@ -72,7 +72,13 @@ def create_browser_test_user():
         project_type="Factory / Facility Development",
         project_summary="Disposable CI fixture; owner-scoped portal visibility check.",
     )
-    product = _publish_store_product(suffix, project_manager_email)
+    product, verifier = _publish_store_product(suffix, project_manager_email)
+    frappe.set_user(email)
+    from egid_core.api.v1 import assets
+    asset = assets.submit_asset(asset_title=f"Browser asset {suffix}", asset_type="Factory", city="Test City", area_sqm=500)["name"]
+    frappe.set_user(verifier)
+    assets.review_asset(asset=asset, decision="Verified", notes="Synthetic CI fixture")
+    assets.publish_asset(asset=asset)
     frappe.set_user("Administrator")
     frappe.db.commit()
     return {
@@ -82,6 +88,7 @@ def create_browser_test_user():
         "service_request": request_result["name"],
         "project": project_result["name"],
         "store_product": product,
+        "asset": asset,
     }
 
 
@@ -114,4 +121,4 @@ def _publish_store_product(suffix, project_manager):
     frappe.set_user(verifier.name)
     store.review_product(product.name, "Approved", supplier_identity_verified=1, stock_status_verified=1)
     store.publish_product(product.name)
-    return product.name
+    return product.name, verifier.name

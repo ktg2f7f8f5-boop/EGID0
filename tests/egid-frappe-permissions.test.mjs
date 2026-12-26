@@ -176,7 +176,7 @@ test("inquiry DocType binds ownership and initial status to the authenticated su
 test("inquiry ownership and workflow cannot be changed directly through Desk saves", async () => {
   const { readFile } = await import("node:fs/promises");
   const controller = await readFile(new URL("../frappe_app/egid_core/egid_core/doctype/egid_asset_inquiry/egid_asset_inquiry.py", import.meta.url), "utf8");
-  assert.match(controller, /protected_fields = \("asset", "requested_by", "status", "assigned_to"\)/);
+  assert.match(controller, /protected_fields = \("asset", "inquiry_kind", "requested_by", "status", "assigned_to"\)/);
   assert.match(controller, /get_doc_before_save\(\)/);
   assert.match(controller, /egid_inquiry_workflow_action/);
   assert.match(controller, /can only be changed through EGID workflow actions/);

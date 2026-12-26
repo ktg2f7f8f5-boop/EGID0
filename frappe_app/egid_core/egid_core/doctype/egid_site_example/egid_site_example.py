@@ -4,7 +4,7 @@ from frappe.model.document import Document
 
 from egid_core.site_content import clear_payload, require_content_editor
 
-STAGES = {"Opportunity": 14, "Deal": 10, "Request": 13}
+STAGES = {"Opportunity": 14, "Deal": 10, "Request": 14}
 
 
 class EGIDSiteExample(Document):

@@ -1,0 +1,126 @@
+{
+  "doctype": "DocType",
+  "name": "EGID Document Template",
+  "module": "EGID Core",
+  "custom": 0,
+  "istable": 0,
+  "track_changes": 1,
+  "allow_import": 1,
+  "autoname": "format:EGID-DOC-{#####}",
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "title_field": "template_title",
+  "search_fields": "template_title,template_type,status",
+  "fields": [
+    {
+      "fieldname": "template_title",
+      "label": "Template Title",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "template_type",
+      "label": "Template Type",
+      "fieldtype": "Select",
+      "options": "Owner Mandate\nBuyer or Tenant Request\nViewing Record\nConsultation Agreement",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "template_version",
+      "label": "Version",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "body",
+      "label": "Contract Text",
+      "fieldtype": "Text Editor",
+      "reqd": 1
+    },
+    {
+      "fieldname": "approval_section",
+      "label": "Approval",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "options": "Draft\nApproved\nRetired",
+      "default": "Draft",
+      "read_only": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "reviewed_by_name",
+      "label": "Reviewed by Lawyer",
+      "fieldtype": "Data",
+      "read_only": 1
+    },
+    {
+      "fieldname": "approved_by",
+      "label": "Approved By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1
+    },
+    {
+      "fieldname": "approved_on",
+      "label": "Approved On",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "report": 1,
+      "export": 1,
+      "import": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    },
+    {
+      "role": "EGID Project Manager",
+      "read": 1,
+      "report": 1,
+      "export": 1,
+      "import": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    },
+    {
+      "role": "EGID Owner",
+      "read": 1,
+      "report": 1,
+      "export": 1,
+      "import": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    },
+    {
+      "role": "EGID Brokerage Officer",
+      "read": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Finance Officer",
+      "read": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Read Only Auditor",
+      "read": 1,
+      "report": 1
+    }
+  ]
+}

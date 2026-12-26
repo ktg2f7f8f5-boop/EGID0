@@ -26,6 +26,8 @@ class EGIDAssetInquiry(Document):
                 require_system_manager("asset_inquiry_document_create")
             else:
                 require_egid_client("asset_inquiry_document_create")
+            if self.preferred_date and frappe.utils.getdate(self.preferred_date) < frappe.utils.getdate():
+                frappe.throw(_("The preferred date cannot be in the past."))
             self.requested_by = frappe.session.user
             self.status = "New"
             self.assigned_to = None
@@ -46,7 +48,7 @@ class EGIDAssetInquiry(Document):
                 )
                 if any(self.get(field) != previous.get(field) for field in consent_fields):
                     frappe.throw(_("لا يمكن تعديل سجل الموافقة الأصلي بعد إرسال الاستفسار."), frappe.PermissionError)
-            protected_fields = ("asset", "requested_by", "status", "assigned_to")
+            protected_fields = ("asset", "inquiry_kind", "requested_by", "status", "assigned_to")
             if previous and not getattr(frappe.flags, "egid_inquiry_workflow_action", False):
                 changed = [field for field in protected_fields if self.get(field) != previous.get(field)]
                 if changed:

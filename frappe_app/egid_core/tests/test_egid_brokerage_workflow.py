@@ -46,6 +46,7 @@ class TestEGIDBrokerageWorkflow(FrappeTestCase):
         mandate = MagicMock()
         mandate.name = "EGID-MAN-TEST"
         mandate.status = "Pending Approval"
+        mandate.document_template = None
         with (
             patch.dict(frappe.session, {"user": "broker-only@example.test"}),
             patch("egid_core.api.v1.brokerage.frappe.get_roles", return_value={"EGID Brokerage Officer"}),

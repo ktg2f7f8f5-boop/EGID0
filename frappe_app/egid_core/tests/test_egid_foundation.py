@@ -805,6 +805,7 @@ class TestEGIDFoundation(FrappeTestCase):
             "commission_amount": 100,
             "base_amount": 1000,
             "commission_basis": "Fixed",
+            "commission_payer": "Owner or Lessor",
             "commission_value_snapshot": 100,
             "currency": "EGP",
         })
@@ -836,6 +837,7 @@ class TestEGIDFoundation(FrappeTestCase):
             "commission_amount": 100,
             "base_amount": 1000,
             "commission_basis": "Fixed",
+            "commission_payer": "Owner or Lessor",
             "commission_value_snapshot": 100,
             "currency": "EGP",
         })

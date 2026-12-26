@@ -62,6 +62,36 @@
       "in_list_view": 1
     },
     {
+      "fieldname": "record_section",
+      "label": "Viewing Record",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "egid_representative",
+      "label": "EGID Representative",
+      "fieldtype": "Link",
+      "options": "User"
+    },
+    {
+      "fieldname": "attendees",
+      "label": "Attendees and Their Capacity",
+      "fieldtype": "Small Text",
+      "description": "One person per line: name, then capacity."
+    },
+    {
+      "fieldname": "client_acknowledged_on",
+      "label": "Client Acknowledged On",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "viewing_report",
+      "label": "Viewing Report",
+      "fieldtype": "Text",
+      "permlevel": 1
+    },
+    {
       "fieldname": "completed_by",
       "label": "Completed By",
       "fieldtype": "Link",

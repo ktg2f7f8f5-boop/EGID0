@@ -572,3 +572,9 @@ def user_directory_query(user=None):
                 " where `requested_by` is not null)"
             )
     return "(" + " or ".join(conditions) + ")"
+
+
+def can_open_desk_app():
+    """Show the EGID tile on the Desk home page to EGID staff only."""
+    from egid_core.security import INTERNAL_ACTOR_ROLES
+    return bool(INTERNAL_ACTOR_ROLES.intersection(frappe.get_roles()))

@@ -270,6 +270,19 @@ def get_egid_project_overview():
     }
 
 
+def _my_brokerage(user):
+    """The customer's own asset inquiries and viewings, without internal notes or staff names."""
+    inquiries = frappe.get_all(
+        "EGID Asset Inquiry", filters={"requested_by": user},
+        fields=["name", "subject", "asset", "inquiry_kind", "preferred_date", "preferred_contact_window", "status", "creation"],
+        order_by="creation desc", limit=50)
+    viewings = frappe.get_all(
+        "EGID Brokerage Viewing", filters={"client": user},
+        fields=["name", "industrial_asset", "scheduled_at", "status", "client_acknowledged_on"],
+        order_by="scheduled_at desc", limit=50)
+    return {"inquiries": inquiries, "viewings": viewings}
+
+
 @frappe.whitelist(methods=["GET"])
 def get_my_egid_portal_overview():
     """Return a safe, owner-scoped customer summary without granting Desk project reads."""
@@ -365,7 +378,7 @@ def get_my_egid_portal_overview():
         request["financial_summary"] = approved_financials.get(request.name)
 
     return {"customer": user, "total_requests": len(requests), "total_projects": len(projects),
-            "requests": requests, "projects": projects, "shared": shared_with(user), "scope": "owner_only"}
+            "requests": requests, "projects": projects, **_my_brokerage(user), "shared": shared_with(user), "scope": "owner_only"}
 
 @frappe.whitelist(methods=["POST"])
 def create_egid_project(project_title, project_type, client_name, company_name=None,

@@ -14,6 +14,8 @@
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[c]));
   const value = (id) => (document.getElementById(id)?.value || "").trim();
+  // Dates and time ranges keep their order inside Arabic text.
+  const ltr = (text) => `<bdi>${esc(text)}</bdi>`;
   const day = (text) => text ? String(text).slice(0, 10) : "—";
   const minute = (text) => text ? String(text).slice(0, 16) : "—";
 
@@ -32,7 +34,9 @@
     "Pre-Operation": "ما قبل التشغيل", "Operation": "التشغيل", "Expansion": "التوسع",
     "On Hold": "موقوف مؤقتًا", "Active": "نشط", "Draft": "مسودة", "Approved": "معتمد",
     "Service Request": "طلب خدمة", "Consultation": "استشارة", "Industrial Opportunity": "فرصة صناعية / وساطة",
-    "Product Quotation": "طلب عرض سعر", "In Stock": "متوفر", "Made to Order": "يُصنع عند الطلب", "Out of Stock": "غير متوفر حاليًا",
+    "Product Quotation": "طلب عرض سعر", "Complaint": "شكوى", "Personal Data Request": "طلب يخص البيانات الشخصية",
+    "Inquiry": "استفسار", "Viewing": "معاينة", "Deal": "بدء صفقة", "Flexible": "أي فترة مناسبة", "New": "جديد", "Contacted": "تم التواصل",
+    "Scheduled": "مجدولة", "No Show": "لم يتم الحضور", "In Stock": "متوفر", "Made to Order": "يُصنع عند الطلب", "Out of Stock": "غير متوفر حاليًا",
     "Waiting for Client": "بانتظارك", "External Party": "جهة خارجية", "Missing Document": "مستند ناقص", "Technical": "سبب فني",
     "Financial": "سبب مالي", "Management Decision": "قرار إداري", "Scope Change": "تغيير في النطاق",
     "Client": "العميل", "Government Authority": "جهة حكومية", "EGID": "EGID",
@@ -187,21 +191,45 @@
   }
   const exampleRequests = () => examples("Request").map((row) => `<div class="card" data-egid-fixed>
     <div style="display:flex;justify-content:space-between;gap:6px"><h3>${esc(ar() ? row.title_ar : row.title_en)}</h3><span class="bdg" style="margin:0">${esc(ar() ? row.terms_ar : row.terms_en)}</span></div>
-    <p>${tr("المرحلة المرتبطة", "Linked stage")}: ${row.stage}/13</p>${progress(row.stage, 13)}</div>`).join("");
+    <p>${tr("المرحلة المرتبطة", "Linked stage")}: ${row.stage}/14</p>${progress(row.stage, 14)}</div>`).join("");
   const WS_TABS = [
     ["req", "طلباتي", "Requests", () => true],
     ["prj", "مشاريعي", "Projects"],
     ["bk", "حجوزاتي", "Bookings", (row) => row.requested_consultation_datetime],
     ["iq", "استفساراتي", "Inquiries", (row) => row.request_type === "Industrial Opportunity"]
   ];
+  // Requests about a real asset, and the viewings that EGID arranged for this customer.
+  const inquiryCard = (row) => `<div class="card"><h3>${esc(row.subject)}</h3><span class="bdg">${esc(label(row.status))}</span>
+    <p class="note">${esc(label(row.inquiry_kind))} · ${esc(row.name)} · ${esc(row.asset)}</p>
+    ${row.preferred_date ? `<p class="note">${tr("الموعد المفضل: ", "Preferred time: ")}${ltr(day(row.preferred_date))} · ${ltr(label(row.preferred_contact_window))}</p>` : ""}</div>`;
+  const viewingCard = (row) => `<div class="card"><h3>${tr("معاينة", "Viewing")} ${esc(row.industrial_asset)}</h3><span class="bdg">${esc(label(row.status))}</span>
+    <p class="note">${ltr(minute(row.scheduled_at))}</p>
+    ${row.client_acknowledged_on ? `<p class="note">${tr("أكدت حضور المعاينة: ", "You confirmed this viewing: ")}${ltr(minute(row.client_acknowledged_on))}</p>`
+      : row.status === "Completed" ? `<button class="btn sec" type="button" data-egid-acknowledge="${esc(row.name)}">${tr("أؤكد أنني عاينت هذا الأصل من خلال EGID", "I confirm that I viewed this asset through EGID")}</button>` : ""}</div>`;
+  const assetCards = (data) => (data.inquiries || []).map(inquiryCard).join("") + (data.viewings || []).map(viewingCard).join("");
+  async function acknowledgeViewing(button) {
+    button.disabled = true;
+    try {
+      await api.acknowledgeViewing(button.dataset.egidAcknowledge);
+      await loadOverview(true);
+      go("workspace");
+      toastM(tr("تم تسجيل التأكيد.", "Your confirmation was recorded."));
+    } catch (error) {
+      button.disabled = false;
+      toastM(tr("لم يُسجل التأكيد: ", "Not recorded: ") + error.message);
+    }
+  }
   function workspacePanel(data) {
     const [key, , , filter] = WS_TABS.find(([id]) => id === state.wsTab) || WS_TABS[0];
     const rows = filter ? data.requests.filter(filter) : [];
     const none = `<div class="group">${empty(tr("لا يوجد شيء هنا بعد", "Nothing here yet"))}</div>`;
     return `<div class="chips">${WS_TABS.map(([id, a, e]) => `<span class="chip ${id === key ? "on" : ""}" data-wstab="${id}">${tr(a, e)}</span>`).join("")}</div>`
-      + (filter ? rows.map(requestCard).join("") || none + (data.requests.length ? "" : exampleRequests()) : "")
+      + (key === "iq" ? assetCards(data) : "")
+      + (filter ? rows.map(requestCard).join("") || (key === "iq" && assetCards(data)) || none + (data.requests.length ? "" : exampleRequests()) : "")
       + (filter && key !== "req" ? "" : projectsSection(data))
-      + sharedSection(data) + newRequestButton("Service Request", tr("طلب خدمة جديد", "New service request"));
+      + sharedSection(data) + newRequestButton("Service Request", tr("طلب خدمة جديد", "New service request"))
+      + newRequestButton("Complaint", tr("تقديم شكوى", "Send a complaint"))
+      + newRequestButton("Personal Data Request", tr("طلب يخص بياناتي الشخصية", "Request about my personal data"));
   }
   const PANELS = {
     projects: (data) => projectsSection(data) + sharedSection(data),
@@ -665,6 +693,9 @@
       <input id="egid-rq-phone" ${input} type="tel" autocomplete="tel" placeholder="${tr("رقم الهاتف", "Phone number")}" />
       <input id="egid-rq-email" ${input} type="email" autocomplete="email" value="${esc(context.user.includes("@") ? context.user : "")}" placeholder="${tr("البريد الإلكتروني", "Email")}" />
       <select id="egid-rq-channel" ${input}><option value="Phone">${tr("التواصل بالهاتف", "Contact by phone")}</option><option value="WhatsApp">${tr("التواصل بواتساب", "Contact by WhatsApp")}</option><option value="Email">${tr("التواصل بالبريد", "Contact by email")}</option></select>
+      ${next.asset ? `<label class="note" for="egid-rq-date">${tr("التاريخ المفضل (اختياري)", "Preferred date (optional)")}</label>
+      <input id="egid-rq-date" ${input} type="date" min="${new Date().toLocaleDateString("en-CA")}" />
+      <select id="egid-rq-window" ${input} aria-label="${tr("فترة التواصل المفضلة", "Preferred contact window")}"><option value="Flexible">${tr("أي فترة مناسبة", "Any window")}</option>${Object.values(WINDOWS).map((item) => `<option>${item}</option>`).join("")}</select>` : ""}
       <textarea id="egid-rq-details" rows="4" ${input} placeholder="${tr("تفاصيل إضافية", "More details")}">${esc(next.message || "")}</textarea>
       <label class="note" for="egid-rq-consent" style="display:flex;align-items:flex-start;gap:8px;margin:10px 2px">
         <input id="egid-rq-consent" type="checkbox" style="width:18px;height:18px;flex:0 0 auto;margin-top:3px" />
@@ -680,9 +711,27 @@
     if (!draft || !value("egid-rq-subject") || !value("egid-rq-name")) return fail(tr("اكتب عنوان الطلب والاسم.", "Enter the request title and your name."));
     if (draft.store_product && !(Number(value("egid-rq-quantity")) > 0)) return fail(tr("اكتب الكمية المطلوبة.", "Enter the quantity you need."));
     if (!value("egid-rq-phone") && !value("egid-rq-email")) return fail(tr("اكتب رقم هاتف أو بريدًا إلكترونيًا.", "Enter a phone number or an email."));
+    if (draft.asset && !value("egid-rq-phone")) return fail(tr("اكتب رقم الهاتف.", "Enter your phone number."));
     if (!document.getElementById("egid-rq-consent").checked) return fail(tr("يلزم الموافقة على حفظ بيانات التواصل.", "Consent to store your contact details is required."));
     button.disabled = true;
     try {
+      if (draft.asset) {
+        const company = value("egid-rq-company");
+        const sent = await api.submitAssetInquiry({
+          asset: draft.asset, inquiry_kind: draft.inquiry_kind, subject: value("egid-rq-subject"), contact_name: value("egid-rq-name"),
+          contact_phone: value("egid-rq-phone"), contact_email: value("egid-rq-email") || null,
+          preferred_date: value("egid-rq-date") || null, preferred_contact_window: value("egid-rq-window"),
+          message: [company && tr("المنشأة: ", "Company: ") + company, tr("وسيلة التواصل: ", "Contact by: ") + document.getElementById("egid-rq-channel").selectedOptions[0].textContent, value("egid-rq-details")].filter(Boolean).join("\n"),
+          contact_data_consent: 1
+        });
+        draft = null;
+        closeAll();
+        toastM(tr("تم إشعار EGID. رقم الطلب: ", "EGID was notified. Reference: ") + sent.name);
+        state.wsTab = "iq";
+        loadOverview(true).catch(() => {});
+        go("workspace");
+        return;
+      }
       const created = await api.createServiceRequest({
         request_type: draft.request_type,
         subject: value("egid-rq-subject"),
@@ -711,6 +760,8 @@
       draft = null;
       closeAll();
       toastM(note);
+      // Show the list that holds the new request.
+      state.wsTab = "req";
       loadOverview(true).catch(() => {});
       go("workspace");
     } catch (error) {
@@ -720,7 +771,9 @@
     }
   }
 
-  const SLOT_HOURS = { morning: "10:00:00", noon: "13:00:00", evening: "17:00:00" };
+  const SLOT_HOURS = { morning: "07:00:00", noon: "13:00:00", evening: "19:00:00" };
+  // The three contact windows approved for EGID, exactly as the server stores them.
+  const WINDOWS = { morning: "07:00–10:00", noon: "13:00–15:00", evening: "19:00–22:00" };
   function fromRequestForm() {
     const form = document.getElementById("v23-form");
     const points = Array.from(document.querySelectorAll(".v23-scope:checked")).map((node) => node.value);
@@ -735,19 +788,28 @@
       subject: (value("v24-sup-kind") || form.dataset.svcname || "").slice(0, 140),
       message: value("v23-notes"),
       project_reference: value("v23-proj") || null,
-      // Only the noon option matches a contact window that the server accepts.
-      window: slot === "noon" ? "13:00–15:00" : "Flexible",
+      window: WINDOWS[slot] || "Flexible",
       slot: consultation && date && slot ? `${date} ${SLOT_HOURS[slot]}` : null,
       summary: [
         tr("البنود المطلوبة: ", "Requested items: ") + points.join(tr("، ", ", ")),
         provider ? tr("القائم بالعمل: ", "Handled by: ") + provider.selectedOptions[0].textContent : "",
-        date && slot ? tr("موعد التواصل المفضل: ", "Preferred contact time: ") + `${date} ${SLOT_HOURS[slot].slice(0, 5)}` : ""
+        date && slot ? tr("موعد التواصل المفضل: ", "Preferred contact time: ") + `${date} ${WINDOWS[slot]}` : ""
       ].filter(Boolean).join("\n")
     });
   }
 
-  function requestAsset(id) {
+  const ASSET_ASKS = { Viewing: ["طلب معاينة: ", "Viewing request: "], Deal: ["طلب بدء صفقة: ", "Deal request: "], Inquiry: ["استفسار: ", "Inquiry: "] };
+  function requestAsset(id, kind) {
     const asset = allAssets().find((row) => row.id === id);
+    if (asset && !asset.example) {
+      // A real asset goes to the brokerage team as a record linked to that asset.
+      openRequest({
+        asset: id, inquiry_kind: kind, request_type: kind === "Viewing" ? "Viewing" : kind === "Deal" ? "Deal" : "Inquiry",
+        subject: (tr(...ASSET_ASKS[kind]) + (ar() ? asset.name : asset.nameEn || asset.name)).slice(0, 140),
+        summary: `${tr("الأصل: ", "Asset: ")}${id}`
+      });
+      return;
+    }
     openRequest({
       request_type: "Industrial Opportunity",
       subject: asset ? (ar() ? asset.name : asset.nameEn || asset.name).slice(0, 140) : "",
@@ -766,14 +828,15 @@
     openRequest({
       request_type: "Consultation",
       subject: type,
-      window: slot === "noon" ? "13:00–15:00" : "Flexible",
+      window: WINDOWS[slot] || "Flexible",
       slot: `${date} ${SLOT_HOURS[slot]}`,
-      summary: tr("موعد التواصل المفضل: ", "Preferred contact time: ") + `${date} ${SLOT_HOURS[slot].slice(0, 5)}`
+      summary: tr("موعد التواصل المفضل: ", "Preferred contact time: ") + `${date} ${WINDOWS[slot]}`
     });
   }
 
   const ACTIONS = [
     ["#egid-rq-send", (node) => sendRequest(node)],
+    ["[data-egid-acknowledge]", (node) => acknowledgeViewing(node)],
     ["[data-egid-reload]", () => { overviewRequest = null; context = null; rerender(); }],
     ["[data-egid-notices-read]", () => api.markNoticesRead().then(loadNotices).then(() => closeAll()).catch((error) => toastM(esc(error.message)))],
     ["[data-egid-messages]", (node) => openMessages(node.dataset.egidMessages)],
@@ -793,9 +856,9 @@
     ["[data-egid-quote]", (node) => requestQuote(node.dataset.egidQuote)],
     ["#v23-submit", fromRequestForm],
     ["#btn-new-deal", () => openRequest({ request_type: "Industrial Opportunity" })],
-    ["[data-createdeal]", (node) => requestAsset(node.dataset.createdeal)],
-    ["[data-add]", (node) => requestAsset(node.dataset.add)],
-    ["[data-egid-inquiry]", (node) => exampleAsset(node.dataset.egidInquiry) ? requestAsset(node.dataset.egidInquiry) : false],
+    ["[data-createdeal]", (node) => requestAsset(node.dataset.createdeal, "Deal")],
+    ["[data-add]", (node) => requestAsset(node.dataset.add, "Viewing")],
+    ["[data-egid-inquiry]", (node) => requestAsset(node.dataset.egidInquiry, "Inquiry")],
     ["[data-egid-again]", (node) => {
       const row = ((overview && overview.requests) || []).find((item) => item.name === node.dataset.egidAgain);
       if (row) openRequest({ request_type: row.request_type, subject: row.subject });

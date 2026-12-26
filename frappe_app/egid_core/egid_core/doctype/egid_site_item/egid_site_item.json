@@ -1,0 +1,136 @@
+{
+  "doctype": "DocType",
+  "name": "EGID Site Item",
+  "module": "EGID Core",
+  "custom": 0,
+  "istable": 0,
+  "track_changes": 1,
+  "allow_import": 1,
+  "autoname": "format:EGID-ITEM-{#####}",
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "title_field": "title_ar",
+  "search_fields": "title_ar,title_en,kind",
+  "fields": [
+    {
+      "fieldname": "kind",
+      "label": "List",
+      "fieldtype": "Select",
+      "options": "Service\nExpert Specialty\nGlossary Term\nInformation Page",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "item_key",
+      "label": "Page Key",
+      "fieldtype": "Data",
+      "depends_on": "eval:doc.kind=='Information Page'",
+      "description": "A short English name for the page, for example privacy or terms."
+    },
+    {
+      "fieldname": "title_ar",
+      "label": "Arabic Title",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "title_en",
+      "label": "English Title",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "details_ar",
+      "label": "Arabic Details",
+      "fieldtype": "Text"
+    },
+    {
+      "fieldname": "details_en",
+      "label": "English Details",
+      "fieldtype": "Text"
+    },
+    {
+      "fieldname": "points_ar",
+      "label": "Arabic Points",
+      "fieldtype": "Text",
+      "depends_on": "eval:doc.kind=='Service'",
+      "description": "One point per line."
+    },
+    {
+      "fieldname": "points_en",
+      "label": "English Points",
+      "fieldtype": "Text",
+      "depends_on": "eval:doc.kind=='Service'",
+      "description": "One point per line."
+    },
+    {
+      "fieldname": "availability",
+      "label": "Availability",
+      "fieldtype": "Select",
+      "options": "Available\nOn Special Request\nComing Soon",
+      "default": "Coming Soon",
+      "depends_on": "eval:doc.kind=='Service'",
+      "in_list_view": 1,
+      "description": "Only an available service can be booked."
+    },
+    {
+      "fieldname": "sort_order",
+      "label": "Order",
+      "fieldtype": "Int",
+      "default": "0"
+    },
+    {
+      "fieldname": "published",
+      "label": "Published",
+      "fieldtype": "Check",
+      "default": "0",
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "review_status",
+      "label": "Review Status",
+      "fieldtype": "Select",
+      "options": "Under Review\nApproved",
+      "default": "Under Review",
+      "read_only": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "report": 1,
+      "export": 1,
+      "import": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    },
+    {
+      "role": "EGID Project Manager",
+      "read": 1,
+      "report": 1,
+      "export": 1,
+      "import": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    },
+    {
+      "role": "EGID Owner",
+      "read": 1,
+      "report": 1,
+      "export": 1,
+      "import": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    }
+  ]
+}

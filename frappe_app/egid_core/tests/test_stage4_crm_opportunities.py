@@ -131,6 +131,7 @@ class TestStage4CRMOpportunities(FrappeTestCase):
             "mandate_type": "Sale",
             "exclusivity": "Exclusive",
             "commission_basis": "Percentage",
+            "commission_payer": "Owner or Lessor",
             "commission_value": 2.5,
             "currency": "EGP",
             "start_date": nowdate(),
