@@ -13,10 +13,9 @@ from egid_core.egid_services.doctype.egid_expert_session.egid_expert_session imp
     EGIDExpertSession,
 )
 from egid_core.egid_services.doctype.egid_service_request.egid_service_request import (
-    CONSENT_TEXT,
     EGIDServiceRequest,
 )
-from egid_core.privacy import PRIVACY_POLICY_VERSION
+from egid_core.privacy import CONTACT_CONSENT_TEXT, PRIVACY_POLICY_VERSION
 
 
 class TestStage6P1Atomicity(FrappeTestCase):
@@ -120,7 +119,7 @@ class TestStage6P1Atomicity(FrappeTestCase):
             "status": "Received",
             "consultation_appointment_status": "Not Requested",
             "contact_data_consent": 1,
-            "consent_text": CONSENT_TEXT,
+            "consent_text": CONTACT_CONSENT_TEXT,
             "consent_timestamp": frappe.utils.now_datetime(),
             "privacy_policy_version": PRIVACY_POLICY_VERSION,
             "consent_purpose": "الرد على الطلب والتواصل بشأنه فقط",
