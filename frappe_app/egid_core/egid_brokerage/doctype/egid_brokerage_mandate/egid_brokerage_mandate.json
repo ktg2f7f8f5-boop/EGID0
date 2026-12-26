@@ -98,6 +98,19 @@
       "description": "The lawyer sets this period. Leave it empty until then."
     },
     {
+      "fieldname": "disposal_right_checked",
+      "label": "Right to Sell or Lease Checked",
+      "fieldtype": "Check",
+      "default": "0",
+      "description": "Check the ownership papers, any required proof of seriousness, and the operating period that Decision 358 of 2025 asks for."
+    },
+    {
+      "fieldname": "disposal_right_note",
+      "label": "What Was Checked",
+      "fieldtype": "Small Text",
+      "depends_on": "disposal_right_checked"
+    },
+    {
       "fieldname": "document_template",
       "label": "Contract Template",
       "fieldtype": "Link",

@@ -274,6 +274,8 @@ Certifications Verified,تم التحقق من الشهادات
 Change Status,تغيير الحالة
 Change manager,تغيير المدير
 Change step dependencies,تغيير اعتماديات خطوة
+"Check the ownership papers, any required proof of seriousness, and the operating period that Decision 358 of 2025 asks for.",راجع مستندات الملكية وإثبات الجدية إن كان مطلوبًا ومدة التشغيل التي يشترطها القرار 358 لسنة 2025.
+"Check the right to sell or lease this asset, and write what was checked, before submitting the mandate.",تحقق من حق بيع أو إيجار هذا الأصل واكتب ما تمت مراجعته قبل إرسال التفويض.
 Checking private runtime…,جارٍ فحص بيئة التشغيل الخاصة…
 Checksum verified,تم التحقق من البصمة
 Choose a supported coordinate source.,اختر مصدر إحداثيات مدعومًا.
@@ -533,6 +535,7 @@ EGID Vetting and Approval,فحص EGID واعتمادها
 EGID Viewing Record,محضر معاينة EGID
 EGID asset published by {0}.,نشر {0} الأصل في EGID.
 EGID field survey,رفع ميداني من EGID
+EGID has started on this request. Send a message to change or cancel it.,بدأت EGID العمل على هذا الطلب. أرسل رسالة لتعديله أو إلغائه.
 EGID inquiry workflow updated by {0}: {1},حدّث {0} سير عمل الاستفسار في EGID: ‏{1}
 EGID licence evidence reviewed as {0} by {1}.,راجع {1} أدلة الرخصة في EGID بنتيجة {0}.
 EGID publication paused by {0}.,أوقف {0} النشر في EGID مؤقتًا.
@@ -618,6 +621,7 @@ Expansion & Upgrade,التوسع والتحديث
 Expert Specialty,تخصص خبراء
 Expert User,مستخدم الخبير
 Expert availability records are retained for scheduling audit and cannot be deleted.,تُحفظ سجلات توفر الخبراء لتدقيق الجدولة ولا يمكن حذفها.
+Expert or Supplier Application,طلب انضمام خبير أو مورد
 Expert session records are retained for consultation and service audit and cannot be deleted.,تُحفظ سجلات جلسات الخبراء لتدقيق الاستشارات والخدمات ولا يمكن حذفها.
 Expert verification profiles are retained for audit and cannot be deleted.,تُحفظ ملفات التحقق من الخبراء للتدقيق ولا يمكن حذفها.
 Expired,منتهي
@@ -685,6 +689,7 @@ Governance records cannot be changed or deleted.,لا يمكن تعديل سجل
 Governed RC7 stage content mapped to canonical V16 lifecycle stages,محتوى مراحل RC7 الخاضع للحوكمة ومربوط بمراحل V16 المعتمدة
 Governed reference workflows for industrial service delivery,مسارات مرجعية خاضعة للحوكمة لتقديم الخدمات الصناعية
 Government Authority,جهة حكومية
+Government Body,جهة حكومية
 Governorate,المحافظة
 Governorate / City / Industrial Zone,المحافظة / المدينة / المنطقة الصناعية
 Heartbeat healthy,نبض التشغيل سليم
@@ -719,6 +724,7 @@ Industrial Activity,النشاط الصناعي
 Industrial Asset,الأصل الصناعي
 Industrial Asset & CAD Review,مراجعة الأصول الصناعية وCAD
 Industrial City,المدينة الصناعية
+Industrial Developer,مطور صناعي
 Industrial Expansion,توسع صناعي
 Industrial Land,أرض صناعية
 Industrial Land Acquisition,حيازة أرض صناعية
@@ -803,6 +809,8 @@ Licence Expiry Date,تاريخ انتهاء الرخصة
 Licence Review Status,حالة مراجعة الرخصة
 Licence decision,قرار الرخصة
 Licence expiry date is invalid.,تاريخ انتهاء الرخصة غير صالح.
+Licence {0} expires today.,ينتهي الترخيص {0} اليوم.
+"Licence {0} expires within {1} days, on {2}.",ينتهي الترخيص {0} خلال {1} يومًا، بتاريخ {2}.
 License & Compliance Records,سجلات التراخيص والامتثال
 License / Approval,ترخيص / موافقة
 License / Approval Type,نوع الترخيص أو الموافقة
@@ -914,6 +922,7 @@ New service catalog items must start as Draft and Noindex.,يجب أن تبدأ 
 New status,الحالة الجديدة
 New viewing request: {0},طلب معاينة جديد: {0}
 New viewings must start as Scheduled.,يجب أن تبدأ المعاينات الجديدة بحالة «مجدول».
+News,خبر
 Next Action Date,تاريخ الإجراء التالي
 Next Stop Review,أقرب موعد متابعة
 No Show,لم يحضر
@@ -967,6 +976,8 @@ Offer amount must be greater than zero.,يجب أن يكون مبلغ العرض
 "Offer, mandate and case must refer to the same asset and case.",يجب أن يشير العرض والتفويض والحالة إلى الأصل والحالة أنفسهما.
 Offers can only be submitted under an active mandate.,لا يمكن تقديم العروض إلا بموجب تفويض نشط.
 Official GIS reference,مرجع رسمي لنظم المعلومات الجغرافية
+Official Link,الرابط الرسمي
+Official Reference,مرجع رسمي
 Official Reply,رد رسمي
 Official company documents,مستندات الشركة الرسمية
 Official company email,بريد الشركة الرسمي
@@ -1307,6 +1318,7 @@ Reviewed On,تاريخ المراجعة
 Reviewed by Lawyer,راجعه المحامي
 Revoke access,إلغاء الاطلاع
 Revoked,ملغي
+Right to Sell or Lease Checked,تم التحقق من حق البيع أو الإيجار
 Role-scoped overview of the EGID project portfolio,نظرة عامة على مشروعات EGID حسب الدور
 Roles,الأدوار
 Room,قاعة
@@ -1391,6 +1403,7 @@ Stage,المرحلة
 Start Date,تاريخ البداية
 Starts After Project,يبدأ بعد مشروع
 Starts After Steps,تبدأ بعد الخطوات
+Starts with https://,يبدأ بـ https://
 State Changes,تغييرات الحالة
 State changed,تغيرت الحالة
 Status,الحالة
@@ -1485,6 +1498,8 @@ The assistant service needs administrator configuration.,خدمة المساعد
 The assistant took too long to respond. Please try again.,استغرق المساعد وقتًا طويلًا للرد. حاول مرة أخرى.
 The brokerage offer case link changed; reload and retry.,تغيّر ارتباط العرض بحالة الوساطة؛ أعد التحميل وحاول مرة أخرى.
 The city {0} belongs to the governorate {1}.,مدينة {0} تتبع محافظة {1}.
+The client cancelled request {0}.,ألغى العميل الطلب {0}.
+The client cancelled this request.,ألغى العميل هذا الطلب.
 "The client has acknowledged this viewing record, so it can no longer change.",أقر العميل بمحضر المعاينة، لذلك لا يمكن تغييره.
 The client sees this text when the client is the responsible party.,يرى العميل هذا النص عندما يكون هو الجهة المسؤولة.
 The configured Gemini model identifier is invalid.,معرّف نموذج Gemini المضبوط غير صالح.
@@ -1546,6 +1561,7 @@ This project type has no ready path. Add its steps manually.,لا يوجد مس�
 This project waits for project {0} to be completed.,هذا المشروع ينتظر اكتمال المشروع {0}.
 This receipt has already received an owner decision.,صدر قرار المالك بالفعل بشأن هذا الإيصال.
 This request is closed. Send a new request instead.,هذا الطلب مغلق. أرسل طلبًا جديدًا.
+This request is not available for your account.,هذا الطلب غير متاح لحسابك.
 This request was not found in your account.,هذا الطلب غير موجود في حسابك.
 This result is not approved or published.,هذه النتيجة غير معتمدة وغير منشورة.
 This stage is not part of the path of this project type.,هذه المرحلة ليست ضمن مسار هذا النوع من المشروعات.
@@ -1641,6 +1657,7 @@ Water Service Status,حالة خدمة المياه
 We received your request {0}.,استلمنا طلبك {0}.
 Wednesday,الأربعاء
 Weekday,يوم الأسبوع
+What Was Checked,ما تم التحقق منه
 WhatsApp,واتساب
 Withdraw,سحب
 Withdraw from store,سحب من المتجر
@@ -1655,6 +1672,7 @@ Workers run only as a separately controlled server process. Every result require
 Workflow Code,كود المسار
 Workflow Steps Reference JSON,مرجع خطوات المسار (JSON)
 Workshop,ورشة
+Write a full link that starts with https://,اكتب رابطًا كاملًا يبدأ بـ https://
 Write a message of up to 5000 characters.,اكتب رسالة لا تتجاوز 5000 حرف.
 "Write a short English page key, for example privacy.",اكتب مفتاحًا قصيرًا بالإنجليزية للصفحة، مثل privacy.
 Write an official reply,كتابة رد رسمي
@@ -1671,6 +1689,8 @@ You are not authorized to perform this EGID brokerage action.,ليست لديك 
 You are not authorized to perform this EGID content action.,ليست لديك صلاحية تنفيذ إجراء المحتوى هذا في EGID.
 You are not authorized to perform this EGID review action.,ليست لديك صلاحية تنفيذ إجراء المراجعة هذا في EGID.
 You are not permitted to perform this operation.,غير مصرح لك بتنفيذ هذا الإجراء.
+"You can cancel only your own request, before its review starts.",يمكنك إلغاء طلبك أنت فقط وقبل بدء مراجعته.
+Your consultation {0} starts at {1}.,تبدأ استشارتك {0} في {1}.
 Your reply on request {0} was returned with a reason,أُعيد ردك على الطلب {0} مع ذكر السبب
 Your viewing {0}: {1},معاينتك {0}: {1}
 drawing units,وحدات الرسم

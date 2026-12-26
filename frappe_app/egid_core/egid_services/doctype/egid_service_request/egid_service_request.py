@@ -50,6 +50,7 @@ class EGIDServiceRequest(Document):
                     "consultation_payment_review_note",
                 },
                 "egid_service_request_project_link_action": {"project_reference"},
+                "egid_service_request_cancel_action": {"status"},
                 "egid_service_request_private_upload_action": {
                     "provider_agreement_file", "service_cost_confirmation_file",
                 },
@@ -101,6 +102,12 @@ class EGIDServiceRequest(Document):
                     require_owner_approver("service_request_owner_approval_document")
                 else:
                     frappe.throw(_("غير مصرح بمراجعة الإفصاح المالي."), frappe.PermissionError)
+            if "egid_service_request_cancel_action" in active_actions:
+                from egid_core.security import require_egid_client
+                before = self.get_doc_before_save()
+                if (require_egid_client("service_request_cancellation") != self.requested_by
+                        or before.status != "Received" or self.status != "Cancelled"):
+                    frappe.throw(_("You can cancel only your own request, before its review starts."), frappe.PermissionError)
             if "egid_service_request_project_link_action" in active_actions:
                 require_project_manager("service_request_project_link_document")
 

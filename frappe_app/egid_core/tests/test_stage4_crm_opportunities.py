@@ -131,7 +131,7 @@ class TestStage4CRMOpportunities(FrappeTestCase):
             "mandate_type": "Sale",
             "exclusivity": "Exclusive",
             "commission_basis": "Percentage",
-            "commission_payer": "Owner or Lessor",
+            "commission_payer": "Owner or Lessor", "disposal_right_checked": 1, "disposal_right_note": "Synthetic check",
             "commission_value": 2.5,
             "currency": "EGP",
             "start_date": nowdate(),

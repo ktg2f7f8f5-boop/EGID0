@@ -16,7 +16,7 @@
       "fieldname": "kind",
       "label": "List",
       "fieldtype": "Select",
-      "options": "Service\nExpert Specialty\nGlossary Term\nInformation Page",
+      "options": "Service\nExpert Specialty\nGlossary Term\nInformation Page\nGovernment Body\nOfficial Reference\nIndustrial Developer\nNews",
       "reqd": 1,
       "in_list_view": 1,
       "in_standard_filter": 1
@@ -51,6 +51,14 @@
       "fieldname": "details_en",
       "label": "English Details",
       "fieldtype": "Text"
+    },
+    {
+      "fieldname": "link_url",
+      "label": "Official Link",
+      "fieldtype": "Data",
+      "options": "URL",
+      "depends_on": "eval:['Government Body','Official Reference','Industrial Developer','News'].includes(doc.kind)",
+      "description": "Starts with https://"
     },
     {
       "fieldname": "points_ar",

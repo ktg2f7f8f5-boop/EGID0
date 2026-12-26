@@ -42,9 +42,12 @@ class EGIDBrokerageMandate(Document):
             frappe.throw(_("Commission value must be greater than zero."))
         if self.status == "Pending Approval" and not self.commission_payer:
             frappe.throw(_("Write who pays the commission before submitting the mandate."))
+        if self.status == "Pending Approval" and not (self.disposal_right_checked and (self.disposal_right_note or "").strip()):
+            frappe.throw(_("Check the right to sell or lease this asset, and write what was checked, before submitting the mandate."))
         if (self.protection_period_months or 0) < 0:
             frappe.throw(_("The protection period cannot be negative."))
-        terms = ("commission_payer", "commission_tax_treatment", "protection_period_months", "document_template", "contract_text")
+        terms = ("commission_payer", "commission_tax_treatment", "protection_period_months", "document_template", "contract_text",
+                 "disposal_right_checked", "disposal_right_note")
         if previous and previous.status in ("Active", "Completed") and any(previous.get(field) != self.get(field) for field in terms):
             frappe.throw(_("The terms of an approved mandate cannot change. Prepare a new mandate."))
         if self.start_date and self.end_date and self.end_date < self.start_date:

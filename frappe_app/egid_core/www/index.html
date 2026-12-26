@@ -903,8 +903,8 @@ function logAudit(action) {
 const allAssets = () => window.EGID_API_BASE ? [...(window.EGID_REMOTE_ASSETS || []), ...(window.EGID_EXAMPLE_ASSETS || [])] : [...DATA.assets, ...(state.customAssets || [])];
 
 const L = {
-  ar: { egidsvc:'تفاصيل الخدمة', egidstage:'تفاصيل المرحلة', entities9:'الجهات الحكومية', map:'الخريطة', room:'القاعة', home:'الرئيسية', opps:'الفرص', services:'الخدمات', acc:'حسابي', store:'متجر الشركات', consult:'الاستشارات', lic:'التراخيص', more:'المزيد', projects:'مشروعي', deal:'الصفقة', workspace:'مساحة العمل', search:'بحث', cart:'السلة', gloss:'القاموس', ai:'المساعد الذكي', settings:'الإعدادات', rooms:'القاعات', fin:'المالية', supply:'التوريد', comms:'التواصل', hr:'الموارد البشرية', export:'التصدير والطباعة', admin:'لوحة المالك', opp:'تفاصيل الأصل', svc:'الخدمة', stage:'المرحلة', calc:'حاسبة الجدوى', lang:'EN', theme:'المظهر', light:'فاتح', dark:'داكن', gov:'المحافظة', city:'المدينة', sector:'القطاع', area:'المساحة', price:'السعر', license:'الترخيص', fees:'القواعد التجارية والعمولات', locked:'🔒 هذا القسم مخصص لصلاحيات المالك فقط', disc:'بيانات استرشادية آمنة — بوابة مصر للتنمية الصناعية (EGID).' },
-  en: { egidsvc:'Service details', egidstage:'Stage details', entities9:'Government entities', map:'Map', room:'Room', home:'Home', opps:'Opportunities', services:'Services', acc:'Account', store:'Company Store', consult:'Consulting', lic:'Licences', more:'More', projects:'My Project', deal:'Deal Room', workspace:'Workspace', search:'Search', cart:'Cart', gloss:'Glossary', ai:'AI Assistant', settings:'Settings', rooms:'Rooms', fin:'Finance', supply:'Supply', comms:'Messages', hr:'HR', export:'Export & Print', admin:'Owner Panel', opp:'Asset Details', svc:'Service', stage:'Stage', calc:'Feasibility', lang:'AR', theme:'Theme', light:'Light', dark:'Dark', gov:'Governorate', city:'City', sector:'Sector', area:'Area', price:'Price', license:'Licence', fees:'Commercial Commission Rules', locked:'🔒 Owner-only restricted section', disc:'Illustrative safe data — Egypt Gate for Industrial Development (EGID).' }
+  ar: { egidsvc:'تفاصيل الخدمة', egidstage:'تفاصيل المرحلة', entities9:'الجهات الحكومية', news:'الأخبار', map:'الخريطة', room:'القاعة', home:'الرئيسية', opps:'الفرص', services:'الخدمات', acc:'حسابي', store:'متجر الشركات', consult:'الاستشارات', lic:'التراخيص', more:'المزيد', projects:'مشروعي', deal:'الصفقة', workspace:'مساحة العمل', search:'بحث', cart:'السلة', gloss:'القاموس', ai:'المساعد الذكي', settings:'الإعدادات', rooms:'القاعات', fin:'المالية', supply:'التوريد', comms:'التواصل', hr:'الموارد البشرية', export:'التصدير والطباعة', admin:'لوحة المالك', opp:'تفاصيل الأصل', svc:'الخدمة', stage:'المرحلة', calc:'حاسبة الجدوى', lang:'EN', theme:'المظهر', light:'فاتح', dark:'داكن', gov:'المحافظة', city:'المدينة', sector:'القطاع', area:'المساحة', price:'السعر', license:'الترخيص', fees:'القواعد التجارية والعمولات', locked:'🔒 هذا القسم مخصص لصلاحيات المالك فقط', disc:'بيانات استرشادية آمنة — بوابة مصر للتنمية الصناعية (EGID).' },
+  en: { egidsvc:'Service details', egidstage:'Stage details', entities9:'Government entities', news:'News', map:'Map', room:'Room', home:'Home', opps:'Opportunities', services:'Services', acc:'Account', store:'Company Store', consult:'Consulting', lic:'Licences', more:'More', projects:'My Project', deal:'Deal Room', workspace:'Workspace', search:'Search', cart:'Cart', gloss:'Glossary', ai:'AI Assistant', settings:'Settings', rooms:'Rooms', fin:'Finance', supply:'Supply', comms:'Messages', hr:'HR', export:'Export & Print', admin:'Owner Panel', opp:'Asset Details', svc:'Service', stage:'Stage', calc:'Feasibility', lang:'AR', theme:'Theme', light:'Light', dark:'Dark', gov:'Governorate', city:'City', sector:'Sector', area:'Area', price:'Price', license:'Licence', fees:'Commercial Commission Rules', locked:'🔒 Owner-only restricted section', disc:'Illustrative safe data — Egypt Gate for Industrial Development (EGID).' }
 };
 const t = k => (L[LANG] && L[LANG][k]) || k;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
@@ -1389,7 +1389,7 @@ function view(name, arg) {
         ].map((p,i)=>`<div class="cell" data-store-category="${p.en}" style="display:flex;gap:12px;align-items:center"><span class="ico-badge">${p.icon}</span><span style="flex:1"><b>${isAr?p.ar:p.en}</b><small class="s" style="display:block">${p.desc}</small></span><span class="pill" data-store-count>${isAr?'قريباً':'Coming soon'}</span></div>`).join('')}
       </div>
     </div>` };
-  if (name === 'more') return { h: `<div class="group">${['calc','rooms','supply','comms','workspace','consult','lic','store','export','settings'].filter(canSee).map(v => `<div class="cell" data-go="${v}"><span>${v==='store'?'🏭 '+t(v):t(v)}</span><span class="chev">›</span></div>`).join('')}</div>` };
+  if (name === 'more') return { h: `<div class="group">${['calc','rooms','supply','comms','workspace','consult','lic','entities9',...(siteItems('News').length?['news']:[]),'store','export','settings'].filter(canSee).map(v => `<div class="cell" data-go="${v}"><span>${v==='store'?'🏭 '+t(v):t(v)}</span><span class="chev">›</span></div>`).join('')}</div>` };
   return { h: `<div class="lock">—</div>` };
 }
 
@@ -2634,12 +2634,7 @@ rerender();
     { id: 'WF-7', ar: 'دورة الرقابة السيادية ومسار المالك', en: 'Owner Sovereign Audit & CMS', sla: 'مستمر', owner: 'المالك' }
   ];
 
-  DATA.officialLinks = [
-    { ar: 'دليل الهيئة العامة للتنمية الصناعية (IDA يونيو 2024)', en: 'IDA Industrial Guide (June 2024)', url: 'https://www.ida.gov.eg/uploads/files/pdfs/dalil_june_2024.pdf' },
-    { ar: 'دليل مركز خدمات المستثمرين — الهيئة العامة للاستثمار (GAFI 2026)', en: 'GAFI Investor Services Guide (2026)', url: 'https://gafiadmin.gafi.gov.eg/media/22wj3otb/isc-guide-gafi-2026-10mb.pdf' },
-    { ar: 'البوابة الرسمية للفرص والمزايدات الصناعية (Invest in Egypt)', en: 'Egypt Investment Opportunities & Bids', url: 'https://www.investinegypt.gov.eg/Arabic/Pages/bids.aspx' },
-    { ar: 'منصة صنع في مصر (Made in Egypt)', en: 'Made in Egypt Portal', url: 'https://madein.eg/Home' }
-  ];
+  DATA.officialLinks = siteItems('Official Reference').map((x) => ({ ar: x.title_ar, en: x.title_en, url: x.link_url }));
 
   DATA.respOptions = [
     { id: 'egid', ar: 'تنفيذ عبر EGID', en: 'Via EGID' },
@@ -3631,7 +3626,8 @@ window.egidSetBase = function(which){
     if (name === 'consult') {
       const base = _view4(name, arg);
       base.h = base.h + '<div class="hdr">' + (ar ? 'الخبراء حسب التخصص' : 'Experts by specialty') + '</div><div class="group">' +
-        EXPERTS.map((e,i) => row('👤', escHtml(ar ? e.ar : e.en), '', 'consult', 'x').replace('data-go="consult" data-arg="x"', 'data-go="consult"')).join('') + '</div>';
+        EXPERTS.map((e,i) => row('👤', escHtml(ar ? e.ar : e.en), '', 'consult', 'x').replace('data-go="consult" data-arg="x"', 'data-go="consult"')).join('') + '</div>' +
+        '<button class="btn sec" type="button" data-egid-new-request="Expert or Supplier Application">' + (ar ? 'انضم كخبير أو مورد' : 'Join as an expert or supplier') + '</button>';
       return base;
     }
     return _view4(name, arg);
@@ -3892,7 +3888,7 @@ window.egidSetBase = function(which){
     ];
     return '<div class="hdr">'+(ar?'أدوات مرجعية متقدمة':'Advanced reference tools')+'</div>'+
       '<div class="group">'+
-        '<div class="cell" data-go="entities9" style="cursor:pointer"><div style="flex:1"><div>🏛️ '+(ar?'دليل الجهات الرسمية والتراخيص (9 جهات)':'Official Entities Directory (9 entities)')+'</div><small style="color:var(--sec)">'+(ar?'GAFI، التنمية الصناعية، المجتمعات العمرانية، نقابة المهندسين، الضرائب...':'GAFI, IDA, NUCA, Engineers Syndicate, Tax Authority...')+'</small></div><span class="val">›</span></div>'+
+        '<div class="cell" data-go="entities9" style="cursor:pointer"><div style="flex:1"><div>🏛️ '+(ar?'دليل الجهات الرسمية والتراخيص':'Official bodies and licensing')+'</div><small style="color:var(--sec)">'+(ar?'GAFI، التنمية الصناعية، المجتمعات العمرانية، نقابة المهندسين، الضرائب...':'GAFI, IDA, NUCA, Engineers Syndicate, Tax Authority...')+'</small></div><span class="val">›</span></div>'+
         '<div class="cell" data-go="req_analyzer" style="cursor:pointer"><div style="flex:1"><div>🧮 '+(ar?'محلل متطلبات المشروع الصناعي':'Industrial Project Requirements Analyzer')+'</div><small style="color:var(--sec)">'+(ar?'تحديد المسار البيئي والتراخيص حسب المدينة والقطاع والمساحة':'Determine EIA class & permits by city, sector & area')+'</small></div><span class="val">›</span></div>'+
       '</div>'+
       '<div class="hdr">'+(ar?'قيد الإعداد':'In progress')+'</div><div class="group">'+items.map(i=>'<div class="cell"><div style="flex:1"><div>'+esc(i[0])+'</div><small style="color:var(--sec)">'+esc(i[1])+'</small></div></div>').join('')+'</div>';
@@ -3960,16 +3956,22 @@ window.egidSetBase = function(which){
     };
   }
 
+  const listedCards=(kind)=>siteItems(kind).map(x=>{ const ar=isAr();
+    return '<div class="cell" style="display:block;padding:12px"><b>'+esc(ar?x.title_ar:x.title_en)+'</b>'+
+      (x.review_status!=='Approved'?' <span class="bdg">'+(ar?'تحت المراجعة':'Under review')+'</span>':'')+
+      '<small style="display:block;color:var(--sec);margin:4px 0;white-space:pre-line">'+esc(ar?x.details_ar:x.details_en)+'</small>'+
+      (x.link_url?'<a class="chip" href="'+esc(x.link_url)+'" target="_blank" rel="noopener noreferrer">'+(ar?'الموقع الرسمي ↗':'Official site ↗')+'</a>':'')+'</div>'; }).join('');
   function entities9View(){
-    const ar=isAr();
-    return {ttl: ar?'الجهات الرسمية (9 جهات)':'Official Entities (9)', h:
-      bannerImg('deal','نموذج توضيحي: التكامل مع الجهات الحكومية والرقابية الـ 9','Illustrative model: Integration with 9 official regulatory entities')+
+    const ar=isAr(), developers=listedCards('Industrial Developer');
+    return {ttl: ar?'دليل الجهات الرسمية':'Official bodies', h:
+      bannerImg('deal','نموذج توضيحي: التكامل مع الجهات الحكومية والرقابية','Illustrative model: working with the official bodies')+
       '<div class="hdr">'+(ar?'الجهات الحكومية والرقابية المرتبطة بالمشروع الصناعي':'Government & regulatory entities for industrial projects')+'</div>'+
-      '<div class="group">'+ENTITIES9_BI.map(e=>
-        '<div class="cell" style="display:block;padding:12px"><b>'+esc(ar?e.ar:e.en)+'</b><small style="display:block;color:var(--sec);margin:4px 0">'+esc(ar?e.roleAr:e.roleEn)+'</small>'+
-        '<div style="display:flex;gap:8px;margin-top:6px"><a class="chip" href="'+esc(e.url)+'" target="_blank" rel="noopener">'+(ar?'الموقع الرسمي ↗':'Official site ↗')+'</a><button class="chip" data-go="services">'+(ar?'طلب خدمة متابعة':'Request service')+'</button></div></div>'
-      ).join('')+'</div>'};
+      '<p class="note">'+(ar?'EGID جهة خاصة مستقلة ولا تمثل أيًا من هذه الجهات. راجع الموقع الرسمي قبل أي إجراء.':'EGID is an independent private company and represents none of these bodies. Check the official site before you act.')+'</p>'+
+      '<div class="group">'+listedCards('Government Body')+'</div>'+
+      '<button class="btn sec" data-go="services">'+(ar?'طلب خدمة متابعة':'Request a follow-up service')+'</button>'+
+      (developers?'<div class="hdr">'+(ar?'المطورون الصناعيون':'Industrial developers')+'</div><div class="group">'+developers+'</div>':'')};
   }
+  const newsView=()=>({ttl:isAr()?'الأخبار':'News', h:'<div class="group">'+(listedCards('News')||'<div class="cell"><span>'+(isAr()?'لا توجد أخبار منشورة بعد.':'No news has been published yet.')+'</span></div>')+'</div>'});
 
   function analyzerView(){
     const ar=isAr();
@@ -4028,17 +4030,6 @@ window.egidSetBase = function(which){
 
   /* V24.6: Bilingual dictionaries, Manual Feasibility Inputs + SVG Donut & Bar Chart,
      Manual Project Requirements Analyzer, and Landscape/Rotation responsive sizing */
-  const ENTITIES9_BI = [
-    {ar:'الهيئة العامة للاستثمار والمناطق الحرة (GAFI)', en:'General Authority for Investment & Free Zones (GAFI)', roleAr:'تأسيس الشركات، الموافقات الاستثمارية، والخريطة الاستثمارية لمصر', roleEn:'Company formation, investment approvals & Egypt Investment Map', url:'https://www.investinegypt.gov.eg'},
-    {ar:'الهيئة العامة للتنمية الصناعية (IDA)', en:'Industrial Development Authority (IDA)', roleAr:'تخصيص الأراضي الصناعية، السجل الصناعي، ورخص التشغيل', roleEn:'Industrial land allocation, Industrial Register & operating licences', url:'https://www.ida.gov.eg'},
-    {ar:'منصة مصر الصناعية الرقمية', en:'Egypt Digital Industrial Platform', roleAr:'الطرح الإلكتروني للأراضي والتراخيص الصناعية الموحدة', roleEn:'E-tendering for industrial plots & unified industrial licensing', url:'https://madein.eg'},
-    {ar:'هيئة المجتمعات العمرانية الجديدة (NUCA)', en:'New Urban Communities Authority (NUCA)', roleAr:'أراضي المدن الجديدة، تراخيص البناء، والاعتمادات المعمارية', roleEn:'New city land, building permits & architectural approvals', url:'https://www.newcities.gov.eg'},
-    {ar:'جهاز السجل التجاري', en:'Commercial Registry Authority', roleAr:'القيد التجاري، التعديلات، والمستخرجات الرسمية للشركات', roleEn:'Commercial registration, amendments & official extracts', url:'https://www.itda.gov.eg'},
-    {ar:'نقابة المهندسين المصرية', en:'Egyptian Engineers Syndicate', roleAr:'اعتماد المكاتب الاستشارية والرسومات الهندسية والإشراف', roleEn:'Accreditation of consulting offices, engineering drawings & supervision', url:'https://eea.org.eg'},
-    {ar:'مصلحة الضرائب المصرية', en:'Egyptian Tax Authority (ETA)', roleAr:'البطاقة الضريبية، ضريبة القيمة المضافة، والفاتورة الإلكترونية', roleEn:'Tax card, VAT registration & e-invoicing compliance', url:'https://www.eta.gov.eg'},
-    {ar:'الإدارة العامة للحماية المدنية', en:'Civil Defense Authority', roleAr:'اشتراطات الأمن الصناعي والوقاية من الحريق لاعتماد التشغيل', roleEn:'Industrial fire safety & civil protection requirements', url:'https://moi.gov.eg'},
-    {ar:'جهاز شؤون البيئة (EEAA)', en:'Egyptian Environmental Affairs Agency (EEAA)', roleAr:'دراسات تقييم الأثر البيئي (تصنيف أ / ب / ج) والموافقات البيئية', roleEn:'EIA studies (Class A / B / C) & environmental approvals', url:'https://www.eeaa.gov.eg'}
-  ];
 
   const TIMELINE_BI = [
     {id:'مسودة', en:'Draft'},
@@ -4178,6 +4169,7 @@ window.egidSetBase = function(which){
   const _view=view;
   view=function(name,arg){
     if(name==='entities9') return entities9View();
+    if(name==='news') return newsView();
     if(name==='req_analyzer') return analyzerView();
     if(name==='supply') return supplyView();
     const r=_view(name,arg);
@@ -4237,7 +4229,7 @@ window.egidSetBase = function(which){
   };
 
   const _canSee=canSee;
-  canSee=function(p){ if(['entities9','req_analyzer','deal','workspace','map','egidstage','egidsvc','rooms','supply','comms'].includes(p)) return true; return _canSee(p); };
+  canSee=function(p){ if(['entities9','news','req_analyzer','deal','workspace','map','egidstage','egidsvc','rooms','supply','comms'].includes(p)) return true; return _canSee(p); };
 
 
   document.addEventListener('input', function(e){

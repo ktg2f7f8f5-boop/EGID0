@@ -81,7 +81,7 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
     if str(contact_data_consent).lower() not in ("1", "true", "yes"):
         frappe.throw(_("يلزم قبول موافقة الخصوصية قبل إرسال الطلب."))
     if request_type not in ("Service Request", "Consultation", "Industrial Opportunity", "Product Quotation",
-                            "Complaint", "Personal Data Request"):
+                            "Complaint", "Personal Data Request", "Expert or Supplier Application"):
         frappe.throw(_("نوع الطلب غير صحيح."))
     if project_reference and frappe.db.get_value(
         "EGID Project", project_reference, "client_user"
@@ -115,12 +115,30 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
 
 
 @frappe.whitelist(methods=["POST"])
+def cancel_service_request(name):
+    """The client withdraws a request that nobody has started to review. The record itself is kept."""
+    user = _require_client()
+    owner = frappe.db.get_value("EGID Service Request", name, "requested_by")
+    if owner != user:
+        frappe.throw(_("This request is not available for your account."), frappe.PermissionError)
+    doc = frappe.get_doc("EGID Service Request", name, for_update=True)
+    if doc.status != "Received" or frappe.utils.flt(doc.consultation_amount_paid) > 0:
+        frappe.throw(_("EGID has started on this request. Send a message to change or cancel it."))
+    doc.status = "Cancelled"
+    with preserve_workflow_flags("egid_service_request_cancel_action"):
+        doc.save(ignore_permissions=True)
+    return {"name": doc.name, "status": doc.status}
+
+
+@frappe.whitelist(methods=["POST"])
 def transition_service_request(name, status, assigned_to=None):
     _require_service_request_staff("service_request_workflow")
     allowed = {"Under Review", "Contacting", "Qualified", "Assigned", "In Progress", "Completed", "Closed", "Rejected"}
     if status not in allowed:
         frappe.throw(_("حالة الطلب غير مدعومة."))
     doc = frappe.get_doc("EGID Service Request", name)
+    if doc.status == "Cancelled":
+        frappe.throw(_("The client cancelled this request."))
     if status == "In Progress" and doc.external_provider_selected and not doc.external_provider_agreement_signed:
         frappe.throw(_("لا يجوز بدء العمل لدى جهة خارجية قبل توقيع اتفاق مكتوب."))
     if status == "Assigned" and not (assigned_to or doc.assigned_to):

@@ -22,7 +22,7 @@
   const LABELS = {
     "Received": "تم الاستلام", "Under Review": "تحت المراجعة", "Contacting": "جارٍ التواصل",
     "Qualified": "مؤهل", "Assigned": "تم الإسناد", "In Progress": "قيد التنفيذ",
-    "Completed": "مكتمل", "Closed": "مغلق", "Rejected": "غير مقبول", "Requested": "موعد مطلوب",
+    "Completed": "مكتمل", "Closed": "مغلق", "Rejected": "غير مقبول", "Cancelled": "ملغي", "Requested": "موعد مطلوب",
     "Confirmed": "موعد مؤكد", "Not Requested": "لم يُطلب موعد", "Cancelled": "ملغي",
     "Not Started": "لم يبدأ", "Blocked": "متوقف", "Deferred": "مؤجل", "Archived": "مؤرشف",
     "Rescheduled": "أعيدت الجدولة", "Awaiting Payment Review": "بانتظار مراجعة الدفع",
@@ -34,7 +34,7 @@
     "Pre-Operation": "ما قبل التشغيل", "Operation": "التشغيل", "Expansion": "التوسع",
     "On Hold": "موقوف مؤقتًا", "Active": "نشط", "Draft": "مسودة", "Approved": "معتمد",
     "Service Request": "طلب خدمة", "Consultation": "استشارة", "Industrial Opportunity": "فرصة صناعية / وساطة",
-    "Product Quotation": "طلب عرض سعر", "Complaint": "شكوى", "Personal Data Request": "طلب يخص البيانات الشخصية",
+    "Product Quotation": "طلب عرض سعر", "Complaint": "شكوى", "Expert or Supplier Application": "طلب انضمام خبير أو مورد", "Personal Data Request": "طلب يخص البيانات الشخصية",
     "Inquiry": "استفسار", "Viewing": "معاينة", "Deal": "بدء صفقة", "Flexible": "أي فترة مناسبة", "New": "جديد", "Contacted": "تم التواصل",
     "Scheduled": "مجدولة", "No Show": "لم يتم الحضور", "In Stock": "متوفر", "Made to Order": "يُصنع عند الطلب", "Out of Stock": "غير متوفر حاليًا",
     "Waiting for Client": "بانتظارك", "External Party": "جهة خارجية", "Missing Document": "مستند ناقص", "Technical": "سبب فني",
@@ -187,7 +187,8 @@
     const step = STATUS_ORDER.indexOf(row.status) + 1;
     return `<div class="card" data-egid-fixed style="padding:4px 4px 12px">${requestRow(row)}
       <div style="padding:0 12px">${step ? `<small style="color:var(--sec)">${tr("المرحلة", "Stage")}: ${step}/${STATUS_ORDER.length}</small>${progress(step, STATUS_ORDER.length)}` : ""}
-      ${row.request_type === "Product Quotation" ? "" : `<button class="pill" type="button" style="margin-top:8px" data-egid-again="${esc(row.name)}">🔄 ${tr("إعادة طلب", "Request again")}</button>`}</div></div>`;
+      ${row.request_type === "Product Quotation" ? "" : `<button class="pill" type="button" style="margin-top:8px" data-egid-again="${esc(row.name)}">🔄 ${tr("إعادة طلب", "Request again")}</button>`}
+      ${row.status === "Received" ? `<button class="pill" type="button" style="margin-top:8px" data-egid-cancel="${esc(row.name)}">✕ ${tr("إلغاء الطلب", "Cancel request")}</button>` : ""}</div></div>`;
   }
   const exampleRequests = () => examples("Request").map((row) => `<div class="card" data-egid-fixed>
     <div style="display:flex;justify-content:space-between;gap:6px"><h3>${esc(ar() ? row.title_ar : row.title_en)}</h3><span class="bdg" style="margin:0">${esc(ar() ? row.terms_ar : row.terms_en)}</span></div>
@@ -217,6 +218,23 @@
     } catch (error) {
       button.disabled = false;
       toastM(tr("لم يُسجل التأكيد: ", "Not recorded: ") + error.message);
+    }
+  }
+  function cancelRequest(button) {
+    showSheet(tr("إلغاء الطلب", "Cancel request"), `<p>${tr("سيُلغى الطلب ويبقى في سجلك.", "The request will be cancelled and stay in your history.")} ${esc(button.dataset.egidCancel)}</p>
+      <button class="btn" type="button" data-egid-cancel-confirm="${esc(button.dataset.egidCancel)}">${tr("نعم، ألغِ الطلب", "Yes, cancel it")}</button>`);
+  }
+  async function confirmCancel(button) {
+    button.disabled = true;
+    try {
+      await api.cancelServiceRequest(button.dataset.egidCancelConfirm);
+      closeAll();
+      await loadOverview(true);
+      go("workspace");
+      toastM(tr("تم إلغاء الطلب.", "The request was cancelled."));
+    } catch (error) {
+      button.disabled = false;
+      toastM(tr("لم يُلغَ الطلب: ", "Not cancelled: ") + error.message);
     }
   }
   function workspacePanel(data) {
@@ -837,6 +855,8 @@
   const ACTIONS = [
     ["#egid-rq-send", (node) => sendRequest(node)],
     ["[data-egid-acknowledge]", (node) => acknowledgeViewing(node)],
+    ["[data-egid-cancel]", (node) => cancelRequest(node)],
+    ["[data-egid-cancel-confirm]", (node) => confirmCancel(node)],
     ["[data-egid-reload]", () => { overviewRequest = null; context = null; rerender(); }],
     ["[data-egid-notices-read]", () => api.markNoticesRead().then(loadNotices).then(() => closeAll()).catch((error) => toastM(esc(error.message)))],
     ["[data-egid-messages]", (node) => openMessages(node.dataset.egidMessages)],

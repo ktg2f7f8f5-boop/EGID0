@@ -6,11 +6,11 @@ from frappe.model.document import Document
 
 from egid_core.site_content import clear_payload, refuse_unfinished, require_content_editor
 
-CONTENT = ("kind", "item_key", "title_ar", "title_en", "details_ar", "details_en")
+CONTENT = ("kind", "item_key", "title_ar", "title_en", "details_ar", "details_en", "link_url")
 
 
 class EGIDSiteItem(Document):
-    """One service, expert specialty, glossary term or information page shown on the public site."""
+    """One service, expert specialty, glossary term or information page, official body, developer or news item shown on the public site."""
 
     def validate(self):
         previous = self.get_doc_before_save()
@@ -21,6 +21,8 @@ class EGIDSiteItem(Document):
         if previous and previous.review_status == "Approved" and any(previous.get(field) != self.get(field) for field in CONTENT):
             # Changed text has not been reviewed yet, whoever changed it.
             self.review_status = "Under Review"
+        if self.link_url and not re.fullmatch(r"https://[^\s\"'<>]+", self.link_url):
+            frappe.throw(_("Write a full link that starts with https://"))
         if self.kind != "Service":
             self.availability = None
         if self.kind != "Information Page":
