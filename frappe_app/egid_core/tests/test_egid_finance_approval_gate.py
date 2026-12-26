@@ -54,10 +54,10 @@ class TestEGIDFinanceApprovalGate(FrappeTestCase):
         license_meta = frappe.get_meta("EGID License Compliance Record")
         for fieldname in ("estimated_cost", "confirmed_cost", "currency", "cost_confirmation_file"):
             self.assertEqual(license_meta.get_field(fieldname).permlevel, 2, fieldname)
-        license_finance = [p for p in license_meta.permissions if p.role == "EGID Finance Officer" and p.permlevel == 2]
-        license_owner = [p for p in license_meta.permissions if p.role == "EGID Owner" and p.permlevel == 2]
-        self.assertTrue(any(p.read and p.write for p in license_finance))
-        self.assertTrue(any(p.read and not p.write for p in license_owner))
+        restricted_license_roles = {"EGID Owner", "EGID Finance Officer"}
+        self.assertFalse(
+            any(permission.role in restricted_license_roles for permission in license_meta.permissions)
+        )
         self.assertFalse(any(p.role in {"System Manager", "EGID Project Manager", "EGID Verification Officer", "EGID Read Only Auditor"} and p.permlevel == 2 for p in license_meta.permissions))
         self.assertIn(
             "egid_core.permissions.license_compliance_has_permission",
@@ -315,9 +315,15 @@ class TestEGIDFinanceApprovalGate(FrappeTestCase):
 
     def test_owner_without_conflicting_roles_can_approve_after_independent_finance_review(self):
         from egid_core.api.v1 import finance_approvals
-        saved = {}
-        doc = frappe._dict(name="REQ-2", finance_review_status="Approved", finance_reviewed_by="finance@example.test",
-                           db_set=lambda values, **kwargs: saved.update(values))
+        comments = []
+        saved = {"count": 0}
+        doc = frappe._dict(
+            name="REQ-2",
+            finance_review_status="Approved",
+            finance_reviewed_by="finance@example.test",
+            save=lambda ignore_permissions=False: saved.update(count=saved["count"] + 1, ignore_permissions=ignore_permissions),
+            add_comment=lambda comment_type, text: comments.append((comment_type, text)),
+        )
         with (
             patch.dict(frappe.session, {"user": "owner@example.test"}),
             patch("egid_core.api.v1.finance_approvals.frappe.get_roles", return_value=["EGID Owner"]),
@@ -325,7 +331,9 @@ class TestEGIDFinanceApprovalGate(FrappeTestCase):
         ):
             result = finance_approvals.owner_approve_consultation_payment("REQ-2")
         self.assertEqual(result["owner_approval_status"], "Approved")
-        self.assertEqual(saved["owner_approved_by"], "owner@example.test")
+        self.assertEqual(doc.owner_approved_by, "owner@example.test")
+        self.assertEqual(saved["count"], 1)
+        self.assertEqual(len(comments), 1)
 
     def test_finance_reviewer_cannot_also_be_owner(self):
         from egid_core.api.v1 import finance_approvals
@@ -348,8 +356,14 @@ class TestEGIDFinanceApprovalGate(FrappeTestCase):
                 finance_approvals.owner_approve_consultation_payment("REQ-4")
     def test_finance_decision_invalidates_previous_owner_approval(self):
         from egid_core.api.v1 import finance_approvals
-        saved = {}
-        doc = frappe._dict(name="REQ-1", db_set=lambda values, **kwargs: saved.update(values))
+        comments = []
+        saved = {"count": 0}
+        doc = frappe._dict(
+            name="REQ-1",
+            consultation_payment_status="Paid",
+            save=lambda ignore_permissions=False: saved.update(count=saved["count"] + 1, ignore_permissions=ignore_permissions),
+            add_comment=lambda comment_type, text: comments.append((comment_type, text)),
+        )
         with (
             patch.dict(frappe.session, {"user": "finance@example.test"}),
             patch("egid_core.api.v1.finance_approvals.frappe.get_roles", return_value=["EGID Finance Officer"]),
@@ -358,7 +372,10 @@ class TestEGIDFinanceApprovalGate(FrappeTestCase):
         ):
             result = finance_approvals.finance_review_consultation_payment("REQ-1", "Approved")
         self.assertEqual(result["finance_review_status"], "Approved")
-        self.assertEqual(saved["owner_approval_status"], "Awaiting Finance Review")
+        self.assertEqual(doc.consultation_payment_status, "Paid")
+        self.assertEqual(doc.owner_approval_status, "Awaiting Finance Review")
+        self.assertEqual(saved["count"], 1)
+        self.assertEqual(len(comments), 1)
 
     def test_complete_consultation_finance_owner_and_customer_disclosure_cycle(self):
         """Exercise a real request through independent finance/owner approvals and portal disclosure."""
@@ -450,6 +467,5 @@ class TestEGIDFinanceApprovalGate(FrappeTestCase):
         self.assertEqual(summary["currency"], "EGP")
         self.assertEqual(summary["amount_paid"], 400)
         self.assertEqual(summary["remaining_balance"], 600)
-        self.assertEqual(summary["payment_state"], "Approved")
+        self.assertEqual(summary["payment_state"], "Under Review")
         self.assertEqual(after_both_approvals["scope"], "owner_only")
-

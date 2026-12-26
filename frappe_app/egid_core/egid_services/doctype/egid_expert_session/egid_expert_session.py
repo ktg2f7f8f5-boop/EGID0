@@ -62,13 +62,16 @@ class EGIDExpertSession(Document):
             return
 
         if staff:
-            return
-        if "EGID Expert" not in roles or previous.expert_user != user or self.expert_user != user:
-            frappe.throw("يمكن للخبير المعين فقط إدارة جلسته، ولا يمكنه تغيير الإسناد.", frappe.PermissionError)
+            staff_immutable = ("service_request", "client_user")
+            if any(previous.get(field) != self.get(field) for field in staff_immutable):
+                frappe.throw("لا يمكن تغيير طلب الخدمة أو العميل المرتبط بالجلسة بعد إنشائها.", frappe.PermissionError)
+        else:
+            if "EGID Expert" not in roles or previous.expert_user != user or self.expert_user != user:
+                frappe.throw("يمكن للخبير المعين فقط إدارة جلسته، ولا يمكنه تغيير الإسناد.", frappe.PermissionError)
 
-        immutable = ("service_request", "client_user", "expert_profile")
-        if any(previous.get(field) != self.get(field) for field in immutable):
-            frappe.throw("لا يحق للخبير تغيير ارتباط الجلسة أو العميل أو ملف الاعتماد.", frappe.PermissionError)
+            immutable = ("service_request", "client_user", "expert_profile")
+            if any(previous.get(field) != self.get(field) for field in immutable):
+                frappe.throw("لا يحق للخبير تغيير ارتباط الجلسة أو العميل أو ملف الاعتماد.", frappe.PermissionError)
 
         if previous.session_status != self.session_status:
             if self.session_status not in TRANSITIONS.get(previous.session_status, set()):

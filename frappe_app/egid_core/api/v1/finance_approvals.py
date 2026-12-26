@@ -23,6 +23,20 @@ def _locked_request(name):
     return frappe.get_doc("EGID Service Request", name)
 
 
+def _save_finance_approval(doc, comment_text):
+    """Persist finance/owner approval through controller validation with audit comment.
+
+    Both save() and add_comment() execute in the same Frappe transaction (no commit here).
+    """
+    previous_action = getattr(frappe.flags, "egid_finance_approval_action", False)
+    frappe.flags.egid_finance_approval_action = True
+    try:
+        doc.save(ignore_permissions=True)
+    finally:
+        frappe.flags.egid_finance_approval_action = previous_action
+    doc.add_comment("Edit", comment_text)
+
+
 @frappe.whitelist(methods=["POST"])
 def finance_review_consultation_payment(service_request, decision, note=None):
     user = _require_role("EGID Finance Officer")
@@ -34,13 +48,23 @@ def finance_review_consultation_payment(service_request, decision, note=None):
         frappe.throw("يلزم تسجيل سبب رفض المراجعة المالية.")
     doc = _locked_request(service_request)
     reviewed_on = now_datetime()
-    doc.db_set({"finance_review_status": decision, "finance_reviewed_by": user,
-        "finance_reviewed_on": reviewed_on, "finance_review_note": (note or "").strip(),
-        "consultation_payment_status": "Approved" if decision == "Approved" else "Rejected",
-        "consultation_payment_reviewed_by": user, "consultation_payment_reviewed_on": reviewed_on,
-        "consultation_payment_review_note": (note or "").strip(),
-        "owner_approval_status": "Awaiting Finance Review", "owner_approved_by": None,
-        "owner_approved_on": None, "owner_approval_note": None}, update_modified=True)
+    clean_note = (note or "").strip() or None
+    # Keep consultation_payment_status strictly for settlement state (Unpaid/Partially Paid/Paid).
+    doc.finance_review_status = decision
+    doc.finance_reviewed_by = user
+    doc.finance_reviewed_on = reviewed_on
+    doc.finance_review_note = clean_note
+    doc.consultation_payment_reviewed_by = user
+    doc.consultation_payment_reviewed_on = reviewed_on
+    doc.consultation_payment_review_note = clean_note
+    doc.owner_approval_status = "Awaiting Finance Review"
+    doc.owner_approved_by = None
+    doc.owner_approved_on = None
+    doc.owner_approval_note = None
+    _save_finance_approval(
+        doc,
+        "EGID finance review {0} by {1}. {2}".format(decision, user, clean_note or ""),
+    )
     return {"service_request": doc.name, "finance_review_status": decision,
             "owner_approval_status": "Awaiting Finance Review"}
 
@@ -57,8 +81,14 @@ def owner_approve_consultation_payment(service_request, decision="Approved", not
         frappe.throw("لا يمكن اعتماد السداد قبل اعتماد المراجعة والمطابقة المالية.")
     if doc.finance_reviewed_by == user:
         frappe.throw("لا يجوز اعتماد المالك لنفس المراجعة المالية التي أجراها.")
-    doc.db_set({"owner_approval_status": decision, "owner_approved_by": user,
-        "owner_approved_on": now_datetime(), "owner_approval_note": (note or "").strip()},
-        update_modified=True)
+    clean_note = (note or "").strip() or None
+    doc.owner_approval_status = decision
+    doc.owner_approved_by = user
+    doc.owner_approved_on = now_datetime()
+    doc.owner_approval_note = clean_note
+    _save_finance_approval(
+        doc,
+        "EGID owner financial disclosure {0} by {1}. {2}".format(decision, user, clean_note or ""),
+    )
     return {"service_request": doc.name, "finance_review_status": doc.finance_review_status,
             "owner_approval_status": decision}

@@ -50,6 +50,23 @@ class TestEGIDExpertSessionContract(FrappeTestCase):
         self.assertIn('parsed.scheme != "https"', source)
 
 
+    def test_expert_conflict_check_uses_innodb_current_read(self):
+        from egid_core.api.v1 import expert_sessions
+
+        with patch(
+            "egid_core.api.v1.expert_sessions.frappe.db.sql",
+            return_value=[],
+        ) as sql:
+            expert_sessions._check_expert_conflict(
+                "expert@example.test",
+                "2099-01-05 10:00:00",
+                "2099-01-05 11:00:00",
+            )
+
+        query = sql.call_args.args[0]
+        self.assertRegex(query, r"LIMIT 1\s+FOR UPDATE\s*$")
+
+
     def test_doc_controllers_block_direct_assignment_and_cross_owner_mutation(self):
         session = (ROOT / "egid_services/doctype/egid_expert_session/egid_expert_session.py").read_text()
         availability = (ROOT / "egid_services/doctype/egid_expert_availability/egid_expert_availability.py").read_text()

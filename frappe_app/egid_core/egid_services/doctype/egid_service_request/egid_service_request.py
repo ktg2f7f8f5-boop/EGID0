@@ -49,6 +49,9 @@ class EGIDServiceRequest(Document):
                     "consultation_payment_review_note",
                 },
                 "egid_service_request_project_link_action": {"project_reference"},
+                "egid_service_request_private_upload_action": {
+                    "provider_agreement_file", "service_cost_confirmation_file",
+                },
             }
             active_actions = {
                 name: fields for name, fields in action_fields.items()
@@ -115,6 +118,26 @@ class EGIDServiceRequest(Document):
                         frappe.PermissionError,
                     )
 
+                if "egid_service_request_private_upload_action" in active_actions:
+                    from egid_core.security import has_conflicted_egid_roles
+                    if has_conflicted_egid_roles(roles):
+                        frappe.throw(
+                            "Conflicted roles cannot upload service-request files.",
+                            frappe.PermissionError,
+                        )
+                    if "service_cost_confirmation_file" in changed:
+                        require_finance_operator()
+                    if "provider_agreement_file" in changed:
+                        staff_roles = {
+                            "System Manager", "EGID Owner",
+                            "EGID Project Manager", "EGID Brokerage Officer",
+                        }
+                        if not roles.intersection(staff_roles):
+                            frappe.throw(
+                                "Not permitted to change provider_agreement_file.",
+                                frappe.PermissionError,
+                            )
+
         if not self.contact_phone and not self.contact_email:
             frappe.throw("يرجى إدخال رقم هاتف أو بريد إلكتروني واحد على الأقل.")
         if not self.contact_data_consent:
@@ -160,11 +183,21 @@ class EGIDServiceRequest(Document):
         if previous and not getattr(frappe.flags, "egid_consultation_payment_action", False):
             protected = (
                 "consultation_amount_paid", "consultation_remaining_balance",
-                "consultation_payment_status", "consultation_payment_reviewed_by",
-                "consultation_payment_reviewed_on", "consultation_payment_review_note",
+                "consultation_payment_status",
             )
             if any(getattr(previous, field) != getattr(self, field) for field in protected):
                 frappe.throw("Consultation settlement summaries can only be changed by the finance workflow.", frappe.PermissionError)
+        if previous and not (
+            getattr(frappe.flags, "egid_consultation_payment_action", False)
+            or getattr(frappe.flags, "egid_finance_approval_action", False)
+        ):
+            protected_payment_review = (
+                "consultation_payment_reviewed_by",
+                "consultation_payment_reviewed_on",
+                "consultation_payment_review_note",
+            )
+            if any(getattr(previous, field) != getattr(self, field) for field in protected_payment_review):
+                frappe.throw("Consultation payment review fields can only be changed by the finance workflow.", frappe.PermissionError)
         if previous and not getattr(frappe.flags, "egid_finance_approval_action", False):
             protected_approvals = (
                 "finance_review_status", "finance_reviewed_by", "finance_reviewed_on",
