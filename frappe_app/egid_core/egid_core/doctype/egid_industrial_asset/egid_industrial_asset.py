@@ -2,6 +2,7 @@ from urllib.parse import urlparse
 import math
 
 import frappe
+from frappe import _
 from frappe.model.document import Document
 
 
@@ -21,7 +22,7 @@ def validate_google_maps_url(value):
         parsed = urlparse(value.strip())
         port = parsed.port
     except ValueError:
-        frappe.throw("Enter a valid HTTPS Google Maps share link.")
+        frappe.throw(_("Enter a valid HTTPS Google Maps share link."))
     host = (parsed.hostname or "").lower()
     is_google_maps = (
         host in ALLOWED_MAP_HOSTS
@@ -35,33 +36,55 @@ def validate_google_maps_url(value):
         )
     )
     if not is_google_maps:
-        frappe.throw("Enter a valid HTTPS Google Maps share link.")
+        frappe.throw(_("Enter a valid HTTPS Google Maps share link."))
 
 
 class EGIDIndustrialAsset(Document):
     def validate(self):
         if self.area_sqm is not None and self.area_sqm <= 0:
-            frappe.throw("Area must be greater than zero.")
+            frappe.throw(_("Area must be greater than zero."))
+
+        for fieldname in ("plot_length_m", "plot_width_m", "building_height_m", "clear_height_m", "electrical_capacity_kva"):
+            value = self.get(fieldname)
+            # Frappe materializes blank Float fields as 0.0; treat that framework default as not supplied.
+            if value in (None, "", 0, 0.0):
+                continue
+            try:
+                numeric_value = float(value)
+            except (TypeError, ValueError):
+                frappe.throw("%s must be a valid positive number when supplied." % fieldname.replace("_", " ").title())
+            if not math.isfinite(numeric_value) or numeric_value < 0:
+                frappe.throw("%s must be a valid positive number when supplied." % fieldname.replace("_", " ").title())
 
         for fieldname in ("land_area_sqm", "built_area_sqm", "asking_price"):
             value = self.get(fieldname)
-            if value is not None and value < 0:
-                frappe.throw("%s must be non-negative." % fieldname.replace("_", " ").title())
-        if self.land_area_sqm is not None and self.land_area_sqm == 0:
-            frappe.throw("Land area must be greater than zero when supplied.")
+            # Optional Frappe numeric fields may materialize as 0.0 when omitted.
+            if value in (None, "", 0, 0.0):
+                continue
+            try:
+                numeric_value = float(value)
+            except (TypeError, ValueError):
+                frappe.throw("%s must be a valid number when supplied." % fieldname.replace("_", " ").title())
+            if not math.isfinite(numeric_value) or numeric_value < 0:
+                frappe.throw("%s must be a finite non-negative number." % fieldname.replace("_", " ").title())
+        # Blank floats become 0.0, so only a recorded area being replaced by zero is an error here.
+        # The submission API rejects an explicitly entered zero.
+        before = self.get_doc_before_save()
+        if before and before.land_area_sqm and self.land_area_sqm == 0:
+            frappe.throw(_("Land area must be greater than zero when supplied."))
 
         if self.currency and self.currency not in ("EGP", "USD", "EUR"):
-            frappe.throw("Unsupported currency.")
+            frappe.throw(_("Unsupported currency."))
         if self.license_status and self.license_status not in (
             "under_review", "valid", "renewed", "renewal_required", "expired", "unavailable"
         ):
-            frappe.throw("Unsupported industrial licence status.")
+            frappe.throw(_("Unsupported industrial licence status."))
 
         validate_google_maps_url(self.google_maps_url)
 
         coordinate_statuses = ("Not Provided", "Submitted", "Verified", "Rejected")
         if self.coordinate_status and self.coordinate_status not in coordinate_statuses:
-            frappe.throw("Unsupported coordinate review status.")
+            frappe.throw(_("Unsupported coordinate review status."))
         # Frappe may materialize blank Float fields as 0.0, and Select defaults
         # can be populated even when the client supplied no coordinates. The
         # server-controlled status distinguishes that empty pair from a real
@@ -74,16 +97,16 @@ class EGIDIndustrialAsset(Document):
         has_latitude = self.latitude is not None and self.latitude != "" and not coordinates_defaulted_empty
         has_longitude = self.longitude is not None and self.longitude != "" and not coordinates_defaulted_empty
         if has_latitude != has_longitude:
-            frappe.throw("Latitude and longitude must be supplied together.")
+            frappe.throw(_("Latitude and longitude must be supplied together."))
         if has_latitude and (not math.isfinite(self.latitude) or not (-90 <= self.latitude <= 90)):
-            frappe.throw("Latitude must be between -90 and 90.")
+            frappe.throw(_("Latitude must be between -90 and 90."))
         if has_longitude and (not math.isfinite(self.longitude) or not (-180 <= self.longitude <= 180)):
-            frappe.throw("Longitude must be between -180 and 180.")
+            frappe.throw(_("Longitude must be between -180 and 180."))
         if has_latitude and not self.coordinate_source:
-            frappe.throw("Coordinate source is required when coordinates are supplied.")
+            frappe.throw(_("Coordinate source is required when coordinates are supplied."))
         if self.coordinate_status == "Verified":
             if not has_latitude or not self.coordinate_source or not self.coordinate_reviewed_by:
-                frappe.throw("Verified coordinates require coordinates, a source and a reviewer.")
+                frappe.throw(_("Verified coordinates require coordinates, a source and a reviewer."))
 
         workflow_fields = (
             "submitted_by", "verification_status", "reviewed_by", "reviewed_on",
@@ -91,25 +114,50 @@ class EGIDIndustrialAsset(Document):
             "latitude", "longitude", "coordinate_source", "coordinate_status",
             "coordinate_reviewed_by", "coordinate_reviewed_on", "coordinate_review_note",
         )
+        if getattr(frappe.flags, "egid_asset_seed_action", False):
+            if frappe.session.user != "Administrator":
+                frappe.throw(_("Asset reference seed flag is restricted to Frappe migration."), frappe.PermissionError)
+        elif self.is_new():
+            from egid_core.security import require_egid_client, require_system_manager
+            roles = set(frappe.get_roles(frappe.session.user))
+            if "EGID Client" in roles:
+                require_egid_client("industrial_asset_document_create")
+            elif "System Manager" in roles:
+                require_system_manager("industrial_asset_document_create")
+            else:
+                frappe.throw(_("إنشاء الأصل متاح للعميل أو مدير نظام مستقل فقط."), frappe.PermissionError)
+        else:
+            from egid_core.security import require_system_manager, require_verification_officer
+            roles = set(frappe.get_roles(frappe.session.user))
+            if "EGID Verification Officer" in roles:
+                require_verification_officer("industrial_asset_document_update")
+            elif "System Manager" in roles:
+                require_system_manager("industrial_asset_document_update")
+            else:
+                frappe.throw(_("تعديل بيانات الأصل متاح لمسؤول تحقق أو مدير نظام مستقل فقط."), frappe.PermissionError)
+
         if self.is_new():
             self.submitted_by = frappe.session.user
             if self.verification_status in ("Verified", "Rejected"):
-                frappe.throw("New assets must pass the EGID review workflow.")
+                frappe.throw(_("New assets must pass the EGID review workflow."))
             if self.publication_status == "Published" or self.reviewed_by or self.reviewed_on or self.published_on:
-                frappe.throw("New assets cannot be pre-reviewed or pre-published.")
+                frappe.throw(_("New assets cannot be pre-reviewed or pre-published."))
             if self.coordinate_status == "Verified" or self.coordinate_reviewed_by or self.coordinate_reviewed_on:
-                frappe.throw("New assets cannot contain pre-verified coordinates.")
+                frappe.throw(_("New assets cannot contain pre-verified coordinates."))
         else:
             previous = self.get_doc_before_save()
             if previous and not getattr(frappe.flags, "egid_asset_workflow_action", False):
                 changed = [field for field in workflow_fields if self.get(field) != previous.get(field)]
                 if changed:
                     frappe.throw(
-                        "Verification and publication fields can only be changed through EGID workflow actions."
+                        _("Verification and publication fields can only be changed through EGID workflow actions.")
                     )
 
         if self.publication_status == "Published":
             if self.verification_status != "Verified":
-                frappe.throw("Only verified industrial assets can be published.")
+                frappe.throw(_("Only verified industrial assets can be published."))
             if not self.reviewed_by:
-                frappe.throw("A reviewer is required before publication.")
+                frappe.throw(_("A reviewer is required before publication."))
+
+    def on_trash(self):
+        frappe.throw(_("Industrial asset records are retained for verification and publication audit and cannot be deleted."), frappe.PermissionError)

@@ -7,9 +7,10 @@ class TestEGIDClientOnboardingPage(FrappeTestCase):
     def test_public_registration_page_exposes_controlled_application_and_status_forms(self):
         app_root = Path(__file__).resolve().parents[1]
         page = app_root / "www" / "egid-register.html"
-        controller = app_root / "www" / "egid-register.py"
+        controller = app_root / "www" / "egid_register.py"
         self.assertTrue(page.is_file())
         self.assertTrue(controller.is_file())
+        self.assertFalse((app_root / "www" / "egid-register.py").exists())
         html = page.read_text()
         self.assertIn("submit_client_onboarding", html)
         self.assertIn("get_client_onboarding_status", html)

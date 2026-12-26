@@ -1,9 +1,15 @@
+from egid_core.governance import GOVERNED
+
 app_name = "egid_core"
 app_title = "EGID Core"
 app_publisher = "EGID"
 app_description = "Integrated industrial development, brokerage and project operations"
 app_email = ""
 app_license = "MIT"
+
+# EGID's approved runtime is Frappe + ERPNext + Frappe CRM; do not install
+# this application as a parallel or standalone business backend.
+required_apps = ["erpnext", "crm"]
 
 before_install = "egid_core.install.before_install"
 after_install = "egid_core.install.after_install"
@@ -12,27 +18,75 @@ after_migrate = "egid_core.install.after_migrate"
 
 # Customer records are owner-scoped; authorized EGID staff use controlled queues.
 permission_query_conditions = {
+    # Frappe lets every Desk account select any User; keep customer accounts need-to-know.
+    "User": "egid_core.permissions.user_directory_query",
+    "Report": "egid_core.permissions.erpnext_financial_report_query",
+    "Sales Invoice": "egid_core.permissions.erpnext_financial_record_query",
+    "Purchase Invoice": "egid_core.permissions.erpnext_financial_record_query",
+    "Payment Entry": "egid_core.permissions.erpnext_financial_record_query",
+    "Journal Entry": "egid_core.permissions.erpnext_financial_record_query",
+    "GL Entry": "egid_core.permissions.erpnext_financial_record_query",
+    "Bank Transaction": "egid_core.permissions.erpnext_financial_record_query",
+    "Payment Request": "egid_core.permissions.erpnext_financial_record_query",
+    "Expense Claim": "egid_core.permissions.erpnext_financial_record_query",
+    "Sales Order": "egid_core.permissions.erpnext_financial_record_query",
+    "Purchase Order": "egid_core.permissions.erpnext_financial_record_query",
+    "Quotation": "egid_core.permissions.erpnext_financial_record_query",
+    "Supplier Quotation": "egid_core.permissions.erpnext_financial_record_query",
+    "Payment Ledger Entry": "egid_core.permissions.erpnext_financial_record_query",
+    "Advance Payment Ledger Entry": "egid_core.permissions.erpnext_financial_record_query",
     "EGID Project": "egid_core.permissions.egid_project_query",
+    "EGID License Compliance Record": "egid_core.permissions.license_compliance_query",
     "EGID Asset Inquiry": "egid_core.permissions.asset_inquiry_query",
     "EGID Service Request": "egid_core.permissions.service_request_query",
     "EGID Expert Session": "egid_core.permissions.expert_session_query",
     "EGID Expert Availability": "egid_core.permissions.expert_availability_query",
 }
 has_permission = {
+    "Report": "egid_core.permissions.erpnext_financial_report_has_permission",
+    "Sales Invoice": "egid_core.permissions.erpnext_financial_record_has_permission",
+    "Purchase Invoice": "egid_core.permissions.erpnext_financial_record_has_permission",
+    "Payment Entry": "egid_core.permissions.erpnext_financial_record_has_permission",
+    "Journal Entry": "egid_core.permissions.erpnext_financial_record_has_permission",
+    "GL Entry": "egid_core.permissions.erpnext_financial_record_has_permission",
+    "Bank Transaction": "egid_core.permissions.erpnext_financial_record_has_permission",
+    "Payment Request": "egid_core.permissions.erpnext_financial_record_has_permission",
+    "Expense Claim": "egid_core.permissions.erpnext_financial_record_has_permission",
+    "Sales Order": "egid_core.permissions.erpnext_financial_record_has_permission",
+    "Purchase Order": "egid_core.permissions.erpnext_financial_record_has_permission",
+    "Quotation": "egid_core.permissions.erpnext_financial_record_has_permission",
+    "Supplier Quotation": "egid_core.permissions.erpnext_financial_record_has_permission",
+    "Payment Ledger Entry": "egid_core.permissions.erpnext_financial_record_has_permission",
+    "Advance Payment Ledger Entry": "egid_core.permissions.erpnext_financial_record_has_permission",
     "EGID Project": "egid_core.permissions.egid_project_has_permission",
+    "EGID License Compliance Record": "egid_core.permissions.license_compliance_has_permission",
     "EGID Asset Inquiry": "egid_core.permissions.asset_inquiry_has_permission",
     "EGID Service Request": "egid_core.permissions.service_request_has_permission",
     "EGID Expert Session": "egid_core.permissions.expert_session_has_permission",
     "EGID Expert Availability": "egid_core.permissions.expert_availability_has_permission",
     "EGID Brokerage Commission": "egid_core.permissions.egid_finance_record_has_permission",
     "EGID Brokerage Payment Receipt": "egid_core.permissions.egid_finance_record_has_permission",
+    "EGID Consultation Payment Receipt": "egid_core.permissions.egid_finance_record_has_permission",
     # Deny customer access to staff timeline entries on customer-readable records.
     "Comment": "egid_core.permissions.egid_comment_has_permission",
 }
 
+doc_events = {
+    # Covers every upload route, including Frappe's own upload_file endpoint.
+    "File": {"before_insert": "egid_core.security.restrict_file_upload"},
+    # Every EGID record writes its steps to the append-only governance log.
+    **{
+        doctype: {"on_update": "egid_core.governance.record_save", "after_delete": "egid_core.governance.record_delete"}
+        for doctype in GOVERNED
+    },
+}
+
 # Frappe Desk is the primary staff/administration interface. Frappe Web Portal is
-# the default customer/expert experience. React is outside the current target
-# implementation scope; do not add parallel frontend workflows or duplicate ownership.
+# the default customer/expert experience; do not add parallel frontend workflows.
+home_page = "index"
+page_renderer = ["egid_core.manifest_renderer.ManifestRenderer", "egid_core.seo.SitemapRenderer"]
+website_route_rules = [{"from_route": "/services/<service_code>", "to_route": "egid-service"}]
+after_request = ["egid_core.http_headers.apply"]
 
 standard_portal_menu_items = [
     {
@@ -43,10 +97,20 @@ standard_portal_menu_items = [
     }
 ]
 
-web_include_js = ["/assets/egid_core/js/egid-portal-rc7-catalog.js"]
+web_include_js = [
+    "/assets/egid_core/js/egid-portal-rc7-catalog.js",
+    "/assets/egid_core/portal/frontend/egid-frappe-client.js",
+    "/assets/egid_core/portal/frontend/egid-site-content.js",
+]
 web_include_css = ["/assets/egid_core/css/egid-portal-rc7-catalog.css"]
 
+doctype_list_js = {
+    "EGID Store Product": "public/js/egid-store-product-list.js",
+    "EGID Site Example": "public/js/egid-site-example-list.js",
+}
 doctype_js = {
+    "EGID Store Product": "public/js/egid-store-product.js",
+    "EGID Shared Access": "public/js/egid-shared-access.js",
     "EGID Brokerage Payment Receipt": "public/js/egid-brokerage-payment-receipt.js",
     "EGID Client Onboarding": "public/js/egid-client-onboarding.js",
 }

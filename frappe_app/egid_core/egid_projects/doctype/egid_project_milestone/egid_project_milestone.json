@@ -46,6 +46,13 @@
       "fieldtype": "Date"
     },
     {
+      "fieldname": "completed_by",
+      "label": "Completed By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1
+    },
+    {
       "fieldname": "milestone_note",
       "label": "Notes",
       "fieldtype": "Small Text"

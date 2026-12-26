@@ -313,3 +313,99 @@ A green static check, successful package build, code review receipt or one passi
 8. Keep Grok as an optional independent reviewer, not a dependency or an assumed connected tool.
 
 **Final principle:** learn the framework's real contracts first, reuse native capabilities second, add EGID domain logic third, then prove the full lifecycle with real database tests and independent review. No parallel framework, duplicate ledger or unverified production claim.
+
+
+---
+
+## 9. Post-upgrade workstream — OpenAI GPT and Meta Muse Code agents
+
+**Status:** Approved roadmap addition; implementation and external activation are deferred until Phases 0–7 pass their Frappe v16 release gates. This section does not authorize production deployment, secret provisioning, paid usage, repository merges, or changes to EGID1.
+
+### 9.1 Verified starting point
+
+The repository already contains an advisory Agent Runtime with:
+- a durable task ledger, idempotent task creation, SQLite leases, bounded retries, worker heartbeats, stale-worker fencing, a provider circuit breaker and manager-owned human-review queue;
+- a registry for 17 internal agent roles, currently seeded in Draft;
+- one shared four-provider advisory review engine (Gemini, Claude, Grok and DeepSeek), rather than 17 independent specialist execution runtimes;
+- a colocated worker and process supervisor, with `EGID_WORKER_ENABLED=false` by default;
+- a Frappe Desk operations page and signed Frappe-to-runtime human identity bridge, both requiring private deployment and secret configuration.
+
+The current OpenAI/GPT Frappe assistant is an informational assistant, not a repository coding agent or autonomous task executor. The repository documentation describes Codex as a separate downstream implementation path after approved scope. No Meta Muse Code adapter or configured Meta execution connection is established by the inspected runtime configuration. The successful Agent Runtime CI run proves its tested container/API/worker smoke path, not external hosting, Frappe integration, or production readiness.
+
+### 9.2 Target agent roles
+
+**A. EGID OpenAI / GPT agent**
+- Primary role: requirements decomposition, architecture and framework analysis, task planning, code/test review, evidence synthesis and independent review of implementation diffs.
+- Optional execution role: only through a separately approved OpenAI/Codex execution adapter, in an isolated worktree and with a task-specific tool manifest.
+- Integration: use the OpenAI API server-side through a dedicated provider adapter; do not treat the user's ChatGPT subscription or this interactive chat session as a persistent background worker.
+- Existing Frappe assistant remains a separate informational customer/staff guidance surface. It must not inherit repository write tools or privileged business actions.
+
+**B. Meta Muse Code agent**
+- Primary role: bounded implementation, debugging, command/test execution and CI work inside an isolated checkout/worktree.
+- Integration: run the Meta Muse Code CLI/SDK as a dedicated worker adapter on a private execution host or controlled CI runner. Use the installed version's supported headless/workflow capabilities; verify workflow-engine availability before depending on multi-agent workflows.
+- Keep Meta authentication and billing credentials in the host secret manager. Do not expose them to Frappe browser sessions, source control or task payloads.
+
+**C. Existing independent review crew**
+- Retain Gemini, Claude, Grok and DeepSeek as separate advisory reviewers where their provider access and data-processing terms are approved.
+- Preserve dissent and provider failures; never use majority voting as a release approval.
+- The implementation agent must not be the sole reviewer of its own changes.
+
+**D. Human authority**
+- A named EGID human manager owns each agent and task.
+- The platform owner or delegated release authority approves consequential actions.
+- Agents cannot approve their own output, grant permissions, publish opportunities, contact clients, alter financial records, merge pull requests or deploy.
+
+### 9.3 Orchestration and hand-off contract
+
+Use the existing EGID task ledger and Frappe AI Operations workspace as the control plane, extended with versioned provider adapters:
+
+1. Human-approved task contract: objective, repository, exact branch/base SHA, allowed paths, prohibited paths, acceptance tests, deadline, cost/token ceiling and data classification.
+2. GPT planning: produce a bounded implementation plan, risks and test matrix; it does not silently expand scope.
+3. Meta implementation: work only in a disposable isolated worktree/branch; capture command logs, changed paths, diff and test evidence.
+4. Independent review: GPT and the approved review crew inspect the exact resulting SHA and diff; preserve disagreements and unresolved findings.
+5. CI validation: run focused tests, complete relevant suites, security checks and Frappe v16 runtime tests.
+6. Human decision: confirm, return for correction, escalate or reject. A confirmed review is not an automatic merge or deployment instruction.
+7. Evidence retention: store task IDs, agent/version/model, prompt/config digest, source SHA, output digest, changed paths, test run IDs, review decisions, cost/usage metadata and timestamps. Do not retain secrets or prohibited customer data.
+
+Each provider adapter must declare a stable agent ID/version, input/output schema, allowed tools, data scopes, timeout, concurrency, retry, budget, evaluation suite, owner and rollback target.
+
+### 9.4 Security and isolation requirements
+
+- Start both new adapters in read-only mode.
+- Permit writes only to disposable worktrees and the specifically approved feature branch; never grant direct access to `main`, EGID1, production databases, production Frappe sites, customer records or deployment credentials.
+- Enforce path allowlists, deny-by-default network egress, OS/container sandboxing, least-privilege GitHub tokens and per-task resource limits.
+- Separate model/API secrets from repository tokens and Frappe service credentials.
+- Require explicit human approval for dependency changes, credential/configuration changes, commits outside the approved feature branch, PR creation where it can trigger deployment, merge, release and deployment.
+- Keep provider data submission limited to approved source code and synthetic/redacted test context. Review provider retention and training terms before non-public code is sent.
+- Preserve the existing signed Frappe human-principal assertion, replay protection, manager ownership and append-only application audit controls; production audit shipping and restore drills remain mandatory.
+- A provider outage or agent failure must queue/escalate work, not silently switch to an unapproved model or broader permission set.
+
+### 9.5 Delivery sequence after Frappe upgrade
+
+**A8.1 — Upgrade exit confirmation:** Phases 0–7 pass on one exact release-candidate SHA, including Frappe v16 + MariaDB runtime, CRM/ERPNext integration, tenant isolation, RBAC/SoD, Desk/Portal E2E, backup/restore and independent security review.
+
+**A8.2 — Adapter contracts:** define provider-neutral task, result, event, tool-scope and approval schemas; add OpenAI and Meta adapters behind feature flags. Keep the existing four-provider review engine unchanged until compatibility tests pass.
+
+**A8.3 — Isolated runner:** provision an approved private runner with persistent task/audit storage, separate ephemeral workspaces, OS sandboxing, resource limits, monitoring and verified backup/restore. Hosting and API costs require owner approval before provisioning.
+
+**A8.4 — GPT pilot:** test planning, read-only repository review, test-log analysis and review of a synthetic change. Verify server-side key handling, usage limits, redaction and failure handling.
+
+**A8.5 — Meta pilot:** run Muse Code against a synthetic repository task in an isolated worktree. Verify approval prompts, sandbox enforcement, command capture, cancellation, retry, output capture and no access outside the allowlist. Test parallel workflows only if supported by the installed release.
+
+**A8.6 — Cross-agent hand-off:** GPT creates a bounded task; Meta implements; GPT plus the independent review crew review the exact diff; CI validates; a human manager records the final disposition. Test disagreement, partial provider failure, duplicate delivery, worker crash, stale lease, timeout, budget exhaustion and rollback.
+
+**A8.7 — Controlled activation:** activate one narrowly scoped task class at a time after evidence-based human approval. Expand only after canary quality, security, latency, cost and recovery targets are met.
+
+### 9.6 Acceptance criteria
+
+- OpenAI and Meta adapters are independently versioned and can be paused/replaced without stopping Frappe or unrelated EGID services.
+- Both adapters pass least-privilege, sandbox escape, path-boundary, secret-redaction and network-egress tests.
+- No agent can access EGID1, production secrets, customer personal data or production business-write endpoints.
+- Every task is attributable to a human requester, assigned agent/version and human manager.
+- Retries and worker replacement do not duplicate task records or permit stale-worker completion.
+- Provider disagreement, partial failure and unavailable services remain visible in the review record.
+- A successful agent run never equals human approval, PR merge or deployment.
+- Frappe runtime, security, backup/restore and browser acceptance gates remain green on the exact SHA used for the pilot.
+- Measured cost, latency, failure rate and task quality are visible before any expansion.
+
+**Activation boundary:** this is a committed post-upgrade workstream in the roadmap, not an instruction to activate agents now. The current worker remains disabled until its existing deployment gates and the new GPT/Meta-specific gates are independently satisfied.

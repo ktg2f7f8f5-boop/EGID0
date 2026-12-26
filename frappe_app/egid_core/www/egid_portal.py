@@ -7,15 +7,22 @@ no_cache = 1
 
 
 def get_context(context):
-    user = frappe.session.user
-    if user == "Guest":
-        frappe.throw(_("Please sign in to access your EGID customer portal."), frappe.PermissionError)
-
-    if "EGID Client" not in set(frappe.get_roles(user)):
-        frappe.throw(_("This page is available to registered EGID clients only."), frappe.PermissionError)
+    from egid_core.security import require_egid_client
+    user = require_egid_client("customer_portal_page_access")
 
     context.title = _("EGID Customer Portal")
     context.customer_name = frappe.db.get_value("User", user, "full_name") or user
     context.customer_email = frappe.db.get_value("User", user, "email") or ""
-    context.language = frappe.local.lang or "ar"
+    context.language = frappe.db.get_value("User", user, "language") or "ar"
+    context.arabic_values = _arabic_values()
     context.show_sidebar = False
+
+
+def _arabic_values():
+    """Arabic names of the stored status and stage values the customer can see."""
+    values = {}
+    for doctype in ("EGID Project", "EGID Project Milestone", "EGID Service Request"):
+        for field in frappe.get_meta(doctype).get("fields", {"fieldtype": "Select"}):
+            for option in filter(None, (field.options or "").split("\n")):
+                values[option] = _(option, "ar")
+    return values

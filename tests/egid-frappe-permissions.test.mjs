@@ -6,7 +6,7 @@ const api = await readFile(new URL("../frappe_app/egid_core/api/v1/assets.py", i
 
 test("review queue is server-role-gated and exposes only unpublished review records", () => {
   assert.match(api, /def list_review_queue\(/);
-  assert.match(api, /_require_any_role\("System Manager", "EGID Verification Officer"\)/);
+  assert.match(api, /_require_asset_review_access\("asset_review_queue_read"\)/);
   assert.match(api, /"publication_status": "Unpublished"/);
   assert.match(api, /"verification_status": verification_status/);
   assert.doesNotMatch(api.slice(api.indexOf("def list_review_queue"), api.indexOf("def list_inquiries")), /internal_notes/);
@@ -17,8 +17,8 @@ test("inquiry queue and workflow updates are restricted to brokerage staff or sy
   assert.match(api, /def update_inquiry\(/);
   const list = api.slice(api.indexOf("def list_inquiries"), api.indexOf("def update_inquiry"));
   const update = api.slice(api.indexOf("def update_inquiry"), api.indexOf("def publish_asset"));
-  assert.match(list, /_require_any_role\("System Manager", "EGID Brokerage Officer"\)/);
-  assert.match(update, /_require_any_role\("System Manager", "EGID Brokerage Officer"\)/);
+  assert.match(list, /_require_brokerage_access\("asset_inquiry_queue_read"\)/);
+  assert.match(update, /_require_brokerage_access\("asset_inquiry_update"\)/);
   assert.match(update, /"New", "Under Review", "Contacted", "Closed"/);
   assert.match(update, /doc\.add_comment\("Edit"/);
   assert.match(update, /assignee_roles = set\(frappe\.get_roles\(assigned_to\)\)/);
@@ -96,7 +96,27 @@ test("review, publish and pause actions create audit comments", () => {
   assert.match(publish, /doc\.add_comment\("Edit"/);
   assert.match(pause, /doc\.add_comment\("Edit"/);
   assert.match(pause, /doc\.publication_status = "Unpublished"/);
-  assert.match(pause, /_require_any_role\("System Manager", "EGID Verification Officer"\)/);
+  assert.match(pause, /require_verification_officer\("industrial_asset_publication_pause"\)/);
+});
+
+test("asset verification and publication approvals require an independent verifier", () => {
+  for (const [name, action] of [
+    ["review_asset_coordinates", "industrial_asset_coordinate_review"],
+    ["review_asset_license", "industrial_asset_license_review"],
+    ["review_asset", "industrial_asset_verification"],
+    ["publish_asset", "industrial_asset_publication"],
+    ["review_asset_cad_boundary", "industrial_asset_cad_boundary_review"],
+    ["calculate_asset_cad_calibration", "industrial_asset_cad_calibration"]
+  ]) {
+    const start = api.indexOf(`def ${name}(`);
+    const nextFunction = api.indexOf("\n\ndef ", start + 5);
+    const nextDecorator = api.indexOf("\n\n@frappe.whitelist", start + 5);
+    const ends = [nextFunction, nextDecorator].filter(index => index >= 0);
+    const end = ends.length ? Math.min(...ends) : -1;
+    const block = api.slice(start, end < 0 ? undefined : end);
+    assert.match(block, /require_verification_officer\("(?:industrial_asset_coordinate_review|industrial_asset_license_review|industrial_asset_verification|industrial_asset_publication|industrial_asset_cad_boundary_review|industrial_asset_cad_calibration)"\)/ , name);
+    assert.doesNotMatch(block, /System Manager/ , name);
+  }
 });
 
 test("pause preserves verification and publication timestamp history", () => {
@@ -126,8 +146,15 @@ test("DocType controller blocks direct Desk bypass of verification and publicati
   assert.match(controller, /New assets cannot be pre-reviewed or pre-published/);
 });
 
+test("the shared workflow flag context restores prior state even when a save fails", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const helper = await readFile(new URL("../frappe_app/egid_core/workflow_flags.py", import.meta.url), "utf8");
+  assert.match(helper, /@contextmanager\ndef preserve_workflow_flags\(/);
+  assert.match(helper, /yield\n    finally:[\s\S]*?if was_present:\n\s+flags\[name\] = value\n\s+else:\n\s+flags\.pop\(name, None\)/);
+});
+
 test("only the review, publish and pause endpoints use the guarded workflow save", () => {
-  assert.match(api, /def _save_asset_workflow\(doc\):[\s\S]*?frappe\.flags\.egid_asset_workflow_action = True[\s\S]*?finally:[\s\S]*?frappe\.flags\.egid_asset_workflow_action = previous/);
+  assert.match(api, /def _save_asset_workflow\(doc\):(?:(?!\ndef )[\s\S])*?\n    with preserve_workflow_flags\("egid_asset_workflow_action"\):\n        doc\.save\(ignore_permissions=True\)/);
   const review = api.slice(api.indexOf("def review_asset("), api.indexOf("def _require_any_role"));
   const publish = api.slice(api.indexOf("def publish_asset"), api.indexOf("def pause_asset_publication"));
   const pause = api.slice(api.indexOf("def pause_asset_publication"));
@@ -140,7 +167,7 @@ test("only the review, publish and pause endpoints use the guarded workflow save
 test("inquiry DocType binds ownership and initial status to the authenticated submitter", async () => {
   const { readFile } = await import("node:fs/promises");
   const controller = await readFile(new URL("../frappe_app/egid_core/egid_core/doctype/egid_asset_inquiry/egid_asset_inquiry.py", import.meta.url), "utf8");
-  assert.match(controller, /if self\.is_new\(\):[\s\S]*?frappe\.session\.user == "Guest"/);
+  assert.match(controller, /if self\.is_new\(\):[\s\S]*?require_egid_client\("asset_inquiry_document_create"\)/);
   assert.match(controller, /self\.requested_by = frappe\.session\.user/);
   assert.match(controller, /self\.status = "New"/);
   assert.match(controller, /self\.assigned_to = None/);
@@ -156,7 +183,7 @@ test("inquiry ownership and workflow cannot be changed directly through Desk sav
 });
 
 test("only the brokerage workflow endpoint uses the guarded inquiry save", () => {
-  assert.match(api, /def _save_inquiry_workflow\(doc\):[\s\S]*?frappe\.flags\.egid_inquiry_workflow_action = True[\s\S]*?finally:[\s\S]*?frappe\.flags\.egid_inquiry_workflow_action = previous/);
+  assert.match(api, /def _save_inquiry_workflow\(doc\):(?:(?!\ndef )[\s\S])*?\n    with preserve_workflow_flags\("egid_inquiry_workflow_action"\):\n        doc\.save\(ignore_permissions=True\)/);
   const update = api.slice(api.indexOf("def update_inquiry"), api.indexOf("def publish_asset"));
   assert.match(update, /_save_inquiry_workflow\(doc\)/);
   assert.doesNotMatch(update, /doc\.save\(ignore_permissions=True\)/);
@@ -182,8 +209,8 @@ test("inquiry creation is limited to signed-in users and verified published asse
   const inquiryStart = api.indexOf("def submit_inquiry");
   const submit = api.slice(inquiryStart, api.indexOf("def review_asset(", inquiryStart));
   assert.match(controller, /asset\.publication_status != "Published" or asset\.verification_status != "Verified"/);
-  assert.match(controller, /frappe\.session\.user == "Guest"/);
-  assert.match(submit, /frappe\.session\.user == "Guest"/);
+  assert.match(controller, /require_egid_client\("asset_inquiry_document_create"\)/);
+  assert.match(submit, /require_egid_client\("industrial_asset_inquiry_submission"\)/);
   assert.match(submit, /asset_doc\.verification_status != "Verified" or asset_doc\.publication_status != "Published"/);
   assert.match(submit, /"requested_by": frappe\.session\.user/);
   const inquiryPayload = submit.slice(submit.indexOf("doc = frappe.get_doc({"), submit.indexOf("\n    })", submit.indexOf("doc = frappe.get_doc({")));
@@ -222,8 +249,8 @@ test("bootstrap exposes guest-safe context and derives privileged capabilities f
   assert.match(bootstrap, /authenticated = bool\(user and user != "Guest"\)/);
   assert.match(bootstrap, /roles = frappe\.get_roles\(user\) if authenticated else \[\]/);
   assert.match(bootstrap, /"read_published_assets": True/);
-  assert.match(bootstrap, /"submit_asset": authenticated/);
-  assert.match(bootstrap, /"create_inquiry": authenticated/);
-  assert.match(bootstrap, /role_set\.intersection\(\{"System Manager", "EGID Verification Officer"\}\)/);
-  assert.match(bootstrap, /role_set\.intersection\(\{"System Manager", "EGID Brokerage Officer"\}\)/);
+  assert.match(bootstrap, /"submit_asset": client_only/);
+  assert.match(bootstrap, /"create_inquiry": client_only/);
+  assert.match(bootstrap, /verifier = dedicated\("EGID Verification Officer"\)/);
+  assert.match(bootstrap, /brokerage = dedicated\("EGID Brokerage Officer"\)/);
 });

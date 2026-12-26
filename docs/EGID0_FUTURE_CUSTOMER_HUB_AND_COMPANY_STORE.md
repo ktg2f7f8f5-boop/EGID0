@@ -1,10 +1,10 @@
 # EGID0 — Future Customer Hub & Company Product Store
 
-**Status:** Account active / Company Store experimental preview  
+**Status:** Account active / Company Store active, empty until EGID publishes products  
 **Repository:** `ktg2f7f8f5-boop/EGID0`  
 **Branch:** `EGID-UNIFIED-FRAPPE-CORE`  
 **Platform target:** Frappe v16 + Frappe CRM v16 + ERPNext v16  
-**Activation:** Account active; Store preview enabled under More, operational commerce remains disabled
+**Activation:** Account active; Store catalogue and quotation requests approved by the project owner on 26 December 2026. Checkout and payment remain prohibited
 
 ## 1. Decision
 
@@ -78,7 +78,20 @@ Potential entities for later schema design include Company/Supplier Profile, Pro
 
 These are design concepts, not claims that corresponding DocTypes exist. Before implementation, map them against Frappe CRM, ERPNext Item/Supplier/Quotation/Sales Order capabilities and current EGID DocTypes. Reuse or extend the existing canonical model where appropriate; do not duplicate ERPNext masters or introduce parallel order management.
 
-## 5. Experimental preview boundaries
+### Implemented flow
+
+- `EGID Store Product` links one ERPNext `Item` and one ERPNext `Supplier` to bilingual store content. It does not copy their master data.
+- An EGID Project Manager prepares the product and records the source evidence. An EGID Verification Officer verifies the supplier, verifies each claim separately, approves and publishes. Neither can do both parts.
+- Published content cannot be edited. Withdrawing returns it to draft and clears the review.
+- Customers and guests see published products only. The supplier name, source evidence and review notes stay internal. Unverified claims are shown as "not verified". No price is shown.
+- Disabling the item or supplier in ERPNext removes the product from the store.
+- Demo products are allowed by the project owner's decision of 26 December 2026. They always carry a demo label, name no supplier, show every claim as "not verified", and are added only by a staff action. Project Managers can edit or delete them freely, and should remove them before launch.
+- A real product can be deleted only as a draft. Frappe refuses to delete a product that a customer request refers to.
+- A quotation request is an `EGID Service Request` of type `Product Quotation`, so it uses the existing consent, ownership and staff follow-up rules.
+
+## 5. Experimental preview boundaries (superseded for catalogue and quotation requests)
+
+The rules below applied before activation. The prohibitions on payment, fabricated content and supplier self-publication still apply.
 
 The machine-readable registry is `frappe_app/egid_core/config/egid_future_modules.json`.
 
@@ -118,7 +131,7 @@ Activation requires a separately recorded EGID decision and all of the following
 |---|---|---|---|
 | Existing EGID customer portal | Existing capability; preserve | Current authenticated portal | Existing implementation |
 | Existing Account destination | Active and vital | Prominent central bottom-navigation entry | Existing capability; preserve and continue testing |
-| Company Product Store | Experimental preview under More | Visible under More as illustrative categories only | No live catalogue/API/inquiries/orders |
+| Company Product Store | Active, empty until EGID publishes products | Under More: published products and quotation requests | `EGID Store Product`, `api/v1/store.py`; no orders |
 | Supplier self-service publication | Not in scope | Hidden | Not implemented |
 | Product checkout/payment | Prohibited inside EGID | Hidden | No gateway, checkout, payment links, or payment processing |
 | Financial status display | Allowed, controlled | Authorized customer sees summary only | Due/paid/remaining/date/status; staff reconciliation and audit only |

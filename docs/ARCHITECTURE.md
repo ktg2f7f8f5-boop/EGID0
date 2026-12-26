@@ -1,31 +1,29 @@
 # EGID Architecture Baseline
 
-**Authority:** `docs/ADR-002-FRAPPE-V16-PRIMARY-ARCHITECTURE.md` is the accepted target architecture and supersedes the earlier PostgreSQL/React-primary model recorded here.
+**Authority:** `docs/ADR-002-FRAPPE-V16-PRIMARY-ARCHITECTURE.md`.
 
-## Current target
-
+## Active application
 - Frappe Framework v16 is the primary application shell and server-side business layer.
-- ERPNext v16 provides accounting, projects and adopted ERP capabilities.
-- Frappe CRM v16 provides leads, deals, organizations, contacts and sales activities.
-- The EGID custom app contains industrial-domain workflows not already available in native apps.
-- Frappe Desk serves staff and administration; Frappe Web Portal serves customers and approved external experts.
-- MariaDB is the target transactional store. Legacy Supabase remains a transitional writer only for domains not yet cut over; no dual-write is allowed.
+- ERPNext v16 provides adopted ERP, accounting and project capabilities.
+- Frappe CRM v16 provides leads, deals, contacts, organizations and follow-up activities.
+- The EGID custom Frappe app contains industrial-domain workflows not already available natively.
+- Frappe Desk serves staff/administration; Frappe Web Portal serves customers and approved experts.
+- MariaDB is the target transactional database.
 
-## Design and domain invariants
+## Legacy boundary
+React/Vite source, Supabase client code, historical SQL migrations and the standalone preview are preserved on the separate EGID0 branch `archive/react-supabase-original`. The active Frappe branch contains no such application or migration paths. The archive is not an active build/runtime dependency and must not be imported, copied into this branch, executed, deployed or used as a second writer. Historical migrations are evidence only; do not apply them to production.
 
-- Modular monolith first; keep explicit domain boundaries within one Frappe site.
-- Enforce authorization on every server request and document operation. UI visibility is never an authorization boundary.
-- Keep industrial assets, brokerage mandates/deals, service requests, projects and financial records as distinct linked business records.
-- Reuse Frappe's native document timeline, Comments, Version history, Communication, assignments, attachments and Workflow before creating parallel facilities.
-- Sensitive approvals and financial actions record the human actor, timestamp, decision and reason. Standard Version history is operational history, not a substitute for append-only financial/legal evidence where required.
-- Integrations remain behind server-side adapters. AI outputs are drafts or recommendations until an authorized human approves them.
+## Domain and security invariants
+- Modular monolith with explicit boundaries among CRM, Assets, Brokerage, Services, Projects, Finance, Compliance and Operations.
+- Enforce authorization on every server request and document operation. UI visibility is never authorization.
+- Keep industrial assets, brokerage mandates/deals, service requests, projects and financial records as distinct linked records.
+- Reuse Frappe native timeline, Comments, Version history, Communication, assignments, files, reports and print formats where suitable.
+- Sensitive approvals record human actor, timestamp, decision and reason.
 - GIS/PostGIS remains deferred and must not block core delivery.
 
-## Experience and documents
-
+## Experience
 - Product identity: **EGID / بوابة مصر للتنمية الصناعية**.
 - Tagline: **المنظومة الموحدة / من الفرصة إلى التشغيل — منظومة واحدة**.
-- Arabic and English are first-class; test RTL/LTR at Desk, Portal, forms, reports and A4 print/export.
-- Preserve the approved navy/gold identity, hierarchy, spacing, typography and responsive behavior. Do not introduce a parallel visual system or redesign approved screens as part of backend work.
-- Keep internal notes, staff comments, audit history and customer-visible communication in separate visibility scopes.
-- GitHub Pages is a static legacy preview, not a Frappe runtime. Production hosting, secrets, backups and monitoring remain separately governed.
+- Arabic/English, RTL/LTR, responsive layouts and A4 bilingual exports are acceptance requirements.
+- Preserve approved visual identity and interaction patterns; do not redesign approved screens as part of backend cleanup.
+- AI outputs remain drafts/recommendations until an authorized human approves them.

@@ -2,6 +2,9 @@ import json
 from pathlib import Path
 
 import frappe
+from frappe import _
+
+from egid_core.workflow_flags import preserve_workflow_flags
 
 
 EGID_ROLES = {
@@ -45,19 +48,34 @@ def seed_service_catalog_drafts():
 
     seed_path = Path(__file__).resolve().parent / "egid_services" / "service_catalog_seed_ar.json"
     if not seed_path.is_file():
-        frappe.throw("EGID Arabic service catalog seed file is missing.")
+        frappe.throw(_("EGID Arabic service catalog seed file is missing."))
 
     payload = json.loads(seed_path.read_text(encoding="utf-8"))
     services = payload.get("services")
     if not isinstance(services, list):
-        frappe.throw("EGID Arabic service catalog seed has an invalid services list.")
+        frappe.throw(_("EGID Arabic service catalog seed has an invalid services list."))
 
     inserted = 0
     for item in services:
         code = str(item.get("service_code") or "").strip()
         if not code:
-            frappe.throw("EGID service catalog seed contains an item without service_code.")
+            frappe.throw(_("EGID service catalog seed contains an item without service_code."))
         if frappe.db.exists(doctype, code):
+            existing_doc = frappe.get_doc(doctype, code)
+            seo_fields = (
+                "slug_en", "seo_title_ar", "seo_title_en",
+                "meta_description_ar", "meta_description_en",
+            )
+            backfilled = []
+            if existing_doc.publication_status == "Draft":
+                for fieldname in seo_fields:
+                    if not existing_doc.get(fieldname) and item.get(fieldname):
+                        existing_doc.set(fieldname, item[fieldname])
+                        backfilled.append(fieldname)
+            if backfilled:
+                with preserve_workflow_flags("egid_service_catalog_seed_action"):
+                    existing_doc.save(ignore_permissions=True)
+
             continue
 
         technical_required = 1 if item.get("technical_review_required") else 0
@@ -86,27 +104,135 @@ def seed_service_catalog_drafts():
             "publication_status": "Draft",
             "indexing_status": "Noindex",
             "slug_ar": item.get("slug_ar") or "",
+            "slug_en": item.get("slug_en") or "",
             "seo_title_ar": item.get("seo_title_ar") or "",
+            "seo_title_en": item.get("seo_title_en") or "",
             "meta_description_ar": item.get("meta_description_ar") or "",
+            "meta_description_en": item.get("meta_description_en") or "",
             "canonical_path": item.get("canonical_path") or "",
             "schema_type": "Service",
         })
-        doc.insert(ignore_permissions=True)
+        # Migration-only seed operation; the DocType controller accepts this
+        # scoped flag only for Frappe's Administrator migration actor.
+        with preserve_workflow_flags("egid_service_catalog_seed_action"):
+            doc.insert(ignore_permissions=True)
+
         inserted += 1
 
     return inserted
 
 
 
+ERP_FINANCE_DOCTYPES = {
+    "Sales Invoice", "Purchase Invoice", "Payment Entry", "Journal Entry",
+    "GL Entry", "Bank Transaction", "Payment Request", "Expense Claim",
+    "Sales Order", "Purchase Order", "Quotation", "Supplier Quotation",
+    "Payment Ledger Entry", "Advance Payment Ledger Entry", "Report",
+}
+ERP_READ_ONLY_LEDGER_DOCTYPES = {
+    "GL Entry", "Payment Ledger Entry", "Advance Payment Ledger Entry", "Report",
+}
+
+
+def ensure_erpnext_finance_doc_permissions():
+    """Provision explicit Owner-read / Finance-operational Custom DocPerms idempotently."""
+    for doctype in sorted(ERP_FINANCE_DOCTYPES):
+        if not frappe.db.exists("DocType", doctype):
+            continue
+
+        frappe.permissions.setup_custom_perms(doctype)
+        finance_can_operate = doctype not in ERP_READ_ONLY_LEDGER_DOCTYPES
+        permission_rows = {
+            "EGID Owner": {
+                "read": 1, "write": 0, "create": 0, "delete": 0,
+                "submit": 0, "cancel": 0, "amend": 0,
+                "report": 1, "export": 0, "import": 0,
+                "print": 1, "email": 0, "share": 0,
+            },
+            "EGID Finance Officer": {
+                "read": 1, "write": 1 if finance_can_operate else 0,
+                "create": 1 if finance_can_operate else 0, "delete": 0,
+                "submit": 1 if finance_can_operate else 0,
+                "cancel": 1 if finance_can_operate else 0,
+                "amend": 1 if finance_can_operate else 0,
+                "report": 1, "export": 1, "import": 0,
+                "print": 1, "email": 1, "share": 0,
+            },
+        }
+        permlevels = {0}
+        permlevels.update(
+            int(field.permlevel or 0)
+            for field in frappe.get_meta(doctype).fields
+            if getattr(field, "permlevel", None) is not None
+        )
+        for permlevel in sorted(permlevels):
+            for role, permissions in permission_rows.items():
+                existing = frappe.get_all(
+                    "Custom DocPerm",
+                    filters={
+                        "parent": doctype, "role": role,
+                        "permlevel": permlevel, "if_owner": 0,
+                    },
+                    pluck="name",
+                    limit=1,
+                )
+                values = {
+                    # Custom DocPerm is a standalone DocType in Frappe v16.
+                    # Its schema has "parent" but no child-table parenttype/parentfield columns.
+                    "parent": doctype,
+                    "role": role,
+                    "permlevel": permlevel,
+                    "if_owner": 0,
+                    **permissions,
+                }
+                if existing:
+                    frappe.db.set_value("Custom DocPerm", existing[0], values, update_modified=False)
+                else:
+                    frappe.get_doc({"doctype": "Custom DocPerm", **values}).insert(ignore_permissions=True)
+        frappe.clear_cache(doctype=doctype)
+
+
+def ensure_store_master_permissions():
+    """Let store staff link ERPNext items and suppliers without wider purchasing access."""
+    grants = {
+        "EGID Project Manager": {"select": 1, "read": 1, "create": 1},
+        "EGID Verification Officer": {"select": 1, "read": 1},
+    }
+    for doctype in ("Item", "Supplier"):
+        frappe.permissions.setup_custom_perms(doctype)
+        for role, permissions in grants.items():
+            key = {"parent": doctype, "role": role, "permlevel": 0, "if_owner": 0}
+            if not frappe.db.exists("Custom DocPerm", key):
+                frappe.get_doc({"doctype": "Custom DocPerm", **key, **permissions}).insert(ignore_permissions=True)
+        frappe.clear_cache(doctype=doctype)
+
+
 def ensure_configured_owner_roles():
-    """Grant both owner roles only to the explicitly configured owner account."""
+    """Keep the configured business Owner separate from the Frappe System Manager."""
     owner_user = frappe.conf.get("egid_owner_user")
     if not owner_user:
         return False
     if not frappe.db.exists("User", owner_user):
         frappe.throw("Configured EGID owner user does not exist: {0}".format(owner_user))
     user_doc = frappe.get_doc("User", owner_user)
-    user_doc.add_roles("System Manager", "EGID Owner")
+    # Earlier EGID bootstrap versions granted System Manager to the business Owner.
+    # Remove that direct grant; never remove roles inherited from a Role Profile silently.
+    if "System Manager" in {row.role for row in user_doc.roles}:
+        user_doc.remove_roles("System Manager")
+    user_doc = frappe.get_doc("User", owner_user)
+    user_doc.add_roles("EGID Owner")
+    frappe.clear_cache(user=owner_user)
+    effective_roles = set(frappe.get_roles(owner_user))
+    conflicts = effective_roles.intersection({
+        "System Manager", "EGID Finance Officer", "EGID Project Manager",
+        "EGID Verification Officer", "EGID Brokerage Officer", "EGID Read Only Auditor",
+    })
+    if conflicts:
+        frappe.throw(
+            "Configured EGID Owner account has conflicting roles: {0}. "
+            "Remove them from direct assignments or Role Profiles before migration."
+            .format(", ".join(sorted(conflicts)))
+        )
     return True
 
 def before_install():
@@ -121,10 +247,14 @@ def after_migrate():
     """Restore EGID roles, seed missing unpublished service drafts and AST-18, then sync portal."""
     ensure_roles()
     ensure_configured_owner_roles()
+    ensure_erpnext_finance_doc_permissions()
+    ensure_store_master_permissions()
     seed_service_catalog_drafts()
     # Import lazily to avoid coupling app installation to API module initialization.
     from egid_core.api.v1.assets import ensure_plot18_reference_draft
     if frappe.db.exists("DocType", "EGID Industrial Asset"):
         ensure_plot18_reference_draft()
+    from egid_core.site_content import seed_examples_once
+    seed_examples_once()
     if frappe.db.exists("DocType", "Portal Settings"):
         frappe.get_single("Portal Settings").sync_menu()

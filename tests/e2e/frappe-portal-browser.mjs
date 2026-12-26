@@ -1,0 +1,253 @@
+import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import { chromium } from "playwright";
+
+const baseUrl = process.env.EGID_BASE_URL || "http://127.0.0.1:8000";
+const email = "egid-browser-client@example.test";
+const password = process.env.EGID_E2E_PASSWORD;
+assert.ok(password && password.length >= 24, "Missing generated CI browser password");
+
+await mkdir("artifacts", { recursive: true });
+const browser = await chromium.launch({ headless: true });
+const results = { baseUrl, checks: [], startedAt: new Date().toISOString() };
+let clientPage;
+
+try {
+  // Anonymous visitors must never receive the authenticated customer portal.
+  const guestContext = await browser.newContext();
+  const guestPage = await guestContext.newPage();
+  const guestResponse = await guestPage.goto(`${baseUrl}/egid-portal`, { waitUntil: "domcontentloaded" });
+  const guestHasPortal = await guestPage.locator("#egid-portal").count();
+  const guestWasRedirectedToLogin = new URL(guestPage.url()).pathname.startsWith("/login");
+  assert.equal(guestHasPortal, 0, "Guest unexpectedly rendered the EGID customer portal");
+  assert.ok((guestResponse?.status() ?? 0) === 403 || guestWasRedirectedToLogin,
+    `Guest access was not denied (HTTP ${guestResponse?.status()}, URL ${guestPage.url()})`);
+  results.checks.push({ name: "guest_denied", passed: true, status: guestResponse?.status(), redirected: guestWasRedirectedToLogin });
+  await guestContext.close();
+
+  // Sign in using the disposable Website User that has only the EGID Client role.
+  const clientContext = await browser.newContext();
+  clientPage = await clientContext.newPage();
+  results.pageErrors = [];
+  clientPage.on("pageerror", error => results.pageErrors.push(String(error)));
+  await clientPage.goto(`${baseUrl}/login`, { waitUntil: "domcontentloaded" });
+  await clientPage.locator("#login_email").fill(email);
+  await clientPage.locator("#login_password").fill(password);
+  await clientPage.getByRole("button", { name: "Continue", exact: true }).click();
+  await clientPage.waitForURL(url => !url.pathname.startsWith("/login"), { timeout: 30000 });
+  results.checks.push({ name: "client_login", passed: true, finalUrl: clientPage.url() });
+
+  await clientPage.goto(`${baseUrl}/egid-portal`, { waitUntil: "domcontentloaded" });
+  await clientPage.locator("#egid-portal").waitFor({ state: "visible", timeout: 30000 });
+  const cairoFontState = await clientPage.evaluate(async () => {
+    await document.fonts.load("400 16px Cairo", "مرحباً EGID");
+    await document.fonts.load("700 16px Cairo", "مرحباً EGID");
+    await document.fonts.ready;
+    const faces = Array.from(document.fonts).filter(face => face.family.replace(/["']/g, "") === "Cairo");
+    return {
+      family: getComputedStyle(document.querySelector("#egid-portal")).fontFamily,
+      loadedWeights: faces.filter(face => face.status === "loaded").map(face => face.weight),
+      resources: performance.getEntriesByType("resource").map(entry => entry.name).filter(url => url.includes("/assets/egid_core/fonts/")),
+    };
+  });
+  assert.match(cairoFontState.family, /Cairo/i, "EGID portal must use the approved Cairo font family");
+  assert.ok(cairoFontState.loadedWeights.includes("400") && cairoFontState.loadedWeights.includes("700"),
+    "Both regular and bold Cairo font faces must load from Frappe assets");
+  assert.ok(cairoFontState.resources.some(url => url.includes("cairo-arabic-400-normal.woff2")),
+    "Arabic Cairo font must be served from the packaged Frappe public directory");
+  results.checks.push({ name: "cairo_font_loaded_from_frappe_package", passed: true, family: cairoFontState.family });
+  assert.equal(await clientPage.locator("#egid-portal").getAttribute("dir"), "rtl");
+  assert.match(await clientPage.locator("h1[data-i18n='welcome']").innerText(), /مرحباً/);
+  await clientPage.waitForFunction(() => {
+    const status = document.querySelector("#egid-portal-status");
+    return status && (
+      status.textContent.trim() === "" ||
+      status.classList.contains("egid-portal__error")
+    );
+  }, undefined, { timeout: 30000 });
+  const portalStatus = await clientPage.locator("#egid-portal-status").innerText();
+  assert.equal(portalStatus, "", `Portal data API did not complete successfully: ${portalStatus}; page errors: ${results.pageErrors.join(" | ")}`);
+  const requestsCount = await clientPage.locator("#egid-requests-count").innerText();
+  const projectsCount = await clientPage.locator("#egid-projects-count").innerText();
+  assert.notEqual(requestsCount, "—", "Portal request count did not load");
+  assert.notEqual(projectsCount, "—", "Portal project count did not load");
+  assert.equal(requestsCount, "1", "The seeded client's own service request was not visible");
+  assert.equal(projectsCount, "1", "The seeded client's own project was not visible");
+  results.checks.push({ name: "authenticated_portal_owner_data_loaded", passed: true, requestsCount, projectsCount });
+
+  // RC7 guide/catalog must mount and render from the live Frappe APIs, not merely exist in hooks.
+  const rc7 = clientPage.locator(".egid-portal__rc7-content");
+  await rc7.waitFor({ state: "visible", timeout: 30000 });
+  await clientPage.waitForFunction(() => {
+    const stages = document.querySelector("#egid-v16-project-stages");
+    const workflows = document.querySelector("#egid-v16-workflows");
+    const services = document.querySelector("#egid-v16-services");
+    const opportunities = document.querySelector("#egid-v16-opportunities");
+    const loading = value => value && /جارٍ تحميل|Loading/.test(value.textContent || "");
+    return stages && workflows && services && opportunities &&
+      !loading(stages) && !loading(workflows) && !loading(services) && !loading(opportunities);
+  }, undefined, { timeout: 30000 });
+  assert.ok(await rc7.locator("#egid-customer-guide").isVisible(), "RC7 customer guide did not render");
+  assert.ok(await rc7.locator("#egid-v16-project-stages .egid-portal__stage-card").count() > 0,
+    "RC7 project stages did not render from the reference catalog API");
+  assert.ok(await rc7.locator("#egid-v16-workflows .egid-portal__workflow-card").count() > 0,
+    "RC7 operating workflows did not render from the reference catalog API");
+  assert.doesNotMatch(await rc7.locator("#egid-v16-services").innerText(), /تعذر تحميل|could not be loaded/,
+    "Published service catalog API failed");
+  assert.doesNotMatch(await rc7.locator("#egid-v16-opportunities").innerText(), /تعذر تحميل|could not be loaded/,
+    "Published opportunity API failed");
+  results.checks.push({
+    name: "rc7_guide_catalog_and_reference_content_rendered",
+    passed: true,
+    stages: await rc7.locator("#egid-v16-project-stages .egid-portal__stage-card").count(),
+    workflows: await rc7.locator("#egid-v16-workflows .egid-portal__workflow-card").count(),
+    servicesText: (await rc7.locator("#egid-v16-services").innerText()).slice(0, 180),
+    opportunitiesText: (await rc7.locator("#egid-v16-opportunities").innerText()).slice(0, 180)
+  });
+
+  const guideInput = rc7.locator("#egid-guide-query");
+  await guideInput.fill("ترخيص");
+  await rc7.locator("#egid-guide-search").click();
+  await rc7.locator("#egid-guide-results .egid-portal__guide-result").first().waitFor({ state: "visible", timeout: 10000 });
+  assert.ok(await rc7.locator("#egid-guide-results .egid-portal__guide-result").count() > 0,
+    "RC7 guide search did not return relevant content");
+  results.checks.push({ name: "rc7_guide_search_returns_content", passed: true });
+  const firstGuideTarget = rc7.locator("#egid-guide-results [data-guide-target]").first();
+  assert.ok(await firstGuideTarget.count() > 0, "RC7 guide results did not expose an in-page destination");
+  const guideTargetId = await firstGuideTarget.getAttribute("data-guide-target");
+  assert.ok(await clientPage.locator(`[id="${guideTargetId}"]`).count() > 0,
+    `RC7 guide destination does not exist: ${guideTargetId}`);
+  await firstGuideTarget.click();
+  await clientPage.locator(`[id="${guideTargetId}"]`).waitFor({ state: "attached" });
+  assert.equal(await clientPage.locator(`[id="${guideTargetId}"]`).getAttribute("tabindex"), "-1");
+  results.checks.push({ name: "rc7_guide_navigation_target_works", passed: true });
+
+  await clientPage.locator("#egid-portal-language").click();
+  await clientPage.waitForFunction(() => document.querySelector("#egid-portal")?.getAttribute("dir") === "ltr", undefined, { timeout: 30000 });
+  await clientPage.waitForFunction(() => document.querySelector("#egid-customer-guide h2")?.textContent.includes("EGID Personal Guide"), undefined, { timeout: 30000 });
+  assert.match(await clientPage.locator("h1[data-i18n='welcome']").innerText(), /^Welcome,/);
+  assert.ok((await clientPage.locator("#egid-customer-guide h2").innerText()).includes("EGID Personal Guide"),
+    "RC7 guide heading did not switch to English");
+  assert.ok(await clientPage.locator("#egid-v16-project-stages .egid-portal__stage-card").count() > 0,
+    "RC7 stage cards disappeared after switching to English");
+  results.checks.push({ name: "rc7_english_ltr_rendered", passed: true });
+  await clientPage.screenshot({ path: "artifacts/egid-portal-client.png", fullPage: true });
+  results.checks.push({ name: "english_ltr_toggle", passed: true });
+
+  await clientPage.locator("#egid-portal-language").click();
+  await clientPage.waitForFunction(() => document.querySelector("#egid-portal")?.getAttribute("dir") === "rtl", undefined, { timeout: 30000 });
+  await clientPage.waitForFunction(() => document.querySelector("#egid-customer-guide h2")?.textContent.includes("المساعد الشخصي ودليل EGID"), undefined, { timeout: 30000 });
+  assert.match(await clientPage.locator("h1[data-i18n='welcome']").innerText(), /^مرحباً/);
+  assert.ok((await clientPage.locator("#egid-customer-guide h2").innerText()).includes("دليل EGID"),
+    "RC7 guide heading did not restore Arabic");
+  results.checks.push({ name: "arabic_rtl_restore", passed: true });
+
+  // The public interface shows the same account data and saves requests through the server.
+  await clientPage.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
+  const page = clientPage.locator("#main .page").last();
+  await clientPage.waitForFunction(() => document.querySelector('.tabs .tab[data-v="projects"]'), undefined, { timeout: 30000 });
+  await clientPage.evaluate(() => window.go("workspace"));
+  await page.getByText(/^Browser acceptance opportunity/).waitFor({ state: "visible", timeout: 30000 });
+  await page.getByText(/^Browser acceptance project/).waitFor({ state: "visible", timeout: 30000 });
+  results.checks.push({ name: "interface_shows_owner_records", passed: true });
+
+  await page.locator('[data-egid-new-request="Service Request"]').click();
+  const subject = `Interface request ${Date.now()}`;
+  await clientPage.locator("#egid-rq-subject").fill(subject);
+  await clientPage.locator("#egid-rq-name").fill("EGID Browser Test Client");
+  await clientPage.locator("#egid-rq-phone").fill("01000000001");
+  await clientPage.locator("#egid-rq-send").click();
+  await clientPage.locator("#egid-rq-error").waitFor({ state: "visible" });
+  await clientPage.locator("#egid-rq-consent").check();
+  await clientPage.locator("#egid-rq-send").click();
+  await page.getByText(subject).waitFor({ state: "visible", timeout: 30000 });
+  await clientPage.reload({ waitUntil: "domcontentloaded" });
+  await clientPage.waitForFunction(() => typeof window.go === "function");
+  await clientPage.evaluate(() => window.go("workspace"));
+  await page.getByText(subject).waitFor({ state: "visible", timeout: 30000 });
+  results.checks.push({ name: "interface_request_saved_on_server_after_consent", passed: true });
+  await clientPage.screenshot({ path: "artifacts/egid-interface-client.png", fullPage: true });
+
+  await clientPage.evaluate(() => window.go("services"));
+  // The full service list from RC1 is selectable, and the selection reaches the server form.
+  await page.locator('[data-go="egidsvc"]').first().waitFor({ state: "visible", timeout: 30000 });
+  assert.equal(await page.locator('[data-go="egidsvc"]').count(), 13, "The services page must list the 13 services");
+  await page.locator(".v23-scope").first().check();
+  await page.locator("#v23-submit").click();
+  await clientPage.locator("#egid-rq-subject").waitFor({ state: "visible" });
+  // Empty the closed sheet, so the booking below cannot be typed into it.
+  await clientPage.evaluate(() => { closeAll(); document.getElementById("sheetBody").replaceChildren(); });
+  for (const [view, selector] of [["opps", '[data-go="opp"]'], ["supply", ".v23-scope"], ["rooms", "[data-room]"], ["deal", "[data-deal]"]]) {
+    await clientPage.evaluate((name) => window.go(name), view);
+    await page.locator(selector).first().waitFor({ state: "visible", timeout: 30000 });
+    if (view !== "deal") assert.match(await page.locator(selector).first().evaluate((node) => (node.closest(".cell") || node).textContent), /🧪/, `${view} shows an example without its label`);
+  }
+  results.checks.push({ name: "rc1_sections_show_labelled_examples", passed: true });
+
+  // The booking card must carry the chosen date and time to the server.
+  await clientPage.evaluate(() => window.go("consult"));
+  const slotDay = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+  await page.locator("#bk-dt").fill(slotDay);
+  await page.locator("#bk-sl").selectOption("noon");
+  await page.locator("#btn-book-slot").click();
+  const booking = `Interface booking ${Date.now()}`;
+  await clientPage.locator("#egid-rq-subject").fill(booking);
+  await clientPage.locator("#egid-rq-name").fill("EGID Browser Test Client");
+  await clientPage.locator("#egid-rq-consent").check();
+  await clientPage.locator("#egid-rq-send").click();
+  await page.getByText(booking).waitFor({ state: "visible", timeout: 30000 });
+  const upload = await clientPage.evaluate(async () => {
+    const context = await (await fetch("/api/method/egid_core.api.v1.bootstrap.get_context")).json();
+    const body = new FormData();
+    body.append("file", new Blob(["synthetic"]), "synthetic.txt");
+    const response = await fetch("/api/method/upload_file", {
+      method: "POST", headers: { "X-Frappe-CSRF-Token": context.message.csrf_token }, body
+    });
+    return response.status;
+  });
+  assert.equal(upload, 403, "A customer upload was accepted");
+  results.checks.push({ name: "interface_booking_sent_and_upload_denied", passed: true });
+
+  // Company store: browse a published product and send a quotation request to the server.
+  await clientPage.evaluate(() => window.go("store"));
+  await page.locator('[data-store-category="Industrial Machinery"]').click();
+  await page.locator("[data-egid-product]").first().click();
+  const sheet = clientPage.locator("#sheetBody");
+  assert.match(await sheet.innerText(), /يُصنع عند الطلب/, "A verified claim is not shown");
+  assert.match(await sheet.innerText(), /غير مُتحقق منه/, "An unverified claim is not labelled");
+  assert.doesNotMatch(await sheet.innerText(), /Synthetic Supplier/, "The supplier name reached a customer");
+  await clientPage.screenshot({ path: "artifacts/egid-store-product.png" });
+  await clientPage.locator("[data-egid-quote]").click();
+  const quotation = `Interface quotation ${Date.now()}`;
+  await clientPage.locator("#egid-rq-subject").fill(quotation);
+  await clientPage.locator("#egid-rq-quantity").fill("3");
+  await clientPage.locator("#egid-rq-name").fill("EGID Browser Test Client");
+  await clientPage.locator("#egid-rq-consent").check();
+  await clientPage.locator("#egid-rq-send").click();
+  await page.getByText(quotation).waitFor({ state: "visible", timeout: 30000 });
+  results.checks.push({ name: "store_quotation_request_sent", passed: true });
+
+  const manifestResponse = await clientPage.request.get(`${baseUrl}/manifest.webmanifest`);
+  assert.equal(manifestResponse.status(), 200);
+  assert.match(manifestResponse.headers()["content-type"], /application\/manifest\+json/);
+  assert.equal((await clientPage.request.get(`${baseUrl}/sw.js`)).status(), 200);
+  results.checks.push({ name: "interface_manifest_and_service_worker_served", passed: true });
+  assert.deepEqual(results.pageErrors, [], "The interface raised JavaScript errors");
+
+  results.finishedAt = new Date().toISOString();
+  results.status = "passed";
+  await writeFile("artifacts/egid-portal-browser-results.json", JSON.stringify(results, null, 2));
+  console.log(JSON.stringify(results, null, 2));
+} catch (error) {
+  results.status = "failed";
+  results.error = String(error?.stack || error);
+  results.finishedAt = new Date().toISOString();
+  if (clientPage) {
+    try { await clientPage.screenshot({ path: "artifacts/egid-portal-client.png", fullPage: true }); } catch {}
+  }
+  await writeFile("artifacts/egid-portal-browser-results.json", JSON.stringify(results, null, 2));
+  console.error(JSON.stringify(results, null, 2));
+  throw error;
+} finally {
+  await browser.close();
+}

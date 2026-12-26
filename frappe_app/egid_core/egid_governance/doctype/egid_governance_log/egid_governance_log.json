@@ -1,0 +1,101 @@
+{
+  "doctype": "DocType",
+  "name": "EGID Governance Log",
+  "module": "EGID Governance",
+  "custom": 0,
+  "istable": 0,
+  "in_create": 1,
+  "autoname": "hash",
+  "track_changes": 1,
+  "fields": [
+    {
+      "fieldname": "logged_at",
+      "label": "Time",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "action",
+      "label": "Action",
+      "fieldtype": "Select",
+      "read_only": 1,
+      "options": "Created\nState changed\nEdited\nDeleted",
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "record_type",
+      "label": "Record Type",
+      "fieldtype": "Link",
+      "read_only": 1,
+      "options": "DocType",
+      "in_list_view": 1,
+      "in_standard_filter": 1,
+      "search_index": 1
+    },
+    {
+      "fieldname": "record_name",
+      "label": "Record",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1,
+      "search_index": 1
+    },
+    {
+      "fieldname": "user",
+      "label": "User",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "roles",
+      "label": "Roles",
+      "fieldtype": "Small Text",
+      "read_only": 1
+    },
+    {
+      "fieldname": "changes",
+      "label": "State Changes",
+      "fieldtype": "Code",
+      "read_only": 1,
+      "options": "JSON"
+    },
+    {
+      "fieldname": "edited_fields",
+      "label": "Edited Fields",
+      "fieldtype": "Small Text",
+      "read_only": 1
+    },
+    {
+      "fieldname": "reason_recorded",
+      "label": "Reason Recorded",
+      "fieldtype": "Check",
+      "read_only": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "EGID Owner",
+      "read": 1,
+      "report": 1,
+      "export": 1
+    },
+    {
+      "role": "EGID Read Only Auditor",
+      "read": 1,
+      "report": 1,
+      "export": 1
+    },
+    {
+      "role": "System Manager",
+      "read": 1,
+      "report": 1
+    }
+  ],
+  "sort_field": "logged_at",
+  "sort_order": "DESC"
+}

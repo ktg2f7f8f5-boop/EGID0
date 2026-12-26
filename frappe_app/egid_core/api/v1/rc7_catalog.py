@@ -1,5 +1,7 @@
 """Frappe endpoints for the RC7 content reference and curated service catalog."""
 import frappe
+
+from egid_core.workflow_flags import preserve_workflow_flags
 from frappe import _
 from frappe.utils import cint, strip_html
 
@@ -16,6 +18,8 @@ from egid_core.api.v1.rc7_content import (
     SOURCE_NAME,
 )
 
+PUBLIC_AVAILABILITY = ["متاحة", "متاحة بشروط", "إحالة إلى مقدم خارجي معتمد"]
+
 
 STAFF_ROLES = {
     "System Manager", "EGID Project Manager", "EGID Verification Officer",
@@ -23,8 +27,18 @@ STAFF_ROLES = {
 }
 
 
+def _require_system_manager(action):
+    from egid_core.security import require_system_manager
+    return require_system_manager(action)
+
+
 def _is_internal_user():
-    return frappe.session.user != "Guest" and bool(set(frappe.get_roles()).intersection(STAFF_ROLES))
+    user = frappe.session.user
+    roles = set(frappe.get_roles(user))
+    if user in {"Guest", "Administrator"} or not roles.intersection(STAFF_ROLES):
+        return False
+    from egid_core.security import has_conflicted_egid_roles
+    return not has_conflicted_egid_roles(roles)
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
@@ -97,7 +111,7 @@ def get_reference_catalog(include_internal_fields=0):
         "guide_sections": GUIDE_SECTIONS,
         "operating_workflows": OPERATING_WORKFLOWS,
         "demo_content_excluded": DEMO_CONTENT_EXCLUDED,
-        "notice": (
+        "notice": _(
             "هذه قوالب مرجعية مستخرجة من RC7 ولم تعتمد بعد كإجراءات أو مدد أو أسعار رسمية. "
             "لا تمثل حالة تشغيلية أو موافقة جهة حكومية."
         ),
@@ -111,7 +125,7 @@ def get_published_service_catalog(start=0, page_length=50, category=None):
     page_length = min(max(cint(page_length), 1), 100)
     filters = {
         "publication_status": "Published",
-        "availability_status": ["in", ["متاحة", "متاحة بشروط", "إحالة إلى مقدم خارجي معتمد"]],
+        "availability_status": ["in", PUBLIC_AVAILABILITY],
     }
     if category:
         filters["category_ar"] = strip_html(str(category)).strip()[:120]
@@ -145,9 +159,7 @@ def get_published_service_catalog(start=0, page_length=50, category=None):
 @frappe.whitelist(methods=["POST"])
 def seed_rc7_service_catalog_drafts():
     """Idempotently import missing RC7 service categories as unpublished Frappe drafts."""
-    if frappe.session.user == "Guest" or "System Manager" not in set(frappe.get_roles()):
-        frappe.throw(_("Only an EGID System Manager can import RC7 service drafts."),
-                     frappe.PermissionError)
+    _require_system_manager("rc7_service_catalog_seed")
 
     created, existing = [], []
     for item in SERVICE_CATEGORIES:
@@ -181,16 +193,14 @@ def seed_rc7_service_catalog_drafts():
         "existing_count": len(existing),
         "publication_status": "Draft",
         "availability_status": "قيد الإعداد",
-        "message": "No service was approved or published by this import.",
+        "message": _("No service was approved or published by this import."),
     }
 
 
 @frappe.whitelist(methods=["POST"])
 def seed_rc7_project_templates():
     """Import RC7 stage and workflow templates as governed, unpublished Frappe records."""
-    if frappe.session.user == "Guest" or "System Manager" not in set(frappe.get_roles()):
-        frappe.throw(_("Only an EGID System Manager can import RC7 project templates."),
-                     frappe.PermissionError)
+    _require_system_manager("rc7_project_template_seed")
 
     import json
     from egid_core.api.v1.rc7_content import OPTIONAL_STAGES
@@ -309,16 +319,14 @@ def seed_rc7_project_templates():
         "publication_status": "Draft",
         "indexing_status": "Noindex",
         "mapping_status": "Pending Review",
-        "message": "No project workflow, stage mapping or public content was activated by this import.",
+        "message": _("No project workflow, stage mapping or public content was activated by this import."),
     }
 
 
 @frappe.whitelist(methods=["POST"])
 def review_rc7_reference_template(doctype, name, decision, note=None):
     """System Manager review gate for imported stage/workflow templates."""
-    if frappe.session.user == "Guest" or "System Manager" not in set(frappe.get_roles()):
-        frappe.throw(_("Only an EGID System Manager can review RC7 reference templates."),
-                     frappe.PermissionError)
+    _require_system_manager("rc7_reference_review")
     allowed_doctypes = {"EGID Project Stage Template", "EGID Operating Workflow Template"}
     if doctype not in allowed_doctypes:
         frappe.throw(_("Unsupported reference template type."))
@@ -335,7 +343,9 @@ def review_rc7_reference_template(doctype, name, decision, note=None):
             frappe.throw(_("The V16 lifecycle mapping must be approved separately before approving this stage template."))
     if note:
         doc.review_notes = note
-    doc.save(ignore_permissions=True)
+    with preserve_workflow_flags("egid_rc7_review_action"):
+        doc.save(ignore_permissions=True)
+
     doc.add_comment("Edit", _("RC7 reference template {0} by {1}.").format(
         decision, frappe.session.user))
     return {"name": doc.name, "doctype": doctype,
@@ -345,11 +355,11 @@ def review_rc7_reference_template(doctype, name, decision, note=None):
 @frappe.whitelist(methods=["POST"])
 def approve_rc7_stage_mapping(name, decision, note=None):
     """Approve/reject the proposed mapping without changing canonical project states."""
-    if frappe.session.user == "Guest" or "System Manager" not in set(frappe.get_roles()):
-        frappe.throw(_("Only an EGID System Manager can approve stage mappings."),
-                     frappe.PermissionError)
+    _require_system_manager("rc7_stage_mapping_approval")
     if decision not in ("Approved", "Rejected"):
         frappe.throw(_("Mapping decision must be Approved or Rejected."))
+    if decision == "Rejected" and not (note or "").strip():
+        frappe.throw(_("A reason is required."))
     doc = frappe.get_doc("EGID Project Stage Template", name)
     if doc.publication_status not in ("Draft", "In Review"):
         frappe.throw(_("Only an unpublished stage template can be mapped."))
@@ -358,9 +368,10 @@ def approve_rc7_stage_mapping(name, decision, note=None):
     doc.mapping_status = decision
     if note:
         existing = (doc.review_notes or "").strip()
-        doc.review_notes = (existing + "\
-" if existing else "") + note
-    doc.save(ignore_permissions=True)
+        doc.review_notes = (existing + "\n" if existing else "") + note
+    with preserve_workflow_flags("egid_rc7_mapping_action"):
+        doc.save(ignore_permissions=True)
+
     return {"name": doc.name, "mapping_status": doc.mapping_status,
             "project_lifecycle_unchanged": True}
 
@@ -368,9 +379,7 @@ def approve_rc7_stage_mapping(name, decision, note=None):
 @frappe.whitelist(methods=["POST"])
 def publish_rc7_reference_template(doctype, name, allow_indexing=0):
     """Publish only a separately reviewed template; stage mapping approval is mandatory."""
-    if frappe.session.user == "Guest" or "System Manager" not in set(frappe.get_roles()):
-        frappe.throw(_("Only an EGID System Manager can publish RC7 reference templates."),
-                     frappe.PermissionError)
+    _require_system_manager("rc7_reference_publication")
     allowed_doctypes = {"EGID Project Stage Template", "EGID Operating Workflow Template"}
     if doctype not in allowed_doctypes:
         frappe.throw(_("Unsupported reference template type."))
@@ -381,7 +390,9 @@ def publish_rc7_reference_template(doctype, name, allow_indexing=0):
         frappe.throw(_("Approve the V16 lifecycle mapping before publishing this stage template."))
     doc.publication_status = "Published"
     doc.indexing_status = "Index" if str(allow_indexing).lower() in ("1", "true", "yes") else "Noindex"
-    doc.save(ignore_permissions=True)
+    with preserve_workflow_flags("egid_rc7_publication_action"):
+        doc.save(ignore_permissions=True)
+
     doc.add_comment("Edit", _("RC7 reference template published by {0}.").format(frappe.session.user))
     return {"name": doc.name, "doctype": doctype,
             "publication_status": doc.publication_status,

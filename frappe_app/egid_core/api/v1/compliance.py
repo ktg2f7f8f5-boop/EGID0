@@ -1,13 +1,13 @@
 """Controlled licensing and compliance workflow for EGID industrial projects."""
 import frappe
+from frappe import _
 
-
-STAFF_ROLES = {"System Manager", "EGID Project Manager", "EGID Verification Officer"}
+from egid_core.workflow_flags import preserve_workflow_flags
 
 
 def _require_compliance_staff():
-    if frappe.session.user == "Guest" or not set(frappe.get_roles()).intersection(STAFF_ROLES):
-        frappe.throw("غير مصرح بتنفيذ هذا الإجراء.", frappe.PermissionError)
+    from egid_core.security import require_compliance_operator
+    return require_compliance_operator("license_compliance_workflow")
 
 
 @frappe.whitelist(methods=["POST"])
@@ -41,7 +41,11 @@ def create_license_compliance_record(
 
 @frappe.whitelist(methods=["POST"])
 def transition_license_compliance_record(name, status, note=None, application_reference=None):
-    _require_compliance_staff()
+    if status == "Approved":
+        from egid_core.security import require_verification_officer
+        require_verification_officer("license_approval")
+    else:
+        _require_compliance_staff()
     allowed = {
         "Identified": {"Preparing", "On Hold", "Not Required"},
         "Preparing": {"Submitted", "On Hold", "Not Required"},
@@ -56,9 +60,9 @@ def transition_license_compliance_record(name, status, note=None, application_re
     }
     doc = frappe.get_doc("EGID License Compliance Record", name)
     if status not in allowed.get(doc.status, set()):
-        frappe.throw("الانتقال المطلوب غير مسموح به من الحالة الحالية.")
+        frappe.throw(_("الانتقال المطلوب غير مسموح به من الحالة الحالية."))
     if status == "Submitted" and not application_reference and not doc.application_reference:
-        frappe.throw("يلزم تسجيل رقم أو مرجع تقديم الطلب لدى الجهة المختصة.")
+        frappe.throw(_("يلزم تسجيل رقم أو مرجع تقديم الطلب لدى الجهة المختصة."))
     if application_reference:
         doc.application_reference = application_reference
     doc.status = status
@@ -66,7 +70,12 @@ def transition_license_compliance_record(name, status, note=None, application_re
     doc.last_reviewed_on = frappe.utils.now_datetime()
     if note:
         doc.evidence_notes = (doc.evidence_notes or "") + "\n" + note
-    doc.save()
+    with preserve_workflow_flags(
+        "egid_license_workflow_action", "egid_license_approval_action",
+        values={"egid_license_approval_action": status == "Approved"},
+    ):
+        doc.save()
+
     return {"name": doc.name, "status": doc.status, "application_reference": doc.application_reference}
 
 
@@ -77,17 +86,17 @@ def assign_compliance_responsibility(name, responsibility, responsible_user=None
     _require_compliance_staff()
     allowed = {"EGID", "Client Internal Team", "External Approved Party", "Deferred / Not Required"}
     if responsibility not in allowed:
-        frappe.throw("جهة المسؤولية غير معتمدة.")
+        frappe.throw(_("جهة المسؤولية غير معتمدة."))
     if responsibility == "EGID" and not responsible_user:
-        frappe.throw("يجب تحديد المسؤول الداخلي عند إسناد المهمة إلى EGID.")
+        frappe.throw(_("يجب تحديد المسؤول الداخلي عند إسناد المهمة إلى EGID."))
     doc = frappe.get_doc("EGID License Compliance Record", name)
     if responsibility == "External Approved Party":
         if str(external_agreement_signed).lower() not in ("1", "true", "yes"):
-            frappe.throw("يلزم تأكيد توقيع الاتفاق المكتوب قبل الإسناد الخارجي.")
+            frappe.throw(_("يلزم تأكيد توقيع الاتفاق المكتوب قبل الإسناد الخارجي."))
         if not external_agreement_file or not frappe.db.exists(
             "File", {"file_url": external_agreement_file, "is_private": 1}
         ):
-            frappe.throw("يلزم إرفاق نسخة خاصة من الاتفاق المكتوب.")
+            frappe.throw(_("يلزم إرفاق نسخة خاصة من الاتفاق المكتوب."))
     doc.responsibility = responsibility
     doc.responsible_user = responsible_user
     if responsibility == "External Approved Party":

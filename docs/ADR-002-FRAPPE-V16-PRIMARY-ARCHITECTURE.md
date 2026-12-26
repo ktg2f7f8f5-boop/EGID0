@@ -1,9 +1,9 @@
 # ADR-002 — Frappe v16 Primary Application Architecture
 
-**Status:** Accepted target architecture; staged implementation only  
+**Status:** Accepted Frappe-only branch architecture; disposable CI validation, not production deployment  
 **Date:** 12 December 2026  
 **Scope:** EGID0 / `EGID-UNIFIED-FRAPPE-CORE` only  
-**Supersedes:** The React-primary presentation decision in ADR-001 for the target product architecture. It does not erase the current production-preview data ownership contract.
+**Supersedes:** The React-primary presentation decision in ADR-001 for the target product architecture. It preserves the data-ownership boundary for any legacy preview that may remain deployed outside this branch.
 
 ## 1. Decision
 
@@ -18,13 +18,13 @@ Frappe Framework v16 is the primary EGID application shell and operational inter
 
 ## 2. Transition state — do not confuse target with current runtime
 
-The legacy React preview still reads/writes Supabase tables directly and is retained only as a migration/reference surface until the equivalent Frappe Portal workflows pass acceptance. The current data ownership contract remains in force until each domain completes a controlled cutover. Therefore:
+The active `EGID-UNIFIED-FRAPPE-CORE` source branch is Frappe-only: no React/Vite application, Supabase client, Supabase migration or Supabase write path is included in its active tree. Historical source is preserved on `archive/react-supabase-original`. If an already-deployed legacy preview remains active outside this branch, its existing data-ownership contract is not changed by this ADR; each such domain remains on its current owner-approved writer until a specific Frappe cutover is approved and tested. This branch does not access or mutate any production service, data or Supabase project. Therefore:
 
-1. Supabase remains the current authoritative writer for the already-live preview domains until a specific domain cutover is approved and tested.
-2. Frappe DocTypes already present are prototypes/target implementation until the corresponding domain is migrated.
+1. Any legacy preview domain that remains deployed outside this branch keeps its existing authoritative writer until an owner-approved domain cutover. This is an external operational boundary, not an active dependency or writer in this branch.
+2. Frappe DocTypes on MariaDB are the active implementation and target transaction model in this branch; CI validates them on disposable sites only. They are not described as production-deployed until a persistent staging/production cutover is separately approved.
 3. No dual-write, shadow-write to a second canonical table, or unsupervised synchronization is permitted.
 4. A domain cutover requires inventory, field mapping, stable-ID strategy, migration rehearsal, row/count/checksum reconciliation, permission tests, read/write switch, rollback plan and explicit acceptance.
-5. After cutover, disable the old write path for that domain. Read-only compatibility projections may remain temporarily with documented ownership.
+5. After an owner-approved cutover, disable the old write path for that domain. Read-only compatibility projections may remain temporarily with documented ownership.
 6. No Supabase production migration, schema mutation, or production switch is authorized by this ADR.
 
 This preserves a single authoritative writer at every point in the transition, rather than pretending the target architecture is already deployed.
@@ -54,7 +54,7 @@ The existing industrial asset and inquiry DocTypes remain in their current locat
 2. **Domain modules:** CRM, Assets, Brokerage, Services, Projects, Finance, Compliance and Operations.
 3. **Shared platform:** identity, RBAC, workflow, audit, documents, notifications, bilingual dictionary and integration adapters.
 4. **AI orchestration:** Agent Runtime, scoped tools, evidence, queues and human review; agents advise and draft, humans approve.
-5. **Persistence/integrations:** MariaDB as target transactional store; external integrations behind server-side adapters. GIS/PostGIS remains deferred and must not block core delivery.
+5. **Persistence/integrations:** MariaDB is the transactional store for the Frappe implementation in this branch; external legacy preview ownership remains outside this runtime until approved cutover. External integrations stay behind server-side adapters. GIS/PostGIS remains deferred and must not block core delivery.
 
 ## 5. Experience and product rules
 
@@ -100,7 +100,7 @@ A module is not "complete" merely because its directory, DocType JSON or API fil
 - Performance measurements under a documented data volume and concurrency profile.
 - Backup/restore and migration rehearsal for stateful changes.
 
-Until a Frappe v16 Bench/MariaDB Staging environment exists and these gates pass, the repository CI is static/contract validation only. GitHub Pages is not a Frappe runtime.
+Repository CI includes disposable Frappe v16 Bench/MariaDB installation, migration, app tests and browser acceptance for the implemented slice. This does not certify a persistent staging or production service, full module completion, performance, backup/restore or operational readiness. GitHub Pages is not a Frappe runtime.
 
 ## 8. Non-goals and protected boundaries
 
@@ -114,7 +114,7 @@ Until a Frappe v16 Bench/MariaDB Staging environment exists and these gates pass
 ## 9. Acceptance criteria for this architecture change
 
 - The module registry and folder scaffold are consistent and testable.
-- Current Supabase preview ownership is explicitly preserved during transition.
+- Any legacy preview ownership outside this branch remains unchanged until an owner-approved domain cutover; the historical source is isolated on `archive/react-supabase-original`.
 - Frappe v16 is identified as the target primary Desk/Portal shell.
-- Existing DocType names, API contracts and current preview workflows remain unchanged in this scaffolding step.
-- Runtime installation and live performance remain explicitly unclaimed until Bench/MariaDB Staging tests are run.
+- Existing DocType names and API contracts remain stable; no production data migration or external preview cutover occurs in this cleanup.
+- Disposable Bench/MariaDB runtime and browser acceptance are covered by CI for the implemented slice; persistent staging, load/performance, backup/restore and production readiness remain unclaimed.

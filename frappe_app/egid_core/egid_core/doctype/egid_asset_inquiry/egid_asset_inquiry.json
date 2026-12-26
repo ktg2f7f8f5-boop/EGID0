@@ -41,6 +41,41 @@
       "reqd": 1
     },
     {
+      "fieldname": "contact_data_consent",
+      "fieldtype": "Check",
+      "label": "Consent to Store Contact Details for This Inquiry",
+      "reqd": 1,
+      "default": 0
+    },
+    {
+      "fieldname": "consent_text",
+      "fieldtype": "Small Text",
+      "label": "Consent Text Snapshot",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "consent_timestamp",
+      "fieldtype": "Datetime",
+      "label": "Consent Timestamp",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "privacy_policy_version",
+      "fieldtype": "Data",
+      "label": "Privacy Policy Version",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "consent_purpose",
+      "fieldtype": "Data",
+      "label": "Consent Purpose",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
       "fieldname": "message",
       "label": "Message",
       "fieldtype": "Small Text"
@@ -74,7 +109,7 @@
       "read": 1,
       "write": 1,
       "create": 1,
-      "delete": 1,
+      "delete": 0,
       "report": 1,
       "export": 1,
       "share": 1,
@@ -97,6 +132,15 @@
     {
       "role": "EGID Read Only Auditor",
       "read": 1,
+      "report": 1,
+      "permlevel": 0
+    },
+    {
+      "role": "EGID Project Manager",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0,
       "report": 1,
       "permlevel": 0
     }

@@ -2,6 +2,14 @@
 
 Execute one phase at a time. Do not silently skip acceptance criteria. Each phase must end with a summary of changed files, commands run, test results, known gaps, and a commit-ready diff.
 
+## Accepted execution baseline
+- Repository: `ktg2f7f8f5-boop/EGID0`.
+- Current cleanup branch: `chore/frappe-only-repository-cleanup`; integration target: `EGID-UNIFIED-FRAPPE-CORE`.
+- Runtime: Frappe Framework v16 + ERPNext v16 + Frappe CRM v16 + MariaDB 11.8.
+- Custom application: `frappe_app/egid_core`; all business UI, APIs, DocTypes, permissions and workflows belong to this app.
+- React/Vite/Supabase source is preserved only on `archive/react-supabase-original`; it is not an active dependency or writer in this branch. Any external legacy preview data ownership remains unchanged until a separately approved domain cutover.
+- Do not modify `main`, EGID1, EGID3, production systems, or branch protections. Do not merge or deploy without owner approval.
+
 ## Phase 0 — Repository and engineering controls
 - Inspect the repository and existing stack before changing files.
 - Establish lint, formatting, type-check, unit-test, and secret-scanning commands.
@@ -10,7 +18,7 @@ Execute one phase at a time. Do not silently skip acceptance criteria. Each phas
 
 ## Phase 1 — Identity, organizations, authorization
 - Implement authentication adapter, user profiles, organizations, role/permission model.
-- Implement resource-level authorization and database RLS policies.
+- Implement resource-level authorization through Frappe DocType permissions, `has_permission`, `permission_query_conditions`, owner/organization scoping and server-side API checks on MariaDB. Do not add PostgreSQL RLS or a parallel database writer.
 - Add cross-organization negative tests before building customer workflows.
 
 ## Phase 2 — Module registry and admin governance

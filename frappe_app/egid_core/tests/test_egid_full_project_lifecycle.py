@@ -23,6 +23,68 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             user.insert(ignore_permissions=True)
         return email
 
+    def _make_staff_user(self, email, first_name, role):
+        """Create and verify staff fixtures under Administrator, independent of the test actor."""
+        original_user = frappe.session.user
+        try:
+            frappe.set_user("Administrator")
+            if not frappe.db.exists("User", email):
+                user = frappe.get_doc({
+                    "doctype": "User",
+                    "email": email,
+                    "first_name": first_name,
+                    "enabled": 1,
+                    "user_type": "System User",
+                    "send_welcome_email": 0,
+                    "roles": [{"role": role}],
+                })
+                user.insert(ignore_permissions=True)
+
+            user = frappe.get_doc("User", email)
+            if role not in {row.role for row in user.roles}:
+                user.add_roles(role)
+            frappe.clear_cache(user=email)
+            if role not in set(frappe.get_roles(email)):
+                raise AssertionError(f"The dedicated {role} role was not persisted.")
+            return email
+        finally:
+            frappe.set_user(original_user)
+
+    def _make_project_manager(self, suffix):
+        return self._make_staff_user(
+            f"egid-project-manager-{suffix}@example.test",
+            f"EGID Project Manager {suffix}",
+            "EGID Project Manager",
+        )
+
+    def _make_brokerage_officer(self, suffix):
+        return self._make_staff_user(
+            f"egid-brokerage-{suffix}@example.test",
+            f"EGID Brokerage Officer {suffix}",
+            "EGID Brokerage Officer",
+        )
+
+    def _make_system_manager(self, suffix):
+        return self._make_staff_user(
+            f"egid-mandate-approver-{suffix}@example.test",
+            f"EGID Mandate Approver {suffix}",
+            "System Manager",
+        )
+
+    def _make_verification_officer(self, suffix):
+        return self._make_staff_user(
+            f"egid-verification-{suffix}@example.test",
+            f"EGID Verification Officer {suffix}",
+            "EGID Verification Officer",
+        )
+
+    def _make_finance_officer(self, suffix):
+        return self._make_staff_user(
+            f"egid-finance-{suffix}@example.test",
+            f"EGID Finance {suffix}",
+            "EGID Finance Officer",
+        )
+
     def test_client_request_to_project_licensing_milestone_and_owner_portal(self):
         from egid_core.api.v1 import requests, projects, compliance
 
@@ -52,9 +114,21 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             self.assertTrue(service_request.contact_data_consent)
             self.assertTrue(service_request.consent_timestamp)
             self.assertTrue(service_request.privacy_policy_version)
+            self.assertTrue(service_request.consent_text)
+            self.assertTrue(service_request.consent_purpose)
 
-            # 2. Project manager converts the request into one canonical project.
-            frappe.set_user("Administrator")
+            # 2. A dedicated Project Manager converts the request into one canonical project.
+            project_manager_email = self._make_project_manager(suffix)
+            verification_email = self._make_verification_officer(suffix)
+            frappe.set_user(project_manager_email)
+            self.assertEqual(frappe.session.user, project_manager_email)
+            project_manager_roles = set(frappe.get_roles())
+            self.assertIn("EGID Project Manager", project_manager_roles)
+            self.assertNotIn("EGID Finance Officer", project_manager_roles)
+            self.assertTrue(
+                frappe.has_permission("EGID License Compliance Record", "create", user=project_manager_email),
+                f"Project Manager cannot create compliance records; effective roles={sorted(project_manager_roles)}",
+            )
             project_result = projects.create_project_from_service_request(
                 service_request=service_request.name,
                 project_title=f"مصنع تجريبي - {suffix}",
@@ -72,6 +146,32 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
                 project.name,
             )
 
+            # Linking a second service request to an existing project must use
+            # the dedicated Service Request project-link workflow flag.
+            frappe.set_user(client_email)
+            additional_request = requests.create_service_request(
+                request_type="Industrial Opportunity",
+                subject=f"طلب مرتبط إضافي {suffix}",
+                contact_name="عميل اختبار دورة كاملة",
+                contact_phone="01000000002",
+                contact_email=client_email,
+                contact_data_consent=1,
+            )
+            frappe.set_user(project_manager_email)
+            projects.add_project_reference(
+                project=project.name,
+                reference_type="Service Request",
+                reference_name=additional_request["name"],
+                relationship="Supporting Record",
+            )
+            self.assertEqual(
+                frappe.db.get_value(
+                    "EGID Service Request", additional_request["name"], "project_reference"
+                ),
+                project.name,
+            )
+            self.assertFalse(frappe.flags.get("egid_service_request_project_link_action", False))
+
             # Duplicate conversion must fail closed and must not create another project.
             with self.assertRaises(Exception):
                 projects.create_project_from_service_request(
@@ -84,6 +184,9 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             )
 
             # 3. Project lifecycle and licensing/compliance record are linked.
+            # Compliance preparation is a Project Manager responsibility; execute it
+            # under that dedicated actor rather than the customer session.
+            frappe.set_user(project_manager_email)
             compliance_result = compliance.create_license_compliance_record(
                 license_subject=f"ترخيص تشغيل مصنع {suffix}",
                 license_type="Industrial Operating License",
@@ -138,13 +241,16 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
                 milestone=milestone_result["milestone"],
                 status="In Progress",
             )
+            frappe.set_user(verification_email)
             completed_milestone = projects.update_egid_project_milestone(
                 project=project.name,
                 milestone=milestone_result["milestone"],
                 status="Completed",
             )
+            frappe.set_user(project_manager_email)
             self.assertEqual(completed_milestone["status"], "Completed")
             self.assertTrue(completed_milestone["completed_on"])
+            self.assertEqual(completed_milestone["completed_by"], verification_email)
 
             # 5. Move the project forward; backwards movement is prohibited.
             projects.transition_egid_project(
@@ -161,7 +267,33 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
                     project=project.name, project_stage="Opportunity",
                 )
 
-            # 6. Internal activity remains outside the customer-facing portal.
+            # 6. Walk the canonical lifecycle forward through operation and expansion.
+            for stage in (
+                "Feasibility", "Site Selection", "Land / Facility Acquisition",
+                "Licensing", "Design & Engineering", "Financing", "Procurement",
+                "Construction & Installation", "Pre-Operation", "Operation", "Expansion",
+            ):
+                lifecycle_result = projects.transition_egid_project(
+                    project=project.name,
+                    project_stage=stage,
+                    note="اجتياز مرحلة دورة الحياة: " + stage,
+                )
+                self.assertEqual(lifecycle_result["project_stage"], stage)
+
+            project.reload()
+            project.actual_completion_date = frappe.utils.nowdate()
+            project.save()
+            frappe.set_user(verification_email)
+            completed = projects.transition_egid_project(
+                project=project.name,
+                project_status="Completed",
+                note="اكتملت دورة المشروع بعد التشغيل والتوسع.",
+            )
+            frappe.set_user(project_manager_email)
+            self.assertEqual(completed["project_status"], "Completed")
+            self.assertEqual(completed["project_stage"], "Closed")
+
+            # 7. Internal activity remains outside the customer-facing portal.
             projects.add_egid_project_comment(
                 project=project.name, content="ملاحظة داخلية سرية للاختبار."
             )
@@ -170,19 +302,19 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
                 "EGID_INTERNAL_ONLY_SENTINEL",
             )
 
-            # 7. Customer portal exposes only the authenticated owner's request/project.
+            # 8. Customer portal exposes only the authenticated owner's request/project.
             frappe.set_user(client_email)
             portal = projects.get_my_egid_portal_overview()
             self.assertEqual(portal["scope"], "owner_only")
             self.assertEqual(portal["customer"], client_email)
-            self.assertEqual(portal["total_requests"], 1)
+            self.assertEqual(portal["total_requests"], 2)
             self.assertEqual(portal["total_projects"], 1)
             self.assertEqual(portal["projects"][0]["name"], project.name)
             self.assertTrue(portal["projects"][0]["milestones"])
             self.assertNotIn("internal_notes", portal["projects"][0])
             self.assertNotIn("EGID_INTERNAL_ONLY_SENTINEL", str(portal))
 
-            # Another authenticated customer must not see this customer's records.
+            # 9. Another authenticated customer must not see this customer's records.
             frappe.set_user(other_client_email)
             other_portal = projects.get_my_egid_portal_overview()
             self.assertEqual(other_portal["scope"], "owner_only")
@@ -219,7 +351,8 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             self.assertEqual(asset_result["verification_status"], "Pending Review")
             self.assertEqual(asset_result["publication_status"], "Unpublished")
 
-            frappe.set_user("Administrator")
+            verification_email = self._make_verification_officer(suffix)
+            frappe.set_user(verification_email)
             assets.review_asset(asset=asset_name, decision="Verified", notes="مراجعة اختبارية.")
             assets.publish_asset(asset=asset_name)
             asset = frappe.get_doc("EGID Industrial Asset", asset_name)
@@ -235,8 +368,17 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
                 contact_phone="01000000002",
                 contact_email=client_email,
                 message="طلب معاينة وشراء.",
+                contact_data_consent=1,
             )
-            frappe.set_user("Administrator")
+            inquiry = frappe.get_doc("EGID Asset Inquiry", inquiry_result["name"])
+            self.assertTrue(inquiry.contact_data_consent)
+            self.assertTrue(inquiry.consent_text)
+            self.assertTrue(inquiry.consent_timestamp)
+            self.assertEqual(inquiry.privacy_policy_version, "2026-12-14")
+            self.assertTrue(inquiry.consent_purpose)
+            brokerage_email = self._make_brokerage_officer(suffix)
+            mandate_approver_email = self._make_system_manager(suffix)
+            frappe.set_user(brokerage_email)
             case = frappe.get_doc({
                 "doctype": "EGID Brokerage Case",
                 "subject": f"وساطة شراء مصنع {suffix}",
@@ -272,7 +414,9 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             })
             mandate.insert()
             brokerage.submit_mandate(mandate.name)
+            frappe.set_user(mandate_approver_email)
             brokerage.approve_mandate(mandate.name)
+            frappe.set_user(brokerage_email)
             self.assertEqual(
                 frappe.db.get_value("EGID Brokerage Mandate", mandate.name, "status"), "Active"
             )
@@ -318,6 +462,8 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             )
 
             # 4. A completed brokerage deal converts to one canonical EGID project.
+            project_manager_email = self._make_project_manager(suffix)
+            frappe.set_user(project_manager_email)
             project_result = projects.create_project_from_brokerage_deal(
                 brokerage_deal=deal.name,
                 project_title=f"تطوير المصنع بعد الاستحواذ - {suffix}",
@@ -339,7 +485,25 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
                     project_type="Factory / Facility Development",
                 )
 
-            # 5. Commission is derived from the approved mandate snapshot, never free-entered.
+            # 5. Commission issuance belongs to a dedicated Finance Officer account,
+            # never Administrator / EGID Owner or a dual-role owner account.
+            finance_email = self._make_finance_officer(suffix)
+            frappe.set_user(finance_email)
+            self.assertEqual(frappe.session.user, finance_email)
+            finance_roles = set(frappe.get_roles())
+            self.assertIn("EGID Finance Officer", finance_roles)
+            self.assertFalse(
+                finance_roles.intersection({
+                    "System Manager", "EGID Owner", "EGID Project Manager",
+                    "EGID Verification Officer", "EGID Brokerage Officer",
+                    "EGID Read Only Auditor",
+                }),
+                f"Finance test actor has conflicting effective roles: {sorted(finance_roles)}",
+            )
+            self.assertTrue(
+                frappe.has_permission("EGID Brokerage Commission", "create", user=finance_email),
+                f"Finance Officer cannot create commission records; effective roles={sorted(finance_roles)}",
+            )
             commission = frappe.get_doc({
                 "doctype": "EGID Brokerage Commission",
                 "commission_reference": f"COMMISSION-{suffix}",
@@ -347,6 +511,13 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
                 "currency": "EGP",
                 "status": "Pending",
             })
+            self.assertEqual(frappe.session.user, finance_email)
+            self.assertTrue(
+                frappe.has_permission(
+                    "EGID Brokerage Commission", "create", doc=commission, user=finance_email
+                ),
+                "Finance Officer must retain document-level create permission for a new commission.",
+            )
             commission.insert()
             self.assertEqual(float(commission.base_amount), 5000000.0)
             self.assertEqual(float(commission.commission_value_snapshot), 2.0)

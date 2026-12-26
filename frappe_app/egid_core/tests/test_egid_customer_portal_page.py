@@ -14,8 +14,8 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
         page = (route_root / "egid-portal.html").read_text()
         controller = (route_root / "egid_portal.py").read_text()
         self.assertIn("get_my_egid_portal_overview", page)
-        self.assertIn("EGID Client", controller)
-        self.assertIn("frappe.PermissionError", controller)
+        self.assertIn("require_egid_client", controller)
+        self.assertIn('require_egid_client("customer_portal_page_access")', controller)
         self.assertIn('type:"GET"', page)
         self.assertIn('scope !== "owner_only"', page)
         # The portal may render the approved financial_summary projection, but must
@@ -53,6 +53,7 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
             patch.dict(frappe.session, {"user": "client@example.test"}),
             patch("egid_core.api.v1.projects.frappe.get_roles", return_value=["EGID Client"]),
             patch("egid_core.api.v1.projects.frappe.get_all", side_effect=[[frappe._dict(name="REQ-1")], [], [], []]) as get_all,
+            patch("egid_core.api.v1.shared_access.shared_with", return_value={"requests": [], "projects": []}),
         ):
             result = projects.get_my_egid_portal_overview()
 
@@ -92,13 +93,14 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
         with (
             patch.dict(frappe.session, {"user": "client@example.test"}),
             patch("egid_core.www.egid_portal.frappe.get_roles", return_value=["EGID Client"]),
-            patch("egid_core.www.egid_portal.frappe.db.get_value", side_effect=["Client Name", "client@example.test"]),
+            patch("egid_core.www.egid_portal.frappe.db.get_value", side_effect=["Client Name", "client@example.test", "ar"]),
         ):
             context = frappe._dict()
             egid_portal.get_context(context)
 
         self.assertEqual(context.customer_name, "Client Name")
         self.assertEqual(context.customer_email, "client@example.test")
+        self.assertEqual(context.language, "ar")
         self.assertEqual(context.show_sidebar, False)
 
 
@@ -110,14 +112,24 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
         self.assertEqual(egid_items[0].get("reference_doctype"), "EGID Service Request")
 
     def test_after_migrate_synchronizes_native_portal_menu(self):
-        from egid_core.install import after_migrate
+        from egid_core import install
 
         settings = frappe._dict(sync_menu=lambda: None)
         with (
-            patch("egid_core.install.ensure_roles"),
-            patch("egid_core.install.frappe.db.exists", return_value=True),
-            patch("egid_core.install.frappe.get_single", return_value=settings) as get_single,
+            patch.object(install, "ensure_roles"),
+            patch.object(install, "ensure_configured_owner_roles"),
+            patch.object(install, "ensure_erpnext_finance_doc_permissions"),
+            patch.object(install, "seed_service_catalog_drafts"),
+            patch("egid_core.api.v1.assets.ensure_plot18_reference_draft"),
+            patch.object(
+                install.frappe.db,
+                "exists",
+                side_effect=lambda doctype, name=None: (
+                    doctype == "DocType" and name in {"EGID Industrial Asset", "Portal Settings"}
+                ),
+            ),
+            patch.object(install.frappe, "get_single", return_value=settings) as get_single,
         ):
-            after_migrate()
+            install.after_migrate()
 
         get_single.assert_called_once_with("Portal Settings")

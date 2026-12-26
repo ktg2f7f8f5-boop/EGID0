@@ -1,0 +1,263 @@
+{
+  "doctype": "DocType",
+  "name": "EGID Store Product",
+  "module": "EGID Services",
+  "custom": 0,
+  "istable": 0,
+  "track_changes": 1,
+  "autoname": "format:EGID-PRD-{#####}",
+  "title_field": "title_ar",
+  "search_fields": "title_ar,title_en,category",
+  "fields": [
+    {
+      "fieldname": "is_demo",
+      "label": "Demo Product",
+      "fieldtype": "Check",
+      "default": "0",
+      "set_only_once": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1,
+      "description": "Shown to customers with a demo label. Needs no supplier or review, and can be edited or deleted at any time."
+    },
+    {
+      "fieldname": "title_ar",
+      "label": "Arabic Product Name",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "title_en",
+      "label": "English Product Name",
+      "fieldtype": "Data",
+      "reqd": 1
+    },
+    {
+      "fieldname": "category",
+      "label": "Store Category",
+      "fieldtype": "Select",
+      "options": "Production & Packaging Lines\nIndustrial Machinery\nSpare Parts & Supplies\nIndustrial Materials\nEnergy & Operations",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "item",
+      "label": "ERPNext Item",
+      "fieldtype": "Link",
+      "options": "Item",
+      "mandatory_depends_on": "eval:!doc.is_demo",
+      "depends_on": "eval:!doc.is_demo"
+    },
+    {
+      "fieldname": "supplier",
+      "label": "Supplier",
+      "fieldtype": "Link",
+      "options": "Supplier",
+      "in_standard_filter": 1,
+      "description": "Internal only. Customers never see the supplier name.",
+      "mandatory_depends_on": "eval:!doc.is_demo",
+      "depends_on": "eval:!doc.is_demo"
+    },
+    {
+      "fieldname": "image",
+      "label": "Product Image",
+      "fieldtype": "Attach Image",
+      "description": "Must be a public file. Use only images EGID may publish."
+    },
+    {
+      "fieldname": "content_section",
+      "label": "Product Content",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "description_ar",
+      "label": "Arabic Description",
+      "fieldtype": "Small Text",
+      "reqd": 1
+    },
+    {
+      "fieldname": "description_en",
+      "label": "English Description",
+      "fieldtype": "Small Text",
+      "reqd": 1
+    },
+    {
+      "fieldname": "specifications_ar",
+      "label": "Arabic Specifications",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "specifications_en",
+      "label": "English Specifications",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "claims_section",
+      "label": "Supplier Claims",
+      "fieldtype": "Section Break",
+      "description": "A claim without EGID verification is shown to customers as not verified."
+    },
+    {
+      "fieldname": "stock_status",
+      "label": "Stock Status",
+      "fieldtype": "Select",
+      "options": "\nIn Stock\nMade to Order\nOut of Stock"
+    },
+    {
+      "fieldname": "stock_status_verified",
+      "label": "Stock Status Verified",
+      "fieldtype": "Check",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "lead_time_days",
+      "label": "Lead Time (Days)",
+      "fieldtype": "Int",
+      "non_negative": 1
+    },
+    {
+      "fieldname": "lead_time_verified",
+      "label": "Lead Time Verified",
+      "fieldtype": "Check",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "warranty_months",
+      "label": "Warranty (Months)",
+      "fieldtype": "Int",
+      "non_negative": 1
+    },
+    {
+      "fieldname": "warranty_verified",
+      "label": "Warranty Verified",
+      "fieldtype": "Check",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "certifications",
+      "label": "Certifications",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "certifications_verified",
+      "label": "Certifications Verified",
+      "fieldtype": "Check",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "review_section",
+      "label": "Review and Publication",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "source_evidence",
+      "label": "Source Evidence",
+      "fieldtype": "Small Text",
+      "description": "Internal. Where the product details came from, such as a data sheet or an official supplier letter."
+    },
+    {
+      "fieldname": "publication_status",
+      "label": "Publication Status",
+      "fieldtype": "Select",
+      "options": "Draft\nIn Review\nApproved\nPublished",
+      "default": "Draft",
+      "in_list_view": 1,
+      "in_standard_filter": 1,
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "supplier_identity_verified",
+      "label": "Supplier Identity Verified",
+      "fieldtype": "Check",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "last_verified_on",
+      "label": "Last Verified On",
+      "fieldtype": "Date",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "review_notes",
+      "label": "Internal Review Notes",
+      "fieldtype": "Small Text",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "reviewed_by",
+      "label": "Reviewed By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "reviewed_on",
+      "label": "Reviewed On",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "published_by",
+      "label": "Published By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "published_on",
+      "label": "Published On",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "no_copy": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "EGID Project Manager",
+      "read": 1,
+      "report": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    },
+    {
+      "role": "EGID Verification Officer",
+      "read": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Brokerage Officer",
+      "read": 1,
+      "report": 1
+    },
+    {
+      "role": "System Manager",
+      "read": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Owner",
+      "read": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Read Only Auditor",
+      "read": 1,
+      "report": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC"
+}

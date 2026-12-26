@@ -9,6 +9,10 @@ on:
       - EGID-UNIFIED-FRAPPE-CORE
   workflow_dispatch:
 
+concurrency:
+  group: egid-frappe-runtime-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -27,13 +31,13 @@ jobs:
           docker network create egid-runtime-test
           docker run -d --name egid-db --network egid-runtime-test \
             -e MARIADB_ROOT_PASSWORD=egid_ci_root \
-            mariadb:11.8 \
+            ghcr.io/mariadb/mariadb:11.8-noble \
             --character-set-server=utf8mb4 \
             --collation-server=utf8mb4_unicode_ci \
             --skip-character-set-client-handshake \
             --innodb-snapshot-isolation=OFF
-          docker run -d --name egid-redis-cache --network egid-runtime-test redis:7-alpine
-          docker run -d --name egid-redis-queue --network egid-runtime-test redis:7-alpine
+          docker run -d --name egid-redis-cache --network egid-runtime-test public.ecr.aws/docker/library/redis:7-alpine
+          docker run -d --name egid-redis-queue --network egid-runtime-test public.ecr.aws/docker/library/redis:7-alpine
           for attempt in $(seq 1 60); do
             if docker exec egid-db mariadb-admin ping -h 127.0.0.1 -uroot -pegid_ci_root --silent >/dev/null 2>&1; then
               break
@@ -44,10 +48,10 @@ jobs:
           docker exec egid-redis-cache redis-cli ping | grep -q PONG
           docker exec egid-redis-queue redis-cli ping | grep -q PONG
 
-      - name: Start official Frappe v16 runtime image
+      - name: Start official Frappe v16 build image
         run: |
           docker run -d --name egid-backend --network egid-runtime-test \
-            --entrypoint bash frappe/erpnext:v16.63.0 -lc "sleep infinity"
+            --entrypoint bash ghcr.io/frappe/build:version-16 -lc "sleep infinity"
 
       - name: Install Yarn Classic for Frappe app builds
         shell: bash
@@ -66,14 +70,28 @@ jobs:
             /usr/local/bin/yarn --version
           '
 
+      - name: Initialize pinned Frappe v16 Bench and ERPNext
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec -u frappe egid-backend bash -lc '
+            set -euo pipefail
+            cd /home/frappe
+            bench init --frappe-branch v16.63.0 \
+              --frappe-path https://github.com/frappe/frappe \
+              --no-procfile --no-backups --skip-redis-config-generation \
+              --verbose /home/frappe/frappe-bench
+            cd /home/frappe/frappe-bench
+            bench get-app --branch v16.63.0 erpnext https://github.com/frappe/erpnext
+            bench build --apps frappe,erpnext
+          '
+
       - name: Install EGID app into disposable Bench
         shell: bash
         run: |
           set -euo pipefail
           docker exec egid-backend mkdir -p /home/frappe/frappe-bench/apps/egid_core
-          docker exec egid-backend mkdir -p /home/frappe/frappe-bench/apps/egid_core/egid_core
-          docker cp frappe_app/egid_core/. egid-backend:/home/frappe/frappe-bench/apps/egid_core/egid_core/
-          docker cp frappe_app/setup.py egid-backend:/home/frappe/frappe-bench/apps/egid_core/setup.py
+          docker cp frappe_app/. egid-backend:/home/frappe/frappe-bench/apps/egid_core/
           docker exec -u root egid-backend chown -R frappe:"$(docker exec egid-backend id -gn frappe)" /home/frappe/frappe-bench/apps/egid_core
           docker exec -u frappe egid-backend bash -lc '
             set -euo pipefail
@@ -83,8 +101,9 @@ jobs:
             node --version
             command -v yarn
             yarn --version
-            ./env/bin/pip install -e apps/egid_core
-            bench get-app --branch version-16 crm https://github.com/frappe/crm
+            bench pip install -e apps/egid_core
+            bench get-app --branch v16.9.0 crm https://github.com/frappe/crm
+            test "$(git -C apps/crm rev-parse HEAD)" = "77a694a4e0c6820781923654da9b48237ec53b96"
             bench build --app crm
             printf "\negid_core\n" >> sites/apps.txt
             bench set-config -g db_host egid-db
@@ -100,8 +119,8 @@ jobs:
               --admin-password=egid_ci_admin \
               --install-app erpnext \
               egid.local
-            bench --site egid.local install-app egid_core
             bench --site egid.local install-app crm
+            bench --site egid.local install-app egid_core
           '
 
       - name: Run Frappe migrations and app tests

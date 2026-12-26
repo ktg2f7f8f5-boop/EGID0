@@ -1,7 +1,7 @@
 {% extends "templates/web.html" %}
 
 {% block page_content %}
-<div class="egid-onboarding" dir="rtl">
+<div class="egid-onboarding" lang="{{ interface_language }}" dir="{{ 'rtl' if interface_language == 'ar' else 'ltr' }}">
   <style>
     .egid-onboarding{max-width:760px;margin:28px auto;padding:20px;font-family:inherit;color:var(--text-color)}
     .egid-onboarding .panel{background:var(--card-bg);border:1px solid var(--border-color);border-radius:16px;padding:24px;box-shadow:0 8px 28px rgba(0,0,0,.06);margin-bottom:16px}
@@ -21,53 +21,53 @@
   </style>
 
   <section class="panel">
-    <div class="muted">EGID / بوابة مصر للتنمية الصناعية</div>
-    <h1>طلب تسجيل عميل</h1>
-    <p class="muted">أرسل بياناتك لمراجعتها والتحقق منها. إرسال الطلب لا ينشئ صلاحية عميل ولا يتيح الوصول إلى بيانات المنصة قبل اعتماد EGID.</p>
-    <p class="muted">لإكمال التفعيل، يجب أن يكون لديك حساب Frappe من نوع Website User. إنشاء حساب Frappe يتطلب بريداً إلكترونياً؛ ويمكنك إضافة رقم الهاتف كوسيلة تواصل ومطابقته مع الطلب. إذا لم يكن لديك حساب، <a href="/login#signup">أنشئ حساب دخول أولاً</a>. طلب التسجيل وحده أو إنشاء حساب Frappe لا يمنح صلاحية EGID قبل الاعتماد البشري.</p>
+    <div class="muted">EGID / {{ _("بوابة مصر للتنمية الصناعية") }}</div>
+    <h1>{{ _("طلب تسجيل عميل") }}</h1>
+    <p class="muted">{{ _("أرسل بياناتك لمراجعتها والتحقق منها. إرسال الطلب لا ينشئ صلاحية عميل ولا يتيح الوصول إلى بيانات المنصة قبل اعتماد EGID.") }}</p>
+    <p class="muted">{{ _("لإكمال التفعيل، يجب أن يكون لديك حساب Frappe من نوع Website User. إنشاء حساب Frappe يتطلب بريداً إلكترونياً؛ ويمكنك إضافة رقم الهاتف كوسيلة تواصل ومطابقته مع الطلب. إذا لم يكن لديك حساب،") }} <a href="/login#signup">{{ _("أنشئ حساب دخول أولاً") }}</a>{{ _(". طلب التسجيل وحده أو إنشاء حساب Frappe لا يمنح صلاحية EGID قبل الاعتماد البشري.") }}</p>
 
     <form id="egid-onboarding-form">
-      <label for="applicant_name">الاسم الكامل *</label>
+      <label for="applicant_name">{{ _("الاسم الكامل *") }}</label>
       <input id="applicant_name" name="applicant_name" required minlength="2" maxlength="140" autocomplete="name">
-      <label for="company_name">اسم الشركة</label>
+      <label for="company_name">{{ _("اسم الشركة") }}</label>
       <input id="company_name" name="company_name" maxlength="140" autocomplete="organization">
-      <label for="email">البريد الإلكتروني</label>
+      <label for="email">{{ _("البريد الإلكتروني") }}</label>
       <input id="email" name="email" type="email" maxlength="140" autocomplete="email">
-      <label for="phone">رقم الهاتف</label>
+      <label for="phone">{{ _("رقم الهاتف") }}</label>
       <input id="phone" name="phone" type="tel" maxlength="40" autocomplete="tel">
-      <label for="preferred_channel">وسيلة التواصل المفضلة</label>
+      <label for="preferred_channel">{{ _("وسيلة التواصل المفضلة") }}</label>
       <select id="preferred_channel" name="preferred_channel">
-        <option value="Phone">الهاتف</option>
-        <option value="Email">البريد الإلكتروني</option>
-        <option value="WhatsApp">واتساب</option>
+        <option value="Phone">{{ _("الهاتف") }}</option>
+        <option value="Email">{{ _("البريد الإلكتروني") }}</option>
+        <option value="WhatsApp">{{ _("واتساب") }}</option>
       </select>
       <label class="consent">
         <input id="privacy_consent" type="checkbox" required>
-        <span>أوافق على استخدام بيانات التواصل لمراجعة طلب التسجيل والرد عليه وفق سياسة الخصوصية وقانون حماية البيانات رقم 151 لسنة 2020.</span>
+        <span>{{ _("أوافق على استخدام بيانات التواصل لمراجعة طلب التسجيل والرد عليه وفق سياسة الخصوصية وقانون حماية البيانات رقم 151 لسنة 2020.") }}</span>
       </label>
-      <button id="submit-onboarding" type="submit">إرسال طلب التسجيل</button>
+      <button id="submit-onboarding" type="submit">{{ _("إرسال طلب التسجيل") }}</button>
       <div id="onboarding-notice" class="notice" role="status" aria-live="polite"></div>
       <div id="onboarding-tracking" class="tracking" aria-live="polite">
-        <strong>احتفظ ببيانات متابعة الطلب</strong>
-        <p class="muted">لن نعرض رمز المتابعة مرة أخرى بعد مغادرة هذه الصفحة.</p>
-        <label>رقم الطلب</label>
+        <strong>{{ _("احتفظ ببيانات متابعة الطلب") }}</strong>
+        <p class="muted">{{ _("لن نعرض رمز المتابعة مرة أخرى بعد مغادرة هذه الصفحة.") }}</p>
+        <label>{{ _("رقم الطلب") }}</label>
         <code id="issued-application-id"></code>
-        <label>رمز المتابعة السري</label>
+        <label>{{ _("رمز المتابعة السري") }}</label>
         <code id="issued-status-token"></code>
-        <p class="muted">استخدم الرقم والرمز في قسم متابعة الطلب أدناه.</p>
+        <p class="muted">{{ _("استخدم الرقم والرمز في قسم متابعة الطلب أدناه.") }}</p>
       </div>
     </form>
   </section>
 
   <section class="panel">
-    <h2>متابعة طلب التسجيل</h2>
-    <p class="muted">أدخل رقم الطلب ورمز المتابعة اللذين ظهرا بعد الإرسال. لا تشارك رمز المتابعة مع أي شخص.</p>
+    <h2>{{ _("متابعة طلب التسجيل") }}</h2>
+    <p class="muted">{{ _("أدخل رقم الطلب ورمز المتابعة اللذين ظهرا بعد الإرسال. لا تشارك رمز المتابعة مع أي شخص.") }}</p>
     <form id="egid-status-form">
-      <label for="status_application_id">رقم الطلب</label>
+      <label for="status_application_id">{{ _("رقم الطلب") }}</label>
       <input id="status_application_id" required maxlength="80" autocomplete="off">
-      <label for="status_token">رمز المتابعة</label>
+      <label for="status_token">{{ _("رمز المتابعة") }}</label>
       <input id="status_token" required maxlength="160" autocomplete="off">
-      <button id="check-onboarding-status" type="submit">عرض حالة الطلب</button>
+      <button id="check-onboarding-status" type="submit">{{ _("عرض حالة الطلب") }}</button>
       <div id="status-notice" class="notice" role="status" aria-live="polite"></div>
     </form>
   </section>
@@ -90,19 +90,19 @@
     const channel=document.getElementById("preferred_channel").value;
     if(!email&&!phone){
       notice.className="notice err";
-      notice.textContent="أدخل البريد الإلكتروني أو رقم الهاتف على الأقل.";
+      notice.textContent={{ _("أدخل البريد الإلكتروني أو رقم الهاتف على الأقل.") | tojson }};
       return;
     }
     if(channel==="Email"&&!email){
-      notice.className="notice err";notice.textContent="أدخل البريد الإلكتروني لوسيلة التواصل المختارة.";return;
+      notice.className="notice err";notice.textContent={{ _("أدخل البريد الإلكتروني لوسيلة التواصل المختارة.") | tojson }};return;
     }
     if((channel==="Phone"||channel==="WhatsApp")&&!phone){
-      notice.className="notice err";notice.textContent="أدخل رقم الهاتف لوسيلة التواصل المختارة.";return;
+      notice.className="notice err";notice.textContent={{ _("أدخل رقم الهاتف لوسيلة التواصل المختارة.") | tojson }};return;
     }
     if(!document.getElementById("privacy_consent").checked)return;
 
     button.disabled=true;tracking.className="tracking";notice.className="notice";
-    notice.textContent="جارٍ إرسال الطلب...";
+    notice.textContent={{ _("جارٍ إرسال الطلب...") | tojson }};
     frappe.call({
       method:"egid_core.api.v1.onboarding.submit_client_onboarding",
       args:{
@@ -122,19 +122,19 @@
           tracking.className="tracking show";
           form.reset();
         }else{
-          notice.className="notice err";notice.textContent="تعذر استلام الطلب. راجع البيانات وحاول مرة أخرى.";
+          notice.className="notice err";notice.textContent={{ _("تعذر استلام الطلب. راجع البيانات وحاول مرة أخرى.") | tojson }};
         }
       },
       error:function(){
         button.disabled=false;notice.className="notice err";
-        notice.textContent="تعذر إرسال الطلب حالياً. يرجى المحاولة لاحقاً.";
+        notice.textContent={{ _("تعذر إرسال الطلب حالياً. يرجى المحاولة لاحقاً.") | tojson }};
       }
     });
   });
 
   statusForm.addEventListener("submit",function(event){
     event.preventDefault();
-    statusButton.disabled=true;statusNotice.className="notice";statusNotice.textContent="جارٍ التحقق...";
+    statusButton.disabled=true;statusNotice.className="notice";statusNotice.textContent={{ _("جارٍ التحقق...") | tojson }};
     frappe.call({
       method:"egid_core.api.v1.onboarding.get_client_onboarding_status",
       args:{
@@ -145,14 +145,14 @@
         statusButton.disabled=false;
         if(response.message&&response.message.status){
           statusNotice.className="notice ok";
-          statusNotice.textContent=response.message.status+" — "+response.message.message;
+          statusNotice.textContent=response.message.status_label+" — "+response.message.message;
         }else{
-          statusNotice.className="notice err";statusNotice.textContent="تعذر التحقق من حالة الطلب.";
+          statusNotice.className="notice err";statusNotice.textContent={{ _("تعذر التحقق من حالة الطلب.") | tojson }};
         }
       },
       error:function(){
         statusButton.disabled=false;statusNotice.className="notice err";
-        statusNotice.textContent="تعذر التحقق من بيانات المتابعة. راجع الرقم والرمز.";
+        statusNotice.textContent={{ _("تعذر التحقق من بيانات المتابعة. راجع الرقم والرمز.") | tojson }};
       }
     });
   });

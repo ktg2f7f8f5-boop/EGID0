@@ -1,53 +1,53 @@
 # EGID0 documentation index
 
-- [Industrial maps and coordinate review](EGID_INDUSTRIAL_MAP_AND_COORDINATE_REVIEW_2026-12-12.md) — verified-coordinate lifecycle, live map behavior, and GIS rollout boundary.
+Use this index as the entry point for current Frappe architecture, implementation decisions, operating status and release evidence.
 
-Use this page as the entry point for project decisions, architecture, and operational status.
+## Current authority and layout
 
-## Current project references
+- [Frappe runtime lock](frappe-runtime-lock.md) — pinned framework, ERPNext and CRM references used by all disposable setup workflows.
 
-- [EGID canonical branch lock and source reconciliation — 2026-12-14](EGID_CANONICAL_BRANCH_AND_SOURCE_RECONCILIATION_2026-12-14.md) — single implementation branch, repository inventory, source-branch dispositions, and Frappe-native completion queue.
+- [Repository layout and naming standard](repository-layout.md) — authoritative ownership of paths, file types, naming conventions, deployment boundaries and safe path-change procedure.
+- [README](../README.md) — active stack, repository layout, setup and security boundaries.
+- [Repository agent instructions](../AGENTS.md) — branch, architecture, security and execution rules.
+- [Frappe application guide](../frappe_app/README.md) — application scope, implementation status and release gates.
+- [Frappe testing guide](../frappe_app/TESTING.md) — disposable Frappe v16 + MariaDB validation.
+- [Frappe v16 completion master plan and AI review gates](EGID_FRAPPE_COMPLETION_MASTER_PLAN_AND_AI_REVIEW_GATES_2026-12-12.md).
+- [Current readiness](CURRENT_READINESS_2026-12-12.md) — dated Frappe readiness snapshot; verify against the current commit before relying on it.
+- [Canonical branch and source reconciliation](EGID_CANONICAL_BRANCH_AND_SOURCE_RECONCILIATION_2026-12-14.md) — branch inventory, source dispositions and Frappe-native completion queue.
 
-- [Frappe v16 reverse engineering and EGID domain design](FRAPPE_V16_REVERSE_ENGINEERING_AND_EGID_DOMAIN_DESIGN_2026-12-12.md)
-- [EGID Frappe completion master plan and AI review gates](EGID_FRAPPE_COMPLETION_MASTER_PLAN_AND_AI_REVIEW_GATES_2026-12-12.md) — phased build order, canonical ownership, Codex evidence, reviewer boundaries and release acceptance. — source-level analysis of document lifecycle, workflow, permissions, CRM, ERPNext accounting and EGID gaps.
+## Product and domain references
 
-- [README](../README.md) — setup, test workflows, configuration, and security boundaries.
-- [Project charter](../PROJECT_CHARTER.md) — purpose, scope, sectors, and operating principles.
-- [Implementation baseline](../IMPLEMENTATION-BASELINE.md) — initial operating model, industrial-property lifecycle, roles, and bilingual requirements.
-- [Security baseline](../SECURITY_BASELINE.md) — required privacy, security, AI, storage, and release controls.
-- [Logical architecture](ARCHITECTURE.md) — platform-wide architecture and integration principles.
-- [EGID0 engineering baseline](EGID0_ENGINEERING_BASELINE.md) — EGID0 stack, data domains, and operating rules.
-- [Central AI Audit Office architecture](AI_AUDIT_OFFICE_ARCHITECTURE.md) — approved self-hosted multi-model audit architecture and security boundaries.
-- [Central AI Audit Office implementation plan](AI_AUDIT_OFFICE_IMPLEMENTATION_PLAN.md) — phased provider, GitHub, sandbox, and approval-gate rollout.
-- [AI Agent Learning & Competency Framework](AI_AGENT_LEARNING_AND_COMPETENCY_FRAMEWORK.md) — seven competency pillars and seven-stage controlled learning lifecycle.
-- [AI Agent Role Profiles](AI_AGENT_ROLE_PROFILES.md) — curricula, responsibilities, output contracts, and boundaries for the three foundation roles.
-- [Agent Evaluation & Quality Gates](AI_AGENT_EVALUATION_AND_QUALITY_GATES.md) — scoring, hard-fail conditions, benchmarks, and recertification rules.
-- [AI Agent Foundation Runbook](AI_AGENT_FOUNDATION_RUNBOOK.md) — ordered setup, synthetic scenarios, owner prerequisites, and completion evidence.
-- [Project structure and release gates](PROJECT_STRUCTURE_AND_RELEASE_GATES.md) — source-file responsibilities, environment configuration, applied migrations, and remaining release gates.
-- [Structure reorganization v2](STRUCTURE_REORGANIZATION_V2.md) — target modular-monolith layout, dependency rules, and gated extraction sequence.
-- [Role, platform and agent separation](ROLE_PLATFORM_AGENT_SEPARATION.md) — portal boundaries, human roles, machine identities, least privilege, and separation-of-duties controls.
-- [Current engineering audit](ENGINEERING_AUDIT_2026-12-03.md) — latest verified repository, Supabase, and readiness state.
-- [Selective source-branch audit — 2026-12-14](../reports/agent-reviews/2026-12-14-frappe-source-branch-audit.md) — eight-branch comparison, EGID3 reference findings, and selective-port decisions.
+- [Project charter](../PROJECT_CHARTER.md) — purpose, scope, sectors and operating principles.
+- [Domain requirements](../DOMAIN_REQUIREMENTS.md) — business domains and lifecycle requirements.
+- [Modules](../MODULES.md) — EGID module map.
+- [EGID master product and operating specification](EGID0_MASTER_PRODUCT_AND_OPERATING_SPEC_AR.md).
+- [Industrial maps and coordinate review](EGID_INDUSTRIAL_MAP_AND_COORDINATE_REVIEW_2026-12-12.md) — coordinate provenance, map behavior and GIS rollout boundary.
+- [Central project module](EGID_CENTRAL_PROJECT_MODULE_2026-12-12.md) — lifecycle record, linked domain records, milestones and accountability matrix.
+- [Customer guide and navigation](EGID_CUSTOMER_GUIDE_AND_NAVIGATION_2026-12-13.md).
+- [Brokerage ERPNext invoice integration contract](EGID_BROKERAGE_ERPNext_INVOICE_INTEGRATION_CONTRACT_2026-12-12.md).
+- [Role, platform and agent separation](ROLE_PLATFORM_AGENT_SEPARATION.md) — human roles, machine identities and least-privilege boundaries.
 
-- [مراجعة جاهزية دورة الوساطة الصناعية](../reports/ai/2026-12-07-brokerage-workflow-readiness.md) — مخطط الجداول، RLS، سجل التدقيق، الفجوات والخطوات التالية.
+## Architecture, security and operations
 
-- [التنفيذ التشغيلي لدورة الوساطة](../reports/ai/2026-12-07-brokerage-workflow-readiness.md) — المعاينات والعروض والصفقات والعمولات ونتائج الاختبارات وحدود التحقق.
+- [Frappe v16 reverse engineering and EGID domain design](FRAPPE_V16_REVERSE_ENGINEERING_AND_EGID_DOMAIN_DESIGN_2026-12-12.md).
+- [Frappe capability inventory and adoption matrix](FRAPPE_V16_CAPABILITY_INVENTORY_AND_ADOPTION_MATRIX.md).
+- [Unified core architecture](EGID_UNIFIED_CORE_ARCHITECTURE.md).
+- [AI agent architecture](AI_AGENT_ARCHITECTURE.md).
+- [AI agent quality gates](AI_AGENT_EVALUATION_AND_QUALITY_GATES.md).
+- [AI operations center MVP](EGID_AI_OPERATIONS_CENTER_MVP_2026-12-12.md).
+- [Security baseline](../SECURITY_BASELINE.md) — required privacy, security, AI and release controls.
+- [Backup and disaster recovery plan](EGID_BACKUP_AND_DISASTER_RECOVERY_PLAN_2026-12-12.md).
+- [Runtime backup/restore drill runbook](EGID_RUNTIME_BACKUP_RESTORE_DRILL_RUNBOOK_2026-12-12.md).
 
 ## Historical records
 
-- [Initial security review snapshot](archive/SECURITY_REVIEW_HISTORICAL_2026-12-03.md) — retained for audit history; superseded by the current engineering audit.
+The 2026-12-03 React/Vite/Supabase implementation, database/security audits, password-policy report and Supabase/PostGIS remediation notes are preserved in the separate branch `archive/react-supabase-original`. They are not active Frappe documentation, configuration, dependencies or runtime instructions. Do not use those historical records to direct current Frappe operations.
 
 ## Maintenance rules
 
 - Keep one canonical current engineering audit and date historical snapshots.
+- New documentation uses lowercase `kebab-case.md`; retain established names until inbound links are traced.
 - Do not duplicate documentation names with case-only differences; this breaks checkouts on case-insensitive filesystems.
-- Record database migration versions exactly as they appear in the live migration history.
-- Separate verified implementation, pending work, and production release blockers.
-
-## New product references
-
-- [الوثيقة المرجعية الشاملة للمنتج والتشغيل](EGID0_MASTER_PRODUCT_AND_OPERATING_SPEC_AR.md)
-- [EGID account role and permission presentation](EGID_ACCOUNT_ROLE_PERMISSION_PRESENTATION_2026-12-12.md) — actual Frappe session roles, capabilities, DocType permissions and static-preview boundary.
-- [EGID Central Project Record and Responsibility Matrix](EGID_CENTRAL_PROJECT_MODULE_2026-12-12.md) — canonical project lifecycle record, linked domain records, milestones and service/accountability matrix.
-- [EGID v29 UI reference reverse-engineering and adoption plan](EGID_V29_UI_REFERENCE_REVERSE_ENGINEERING_AND_ADOPTION_2026-12-12.md) — extracted UX, product modules, safe adoption decisions and Frappe implementation order.
-- [EGID expert scheduling port — 2026-12-14](../reports/agent-reviews/2026-12-14-expert-scheduling-port.md) — EGID3-to-EGID0 adaptation, ownership/security rules, and test acceptance gates.
+- Record migration versions exactly as used by the active Frappe app.
+- Separate verified implementation, pending work and production release blockers.
+- Do not treat historical database findings as instructions to mutate the current Frappe/MariaDB system.

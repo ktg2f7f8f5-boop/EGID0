@@ -19,7 +19,7 @@ MAX_HISTORY_ITEMS = 8
 MAX_HISTORY_CHARS = 8000
 ALLOWED_PAGE_ROUTES = {"home", "opps", "asset", "addAsset", "services", "project", "workspace", "consult", "lic", "admin", "experts", "export", "comms", "settings", "finance", "brokerage", "requests"}
 INTERNAL_ASSISTANT_ROLES = {
-    "System Manager", "EGID Verification Officer", "EGID Brokerage Officer",
+    "System Manager", "EGID Owner", "EGID Verification Officer", "EGID Brokerage Officer",
     "EGID Finance Officer", "EGID Project Manager", "EGID Read Only Auditor",
     "EGID AI Operations Manager", "EGID AI Agent Supervisor",
 }
@@ -83,9 +83,12 @@ def get_status():
 def _require_internal_assistant_access():
     """Keep the internal AI layer limited to EGID staff and authorized reviewers."""
     user = frappe.session.user
-    if not user or user == "Guest":
+    if not user or user in {"Guest", "Administrator"}:
         return _assistant_error("authentication_required", _("Sign in with an authorized EGID staff account."), 401)
     roles = set(frappe.get_roles(user))
+    from egid_core.security import has_conflicted_egid_roles
+    if has_conflicted_egid_roles(roles):
+        return _assistant_error("assistant_access_denied", _("The internal EGID assistant requires a dedicated role identity."), 403)
     if not roles.intersection(INTERNAL_ASSISTANT_ROLES):
         return _assistant_error("assistant_access_denied", _("The internal EGID assistant is restricted to authorized staff and reviewers."), 403)
     return None

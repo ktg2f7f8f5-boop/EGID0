@@ -4,6 +4,9 @@ Projects are the lifecycle anchor. Domain records remain owned by their
 respective modules and are linked here rather than duplicated.
 """
 import frappe
+from frappe import _
+
+from egid_core.workflow_flags import preserve_workflow_flags
 
 
 STAFF_ROLES = {"System Manager", "EGID Project Manager", "EGID Verification Officer"}
@@ -22,6 +25,14 @@ STATUS_TRANSITIONS = {
     "Cancelled": {"Archived"},
     "Archived": set(),
 }
+RESPONSIBILITY_TRANSITIONS = {
+    "Not Started": {"In Progress", "Deferred"},
+    "In Progress": {"Under Review", "Blocked", "Deferred"},
+    "Under Review": {"In Progress", "Blocked", "Completed"},
+    "Blocked": {"In Progress", "Deferred"},
+    "Deferred": {"Not Started"},
+    "Completed": set(),
+}
 PROJECT_LINK_ROLES = {
     "EGID Service Request": {"System Manager", "EGID Project Manager", "EGID Verification Officer"},
     "EGID Industrial Asset": {"System Manager", "EGID Project Manager", "EGID Verification Officer"},
@@ -33,9 +44,9 @@ PROJECT_LINK_ROLES = {
     "CRM Lead": {"System Manager", "EGID Project Manager", "EGID Verification Officer", "EGID Brokerage Officer"},
     "CRM Deal": {"System Manager", "EGID Project Manager", "EGID Brokerage Officer"},
     "CRM Organization": {"System Manager", "EGID Project Manager", "EGID Verification Officer", "EGID Brokerage Officer"},
-    "Sales Invoice": {"System Manager", "EGID Project Manager", "EGID Finance Officer"},
-    "Purchase Invoice": {"System Manager", "EGID Project Manager", "EGID Finance Officer"},
-    "Payment Entry": {"System Manager", "EGID Project Manager", "EGID Finance Officer"},
+    "Sales Invoice": {"EGID Finance Officer"},
+    "Purchase Invoice": {"EGID Finance Officer"},
+    "Payment Entry": {"EGID Finance Officer"},
     "Task": {"System Manager", "EGID Project Manager", "EGID Verification Officer", "EGID Brokerage Officer", "EGID Finance Officer"},
     "Event": {"System Manager", "EGID Project Manager", "EGID Verification Officer", "EGID Brokerage Officer", "EGID Finance Officer"},
 }
@@ -81,12 +92,12 @@ REFERENCE_TYPES = {
 
 def _require_project_staff():
     if frappe.session.user == "Guest" or not set(frappe.get_roles()).intersection(STAFF_ROLES):
-        frappe.throw("غير مصرح بتنفيذ هذا الإجراء.", frappe.PermissionError)
+        frappe.throw(_("غير مصرح بتنفيذ هذا الإجراء."), frappe.PermissionError)
 
 
 def _require_project_manager_staff():
-    if frappe.session.user == "Guest" or not set(frappe.get_roles()).intersection({"System Manager", "EGID Project Manager"}):
-        frappe.throw("يلزم مدير مشروعات EGID أو مدير النظام لإنشاء مشروع من طلب خدمة.", frappe.PermissionError)
+    from egid_core.security import require_project_manager
+    return require_project_manager("project_management")
 
 
 def _get_project(name):
@@ -98,17 +109,45 @@ def _get_project(name):
 def _require_project_link_access(reference_type, project, user=None, roles=None):
     # Normalize legacy display labels before applying the domain-specific role
     # matrix. Persisted Dynamic Link values remain canonical DocType names.
+    from egid_core.security import (
+        has_conflicted_finance_roles,
+        require_brokerage_operator,
+        require_finance_operator,
+        require_project_manager,
+        require_verification_officer,
+    )
+
     reference_type = REFERENCE_TYPE_ALIASES.get(reference_type, reference_type)
     user = user or frappe.session.user
     roles = set(frappe.get_roles(user) if roles is None else roles)
-    if user == "Guest":
-        frappe.throw("غير مصرح بربط هذا النوع من السجلات بالمشروع.", frappe.PermissionError)
-    if roles.intersection({"System Manager", "EGID Project Manager"}):
+    if user in {"Guest", "Administrator"} or has_conflicted_finance_roles(roles):
+        frappe.throw(_("غير مصرح بربط هذا النوع من السجلات بالمشروع."), frappe.PermissionError)
+
+    financial_reference_types = {"Sales Invoice", "Purchase Invoice", "Payment Entry"}
+    if reference_type in financial_reference_types:
+        require_finance_operator("project_financial_reference_link")
+        if project.finance_officer == user:
+            return
+        frappe.throw(
+            _("المستندات المالية لا يربطها بالمشروع إلا موظف المالية المعيّن عليه."),
+            frappe.PermissionError,
+        )
+
+    if "EGID Project Manager" in roles:
+        require_project_manager("project_reference_link")
         return
     if "EGID Verification Officer" in roles and reference_type in {
         "EGID Service Request", "EGID Industrial Asset", "EGID License Compliance Record",
         "EGID Asset Inquiry", "CRM Lead", "CRM Organization", "Task", "Event",
     }:
+        require_verification_officer("project_reference_link")
+        return
+    if "System Manager" in roles:
+        if roles.intersection({
+            "EGID Owner", "EGID Finance Officer", "EGID Project Manager",
+            "EGID Verification Officer", "EGID Brokerage Officer", "EGID Read Only Auditor",
+        }):
+            frappe.throw(_("حساب مدير النظام يحمل أدواراً متعارضة مع هذا الإجراء."), frappe.PermissionError)
         return
     if (
         "EGID Brokerage Officer" in roles
@@ -118,27 +157,51 @@ def _require_project_link_access(reference_type, project, user=None, roles=None)
         }
         and project.brokerage_officer == user
     ):
+        require_brokerage_operator("project_brokerage_reference_link")
         return
     if (
         "EGID Finance Officer" in roles
-        and reference_type in {"Sales Invoice", "Purchase Invoice", "Payment Entry", "Task", "Event"}
+        and reference_type in {"Task", "Event"}
         and project.finance_officer == user
     ):
+        require_finance_operator("project_finance_reference_link")
         return
-    frappe.throw("غير مصرح بربط هذا النوع من السجلات بهذا المشروع أو لم يتم إسناده إليك.", frappe.PermissionError)
+    frappe.throw(_("غير مصرح بربط هذا النوع من السجلات بهذا المشروع أو لم يتم إسناده إليك."), frappe.PermissionError)
 
 
 def _validate_project_manager(project_manager):
-    if not project_manager:
-        return
-    if not frappe.db.exists("User", project_manager) or not frappe.db.get_value("User", project_manager, "enabled"):
-        frappe.throw("مدير المشروع المحدد غير موجود أو حسابه غير نشط.")
-    if "EGID Project Manager" not in set(frappe.get_roles(project_manager)):
-        frappe.throw("يجب أن يحمل مدير المشروع دور EGID Project Manager.")
+    from egid_core.security import validate_project_assignee
+
+    return validate_project_assignee(
+        project_manager, {"EGID Project Manager"}, "project_manager_assignment"
+    )
 
 
 def _get_project_dashboard_filters(user, roles):
     """Build the least-privilege dashboard scope for the current EGID roles."""
+    from egid_core.security import (
+        has_conflicted_finance_roles,
+        require_project_manager,
+        require_verification_officer,
+    )
+
+    roles = set(roles or ())
+    if has_conflicted_finance_roles(roles):
+        frappe.throw(_("لا يمكن عرض لوحة المشروعات لحساب يحمل أدواراً متعارضة."), frappe.PermissionError)
+    if "EGID Project Manager" in roles:
+        require_project_manager("project_dashboard_read")
+    if "EGID Verification Officer" in roles:
+        require_verification_officer("project_dashboard_read")
+    if "System Manager" in roles and roles.intersection({
+        "EGID Owner", "EGID Finance Officer", "EGID Project Manager",
+        "EGID Verification Officer", "EGID Brokerage Officer", "EGID Read Only Auditor",
+    }):
+        frappe.throw(_("حساب مدير النظام يحمل أدواراً متعارضة مع لوحة المشروعات."), frappe.PermissionError)
+    if "EGID Read Only Auditor" in roles and roles.intersection({
+        "EGID Owner", "EGID Finance Officer", "EGID Project Manager",
+        "EGID Verification Officer", "EGID Brokerage Officer", "System Manager",
+    }):
+        frappe.throw(_("حساب المراجع يحمل أدواراً متعارضة مع لوحة المشروعات."), frappe.PermissionError)
     if roles.intersection({
         "System Manager", "EGID Project Manager",
         "EGID Verification Officer", "EGID Read Only Auditor",
@@ -163,7 +226,7 @@ def _get_project_dashboard_filters(user, roles):
         return {"brokerage_officer": user}
     if has_finance:
         return {"finance_officer": user}
-    frappe.throw("لا تملك صلاحية عرض لوحة المشروعات.", frappe.PermissionError)
+    frappe.throw(_("لا تملك صلاحية عرض لوحة المشروعات."), frappe.PermissionError)
 
 
 @frappe.whitelist(methods=["GET"])
@@ -172,7 +235,7 @@ def get_egid_project_overview():
     user = frappe.session.user
     roles = set(frappe.get_roles(user))
     if user == "Guest":
-        frappe.throw("يلزم تسجيل الدخول لعرض لوحة المشروعات.", frappe.PermissionError)
+        frappe.throw(_("يلزم تسجيل الدخول لعرض لوحة المشروعات."), frappe.PermissionError)
 
     filters = _get_project_dashboard_filters(user, roles)
 
@@ -208,9 +271,9 @@ def get_egid_project_overview():
 @frappe.whitelist(methods=["GET"])
 def get_my_egid_portal_overview():
     """Return a safe, owner-scoped customer summary without granting Desk project reads."""
-    user = frappe.session.user
-    if user == "Guest" or "EGID Client" not in set(frappe.get_roles(user)):
-        frappe.throw("يلزم تسجيل الدخول بحساب عميل EGID لعرض ملفك.", frappe.PermissionError)
+    from egid_core.security import require_egid_client
+    from egid_core.api.v1.shared_access import shared_with
+    user = require_egid_client("customer_portal_overview")
 
     requests = frappe.get_all(
         "EGID Service Request",
@@ -283,7 +346,7 @@ def get_my_egid_portal_overview():
         request["financial_summary"] = approved_financials.get(request.name)
 
     return {"customer": user, "total_requests": len(requests), "total_projects": len(projects),
-            "requests": requests, "projects": projects, "scope": "owner_only"}
+            "requests": requests, "projects": projects, "shared": shared_with(user), "scope": "owner_only"}
 
 @frappe.whitelist(methods=["POST"])
 def create_egid_project(project_title, project_type, client_name, company_name=None,
@@ -292,9 +355,9 @@ def create_egid_project(project_title, project_type, client_name, company_name=N
                         industrial_zone=None, target_start_date=None,
                         target_completion_date=None, estimated_investment=None,
                         currency="EGP", project_manager=None):
-    _require_project_staff()
+    _require_project_manager_staff()
     if not client_phone and not client_email:
-        frappe.throw("يلزم إدخال رقم هاتف أو بريد إلكتروني للعميل.")
+        frappe.throw(_("يلزم إدخال رقم هاتف أو بريد إلكتروني للعميل."))
     _validate_project_manager(project_manager)
     doc = frappe.get_doc({
         "doctype": "EGID Project",
@@ -332,13 +395,13 @@ def create_project_from_service_request(service_request, project_title, project_
         as_dict=True,
     )
     if not locked_request:
-        frappe.throw("طلب الخدمة غير موجود.")
+        frappe.throw(_("طلب الخدمة غير موجود."))
     if locked_request[0].project_reference:
-        frappe.throw("طلب الخدمة مرتبط بالفعل بمشروع: {0}".format(locked_request[0].project_reference))
+        frappe.throw(_("طلب الخدمة مرتبط بالفعل بمشروع: {0}").format(locked_request[0].project_reference))
     request = frappe.get_doc("EGID Service Request", service_request)
     _validate_project_manager(project_manager)
     if not request.contact_phone and not request.contact_email:
-        frappe.throw("لا تتوفر بيانات تواصل كافية في طلب الخدمة.")
+        frappe.throw(_("لا تتوفر بيانات تواصل كافية في طلب الخدمة."))
     doc = frappe.get_doc({
         "doctype": "EGID Project",
         "project_title": project_title,
@@ -356,9 +419,14 @@ def create_project_from_service_request(service_request, project_title, project_
             "relationship": "Originating Request",
         }],
     })
-    doc.insert()
+    # This internal conversion is guarded above by require_project_manager().
+    # Keep the controlled service operation independent of Desk DocType grants;
+    # validation hooks and the explicit EGID authorization gate still execute.
+    doc.insert(ignore_permissions=True)
     request.project_reference = doc.name
-    request.save(ignore_permissions=True)
+    with preserve_workflow_flags("egid_service_request_project_link_action"):
+        request.save(ignore_permissions=True)
+
     return {"name": doc.name, "service_request": request.name,
             "project_status": doc.project_status, "project_stage": doc.project_stage}
 
@@ -375,7 +443,7 @@ def create_project_from_brokerage_deal(brokerage_deal, project_title, project_ty
         brokerage_deal,
     )
     if not locked_deal:
-        frappe.throw("صفقة الوساطة غير موجودة.")
+        frappe.throw(_("صفقة الوساطة غير موجودة."))
     existing_project_link = frappe.db.sql(
         """SELECT parent FROM `tabEGID Project Reference`
         WHERE parenttype = 'EGID Project'
@@ -385,15 +453,15 @@ def create_project_from_brokerage_deal(brokerage_deal, project_title, project_ty
         brokerage_deal,
     )
     if existing_project_link:
-        frappe.throw("تم تحويل صفقة الوساطة هذه إلى مشروع من قبل.")
+        frappe.throw(_("تم تحويل صفقة الوساطة هذه إلى مشروع من قبل."))
     deal = frappe.get_doc("EGID Brokerage Deal", brokerage_deal)
     if deal.status != "Completed":
-        frappe.throw("لا يمكن إنشاء مشروع تنفيذي من صفقة وساطة قبل إتمامها.")
+        frappe.throw(_("لا يمكن إنشاء مشروع تنفيذي من صفقة وساطة قبل إتمامها."))
     client = frappe.db.get_value(
         "User", deal.client, ["full_name", "email", "mobile_no"], as_dict=True
     ) or {}
     if not client.get("email") and not client.get("mobile_no"):
-        frappe.throw("لا تتوفر بيانات تواصل للعميل في حسابه.")
+        frappe.throw(_("لا تتوفر بيانات تواصل للعميل في حسابه."))
     summary = project_summary or (
         "مشروع مرتبط بصفقة وساطة صناعية رقم {0}. قيمة الاتفاق: {1} {2}.".format(
             deal.deal_reference, deal.agreed_amount, deal.currency
@@ -420,7 +488,10 @@ def create_project_from_brokerage_deal(brokerage_deal, project_title, project_ty
              "relationship": "Project Asset"},
         ],
     })
-    doc.insert()
+    # This internal conversion is guarded above by require_project_manager().
+    # Keep the controlled service operation independent of Desk DocType grants;
+    # validation hooks and the explicit EGID authorization gate still execute.
+    doc.insert(ignore_permissions=True)
     return {"name": doc.name, "brokerage_deal": deal.name,
             "project_status": doc.project_status, "project_stage": doc.project_stage}
 
@@ -433,68 +504,76 @@ def add_project_reference(project, reference_type, reference_name,
     reference_type = REFERENCE_TYPE_ALIASES.get(reference_type, reference_type)
     doctype = REFERENCE_TYPES.get(reference_type)
     if not doctype:
-        frappe.throw("نوع السجل المرتبط غير معتمد.")
+        frappe.throw(_("نوع السجل المرتبط غير معتمد."))
     if not frappe.db.exists(doctype, reference_name):
-        frappe.throw("السجل المراد ربطه غير موجود.")
+        frappe.throw(_("السجل المراد ربطه غير موجود."))
     linked_record = frappe.get_doc(doctype, reference_name)
     linked_record.check_permission("read")
     doc = frappe.get_doc("EGID Project", project)
     _require_project_link_access(reference_type, doc)
     if doc.project_status in ("Cancelled", "Archived"):
-        frappe.throw("لا يمكن إضافة روابط جديدة إلى مشروع ملغى أو مؤرشف.")
+        frappe.throw(_("لا يمكن إضافة روابط جديدة إلى مشروع ملغى أو مؤرشف."))
     if reference_type in ("EGID Service Request", "EGID License Compliance Record"):
         existing_project = frappe.db.get_value(doctype, reference_name, "project_reference")
         if existing_project and existing_project != doc.name:
-            frappe.throw("السجل مرتبط بالفعل بمشروع آخر: {0}".format(existing_project))
+            frappe.throw(_("السجل مرتبط بالفعل بمشروع آخر: {0}").format(existing_project))
     if any(row.reference_type == reference_type and row.reference_name == reference_name
            for row in doc.references):
-        frappe.throw("السجل مرتبط بالمشروع بالفعل.")
+        frappe.throw(_("السجل مرتبط بالمشروع بالفعل."))
     doc.append("references", {
         "reference_type": reference_type,
         "reference_name": reference_name,
         "relationship": relationship,
         "reference_note": reference_note,
     })
-    doc.save(ignore_permissions=True)
+    with preserve_workflow_flags("egid_project_reference_action"):
+        doc.save(ignore_permissions=True)
+
     # Keep legacy textual references synchronized while the domain cutover is staged.
     if reference_type in ("EGID Service Request", "EGID License Compliance Record"):
         linked_record.project_reference = doc.name
-        linked_record.save(ignore_permissions=True)
+        if reference_type == "EGID Service Request":
+            with preserve_workflow_flags("egid_service_request_project_link_action"):
+                linked_record.save(ignore_permissions=True)
+        else:
+            linked_record.save(ignore_permissions=True)
     return {"project": doc.name, "reference_type": reference_type,
             "reference_name": reference_name}
 
 
 @frappe.whitelist(methods=["POST"])
 def transition_egid_project(project, project_status=None, project_stage=None, note=None):
-    _require_project_staff()
+    if project_status == "Completed" or project_stage == "Closed":
+        from egid_core.security import require_verification_officer
+        require_verification_officer("project_delivery_approval")
+    else:
+        _require_project_manager_staff()
     doc = _get_project(project)
     if project_status:
         if project_status not in STATUS_TRANSITIONS.get(doc.project_status, set()):
-            frappe.throw("الانتقال المطلوب لحالة المشروع غير مسموح به.")
+            frappe.throw(_("الانتقال المطلوب لحالة المشروع غير مسموح به."))
         if project_status == "Completed" and not doc.actual_completion_date:
-            frappe.throw("سجل تاريخ الإنجاز الفعلي قبل إكمال المشروع.")
+            frappe.throw(_("سجل تاريخ الإنجاز الفعلي قبل إكمال المشروع."))
         if project_status in ("Cancelled", "Archived") and not note:
-            frappe.throw("يلزم توثيق سبب الإلغاء أو الأرشفة.")
+            frappe.throw(_("يلزم توثيق سبب الإلغاء أو الأرشفة."))
         doc.project_status = project_status
         if project_status == "Completed":
             doc.project_stage = "Closed"
     if project_stage:
         if project_stage not in STAGE_ORDER:
-            frappe.throw("مرحلة المشروع غير معتمدة.")
+            frappe.throw(_("مرحلة المشروع غير معتمدة."))
         current_index = STAGE_ORDER.index(doc.project_stage)
         next_index = STAGE_ORDER.index(project_stage)
         if next_index < current_index:
-            frappe.throw("لا يسمح بالرجوع إلى مرحلة سابقة؛ سجل معالجة تصحيحية منفصلة.")
+            frappe.throw(_("لا يسمح بالرجوع إلى مرحلة سابقة؛ سجل معالجة تصحيحية منفصلة."))
         if project_stage == "Closed" and doc.project_status != "Completed":
-            frappe.throw("لا يمكن إغلاق مرحلة المشروع قبل اعتماد اكتماله.")
+            frappe.throw(_("لا يمكن إغلاق مرحلة المشروع قبل اعتماد اكتماله."))
         doc.project_stage = project_stage
     if note:
         doc.last_status_note = note
-    frappe.flags.egid_project_workflow_action = True
-    try:
+    with preserve_workflow_flags("egid_project_workflow_action"):
         doc.save()
-    finally:
-        frappe.flags.egid_project_workflow_action = False
+
     return {"name": doc.name, "project_status": doc.project_status,
             "project_stage": doc.project_stage}
 
@@ -508,19 +587,17 @@ def assign_project_domain_owner(project, domain, user):
         "Finance": ("EGID Finance Officer", "finance_officer"),
     }
     if domain not in assignments:
-        frappe.throw("مجال الإسناد غير معتمد.")
+        frappe.throw(_("مجال الإسناد غير معتمد."))
     role, fieldname = assignments[domain]
     if not frappe.db.exists("User", user) or not frappe.db.get_value("User", user, "enabled"):
-        frappe.throw("المستخدم المحدد غير موجود أو حسابه غير نشط.")
+        frappe.throw(_("المستخدم المحدد غير موجود أو حسابه غير نشط."))
     if role not in set(frappe.get_roles(user)):
-        frappe.throw("المستخدم لا يحمل الدور المطلوب لهذا الإسناد.")
+        frappe.throw(_("المستخدم لا يحمل الدور المطلوب لهذا الإسناد."))
     doc = _get_project(project)
     setattr(doc, fieldname, user)
-    frappe.flags.egid_project_domain_owner_action = True
-    try:
+    with preserve_workflow_flags("egid_project_domain_owner_action"):
         doc.save()
-    finally:
-        frappe.flags.egid_project_domain_owner_action = False
+
     return {"project": doc.name, "domain": domain, "assigned_user": user}
 
 
@@ -530,9 +607,9 @@ def add_egid_project_comment(project, content):
     _require_project_staff()
     message = (content or "").strip()
     if not message:
-        frappe.throw("لا يمكن إضافة تعليق فارغ.")
+        frappe.throw(_("لا يمكن إضافة تعليق فارغ."))
     if len(message) > 5000:
-        frappe.throw("يتجاوز التعليق الحد المسموح به وهو 5000 حرف.")
+        frappe.throw(_("يتجاوز التعليق الحد المسموح به وهو 5000 حرف."))
     doc = _get_project(project)
     comment = frappe.get_doc({
         "doctype": "Comment",
@@ -548,11 +625,13 @@ def add_egid_project_comment(project, content):
 
 @frappe.whitelist(methods=["POST"])
 def assign_egid_project_manager(project, project_manager):
-    _require_project_staff()
+    _require_project_manager_staff()
     _validate_project_manager(project_manager)
     doc = _get_project(project)
     doc.project_manager = project_manager
-    doc.save()
+    with preserve_workflow_flags("egid_project_manager_assignment_action"):
+        doc.save()
+
     return {"name": doc.name, "project_manager": doc.project_manager}
 
 
@@ -570,18 +649,61 @@ MILESTONE_TRANSITIONS = {
 
 
 def _validate_milestone_assignee(user):
-    if not user:
-        return
-    if not frappe.db.exists("User", user) or not frappe.db.get_value("User", user, "enabled"):
-        frappe.throw("المسؤول المحدد غير موجود أو حسابه غير نشط.")
-    roles = set(frappe.get_roles(user))
-    if not roles.intersection(MILESTONE_ROLES):
-        frappe.throw("يجب أن يحمل المسؤول دوراً تشغيلياً معتمداً في EGID.")
+    from egid_core.security import validate_project_assignee
+
+    return validate_project_assignee(
+        user, MILESTONE_ROLES, "project_milestone_assignment"
+    )
 
 
 def _validate_milestone_transition(current_status, next_status):
     if next_status not in MILESTONE_TRANSITIONS.get(current_status, set()):
-        frappe.throw("انتقال حالة المعلم غير مسموح به.")
+        frappe.throw(_("انتقال حالة المعلم غير مسموح به."))
+
+
+def _validate_project_responsibility_transition(current_status, next_status):
+    if next_status not in RESPONSIBILITY_TRANSITIONS.get(current_status, set()):
+        frappe.throw(_("انتقال حالة بند المسؤولية غير مسموح به."))
+
+
+
+@frappe.whitelist(methods=["POST"])
+def update_egid_project_responsibility(project, responsibility, status):
+    """Update responsibility execution status; independent verification closes the item."""
+    if status == "Completed":
+        from egid_core.security import require_verification_officer
+        require_verification_officer("project_responsibility_completion")
+    else:
+        _require_project_manager_staff()
+
+    doc = _get_project(project)
+    if doc.project_status in ("Cancelled", "Completed", "Archived"):
+        frappe.throw(_("لا يمكن تعديل مسؤوليات مشروع ملغى أو مكتمل أو مؤرشف."))
+    row = next((item for item in doc.responsibilities if item.name == responsibility), None)
+    if not row:
+        frappe.throw(_("بند المسؤولية غير موجود ضمن هذا المشروع."))
+    _validate_project_responsibility_transition(row.status, status)
+    if row.responsibility == "Deferred / Not Required" and status not in ("Not Started", "Deferred"):
+        frappe.throw(_("البند المؤجل أو غير المطلوب لا يمكن تسجيله قيد التنفيذ أو مكتملاً."))
+
+    row.status = status
+    if status == "Completed":
+        row.completed_on = frappe.utils.getdate()
+        row.completed_by = frappe.session.user
+    else:
+        row.completed_on = None
+        row.completed_by = None
+
+    with preserve_workflow_flags("egid_project_responsibility_action"):
+        doc.save()
+
+    return {
+        "project": doc.name,
+        "responsibility": row.name,
+        "status": row.status,
+        "completed_on": row.completed_on,
+        "completed_by": row.completed_by,
+    }
 
 
 @frappe.whitelist(methods=["POST"])
@@ -589,26 +711,26 @@ def add_egid_project_milestone(project, milestone_title, lifecycle_stage,
                                target_date=None, responsible_user=None,
                                milestone_note=None):
     """Add an accountable milestone to an active EGID project."""
-    _require_project_staff()
+    _require_project_manager_staff()
     title = (milestone_title or "").strip()
     if not title or len(title) > 140:
-        frappe.throw("اسم المعلم مطلوب وبحد أقصى 140 حرفاً.")
+        frappe.throw(_("اسم المعلم مطلوب وبحد أقصى 140 حرفاً."))
     if lifecycle_stage not in STAGE_ORDER:
-        frappe.throw("مرحلة المعلم غير معتمدة.")
+        frappe.throw(_("مرحلة المعلم غير معتمدة."))
     doc = _get_project(project)
     if doc.project_status in ("Cancelled", "Completed", "Archived"):
-        frappe.throw("لا يمكن إضافة معالم إلى مشروع ملغى أو مكتمل أو مؤرشف.")
+        frappe.throw(_("لا يمكن إضافة معالم إلى مشروع ملغى أو مكتمل أو مؤرشف."))
     if STAGE_ORDER.index(lifecycle_stage) < STAGE_ORDER.index(doc.project_stage):
-        frappe.throw("لا يمكن إضافة معلم إلى مرحلة سابقة للمشروع.")
+        frappe.throw(_("لا يمكن إضافة معلم إلى مرحلة سابقة للمشروع."))
     if lifecycle_stage == "Closed":
-        frappe.throw("مرحلة الإغلاق لا تقبل معالم تشغيلية جديدة.")
+        frappe.throw(_("مرحلة الإغلاق لا تقبل معالم تشغيلية جديدة."))
     _validate_milestone_assignee(responsible_user)
     if any(
         row.milestone_title.strip().casefold() == title.casefold()
         and row.lifecycle_stage == lifecycle_stage
         for row in doc.milestones
     ):
-        frappe.throw("يوجد معلم بالاسم والمرحلة نفسيهما في هذا المشروع.")
+        frappe.throw(_("يوجد معلم بالاسم والمرحلة نفسيهما في هذا المشروع."))
     row = doc.append("milestones", {
         "milestone_title": title,
         "lifecycle_stage": lifecycle_stage,
@@ -628,21 +750,27 @@ def add_egid_project_milestone(project, milestone_title, lifecycle_stage,
 def update_egid_project_milestone(project, milestone, status=None,
                                   target_date=None, responsible_user=None,
                                   milestone_note=None):
-    """Update an existing milestone using a validated, forward-only status flow."""
-    _require_project_staff()
+    """Update an existing milestone; only an independent verifier may complete it."""
+    if status == "Completed":
+        from egid_core.security import require_verification_officer
+        require_verification_officer("project_milestone_completion")
+    else:
+        _require_project_manager_staff()
     doc = _get_project(project)
     if doc.project_status in ("Cancelled", "Completed", "Archived"):
-        frappe.throw("لا يمكن تعديل معالم مشروع ملغى أو مكتمل أو مؤرشف.")
+        frappe.throw(_("لا يمكن تعديل معالم مشروع ملغى أو مكتمل أو مؤرشف."))
     row = next((item for item in doc.milestones if item.name == milestone), None)
     if not row:
-        frappe.throw("المعلم غير موجود ضمن هذا المشروع.")
+        frappe.throw(_("المعلم غير موجود ضمن هذا المشروع."))
     if status:
         _validate_milestone_transition(row.status, status)
         row.status = status
         if status == "Completed":
             row.completed_on = frappe.utils.getdate()
+            row.completed_by = frappe.session.user
         else:
             row.completed_on = None
+            row.completed_by = None
     if target_date is not None:
         row.target_date = target_date
     if responsible_user is not None:
@@ -650,8 +778,11 @@ def update_egid_project_milestone(project, milestone, status=None,
         row.responsible_user = responsible_user
     if milestone_note is not None:
         row.milestone_note = milestone_note
-    doc.save()
+    with preserve_workflow_flags("egid_project_milestone_action"):
+        doc.save()
+
     return {
         "project": doc.name, "milestone": row.name,
         "status": row.status, "completed_on": row.completed_on,
+        "completed_by": row.completed_by,
     }

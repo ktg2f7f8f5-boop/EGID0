@@ -6,6 +6,28 @@ from frappe.tests.utils import FrappeTestCase
 
 
 class TestEGIDFoundation(FrappeTestCase):
+    def test_administrator_is_not_filtered_by_egid_list_query_hooks(self):
+        from egid_core.permissions import (
+            asset_inquiry_query, erpnext_financial_record_query,
+            erpnext_financial_report_query, egid_project_query,
+            expert_availability_query, expert_session_query,
+            license_compliance_query, service_request_query,
+        )
+
+        query_hooks = (
+            asset_inquiry_query,
+            service_request_query,
+            egid_project_query,
+            license_compliance_query,
+            erpnext_financial_report_query,
+            erpnext_financial_record_query,
+            expert_session_query,
+            expert_availability_query,
+        )
+        for query_hook in query_hooks:
+            self.assertIsNone(query_hook("Administrator"), query_hook.__name__)
+            self.assertTrue(query_hook("Guest"), query_hook.__name__)
+
     def test_core_doctypes_are_installed(self):
         self.assertTrue(frappe.db.exists("DocType", "EGID Industrial Asset"))
         self.assertTrue(frappe.db.exists("DocType", "EGID Asset Inquiry"))
@@ -40,8 +62,8 @@ class TestEGIDFoundation(FrappeTestCase):
             "EGID Service Request": ("internal_notes", {"System Manager", "EGID Project Manager"}),
             "EGID Brokerage Case": ("qualification_notes", {"System Manager", "EGID Brokerage Officer"}),
             "EGID Brokerage Mandate": ("internal_notes", {"System Manager", "EGID Brokerage Officer"}),
-            "EGID Brokerage Commission": ("internal_notes", {"System Manager", "EGID Finance Officer"}),
-            "EGID Brokerage Payment Receipt": ("notes", {"System Manager", "EGID Finance Officer"}),
+            "EGID Brokerage Commission": ("internal_notes", {"EGID Finance Officer"}),
+            "EGID Brokerage Payment Receipt": ("notes", {"EGID Finance Officer"}),
         }
         for doctype, (fieldname, allowed_roles) in expected.items():
             meta = frappe.get_meta(doctype)
@@ -72,9 +94,14 @@ class TestEGIDFoundation(FrappeTestCase):
                 field = meta.get_field(fieldname)
                 self.assertIsNotNone(field, f"{doctype}.{fieldname}")
                 self.assertEqual(field.permlevel, 1, f"{doctype}.{fieldname}")
+            # Deals are written by the brokerage operator only; System Manager may read them.
+            writers = {"EGID Brokerage Officer"}
+            if doctype != "EGID Brokerage Deal":
+                writers.add("System Manager")
             for role in ("System Manager", "EGID Brokerage Officer"):
                 permissions = [p for p in meta.permissions if p.role == role and p.permlevel == 1]
-                self.assertTrue(any(p.read and p.write for p in permissions), f"{doctype}: {role}")
+                self.assertTrue(any(p.read for p in permissions), f"{doctype}: {role}")
+                self.assertEqual(any(p.write for p in permissions), role in writers, f"{doctype}: {role}")
             auditor = [p for p in meta.permissions if p.role == "EGID Read Only Auditor" and p.permlevel == 1]
             self.assertFalse(any(p.read or p.write for p in auditor), doctype)
 
@@ -88,8 +115,9 @@ class TestEGIDFoundation(FrappeTestCase):
         self.assertTrue(any(p.read and not p.write and not p.create and not p.delete for p in finance_base))
         finance_review = [p for p in meta.permissions if p.role == "EGID Finance Officer" and p.permlevel == 2]
         self.assertTrue(any(p.read and not p.write for p in finance_review))
+        # Finance review notes are finance-only; project managers must not read or write them.
         project_review = [p for p in meta.permissions if p.role == "EGID Project Manager" and p.permlevel == 2]
-        self.assertTrue(any(p.read and p.write for p in project_review))
+        self.assertFalse(any(p.read or p.write for p in project_review))
         finance_internal = [p for p in meta.permissions if p.role == "EGID Finance Officer" and p.permlevel == 1]
         self.assertFalse(any(p.read or p.write for p in finance_internal))
 
@@ -105,13 +133,13 @@ class TestEGIDFoundation(FrappeTestCase):
             self.assertFalse(service_request_has_permission(
                 doc, "egid.finance@example.test", "write"
             ))
-            self.assertIsNone(service_request_has_permission(
+            self.assertIs(service_request_has_permission(
                 doc, "egid.finance@example.test", "read"
-            ))
+            ), True)
         with patch("frappe.get_roles", return_value=["EGID Project Manager"]):
-            self.assertIsNone(service_request_has_permission(
+            self.assertIs(service_request_has_permission(
                 doc, "egid.pm@example.test", "write"
-            ))
+            ), True)
 
     def test_service_request_field_visibility_uses_actual_frappe_permlevels(self):
         meta = frappe.get_meta("EGID Service Request")
@@ -136,7 +164,7 @@ class TestEGIDFoundation(FrappeTestCase):
                 user="egid.pm@example.test", permission_type="read"
             ))
         self.assertIn("internal_notes", project_fields)
-        self.assertIn("consultation_payment_review_note", project_fields)
+        self.assertNotIn("consultation_payment_review_note", project_fields)
         self.assertNotIn("consultation_transfer_reference", project_fields)
 
     def test_native_comment_permission_chain_denies_customer_timeline_reads(self):
@@ -407,26 +435,133 @@ class TestEGIDFoundation(FrappeTestCase):
     def test_reference_only_commission_invoicing_fails_closed(self):
         from egid_core.api.v1.brokerage import issue_commission_invoice
 
-        with patch("frappe.get_roles", return_value=["EGID Finance Officer"]):
+        with (
+            patch.dict(frappe.session, {"user": "egid-finance-test@example.test"}),
+            patch("frappe.get_roles", return_value=["EGID Finance Officer"]),
+        ):
             with self.assertRaises(frappe.ValidationError):
                 issue_commission_invoice("EGID-COM-TEST", "INV-REFERENCE-ONLY")
 
     def test_receipt_reconciliation_fails_closed_without_erpnext_and_owner_approval(self):
         from egid_core.api.v1.brokerage import reconcile_commission_receipt
 
-        with patch("egid_core.api.v1.brokerage._require_role"):
+        with patch("egid_core.api.v1.brokerage._require_finance_operator"):
             with self.assertRaises(frappe.ValidationError):
                 reconcile_commission_receipt("EGID-RCP-TEST")
+
+    def test_owner_approval_rechecks_current_locked_receipt_state(self):
+        from egid_core.api.v1 import brokerage
+
+        stale_doc = SimpleNamespace(
+            commission="EGID-COM-TEST",
+            reconciliation_status="Reconciled",
+            owner_approval_status="Pending Owner Approval",
+            reconciled_by="finance@example.test",
+            save=Mock(),
+        )
+        with (
+            patch("egid_core.security.require_owner_approver"),
+            patch("egid_core.api.v1.brokerage.frappe.get_doc", return_value=stale_doc),
+            patch("egid_core.api.v1.brokerage._lock_brokerage_commission") as lock_commission,
+            patch(
+                "egid_core.api.v1.brokerage._lock_brokerage_receipt",
+                return_value=frappe._dict(
+                    commission="EGID-COM-TEST",
+                    reconciliation_status="Reconciled",
+                    owner_approval_status="Approved",
+                    reconciled_by="finance@example.test",
+                ),
+            ),
+            self.assertRaises(frappe.ValidationError),
+        ):
+            brokerage.review_commission_receipt_owner_approval(
+                "EGID-RCP-TEST", "Approved"
+            )
+        lock_commission.assert_called_once_with("EGID-COM-TEST")
+        stale_doc.save.assert_not_called()
+
+    def test_finance_reconciliation_rechecks_current_locked_receipt_state(self):
+        from egid_core.api.v1 import brokerage
+
+        stale_doc = SimpleNamespace(
+            commission="EGID-COM-TEST",
+            reconciliation_status="Pending Reconciliation",
+            owner_approval_status="Pending Owner Approval",
+            reconciled_by=None,
+            save=Mock(),
+        )
+        with (
+            patch("egid_core.api.v1.brokerage._require_finance_operator"),
+            patch("egid_core.api.v1.brokerage.frappe.get_doc", return_value=stale_doc),
+            patch("egid_core.api.v1.brokerage._lock_brokerage_commission") as lock_commission,
+            patch(
+                "egid_core.api.v1.brokerage._lock_brokerage_receipt",
+                return_value=frappe._dict(
+                    commission="EGID-COM-TEST",
+                    reconciliation_status="Reconciled",
+                    owner_approval_status="Pending Owner Approval",
+                    reconciled_by="finance@example.test",
+                ),
+            ),
+            self.assertRaises(frappe.ValidationError),
+        ):
+            brokerage.reconcile_commission_receipt("EGID-RCP-TEST")
+        lock_commission.assert_called_once_with("EGID-COM-TEST")
+        stale_doc.save.assert_not_called()
+
+    def test_owner_approved_receipt_rollup_uses_locked_current_reads(self):
+        from egid_core.api.v1 import brokerage
+
+        commission = SimpleNamespace(
+            name="EGID-COM-TEST",
+            status="Invoiced",
+            currency="EGP",
+            commission_amount=100,
+            erpnext_sales_invoice="INV-TEST",
+            save=Mock(),
+        )
+        with (
+            patch(
+                "egid_core.api.v1.brokerage._lock_brokerage_commission",
+                return_value=frappe._dict(
+                    name="EGID-COM-TEST",
+                    status="Invoiced",
+                    currency="EGP",
+                    commission_amount=100,
+                    erpnext_sales_invoice="INV-TEST",
+                ),
+            ),
+            patch(
+                "egid_core.api.v1.brokerage.frappe.get_doc",
+                return_value=commission,
+            ),
+            patch(
+                "egid_core.api.v1.brokerage.frappe.db.sql",
+                return_value=[
+                    frappe._dict(amount=25, currency="EGP"),
+                    frappe._dict(amount=15, currency="EGP"),
+                ],
+            ) as sql,
+        ):
+            result = brokerage._apply_owner_approved_commission_receipts(
+                "EGID-COM-TEST"
+            )
+
+        self.assertIn("FOR UPDATE", sql.call_args.args[0].upper())
+        self.assertEqual(result["amount_reconciled"], 40)
+        self.assertEqual(result["remaining_balance"], 60)
+        self.assertEqual(result["commission_status"], "Partially Paid")
+        commission.save.assert_called_once_with(ignore_permissions=True)
 
     def test_financial_records_are_restricted_to_owner_and_finance(self):
         from egid_core.permissions import egid_finance_record_has_permission
 
         with patch("egid_core.permissions.frappe.get_roles", return_value=["EGID Owner"]):
-            self.assertIsNone(egid_finance_record_has_permission(None, "owner@example.test", "read"))
+            self.assertIs(egid_finance_record_has_permission(None, "owner@example.test", "read"), True)
             self.assertFalse(egid_finance_record_has_permission(None, "owner@example.test", "write"))
         with patch("egid_core.permissions.frappe.get_roles", return_value=["EGID Finance Officer"]):
-            self.assertIsNone(egid_finance_record_has_permission(None, "finance@example.test", "read"))
-            self.assertIsNone(egid_finance_record_has_permission(None, "finance@example.test", "create"))
+            self.assertIs(egid_finance_record_has_permission(None, "finance@example.test", "read"), True)
+            self.assertIs(egid_finance_record_has_permission(None, "finance@example.test", "create"), True)
         for role in ("EGID Read Only Auditor", "System Manager", "EGID Brokerage Officer", "EGID Client"):
             with patch("egid_core.permissions.frappe.get_roles", return_value=[role]):
                 self.assertFalse(egid_finance_record_has_permission(None, "other@example.test", "read"), role)
@@ -454,7 +589,11 @@ class TestEGIDFoundation(FrappeTestCase):
             "limitations_ar": "بيانات اختبار اصطناعية.",
             "availability_status": "قيد الإعداد",
         })
-        item.insert(ignore_permissions=True)
+        with (
+            patch.dict(frappe.session, {"user": "catalog-project-manager@example.test"}),
+            patch("frappe.get_roles", return_value={"EGID Project Manager"}),
+        ):
+            item.insert(ignore_permissions=True)
         self.assertEqual(item.publication_status, "Draft")
         self.assertEqual(item.indexing_status, "Noindex")
         self.assertEqual(item.written_agreement_required, 1)
@@ -529,8 +668,13 @@ class TestEGIDFoundation(FrappeTestCase):
             status="Invoiced", currency="EGP", commission_amount=100
         )
         with (
+            patch.dict(frappe.session, {"user": "egid-finance-test@example.test"}),
             patch("frappe.db.get_value", return_value=1),
-            patch("frappe.db.sql"),
+            patch("frappe.db.sql", side_effect=[
+                [frappe._dict(status="Invoiced", currency="EGP", commission_amount=100)],
+                [],
+                [],
+            ]),
             patch("frappe.get_doc", return_value=commission),
             patch("frappe.get_all", return_value=[]),
             patch("frappe.get_roles", return_value=["EGID Finance Officer"]),
@@ -592,6 +736,7 @@ class TestEGIDFoundation(FrappeTestCase):
 
     def test_service_request_requires_consent_and_blocks_external_start_without_agreement(self):
         from egid_core.egid_services.doctype.egid_service_request.egid_service_request import EGIDServiceRequest
+        from egid_core.privacy import build_contact_data_consent_snapshot
         doc = EGIDServiceRequest({
             "doctype": "EGID Service Request",
             "request_type": "Service Request",
@@ -600,13 +745,34 @@ class TestEGIDFoundation(FrappeTestCase):
             "contact_phone": "01000000000",
             "contact_data_consent": 0,
         })
-        with self.assertRaises(frappe.ValidationError):
+        doc.is_new = lambda: True
+        with (
+            patch.dict(frappe.session, {"user": "egid-client-consent-test@example.test"}),
+            patch("frappe.get_roles", return_value={"EGID Client"}),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                doc.validate()
+            doc.contact_data_consent = 1
             doc.validate()
-        doc.contact_data_consent = 1
-        doc.external_provider_selected = 1
-        doc.status = "In Progress"
-        with self.assertRaises(frappe.ValidationError):
-            doc.validate()
+            self.assertTrue(doc.consent_text)
+            self.assertTrue(doc.consent_timestamp)
+            self.assertEqual(doc.privacy_policy_version, build_contact_data_consent_snapshot()["privacy_policy_version"])
+            self.assertTrue(doc.consent_purpose)
+            # Model the subsequent persisted workflow transition. New requests are
+            # normalized to "Received" during creation, so testing "In Progress"
+            # on the same new document would never exercise the external-provider guard.
+            doc.is_new = lambda: False
+            doc.get_doc_before_save = lambda: None
+            doc.external_provider_selected = 1
+            doc.status = "In Progress"
+            with (
+                patch.dict(frappe.session, {"user": "egid-project-manager-consent-test@example.test"}),
+                patch("frappe.get_roles", return_value={"EGID Project Manager"}),
+                patch("egid_core.security.require_project_manager"),
+                patch.dict(frappe.flags, {"egid_service_request_workflow_action": True}),
+            ):
+                with self.assertRaises(frappe.ValidationError):
+                    doc.validate()
 
 
     def test_brokerage_receipt_evidence_requires_erpnext_reconciliation_fields(self):
@@ -647,19 +813,15 @@ class TestEGIDFoundation(FrappeTestCase):
         deal = SimpleNamespace(status="Completed", currency="EGP", agreed_amount=1000)
 
         with (
+            patch.dict(frappe.session, {"user": "finance-receipt-test@example.test"}),
+            patch("frappe.get_roles", return_value={"EGID Finance Officer"}),
             patch("frappe.get_doc", return_value=deal),
-            patch("frappe.get_all", return_value=[]) as get_all,
+            patch("frappe.db.sql", return_value=[]) as sql,
         ):
             commission.validate()
 
-        get_all.assert_called_once_with(
-            "EGID Brokerage Payment Receipt",
-            filters={
-                "commission": "EGID-COM-TEST",
-                "reconciliation_status": "Reconciled",
-            },
-            fields=["amount", "currency"],
-        )
+        self.assertIn("FOR UPDATE", sql.call_args.args[0].upper())
+        self.assertEqual(sql.call_args.args[1], "EGID-COM-TEST")
 
     def test_finance_role_cannot_manually_mark_commission_invoiced(self):
         from egid_core.egid_brokerage.doctype.egid_brokerage_commission.egid_brokerage_commission import (
@@ -682,11 +844,12 @@ class TestEGIDFoundation(FrappeTestCase):
         deal = SimpleNamespace(status="Completed", currency="EGP", agreed_amount=1000)
 
         with (
+            patch.dict(frappe.session, {"user": "finance-test@example.test"}),
             patch("frappe.get_roles", return_value=["EGID Finance Officer"]),
             patch("frappe.get_doc", return_value=deal),
-            patch("frappe.get_all", return_value=[]),
+            patch("frappe.db.sql", return_value=[]),
         ):
-            with self.assertRaises(frappe.ValidationError):
+            with self.assertRaises((frappe.ValidationError, frappe.PermissionError)):
                 commission.validate()
 
 
@@ -710,7 +873,13 @@ class TestEGIDFoundation(FrappeTestCase):
             "longitude": 0.0,
             "coordinate_status": "Not Provided",
         })
-        unlocated.validate()
+        unlocated.is_new = lambda: True
+        from unittest.mock import patch
+        with (
+            patch.dict(frappe.session, {"user": "asset-client@example.test"}),
+            patch("frappe.get_roles", return_value={"EGID Client"}),
+        ):
+            unlocated.validate()
 
         explicit_origin = EGIDIndustrialAsset({
             "doctype": "EGID Industrial Asset",
@@ -723,7 +892,12 @@ class TestEGIDFoundation(FrappeTestCase):
             "coordinate_source": "Owner supplied pin",
             "coordinate_status": "Submitted",
         })
-        explicit_origin.validate()
+        explicit_origin.is_new = lambda: True
+        with (
+            patch.dict(frappe.session, {"user": "asset-client@example.test"}),
+            patch("frappe.get_roles", return_value={"EGID Client"}),
+        ):
+            explicit_origin.validate()
 
     def test_plot18_draft_creation_is_reviewer_only_and_never_publishes(self):
         from unittest.mock import MagicMock
@@ -735,6 +909,7 @@ class TestEGIDFoundation(FrappeTestCase):
         draft.verification_status = "Pending Review"
         draft.publication_status = "Unpublished"
         with (
+            patch.dict(frappe.session, {"user": "egid-verifier-test@example.test"}),
             patch("egid_core.api.v1.assets.frappe.get_roles",
                   return_value=["EGID Verification Officer"]),
             patch("egid_core.api.v1.assets.frappe.db.get_value", return_value=None),
@@ -768,8 +943,9 @@ class TestEGIDFoundation(FrappeTestCase):
         existing.verification_status = "Pending Review"
         existing.publication_status = "Unpublished"
         with (
+            patch.dict(frappe.session, {"user": "egid-verifier-test@example.test"}),
             patch("egid_core.api.v1.assets.frappe.get_roles",
-                  return_value=["System Manager"]),
+                  return_value=["EGID Verification Officer"]),
             patch("egid_core.api.v1.assets.frappe.db.get_value",
                   return_value="EGID-AST-00018"),
             patch("egid_core.api.v1.assets.frappe.get_doc", return_value=existing) as get_doc,
@@ -788,6 +964,21 @@ class TestEGIDFoundation(FrappeTestCase):
             self.assertRaises(frappe.PermissionError),
         ):
             assets.create_plot18_reference_draft()
+
+    def test_system_manager_cannot_perform_asset_review_even_with_verifier_role(self):
+        from egid_core.api.v1 import assets
+
+        with (
+            patch.dict(frappe.session, {"user": "system-verifier@example.test"}),
+            patch("egid_core.api.v1.assets.frappe.get_roles",
+                  return_value=["System Manager", "EGID Verification Officer"]),
+            patch("egid_core.api.v1.assets.frappe.log_error"),
+            patch("egid_core.api.v1.assets.frappe.logger"),
+            patch("egid_core.api.v1.assets.frappe.get_doc") as get_doc,
+            self.assertRaises(frappe.PermissionError),
+        ):
+            assets.review_asset("EGID-AST-TEST", "Verified")
+        get_doc.assert_not_called()
 
 
     def test_industrial_asset_has_governed_cad_calibration_fields(self):
@@ -881,6 +1072,7 @@ class TestEGIDFoundation(FrappeTestCase):
             {"source_x": 0, "source_y": 1, "target_x": 0, "target_y": 1},
         ]
         with (
+            patch.dict(frappe.session, {"user": "egid-verifier-test@example.test"}),
             patch("egid_core.api.v1.assets.frappe.get_roles",
                   return_value=["EGID Verification Officer"]),
             self.assertRaises(frappe.ValidationError),
@@ -894,14 +1086,80 @@ class TestEGIDFoundation(FrappeTestCase):
             )
 
 
+    def test_consultation_appointment_accepts_paid_and_finance_reviewed_state(self):
+        from datetime import timedelta
+        from egid_core.egid_services.doctype.egid_service_request.egid_service_request import EGIDServiceRequest
+
+        now = frappe.utils.now_datetime()
+        doc = SimpleNamespace(
+            contact_phone="01000000000", contact_email=None, contact_data_consent=1,
+            consent_text="Approved test consent", consent_timestamp=now,
+            consent_purpose="Consultation request", privacy_policy_version="2026-12-12",
+            service_catalog_item=None, external_provider_selected=0,
+            external_provider_agreement_signed=0, status="Received",
+            service_cost_confirmed=0, request_type="Consultation",
+            consultation_duration_minutes=60, consultation_fee_currency="EGP",
+            consultation_amount_paid=100, consultation_remaining_balance=0,
+            consultation_payment_status="Paid", consultation_payment_reviewed_by=None,
+            finance_review_status="Approved", finance_reviewed_by="finance@example.test",
+            consultation_appointment_status="Confirmed",
+            requested_consultation_datetime=now + timedelta(days=1),
+            consultation_fee_amount=100, consultation_event="EVT-CONSULT-TEST",
+            is_new=lambda: False, get_doc_before_save=lambda: None,
+        )
+        with (
+            patch.dict(frappe.session, {"user": "consultation-project-manager@example.test"}),
+            patch("frappe.get_roles", return_value={"EGID Project Manager"}),
+            patch.dict(frappe.flags, {"egid_consultation_appointment_action": True}),
+        ):
+            EGIDServiceRequest.validate(doc)
+        self.assertEqual(doc.consultation_duration_minutes, 60)
+
+    def test_consultation_appointment_rejects_paid_without_finance_review(self):
+        from datetime import timedelta
+        from egid_core.egid_services.doctype.egid_service_request.egid_service_request import EGIDServiceRequest
+
+        now = frappe.utils.now_datetime()
+        doc = SimpleNamespace(
+            contact_phone="01000000000", contact_email=None, contact_data_consent=1,
+            consent_text="Approved test consent", consent_timestamp=now,
+            consent_purpose="Consultation request", privacy_policy_version="2026-12-12",
+            service_catalog_item=None, external_provider_selected=0,
+            external_provider_agreement_signed=0, status="Received",
+            service_cost_confirmed=0, request_type="Consultation",
+            consultation_duration_minutes=60, consultation_fee_currency="EGP",
+            consultation_amount_paid=100, consultation_remaining_balance=0,
+            consultation_payment_status="Paid", consultation_payment_reviewed_by=None,
+            finance_review_status="Pending Review", finance_reviewed_by=None,
+            consultation_appointment_status="Confirmed",
+            requested_consultation_datetime=now + timedelta(days=1),
+            consultation_fee_amount=100, consultation_event="EVT-CONSULT-TEST",
+            is_new=lambda: False, get_doc_before_save=lambda: None,
+        )
+        with (
+            patch.dict(frappe.session, {"user": "consultation-project-manager@example.test"}),
+            patch("frappe.get_roles", return_value={"EGID Project Manager"}),
+            patch.dict(frappe.flags, {"egid_consultation_appointment_action": True}),
+        ):
+            with self.assertRaises(frappe.ValidationError):
+                EGIDServiceRequest.validate(doc)
+
     def test_after_migrate_seeds_plot18_as_private_draft(self):
         from egid_core import install
 
         with (
-            patch("egid_core.install.ensure_roles"),
-            patch("egid_core.install.seed_service_catalog_drafts"),
+            patch.object(install, "ensure_roles"),
+            patch.object(install, "ensure_configured_owner_roles"),
+            patch.object(install, "ensure_erpnext_finance_doc_permissions"),
+            patch.object(install, "seed_service_catalog_drafts"),
             patch("egid_core.api.v1.assets.ensure_plot18_reference_draft") as seed,
-            patch("egid_core.install.frappe.db.exists", side_effect=[True, False]),
+            patch.object(
+                install.frappe.db,
+                "exists",
+                side_effect=lambda doctype, name=None: (
+                    doctype == "DocType" and name == "EGID Industrial Asset"
+                ),
+            ),
         ):
             install.after_migrate()
 
@@ -931,8 +1189,7 @@ class TestEGIDFoundation(FrappeTestCase):
         self.assertEqual(meta.get_field("settlement_reference").permlevel, 1)
         self.assertEqual(meta.get_field("confirmation_note").permlevel, 1)
         auditor = [p for p in meta.permissions if p.role == "EGID Read Only Auditor"]
-        self.assertTrue(auditor)
-        self.assertTrue(all(p.read and not p.write and not p.create and not p.delete for p in auditor))
+        self.assertFalse(auditor, "Financial settlement records are private to Owner and Finance.")
         with patch("frappe.get_roles", return_value=["EGID Finance Officer"]):
             finance_fields = set(meta.get_permitted_fieldnames(user="finance@example.test", permission_type="read"))
         with patch("frappe.get_roles", return_value=["EGID Read Only Auditor"]):
@@ -965,16 +1222,28 @@ class TestEGIDFoundation(FrappeTestCase):
         receipt.currency = "EGP"
         receipt.confirmation_type = "Manual Confirmation"
         receipt.confirmation_note = "تم التحقق من السداد بواسطة الإدارة المالية."
+        original_get_doc = frappe.get_doc
+        def get_doc_for_commission(doctype, *args, **kwargs):
+            if doctype == "EGID Brokerage Commission":
+                return frappe._dict(status="Invoiced", currency="EGP", commission_amount=100)
+            return original_get_doc(doctype, *args, **kwargs)
+
         with (
-            patch("frappe.db.sql"),
-            patch("frappe.get_doc", return_value=SimpleNamespace(status="Invoiced", currency="EGP", commission_amount=100)),
+            patch.dict(frappe.session, {"user": "egid-finance-test@example.test"}),
+            patch("frappe.db.sql", side_effect=[
+                [frappe._dict(status="Invoiced", currency="EGP", commission_amount=100)],
+                [],
+                [],
+            ]),
+            patch("frappe.get_doc", side_effect=get_doc_for_commission),
             patch("frappe.get_all", return_value=[]),
             patch("frappe.get_roles", return_value=["EGID Finance Officer"]),
         ):
             receipt.validate()
         receipt.confirmation_note = ""
         with (
-            patch("frappe.db.sql"),
+            patch.dict(frappe.session, {"user": "egid-finance-test@example.test"}),
+            patch("frappe.db.sql", return_value=[]),
             patch("frappe.get_roles", return_value=["EGID Finance Officer"]),
         ):
             with self.assertRaises(frappe.ValidationError):
@@ -989,23 +1258,36 @@ class TestEGIDFoundation(FrappeTestCase):
         receipt.paid_on = frappe.utils.now_datetime()
         receipt.confirmation_type = "Manual Confirmation"
         receipt.confirmation_note = "تم التحقق من السداد بواسطة الإدارة المالية."
+        original_get_doc = frappe.get_doc
+        def get_doc_for_service_request(doctype, *args, **kwargs):
+            if doctype == "EGID Service Request":
+                return frappe._dict(
+                    request_type="Consultation", consultation_fee_amount=100,
+                    consultation_fee_currency="EGP",
+                )
+            return original_get_doc(doctype, *args, **kwargs)
+
         with (
+            patch.dict(frappe.session, {"user": "egid-finance-test@example.test"}),
             patch("frappe.get_roles", return_value=["EGID Finance Officer"]),
-            patch("frappe.db.sql"),
+            patch("frappe.db.sql", return_value=[]),
             patch("frappe.db.exists", return_value=False),
-            patch("frappe.get_doc", return_value=SimpleNamespace(
-                request_type="Consultation", consultation_fee_amount=100,
-                consultation_fee_currency="EGP",
-            )),
+            patch("frappe.get_doc", side_effect=get_doc_for_service_request),
             patch("frappe.get_all", return_value=[]),
         ):
             receipt.validate()
         receipt.confirmation_note = ""
-        with patch("frappe.get_roles", return_value=["EGID Finance Officer"]):
+        with (
+            patch.dict(frappe.session, {"user": "egid-finance-test@example.test"}),
+            patch("frappe.get_roles", return_value=["EGID Finance Officer"]),
+        ):
             with self.assertRaises(frappe.ValidationError):
                 receipt.validate()
         receipt.confirmation_note = "تم التحقق من السداد."
-        with patch("frappe.get_roles", return_value=["EGID Client"]):
+        with (
+            patch.dict(frappe.session, {"user": "egid-client-test@example.test"}),
+            patch("frappe.get_roles", return_value=["EGID Client"]),
+        ):
             with self.assertRaises(frappe.PermissionError):
                 receipt.validate()
 
@@ -1033,5 +1315,39 @@ class TestEGIDFoundation(FrappeTestCase):
         self.assertEqual(parent.consultation_amount_paid, 45)
         self.assertEqual(parent.consultation_remaining_balance, 55)
         self.assertEqual(parent.consultation_payment_status, "Partially Paid")
-        self.assertEqual(parent.consultation_payment_reviewed_by, receipt.recorded_by)
+        # A new installment invalidates previous payment and disclosure approvals.
+        self.assertIsNone(parent.consultation_payment_reviewed_by)
+        self.assertIsNone(parent.consultation_payment_reviewed_on)
+        self.assertEqual(parent.finance_review_status, "Pending Review")
+        self.assertIsNone(parent.finance_reviewed_by)
+        self.assertEqual(parent.owner_approval_status, "Awaiting Finance Review")
+        self.assertIsNone(parent.owner_approved_by)
         parent.save.assert_called_once_with(ignore_permissions=True)
+
+    def test_optional_technical_measurements_allow_frappe_zero_defaults_and_reject_negative_values(self):
+        from egid_core.egid_core.doctype.egid_industrial_asset.egid_industrial_asset import EGIDIndustrialAsset
+
+        doc = EGIDIndustrialAsset({
+            "doctype": "EGID Industrial Asset",
+            "asset_title": "Optional measurement validation",
+            "asset_type": "Factory",
+            "city": "10th of Ramadan",
+            "area_sqm": 1000,
+            "transaction_type": "Sale",
+            "currency": "EGP",
+            "land_area_sqm": 0,
+            "built_area_sqm": 0,
+            "asking_price": 0,
+        })
+        # Keep this as a new client submission; the test isolates numeric validation,
+        # while the separate authorization tests exercise role-conflict denial.
+        doc.is_new = lambda: True
+        with (
+            patch.dict(frappe.session, {"user": "asset-client@example.test"}),
+            patch("frappe.get_roles", return_value={"EGID Client"}),
+        ):
+            # Empty Frappe Float fields materialize as 0.0 and must not block a valid submission.
+            doc.validate()
+            doc.plot_length_m = -1
+            with self.assertRaises(frappe.ValidationError):
+                doc.validate()

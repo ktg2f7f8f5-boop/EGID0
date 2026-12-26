@@ -1,0 +1,366 @@
+. طلب التسجيل وحده أو إنشاء حساب Frappe لا يمنح صلاحية EGID قبل الاعتماد البشري.,". A registration request alone, or creating a Frappe account, does not grant EGID access before human approval."
+أدخل البريد الإلكتروني أو رقم الهاتف على الأقل.,Enter at least an email address or a phone number.
+أدخل البريد الإلكتروني لاستخدامه كوسيلة التواصل المفضلة.,Enter an email address to use it as the preferred contact channel.
+أدخل البريد الإلكتروني لوسيلة التواصل المختارة.,Enter an email address for the selected contact method.
+أدخل رقم الطلب ورمز المتابعة اللذين ظهرا بعد الإرسال. لا تشارك رمز المتابعة مع أي شخص.,Enter the request number and tracking code shown after you submitted. Do not share the tracking code with anyone.
+أدخل رقم الهاتف لاستخدامه كوسيلة التواصل المفضلة.,Enter a phone number to use it as the preferred contact channel.
+أدخل رقم الهاتف لوسيلة التواصل المختارة.,Enter a phone number for the selected contact method.
+أرسل بياناتك لمراجعتها والتحقق منها. إرسال الطلب لا ينشئ صلاحية عميل ولا يتيح الوصول إلى بيانات المنصة قبل اعتماد EGID.,Send your details for review and verification. Submitting a request does not create client access or open platform data before EGID approval.
+أرسلت عددًا كبيرًا من الطلبات. حاول مرة أخرى بعد ساعة.,You have sent a large number of requests. Try again in an hour.
+أساس قيمة السياسة غير معتمد.,The policy value basis is not supported.
+أنشئ حساب دخول أولاً,create a sign-in account first
+أوافق على استخدام بيانات التواصل لمراجعة طلب التسجيل والرد عليه وفق سياسة الخصوصية وقانون حماية البيانات رقم 151 لسنة 2020.,"I agree to the use of my contact details to review and answer this registration request, in line with the privacy policy and Personal Data Protection Law No. 151 of 2020."
+إحالة إلى مقدم خارجي معتمد,Referral to an approved external provider
+إدارة التوافر متاحة للخبير المعتمد أو فريق EGID فقط.,Availability can only be managed by the approved expert or the EGID team.
+إدارة الجلسة متاحة لفريق EGID أو الخبير المعين والمعتمد فقط.,"Sessions can only be managed by the EGID team or the assigned, approved expert."
+إدارة النظام والصلاحيات العامة,System administration and general permissions
+إدارة تشغيل وكلاء الذكاء الاصطناعي,Operating the AI agents
+إدارة دورة المشروع وتنسيق الخدمات والاعتمادات,Project lifecycle management and coordination of services and approvals
+إدارة محتوى الخدمات متاحة لمدير المشروع أو مدير نظام مستقل فقط.,Service content can only be managed by a project manager or an independent system manager.
+إرسال طلب التسجيل,Submit registration request
+إسناد الخبير أو تغييره من صلاحية فريق EGID فقط.,Only the EGID team can assign or change the expert.
+إسناد الخبير وتحديث مسؤول طلب الخدمة متاح لمدير المشروع أو مدير النظام فقط.,Only a project manager or system manager can assign the expert and update the service request owner.
+إعادة التفعيل / Reinstate access,Reinstate access
+إنشاء الأصل متاح للعميل أو مدير نظام مستقل فقط.,Assets can only be created by the client or an independent system manager.
+إنشاء جلسات الخبراء متاح للعميل المالك أو فريق EGID فقط.,Expert sessions can only be created by the owning client or the EGID team.
+احتفظ ببيانات متابعة الطلب,Keep your request tracking details
+اختر يوم أسبوع صحيحاً.,Choose a valid weekday.
+استخدم الرقم والرمز في قسم متابعة الطلب أدناه.,Use the number and code in the request tracking section below.
+اسم الشركة,Company name
+اسم الشركة لا يجب أن يتجاوز 140 حرفاً.,The company name must not exceed 140 characters.
+اسم المعلم مطلوب وبحد أقصى 140 حرفاً.,"The milestone name is required, at most 140 characters."
+اطلب الخدمة,Request this service
+اعتماد إتمام بند المسؤولية يتم حصرياً من خلال إجراء المراجعة المعتمد.,Completion of a responsibility item can only be approved through the approved review action.
+اعتماد السياسة يتم حصرياً من إجراء الاعتماد المعتمد.,Policies can only be approved through the approval action.
+اعتماد العميل / Approve client,Approve client
+الأصل الصناعي المرتبط غير موجود.,The linked industrial asset does not exist.
+الإشراف ومراجعة مهام الوكلاء,Supervising and reviewing agent tasks
+الاسم الكامل *,Full name *
+الاطلاع المالي والمراجعات المالية والمهام المسندة,"Finance records, finance reviews and assigned tasks"
+الاطلاع والتدقيق دون صلاحيات تعديل,Viewing and auditing without editing rights
+الانتقال المطلوب غير مسموح به من الحالة الحالية.,The requested transition is not allowed from the current status.
+الانتقال المطلوب لحالة المشروع غير مسموح به.,The requested project status transition is not allowed.
+البريد الإلكتروني,Email address
+البريد الإلكتروني للحساب لا يطابق طلب التسجيل.,The account email does not match the registration request.
+البريد الإلكتروني مطلوب لوسيلة التواصل المختارة.,An email address is required for the selected contact channel.
+البند المؤجل أو غير المطلوب لا يمكن تسجيله قيد التنفيذ أو مكتملاً.,A deferred or not-required item cannot be marked in progress or completed.
+التحقق من الأصول والتراخيص والمستندات,"Verification of assets, licences and documents"
+الحساب المسند إليه لا يحمل دور EGID Expert.,The assigned account does not hold the EGID Expert role.
+الحساب لا يحمل صلاحية EGID Client حالياً.,The account does not currently have EGID Client access.
+الحساب يحمل صلاحية EGID Client بالفعل؛ يلزم فحص سجل الاعتماد السابق.,The account already has EGID Client access; check the previous approval record.
+الخدمات والاستشارات ضمن نطاق الصلاحيات الممنوحة,Services and consultations within the granted permissions
+الخدمة غير متاحة لاستقبال الطلبات حالياً.,This service is not currently accepting requests.
+السجل المراد ربطه غير موجود.,The record to link does not exist.
+السجل المرتبط غير موجود: {0},The linked record does not exist: {0}
+السجل مرتبط بالفعل بمشروع آخر: {0},The record is already linked to another project: {0}
+السجل مرتبط بالمشروع بالفعل.,The record is already linked to the project.
+السياسة المعتمدة غير قابلة للتعديل؛ أنشئ إصداراً جديداً بدلاً منها.,An approved policy cannot be edited; create a new version instead.
+العميل المرتبط بالجلسة لا يطابق مالك طلب الخدمة.,The session client does not match the service request owner.
+الفترة المطلوبة تتعارض مع حدث آخر في التقويم. اختر موعداً آخر.,The requested time conflicts with another calendar event. Choose another time.
+المخرجات المتوقعة,Expected deliverables
+المستخدم المحدد غير موجود أو حسابه غير نشط.,The selected user does not exist or the account is inactive.
+المستخدم لا يحمل الدور المطلوب لهذا الإسناد.,The user does not hold the role required for this assignment.
+المستندات المالية لا يربطها بالمشروع إلا موظف المالية المعيّن عليه.,Finance documents can only be linked to a project by its assigned finance officer.
+المشروع المحدد غير متاح لهذا الحساب.,The selected project is not available to this account.
+المعلم غير موجود ضمن هذا المشروع.,The milestone does not exist in this project.
+الموعد المؤكد,confirmed appointment
+الموعد المجدول,scheduled appointment
+الموعد المختار خارج ساعات التوافر المعتمدة لهذا الخبير.,The selected time is outside this expert's approved availability.
+الموعد المفضل,preferred appointment
+الموقع يتجاوز الحد المسموح.,The location exceeds the allowed length.
+الهاتف,Phone
+الوساطة والاستفسارات والملفات والصفقات المسندة,"Assigned brokerage, inquiries, files and deals"
+الوصول الخارجي المحدود وفق التكليف,Limited external access as assigned
+انتقال حالة الجلسة غير مسموح.,This session status transition is not allowed.
+انتقال حالة المعلم غير مسموح به.,This milestone status transition is not allowed.
+انتقال حالة بند المسؤولية غير مسموح به.,This responsibility status transition is not allowed.
+بدء التحقق / Start verification,Start verification
+بند المسؤولية غير موجود ضمن هذا المشروع.,The responsibility item does not exist in this project.
+بوابة مصر للتنمية الصناعية,Egypt Gate for Industrial Development
+بيانات اعتماد الحساب غير مكتملة.,The account approval data is incomplete.
+بيانات الاعتماد لا تستخدم إلا للبند المكتمل.,Approval data can only be used for a completed item.
+بيانات التسجيل وقرارات التحقق والاعتماد لا تتغير إلا عبر إجراءات EGID المعتمدة.,Registration data and verification or approval decisions can only change through approved EGID actions.
+بيانات الطلب يجب أن تكون JSON صحيحة.,Request data must be valid JSON.
+بيانات الطلب يجب أن تكون كائناً.,Request data must be an object.
+تاريخ الإتمام لا يستخدم إلا للمرحلة المكتملة.,A completion date can only be used for a completed milestone.
+تاريخ الإنجاز الفعلي لا يمكن أن يسبق تاريخ البدء الفعلي.,The actual completion date cannot precede the actual start date.
+تاريخ الإنجاز المستهدف لا يمكن أن يسبق تاريخ البدء المستهدف.,The target completion date cannot precede the target start date.
+تاريخ الانتهاء لا يمكن أن يسبق تاريخ صدور القرار.,The expiry date cannot precede the decision date.
+تاريخ نهاية التوافر لا يمكن أن يسبق بدايته.,The availability end date cannot precede its start date.
+تاريخ نهاية التوافر لا يمكن أن يسبق تاريخ بدايته.,The availability end date cannot precede its start date.
+تاريخ نهاية السريان لا يمكن أن يسبق تاريخ بدايته.,The effective end date cannot precede its start date.
+تبدأ جلسة العميل بحالة Requested فقط.,A client session can only start as Requested.
+تحديث الجلسة يحتوي على حقول غير مسموح بها.,The session update contains fields that are not allowed.
+تعديل الاستفسارات متاح لفريق الوساطة أو مدير نظام مستقل فقط.,Inquiries can only be edited by the brokerage team or an independent system manager.
+تعديل المشروع متاح لمدير المشروع أو من خلال إجراء مراجعة مخول.,The project can only be edited by the project manager or through an authorized review action.
+تعديل بيانات الأصل متاح لمسؤول تحقق أو مدير نظام مستقل فقط.,Asset data can only be edited by a verification officer or an independent system manager.
+تعديل طلب الخدمة متاح حصرياً عبر إجراءات EGID المعتمدة.,Service requests can only be changed through approved EGID actions.
+تعذر إرسال الطلب حالياً. يرجى المحاولة لاحقاً.,The request could not be sent right now. Please try again later.
+تعذر استلام الطلب. راجع البيانات وحاول مرة أخرى.,The request could not be received. Check the details and try again.
+تعذر التحقق من بيانات المتابعة.,The tracking details could not be verified.
+تعذر التحقق من بيانات المتابعة. راجع الرقم والرمز.,The tracking details could not be verified. Check the number and code.
+تعذر التحقق من حالة الطلب.,The request status could not be verified.
+تعليق الحساب يتطلب سبباً ومسؤولاً وتوقيتاً.,"Suspending an account requires a reason, an officer and a time."
+تعليق الصلاحية / Suspend access,Suspend access
+تغيير حالة الترخيص يتم حصرياً من خلال مسار المراجعة المعتمد.,Licence status can only be changed through the approved review workflow.
+تغيير حالة المشروع أو مرحلته يتم حصرياً من خلال إجراءات دورة العمل المعتمدة.,Project status or stage can only be changed through the approved workflow actions.
+تغيير حالة المعلم يتم حصرياً من خلال إجراء دورة العمل المعتمد.,Milestone status can only be changed through the approved workflow action.
+تغيير حالة بند المسؤولية يتم حصرياً من خلال إجراء دورة العمل المعتمد.,Responsibility status can only be changed through the approved workflow action.
+تغيير مدير المشروع يتم حصرياً من خلال إجراء الإسناد المعتمد.,The project manager can only be changed through the approved assignment action.
+تغيير مسؤولي الوساطة والمالية يتم حصرياً من خلال إجراء الإسناد المعتمد.,Brokerage and finance officers can only be changed through the approved assignment action.
+تم إغلاق الطلب. يرجى التواصل مع EGID لمعرفة الإجراء التالي.,The request was closed. Please contact EGID for the next step.
+تم استلام طلب التسجيل للمراجعة. لم يتم إنشاء حساب أو منح صلاحية EGID بعد. احتفظ برقم الطلب ورمز المتابعة.,Your registration request was received for review. No account or EGID access has been created yet. Keep the request number and tracking code.
+تم اعتماد طلبك وتفعيل صلاحية عميل EGID.,Your request was approved and your EGID client access is active.
+تم تجاوز عدد محاولات التسجيل المسموح. يرجى المحاولة لاحقاً.,Too many registration attempts. Please try again later.
+تم تحويل صفقة الوساطة هذه إلى مشروع من قبل.,This brokerage deal has already been converted to a project.
+تم تعليق صلاحية العميل. يرجى التواصل مع EGID.,Client access was suspended. Please contact EGID.
+توجد سياسة معتمدة أخرى برمز السياسة نفسه تتداخل فترة سريانها: {0},Another approved policy with the same code has an overlapping effective period: {0}
+جارٍ إرسال الطلب...,Sending request...
+جارٍ التحقق...,Checking...
+جهة المسؤولية غير معتمدة.,The responsible party is not supported.
+حالة الطلب غير متاحة.,The request status is unavailable.
+حالة الطلب غير مدعومة.,The request status is not supported.
+حدد اسم مقدم الخدمة الخارجي.,Specify the external provider's name.
+حدد الموظف المسؤول من EGID قبل بدء التنفيذ أو اعتماده.,Identify the responsible EGID staff member before starting or approving work.
+حدد مجال الخدمة Other قبل إدخال مجال مخصص.,Choose the Other service area before entering a custom area.
+حدد مجال الخدمة المخصص عند اختيار Other.,Specify the custom service area when choosing Other.
+حدد مسؤول العميل الداخلي قبل بدء التنفيذ أو اعتماده.,Identify the client's internal responsible contact before starting or approving work.
+حدد وسيلة تحقق معتمدة.,Choose an approved verification method.
+حدود الخدمة,Service limits
+حساب Frappe / Frappe Website User,Frappe Website User
+حساب الخبير يحمل أدواراً متعارضة ولا يمكنه إدارة التوافر.,The expert account has conflicting roles and cannot manage availability.
+حساب الخبير يحمل أدواراً متعارضة ولا يمكنه إدارة الجلسات.,The expert account has conflicting roles and cannot manage sessions.
+حساب العميل ومتابعة طلباته ومشروعاته المملوكة,Client account and tracking of their own requests and projects
+حساب المراجع يحمل أدواراً متعارضة مع لوحة المشروعات.,The auditor account has roles that conflict with the project dashboard.
+حساب المستخدم غير موجود.,The user account does not exist.
+حساب مدير النظام يحمل أدواراً متعارضة مع لوحة المشروعات.,The system manager account has roles that conflict with the project dashboard.
+حساب مدير النظام يحمل أدواراً متعارضة مع هذا الإجراء.,The system manager account has roles that conflict with this action.
+حقول التوافر تحتوي على عناصر غير مسموح بها.,Availability fields contain items that are not allowed.
+حقول حجز الاستشارة متاحة لطلبات الاستشارة فقط.,Consultation booking fields are only available for consultation requests.
+دور EGID Client غير مثبت.,The EGID Client role is not installed.
+رابط الاجتماع يجب أن يكون HTTPS صالحاً وبحد أقصى 500 حرف.,The meeting link must be a valid HTTPS URL of at most 500 characters.
+رفض الطلب / Reject,Reject
+رقم إصدار السياسة يجب أن يكون 1 أو أكثر.,The policy version must be 1 or higher.
+رقم الإصدار مستخدم بالفعل لهذا الرمز؛ استخدم إصداراً جديداً.,This version number is already used for this code; use a new version.
+رقم الطلب,Request number
+رقم الهاتف,Phone number
+رقم الهاتف للحساب لا يطابق طلب التسجيل.,The account phone number does not match the registration request.
+رقم الهاتف مطلوب لوسيلة التواصل المختارة.,A phone number is required for the selected contact channel.
+رقم طلب التسجيل مطلوب.,The registration request number is required.
+رمز المتابعة,Tracking code
+رمز المتابعة السري,Secret tracking code
+رمز متابعة الطلب غير موجود.,The request tracking code is missing.
+سبب إعادة التفعيل / Reinstatement reason,Reinstatement reason
+سبب التعليق / Suspension reason,Suspension reason
+سبب الرفض / Rejection reason,Rejection reason
+سجل التوافر لا يخص حساب الخبير الحالي.,The availability record does not belong to the current expert account.
+سجل التوافر لا يخص هذا الخبير.,The availability record does not belong to this expert.
+سجل تاريخ الإنجاز الفعلي قبل إكمال المشروع.,Record the actual completion date before completing the project.
+سجل مرجع إثبات التحقق في سجل المراجعة.,Record the verification evidence reference in the review record.
+صفقة الوساطة غير موجودة.,The brokerage deal does not exist.
+صلاحية EGID Client مفعّلة بالفعل.,EGID Client access is already active.
+صلاحية إنشاء وتعديل التفويضات للوساطة؛ والاعتماد لمدير نظام مستقل فقط.,Mandates can only be created and edited by brokerage staff; approval is limited to an independent system manager.
+صيغة البريد الإلكتروني غير صحيحة.,The email address format is invalid.
+صيغة رقم الهاتف غير صحيحة.,The phone number format is invalid.
+طريقة الجلسة غير مدعومة.,The session mode is not supported.
+طلب الجلسة يحتوي على حقول غير مسموح بها.,The session request contains fields that are not allowed.
+طلب الخدمة المرتبط غير موجود.,The linked service request does not exist.
+طلب الخدمة غير موجود.,The service request does not exist.
+طلب الخدمة لا يخص حسابك.,This service request does not belong to your account.
+طلب الخدمة مرتبط بالفعل بمشروع: {0},The service request is already linked to a project: {0}
+طلب تسجيل عميل,Client registration request
+طلب تسجيل عميل EGID,EGID client registration
+طلبك قيد التحقق من البيانات والهوية.,Your details and identity are being verified.
+طلبك مستلم وفي انتظار المراجعة.,Your request was received and is awaiting review.
+عرض حالة الطلب,Show request status
+عملة الدفعة يجب أن تطابق عملة رسوم الاستشارة.,The payment currency must match the consultation fee currency.
+عملة رسوم الاستشارة غير مدعومة.,The consultation fee currency is not supported.
+غير متاحة حاليًا,Currently unavailable
+غير مصرح باعتماد اتفاق الجهة الخارجية.,You are not authorized to approve the external party agreement.
+غير مصرح بتأكيد موعد الاستشارة.,You are not authorized to confirm the consultation appointment.
+غير مصرح بتحديث دورة طلب الخدمة.,You are not authorized to update the service request workflow.
+غير مصرح بتعديل روابط المشروع.,You are not authorized to change the project links.
+غير مصرح بتعديل سجل دفعات الاستشارة.,You are not authorized to change the consultation payment record.
+غير مصرح بتنفيذ هذا الإجراء وفق ضوابط فصل المهام في EGID.,You are not authorized to perform this action under EGID segregation-of-duties controls.
+غير مصرح بتنفيذ هذا الإجراء.,You are not authorized to perform this action.
+غير مصرح بربط هذا النوع من السجلات بالمشروع.,You are not authorized to link this record type to the project.
+غير مصرح بربط هذا النوع من السجلات بهذا المشروع أو لم يتم إسناده إليك.,"You are not authorized to link this record type to this project, or it is not assigned to you."
+غير مصرح بمراجعة الإفصاح المالي.,You are not authorized to review financial disclosure.
+قرار المالك غير صالح.,The owner decision is invalid.
+قرار المالك يجب أن يكون Approved أو Rejected.,The owner decision must be Approved or Rejected.
+قرار المراجعة المالية غير صالح.,The finance review decision is invalid.
+قرار المراجعة المالية يجب أن يكون Approved أو Rejected.,The finance review decision must be Approved or Rejected.
+قرار المراجعة غير صحيح.,The review decision is invalid.
+قيد الإعداد,In preparation
+قيمة الدفعة تتجاوز الرصيد المتبقي المستحق.,The payment amount exceeds the outstanding balance.
+قيمة السياسة لا يمكن أن تكون سالبة أو فارغة.,The policy value cannot be negative or empty.
+قيمة النسبة لا يمكن أن تتجاوز 100%.,The percentage value cannot exceed 100%.
+لإكمال التفعيل، يجب أن يكون لديك حساب Frappe من نوع Website User. إنشاء حساب Frappe يتطلب بريداً إلكترونياً؛ ويمكنك إضافة رقم الهاتف كوسيلة تواصل ومطابقته مع الطلب. إذا لم يكن لديك حساب،,"To complete activation, you need a Frappe account of the Website User type. Creating a Frappe account requires an email address; you can add a phone number as a contact method to be matched with the request. If you do not have an account,"
+لا تتوفر بيانات تواصل كافية في طلب الخدمة.,The service request does not have enough contact details.
+لا تتوفر بيانات تواصل للعميل في حسابه.,The client account has no contact details.
+لا تملك صلاحية حذف سجل التوافر.,You do not have permission to delete this availability record.
+لا تملك صلاحية عرض جلسات الخبراء.,You do not have permission to view expert sessions.
+لا تملك صلاحية عرض لوحة المشروعات.,You do not have permission to view the project dashboard.
+لا توجد وسيلة تواصل يمكن مطابقتها.,There is no contact method that can be matched.
+لا يجوز إسناد الجلسة إلا إلى خبير معتمد ومربوط بحسابه.,Sessions can only be assigned to an approved expert linked to their account.
+لا يجوز إسناد العمل إلى جهة خارجية قبل توثيق الاتفاق المكتوب.,Work cannot be assigned to an external party before the written agreement is documented.
+لا يجوز إسناد مستخدم داخلي عندما تكون المسؤولية على العميل أو جهة خارجية أو مؤجلة.,"An internal user cannot be assigned when responsibility is with the client, an external party or deferred."
+لا يجوز اعتماد المالك لنفس المراجعة المالية التي أجراها.,The owner cannot approve a finance review they performed themselves.
+لا يجوز بدء الجهة الخارجية قبل التحقق وتوقيع الاتفاق المكتوب.,An external party cannot start before vetting and a signed written agreement.
+لا يجوز بدء العمل لدى جهة خارجية قبل توقيع اتفاق مكتوب.,Work with an external party cannot start before a written agreement is signed.
+لا يجوز بدء العمل لدى جهة خارجية قبل توقيع وإرفاق الاتفاق المكتوب.,Work with an external party cannot start before the written agreement is signed and attached.
+لا يجوز للمالك اعتماد مراجعة مالية أجراها بنفسه؛ يلزم مراجع مالي مستقل.,The owner cannot approve a finance review they performed; an independent finance reviewer is required.
+لا يحق للخبير تغيير ارتباط الجلسة أو العميل أو ملف الاعتماد.,"The expert cannot change the session link, client or approval profile."
+لا يسمح بالرجوع إلى مرحلة سابقة؛ سجل معالجة تصحيحية منفصلة.,Returning to an earlier stage is not allowed; record a separate corrective action.
+لا يمكن أن تكون التكلفة المؤكدة سالبة.,The confirmed cost cannot be negative.
+لا يمكن أن تكون قيمة الاستثمار التقديرية سالبة.,The estimated investment cannot be negative.
+لا يمكن إدارة التوافر إلا لخبير معتمد ومربوط بحساب EGID Expert.,Availability can only be managed for an approved expert linked to an EGID Expert account.
+لا يمكن إدخال بيانات اعتماد أو حساب قبل المراجعة.,Approval or account data cannot be entered before review.
+لا يمكن إسناد الجلسة إلا إلى خبير معتمد ومربوط بحسابه.,Sessions can only be assigned to an approved expert linked to their account.
+لا يمكن إسناد العمل إلى جهة خارجية قبل اعتمادها والتحقق منها بواسطة EGID.,Work cannot be assigned to an external party before EGID has vetted and approved it.
+لا يمكن إضافة تعليق فارغ.,An empty comment cannot be added.
+لا يمكن إضافة روابط جديدة إلى مشروع ملغى أو مؤرشف.,New links cannot be added to a cancelled or archived project.
+لا يمكن إضافة معالم إلى مشروع ملغى أو مكتمل أو مؤرشف.,"Milestones cannot be added to a cancelled, completed or archived project."
+لا يمكن إضافة معلم إلى مرحلة سابقة للمشروع.,A milestone cannot be added to a stage the project has already passed.
+لا يمكن إعادة السياسة المعتمدة إلى مسودة.,An approved policy cannot be returned to draft.
+لا يمكن إعادة تفعيل حساب غير مفعّل أو حساب موظف داخلي.,A disabled account or an internal staff account cannot be reinstated.
+لا يمكن إغلاق مرحلة المشروع قبل اعتماد اكتماله.,The project stage cannot be closed before completion is approved.
+لا يمكن إنشاء مشروع تنفيذي من صفقة وساطة قبل إتمامها.,A delivery project cannot be created from a brokerage deal before it is completed.
+لا يمكن اعتماد إظهار البيانات قبل اعتماد الإدارة المالية.,Disclosure cannot be approved before finance approval.
+لا يمكن اعتماد إلا سياسة في حالة مسودة.,Only a draft policy can be approved.
+لا يمكن اعتماد الإفصاح دون تسجيل هوية المراجع المالي وتوقيت مراجعته.,Disclosure cannot be approved without recording the finance reviewer and the review time.
+لا يمكن اعتماد الحساب دون إثبات التحقق وربط مستخدم محدد.,The account cannot be approved without verification evidence and a specific linked user.
+لا يمكن اعتماد السداد قبل اعتماد المراجعة والمطابقة المالية.,Payment cannot be approved before the finance review and reconciliation are approved.
+لا يمكن اعتماد بدء العمل دون إثبات الاتفاق المكتوب.,Work cannot be approved to start without evidence of the written agreement.
+لا يمكن اعتماد حساب غير مفعّل أو حساب موظف داخلي.,A disabled account or an internal staff account cannot be approved.
+لا يمكن الاعتماد قبل إتمام التحقق من الهوية.,The request cannot be approved before identity verification is complete.
+لا يمكن تأجيل مسؤولية لمتطلب مطلوب أو اختياري.,Responsibility cannot be deferred for a required or optional requirement.
+لا يمكن تأكيد الموعد قبل سداد كامل الرسوم واعتماد المراجعة المالية وإقرار المالك؛ لا يكفي اعتماد دفعة جزئية.,"The appointment cannot be confirmed before the fee is paid in full, finance review is approved and the owner has acknowledged it; approval of a partial payment is not enough."
+لا يمكن تأكيد موعد الاستشارة قبل سداد كامل الرسوم واعتماد المطابقة المالية وإنشاء حدث التقويم.,"The consultation appointment cannot be confirmed before the fee is paid in full, finance reconciliation is approved and the calendar event is created."
+لا يمكن تأكيد موعد سابق؛ اطلب موعداً مستقبلياً.,A past appointment cannot be confirmed; request a future one.
+لا يمكن تسجيل التوافر إلا لخبير معتمد ومربوط بحسابه.,Availability can only be recorded for an approved expert linked to their account.
+لا يمكن تسجيل تكلفة سالبة.,A negative cost cannot be recorded.
+لا يمكن تعديل سجل الموافقة الأصلي بعد إرسال الاستفسار.,The original consent record cannot be changed after the inquiry is submitted.
+لا يمكن تعديل مسؤوليات مشروع ملغى أو مكتمل أو مؤرشف.,"Responsibilities of a cancelled, completed or archived project cannot be changed."
+لا يمكن تعديل معالم مشروع ملغى أو مكتمل أو مؤرشف.,"Milestones of a cancelled, completed or archived project cannot be changed."
+لا يمكن تغيير العملة بعد تسجيل أول دفعة.,The currency cannot be changed after the first payment is recorded.
+لا يمكن تغيير طلب الخدمة أو العميل المرتبط بالجلسة بعد إنشائها.,The session's service request or client cannot be changed after creation.
+لا يمكن تغيير طلب مغلق أو معتمد.,A closed or approved request cannot be changed.
+لا يمكن خفض الرسوم إلى أقل من إجمالي الدفعات المسجلة.,The fee cannot be reduced below the total of recorded payments.
+لا يمكن ربط السجل نفسه بالمشروع أكثر من مرة.,The same record cannot be linked to the project more than once.
+لا يمكن طلب خدمة غير منشورة.,An unpublished service cannot be requested.
+لا يمكن عرض لوحة المشروعات لحساب يحمل أدواراً متعارضة.,The project dashboard cannot be shown to an account with conflicting roles.
+لا يمكن للعميل إسناد خبير أو إنشاء جلسة لعميل آخر.,A client cannot assign an expert or create a session for another client.
+لا يمكنك الوصول إلى هذا الطلب.,You cannot access this request.
+لا يمكنك تعديل هذا الطلب.,You cannot modify this request.
+لا يوجد اعتماد عميل نشط لهذا الحساب.,There is no active client approval for this account.
+لا يوجد طلب عميل معلّق يمكن إعادة تفعيله.,There is no suspended client request to reinstate.
+لا يوجد موعد مطلوب لتأكيده.,There is no requested appointment to confirm.
+لن نعرض رمز المتابعة مرة أخرى بعد مغادرة هذه الصفحة.,The tracking code will not be shown again after you leave this page.
+متابعة طلب التسجيل,Track a registration request
+متاحة,Available
+متاحة بشروط,Available with conditions
+متوقفة مؤقتًا,Temporarily paused
+مجال الإسناد غير معتمد.,The assignment area is not supported.
+مرجع إثبات التحقق / Verification reference,Verification reference
+مرحلة الإغلاق لا تقبل معالم تشغيلية جديدة.,The closing stage does not accept new operational milestones.
+مرحلة التحقق تتطلب تسجيل المسؤول والتوقيت.,The verification stage requires recording the officer and time.
+مرحلة المشروع غير معتمدة.,The project stage is not supported.
+مرحلة المعلم غير معتمدة.,The milestone stage is not supported.
+ملاحظات التوافر تتجاوز الحد المسموح.,Availability notes exceed the allowed length.
+ملاحظات العميل تتجاوز الحد المسموح.,Client notes exceed the allowed length.
+ملاحظة المراجعة / Review note,Review note
+ملاحظة المراجعة يجب أن تكون نصاً.,The review note must be text.
+نهاية الفترة {0} يجب أن تكون بعد بدايتها.,The end of the {0} period must be after its start.
+نوع إثبات السداد غير مدعوم.,The payment evidence type is not supported.
+نوع الجلسة غير مدعوم.,The session type is not supported.
+نوع السجل المرتبط غير معتمد ضمن مراجع المشروع.,The linked record type is not supported in project references.
+نوع السجل المرتبط غير معتمد.,The linked record type is not supported.
+نوع الطلب غير صحيح.,The request type is invalid.
+هذا الخبير لديه جلسة مؤكدة تتعارض مع الموعد المحدد.,This expert has a confirmed session that conflicts with the selected time.
+هذا الطلب ليس طلب استشارة.,This request is not a consultation request.
+هذا طلب موعد مبدئي وليس تأكيداً للحجز.,"This is a preliminary appointment request, not a booking confirmation."
+هذه قوالب مرجعية مستخرجة من RC7 ولم تعتمد بعد كإجراءات أو مدد أو أسعار رسمية. لا تمثل حالة تشغيلية أو موافقة جهة حكومية.,"These are reference templates taken from RC7 and are not yet approved as official procedures, durations or prices. They do not represent an operational status or government approval."
+واتساب,WhatsApp
+وسيلة التحقق / Verification method,Verification method
+وسيلة التواصل المفضلة,Preferred contact method
+وسيلة التواصل غير صحيحة.,The contact channel is invalid.
+وقت بداية ونهاية التوافر مطلوبان.,Availability start and end times are required.
+وقت نهاية التوافر يجب أن يكون بعد البداية؛ قسّم الفترات العابرة لمنتصف الليل.,Availability end time must be after the start; split periods that cross midnight.
+وقت نهاية التوافر يجب أن يكون بعد وقت البداية. قسّم الفترات العابرة لمنتصف الليل.,Availability end time must be after the start time. Split periods that cross midnight.
+يتجاوز التعليق الحد المسموح به وهو 5000 حرف.,The comment exceeds the 5000-character limit.
+يتضمن التعديل حقولاً خارج نطاق الإجراء المخول: {0},The change includes fields outside the authorized action: {0}
+يجب أن تتوافق حالة السجل مع كونه غير مطلوب أو مؤجلاً.,The record status must match its being not required or deferred.
+يجب أن تتوافق حالة المتطلب مع جهة المسؤولية المؤجلة أو غير المطلوبة.,The requirement status must match a deferred or not-required responsible party.
+يجب أن تقع الجلسة داخل فترة توافر يومية واحدة.,The session must fall within a single daily availability period.
+يجب أن تكون التكلفة أكبر من صفر.,The cost must be greater than zero.
+يجب أن تكون المراجعة المالية مستقلة عن اعتماد المالك.,Finance review must be independent from owner approval.
+يجب أن تكون قيمة الدفعة أكبر من صفر.,The payment amount must be greater than zero.
+يجب أن يبدأ طلب التسجيل بحالة Pending Review.,A registration request must start as Pending Review.
+يجب إدخال بداية ونهاية الفترة {0} معاً.,Enter both the start and the end of the {0} period.
+يجب إرفاق مستند خاص لتأكيد التكلفة كتابياً.,Attach a private document confirming the cost in writing.
+يجب إرفاق مستند سداد خاص أو إفادة سداد خاصة.,Attach a private payment document or a private payment statement.
+يجب إرفاق نسخة خاصة من الاتفاق المكتوب للتحقق من توثيقه.,Attach a private copy of the written agreement so it can be verified.
+يجب إسناد خبير معتمد ونشط قبل تأكيد الجلسة.,"Assign an approved, active expert before confirming the session."
+يجب اختيار موعد مستقبلي.,Choose a future appointment.
+يجب استخدام إصدار سياسة الخصوصية الحالي عند إنشاء الاستفسار.,Use the current privacy policy version when creating the inquiry.
+يجب استخدام إصدار سياسة الخصوصية الحالي عند إنشاء الطلب.,Use the current privacy policy version when creating the request.
+يجب تحديد التاريخ والوقت المطلوبين للاستشارة.,Set the requested consultation date and time.
+يجب تحديد المسؤول الداخلي عند إسناد المهمة إلى EGID.,An internal responsible user is required when the task is assigned to EGID.
+يجب تحديد المسؤول قبل إسناد الطلب.,Choose a responsible user before assigning the request.
+يجب تحديد بداية ونهاية الفترة {0}.,Set the start and end of the {0} period.
+يجب تحديد تكلفة صحيحة قبل تأكيدها كتابياً.,Set a valid cost before confirming it in writing.
+يجب تحديد رسوم استشارة أكبر من صفر.,Set a consultation fee greater than zero.
+يجب تحديد رسوم الاستشارة أولاً.,Set the consultation fee first.
+يجب تسجيل سبب إعادة التفعيل.,Record a reason for reinstatement.
+يجب تسجيل سبب تعليق الحساب.,Record a reason for suspending the account.
+يجب تسجيل سبب رفض الطلب.,Record a reason for rejecting the request.
+يجب توثيق سبب رفض الطلب.,Document the reason for rejecting the request.
+يجب حفظ اتفاق الجهة الخارجية كمرفق خاص.,The external party agreement must be stored as a private attachment.
+يجب حفظ الاتفاق مع الجهة الخارجية كمرفق خاص.,The external party agreement must be stored as a private attachment.
+يجب حفظ مستندات التراخيص والتكاليف كمرفقات خاصة.,Licence and cost documents must be stored as private attachments.
+يجب حفظ موافقة الخصوصية ونسختها وتوقيتها.,"The privacy consent, its text and time must be stored."
+يجب ربط الجلسة بطلب خدمة وعميل.,The session must be linked to a service request and a client.
+يجب ربط الطلب بحساب مستخدم موجود ومحدد.,"Link the request to a specific, existing user account."
+يجب نقل الطلب إلى مرحلة التحقق قبل الاعتماد.,Move the request to verification before approving it.
+يرجى إدخال اسم صحيح لا يتجاوز 140 حرفاً.,Please enter a valid name of at most 140 characters.
+يرجى إدخال الاسم الكامل.,Please enter the full name.
+يرجى إدخال رقم هاتف أو بريد إلكتروني واحد على الأقل.,Please enter at least one phone number or email address.
+يرجى تحديد مسؤول فريق العميل الداخلي قبل بدء التنفيذ.,Please identify the client's internal responsible contact before starting.
+يرجى تحديد نوع الترخيص أو الموافقة.,Please choose the licence or approval type.
+يلزم إدخال بريد إلكتروني أو رقم هاتف واحد على الأقل.,Enter at least one email address or phone number.
+يلزم إدخال رقم هاتف أو بريد إلكتروني للعميل.,Enter a phone number or email address for the client.
+يلزم إرفاق مستند القرار قبل اعتماد الترخيص.,Attach the decision document before approving the licence.
+يلزم إرفاق مستند تأكيد التكلفة المكتوب.,Attach the written cost confirmation document.
+يلزم إرفاق نسخة الاتفاق المكتوب قبل اعتماد توقيعه.,Attach a copy of the written agreement before confirming its signature.
+يلزم إرفاق نسخة خاصة من الاتفاق المكتوب.,Attach a private copy of the written agreement.
+يلزم تأكيد توقيع الاتفاق المكتوب قبل الإسناد الخارجي.,Confirm that the written agreement is signed before external assignment.
+يلزم تحديد العملة للسياسة ذات القيمة الثابتة.,A currency is required for a fixed-value policy.
+يلزم تحديد رمز السياسة واسمها.,The policy code and name are required.
+يلزم تسجيل الدخول لإرسال الطلب في هذه المرحلة.,You must sign in to submit a request at this stage.
+يلزم تسجيل الدخول لعرض لوحة المشروعات.,You must sign in to view the project dashboard.
+يلزم تسجيل الدخول.,You must sign in.
+يلزم تسجيل الموافقة الصريحة على حفظ بيانات التواصل للرد على الطلب.,Record explicit consent to store contact details for replying to the request.
+يلزم تسجيل تاريخ إتمام كل مرحلة مكتملة.,Record a completion date for every completed milestone.
+يلزم تسجيل تاريخ الإتمام عند إغلاق بند المسؤولية كمكتمل.,Record a completion date when closing a responsibility item as completed.
+يلزم تسجيل تاريخ الإنجاز الفعلي قبل إغلاق المشروع كمكتمل.,Record the actual completion date before closing the project as completed.
+يلزم تسجيل رقم أو مرجع تقديم الطلب لدى الجهة المختصة.,Record the submission number or reference issued by the competent authority.
+يلزم تسجيل سبب رفض اعتماد المالك.,Record a reason for rejecting owner approval.
+يلزم تسجيل سبب رفض المراجعة المالية.,Record a reason for rejecting the finance review.
+يلزم تسجيل مبرر قبل إلغاء المشروع أو أرشفته.,Record a justification before cancelling or archiving the project.
+يلزم تسجيل مسؤول التحقق الذي اعتمد إتمام بند المسؤولية.,Record the verification officer who approved completion of the responsibility item.
+يلزم توثيق سبب الإلغاء أو الأرشفة.,Document the reason for cancelling or archiving.
+يلزم حفظ الموافقة الصريحة ونسختها وتوقيتها والغرض منها.,"The explicit consent, its text, time and purpose must be stored."
+يلزم حفظ نسخة الموافقة وتوقيتها والغرض منها وإصدار سياسة الخصوصية.,"The consent text, time, purpose and privacy policy version must be stored."
+يلزم قبول موافقة الخصوصية قبل إرسال الطلب.,You must accept the privacy consent before submitting the request.
+يلزم قبول موافقة الخصوصية لإرسال طلب التسجيل.,You must accept the privacy consent to submit the registration request.
+يلزم كتابة سبب تأكيد السداد يدوياً.,Write a reason for confirming the payment manually.
+يلزم مسؤول تحقق مخوّل لتنفيذ هذا الإجراء.,This action requires an authorized verification officer.
+يلزم وجود اتفاق مكتوب موقّع ومرفق قبل اعتماد الإسناد الخارجي.,A signed and attached written agreement is required before approving external assignment.
+يمكن إيقاف سياسة معتمدة فقط.,Only an approved policy can be retired.
+يمكن بدء التحقق من الطلبات الجديدة فقط.,Verification can only be started for new requests.
+يمكن للخبير إدارة توافره الشخصي فقط.,Experts can only manage their own availability.
+يمكن للخبير المعين فقط إدارة جلسته، ولا يمكنه تغيير الإسناد.,"Only the assigned expert can manage the session, and they cannot change the assignment."
+يوجد حدث تقويم مرتبط بهذا الحجز بالفعل.,A calendar event is already linked to this booking.
+يوجد طلب تسجيل قائم بهذه البيانات بالفعل.,A registration request with these details already exists.
+يوجد معلم بالاسم والمرحلة نفسيهما في هذا المشروع.,A milestone with the same name and stage already exists in this project.

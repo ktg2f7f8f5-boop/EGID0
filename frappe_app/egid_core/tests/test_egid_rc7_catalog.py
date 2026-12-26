@@ -34,7 +34,7 @@ class TestEGIDRC7Catalog(FrappeTestCase):
         self.assertEqual(len(result["operating_workflows"]), 7)
         self.assertTrue(all("reference_cost" not in stage for stage in result["project_stages"]))
         self.assertTrue(all("reference_duration" not in stage for stage in result["project_stages"]))
-        self.assertIn("لا تمثل حالة تشغيلية", result["notice"])
+        self.assertIn("do not represent an operational status", result["notice"])
 
     def test_internal_reference_catalog_can_show_source_values_only_as_reference(self):
         from egid_core.api.v1 import rc7_catalog
@@ -48,6 +48,27 @@ class TestEGIDRC7Catalog(FrappeTestCase):
         self.assertIn("reference_duration", result["project_stages"][0])
         self.assertIn("reference_cost", result["project_stages"][0])
         self.assertEqual(result["content_status"], "Draft - EGID Review Required")
+
+    def test_conflicted_or_administrator_identities_never_receive_internal_reference_fields(self):
+        from egid_core.api.v1 import rc7_catalog
+
+        cases = (
+            ("mixed-client-finance@example.test", ["EGID Client", "EGID Finance Officer"]),
+            ("mixed-expert-project@example.test", ["EGID Expert", "EGID Project Manager"]),
+            ("Administrator", ["System Manager"]),
+        )
+        for user, roles in cases:
+            with self.subTest(user=user):
+                with (
+                    patch.dict(frappe.session, {"user": user}),
+                    patch("egid_core.api.v1.rc7_catalog.frappe.get_roles", return_value=roles),
+                ):
+                    result = rc7_catalog.get_reference_catalog(include_internal_fields=1)
+                    for stage in result["project_stages"]:
+                        self.assertNotIn("reference_duration", stage)
+                        self.assertNotIn("reference_cost", stage)
+                        self.assertNotIn("reference_risk", stage)
+
 
     def test_service_public_projection_is_published_only_and_omits_private_fields(self):
         from egid_core.api.v1 import rc7_catalog

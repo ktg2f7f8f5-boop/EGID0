@@ -13,6 +13,23 @@ class GitHubReaderPolicyTests(unittest.TestCase):
         self.assertFalse(github_reader._safe_path(".github/BUGBOT.md"))
         self.assertFalse(github_reader._safe_path(".github/workflows/secrets.json"))
 
+    def test_allows_only_authorized_egid0_working_refs(self):
+        self.assertEqual(
+            github_reader.ALLOWED_REFS,
+            {"EGID-UNIFIED-FRAPPE-CORE", "chore/frappe-only-repository-cleanup"},
+        )
+        self.assertNotIn("main", github_reader.ALLOWED_REFS)
+        self.assertNotIn("crewai/egid0-agent-bootstrap", github_reader.ALLOWED_REFS)
+        self.assertEqual(github_reader.discover_repository.__defaults__, ("EGID-UNIFIED-FRAPPE-CORE",))
+
+    def test_rejects_archived_react_and_supabase_extensions(self):
+        self.assertFalse(github_reader._safe_path("App.tsx"))
+        self.assertFalse(github_reader._safe_path("supabase/migrations/001_initial_schema.sql"))
+
+    def test_allows_frappe_metadata_and_contract_test_extensions(self):
+        self.assertTrue(github_reader._safe_path("frappe_app/egid_core/modules.txt"))
+        self.assertTrue(github_reader._safe_path("tests/frappe-layout-contract.test.mjs"))
+
     def test_prioritizes_runtime_and_security_files(self):
         ordered = sorted(
             ["README.md", "agent-runtime/src/egid_agents/api.py",
