@@ -1,6 +1,25 @@
 """Authenticated customer submission and controlled staff workflow for EGID requests."""
 import frappe
+from contextlib import contextmanager
 from datetime import timedelta
+
+
+MAX_REQUEST_UPLOAD_BYTES = 10 * 1024 * 1024
+
+
+@contextmanager
+def _temporary_flag(flag_name, value=True):
+    """Temporarily set a frappe flag and restore its exact prior presence/value."""
+    was_present = flag_name in frappe.flags
+    previous_value = frappe.flags.get(flag_name)
+    frappe.flags[flag_name] = value
+    try:
+        yield
+    finally:
+        if was_present:
+            frappe.flags[flag_name] = previous_value
+        else:
+            frappe.flags.pop(flag_name, None)
 
 
 def _require_client():
@@ -107,12 +126,8 @@ def transition_service_request(name, status, assigned_to=None):
     if assigned_to:
         doc.assigned_to = assigned_to
     doc.status = status
-    previous_action = getattr(frappe.flags, "egid_service_request_workflow_action", False)
-    frappe.flags.egid_service_request_workflow_action = True
-    try:
+    with _temporary_flag("egid_service_request_workflow_action"):
         doc.save(ignore_permissions=True)
-    finally:
-        frappe.flags.egid_service_request_workflow_action = previous_action
     if status == "Assigned" and not doc.follow_up_event:
         # Internal reminder only; it is not a confirmed customer appointment.
         starts_on = frappe.utils.now_datetime() + timedelta(days=1)
@@ -145,13 +160,90 @@ def confirm_external_provider_agreement(name, agreement_signed, agreement_file, 
     doc.provider_agreement_reference = agreement_reference
     doc.provider_agreement_signed_on = frappe.utils.now_datetime()
     doc.external_provider_agreement_signed = 1
-    previous_action = getattr(frappe.flags, "egid_service_request_agreement_action", False)
-    frappe.flags.egid_service_request_agreement_action = True
-    try:
+    with _temporary_flag("egid_service_request_agreement_action"):
         doc.save(ignore_permissions=True)
-    finally:
-        frappe.flags.egid_service_request_agreement_action = previous_action
     return {"name": doc.name, "external_provider_agreement_signed": 1}
+
+
+@frappe.whitelist(methods=["POST"])
+def upload_private_request_file(doctype, docname, fieldname):
+    """Upload a private attachment to an explicitly approved service-request field."""
+    from frappe.utils.file_manager import save_file
+    from egid_core.security import has_conflicted_egid_roles
+
+    if doctype != "EGID Service Request":
+        frappe.throw("Unsupported attachment DocType.", frappe.PermissionError)
+
+    allowed_fields = {"provider_agreement_file", "service_cost_confirmation_file"}
+    if fieldname not in allowed_fields:
+        frappe.throw("Unsupported attachment field.", frappe.PermissionError)
+
+    user = frappe.session.user
+    roles = set(frappe.get_roles(user))
+    if user in {"Guest", "Administrator"} or has_conflicted_egid_roles(roles):
+        frappe.throw("Conflicted or unauthenticated accounts cannot upload request files.",
+                     frappe.PermissionError)
+
+    doc = frappe.get_doc(doctype, docname)
+    if fieldname == "service_cost_confirmation_file":
+        # This is a permlevel-2 finance field. The central SoD guard rejects
+        # Project Manager, Client, and every mixed-role identity.
+        try:
+            _require_finance_operator()
+        except frappe.PermissionError:
+            frappe.throw(
+                "Not permitted to upload service_cost_confirmation_file.",
+                frappe.PermissionError,
+            )
+        field = frappe.get_meta(doctype).get_field(fieldname)
+        if not field or int(field.permlevel or 0) != 2:
+            frappe.throw("service_cost_confirmation_file must remain permlevel 2.",
+                         frappe.PermissionError)
+    else:
+        staff_roles = {
+            "System Manager", "EGID Owner", "EGID Project Manager",
+            "EGID Brokerage Officer",
+        }
+        # Customer uploads are denied by default (DOMAIN_REQUIREMENTS.md, "Customer uploads").
+        if not roles.intersection(staff_roles):
+            frappe.throw("Only authorized staff may upload service-request files.",
+                         frappe.PermissionError)
+        field = frappe.get_meta(doctype).get_field(fieldname)
+        if not field:
+            frappe.throw("Unknown attachment field.", frappe.PermissionError)
+
+    uploaded = getattr(frappe.request, "files", {}).get("file")
+    if not uploaded or not getattr(uploaded, "filename", None):
+        frappe.throw("A file is required.")
+    content = uploaded.stream.read(MAX_REQUEST_UPLOAD_BYTES + 1)
+    if len(content) > MAX_REQUEST_UPLOAD_BYTES:
+        frappe.throw("The uploaded file exceeds the maximum allowed size of 10 MB.")
+    if not content:
+        frappe.throw("The uploaded file is empty.")
+
+    file_doc = save_file(
+        uploaded.filename, content, doctype, docname, is_private=1, df=field
+    )
+    # Reassert server-owned attachment metadata; never consume client is_private.
+    file_doc.attached_to_doctype = doctype
+    file_doc.attached_to_name = docname
+    file_doc.attached_to_field = fieldname
+    file_doc.is_private = 1
+    file_doc.save(ignore_permissions=True)
+
+    doc.set(fieldname, file_doc.file_url)
+    try:
+        with _temporary_flag("egid_service_request_private_upload_action"):
+            doc.save(ignore_permissions=True)
+    except Exception:
+        frappe.delete_doc(
+            "File", file_doc.name, ignore_permissions=True, force=True
+        )
+        raise
+
+    return {"name": file_doc.name, "file_url": file_doc.file_url,
+            "attached_to_doctype": doctype, "attached_to_name": docname,
+            "attached_to_field": fieldname, "is_private": 1}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -169,12 +261,8 @@ def confirm_service_cost(name, service_cost, confirmation_file):
     doc.service_cost_confirmed_on = frappe.utils.now_datetime()
     # Finance officers may perform this controlled operation only through this
     # role-checked endpoint; they do not receive generic document write access.
-    previous_action = getattr(frappe.flags, "egid_service_request_finance_action", False)
-    frappe.flags.egid_service_request_finance_action = True
-    try:
+    with _temporary_flag("egid_service_request_finance_action"):
         doc.save(ignore_permissions=True)
-    finally:
-        frappe.flags.egid_service_request_finance_action = previous_action
     return {"name": doc.name, "service_cost": doc.service_cost, "service_cost_confirmed": 1}
 
 
@@ -209,11 +297,16 @@ def request_consultation_slot(name, requested_datetime):
         "Unpaid" if due > 0 else "Not Required"
     )
     doc.consultation_remaining_balance = max(due - paid, 0)
-    frappe.flags.egid_consultation_payment_action = True
+    _had_payment_flag = "egid_consultation_payment_action" in frappe.flags
+    _prev_payment_flag = frappe.flags.get("egid_consultation_payment_action")
+    frappe.flags["egid_consultation_payment_action"] = True
     try:
         doc.save(ignore_permissions=True)
     finally:
-        frappe.flags.egid_consultation_payment_action = False
+        if _had_payment_flag:
+            frappe.flags["egid_consultation_payment_action"] = _prev_payment_flag
+        else:
+            frappe.flags.pop("egid_consultation_payment_action", None)
     return {"name": doc.name, "appointment_status": doc.consultation_appointment_status,
             "requested_datetime": str(doc.requested_consultation_datetime),
             "duration_minutes": 60,
@@ -263,13 +356,23 @@ def set_consultation_fee(name, fee_amount, currency="EGP", due_date=None):
     doc.owner_approved_by = None
     doc.owner_approved_on = None
     doc.owner_approval_note = None
-    frappe.flags.egid_consultation_payment_action = True
-    frappe.flags.egid_finance_approval_action = True
+    _had_payment_flag = "egid_consultation_payment_action" in frappe.flags
+    _prev_payment_flag = frappe.flags.get("egid_consultation_payment_action")
+    _had_finance_flag = "egid_finance_approval_action" in frappe.flags
+    _prev_finance_flag = frappe.flags.get("egid_finance_approval_action")
+    frappe.flags["egid_consultation_payment_action"] = True
+    frappe.flags["egid_finance_approval_action"] = True
     try:
         doc.save(ignore_permissions=True)
     finally:
-        frappe.flags.egid_consultation_payment_action = False
-        frappe.flags.egid_finance_approval_action = False
+        if _had_payment_flag:
+            frappe.flags["egid_consultation_payment_action"] = _prev_payment_flag
+        else:
+            frappe.flags.pop("egid_consultation_payment_action", None)
+        if _had_finance_flag:
+            frappe.flags["egid_finance_approval_action"] = _prev_finance_flag
+        else:
+            frappe.flags.pop("egid_finance_approval_action", None)
     return {"name": doc.name, "consultation_fee_amount": amount,
             "currency": currency, "due_date": doc.consultation_due_date,
             "consultation_fee_rate": 15}
@@ -361,11 +464,13 @@ def confirm_consultation_appointment(name):
         doc.consultation_payment_status != "Paid"
         or doc.finance_review_status != "Approved"
         or not doc.finance_reviewed_by
+        or doc.owner_approval_status != "Approved"
+        or not doc.owner_approved_by
         or fee_amount <= 0
         or amount_paid < fee_amount
         or remaining_balance > 0
     ):
-        frappe.throw("لا يمكن تأكيد الموعد قبل سداد كامل الرسوم واعتماد المطابقة المالية؛ لا يكفي اعتماد دفعة جزئية.")
+        frappe.throw("لا يمكن تأكيد الموعد قبل سداد كامل الرسوم واعتماد المراجعة المالية وإقرار المالك؛ لا يكفي اعتماد دفعة جزئية.")
     if not doc.requested_consultation_datetime:
         frappe.throw("لا يوجد موعد مطلوب لتأكيده.")
     if doc.consultation_event:
@@ -438,11 +543,16 @@ def review_service_request_financials(name, decision, review_note=None):
     doc.owner_approval_note = None
     doc.owner_approved_by = None
     doc.owner_approved_on = None
-    frappe.flags.egid_finance_approval_action = True
+    _had_finance_flag = "egid_finance_approval_action" in frappe.flags
+    _prev_finance_flag = frappe.flags.get("egid_finance_approval_action")
+    frappe.flags["egid_finance_approval_action"] = True
     try:
         doc.save(ignore_permissions=True)
     finally:
-        frappe.flags.egid_finance_approval_action = False
+        if _had_finance_flag:
+            frappe.flags["egid_finance_approval_action"] = _prev_finance_flag
+        else:
+            frappe.flags.pop("egid_finance_approval_action", None)
     doc.add_comment(
         "Edit",
         "EGID finance review {0} by {1}. {2}".format(
@@ -480,11 +590,16 @@ def approve_service_request_financial_disclosure(name, decision, approval_note=N
     doc.owner_approval_note = (approval_note or "").strip() or None
     doc.owner_approved_by = frappe.session.user
     doc.owner_approved_on = frappe.utils.now_datetime()
-    frappe.flags.egid_finance_approval_action = True
+    _had_finance_flag = "egid_finance_approval_action" in frappe.flags
+    _prev_finance_flag = frappe.flags.get("egid_finance_approval_action")
+    frappe.flags["egid_finance_approval_action"] = True
     try:
         doc.save(ignore_permissions=True)
     finally:
-        frappe.flags.egid_finance_approval_action = False
+        if _had_finance_flag:
+            frappe.flags["egid_finance_approval_action"] = _prev_finance_flag
+        else:
+            frappe.flags.pop("egid_finance_approval_action", None)
     doc.add_comment(
         "Edit",
         "EGID owner financial disclosure {0} by {1}. {2}".format(

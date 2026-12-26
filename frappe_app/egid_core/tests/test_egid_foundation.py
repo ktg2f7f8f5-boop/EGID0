@@ -839,6 +839,7 @@ class TestEGIDFoundation(FrappeTestCase):
         deal = SimpleNamespace(status="Completed", currency="EGP", agreed_amount=1000)
 
         with (
+            patch.dict(frappe.session, {"user": "finance-test@example.test"}),
             patch("frappe.get_roles", return_value=["EGID Finance Officer"]),
             patch("frappe.get_doc", return_value=deal),
             patch("frappe.db.sql", return_value=[]),

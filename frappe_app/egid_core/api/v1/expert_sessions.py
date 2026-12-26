@@ -5,6 +5,7 @@ import frappe
 from frappe.utils import escape_html, get_datetime, get_time, getdate, now_datetime
 
 STAFF_ROLES = {"System Manager", "EGID Owner", "EGID Project Manager", "EGID Verification Officer"}
+ASSIGNMENT_ROLES = {"EGID Project Manager", "System Manager"}
 EXPERT_ROLE = "EGID Expert"
 ACTIVE = {"Confirmed", "Rescheduled"}
 TRANSITIONS = {
@@ -243,7 +244,12 @@ def _check_expert_conflict(expert_user, start, end, exclude=None):
     if exclude:
         sql += " AND name != %(exclude)s"
         values["exclude"] = exclude
-    sql += " LIMIT 1"
+    # This must be a locking (current) read, not a consistent snapshot read.
+    # Under InnoDB REPEATABLE READ, a plain SELECT can reuse a snapshot created
+    # before waiting for the day mutex and miss a booking committed by the
+    # transaction that held that mutex. FOR UPDATE reads the latest committed
+    # version after the mutex is acquired, closing that MVCC race.
+    sql += " LIMIT 1 FOR UPDATE"
     if frappe.db.sql(sql, values):
         frappe.throw("هذا الخبير لديه جلسة مؤكدة تتعارض مع الموعد المحدد.")
 
@@ -276,6 +282,8 @@ def manage_expert_session(session_name=None, payload=None):
     if "expert_user" in data:
         if not staff:
             frappe.throw("إسناد الخبير أو تغييره من صلاحية فريق EGID فقط.", frappe.PermissionError)
+        if not (roles & ASSIGNMENT_ROLES):
+            frappe.throw("إسناد الخبير وتحديث مسؤول طلب الخدمة متاح لمدير المشروع أو مدير النظام فقط.", frappe.PermissionError)
         target = data.get("expert_user") or None
         profile = _approved_expert(target)
         if target and not profile:
@@ -315,6 +323,18 @@ def manage_expert_session(session_name=None, payload=None):
         doc.meeting_url = _meeting_url(data["meeting_url"])
     doc.save(ignore_permissions=True)
     if "expert_user" in data:
-        frappe.db.set_value("EGID Service Request", doc.service_request, "assigned_to", doc.expert_user)
+        service_request_doc = frappe.get_doc("EGID Service Request", doc.service_request)
+        service_request_doc.assigned_to = doc.expert_user
+        flag_key = "egid_service_request_workflow_action"
+        had_action_flag = flag_key in frappe.flags
+        previous_action = frappe.flags.get(flag_key)
+        frappe.flags[flag_key] = True
+        try:
+            service_request_doc.save(ignore_permissions=True)
+        finally:
+            if had_action_flag:
+                frappe.flags[flag_key] = previous_action
+            else:
+                frappe.flags.pop(flag_key, None)
     return {"name": doc.name, "session_status": doc.session_status, "expert_user": doc.expert_user,
             "scheduled_start": doc.scheduled_start, "scheduled_end": doc.scheduled_end}

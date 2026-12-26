@@ -55,7 +55,18 @@ def _owner_query(user, staff_roles):
 
 
 def asset_inquiry_query(user=None):
-    """Restrict customer list queries to the signed-in inquiry owner."""
+    """Restrict customer lists to owners; Project Managers receive read-only list access."""
+    user = user or frappe.session.user
+    roles = _roles(user)
+    from egid_core.security import has_conflicted_egid_roles
+
+    if user == "Administrator":
+        return None
+    if user == "Guest" or has_conflicted_egid_roles(roles):
+        return "1=0"
+    if "EGID Project Manager" in roles:
+        # DocPerm grants this role read only; do not classify it as general inquiry staff.
+        return None
     return _owner_query(user, INQUIRY_STAFF_ROLES)
 
 
@@ -69,6 +80,8 @@ def asset_inquiry_has_permission(doc, user=None, ptype=None):
         return False
     if roles.intersection(INQUIRY_STAFF_ROLES):
         return True
+    if "EGID Project Manager" in roles:
+        return ptype == "read"
     if "EGID Client" not in roles:
         return False
     if ptype == "read":
@@ -197,47 +210,48 @@ def egid_project_query(user=None):
     return "(" + " OR ".join(conditions) + ")"
 
 
+def _has_separated_compliance_role(roles):
+    """Only one of the dedicated project or verification roles may enter compliance."""
+    roles = set(roles or ())
+    dedicated = {"EGID Project Manager", "EGID Verification Officer"}
+    return (
+        len(roles.intersection(dedicated)) == 1
+        and not roles.intersection({
+            "System Manager", "EGID Owner", "EGID Finance Officer",
+            "EGID Brokerage Officer", "EGID Read Only Auditor",
+        })
+    )
+
+
 def license_compliance_query(user=None):
-    """Hide licensing records from accounts combining System Manager and Finance."""
-    from egid_core.security import _record_denial, has_conflicted_finance_roles
+    """Expose compliance rows only to one dedicated, non-conflicted role."""
+    from egid_core.security import _record_denial
 
     user = user or frappe.session.user
     if user == "Administrator":
         return None
     roles = _roles(user)
-    if user == "Guest":
-        return "1=0"
-    if has_conflicted_finance_roles(roles):
+    if user == "Guest" or not _has_separated_compliance_role(roles):
         _record_denial("license_compliance.list", user, roles,
-                       "system_manager_finance_combo_denied")
+                       "compliance_domain_role_missing_or_conflicted")
         return "1=0"
     return None
 
 
 def license_compliance_has_permission(doc, user=None, ptype=None):
-    """Limit direct licensing records to the dedicated project and verification domains."""
-    from egid_core.security import _record_denial, has_conflicted_finance_roles
+    """Defer authorized roles to DocType permissions; deny every other identity."""
+    from egid_core.security import _record_denial
 
     user = user or frappe.session.user
     roles = _roles(user)
-    if (
-        user in {"Guest", "Administrator"}
-        or "System Manager" in roles
-        or has_conflicted_finance_roles(roles)
-        or roles.intersection({"EGID Owner", "EGID Finance Officer", "EGID Brokerage Officer"})
-    ):
+    if user in {"Guest", "Administrator"} or not _has_separated_compliance_role(roles):
         _record_denial("license_compliance." + str(ptype or "read"), user, roles,
                        "compliance_domain_role_missing_or_conflicted")
         return False
-    if roles.intersection({"EGID Project Manager", "EGID Verification Officer"}):
-        if {"EGID Project Manager", "EGID Verification Officer"}.issubset(roles):
-            _record_denial("license_compliance." + str(ptype or "read"), user, roles,
-                           "compliance_dual_role_denied")
-            return False
-        # This hook is deny-only: True permits Frappe to continue to DocPerm.
-        # Designated staff may create/update through the controlled compliance workflow.
-        return True
-    return False
+    # A controller hook is deny-only in Frappe v16: None is treated as
+    # denial. True means this hook does not object; Frappe must still grant
+    # the operation through the DocType's native DocPerm and field permlevels.
+    return True
 
 
 ERP_FINANCIAL_REPORT_DOCTYPES = {

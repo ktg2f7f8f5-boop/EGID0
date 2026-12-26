@@ -639,7 +639,9 @@ class TestEGIDSecurityControls(FrappeTestCase):
                         _require_manager_admin()
 
     def test_compliance_doc_access_is_limited_to_separated_project_and_verification_roles(self):
-        from egid_core.permissions import license_compliance_has_permission
+        from egid_core.permissions import (
+            license_compliance_has_permission, license_compliance_query,
+        )
 
         meta = frappe.get_meta("EGID License Compliance Record")
         self.assertFalse(
@@ -654,8 +656,12 @@ class TestEGIDSecurityControls(FrappeTestCase):
             ("system-compliance@example.test", {"System Manager"}, False),
             ("owner-compliance@example.test", {"EGID Owner"}, False),
             ("finance-compliance@example.test", {"EGID Finance Officer"}, False),
+            ("auditor-compliance@example.test", {"EGID Read Only Auditor"}, False),
+            ("broker-compliance@example.test", {"EGID Brokerage Officer"}, False),
             ("pm-verifier-compliance@example.test",
              {"EGID Project Manager", "EGID Verification Officer"}, False),
+            ("pm-finance-compliance@example.test",
+             {"EGID Project Manager", "EGID Finance Officer"}, False),
         )
         doc = frappe._dict(doctype="EGID License Compliance Record")
         for user, roles, allowed in cases:
@@ -666,6 +672,8 @@ class TestEGIDSecurityControls(FrappeTestCase):
             ):
                 result = license_compliance_has_permission(doc, user, "read")
                 self.assertIs(result, True if allowed else False, user)
+                query = license_compliance_query(user)
+                self.assertEqual(query is None, allowed, user)
 
     def test_expert_session_controller_rejects_mixed_staff_identity(self):
         from egid_core.egid_services.doctype.egid_expert_session.egid_expert_session import (

@@ -300,7 +300,7 @@ class TestEGIDBrokerageOwnerApproval(FrappeTestCase):
         )
 
         doc = SimpleNamespace(deal="EGID-DAL-00001")
-        with patch(
+        with patch.dict(frappe.session, {"user": "finance-test@example.test"}), patch(
             "egid_core.egid_brokerage.doctype.egid_brokerage_commission.egid_brokerage_commission.frappe.get_roles",
             return_value={"EGID Finance Officer"},
         ):
