@@ -1,0 +1,80 @@
+"""Governorates, industrial cities and activities: the editable lists that classify opportunities."""
+import re
+
+import frappe
+from frappe import _
+
+DOCTYPE = "EGID Classification"
+FIELDS = ["name", "kind", "title_ar", "title_en", "governorate"]
+LETTERS = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ة": "ه", "ى": "ي"})
+
+
+def _key(text):
+    text = re.sub(r"\s+", " ", str(text or "")).strip().casefold().translate(LETTERS)
+    return re.sub(r"^al[- ]", "", text)
+
+
+def items(enabled_only=True):
+    return frappe.get_all(DOCTYPE, filters={"enabled": 1} if enabled_only else {}, fields=FIELDS,
+                          order_by="sort_order asc, creation asc", limit=0)
+
+
+def find(kind, title, enabled_only=True):
+    """Match a title in either language, ignoring the usual spelling variants."""
+    key = _key(title)
+    return next((row for row in items(enabled_only) if key and row.kind == kind
+                 and key in (_key(row.title_ar), _key(row.title_en))), None)
+
+
+def normalize_location(doc):
+    """Store the listed spelling, and refuse a city placed in the wrong governorate.
+
+    A city or governorate that is not listed is kept as written: the city list holds only officially sourced entries.
+    """
+    if not doc.is_new() and not (doc.has_value_changed("governorate") or doc.has_value_changed("city")):
+        return
+    governorate = find("Governorate", doc.governorate)
+    if governorate:
+        doc.governorate = governorate.title_ar
+    city = find("Industrial City", doc.city)
+    if not city:
+        return
+    doc.city = city.title_ar
+    parent = frappe.db.get_value(DOCTYPE, city.governorate, "title_ar")
+    if not doc.governorate:
+        doc.governorate = parent
+    elif doc.governorate != parent:
+        frappe.throw(_("The city {0} belongs to the governorate {1}.").format(doc.city, parent))
+
+
+def validate_activity(doc):
+    if doc.industrial_activity and (doc.is_new() or doc.has_value_changed("industrial_activity")):
+        row = frappe.db.get_value(DOCTYPE, doc.industrial_activity, ["kind", "enabled"], as_dict=True)
+        if not row or row.kind != "Industrial Activity" or not row.enabled:
+            frappe.throw(_("Choose an industrial activity from the list."))
+
+
+def seed_once():
+    """Add the starting lists to a site once. Later updates never bring back what staff removed."""
+    if frappe.db.get_default("egid_classification_seeded"):
+        return
+    data = frappe.get_file_json(frappe.get_app_path("egid_core", "egid_core", "classification_seed.json"))
+    frappe.flags.egid_seed_classification = True
+    try:
+        for order, (title_ar, title_en, cities) in enumerate(data["governorates"], 1):
+            parent = _add("Governorate", title_ar, title_en, order)
+            for city_order, (city_ar, city_en) in enumerate(cities, 1):
+                _add("Industrial City", city_ar, city_en, city_order, parent)
+        for order, (title_ar, title_en) in enumerate(data["activities"], 1):
+            _add("Industrial Activity", title_ar, title_en, order)
+    finally:
+        frappe.flags.egid_seed_classification = False
+    frappe.db.set_default("egid_classification_seeded", "1")
+
+
+def _add(kind, title_ar, title_en, order, governorate=None):
+    existing = find(kind, title_ar, enabled_only=False)
+    if existing:
+        return existing.name
+    return frappe.get_doc({"doctype": DOCTYPE, "kind": kind, "title_ar": title_ar, "title_en": title_en,
+                           "governorate": governorate, "sort_order": order}).insert().name

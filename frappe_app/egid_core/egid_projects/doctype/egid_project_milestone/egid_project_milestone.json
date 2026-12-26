@@ -7,11 +7,23 @@
   "track_changes": 0,
   "fields": [
     {
+      "fieldname": "step_code",
+      "label": "Step Code",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
       "fieldname": "milestone_title",
       "label": "Milestone",
       "fieldtype": "Data",
       "reqd": 1,
       "in_list_view": 1
+    },
+    {
+      "fieldname": "title_en",
+      "label": "English Title",
+      "fieldtype": "Data"
     },
     {
       "fieldname": "lifecycle_stage",
@@ -28,6 +40,13 @@
       "default": "Not Started",
       "reqd": 1,
       "in_list_view": 1
+    },
+    {
+      "fieldname": "depends_on",
+      "label": "Starts After Steps",
+      "fieldtype": "Data",
+      "in_list_view": 1,
+      "description": "Step codes separated by commas, for example S01, S02."
     },
     {
       "fieldname": "responsible_user",

@@ -41,6 +41,9 @@ def validate_google_maps_url(value):
 
 class EGIDIndustrialAsset(Document):
     def validate(self):
+        from egid_core.classification import normalize_location, validate_activity
+        normalize_location(self)
+        validate_activity(self)
         if self.area_sqm is not None and self.area_sqm <= 0:
             frappe.throw(_("Area must be greater than zero."))
 

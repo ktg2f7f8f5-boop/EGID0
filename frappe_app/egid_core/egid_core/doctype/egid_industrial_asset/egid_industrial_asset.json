@@ -50,6 +50,13 @@
       "fieldtype": "Data"
     },
     {
+      "fieldname": "industrial_activity",
+      "label": "Industrial Activity",
+      "fieldtype": "Link",
+      "options": "EGID Classification",
+      "in_standard_filter": 1
+    },
+    {
       "fieldname": "area_sqm",
       "label": "Area (m²)",
       "fieldtype": "Float"

@@ -66,7 +66,8 @@ def build_payload():
         for field, value in row.items():
             if field.endswith(("_ar", "_en")):
                 row[field] = unescape(value or "")
-    return {"texts": texts, "hidden": hidden, "sections": sections, "examples": examples}
+    from egid_core.classification import items
+    return {"texts": texts, "hidden": hidden, "sections": sections, "examples": examples, "classification": items()}
 
 
 def add_missing_examples():
