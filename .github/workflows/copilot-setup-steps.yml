@@ -1,12 +1,5 @@
-name: Copilot setup steps
-
+name: Copilot Setup Steps
 on:
-  push:
-    paths:
-      - ".github/workflows/copilot-setup-steps.yml"
-  pull_request:
-    paths:
-      - ".github/workflows/copilot-setup-steps.yml"
   workflow_dispatch:
 
 jobs:
@@ -103,7 +96,7 @@ jobs:
           test -x "$FRAPPE_PYTHON"
           "$FRAPPE_PYTHON" --version
           node --version
-          bench init --frappe-branch version-16 --python "$FRAPPE_PYTHON" frappe-bench
+          bench init --frappe-branch v16.63.0 --python "$FRAPPE_PYTHON" frappe-bench
 
       - name: Wait for MariaDB and Redis
         shell: bash
@@ -136,13 +129,25 @@ jobs:
           echo "Timed out waiting for MariaDB or Redis; see the individual diagnostics above." >&2
           exit 1
 
-      - name: Fetch ERPNext and EGID Core
+      - name: Configure Bench Redis endpoints
         working-directory: frappe-bench
         shell: bash
         run: |
           set -euo pipefail
           export PATH="$HOME/.local/bin:$PATH"
-          bench get-app erpnext --branch version-16
+          bench set-config -g redis_cache redis://127.0.0.1:6379
+          bench set-config -g redis_queue redis://127.0.0.1:6379
+          bench set-config -g redis_socketio redis://127.0.0.1:6379
+
+      - name: Fetch ERPNext, CRM and EGID Core
+        working-directory: frappe-bench
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$PATH"
+          bench get-app erpnext --branch v16.63.0
+          bench get-app crm --branch version-16
+          test "$(git -C apps/crm rev-parse HEAD)" = "77a694a4e0c6820781923654da9b48237ec53b96"
           # The EGID app lives inside the monorepo, not in a standalone Git repository.
           # Bench requires a Git repository for a local get-app source, so create an
           # isolated temporary source copy without adding nested .git data to the checkout.
@@ -155,8 +160,9 @@ jobs:
           git -C "$EGID_SOURCE" add .
           git -C "$EGID_SOURCE" commit -m "Prepare EGID Core source for Bench CI"
           bench get-app egid_core "$EGID_SOURCE" --skip-assets
+          printf "\negid_core\n" >> sites/apps.txt
 
-      - name: Create site and install ERPNext
+      - name: Create site and install ERPNext and CRM
         working-directory: frappe-bench
         shell: bash
         env:
@@ -169,6 +175,8 @@ jobs:
             --admin-password ci-only-admin-password \
             --no-mariadb-socket \
             --install-app erpnext
+          bench --site trial.local install-app crm
+          bench build --apps frappe,erpnext,crm
 
       - name: Install EGID Core and run migrations
         working-directory: frappe-bench
@@ -181,6 +189,7 @@ jobs:
           bench --site trial.local list-apps | tee installed-apps.txt
           grep -qx "frappe" installed-apps.txt
           grep -qx "erpnext" installed-apps.txt
+          grep -qx "crm" installed-apps.txt
           grep -qx "egid_core" installed-apps.txt
 
       - name: Run EGID Core Frappe runtime tests

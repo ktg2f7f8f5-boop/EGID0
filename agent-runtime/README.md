@@ -12,10 +12,10 @@ Private server-side advisory runtime for EGID0. Gemini, Claude, Grok, and DeepSe
 - Codex: downstream implementation only after individually approved scope.
 - ChatGPT: independent review of model reports and Codex diffs.
 
-There is no majority vote or automatic consensus. No agent has write-capable GitHub, Supabase, Storage, financial, publishing, or deployment tools.
+There is no majority vote or automatic consensus. No agent has write-capable GitHub, Frappe business-record, storage, financial, publishing, or deployment tools.
 
 ## GitHub discovery
-`POST /v1/agent/reviews/github` performs read-only source discovery from the fixed repository `ktg2f7f8f5-boop/EGID0`. It accepts only refs `main` and `crewai/egid0-agent-bootstrap`. It excludes environment files, credentials, keys, build output, dependencies, and oversized files; it also skips content matching conservative secret patterns. Limits are 35 files, 12 KB per file, and 60,000 total context characters. The response lists included and skipped files. A GitHub fine-grained token must be supplied as `EGID_GITHUB_READ_TOKEN` with read-only Contents and Metadata access to EGID0 only.
+`POST /v1/agent/reviews/github` performs read-only source discovery from the fixed repository `ktg2f7f8f5-boop/EGID0`. It defaults to `EGID-UNIFIED-FRAPPE-CORE` and accepts only that canonical branch or the current cleanup branch `chore/frappe-only-repository-cleanup`; it does not read `main` or the archived React/Supabase branch. It excludes environment files, credentials, keys, build output, dependencies, legacy `.tsx`/`.jsx`/`.sql` files and oversized files; it also skips content matching conservative secret patterns. Limits are 35 files, 12 KB per file, and 30,000 total context characters. The response lists included and skipped files. A GitHub fine-grained token must be supplied as `EGID_GITHUB_READ_TOKEN` with read-only Contents and Metadata access to EGID0 only.
 
 ## Telegram transport
 The webhook endpoint is `POST /v1/channels/telegram/webhook`. It:
@@ -78,7 +78,7 @@ python -m unittest discover -s tests -v
 - `GET /v1/agent/reviews/{review_id}/audit`: audit metadata; requires separate `EGID_AGENT_ADMIN_TOKEN`.
 - `POST /v1/agent/reviews/{review_id}/decision`: records `approve`, `modify`, or `reject`; requires the admin token.
 
-A recorded approval is not execution authorization. No endpoint merges code, changes GitHub, writes Supabase, or triggers Codex.
+A recorded approval is not execution authorization. No endpoint merges code, changes GitHub, writes EGID business records, or triggers Codex.
 
 ## Provider secrets
 Configure `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `XAI_API_KEY`, and `DEEPSEEK_API_KEY` in the host's server-side secret manager. Configure `EGID_AGENT_API_TOKEN`, `EGID_AGENT_ADMIN_TOKEN`, and `EGID_GITHUB_READ_TOKEN` separately. Never commit real values or expose them to browser variables. Verify provider model access in staging.

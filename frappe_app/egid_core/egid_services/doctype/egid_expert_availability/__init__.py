@@ -1,1 +1,1 @@
-"""EGID Services DocType package."""
+"""EGID expert availability DocType package."""

@@ -9,6 +9,10 @@ on:
       - EGID-UNIFIED-FRAPPE-CORE
   workflow_dispatch:
 
+concurrency:
+  group: egid-frappe-browser-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -80,9 +84,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          docker exec egid-backend mkdir -p /home/frappe/frappe-bench/apps/egid_core/egid_core
-          docker cp frappe_app/egid_core/. egid-backend:/home/frappe/frappe-bench/apps/egid_core/egid_core/
-          docker cp frappe_app/setup.py egid-backend:/home/frappe/frappe-bench/apps/egid_core/setup.py
+          docker exec egid-backend mkdir -p /home/frappe/frappe-bench/apps/egid_core
+          docker cp frappe_app/. egid-backend:/home/frappe/frappe-bench/apps/egid_core/
           docker exec -u root egid-backend chown -R frappe:"$(docker exec egid-backend id -gn frappe)" /home/frappe/frappe-bench/apps/egid_core
           docker exec -u frappe egid-backend bash -lc '
             set -euo pipefail
@@ -90,6 +93,7 @@ jobs:
             cd /home/frappe/frappe-bench
             bench pip install -e apps/egid_core
             bench get-app --branch version-16 crm https://github.com/frappe/crm
+            test "$(git -C apps/crm rev-parse HEAD)" = "77a694a4e0c6820781923654da9b48237ec53b96"
             printf "\negid_core\n" >> sites/apps.txt
             bench set-config -g db_host egid-db
             bench set-config -gp db_port 3306

@@ -1317,3 +1317,31 @@ class TestEGIDFoundation(FrappeTestCase):
         self.assertEqual(parent.owner_approval_status, "Awaiting Finance Review")
         self.assertIsNone(parent.owner_approved_by)
         parent.save.assert_called_once_with(ignore_permissions=True)
+
+    def test_optional_technical_measurements_allow_frappe_zero_defaults_and_reject_negative_values(self):
+        from egid_core.egid_core.doctype.egid_industrial_asset.egid_industrial_asset import EGIDIndustrialAsset
+
+        doc = EGIDIndustrialAsset({
+            "doctype": "EGID Industrial Asset",
+            "asset_title": "Optional measurement validation",
+            "asset_type": "Factory",
+            "city": "10th of Ramadan",
+            "area_sqm": 1000,
+            "transaction_type": "Sale",
+            "currency": "EGP",
+            "land_area_sqm": 0,
+            "built_area_sqm": 0,
+            "asking_price": 0,
+        })
+        # Keep this as a new client submission; the test isolates numeric validation,
+        # while the separate authorization tests exercise role-conflict denial.
+        doc.is_new = lambda: True
+        with (
+            patch.dict(frappe.session, {"user": "asset-client@example.test"}),
+            patch("frappe.get_roles", return_value={"EGID Client"}),
+        ):
+            # Empty Frappe Float fields materialize as 0.0 and must not block a valid submission.
+            doc.validate()
+            doc.plot_length_m = -1
+            with self.assertRaises(frappe.ValidationError):
+                doc.validate()

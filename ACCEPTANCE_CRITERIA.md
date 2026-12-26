@@ -16,11 +16,11 @@
 
 ## Communication
 - [ ] Machine-generated speech-to-text is stored as `machine_generated` and is never presented as reviewed or approved.
-- [ ] Original audio remains in the private voice bucket and is not overwritten by transcription.
+- [ ] Voice recording remains disabled until Frappe-compatible private storage, owner-scoped access, audit and retention controls are implemented; when enabled, original audio is immutable and is not overwritten by transcription.
 - [ ] An administrator must review and explicitly save the transcript before it is treated as an approved record.
 - [ ] External transcription-provider selection, privacy notice, and secret configuration must be approved before automated third-party processing is enabled.
 - [ ] Voice transcription is marked as draft pending review.
-- [ ] Original recording is isolated, encrypted, access-logged, and retention-controlled.
+- [ ] When voice recording is enabled, the original recording is isolated, encrypted, access-logged, and retention-controlled.
 - [ ] Official replies cannot be sent before approval.
 - [ ] Approval and sending are separately audited.
 - [ ] Outside-hours acknowledgement uses configured business hours and timezone.
@@ -43,10 +43,10 @@ No production release until automated tests, manual security review, restore tes
 ## Bank transfer and booking confirmation
 - [ ] Client cannot submit payment until management sets a positive session amount.
 - [ ] Client can submit only a bank-transfer reference (no receipt/image/file upload).
-- [ ] RLS rejects payments not owned by the authenticated payer.
-- [ ] RLS rejects an amount/currency that differs from the management-set booking or invoice.
-- [ ] Client inserts cannot set verification status, verifier identity, or verification timestamp.
-- [ ] Only platform admins can verify or reject submitted payment records.
+- [ ] Frappe DocType permissions and server-side controller/API checks reject payments not owned by the authenticated payer.
+- [ ] Frappe controller/API validation rejects an amount or currency that differs from the management-set booking or invoice.
+- [ ] Frappe controller validation rejects client attempts to set verification status, verifier identity, or verification timestamp.
+- [ ] Only authorized platform-admin roles can verify or reject submitted payment records through server-side Frappe permission checks.
 - [ ] A verified payment does not automatically confirm a booking.
 - [ ] Only an authorized admin can explicitly confirm a booking after a verified payment record exists.
 - [ ] Rejected transfers can be resubmitted with a new reference; previously submitted references remain visible for audit.
@@ -57,13 +57,13 @@ No production release until automated tests, manual security review, restore tes
 - [ ] A client can submit a case for a listed property or a general property requirement.
 - [ ] Request type is restricted to buy, lease, sell, rent, valuation, or other.
 - [ ] Optional EGP budget minimum and maximum reject negative values and minimum greater than maximum.
-- [ ] Client ownership and initial `new` status are enforced by RLS; client cannot assign a case to a staff member.
+- [ ] Client ownership and initial `new` status are enforced by Frappe controller and `has_permission` checks; client cannot assign a case to a staff member.
 - [ ] Client can view only their own brokerage cases; admins can review and qualify new cases.
 - [ ] Property images and document uploads are not part of this intake flow.
 
 
 ## Industrial property inventory management
-- [ ] Only platform admins can create, edit, or review property records through RLS-protected operations.
+- [ ] Only platform admins can create, edit, or review property records through Frappe DocType Role Permissions and server-side controller/`has_permission` checks.
 - [ ] Required Arabic title and property type / transaction type match database constraints.
 - [ ] Land area must be greater than zero when supplied; built area and asking price must be non-negative.
 - [ ] Currency is explicitly selected and persisted.
