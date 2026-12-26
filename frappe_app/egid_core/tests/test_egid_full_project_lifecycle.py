@@ -8,6 +8,10 @@ from frappe.tests.utils import FrappeTestCase
 
 
 class TestEGIDFullProjectLifecycle(FrappeTestCase):
+    def setUp(self):
+        self.addCleanup(frappe.set_user, "Administrator")
+        frappe.set_user("Administrator")
+
     def _make_client(self, suffix):
         email = f"egid-cycle-{suffix}@example.test"
         if not frappe.db.exists("User", email):

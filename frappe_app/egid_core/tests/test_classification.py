@@ -6,6 +6,10 @@ from egid_core.api.v1 import assets
 
 
 class TestClassification(FrappeTestCase):
+    def setUp(self):
+        self.addCleanup(frappe.set_user, "Administrator")
+        frappe.set_user("Administrator")
+
     def _asset(self, **values):
         doc = frappe.get_doc({"doctype": "EGID Industrial Asset", "asset_title": "Demo", "asset_type": "Factory", **values})
         classification.normalize_location(doc)
