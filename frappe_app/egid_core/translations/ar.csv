@@ -99,10 +99,14 @@ Arabic Button,الزر بالعربية
 Arabic Category,الفئة بالعربية
 Arabic Deliverables,المخرجات بالعربية
 Arabic Description,الوصف بالعربية
+Arabic Details,التفاصيل بالعربية
 Arabic Limitations and Disclaimers,الحدود وإخلاء المسؤولية بالعربية
 Arabic Meta Description,وصف البحث بالعربية
+Arabic Place,المكان بالعربية
+"Arabic Price, Minimum Order or Status",السعر أو الحد الأدنى أو الحالة بالعربية
 Arabic Product Name,اسم المنتج بالعربية
 Arabic SEO Title,عنوان البحث بالعربية
+Arabic Sector,القطاع بالعربية
 Arabic Service Name,اسم الخدمة بالعربية
 Arabic Specifications,المواصفات بالعربية
 Arabic Stage Title,عنوان المرحلة بالعربية
@@ -221,6 +225,7 @@ Canonical path must be a local absolute path.,يجب أن يكون المسار 
 Case Subject,موضوع الحالة
 Case assignment and status changes must use the EGID brokerage workflow.,يجب أن يتم إسناد الحالة وتغيير حالتها عبر مسار وساطة EGID.
 Catalog bootstrap flag is restricted to the Frappe migration actor.,علامة تهيئة الكتالوج مقصورة على مستخدم ترحيل Frappe.
+Category,الفئة
 "Central lifecycle workspace for industrial investment, development, delivery and operation. Use the controlled workflow actions for status changes and assignments.",مساحة عمل مركزية لدورة حياة الاستثمار الصناعي والتطوير والتنفيذ والتشغيل. استخدم إجراءات سير العمل المضبوطة لتغيير الحالات والإسناد.
 Certifications,الشهادات
 Certifications Verified,تم التحقق من الشهادات
@@ -278,6 +283,7 @@ Completed deals require a closing timestamp.,تتطلب الصفقات المك�
 Completed industrial deals eligible for project conversion,الصفقات الصناعية المكتملة المؤهلة للتحويل إلى مشروع
 Completed viewings require completion actor and timestamp.,تتطلب المعاينات المكتملة تسجيل من أكملها ووقت الإكمال.
 Completion Gate Reference,مرجع شرط الإكمال
+Concrete,خرساني
 Configured providers,مقدمو الخدمة المضبوطون
 Confirm,تأكيد
 Confirm Settlement,تأكيد التسوية
@@ -373,6 +379,7 @@ Decision must be Verified or Rejected.,يجب أن يكون القرار «مُ�
 Deferred,مؤجل
 Deferred / Not Required,مؤجل / غير مطلوب
 Deleted,تم الحذف
+Deleted: {0},تم الحذف: {0}
 Deleted: {0}. Hidden because customers requested them: {1},حُذف: {0}. أُخفي لوجود طلبات عملاء عليه: {1}
 Demo Product,منتج تجريبي
 Derived WGS84 map coordinates from the target projected CRS. Exposed publicly only after calibration and boundary approval.,إحداثيات خريطة WGS84 مشتقة من نظام الإحداثيات المستهدف. لا تظهر للعامة إلا بعد المعايرة واعتماد الحدود.
@@ -436,6 +443,7 @@ EGID Review,مراجعة EGID
 EGID Service Catalog Item,بند كتالوج خدمات EGID
 EGID Service Request,طلب خدمة EGID
 EGID Shared Access,اطلاع مشترك
+EGID Site Example,مثال على الموقع
 EGID Site Section,قسم في الموقع
 EGID Site Text,نص الموقع
 EGID Store Product,منتج متجر EGID
@@ -476,10 +484,14 @@ English Button,الزر بالإنجليزية
 English Category,الفئة بالإنجليزية
 English Deliverables,المخرجات بالإنجليزية
 English Description,الوصف بالإنجليزية
+English Details,التفاصيل بالإنجليزية
 English Limitations and Disclaimers,الحدود وإخلاء المسؤولية بالإنجليزية
 English Meta Description,وصف البحث بالإنجليزية
+English Place,المكان بالإنجليزية
+"English Price, Minimum Order or Status",السعر أو الحد الأدنى أو الحالة بالإنجليزية
 English Product Name,اسم المنتج بالإنجليزية
 English SEO Title,عنوان البحث بالإنجليزية
+English Sector,القطاع بالإنجليزية
 English Service Name,اسم الخدمة بالإنجليزية
 English Specifications,المواصفات بالإنجليزية
 English Stage Title,عنوان المرحلة بالإنجليزية
@@ -506,6 +518,7 @@ Event,حدث
 Evidence Notes,ملاحظات الأدلة
 Evidence Required,مطلوب أدلة
 Exact CRS name or EPSG code from drawing metadata or surveyor.,اسم نظام الإحداثيات أو كود EPSG بالضبط من بيانات الرسم أو من المسّاح.
+Example Type,نوع المثال
 Exclusive,حصري
 Exclusivity,الحصرية
 Execution Status,حالة التنفيذ
@@ -551,6 +564,7 @@ Fire Safety Evidence Status,حالة أدلة السلامة من الحريق
 Fixed,ثابت
 Fixed Amount,مبلغ ثابت
 Flexible,مرن
+"For a room, write each member on a line: name | specialty.",للقاعة: اكتب كل عضو في سطر: الاسم | التخصص.
 Friday,الجمعة
 Full Project,مشروع كامل
 Gemini could not complete this request.,تعذر على Gemini إكمال هذا الطلب.
@@ -705,6 +719,7 @@ Longitude,خط الطول
 Longitude must be between -180 and 180.,يجب أن يكون خط الطول بين -180 و180.
 Lost,مفقودة
 Low,منخفضة
+Machinery,خطوط ومعدات
 Made to Order,يُصنع عند الطلب
 Manager Approval Time,وقت موافقة المدير
 Manager assigned,تم تعيين المدير
@@ -871,6 +886,7 @@ Owner-approved receipts cannot exceed the commission amount.,لا يمكن أن 
 Ownership Evidence Reference,مرجع أدلة الملكية
 Ownership Evidence Status,حالة أدلة الملكية
 Ownership and Workflow,الملكية وسير العمل
+Packaging,تعبئة وتغليف
 Paid,مدفوع
 Paid On,تاريخ الدفع
 Parcel Boundary Review,مراجعة حدود القطعة
@@ -906,6 +922,7 @@ Policy Code,كود السياسة
 Policy Name,اسم السياسة
 Policy Value,قيمة السياسة
 Position,المكان
+Power (kVA),القدرة (ك.ف.أ)
 Pre-Feasibility,ما قبل دراسة الجدوى
 Pre-Operation,ما قبل التشغيل
 Preferred Contact Channel,وسيلة التواصل المفضلة
@@ -987,6 +1004,7 @@ RC7 Risk Reference (Not Operational),مرجع المخاطر من RC7 (غير ت
 RC7 reference template published by {0}.,نشر {0} القالب المرجعي RC7.
 RC7 reference template {0} by {1}.,القالب المرجعي RC7 ‏{0} بواسطة {1}.
 RC7 reference templates are retained for audit and cannot be deleted.,تُحفظ قوالب RC7 المرجعية للتدقيق ولا يمكن حذفها.
+Raw Materials,خامات صناعية
 Raw source drawing coordinates. Never interpret as GPS until calibrated against survey controls.,إحداثيات الرسم الأصلي الخام. لا تُفسَّر كإحداثيات GPS قبل معايرتها على نقاط ضبط مساحية.
 Reason,السبب
 Reason Recorded,تم تسجيل السبب
@@ -1038,10 +1056,13 @@ Related Records,السجلات ذات الصلة
 Related Service Request,طلب الخدمة المرتبط
 Relationship,العلاقة
 Remove all demo products from the store?,هل تريد حذف كل المنتجات التجريبية من المتجر؟
+Remove all examples,حذف كل الأمثلة
+Remove all examples from the site?,هل تريد حذف كل الأمثلة من الموقع؟
 Remove demo products,حذف المنتجات التجريبية
 Replacement Text,النص البديل
 Reported date from submitted evidence; it remains unverified until an EGID reviewer checks it.,التاريخ الوارد في الأدلة المقدَّمة، ويبقى غير مُتحقق منه حتى يراجعه مراجع من EGID.
 Reported technical and legal evidence. Unknown or unverified information must remain explicit and must not be treated as compliant.,أدلة فنية وقانونية كما وردت. يجب أن تبقى المعلومات غير المعروفة أو غير المُتحقق منها واضحة، ولا تُعامل كأنها مطابقة.
+Request,طلب
 Request Details,تفاصيل الطلب
 Request Type,نوع الطلب
 Requested,مطلوبة
@@ -1063,6 +1084,7 @@ Residual,الفرق
 Responsible Party,الطرف المسؤول
 Responsible User,المستخدم المسؤول
 Responsible manager,المدير المسؤول
+Restore examples,استعادة الأمثلة
 "Restricted human review queue for industrial assets, CAD calibration and cadastral boundary approval",قائمة مراجعة بشرية مقيّدة للأصول الصناعية ومعايرة CAD واعتماد الحدود المساحية
 Retired,متوقف العمل به
 Retry queue,قائمة إعادة المحاولة
@@ -1087,6 +1109,7 @@ Revoke access,إلغاء الاطلاع
 Revoked,ملغي
 Role-scoped overview of the EGID project portfolio,نظرة عامة على مشروعات EGID حسب الدور
 Roles,الأدوار
+Room,قاعة
 Runtime request failed.,فشل طلب بيئة التشغيل.
 Sale,بيع
 Sales Invoice,فاتورة مبيعات
@@ -1162,6 +1185,7 @@ Stock Status,حالة التوفر
 Stock Status Verified,تم التحقق من التوفر
 Store Category,قسم المتجر
 Store Product,منتج المتجر
+Structure,نوع الهيكل
 Structured Data Type,نوع البيانات المنظمة
 Subject,الموضوع
 Submitted,مُقدَّم
@@ -1250,6 +1274,7 @@ The selected broker account is disabled.,حساب الوسيط المختار م
 The selected manager is not an enabled Frappe user.,المدير المختار ليس مستخدم Frappe مفعّلًا.
 The server could not return the project overview. No project data was changed.,لم يتمكن الخادم من إرجاع نظرة عامة على المشروعات. لم تتغير أي بيانات.
 The settlement receipt commission link changed; reload and retry.,تغيّر ارتباط إيصال التسوية بالعمولة؛ أعد التحميل وحاول مرة أخرى.
+The stage must be between 1 and {0}.,يجب أن تكون المرحلة بين 1 و{0}.
 The uploaded file exceeds the maximum allowed size of 10 MB.,يتجاوز الملف المرفوع الحد الأقصى المسموح وهو 10 ميجابايت.
 The uploaded file is empty.,الملف المرفوع فارغ.
 This action is not available in the current status.,هذا الإجراء غير متاح في الحالة الحالية.
@@ -1310,6 +1335,7 @@ Use record_consultation_payment to record a verified instalment or manual Paid c
 Use the CAD source vertex list P1–P4 from the supplied drawing. Confirm units and point order before submitting.,استخدم قائمة رؤوس CAD المصدر من P1 إلى P4 من الرسم المقدَّم. أكّد الوحدات وترتيب النقاط قبل الإرسال.
 Use the finance-only record_consultation_payment workflow; customer payment submissions are disabled.,استخدم إجراء record_consultation_payment المخصص للمالية؛ إرسال الدفعات من العملاء معطّل.
 User,المستخدم
+Utilities,طاقة ومرافق
 Utilities Connection,توصيل المرافق
 V16 Stage Mapping Review,مراجعة الربط بمراحل V16
 Valid From,صالح من

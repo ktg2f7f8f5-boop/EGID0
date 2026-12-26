@@ -734,22 +734,18 @@ let publishedServiceItems = [];
   async function mountServiceCatalog() {
     const page = document.querySelector("#main .page:last-child");
     if (!page) return;
-    const staticList = page.querySelector(".group");
-    if (staticList) staticList.hidden = true;
-    const staticModeChips = page.querySelector(".chips");
-    if (staticModeChips) staticModeChips.hidden = true;
     let panel = page.querySelector("#egid-live-service-catalog");
     if (!panel) {
       panel = document.createElement("section");
       panel.id = "egid-live-service-catalog";
-      page.appendChild(panel);
+      page.insertBefore(panel, page.querySelector("#v23-form"));
     }
     panel.innerHTML = `<div class="card"><h3>${tr("كتالوج خدمات EGID المعتمد","Approved EGID service catalogue")}</h3><p class="note">${tr("جارٍ تحميل الخدمات المنشورة والمعتمدة...","Loading published and approved services...")}</p></div>`;
     try {
       const items = await loadPublishedServiceItems();
       if (!page.isConnected || !panel.isConnected) return;
       if (!items.length) {
-        panel.innerHTML = `<div class="card"><h3>${tr("كتالوج خدمات EGID","EGID service catalogue")}</h3><p class="note">${tr("لا توجد خدمات منشورة ومتاحة حاليًا. تظهر الخدمة بعد اكتمال المراجعة البشرية وتأكيد الإتاحة والنشر.","No services are currently published and available. A service appears after human review, availability confirmation and publication.")}</p></div>`;
+        panel.remove();
         return;
       }
       panel.innerHTML = `<div class="card"><h3>${tr("كتالوج خدمات EGID المعتمد","Approved EGID service catalogue")}</h3><p class="note">${tr("المحتوى التالي مصدره سجل الخدمات في Frappe، ولا يعرض الأسعار أو المدد قبل اعتمادها.","This content comes from the Frappe service register. Prices and durations are not shown unless formally approved.")}</p></div><div class="group">${items.map(item => {
@@ -766,6 +762,7 @@ let publishedServiceItems = [];
   async function mountServiceDetail(serviceCode) {
     const page = document.querySelector("#main .page:last-child");
     if (!page) return;
+    const general = DATA.services.some((row) => row.id === serviceCode) ? page.innerHTML : "";
     page.innerHTML = `<div class="card"><p class="note">${tr("جارٍ تحميل تفاصيل الخدمة...","Loading service details...")}</p></div>`;
     try {
       let items = publishedServiceItems;
@@ -773,7 +770,7 @@ let publishedServiceItems = [];
       if (!page.isConnected) return;
       const item = items.find(row => row.service_code === serviceCode);
       if (!item) {
-        page.innerHTML = `<div class="card"><h3>${tr("الخدمة غير متاحة للنشر","Service is not available for publication")}</h3><p class="note">${tr("قد تكون الخدمة قيد الإعداد أو المراجعة أو متوقفة مؤقتًا.","The service may be in preparation, under review or temporarily paused.")}</p></div>`;
+        page.innerHTML = general || `<div class="card"><h3>${tr("الخدمة غير متاحة للنشر","Service is not available for publication")}</h3><p class="note">${tr("قد تكون الخدمة قيد الإعداد أو المراجعة أو متوقفة مؤقتًا.","The service may be in preparation, under review or temporarily paused.")}</p></div>`;
         return;
       }
       const title = isArabic() ? (item.title_ar || item.title_en) : (item.title_en || item.title_ar);

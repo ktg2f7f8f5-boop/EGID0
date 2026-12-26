@@ -104,7 +104,10 @@ web_include_js = [
 ]
 web_include_css = ["/assets/egid_core/css/egid-portal-rc7-catalog.css"]
 
-doctype_list_js = {"EGID Store Product": "public/js/egid-store-product-list.js"}
+doctype_list_js = {
+    "EGID Store Product": "public/js/egid-store-product-list.js",
+    "EGID Site Example": "public/js/egid-site-example-list.js",
+}
 doctype_js = {
     "EGID Store Product": "public/js/egid-store-product.js",
     "EGID Shared Access": "public/js/egid-shared-access.js",

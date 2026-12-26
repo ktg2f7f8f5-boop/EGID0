@@ -71,3 +71,18 @@ def delete_section(name):
     site_content.require_content_editor("site_section_remove")
     frappe.delete_doc("EGID Site Section", name)
     return site_content.build_payload()
+
+
+@frappe.whitelist(methods=["POST"])
+def restore_examples():
+    site_content.require_content_editor("site_examples_restore")
+    return {"added": site_content.add_missing_examples()}
+
+
+@frappe.whitelist(methods=["POST"])
+def remove_examples():
+    site_content.require_content_editor("site_examples_remove")
+    names = frappe.get_all("EGID Site Example", pluck="name")
+    for name in names:
+        frappe.delete_doc("EGID Site Example", name)
+    return {"deleted": len(names)}

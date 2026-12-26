@@ -254,5 +254,7 @@ def after_migrate():
     from egid_core.api.v1.assets import ensure_plot18_reference_draft
     if frappe.db.exists("DocType", "EGID Industrial Asset"):
         ensure_plot18_reference_draft()
+    from egid_core.site_content import seed_examples_once
+    seed_examples_once()
     if frappe.db.exists("DocType", "Portal Settings"):
         frappe.get_single("Portal Settings").sync_menu()

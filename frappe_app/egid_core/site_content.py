@@ -12,6 +12,11 @@ SECTION_FIELDS = [
     "image", "button_ar", "button_en", "button_link",
 ]
 
+EXAMPLE_FIELDS = [
+    "name", "kind", "category", "title_ar", "title_en", "place_ar", "place_en", "sector_ar", "sector_en",
+    "operation", "structure", "area_sqm", "power_kva", "stage", "terms_ar", "terms_en", "details_ar", "details_en",
+]
+
 
 def require_content_editor(action):
     from egid_core.security import require_owner_approver, require_project_manager, require_system_manager
@@ -54,8 +59,33 @@ def build_payload():
     sections = frappe.get_all(
         "EGID Site Section", filters={"published": 1}, fields=SECTION_FIELDS,
         order_by="sort_order asc, creation asc", limit=0)
-    for row in hidden + sections:
+    examples = frappe.get_all(
+        "EGID Site Example", filters={"published": 1}, fields=EXAMPLE_FIELDS,
+        order_by="sort_order asc, creation asc", limit=0)
+    for row in hidden + sections + examples:
         for field, value in row.items():
             if field.endswith(("_ar", "_en")):
                 row[field] = unescape(value or "")
-    return {"texts": texts, "hidden": hidden, "sections": sections}
+    return {"texts": texts, "hidden": hidden, "sections": sections, "examples": examples}
+
+
+def add_missing_examples():
+    """Add the RC1 examples that are missing; an edited one keeps its edits."""
+    added = 0
+    for row in frappe.get_file_json(frappe.get_app_path("egid_core", "egid_core", "site_examples.json")):
+        if not frappe.db.exists("EGID Site Example", {"kind": row["kind"], "sort_order": row["sort_order"]}):
+            frappe.get_doc({"doctype": "EGID Site Example", **row}).insert()
+            added += 1
+    return added
+
+
+def seed_examples_once():
+    """Show the examples on a new site. After staff delete them, an update never brings them back."""
+    if frappe.db.get_default("egid_site_examples_seeded"):
+        return
+    frappe.flags.egid_seed_examples = True
+    try:
+        add_missing_examples()
+    finally:
+        frappe.flags.egid_seed_examples = False
+    frappe.db.set_default("egid_site_examples_seeded", "1")

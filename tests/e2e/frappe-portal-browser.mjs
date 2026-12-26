@@ -169,8 +169,20 @@ try {
   await clientPage.screenshot({ path: "artifacts/egid-interface-client.png", fullPage: true });
 
   await clientPage.evaluate(() => window.go("services"));
-  await page.locator('[data-egid-new-request="Service Request"]').first().waitFor({ state: "visible", timeout: 30000 });
-  assert.equal(await page.locator("#v23-form").isVisible(), false, "The services page shows a form that cannot be sent");
+  // The full service list from RC1 is selectable, and the selection reaches the server form.
+  await page.locator('[data-go="egidsvc"]').first().waitFor({ state: "visible", timeout: 30000 });
+  assert.equal(await page.locator('[data-go="egidsvc"]').count(), 13, "The services page must list the 13 services");
+  await page.locator(".v23-scope").first().check();
+  await page.locator("#v23-submit").click();
+  await clientPage.locator("#egid-rq-subject").waitFor({ state: "visible" });
+  // Empty the closed sheet, so the booking below cannot be typed into it.
+  await clientPage.evaluate(() => { closeAll(); document.getElementById("sheetBody").replaceChildren(); });
+  for (const [view, selector] of [["opps", '[data-go="opp"]'], ["supply", ".v23-scope"], ["rooms", "[data-room]"], ["deal", "[data-deal]"]]) {
+    await clientPage.evaluate((name) => window.go(name), view);
+    await page.locator(selector).first().waitFor({ state: "visible", timeout: 30000 });
+    if (view !== "deal") assert.match(await page.locator(selector).first().evaluate((node) => (node.closest(".cell") || node).textContent), /🧪/, `${view} shows an example without its label`);
+  }
+  results.checks.push({ name: "rc1_sections_show_labelled_examples", passed: true });
 
   // The booking card must carry the chosen date and time to the server.
   await clientPage.evaluate(() => window.go("consult"));
