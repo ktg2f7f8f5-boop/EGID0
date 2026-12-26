@@ -358,6 +358,8 @@ def approve_rc7_stage_mapping(name, decision, note=None):
     _require_system_manager("rc7_stage_mapping_approval")
     if decision not in ("Approved", "Rejected"):
         frappe.throw(_("Mapping decision must be Approved or Rejected."))
+    if decision == "Rejected" and not (note or "").strip():
+        frappe.throw(_("A reason is required."))
     doc = frappe.get_doc("EGID Project Stage Template", name)
     if doc.publication_status not in ("Draft", "In Review"):
         frappe.throw(_("Only an unpublished stage template can be mapped."))

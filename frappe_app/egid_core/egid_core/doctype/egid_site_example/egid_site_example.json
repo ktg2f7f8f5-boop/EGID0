@@ -1,0 +1,154 @@
+{
+  "doctype": "DocType",
+  "name": "EGID Site Example",
+  "module": "EGID Core",
+  "custom": 0,
+  "istable": 0,
+  "track_changes": 1,
+  "autoname": "format:EGID-EXM-{#####}",
+  "fields": [
+    {
+      "fieldname": "title_ar",
+      "label": "Arabic Title",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "title_en",
+      "label": "English Title",
+      "fieldtype": "Data",
+      "reqd": 1
+    },
+    {
+      "fieldname": "kind",
+      "label": "Example Type",
+      "fieldtype": "Select",
+      "options": "Opportunity\nSupplier\nRoom\nDeal\nRequest",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "category",
+      "label": "Category",
+      "fieldtype": "Select",
+      "options": "\nIndustrial Land\nFactory\nWarehouse\nWorkshop\nFull Project\nMachinery\nRaw Materials\nPackaging\nUtilities"
+    },
+    {
+      "fieldname": "published",
+      "label": "Visible on Site",
+      "fieldtype": "Check",
+      "default": "1",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "sort_order",
+      "label": "Order",
+      "fieldtype": "Int",
+      "default": "0"
+    },
+    {
+      "fieldname": "place_ar",
+      "label": "Arabic Place",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "place_en",
+      "label": "English Place",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "sector_ar",
+      "label": "Arabic Sector",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "sector_en",
+      "label": "English Sector",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "operation",
+      "label": "Operation",
+      "fieldtype": "Select",
+      "options": "\nSale\nLease"
+    },
+    {
+      "fieldname": "structure",
+      "label": "Structure",
+      "fieldtype": "Select",
+      "options": "\nConcrete\nSteel"
+    },
+    {
+      "fieldname": "area_sqm",
+      "label": "Area (m²)",
+      "fieldtype": "Float"
+    },
+    {
+      "fieldname": "power_kva",
+      "label": "Power (kVA)",
+      "fieldtype": "Float"
+    },
+    {
+      "fieldname": "stage",
+      "label": "Stage",
+      "fieldtype": "Int"
+    },
+    {
+      "fieldname": "terms_ar",
+      "label": "Arabic Price, Minimum Order or Status",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "terms_en",
+      "label": "English Price, Minimum Order or Status",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "details_ar",
+      "label": "Arabic Details",
+      "fieldtype": "Text",
+      "description": "For a room, write each member on a line: name | specialty."
+    },
+    {
+      "fieldname": "details_en",
+      "label": "English Details",
+      "fieldtype": "Text"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Project Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Owner",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Read Only Auditor",
+      "read": 1,
+      "report": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "title_field": "title_ar"
+}

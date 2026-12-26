@@ -72,6 +72,7 @@ def create_browser_test_user():
         project_type="Factory / Facility Development",
         project_summary="Disposable CI fixture; owner-scoped portal visibility check.",
     )
+    product = _publish_store_product(suffix, project_manager_email)
     frappe.set_user("Administrator")
     frappe.db.commit()
     return {
@@ -80,4 +81,37 @@ def create_browser_test_user():
         "user_type": "Website User",
         "service_request": request_result["name"],
         "project": project_result["name"],
+        "store_product": product,
     }
+
+
+def _publish_store_product(suffix, project_manager):
+    """Publish one synthetic product through the real preparation and review roles."""
+    from egid_core.api.v1 import store
+
+    frappe.set_user("Administrator")
+    unit = frappe.get_doc({"doctype": "UOM", "uom_name": f"Browser Unit {suffix}"}).insert()
+    group = frappe.get_doc({"doctype": "Item Group", "item_group_name": f"Browser Group {suffix}"}).insert()
+    verifier = frappe.get_doc({
+        "doctype": "User", "email": f"egid-browser-verifier-{suffix}@example.test",
+        "first_name": "EGID Browser Test Verifier", "user_type": "System User",
+        "send_welcome_email": 0, "roles": [{"role": "EGID Verification Officer"}],
+    }).insert(ignore_permissions=True)
+
+    frappe.set_user(project_manager)
+    supplier = frappe.get_doc({"doctype": "Supplier", "supplier_name": f"Synthetic Supplier {suffix}",
+                               "supplier_type": "Company"}).insert()
+    item = frappe.get_doc({"doctype": "Item", "item_code": f"BROWSER-{suffix}", "stock_uom": unit.name,
+                           "item_group": group.name}).insert()
+    product = frappe.get_doc({
+        "doctype": "EGID Store Product", "title_ar": f"منتج اختبار المتصفح {suffix}",
+        "title_en": f"Browser test product {suffix}", "category": "Industrial Machinery",
+        "item": item.name, "supplier": supplier.name,
+        "description_ar": "منتج تجريبي للاختبار فقط.", "description_en": "Synthetic product for testing only.",
+        "stock_status": "Made to Order", "warranty_months": 12, "source_evidence": "Synthetic CI fixture",
+    }).insert()
+    store.submit_product_for_review(product.name)
+    frappe.set_user(verifier.name)
+    store.review_product(product.name, "Approved", supplier_identity_verified=1, stock_status_verified=1)
+    store.publish_product(product.name)
+    return product.name

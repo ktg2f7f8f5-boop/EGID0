@@ -158,6 +158,7 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
         self.doc.save.assert_not_called()
 
 
+    @patch("egid_core.api.v1.shared_access.shared_with", new=lambda user: {})
     @patch.object(projects.frappe, "get_roles", return_value=["EGID Client"])
     @patch.object(projects.frappe, "get_all")
     def test_portal_scopes_requests_and_projects_to_authenticated_client(
@@ -183,6 +184,7 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
         self.assertEqual(get_all.call_args_list[1].kwargs["filters"],
                          {"client_user": "client-a@example.test"})
 
+    @patch("egid_core.api.v1.shared_access.shared_with", new=lambda user: {})
     @patch.object(projects.frappe, "get_roles", return_value=["EGID Client"])
     @patch.object(projects.frappe, "get_all")
     def test_portal_discloses_financial_summary_only_after_both_approvals(

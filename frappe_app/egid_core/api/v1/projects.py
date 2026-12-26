@@ -272,6 +272,7 @@ def get_egid_project_overview():
 def get_my_egid_portal_overview():
     """Return a safe, owner-scoped customer summary without granting Desk project reads."""
     from egid_core.security import require_egid_client
+    from egid_core.api.v1.shared_access import shared_with
     user = require_egid_client("customer_portal_overview")
 
     requests = frappe.get_all(
@@ -345,7 +346,7 @@ def get_my_egid_portal_overview():
         request["financial_summary"] = approved_financials.get(request.name)
 
     return {"customer": user, "total_requests": len(requests), "total_projects": len(projects),
-            "requests": requests, "projects": projects, "scope": "owner_only"}
+            "requests": requests, "projects": projects, "shared": shared_with(user), "scope": "owner_only"}
 
 @frappe.whitelist(methods=["POST"])
 def create_egid_project(project_title, project_type, client_name, company_name=None,

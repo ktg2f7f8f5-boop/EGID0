@@ -89,3 +89,29 @@ test("the page stays light: images are separate files", () => {
   assert.doesNotMatch(html, /;base64,/);
   assert.ok(Buffer.byteLength(html) < 450_000, "the page must stay under 450 KB before compression");
 });
+
+test("the company store shows only server products and never offers payment", async () => {
+  const shell = await readFile(new URL("../frappe_app/egid_core/www/index.html", import.meta.url), "utf8");
+  const journey = await readFile(new URL("../frappe_app/egid_core/public/portal/frontend/egid-live-journey.js", import.meta.url), "utf8");
+  const product = JSON.parse(await readFile(new URL("../frappe_app/egid_core/egid_services/doctype/egid_store_product/egid_store_product.json", import.meta.url), "utf8"));
+  const options = product.fields.find((field) => field.fieldname === "category").options.split("\n");
+  const screen = shell.slice(shell.indexOf("if (name === 'store')"), shell.indexOf("if (name === 'more') return"));
+  for (const category of options) assert.ok(screen.includes(`en:'${category}'`), `store screen lacks ${category}`);
+  assert.match(journey, /listStoreProducts/);
+  assert.match(journey, /request_type: "Product Quotation"/);
+  assert.ok(!product.fields.some((field) => field.fieldtype === "Currency" || /price|payment/.test(field.fieldname)));
+});
+
+test("site editing never offers customer or staff records", async () => {
+  const [editor, workflows, page] = await Promise.all([
+    read(`${frontend}/egid-site-content.js`), read(`${frontend}/egid-frappe-workflows.js`), read("www/egid-portal.html"),
+  ]);
+  const guarded = editor.match(/const PRIVATE = "([^"]+)"/)[1].split(",");
+  for (const selector of ["#egid-live-journey", "#egid-project-list", "#egid-request-list", ".egid-portal__hero"]) {
+    assert.ok(guarded.includes(selector), selector);
+  }
+  assert.match(page, /id="egid-project-list"/);
+  assert.match(page, /id="egid-request-list"/);
+  assert.match(workflows, /target\.dataset\.egidFixed = ""/);
+  assert.doesNotMatch(editor, /innerHTML = (?!view\()/);
+});

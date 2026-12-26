@@ -14,6 +14,8 @@ def approve_finance_policy(name):
     doc = frappe.get_doc("EGID Finance Policy", name)
     if doc.status != "Draft":
         frappe.throw(_("لا يمكن اعتماد إلا سياسة في حالة مسودة."))
+    from egid_core.governance import refuse_self_approval
+    refuse_self_approval(doc)
     doc.status = "Approved"
     doc.approved_by = frappe.session.user
     doc.approved_on = frappe.utils.now_datetime()

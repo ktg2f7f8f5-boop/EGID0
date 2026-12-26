@@ -1,3 +1,5 @@
+from egid_core.governance import GOVERNED
+
 app_name = "egid_core"
 app_title = "EGID Core"
 app_publisher = "EGID"
@@ -72,6 +74,11 @@ has_permission = {
 doc_events = {
     # Covers every upload route, including Frappe's own upload_file endpoint.
     "File": {"before_insert": "egid_core.security.restrict_file_upload"},
+    # Every EGID record writes its steps to the append-only governance log.
+    **{
+        doctype: {"on_update": "egid_core.governance.record_save", "after_delete": "egid_core.governance.record_delete"}
+        for doctype in GOVERNED
+    },
 }
 
 # Frappe Desk is the primary staff/administration interface. Frappe Web Portal is
@@ -90,10 +97,20 @@ standard_portal_menu_items = [
     }
 ]
 
-web_include_js = ["/assets/egid_core/js/egid-portal-rc7-catalog.js"]
+web_include_js = [
+    "/assets/egid_core/js/egid-portal-rc7-catalog.js",
+    "/assets/egid_core/portal/frontend/egid-frappe-client.js",
+    "/assets/egid_core/portal/frontend/egid-site-content.js",
+]
 web_include_css = ["/assets/egid_core/css/egid-portal-rc7-catalog.css"]
 
+doctype_list_js = {
+    "EGID Store Product": "public/js/egid-store-product-list.js",
+    "EGID Site Example": "public/js/egid-site-example-list.js",
+}
 doctype_js = {
+    "EGID Store Product": "public/js/egid-store-product.js",
+    "EGID Shared Access": "public/js/egid-shared-access.js",
     "EGID Brokerage Payment Receipt": "public/js/egid-brokerage-payment-receipt.js",
     "EGID Client Onboarding": "public/js/egid-client-onboarding.js",
 }

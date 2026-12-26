@@ -1,0 +1,85 @@
+"""Work panels: one for the owner and senior management, one for each administration role."""
+import frappe
+from frappe import _
+
+OPEN_REQUESTS = ["not in", ["Completed", "Closed", "Rejected"]]
+NEW_REQUESTS = ("طلبات خدمة جديدة", "New service requests", "EGID Service Request", {"status": "Received"})
+OPEN_SERVICE_REQUESTS = ("طلبات خدمة مفتوحة", "Open service requests", "EGID Service Request", {"status": OPEN_REQUESTS})
+ACTIVE_PROJECTS = ("مشروعات نشطة", "Active projects", "EGID Project", {"project_status": "Active"})
+PENDING_ASSETS = ("أصول تنتظر المراجعة", "Assets awaiting review", "EGID Industrial Asset", {"verification_status": "Pending Review"})
+PENDING_CLIENTS = ("طلبات تسجيل عملاء جديدة", "New client registrations", "EGID Client Onboarding", {"status": "Pending Review"})
+NEW_INQUIRIES = ("استفسارات جديدة", "New inquiries", "EGID Asset Inquiry", {"status": "New"})
+OPEN_CASES = ("ملفات وساطة مفتوحة", "Open brokerage cases", "EGID Brokerage Case", {"status": ["not in", ["Won", "Lost"]]})
+PUBLISHED_PRODUCTS = ("منتجات منشورة في المتجر", "Published store products", "EGID Store Product", {"publication_status": "Published"})
+
+QUEUES = {
+    "EGID Owner": (
+        ("إيصالات وساطة تنتظر اعتمادك", "Brokerage receipts awaiting your approval", "EGID Brokerage Payment Receipt",
+         {"owner_approval_status": "Pending Owner Approval", "reconciliation_status": "Reconciled"}),
+        ("مدفوعات استشارات تنتظر اعتمادك", "Consultation payments awaiting your approval", "EGID Service Request",
+         {"finance_review_status": "Approved", "owner_approval_status": "Awaiting Finance Review"}),
+        ("طلبات اطلاع مشترك تنتظر موافقتك", "Shared access awaiting your approval", "EGID Shared Access", {"status": "Awaiting Owner"}),
+        ACTIVE_PROJECTS, OPEN_SERVICE_REQUESTS,
+        ("خبراء قيد المراجعة", "Experts under review", "EGID Expert Profile", {"approval_status": ["in", ["Applied", "Under Review"]]}),
+        PUBLISHED_PRODUCTS,
+    ),
+    "System Manager": (NEW_REQUESTS, PENDING_CLIENTS, PENDING_ASSETS, NEW_INQUIRIES),
+    "EGID Project Manager": (
+        NEW_REQUESTS, ACTIVE_PROJECTS,
+        ("طلبات اطلاع مشترك تنتظر موافقتك", "Shared access awaiting your approval", "EGID Shared Access", {"status": "Draft"}),
+        ("تراخيص تحتاج بيانات إضافية", "Licences needing more information", "EGID License Compliance Record",
+         {"status": "Additional Information Required"}),
+        ("منتجات متجر قيد التجهيز", "Store products in preparation", "EGID Store Product", {"publication_status": "Draft"}),
+    ),
+    "EGID Verification Officer": (
+        PENDING_ASSETS, PENDING_CLIENTS,
+        ("تراخيص قيد المراجعة", "Licences under review", "EGID License Compliance Record", {"status": "Under Review"}),
+        ("منتجات متجر تنتظر المراجعة", "Store products awaiting review", "EGID Store Product", {"publication_status": "In Review"}),
+    ),
+    "EGID Brokerage Officer": (
+        NEW_INQUIRIES, OPEN_CASES,
+        ("تفويضات تنتظر الاعتماد", "Mandates awaiting approval", "EGID Brokerage Mandate", {"status": "Pending Approval"}),
+    ),
+    "EGID Finance Officer": (
+        ("إيصالات تنتظر المطابقة", "Receipts awaiting reconciliation", "EGID Brokerage Payment Receipt",
+         {"reconciliation_status": "Pending Reconciliation"}),
+        ("مدفوعات استشارات تنتظر المراجعة", "Consultation payments awaiting review", "EGID Service Request",
+         {"consultation_payment_status": "Under Review"}),
+        ("عمولات معلقة", "Pending commissions", "EGID Brokerage Commission", {"status": "Pending"}),
+    ),
+    "EGID Read Only Auditor": (OPEN_SERVICE_REQUESTS, ACTIVE_PROJECTS, OPEN_CASES, PUBLISHED_PRODUCTS),
+}
+
+
+def panel_role(user=None):
+    """The single staff role that decides which panel an account gets, or None."""
+    from egid_core.security import has_conflicted_egid_roles
+
+    user = user or frappe.session.user
+    if user in ("Guest", "Administrator"):
+        return None
+    roles = set(frappe.get_roles(user))
+    matching = roles.intersection(QUEUES)
+    if len(matching) != 1 or "EGID Client" in roles or has_conflicted_egid_roles(roles):
+        return None
+    return matching.pop()
+
+
+@frappe.whitelist(methods=["GET"])
+def get_panel():
+    """Counts only, each limited to records the current account may read."""
+    role = panel_role()
+    if not role:
+        frappe.throw(_("You are not permitted to perform this operation."), frappe.PermissionError)
+    return {
+        "layer": "management" if role == "EGID Owner" else "administration",
+        "role": role,
+        "queues": [
+            {
+                "title_ar": title_ar, "title_en": title_en, "doctype": doctype, "filters": filters,
+                "count": len(frappe.get_list(doctype, filters=filters, pluck="name", limit=0)),
+            }
+            for title_ar, title_en, doctype, filters in QUEUES[role]
+            if frappe.has_permission(doctype, "read")
+        ],
+    }

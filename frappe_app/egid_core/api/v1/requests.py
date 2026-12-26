@@ -73,13 +73,14 @@ def _lock_consultation_days(starts_on, ends_on):
 def create_service_request(request_type, subject, contact_name, contact_phone=None,
                            contact_email=None, company_name=None, preferred_channel="Phone",
                            preferred_contact_window="Flexible", service_catalog_item=None,
-                           project_reference=None, request_details=None, contact_data_consent=0):
+                           project_reference=None, request_details=None, contact_data_consent=0,
+                           store_product=None, requested_quantity=None):
     _require_client()
     from egid_core.security import limit_submissions
     limit_submissions("service_request")
     if str(contact_data_consent).lower() not in ("1", "true", "yes"):
         frappe.throw(_("يلزم قبول موافقة الخصوصية قبل إرسال الطلب."))
-    if request_type not in ("Service Request", "Consultation", "Industrial Opportunity"):
+    if request_type not in ("Service Request", "Consultation", "Industrial Opportunity", "Product Quotation"):
         frappe.throw(_("نوع الطلب غير صحيح."))
     if project_reference and frappe.db.get_value(
         "EGID Project", project_reference, "client_user"
@@ -100,6 +101,8 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
         "preferred_channel": preferred_channel,
         "preferred_contact_window": preferred_contact_window,
         "service_catalog_item": service_catalog_item,
+        "store_product": store_product,
+        "requested_quantity": requested_quantity,
         "project_reference": project_reference,
         "request_details": request_details,
         **consent_snapshot,

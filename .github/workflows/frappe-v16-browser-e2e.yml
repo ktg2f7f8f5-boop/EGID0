@@ -157,6 +157,14 @@ jobs:
             sleep 2
           done
 
+      - name: Verify tenant isolation cases T01-T15 and T15-06 over HTTP
+        run: |
+          docker exec -u frappe egid-backend bash -lc '
+            export PATH=/usr/local/bin:$PATH
+            cd /home/frappe/frappe-bench
+            bench --site egid.local execute egid_core.tests.tenant_acceptance.run
+          '
+
       - name: Install Playwright Chromium
         run: |
           npm install --no-save playwright@1.52.0

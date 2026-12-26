@@ -10,7 +10,7 @@ from frappe.tests.utils import FrappeTestCase
 APP = Path(frappe.get_app_path("egid_core"))
 ARABIC = re.compile(r"[\u0621-\u064a]")
 LATIN = re.compile(r"[A-Za-z]{2}")
-UNTRANSLATED = {"EGP", "USD", "EUR", "EGID"}
+UNTRANSLATED = {"EGP", "USD", "EUR", "EGID", "ar", "en"}
 
 
 def _table(language):

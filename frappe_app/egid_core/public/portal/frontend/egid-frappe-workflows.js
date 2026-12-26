@@ -50,8 +50,7 @@
 
   function updateAdminEntry(ctx) {
     let button = document.getElementById("egidFrappeAdminEntry");
-    const allowed = Boolean(ctx && ctx.authenticated && ctx.capabilities &&
-      ["review_assets","manage_inquiries"].some(key => ctx.capabilities[key]));
+    const allowed = Boolean(ctx && ctx.authenticated && ctx.capabilities && ctx.capabilities.view_panel);
     if (!button && document.querySelector(".topbar .tools")) {
       button = document.createElement("button");
       button.id = "egidFrappeAdminEntry";
@@ -290,13 +289,32 @@
 
   function renderAdminPanel(target, ctx) {
     if (!target) return;
+    // Work panels show customer and staff records, so their text is never offered for site editing.
+    target.dataset.egidFixed = "";
     const caps = (ctx && ctx.capabilities) || {};
-    if (!ctx || !ctx.authenticated || (!caps.review_assets && !caps.manage_inquiries)) {
-      target.innerHTML = `<div class="card"><h3>${tr("لوحة التشغيل الخلفية","Backend Operations")}</h3><p>${tr("هذا الحساب لا يملك صلاحيات مراجعة الأصول أو إدارة الاستفسارات.","This account has no asset-review or inquiry-management permissions.")}</p></div>`;
+    if (!ctx || !ctx.authenticated || !caps.view_panel) {
+      target.innerHTML = `<div class="card"><h3>${tr("لوحة العمل","Work panel")}</h3><p>${tr("هذه اللوحة لفريق EGID والإدارة العليا فقط.","This panel is for the EGID team and senior management only.")}</p></div>`;
       return;
     }
-    target.innerHTML = `<div class="card"><h3>⚙️ ${tr("لوحة تشغيل EGID المرتبطة بالخادم","EGID Live Operations")}</h3><p class="note">${tr("الصلاحيات هنا مأخوذة من جلسة Frappe الفعلية، وليست من دور المعاينة المحلي.","Permissions are derived from the live Frappe session, not the local preview role.")}</p><div id="egid-live-ops-content">${tr("جارٍ تحميل قوائم التشغيل...","Loading operational queues...")}</div></div>`;
-    loadAdminQueues(target.querySelector("#egid-live-ops-content"), caps);
+    target.innerHTML = `<div id="egid-panel"><p class="note">${tr("جارٍ تحميل لوحة العمل...","Loading your panel...")}</p></div><div id="egid-live-ops-content"></div>`;
+    loadPanel(target.querySelector("#egid-panel"));
+    if (caps.review_assets || caps.manage_inquiries) loadAdminQueues(target.querySelector("#egid-live-ops-content"), caps);
+  }
+
+  async function loadPanel(box) {
+    try {
+      const panel = await client().getPanel();
+      const role = ROLE_LABELS[panel.role] || [panel.role, panel.role];
+      const link = (queue) => {
+        const query = new URLSearchParams(Object.entries(queue.filters).map(([key, value]) => [key, Array.isArray(value) ? JSON.stringify(value) : value]));
+        return `/app/${queue.doctype.toLowerCase().replace(/ /g, "-")}?${query}`;
+      };
+      box.innerHTML = `<div class="card"><h3>${panel.layer === "management" ? tr("👑 لوحة المالك والإدارة العليا","👑 Owner and senior management") : tr("⚙️ اللوحة الإدارية","⚙️ Administration panel")}</h3><p class="note">${esc(tr(role[0], role[1]))}</p></div>
+        <div class="group">${panel.queues.map((queue) => `<a class="cell" data-egid-queue href="${esc(link(queue))}" style="display:flex;justify-content:space-between;gap:12px;padding:12px;color:inherit;text-decoration:none"><span>${esc(tr(queue.title_ar, queue.title_en))}</span><b>${esc(queue.count)}</b></a>`).join("")}</div>
+        <a class="btn sec" href="/app" style="display:block;text-align:center;text-decoration:none;margin:12px 0">${tr("فتح مكتب العمل","Open the work desk")}</a>`;
+    } catch (error) {
+      box.innerHTML = `<div class="card"><p>${tr("تعذر تحميل لوحة العمل: ","Could not load your panel: ")}${esc(error.message || "Unavailable")}</p></div>`;
+    }
   }
 
   async function loadAdminQueues(container, caps) {
@@ -417,6 +435,7 @@
 
 
   const ROLE_LABELS = {
+    "EGID Owner": ["المالك والإدارة العليا", "Owner and senior management"],
     "System Manager": ["مدير النظام", "System Manager"],
     "EGID Client": ["عميل EGID", "EGID Client"],
     "EGID Verification Officer": ["مسؤول التحقق والاعتماد", "Verification Officer"],
@@ -488,7 +507,7 @@
         `<td style="text-align:center;color:${perms[action] ? "var(--ok-bright)" : "var(--red)"}">${perms[action] ? "✓" : "—"}</td>`
       ).join("")}</tr>`;
     }).join("");
-    return `<div class="card">
+    return `<div class="card" data-egid-fixed>
       <h3>👤 ${esc(ctx.user || "")}</h3>
       <p class="note">${tr("الصلاحيات مستخرجة من جلسة Frappe الحالية، وليست من اختيار محلي.","Permissions are read from the current Frappe session, not a local role selector.")}</p>
       <h4 style="margin:12px 0 6px">${tr("الأدوار الفعلية","Effective roles")}</h4><div>${roles}</div>
@@ -519,7 +538,7 @@
 
   const LIVE_ROUTE_CAPABILITIES = {
     projects: ["view_projects","view_own_portal"], project: ["view_projects","view_own_portal"],
-    addAsset: "submit_asset", admin: ["review_assets","manage_inquiries"]
+    addAsset: "submit_asset", admin: "view_panel"
   };
   function liveCanSee(viewName) {
     if (!configured()) return null;
@@ -543,7 +562,7 @@
     const caps = ctx.capabilities || {};
     const operationsButton = document.getElementById("egidFrappeAdminEntry");
     if (operationsButton) operationsButton.hidden = !ctx.authenticated ||
-      !["review_assets","manage_inquiries"].some(key => caps[key]);
+      !caps.view_panel;
   }
   function installPermissionEntry() {
     const tools = document.querySelector(".topbar .tools");
@@ -715,22 +734,18 @@ let publishedServiceItems = [];
   async function mountServiceCatalog() {
     const page = document.querySelector("#main .page:last-child");
     if (!page) return;
-    const staticList = page.querySelector(".group");
-    if (staticList) staticList.hidden = true;
-    const staticModeChips = page.querySelector(".chips");
-    if (staticModeChips) staticModeChips.hidden = true;
     let panel = page.querySelector("#egid-live-service-catalog");
     if (!panel) {
       panel = document.createElement("section");
       panel.id = "egid-live-service-catalog";
-      page.appendChild(panel);
+      page.insertBefore(panel, page.querySelector("#v23-form"));
     }
     panel.innerHTML = `<div class="card"><h3>${tr("كتالوج خدمات EGID المعتمد","Approved EGID service catalogue")}</h3><p class="note">${tr("جارٍ تحميل الخدمات المنشورة والمعتمدة...","Loading published and approved services...")}</p></div>`;
     try {
       const items = await loadPublishedServiceItems();
       if (!page.isConnected || !panel.isConnected) return;
       if (!items.length) {
-        panel.innerHTML = `<div class="card"><h3>${tr("كتالوج خدمات EGID","EGID service catalogue")}</h3><p class="note">${tr("لا توجد خدمات منشورة ومتاحة حاليًا. تظهر الخدمة بعد اكتمال المراجعة البشرية وتأكيد الإتاحة والنشر.","No services are currently published and available. A service appears after human review, availability confirmation and publication.")}</p></div>`;
+        panel.remove();
         return;
       }
       panel.innerHTML = `<div class="card"><h3>${tr("كتالوج خدمات EGID المعتمد","Approved EGID service catalogue")}</h3><p class="note">${tr("المحتوى التالي مصدره سجل الخدمات في Frappe، ولا يعرض الأسعار أو المدد قبل اعتمادها.","This content comes from the Frappe service register. Prices and durations are not shown unless formally approved.")}</p></div><div class="group">${items.map(item => {
@@ -747,6 +762,7 @@ let publishedServiceItems = [];
   async function mountServiceDetail(serviceCode) {
     const page = document.querySelector("#main .page:last-child");
     if (!page) return;
+    const general = DATA.services.some((row) => row.id === serviceCode) ? page.innerHTML : "";
     page.innerHTML = `<div class="card"><p class="note">${tr("جارٍ تحميل تفاصيل الخدمة...","Loading service details...")}</p></div>`;
     try {
       let items = publishedServiceItems;
@@ -754,7 +770,7 @@ let publishedServiceItems = [];
       if (!page.isConnected) return;
       const item = items.find(row => row.service_code === serviceCode);
       if (!item) {
-        page.innerHTML = `<div class="card"><h3>${tr("الخدمة غير متاحة للنشر","Service is not available for publication")}</h3><p class="note">${tr("قد تكون الخدمة قيد الإعداد أو المراجعة أو متوقفة مؤقتًا.","The service may be in preparation, under review or temporarily paused.")}</p></div>`;
+        page.innerHTML = general || `<div class="card"><h3>${tr("الخدمة غير متاحة للنشر","Service is not available for publication")}</h3><p class="note">${tr("قد تكون الخدمة قيد الإعداد أو المراجعة أو متوقفة مؤقتًا.","The service may be in preparation, under review or temporarily paused.")}</p></div>`;
         return;
       }
       const title = isArabic() ? (item.title_ar || item.title_en) : (item.title_en || item.title_ar);

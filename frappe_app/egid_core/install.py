@@ -192,6 +192,21 @@ def ensure_erpnext_finance_doc_permissions():
         frappe.clear_cache(doctype=doctype)
 
 
+def ensure_store_master_permissions():
+    """Let store staff link ERPNext items and suppliers without wider purchasing access."""
+    grants = {
+        "EGID Project Manager": {"select": 1, "read": 1, "create": 1},
+        "EGID Verification Officer": {"select": 1, "read": 1},
+    }
+    for doctype in ("Item", "Supplier"):
+        frappe.permissions.setup_custom_perms(doctype)
+        for role, permissions in grants.items():
+            key = {"parent": doctype, "role": role, "permlevel": 0, "if_owner": 0}
+            if not frappe.db.exists("Custom DocPerm", key):
+                frappe.get_doc({"doctype": "Custom DocPerm", **key, **permissions}).insert(ignore_permissions=True)
+        frappe.clear_cache(doctype=doctype)
+
+
 def ensure_configured_owner_roles():
     """Keep the configured business Owner separate from the Frappe System Manager."""
     owner_user = frappe.conf.get("egid_owner_user")
@@ -233,10 +248,13 @@ def after_migrate():
     ensure_roles()
     ensure_configured_owner_roles()
     ensure_erpnext_finance_doc_permissions()
+    ensure_store_master_permissions()
     seed_service_catalog_drafts()
     # Import lazily to avoid coupling app installation to API module initialization.
     from egid_core.api.v1.assets import ensure_plot18_reference_draft
     if frappe.db.exists("DocType", "EGID Industrial Asset"):
         ensure_plot18_reference_draft()
+    from egid_core.site_content import seed_examples_once
+    seed_examples_once()
     if frappe.db.exists("DocType", "Portal Settings"):
         frappe.get_single("Portal Settings").sync_menu()

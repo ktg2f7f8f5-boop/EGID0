@@ -32,6 +32,7 @@
     "Pre-Operation": "ما قبل التشغيل", "Operation": "التشغيل", "Expansion": "التوسع",
     "On Hold": "موقوف مؤقتًا", "Active": "نشط", "Draft": "مسودة", "Approved": "معتمد",
     "Service Request": "طلب خدمة", "Consultation": "استشارة", "Industrial Opportunity": "فرصة صناعية / وساطة",
+    "Product Quotation": "طلب عرض سعر", "In Stock": "متوفر", "Made to Order": "يُصنع عند الطلب", "Out of Stock": "غير متوفر حاليًا",
     "Unpaid": "غير مدفوع", "Partially Paid": "مدفوع جزئيًا", "Paid": "مدفوع", "Not Required": "غير مطلوب"
   };
   const label = (text) => ar() ? (LABELS[text] || text || "—") : (text || "—");
@@ -40,14 +41,45 @@
   function clearSampleState() {
     Object.assign(state, {
       deals: [], activeDealId: null, wsItems: [], bookings: [], invoices: [], provisional: [],
-      audit: [], notifications: [], customAssets: [], compareIds: [], prjIdx: 0, dealIdx: 0,
-      stageTasks: {}, stageNotes: {}, role: "guest", email: ""
+      audit: [], notifications: [], customAssets: [], compareIds: [], prjIdx: 0, dealIdx: ((examples("Deal")[0] || {}).stage || 1) - 1,
+      stageTasks: {}, stageNotes: {}, wsTab: "req", role: "guest", email: ""
     });
     DATA.assets.length = 0;
     DATA.finance.length = 0;
     if (typeof updateBellBadge === "function") updateBellBadge();
     chrome();
   }
+
+  // RC1's examples, kept on the server so staff can edit or remove them. Every one is labelled as an example.
+  const TYPE_AR = { "Industrial Land": "أرض", Factory: "مصنع", Warehouse: "مخزن", Workshop: "ورشة", "Full Project": "مشروع كامل" };
+  const SUPPLY = { Machinery: "machinery", "Raw Materials": "materials", Packaging: "packaging", Utilities: "utilities" };
+  const EXAMPLES = ((window.EGID_SITE_CONTENT || {}).examples || []).map((row) => ({
+    ...row, title_ar: `🧪 مثال: ${row.title_ar}`, title_en: `🧪 Example: ${row.title_en}`
+  }));
+  const examples = (kind) => EXAMPLES.filter((row) => row.kind === kind);
+  window.EGID_EXAMPLE_ASSETS = examples("Opportunity").map((row) => ({
+    id: row.name, example: true, name: row.title_ar, nameEn: row.title_en, gov: "—", govEn: "—",
+    city: row.place_ar, cityEn: row.place_en, sector: row.sector_ar, sectorEn: row.sector_en,
+    type: TYPE_AR[row.category] || "", typeEn: row.category, op: { Sale: "بيع", Lease: "إيجار" }[row.operation] || "", opEn: row.operation,
+    struct: { Steel: "جمالون", Concrete: "خرساني" }[row.structure] || "", structEn: row.structure,
+    area: `${Number(row.area_sqm).toLocaleString()} م²`, areaNum: row.area_sqm, power: `${row.power_kva} ك.ف.أ`, powerNum: row.power_kva,
+    get price() { return ar() ? row.terms_ar : row.terms_en; }, license: "مثال توضيحي", licenseEn: "Illustrative example",
+    verificationStage: row.stage, desc: row.details_ar, descEn: row.details_en
+  }));
+  window.EGID_EXAMPLE_SUPPLIERS = examples("Supplier").map((row) => ({
+    id: row.name, cat: SUPPLY[row.category], ar: row.title_ar, en: row.title_en, specAr: row.details_ar, specEn: row.details_en,
+    originAr: row.place_ar, originEn: row.place_en, moqAr: row.terms_ar, moqEn: row.terms_en
+  }));
+  function setRooms() {
+    DATA.rooms = Object.fromEntries(examples("Room").map((row) => [row.name, {
+      title: row.title_ar, titleEn: row.title_en,
+      members: (ar() ? row.details_ar : row.details_en).split("\n").filter(Boolean).map((line) => {
+        const [name, badge] = line.split("|");
+        return { name: name.trim(), badge: (badge || "").trim() };
+      })
+    }]));
+  }
+  const exampleAsset = (id) => window.EGID_EXAMPLE_ASSETS.find((row) => row.id === id);
 
   let context = null;
   let overview = null;
@@ -60,7 +92,6 @@
     state.email = context.authenticated ? context.user : "";
     const links = document.getElementById("egid-portal-links");
     if (links) {
-      links.style.zIndex = "30"; // Below the drawer and sheets, so it never covers a form.
       const register = links.querySelector('a[href="/egid-register"]');
       if (register) register.hidden = context.authenticated;
     }
@@ -92,7 +123,7 @@
 
   function requestRow(row) {
     const money = row.financial_summary;
-    return `<div class="cell" style="display:block;padding:12px">
+    return `<div class="cell" data-egid-fixed style="display:block;padding:12px">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(row.subject)}</b><span class="chip" style="font-size:11px">${esc(label(row.status))}</span></div>
       <small style="display:block;color:var(--sec);margin-top:3px">${esc(row.name)} · ${esc(label(row.request_type))} · ${esc(day(row.creation))}</small>
       ${row.project_reference ? `<small style="display:block;color:var(--gold);margin-top:2px">${tr("المشروع: ", "Project: ")}${esc(row.project_reference)}</small>` : ""}
@@ -103,7 +134,7 @@
   function projectRow(project) {
     const milestones = project.milestones || [];
     const done = milestones.filter((item) => item.status === "Completed").length;
-    return `<div class="cell" style="display:block;padding:12px">
+    return `<div class="cell" data-egid-fixed style="display:block;padding:12px">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(project.project_title || project.name)}</b><span class="chip" style="font-size:11px">${esc(label(project.project_status))}</span></div>
       <small style="display:block;color:var(--sec);margin-top:3px">${esc(project.name)} · ${tr("المرحلة", "Stage")}: ${esc(label(project.project_stage))}</small>
       ${milestones.length ? `<small style="display:block;color:var(--gold);margin-top:4px">${tr("المراحل المكتملة", "Completed milestones")}: ${done}/${milestones.length}</small>` : ""}
@@ -117,28 +148,142 @@
   const requestsSection = (data, filter) => section(tr("طلباتي", "My requests"),
     data.requests.filter(filter || (() => true)).map(requestRow), tr("لا توجد طلبات بعد", "No requests yet"));
 
+  // Colleagues' records appear only after the EGID manager and owner both approve. View only.
+  const sharedSection = (data) => {
+    const shared = data.shared || { requests: [], projects: [] };
+    const from = (row) => `<small style="display:block;color:var(--gold);padding:0 12px 10px">👥 ${esc(row.colleague)}</small>`;
+    const rows = [...shared.requests.map((row) => requestRow(row) + from(row)), ...shared.projects.map((row) => projectRow(row) + from(row))];
+    return rows.length ? `<div id="egid-shared-records">${section(tr("مشترك معك من زملائك (اطلاع فقط)", "Shared by colleagues (view only)"), rows, "")}</div>` : "";
+  };
+
   const newRequestButton = (type, text) =>
     `<button class="btn" type="button" data-egid-new-request="${type}">${text}</button>`;
+  const STATUS_ORDER = ["Received", "Under Review", "Contacting", "Qualified", "Assigned", "In Progress", "Completed"];
+  const progress = (step, total) => `<div class="v9-bar"><i style="width:${Math.max(4, Math.round(step / total * 100))}%"></i></div>`;
+  function requestCard(row) {
+    const step = STATUS_ORDER.indexOf(row.status) + 1;
+    return `<div class="card" data-egid-fixed style="padding:4px 4px 12px">${requestRow(row)}
+      <div style="padding:0 12px">${step ? `<small style="color:var(--sec)">${tr("المرحلة", "Stage")}: ${step}/${STATUS_ORDER.length}</small>${progress(step, STATUS_ORDER.length)}` : ""}
+      ${row.request_type === "Product Quotation" ? "" : `<button class="pill" type="button" style="margin-top:8px" data-egid-again="${esc(row.name)}">🔄 ${tr("إعادة طلب", "Request again")}</button>`}</div></div>`;
+  }
+  const exampleRequests = () => examples("Request").map((row) => `<div class="card" data-egid-fixed>
+    <div style="display:flex;justify-content:space-between;gap:6px"><h3>${esc(ar() ? row.title_ar : row.title_en)}</h3><span class="bdg" style="margin:0">${esc(ar() ? row.terms_ar : row.terms_en)}</span></div>
+    <p>${tr("المرحلة المرتبطة", "Linked stage")}: ${row.stage}/13</p>${progress(row.stage, 13)}</div>`).join("");
+  const WS_TABS = [
+    ["req", "طلباتي", "Requests", () => true],
+    ["prj", "مشاريعي", "Projects"],
+    ["bk", "حجوزاتي", "Bookings", (row) => row.requested_consultation_datetime],
+    ["iq", "استفساراتي", "Inquiries", (row) => row.request_type === "Industrial Opportunity"]
+  ];
+  function workspacePanel(data) {
+    const [key, , , filter] = WS_TABS.find(([id]) => id === state.wsTab) || WS_TABS[0];
+    const rows = filter ? data.requests.filter(filter) : [];
+    const none = `<div class="group">${empty(tr("لا يوجد شيء هنا بعد", "Nothing here yet"))}</div>`;
+    return `<div class="chips">${WS_TABS.map(([id, a, e]) => `<span class="chip ${id === key ? "on" : ""}" data-wstab="${id}">${tr(a, e)}</span>`).join("")}</div>`
+      + (filter ? rows.map(requestCard).join("") || none + (data.requests.length ? "" : exampleRequests()) : "")
+      + (filter && key !== "req" ? "" : projectsSection(data))
+      + sharedSection(data) + newRequestButton("Service Request", tr("طلب خدمة جديد", "New service request"));
+  }
   const PANELS = {
-    projects: (data) => projectsSection(data),
-    workspace: (data) => requestsSection(data) + projectsSection(data)
-      + newRequestButton("Service Request", tr("طلب خدمة جديد", "New service request")),
-    acc: (data) => requestsSection(data) + projectsSection(data),
+    projects: (data) => projectsSection(data) + sharedSection(data),
+    workspace: workspacePanel,
+    acc: (data) => requestsSection(data) + projectsSection(data) + sharedSection(data),
     deal: (data) => requestsSection(data, (row) => row.request_type === "Industrial Opportunity")
       + newRequestButton("Industrial Opportunity", tr("طلب وساطة جديد", "New brokerage request")),
     fin: (data) => section(tr("الرسوم المعتمدة", "Approved fees"),
       data.requests.filter((row) => row.financial_summary && row.financial_summary.fee_amount).map(requestRow),
       tr("لا توجد رسوم معتمدة على حسابك.", "There are no approved fees on your account.")),
     hr: () => `<div class="card"><h3>${tr("التوظيف والموارد البشرية", "Recruitment and HR")}</h3><p class="note">${tr("أرسل احتياجك الوظيفي وسيتابعه فريق EGID.", "Send your staffing needs and the EGID team will follow up.")}</p></div>`
-      + newRequestButton("Service Request", tr("طلب خدمة توظيف", "Request recruitment service")),
-    rooms: roomsNotice,
-    room: roomsNotice
+      + newRequestButton("Service Request", tr("طلب خدمة توظيف", "Request recruitment service"))
   };
   function roomsNotice() {
-    return `<div class="card"><h3>${tr("القاعات غير مفعّلة بعد", "Rooms are not open yet")}</h3><p class="note">${tr("ستظهر القاعات هنا بعد اعتماد قواعد المشاركة والإشراف.", "Rooms will appear here once participation and moderation rules are approved.")}</p></div>`;
+    return `<div class="card" id="egid-rooms-notice"><h3>${tr("القاعات غير مفعّلة بعد", "Rooms are not open yet")}</h3><p class="note">${tr("ستظهر القاعات هنا بعد اعتماد قواعد المشاركة والإشراف.", "Rooms will appear here once participation and moderation rules are approved.")}</p></div>`;
   }
   // These preview pages hold only sample content, so the live panel replaces it.
-  const REPLACED = new Set(["workspace", "deal", "fin", "hr", "rooms", "room"]);
+  const REPLACED = new Set(["workspace", "fin", "hr"]);
+
+  // Company store: products published by EGID. Prices are quoted by the team, never shown or paid here.
+  let store = { category: "", search: "", items: [], more: false };
+  const both = (row, field) => row[`${field}_${ar() ? "ar" : "en"}`] || "";
+  const claim = (known) => known || tr("غير مُتحقق منه", "Not verified");
+
+  const demoBadge = (row) => row.is_demo ? ` <span class="chip" style="font-size:11px;padding:2px 9px;color:var(--gold)">${tr("تجريبي", "Demo")}</span>` : "";
+
+  function productCard(row) {
+    return `<button type="button" class="cell" data-egid-product="${esc(row.name)}" style="display:flex;gap:12px;align-items:center;width:100%;text-align:start;background:none;color:inherit;font:inherit">
+      ${row.image ? `<img src="${esc(row.image)}" alt="" loading="lazy" style="width:56px;height:56px;object-fit:cover;border-radius:10px;flex:none">` : '<span class="ico-badge">🏭</span>'}
+      <span style="flex:1;min-width:0"><b>${esc(both(row, "title"))}</b>${demoBadge(row)}<small style="display:block;color:var(--sec);margin-top:3px">${tr("التوفر", "Availability")}: ${esc(claim(row.stock_status && label(row.stock_status)))}</small></span><span class="chev">›</span></button>`;
+  }
+
+  async function loadStore(append) {
+    const list = document.getElementById("egid-store-products");
+    if (!list) return;
+    const wanted = store;
+    if (!append) list.innerHTML = empty(tr("جارٍ تحميل المنتجات…", "Loading products…"));
+    try {
+      const data = await api.listStoreProducts({ category: wanted.category, search: wanted.search, start: append ? wanted.items.length : 0 });
+      if (!list.isConnected || wanted !== store) return;
+      store.items = append ? store.items.concat(data.items) : data.items;
+      store.more = data.has_more;
+      document.querySelectorAll("#egid-store-categories [data-store-category]").forEach((node) => {
+        const count = data.counts[node.dataset.storeCategory] || 0;
+        node.querySelector("[data-store-count]").textContent = count || tr("قريباً", "Coming soon");
+        node.setAttribute("aria-pressed", String(node.dataset.storeCategory === store.category));
+        node.style.outline = node.dataset.storeCategory === store.category ? "2px solid var(--gold)" : "";
+      });
+      const none = store.category || store.search
+        ? tr("لا توجد منتجات مطابقة.", "No matching products.")
+        : tr("لا توجد منتجات منشورة بعد. يظهر المنتج هنا بعد مراجعة EGID للمورد والمواصفات.", "No published products yet. A product appears here once EGID has reviewed its supplier and specifications.");
+      list.innerHTML = (store.items.map(productCard).join("") || empty(none))
+        + (store.more ? `<button class="btn sec" type="button" data-egid-store-more>${tr("عرض المزيد", "Show more")}</button>` : "");
+    } catch (error) {
+      if (list.isConnected && wanted === store) list.innerHTML = empty(`${tr("تعذر تحميل المنتجات.", "Could not load the products.")} ${esc(error.message)}`);
+    }
+  }
+
+  function mountStore(page) {
+    store = { category: "", search: "", items: [], more: false };
+    page.querySelectorAll("[data-store-category]").forEach((node) => {
+      node.setAttribute("role", "button");
+      node.tabIndex = 0;
+      node.style.cursor = "pointer";
+    });
+    const box = document.createElement("section");
+    box.innerHTML = `<div class="hdr">${tr("المنتجات", "Products")}</div>
+      <input id="egid-store-search" class="srch-inline" type="text" inputmode="search" maxlength="80" style="width:100%;margin-bottom:10px" aria-label="${tr("بحث في المنتجات", "Search products")}" placeholder="${tr("بحث في المنتجات", "Search products")}" />
+      <div class="group" id="egid-store-products" aria-live="polite"></div>`;
+    page.insertBefore(box, page.querySelector(":scope > .v13-page-actions"));
+    let timer;
+    box.querySelector("input").addEventListener("input", (event) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { store = { ...store, search: event.target.value.trim(), items: [] }; loadStore(); }, 300);
+    });
+    loadStore();
+  }
+
+  function openProduct(name) {
+    const row = store.items.find((item) => item.name === name);
+    if (!row) return;
+    const fact = (title, text) => `<div class="cell" style="display:flex;justify-content:space-between;gap:12px"><span style="color:var(--sec)">${title}</span><span style="text-align:end;white-space:pre-line">${esc(text)}</span></div>`;
+    showSheet(esc(both(row, "title")), `${row.image ? `<img src="${esc(row.image)}" alt="" style="width:100%;max-height:240px;object-fit:cover;border-radius:14px">` : ""}
+      ${row.is_demo ? `<div class="card"><p class="note" role="note">🧪 ${tr("منتج تجريبي للعرض فقط، وليس عرضًا حقيقيًا. أي طلب عليه يُسجَّل كطلب تجريبي.", "Demo product for illustration only, not a real offer. Any request for it is recorded as a trial request.")}</p></div>` : ""}
+      <div class="card"><p class="note" style="white-space:pre-line">${esc(both(row, "description"))}</p></div>
+      ${both(row, "specifications") ? `<div class="hdr">${tr("المواصفات", "Specifications")}</div><div class="card"><p class="note" style="white-space:pre-line">${esc(both(row, "specifications"))}</p></div>` : ""}
+      <div class="group">
+        ${fact(tr("التوفر", "Availability"), claim(row.stock_status && label(row.stock_status)))}
+        ${fact(tr("مدة التوريد", "Lead time"), claim(row.lead_time_days && `${row.lead_time_days} ${tr("يوم", "days")}`))}
+        ${fact(tr("الضمان", "Warranty"), claim(row.warranty_months && `${row.warranty_months} ${tr("شهر", "months")}`))}
+        ${fact(tr("الشهادات", "Certifications"), claim(row.certifications))}
+        ${fact(tr("السعر", "Price"), tr("بعرض سعر من EGID", "Quoted by EGID"))}
+        ${row.is_demo ? "" : fact(tr("آخر مراجعة", "Last reviewed"), day(row.last_verified_on))}
+      </div>
+      <button class="btn" type="button" data-egid-quote="${esc(row.name)}">${tr("اطلب عرض سعر", "Request a quotation")}</button>`);
+  }
+
+  function requestQuote(name) {
+    const row = store.items.find((item) => item.name === name);
+    if (row) openRequest({ request_type: "Product Quotation", subject: both(row, "title").slice(0, 140), store_product: row.name });
+  }
 
   function currentPage() { return document.querySelector("#main .page:last-child"); }
 
@@ -160,7 +305,7 @@
       page.insertBefore(panel, firstHeading || null);
     }
     (context ? Promise.resolve(context) : loadContext()).then((ctx) => {
-      if (!ctx.authenticated) return signInPanel();
+      if (!ctx.authenticated) return signInPanel() + (name === "workspace" ? exampleRequests() : "");
       if (!isClient()) return staffPanel();
       return loadOverview().then(build);
     }).catch((error) => `<div class="card"><h3>${tr("تعذر تحميل بياناتك", "Could not load your records")}</h3>
@@ -196,9 +341,24 @@
       const list = page.querySelector(".group");
       if (list) list.innerHTML = empty(tr("لا توجد فرص منشورة حاليًا. تظهر الفرصة هنا بعد التحقق منها ونشرها.", "No published opportunities yet. An opportunity appears here once verified and published."));
     }
-    if (name === "supply") {
-      // The sample supplier directory is fictional; keep the request form only.
+    if (name === "supply" && !window.EGID_EXAMPLE_SUPPLIERS.length) {
       page.querySelectorAll(".group, .chips, [data-supcat]").forEach(hide);
+    }
+    if (name === "rooms" || name === "room") {
+      // Nobody can post yet, so the message box is not offered.
+      const input = page.querySelector("#roomIn");
+      if (input) hide(input.parentElement);
+      page.insertAdjacentHTML("afterbegin", roomsNotice());
+      page.prepend(...page.querySelectorAll(":scope > .ios-nav-strip"));
+    }
+    if (name === "deal") {
+      const input = page.querySelector("#dealMsgIn");
+      if (input) hide(input.closest(".card"));
+      page.querySelectorAll("[data-matchok]").forEach((node) => {
+        node.dataset.go = "opp"; node.dataset.arg = node.dataset.matchok; delete node.dataset.matchok;
+        node.textContent = tr("عرض", "View");
+      });
+      if (!examples("Deal").length) page.querySelectorAll(":scope > .card:has(b + .v9-tag)").forEach(hide);
     }
     if (name === "settings") {
       page.querySelectorAll("p, .s, .note, small, div").forEach((node) => {
@@ -219,8 +379,8 @@
     });
     const form = page.querySelector("#v23-form");
     if (form) prepareRequestForm(form);
-    if (form && (name === "services" || !page.querySelector(".v23-scope"))) {
-      // The published catalogue replaces the sample list here, so this form has nothing to select and cannot be sent.
+    if (form && !page.querySelector(".v23-scope")) {
+      // Nothing to select, so this form cannot be sent.
       hide(form);
       const start = document.createElement("div");
       start.className = "card";
@@ -248,7 +408,9 @@
   const previousView = window.view;
   window.view = function (name, arg) {
     if (name !== "deal" || state.deals.length) return previousView(name, arg);
-    state.deals = [{ id: "", title: "", areaNeed: 0, kvaNeed: 0, city: "", op: "", stage: 0, matchedAssetId: "", poaSigned: false, msgs: [] }];
+    const row = examples("Deal")[0] || {};
+    state.deals = [{ id: row.name || "", title: (ar() ? row.title_ar : row.title_en) || "", areaNeed: row.area_sqm || 0, kvaNeed: row.power_kva || 0,
+      city: row.place_ar || "", op: { Sale: "بيع", Lease: "إيجار" }[row.operation] || "", stage: 0, matchedAssetId: "", poaSigned: false, msgs: [] }];
     try { return previousView(name, arg); } finally { state.deals = []; }
   };
 
@@ -256,9 +418,11 @@
   window.render = function (name, arg, push) {
     // An unpublished or unknown asset has no detail page.
     if (name === "opp" && !allAssets().some((asset) => asset.id === arg)) { name = "opps"; arg = undefined; }
+    if (name === "rooms" || name === "room") setRooms();
+    if (name === "room" && !DATA.rooms[arg]) { name = "rooms"; arg = undefined; }
     const result = previousRender(name, arg, push);
     const page = currentPage();
-    if (page) { cleanPage(name, page); mountPanel(name, page); }
+    if (page) { cleanPage(name, page); mountPanel(name, page); if (name === "store") mountStore(page); }
     return result;
   };
 
@@ -278,6 +442,7 @@
     showSheet(tr("تأكيد الطلب", "Confirm request"), `
       <div class="card"><h3>${esc(label(next.request_type))}</h3>${next.summary ? `<p class="note" style="white-space:pre-line">${esc(next.summary)}</p>` : ""}</div>
       <input id="egid-rq-subject" ${input} maxlength="140" value="${esc(next.subject || "")}" placeholder="${tr("عنوان الطلب", "Request title")}" />
+      ${next.store_product ? `<input id="egid-rq-quantity" ${input} type="number" inputmode="decimal" min="0" step="any" placeholder="${tr("الكمية المطلوبة", "Quantity needed")}" />` : ""}
       <input id="egid-rq-name" ${input} autocomplete="name" placeholder="${tr("الاسم الكامل", "Full name")}" />
       <input id="egid-rq-company" ${input} autocomplete="organization" placeholder="${tr("اسم المنشأة (اختياري)", "Company (optional)")}" />
       <input id="egid-rq-phone" ${input} type="tel" autocomplete="tel" placeholder="${tr("رقم الهاتف", "Phone number")}" />
@@ -296,6 +461,7 @@
     const fail = (text) => { problem.textContent = text; problem.hidden = false; };
     problem.hidden = true;
     if (!draft || !value("egid-rq-subject") || !value("egid-rq-name")) return fail(tr("اكتب عنوان الطلب والاسم.", "Enter the request title and your name."));
+    if (draft.store_product && !(Number(value("egid-rq-quantity")) > 0)) return fail(tr("اكتب الكمية المطلوبة.", "Enter the quantity you need."));
     if (!value("egid-rq-phone") && !value("egid-rq-email")) return fail(tr("اكتب رقم هاتف أو بريدًا إلكترونيًا.", "Enter a phone number or an email."));
     if (!document.getElementById("egid-rq-consent").checked) return fail(tr("يلزم الموافقة على حفظ بيانات التواصل.", "Consent to store your contact details is required."));
     button.disabled = true;
@@ -310,6 +476,8 @@
         preferred_channel: value("egid-rq-channel"),
         preferred_contact_window: draft.window || "Flexible",
         service_catalog_item: draft.service_catalog_item || null,
+        store_product: draft.store_product || null,
+        requested_quantity: draft.store_product ? value("egid-rq-quantity") : null,
         project_reference: draft.project_reference || null,
         request_details: [draft.summary, value("egid-rq-details")].filter(Boolean).join("\n\n") || null,
         contact_data_consent: 1
@@ -361,6 +529,15 @@
     });
   }
 
+  function requestAsset(id) {
+    const asset = allAssets().find((row) => row.id === id);
+    openRequest({
+      request_type: "Industrial Opportunity",
+      subject: asset ? (ar() ? asset.name : asset.nameEn || asset.name).slice(0, 140) : "",
+      summary: asset ? `${tr("الأصل: ", "Asset: ")}${id}` : ""
+    });
+  }
+
   function bookConsultation() {
     const service = document.getElementById("bk-svc");
     const date = value("bk-dt");
@@ -384,9 +561,23 @@
     ["[data-egid-new-request]", (node) => openRequest({ request_type: node.dataset.egidNewRequest })],
     ["[data-egid-request-service]", (node) => openRequest({
       request_type: "Service Request", subject: node.dataset.title, service_catalog_item: node.dataset.egidRequestService })],
+    ["[data-store-category]", (node) => {
+      const category = node.dataset.storeCategory;
+      store = { ...store, category: store.category === category ? "" : category, items: [] };
+      loadStore();
+    }],
+    ["[data-egid-store-more]", () => loadStore(true)],
+    ["[data-egid-product]", (node) => openProduct(node.dataset.egidProduct)],
+    ["[data-egid-quote]", (node) => requestQuote(node.dataset.egidQuote)],
     ["#v23-submit", fromRequestForm],
     ["#btn-new-deal", () => openRequest({ request_type: "Industrial Opportunity" })],
-    ["[data-createdeal]", () => openRequest({ request_type: "Industrial Opportunity" })],
+    ["[data-createdeal]", (node) => requestAsset(node.dataset.createdeal)],
+    ["[data-add]", (node) => requestAsset(node.dataset.add)],
+    ["[data-egid-inquiry]", (node) => exampleAsset(node.dataset.egidInquiry) ? requestAsset(node.dataset.egidInquiry) : false],
+    ["[data-egid-again]", (node) => {
+      const row = ((overview && overview.requests) || []).find((item) => item.name === node.dataset.egidAgain);
+      if (row) openRequest({ request_type: row.request_type, subject: row.subject });
+    }],
     ["[data-reqsvc]", (node) => openRequest({ request_type: "Service Request", subject: node.dataset.reqsvc })],
     ["#btn-book-slot", bookConsultation],
     ["#sendComm", () => openRequest({ request_type: "Service Request", subject: tr("رسالة إلى خدمة العملاء", "Message to customer service") })],
@@ -415,6 +606,13 @@
       toastM(tr("هذا الإجراء غير متاح من البوابة؛ لم يُحفظ شيء.", "This action is not available in the portal; nothing was saved."));
     }
   }, true);
+
+  window.addEventListener("keydown", (event) => {
+    if ((event.key === "Enter" || event.key === " ") && event.target.matches?.("[data-store-category]")) {
+      event.preventDefault();
+      event.target.click();
+    }
+  });
 
   // Sign-in, passwords and roles belong to Frappe; the preview dialogs only imitated them.
   window.openAccountSwitcher = () => window.location.assign("/login?redirect-to=%2F");
