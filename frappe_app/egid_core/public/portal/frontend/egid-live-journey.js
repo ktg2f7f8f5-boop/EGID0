@@ -210,8 +210,23 @@
         if (DEMO_CONTACT.test(node.textContent)) node.textContent = CONTACT_TEXT();
       });
     }
+    // Visitor analytics are for staff, not customers or guests.
+    if (!context || !context.authenticated || isClient()) {
+      page.querySelectorAll('.v13-page-actions button[onclick="openPrintExportHub()"]').forEach(hide);
+    }
+    page.querySelectorAll(".crumb-mid").forEach((node) => {
+      node.textContent = node.textContent.replace(/\bmap\b/g, tr("الخريطة", "Map"));
+    });
     const form = page.querySelector("#v23-form");
     if (form) prepareRequestForm(form);
+    if (form && (name === "services" || !page.querySelector(".v23-scope"))) {
+      // The published catalogue replaces the sample list here, so this form has nothing to select and cannot be sent.
+      hide(form);
+      const start = document.createElement("div");
+      start.className = "card";
+      start.innerHTML = `<h3>${tr("اطلب خدمة", "Request a service")}</h3><p class="note">${tr("اكتب احتياجك وسيتابعه فريق EGID.", "Describe what you need and the EGID team will follow up.")}</p><button class="btn" type="button" data-egid-new-request="Service Request">${tr("طلب خدمة جديد", "New service request")}</button>`;
+      form.before(start);
+    }
   }
 
   const DEMO_CONTACT = /support@demo\.egid\.eg|01000000000/;
@@ -346,6 +361,23 @@
     });
   }
 
+  function bookConsultation() {
+    const service = document.getElementById("bk-svc");
+    const date = value("bk-dt");
+    const slot = value("bk-sl");
+    if (!date) { toastM(tr("اختر تاريخ الموعد أولًا", "Choose the appointment date first")); return; }
+    const slotDate = new Date(`${date}T${SLOT_HOURS[slot]}`);
+    if (!(slotDate > new Date())) { toastM(tr("اختر موعدًا قادمًا", "Choose a future time")); return; }
+    const type = service && service.selectedOptions[0] ? service.selectedOptions[0].textContent : "";
+    openRequest({
+      request_type: "Consultation",
+      subject: type,
+      window: slot === "noon" ? "13:00–15:00" : "Flexible",
+      slot: `${date} ${SLOT_HOURS[slot]}`,
+      summary: tr("موعد التواصل المفضل: ", "Preferred contact time: ") + `${date} ${SLOT_HOURS[slot].slice(0, 5)}`
+    });
+  }
+
   const ACTIONS = [
     ["#egid-rq-send", (node) => sendRequest(node)],
     ["[data-egid-reload]", () => { overviewRequest = null; context = null; rerender(); }],
@@ -356,7 +388,7 @@
     ["#btn-new-deal", () => openRequest({ request_type: "Industrial Opportunity" })],
     ["[data-createdeal]", () => openRequest({ request_type: "Industrial Opportunity" })],
     ["[data-reqsvc]", (node) => openRequest({ request_type: "Service Request", subject: node.dataset.reqsvc })],
-    ["#btn-book-slot", () => openRequest({ request_type: "Consultation" })],
+    ["#btn-book-slot", bookConsultation],
     ["#sendComm", () => openRequest({ request_type: "Service Request", subject: tr("رسالة إلى خدمة العملاء", "Message to customer service") })],
     ["#btn-logout", () => window.location.assign("/logout")],
     ["#btn-switch-auth", (node, event) => {

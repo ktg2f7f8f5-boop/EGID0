@@ -753,13 +753,7 @@ const STORAGE_KEY = 'egid_official_v9_state';
 const DEMO = { email: 'support@demo.egid.eg', phone: '01000000000' };
 // Public demo only: browser-side state is not an authentication boundary.
 const DATA = {
-  assets: [
-    { id: 'AST-18', name: 'قطعة أرض رقم 18 — شرق الروبيكي (مطورين)', nameEn: 'Plot 18 — East Al-Robiki (Developers)', gov: 'الشرقية', govEn: 'Al-Sharqia', city: 'العاشر من رمضان', cityEn: '10th of Ramadan', sector: 'الصناعات الغذائية', sectorEn: 'Food Industries', license: 'مستند مساحي (جهاز العاشر) — التخصيص قيد التحقق', licenseEn: 'Survey document (10th Authority) — allocation under verification', readiness: 'أرض مرفقة للبناء', readinessEn: 'Serviced Land Ready to Build', type: 'أرض', typeEn: 'Land', op: 'بيع', opEn: 'Sale', struct: 'خرساني', structEn: 'Concrete', area: '2,180.95 م²', areaNum: 2181, power: '300 ك.ف.أ', powerNum: 300, price: '9,850,000 ج.م', priceNum: 9850000, verificationStage: 14, desc: 'قطعة أرض صناعية رقم 18 بشرق الروبيكي بمساحة 2,180.95 م² ونسبة بنائية 65%.', descEn: 'Industrial Plot 18 East Al-Robiki (2,180.95 m²) with 65% buildable ratio.' },
-    { id: 'AST-1', name: 'مصنع جاهز — المنطقة الصناعية A', nameEn: 'Ready Factory — Industrial Zone A', gov: 'الشرقية', govEn: 'Al-Sharqia', city: 'العاشر من رمضان', cityEn: '10th of Ramadan', sector: 'الصناعات البلاستيكية', sectorEn: 'Plastics & Polymers', license: 'تجريبي — لم يُتحقق من الترخيص', licenseEn: 'Sample — licence not verified', readiness: 'جاهز للتشغيل الفوري', readinessEn: 'Turnkey Ready', type: 'مصنع', typeEn: 'Factory', op: 'إيجار', opEn: 'Lease', struct: 'جمالون', structEn: 'Steel Hangar', area: '1,050 م²', areaNum: 1050, power: '300 ك.ف.أ', powerNum: 300, price: '95,000 ج.م/شهر', priceNum: 95000, verificationStage: 12, desc: 'مصنع جاهز للتشغيل الفوري مع مكاتب إدارية ورصيف تحميل.', descEn: 'Turnkey factory with administrative offices and loading dock.' },
-    { id: 'AST-2', name: 'مخزن لوجستي مبرد B', nameEn: 'Cold Logistics Warehouse B', gov: 'الشرقية', govEn: 'Al-Sharqia', city: 'العاشر من رمضان', cityEn: '10th of Ramadan', sector: 'الصناعات الغذائية', sectorEn: 'Food Industries', license: 'تجريبي — لم يُتحقق من الترخيص', licenseEn: 'Sample — licence not verified', readiness: 'جاهز للتشغيل الفوري', readinessEn: 'Turnkey Ready', type: 'مخزن', typeEn: 'Warehouse', op: 'إيجار', opEn: 'Lease', struct: 'جمالون', structEn: 'Steel Hangar', area: '2,400 م²', areaNum: 2400, power: '400 ك.ف.أ', powerNum: 400, price: '140,000 ج.م/شهر', priceNum: 140000, verificationStage: 11, desc: 'مستودع لوجستي بارتفاع عالٍ وساحة مناورة للشاحنات.', descEn: 'High-bay cold logistics warehouse with truck maneuvering yard.' },
-    { id: 'AST-4', name: 'مصنع نصف تشطيب — مدينة بدر', nameEn: 'Semi-Finished Factory — Badr City', gov: 'القاهرة', govEn: 'Cairo', city: 'بدر', cityEn: 'Badr City', sector: 'التعبئة والتغليف', sectorEn: 'Packaging', license: 'رخصة مبدئية', licenseEn: 'Initial Licence', readiness: 'تحت التشطيب (70%)', readinessEn: '70% Completed', type: 'مصنع', typeEn: 'Factory', op: 'بيع', opEn: 'Sale', struct: 'خرساني', structEn: 'Concrete', area: '800 م²', areaNum: 800, power: '200 ك.ف.أ', powerNum: 200, price: '18,000,000 ج.م', priceNum: 18000000, verificationStage: 11, desc: 'هيكل خرساني ومباني مكتملة بنسبة 70% في مدينة بدر.', descEn: 'Concrete structure 70% completed in Badr Industrial City.' },
-    { id: 'AST-7', name: 'مجمع مصانع — 6 أكتوبر الرابعة', nameEn: 'Factory Complex — 6th Oct Zone 4', gov: 'الجيزة', govEn: 'Giza', city: '6 أكتوبر', cityEn: '6th of October', sector: 'الصناعات المعدنية', sectorEn: 'Metal Industries', license: 'تجريبي — لم يُتحقق من الترخيص', licenseEn: 'Sample — licence not verified', readiness: 'جاهز للتشغيل الفوري', readinessEn: 'Turnkey Ready', type: 'مصنع', typeEn: 'Factory', op: 'إيجار', opEn: 'Lease', struct: 'جمالون', structEn: 'Steel Hangar', area: '1,600 م²', areaNum: 1600, power: '350 ك.ف.أ', powerNum: 350, price: '125,000 ج.م/شهر', priceNum: 125000, verificationStage: 10, desc: 'هنجر صناعي متكامل الخدمات مع شبكة إطفاء حريق.', descEn: 'Fully serviced steel hangar with civil defense fire network.' }
-  ],
+  assets: [],
   deal10: [
     { a: 'تقديم', aEn: 'Submission', o: 'المستثمر', oEn: 'Investor', d: 'يوم 0', dEn: 'Day 0', r: 'طلب مكتمل + BRK', rEn: 'Complete Req + BRK', plan: ['تعبئة النوع والعملية', 'تحديد الموقع والميزانية', 'استلام رقم التتبع'], planEn: ['Fill type & operation', 'Set city & budget', 'Receive BRK tracking ID'] },
     { a: 'تأهيل', aEn: 'Qualification', o: 'الإدارة', oEn: 'Management', d: '1–3 أيام', dEn: '1–3 Days', r: 'مؤهل / استيضاح', rEn: 'Qualified / Clarify', plan: ['مراجعة الاكتمال', 'تقييم الجدية', 'قرار التأهيل'], planEn: ['Completeness check', 'Readiness review', 'Qualification decision'] },
@@ -889,7 +883,7 @@ let state = {
   svcMode: 'i',
   wsTab: 'req',
   calc: { area: 2181, kva: 300, sector: 'food', eia: 'B', op: 'buy' },
-  compareIds: ['AST-18'],
+  compareIds: [],
   customAssets: [],
   bookings: [],
   stageNotes: {},
@@ -1258,7 +1252,7 @@ function view(name, arg) {
       <div style="display:grid;gap:8px;">
         <select id="bk-svc" class="v9-in"><option>دراسة جدوى</option><option>تراخيص IDA</option><option>معاينة موقع</option></select>
         <input id="bk-dt" type="date" class="v9-in" />
-        <select id="bk-sl" class="v9-in"><option value="07:00–10:00 ص">صباحاً: 07:00 – 10:00 ص</option><option value="01:00–03:00 ظ">ظهراً: 01:00 – 03:00 ظ</option><option value="07:00–10:00 م">مساءً: 07:00 – 10:00 م</option></select>
+        <select id="bk-sl" class="v9-in"><option value="morning">صباحاً: 10:00 – 12:00</option><option value="noon">ظهراً: 13:00 – 15:00</option><option value="evening">مساءً: 17:00 – 19:00</option></select>
       </div>
       <button class="btn" id="btn-book-slot">✅ ${isAr?'إرسال طلب الاستشارة للمراجعة':'Submit Consultation Request for Review'}</button>
     </div>
@@ -2369,7 +2363,7 @@ view = function(name, arg) {
       <div style="display:grid;gap:8px;">
         <select id="bk-svc" class="v9-in"><option value="Feasibility">${isAr ? 'دراسة جدوى' : 'Feasibility Study'}</option><option value="IDA Licences">${isAr ? 'تراخيص IDA' : 'IDA Licences'}</option><option value="Site Inspection">${isAr ? 'معاينة موقع' : 'Site Inspection'}</option></select>
         <input id="bk-dt" type="date" value="" class="v9-in" />
-        <select id="bk-sl" class="v9-in"><option value="07:00–10:00 AM">${isAr ? 'صباحاً: 07:00 – 10:00 ص' : 'Morning: 07:00 – 10:00 AM'}</option><option value="01:00–03:00 PM">${isAr ? 'ظهراً: 01:00 – 03:00 ظ' : 'Noon: 01:00 – 03:00 PM'}</option><option value="07:00–10:00 PM">${isAr ? 'مساءً: 07:00 – 10:00 م' : 'Evening: 07:00 – 10:00 PM'}</option></select>
+        <select id="bk-sl" class="v9-in"><option value="morning">${isAr ? 'صباحاً: 10:00 – 12:00' : 'Morning: 10:00 – 12:00'}</option><option value="noon">${isAr ? 'ظهراً: 13:00 – 15:00' : 'Noon: 13:00 – 15:00'}</option><option value="evening">${isAr ? 'مساءً: 17:00 – 19:00' : 'Evening: 17:00 – 19:00'}</option></select>
       </div>
       <button class="btn" id="btn-book-slot">✅ ${isAr ? 'تأكيد الحجز وإرسال للاعتماد' : 'Book & Send for Approval'}</button>
     </div>
@@ -3427,10 +3421,7 @@ const GEMINI_SESSION_KEY = 'egid_v15_gemini_key';
 </script>
 <script id="v19-map">
 /* V19 map: verified coordinates only; Leaflet loaded on demand; satellite by default */
-window.EGID_GEO = {
-  'AST-18':     { lat: 30.2045033, lng: 31.7492350, src: 'دبوس موقع من خرائط Google (تحديد المستخدم) — نقطة مرجعية، الأركان غير مرسومة بعد' },
-  'AST-LAND-2': { lat: 30.282247,  lng: 31.682137,  src: 'إحداثيات من مستند المالك (القطعة 2) — قيد التحقق' }
-};
+window.EGID_GEO = {};
 window.egidDirHtml = function(g, id){
   const lbl = encodeURIComponent(id);
   const apple = 'https://maps.apple.com/?daddr=' + g.lat + ',' + g.lng + '&q=' + lbl;
@@ -3447,7 +3438,7 @@ window.egidMapView = function(isAr){
   const seen = new Set(list.map(a => a.id));
   const extraRows = Object.keys(window.EGID_GEO).filter(id => !seen.has(id)).map(id => {
     const g = window.EGID_GEO[id];
-    const nm = id === 'AST-LAND-2' ? (isAr ? 'القطعة 2 — منطقة الإسكان الأخضر بحدائق العاشر' : 'Plot 2 — Green Housing, Hadaek El-Obour') : id;
+    const nm = id;
     return '<div style="padding:10px 12px;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px"><span>' + nm + '</span><small style="color:var(--sec)">' + (isAr ? 'إحداثيات مسجلة — قيد التحقق' : 'Coordinates recorded — under verification') + '</small></div><div style="font-size:12px;margin-top:4px">' + window.egidDirHtml(g, id) + '</div></div>';
   }).join('');
   return { ttl: isAr ? 'الخريطة' : 'Map', h:

@@ -168,6 +168,34 @@ try {
   results.checks.push({ name: "interface_request_saved_on_server_after_consent", passed: true });
   await clientPage.screenshot({ path: "artifacts/egid-interface-client.png", fullPage: true });
 
+  await clientPage.evaluate(() => window.go("services"));
+  await page.locator('[data-egid-new-request="Service Request"]').first().waitFor({ state: "visible", timeout: 30000 });
+  assert.equal(await page.locator("#v23-form").isVisible(), false, "The services page shows a form that cannot be sent");
+
+  // The booking card must carry the chosen date and time to the server.
+  await clientPage.evaluate(() => window.go("consult"));
+  const slotDay = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+  await page.locator("#bk-dt").fill(slotDay);
+  await page.locator("#bk-sl").selectOption("noon");
+  await page.locator("#btn-book-slot").click();
+  const booking = `Interface booking ${Date.now()}`;
+  await clientPage.locator("#egid-rq-subject").fill(booking);
+  await clientPage.locator("#egid-rq-name").fill("EGID Browser Test Client");
+  await clientPage.locator("#egid-rq-consent").check();
+  await clientPage.locator("#egid-rq-send").click();
+  await page.getByText(booking).waitFor({ state: "visible", timeout: 30000 });
+  const upload = await clientPage.evaluate(async () => {
+    const context = await (await fetch("/api/method/egid_core.api.v1.bootstrap.get_context")).json();
+    const body = new FormData();
+    body.append("file", new Blob(["synthetic"]), "synthetic.txt");
+    const response = await fetch("/api/method/upload_file", {
+      method: "POST", headers: { "X-Frappe-CSRF-Token": context.message.csrf_token }, body
+    });
+    return response.status;
+  });
+  assert.equal(upload, 403, "A customer upload was accepted");
+  results.checks.push({ name: "interface_booking_sent_and_upload_denied", passed: true });
+
   const manifestResponse = await clientPage.request.get(`${baseUrl}/manifest.webmanifest`);
   assert.equal(manifestResponse.status(), 200);
   assert.match(manifestResponse.headers()["content-type"], /application\/manifest\+json/);

@@ -73,3 +73,8 @@ test("no executable code is loaded from another site", async () => {
   const scripts = html.match(/script-src ([^;]+);/)[1];
   assert.doesNotMatch(scripts, /https?:/);
 });
+
+test("the page source ships no sample assets or site coordinates", () => {
+  assert.match(html, /const DATA = \{\s*assets: \[\],/);
+  assert.match(html, /window\.EGID_GEO = \{\};/);
+});
