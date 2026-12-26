@@ -19,14 +19,15 @@ def _is_yes(value):
 
 
 def _published():
-    """Published products whose ERPNext item and supplier are still enabled."""
+    """Published demo products, and real ones whose ERPNext item and supplier are still enabled."""
     product = frappe.qb.DocType(DOCTYPE)
     item, supplier = frappe.qb.DocType("Item"), frappe.qb.DocType("Supplier")
     return (
         frappe.qb.from_(product)
-        .join(item).on(item.name == product.item)
-        .join(supplier).on(supplier.name == product.supplier)
-        .where((product.publication_status == "Published") & (item.disabled == 0) & (supplier.disabled == 0))
+        .left_join(item).on(item.name == product.item)
+        .left_join(supplier).on(supplier.name == product.supplier)
+        .where(product.publication_status == "Published")
+        .where((product.is_demo == 1) | ((item.disabled == 0) & (supplier.disabled == 0)))
     ), product
 
 
@@ -47,7 +48,7 @@ def list_products(category=None, search=None, start=0, page_length=20):
     )
     query, product = _published()
     query = query.select(
-        product.name, product.title_ar, product.title_en, product.category, product.image,
+        product.name, product.is_demo, product.title_ar, product.title_en, product.category, product.image,
         product.description_ar, product.description_en, product.specifications_ar,
         product.specifications_en, product.last_verified_on,
         *(product[field] for pair in VERIFIABLE_CLAIMS.items() for field in pair),
@@ -91,11 +92,55 @@ def _return_to_draft(doc, note):
     doc.review_notes = note
 
 
+def _show_demo(doc):
+    """Demo products always carry a demo label and no verified claims, so they need no review."""
+    doc.publication_status = "Published"
+    doc.published_by = frappe.session.user
+    doc.published_on = frappe.utils.now_datetime()
+    return _save(doc)
+
+
+@frappe.whitelist(methods=["POST"])
+def add_demo_products():
+    """Add the sample products that are missing. Never runs by itself, and never overwrites an edited one."""
+    from egid_core.security import require_project_manager
+    require_project_manager("store_demo_products_add")
+    path = frappe.get_app_path("egid_core", "egid_services", "store_demo_products.json")
+    added = 0
+    for sample in frappe.get_file_json(path):
+        if frappe.db.exists(DOCTYPE, {"is_demo": 1, "title_en": sample["title_en"]}):
+            continue
+        _show_demo(frappe.get_doc({"doctype": DOCTYPE, "is_demo": 1, **sample}).insert())
+        added += 1
+    return {"added": added}
+
+
+@frappe.whitelist(methods=["POST"])
+def remove_demo_products():
+    """Delete every demo product; one linked to a customer request is hidden instead."""
+    from egid_core.security import require_project_manager
+    require_project_manager("store_demo_products_remove")
+    result = {"deleted": 0, "hidden": 0}
+    for name in frappe.get_all(DOCTYPE, filters={"is_demo": 1}, pluck="name"):
+        if frappe.db.exists("EGID Service Request", {"store_product": name}):
+            doc = frappe.get_doc(DOCTYPE, name)
+            if doc.publication_status != "Draft":
+                _return_to_draft(doc, None)
+                _save(doc)
+            result["hidden"] += 1
+        else:
+            frappe.delete_doc(DOCTYPE, name)
+            result["deleted"] += 1
+    return result
+
+
 @frappe.whitelist(methods=["POST"])
 def submit_product_for_review(name):
     from egid_core.security import require_project_manager
     require_project_manager("store_product_submit")
     doc = _get(name, ("Draft",))
+    if doc.is_demo:
+        return _show_demo(doc)
     if not (doc.source_evidence or "").strip():
         frappe.throw(_("Record the source evidence before sending the product for review."))
     doc.publication_status = "In Review"

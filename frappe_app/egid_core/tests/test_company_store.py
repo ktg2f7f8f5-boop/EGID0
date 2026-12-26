@@ -145,6 +145,48 @@ class TestCompanyStore(FrappeTestCase):
         self._as("EGID Brokerage Officer")
         self.assertEqual(requests.transition_service_request(saved.name, "Contacting")["status"], "Contacting")
 
+    def test_demo_products_are_labelled_and_freely_managed(self):
+        self._as("EGID Verification Officer")
+        self.assertRaises(frappe.PermissionError, store.add_demo_products)
+        self._as("EGID Project Manager")
+        store.add_demo_products()
+        self.assertEqual(store.add_demo_products()["added"], 0)
+        names = frappe.get_all("EGID Store Product", filters={"is_demo": 1}, pluck="name")
+        self.assertGreaterEqual(len(names), 5)
+
+        doc = frappe.get_doc("EGID Store Product", names[0])
+        doc.title_en, doc.stock_status = f"Edited {self.tag}", "In Stock"
+        # Desk posts the form as JSON, with dates as text.
+        frappe.get_doc(frappe.parse_json(doc.as_json())).save()
+        forged = frappe.get_doc(frappe.parse_json(doc.reload().as_json()))
+        forged.published_on = "2020-01-01 00:00:00"
+        self.assertRaises(frappe.PermissionError, forged.save)
+        row = self._listed()[0]
+        self.assertEqual((row.is_demo, row.stock_status), (1, None))
+        self._as("EGID Project Manager")
+        doc.reload().is_demo = 0
+        self.assertRaises(frappe.ValidationError, doc.save)
+
+        subject = frappe.db.get_value(
+            "EGID Service Request", self._request(store_product=names[0], requested_quantity=1)["name"], "subject")
+        self.assertTrue(subject.startswith("تجريبي / Demo: "))
+        self._as("EGID Project Manager")
+        self.assertRaises(frappe.LinkExistsError, frappe.delete_doc, "EGID Store Product", names[0])
+        frappe.delete_doc("EGID Store Product", names[1])
+        store.remove_demo_products()
+        self.assertFalse(frappe.get_all("EGID Store Product", filters={"is_demo": 1, "publication_status": "Published"}))
+        self.assertTrue(frappe.db.exists("EGID Store Product", names[0]))
+
+    def test_real_product_needs_its_masters_and_deletes_only_as_draft(self):
+        self.assertRaises(frappe.ValidationError, self._draft, supplier=None)
+        doc = self._published()
+        self.assertRaises(frappe.PermissionError, frappe.delete_doc, "EGID Store Product", doc.name)
+        self._as("EGID Project Manager")
+        self.assertRaises(frappe.ValidationError, frappe.delete_doc, "EGID Store Product", doc.name)
+        store.withdraw_product(doc.name, "Discontinued")
+        frappe.delete_doc("EGID Store Product", doc.name)
+        self.assertFalse(frappe.db.exists("EGID Store Product", doc.name))
+
     def test_quotation_request_is_validated(self):
         doc = self._published()
         for values in (

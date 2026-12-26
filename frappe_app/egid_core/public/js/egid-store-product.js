@@ -5,7 +5,8 @@ frappe.ui.form.on("EGID Store Product", {
     const manager = frappe.user.has_role("EGID Project Manager");
     const verifier = frappe.user.has_role("EGID Verification Officer");
     const status = frm.doc.publication_status;
-    if (status !== "Draft") frm.disable_form();
+    const demo = frm.doc.is_demo;
+    if (status !== "Draft" && !demo) frm.disable_form();
 
     const run = (method, args) => frappe.call({
       method: "egid_core.api.v1.store." + method,
@@ -20,7 +21,7 @@ frappe.ui.form.on("EGID Store Product", {
     );
 
     if (status === "Draft" && manager) {
-      button("Send for review", () => {
+      button(demo ? "Show in store" : "Send for review", () => {
         if (frm.is_dirty()) return frappe.msgprint(__("Save your changes first."));
         run("submit_product_for_review");
       });

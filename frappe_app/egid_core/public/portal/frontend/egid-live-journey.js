@@ -145,10 +145,12 @@
   const both = (row, field) => row[`${field}_${ar() ? "ar" : "en"}`] || "";
   const claim = (known) => known || tr("غير مُتحقق منه", "Not verified");
 
+  const demoBadge = (row) => row.is_demo ? ` <span class="chip" style="font-size:11px;padding:2px 9px;color:var(--gold)">${tr("تجريبي", "Demo")}</span>` : "";
+
   function productCard(row) {
     return `<button type="button" class="cell" data-egid-product="${esc(row.name)}" style="display:flex;gap:12px;align-items:center;width:100%;text-align:start;background:none;color:inherit;font:inherit">
       ${row.image ? `<img src="${esc(row.image)}" alt="" loading="lazy" style="width:56px;height:56px;object-fit:cover;border-radius:10px;flex:none">` : '<span class="ico-badge">🏭</span>'}
-      <span style="flex:1;min-width:0"><b>${esc(both(row, "title"))}</b><small style="display:block;color:var(--sec);margin-top:3px">${tr("التوفر", "Availability")}: ${esc(claim(row.stock_status && label(row.stock_status)))}</small></span><span class="chev">›</span></button>`;
+      <span style="flex:1;min-width:0"><b>${esc(both(row, "title"))}</b>${demoBadge(row)}<small style="display:block;color:var(--sec);margin-top:3px">${tr("التوفر", "Availability")}: ${esc(claim(row.stock_status && label(row.stock_status)))}</small></span><span class="chev">›</span></button>`;
   }
 
   async function loadStore(append) {
@@ -202,6 +204,7 @@
     if (!row) return;
     const fact = (title, text) => `<div class="cell" style="display:flex;justify-content:space-between;gap:12px"><span style="color:var(--sec)">${title}</span><span style="text-align:end;white-space:pre-line">${esc(text)}</span></div>`;
     showSheet(esc(both(row, "title")), `${row.image ? `<img src="${esc(row.image)}" alt="" style="width:100%;max-height:240px;object-fit:cover;border-radius:14px">` : ""}
+      ${row.is_demo ? `<div class="card"><p class="note" role="note">🧪 ${tr("منتج تجريبي للعرض فقط، وليس عرضًا حقيقيًا. أي طلب عليه يُسجَّل كطلب تجريبي.", "Demo product for illustration only, not a real offer. Any request for it is recorded as a trial request.")}</p></div>` : ""}
       <div class="card"><p class="note" style="white-space:pre-line">${esc(both(row, "description"))}</p></div>
       ${both(row, "specifications") ? `<div class="hdr">${tr("المواصفات", "Specifications")}</div><div class="card"><p class="note" style="white-space:pre-line">${esc(both(row, "specifications"))}</p></div>` : ""}
       <div class="group">
@@ -210,7 +213,7 @@
         ${fact(tr("الضمان", "Warranty"), claim(row.warranty_months && `${row.warranty_months} ${tr("شهر", "months")}`))}
         ${fact(tr("الشهادات", "Certifications"), claim(row.certifications))}
         ${fact(tr("السعر", "Price"), tr("بعرض سعر من EGID", "Quoted by EGID"))}
-        ${fact(tr("آخر مراجعة", "Last reviewed"), day(row.last_verified_on))}
+        ${row.is_demo ? "" : fact(tr("آخر مراجعة", "Last reviewed"), day(row.last_verified_on))}
       </div>
       <button class="btn" type="button" data-egid-quote="${esc(row.name)}">${tr("اطلب عرض سعر", "Request a quotation")}</button>`);
   }

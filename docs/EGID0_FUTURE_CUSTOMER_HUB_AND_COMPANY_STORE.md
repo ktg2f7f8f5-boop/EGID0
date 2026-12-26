@@ -85,6 +85,8 @@ These are design concepts, not claims that corresponding DocTypes exist. Before 
 - Published content cannot be edited. Withdrawing returns it to draft and clears the review.
 - Customers and guests see published products only. The supplier name, source evidence and review notes stay internal. Unverified claims are shown as "not verified". No price is shown.
 - Disabling the item or supplier in ERPNext removes the product from the store.
+- Demo products are allowed by the project owner's decision of 26 December 2026. They always carry a demo label, name no supplier, show every claim as "not verified", and are added only by a staff action. Project Managers can edit or delete them freely, and should remove them before launch.
+- A real product can be deleted only as a draft. Frappe refuses to delete a product that a customer request refers to.
 - A quotation request is an `EGID Service Request` of type `Product Quotation`, so it uses the existing consent, ownership and staff follow-up rules.
 
 ## 5. Experimental preview boundaries (superseded for catalogue and quotation requests)

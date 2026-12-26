@@ -10,6 +10,16 @@
   "search_fields": "title_ar,title_en,category",
   "fields": [
     {
+      "fieldname": "is_demo",
+      "label": "Demo Product",
+      "fieldtype": "Check",
+      "default": "0",
+      "set_only_once": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1,
+      "description": "Shown to customers with a demo label. Needs no supplier or review, and can be edited or deleted at any time."
+    },
+    {
       "fieldname": "title_ar",
       "label": "Arabic Product Name",
       "fieldtype": "Data",
@@ -36,16 +46,18 @@
       "label": "ERPNext Item",
       "fieldtype": "Link",
       "options": "Item",
-      "reqd": 1
+      "mandatory_depends_on": "eval:!doc.is_demo",
+      "depends_on": "eval:!doc.is_demo"
     },
     {
       "fieldname": "supplier",
       "label": "Supplier",
       "fieldtype": "Link",
       "options": "Supplier",
-      "reqd": 1,
       "in_standard_filter": 1,
-      "description": "Internal only. Customers never see the supplier name."
+      "description": "Internal only. Customers never see the supplier name.",
+      "mandatory_depends_on": "eval:!doc.is_demo",
+      "depends_on": "eval:!doc.is_demo"
     },
     {
       "fieldname": "image",
@@ -217,7 +229,8 @@
       "read": 1,
       "report": 1,
       "write": 1,
-      "create": 1
+      "create": 1,
+      "delete": 1
     },
     {
       "role": "EGID Verification Officer",

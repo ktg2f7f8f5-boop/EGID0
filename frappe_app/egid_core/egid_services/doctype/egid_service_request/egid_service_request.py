@@ -255,6 +255,9 @@ class EGIDServiceRequest(Document):
             frappe.throw(_("This product is not available for quotation requests."))
         if frappe.utils.flt(self.requested_quantity) <= 0:
             frappe.throw(_("Enter a quantity greater than zero."))
+        if frappe.db.get_value("EGID Store Product", self.store_product, "is_demo"):
+            # Staff must not mistake a trial request for a real purchase enquiry.
+            self.subject = ("تجريبي / Demo: " + (self.subject or ""))[:140]
 
     def before_insert(self):
         if frappe.session.user == "Guest":

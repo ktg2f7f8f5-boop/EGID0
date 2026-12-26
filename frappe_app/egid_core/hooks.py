@@ -93,6 +93,7 @@ standard_portal_menu_items = [
 web_include_js = ["/assets/egid_core/js/egid-portal-rc7-catalog.js"]
 web_include_css = ["/assets/egid_core/css/egid-portal-rc7-catalog.css"]
 
+doctype_list_js = {"EGID Store Product": "public/js/egid-store-product-list.js"}
 doctype_js = {
     "EGID Store Product": "public/js/egid-store-product.js",
     "EGID Brokerage Payment Receipt": "public/js/egid-brokerage-payment-receipt.js",

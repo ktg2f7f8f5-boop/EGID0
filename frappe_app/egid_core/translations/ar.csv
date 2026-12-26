@@ -17,6 +17,7 @@ A controlled overview of industrial projects across the EGID lifecycle.,نظرة
 A counter-offer must belong to the same case and mandate.,يجب أن ينتمي العرض المقابل إلى الحالة والتفويض أنفسهما.
 A deal can only be opened under an active approved mandate.,لا يمكن فتح صفقة إلا بموجب تفويض معتمد ونشط.
 A deal must reference an accepted offer.,يجب أن تشير الصفقة إلى عرض مقبول.
+A demo product cannot be turned into a real product. Create a new product.,لا يمكن تحويل المنتج التجريبي إلى منتج حقيقي. أنشئ منتجًا جديدًا.
 A file is required.,يلزم إرفاق ملف.
 A private settlement document or statement is required.,يلزم مستند تسوية خاص أو كشف تسوية خاص.
 A product cannot be approved before the supplier and product are verified.,لا يمكن اعتماد المنتج قبل التحقق من المورّد والمنتج.
@@ -41,6 +42,8 @@ Active,نشط
 Active leases,الحجوزات النشطة
 Actual Completion Date,تاريخ الإكمال الفعلي
 Actual Start Date,تاريخ البدء الفعلي
+Add demo products,إضافة منتجات تجريبية
+Added: {0},أُضيف: {0}
 Additional Information Required,مطلوب معلومات إضافية
 Administrative evidence status only; not a legal certification.,حالة إدارية للأدلة فقط، وليست شهادة قانونية.
 Agent,الوكيل
@@ -345,6 +348,8 @@ Decision must be Approved or Rejected.,يجب أن يكون القرار «مع�
 Decision must be Verified or Rejected.,يجب أن يكون القرار «مُتحقق منه» أو «مرفوض».
 Deferred,مؤجل
 Deferred / Not Required,مؤجل / غير مطلوب
+Deleted: {0}. Hidden because customers requested them: {1},حُذف: {0}. أُخفي لوجود طلبات عملاء عليه: {1}
+Demo Product,منتج تجريبي
 Derived WGS84 map coordinates from the target projected CRS. Exposed publicly only after calibration and boundary approval.,إحداثيات خريطة WGS84 مشتقة من نظام الإحداثيات المستهدف. لا تظهر للعامة إلا بعد المعايرة واعتماد الحدود.
 Description,الوصف
 Design,التصميم
@@ -641,6 +646,7 @@ Lifecycle Intake and Delivery,استقبال دورة الحياة والتنف�
 Lifecycle Stage,مرحلة دورة الحياة
 Lifecycle and Dates,دورة الحياة والتواريخ
 Link Note,ملاحظة الربط
+"Link the ERPNext item and supplier, or mark this as a demo product.",اربط الصنف والمورّد في ERPNext، أو حدّد أنه منتج تجريبي.
 Linked EGID Client Account,حساب عميل EGID المرتبط
 Linked EGID Records,سجلات EGID المرتبطة
 Loading agent supervision…,جارٍ تحميل الإشراف على الوكلاء…
@@ -978,6 +984,8 @@ Related Project Reference,مرجع المشروع المرتبط
 Related Records,السجلات ذات الصلة
 Related Service Request,طلب الخدمة المرتبط
 Relationship,العلاقة
+Remove all demo products from the store?,هل تريد حذف كل المنتجات التجريبية من المتجر؟
+Remove demo products,حذف المنتجات التجريبية
 Reported date from submitted evidence; it remains unverified until an EGID reviewer checks it.,التاريخ الوارد في الأدلة المقدَّمة، ويبقى غير مُتحقق منه حتى يراجعه مراجع من EGID.
 Reported technical and legal evidence. Unknown or unverified information must remain explicit and must not be treated as compliant.,أدلة فنية وقانونية كما وردت. يجب أن تبقى المعلومات غير المعروفة أو غير المُتحقق منها واضحة، ولا تُعامل كأنها مطابقة.
 Request Details,تفاصيل الطلب
@@ -1066,8 +1074,10 @@ Settlement evidence must be stored as a private file.,يجب حفظ إثبات �
 Settlement receipt details are immutable after recording.,لا يمكن تعديل بيانات إيصال التسوية بعد تسجيلها.
 Settlement receipt must reference a consultation request.,يجب أن يشير إيصال التسوية إلى طلب استشارة.
 Settlement receipts are append-only; use the authorized owner or finance workflow.,إيصالات التسوية للإضافة فقط؛ استخدم المسار المصرّح به للمالك أو المالية.
+Show in store,إظهار في المتجر
 Showing projects assigned to your EGID role.,تظهر المشروعات المسندة إلى دورك في EGID.
 Showing the EGID project portfolio.,تظهر محفظة مشروعات EGID.
+"Shown to customers with a demo label. Needs no supplier or review, and can be edited or deleted at any time.",يظهر للعملاء بعلامة «تجريبي». لا يحتاج مورّدًا أو مراجعة، ويمكن تعديله أو حذفه في أي وقت.
 Sign in with an authorized EGID staff account.,سجّل الدخول بحساب موظف مصرّح له في EGID.
 Signed External Provider Agreement (Private File),اتفاق مقدم الخدمة الخارجي الموقّع (ملف خاص)
 Site Selection,اختيار الموقع
@@ -1090,7 +1100,6 @@ Stock Status,حالة التوفر
 Stock Status Verified,تم التحقق من التوفر
 Store Category,قسم المتجر
 Store Product,منتج المتجر
-Store product records are retained for audit and cannot be deleted.,تُحفظ سجلات منتجات المتجر للتدقيق ولا يمكن حذفها.
 Structured Data Type,نوع البيانات المنظمة
 Subject,الموضوع
 Submitted,مُقدَّم
@@ -1257,6 +1266,7 @@ Wednesday,الأربعاء
 Weekday,يوم الأسبوع
 WhatsApp,واتساب
 Withdraw from store,سحب من المتجر
+Withdraw this product to draft before deleting it.,اسحب المنتج إلى المسودة قبل حذفه.
 Withdraw this product to draft before editing it.,اسحب المنتج إلى المسودة قبل تعديله.
 Withdrawn,مسحوب
 Won,مكتسبة
