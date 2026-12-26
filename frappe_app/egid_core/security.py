@@ -292,3 +292,14 @@ def validate_brokerage_operator_user(user, action="brokerage_assignment"):
     ):
         _deny(action, user, roles, "brokerage_assignee_role_missing_or_conflicted")
     return user
+
+
+def deny_external_file_upload(doc, method=None):
+    """Customer uploads are denied by default; only internal Desk accounts may add files."""
+    user = frappe.session.user
+    if user == "Administrator":
+        return
+    roles = _roles_for(user)
+    internal = frappe.get_cached_value("User", user, "user_type") == "System User"
+    if not internal or roles.intersection(EXTERNAL_ACTOR_ROLES):
+        _deny("file_upload", user, roles, "external_upload_disabled")
