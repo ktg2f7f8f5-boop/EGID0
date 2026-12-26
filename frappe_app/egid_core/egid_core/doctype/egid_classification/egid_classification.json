@@ -1,0 +1,102 @@
+{
+  "doctype": "DocType",
+  "name": "EGID Classification",
+  "module": "EGID Core",
+  "custom": 0,
+  "istable": 0,
+  "track_changes": 1,
+  "autoname": "format:EGID-CLS-{#####}",
+  "title_field": "title_ar",
+  "show_title_field_in_link": 1,
+  "search_fields": "title_ar,title_en,kind",
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "fields": [
+    {
+      "fieldname": "kind",
+      "label": "Classification Type",
+      "fieldtype": "Select",
+      "options": "Governorate\nIndustrial City\nIndustrial Activity",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "title_ar",
+      "label": "Arabic Title",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "title_en",
+      "label": "English Title",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "governorate",
+      "label": "Governorate",
+      "fieldtype": "Link",
+      "options": "EGID Classification",
+      "in_list_view": 1,
+      "depends_on": "eval:doc.kind=='Industrial City'",
+      "description": "Required for an industrial city."
+    },
+    {
+      "fieldname": "sort_order",
+      "label": "Order",
+      "fieldtype": "Int",
+      "default": "0"
+    },
+    {
+      "fieldname": "enabled",
+      "label": "Available",
+      "fieldtype": "Check",
+      "default": "1",
+      "in_list_view": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "report": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    },
+    {
+      "role": "EGID Project Manager",
+      "read": 1,
+      "report": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    },
+    {
+      "role": "EGID Owner",
+      "read": 1,
+      "report": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    },
+    {
+      "role": "EGID Verification Officer",
+      "read": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Brokerage Officer",
+      "read": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Read Only Auditor",
+      "read": 1,
+      "report": 1
+    }
+  ]
+}

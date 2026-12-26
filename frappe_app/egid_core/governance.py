@@ -10,10 +10,10 @@ LOG = "EGID Governance Log"
 GOVERNED = (
     "EGID Asset Inquiry", "EGID Brokerage Case", "EGID Brokerage Commission", "EGID Brokerage Deal",
     "EGID Brokerage Mandate", "EGID Brokerage Offer", "EGID Brokerage Payment Receipt", "EGID Brokerage Viewing",
-    "EGID Client Onboarding", "EGID Consultation Payment Receipt", "EGID Expert Availability", "EGID Expert Profile",
+    "EGID Classification", "EGID Client Onboarding", "EGID Client Requirement", "EGID Consultation Payment Receipt", "EGID Expert Availability", "EGID Expert Profile",
     "EGID Expert Session", "EGID Finance Policy", "EGID Hidden Block", "EGID Industrial Asset",
     "EGID License Compliance Record", "EGID Operating Workflow Template", "EGID Project",
-    "EGID Project Stage Template", "EGID Service Catalog Item", "EGID Service Request", "EGID Shared Access",
+    "EGID Project Stage Template", "EGID Service Catalog Item", "EGID Request Message", "EGID Service Request", "EGID Shared Access",
     "EGID Site Example", "EGID Site Section", "EGID Site Text", "EGID Store Product",
 )
 # Only states and check marks keep their values. Names, amounts, contacts and notes are never copied here.
@@ -30,6 +30,37 @@ def _states(doc):
         for row in doc.get(table.fieldname) or []:
             states.update({f"{table.fieldname}[{row.name}].{key}": value for key, value in _states(row).items()})
     return states
+
+
+LAYOUT = ("Section Break", "Column Break", "Tab Break", "HTML")
+
+
+def _plain(row, field):
+    """A value in one form, so a date typed as text equals the same date read from the database."""
+    value = row.get(field.fieldname)
+    if field.fieldtype in frappe.model.numeric_fieldtypes:
+        return frappe.utils.flt(value)
+    if value and field.fieldtype == "Datetime":
+        return frappe.utils.get_datetime(value)
+    return frappe.utils.cstr(value)
+
+
+def _edited_fields(doc, before, changes):
+    """Names of the changed fields, down to the row: a step, a stop or a responsibility is part of its record."""
+    tables = [field.fieldname for field in doc.meta.get_table_fields()]
+    edited = [field.fieldname for field in doc.meta.fields
+              if field.fieldtype not in LAYOUT and field.fieldname not in tables
+              and field.fieldname not in changes and doc.has_value_changed(field.fieldname)]
+    for table in tables:
+        old = {row.name: row for row in before.get(table) or []}
+        new = {row.name: row for row in doc.get(table) or []}
+        edited += [f"{table}[{name}] added" for name in new if name not in old]
+        edited += [f"{table}[{name}] removed" for name in old if name not in new]
+        edited += [f"{table}[{name}].{field.fieldname}" for name, row in new.items() if name in old
+                   for field in row.meta.fields
+                   if field.fieldtype not in LAYOUT and f"{table}[{name}].{field.fieldname}" not in changes
+                   and _plain(row, field) != _plain(old[name], field)]
+    return edited
 
 
 def _write(doc, action, changes=None, fields=None, reason=False):
@@ -54,12 +85,10 @@ def record_save(doc, method=None):
     old = _states(before)
     changes = {key: [old.get(key), now.get(key)] for key in {**old, **now}
                if (old.get(key) or None) != (now.get(key) or None)}
-    edited = [field.fieldname for field in doc.meta.fields
-              if field.fieldtype not in ("Section Break", "Column Break", "Tab Break", "HTML")
-              and field.fieldname not in changes and doc.has_value_changed(field.fieldname)]
+    edited = _edited_fields(doc, before, changes)
     if changes or edited:
         _write(doc, "State changed" if changes else "Edited", changes, edited,
-               any(REASON_FIELD.search(name) and doc.get(name) for name in edited))
+               any(REASON_FIELD.search(name) and ("[" in name or doc.get(name)) for name in edited))
 
 
 def record_delete(doc, method=None):

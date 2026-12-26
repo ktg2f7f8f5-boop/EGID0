@@ -33,6 +33,9 @@
     "On Hold": "موقوف مؤقتًا", "Active": "نشط", "Draft": "مسودة", "Approved": "معتمد",
     "Service Request": "طلب خدمة", "Consultation": "استشارة", "Industrial Opportunity": "فرصة صناعية / وساطة",
     "Product Quotation": "طلب عرض سعر", "In Stock": "متوفر", "Made to Order": "يُصنع عند الطلب", "Out of Stock": "غير متوفر حاليًا",
+    "Waiting for Client": "بانتظارك", "External Party": "جهة خارجية", "Missing Document": "مستند ناقص", "Technical": "سبب فني",
+    "Financial": "سبب مالي", "Management Decision": "قرار إداري", "Scope Change": "تغيير في النطاق",
+    "Client": "العميل", "Government Authority": "جهة حكومية", "EGID": "EGID",
     "Unpaid": "غير مدفوع", "Partially Paid": "مدفوع جزئيًا", "Paid": "مدفوع", "Not Required": "غير مطلوب"
   };
   const label = (text) => ar() ? (LABELS[text] || text || "—") : (text || "—");
@@ -56,9 +59,17 @@
   const EXAMPLES = ((window.EGID_SITE_CONTENT || {}).examples || []).map((row) => ({
     ...row, title_ar: `🧪 مثال: ${row.title_ar}`, title_en: `🧪 Example: ${row.title_en}`
   }));
+  const LISTS = (window.EGID_SITE_CONTENT || {}).classification || [];
+  const listed = (kind) => LISTS.filter((item) => item.kind === kind);
+  const title = (item) => ar() ? item.title_ar : item.title_en;
+  const placeOf = (city) => {
+    const row = listed("Industrial City").find((item) => item.title_ar === city);
+    return LISTS.find((item) => item.name === (row || {}).governorate) || { title_ar: "—", title_en: "—" };
+  };
   const examples = (kind) => EXAMPLES.filter((row) => row.kind === kind);
   window.EGID_EXAMPLE_ASSETS = examples("Opportunity").map((row) => ({
-    id: row.name, example: true, name: row.title_ar, nameEn: row.title_en, gov: "—", govEn: "—",
+    id: row.name, example: true, name: row.title_ar, nameEn: row.title_en,
+    gov: placeOf(row.place_ar).title_ar, govEn: placeOf(row.place_ar).title_en,
     city: row.place_ar, cityEn: row.place_en, sector: row.sector_ar, sectorEn: row.sector_en,
     type: TYPE_AR[row.category] || "", typeEn: row.category, op: { Sale: "بيع", Lease: "إيجار" }[row.operation] || "", opEn: row.operation,
     struct: { Steel: "جمالون", Concrete: "خرساني" }[row.structure] || "", structEn: row.structure,
@@ -128,17 +139,24 @@
       <small style="display:block;color:var(--sec);margin-top:3px">${esc(row.name)} · ${esc(label(row.request_type))} · ${esc(day(row.creation))}</small>
       ${row.project_reference ? `<small style="display:block;color:var(--gold);margin-top:2px">${tr("المشروع: ", "Project: ")}${esc(row.project_reference)}</small>` : ""}
       ${row.requested_consultation_datetime ? `<small style="display:block;color:var(--sec);margin-top:2px">📅 ${esc(minute(row.requested_consultation_datetime))} · ${esc(label(row.consultation_appointment_status))}</small>` : ""}
+      <button class="btn sec" type="button" data-egid-messages="${esc(row.name)}" style="margin:8px 0 0;padding:8px 12px;font-size:13px">💬 ${tr("الرسائل", "Messages")}</button>
       ${money && money.fee_amount ? `<small style="display:block;color:var(--sec);margin-top:2px">💳 ${tr("الرسوم", "Fee")} ${esc(money.fee_amount)} ${esc(money.currency)} · ${tr("المتبقي", "Remaining")} ${esc(money.remaining_balance)} · ${esc(label(money.payment_state))}</small>` : ""}
     </div>`;
   }
   function projectRow(project) {
     const milestones = project.milestones || [];
     const done = milestones.filter((item) => item.status === "Completed").length;
+    const stopNote = (stop) => `<div data-egid-stop style="margin-top:6px;padding:8px 10px;border-radius:10px;border:1px solid var(--gold);font-size:12.5px">
+      <b>⏸ ${stop.step_code ? tr("خطوة متوقفة", "Step stopped") : tr("المشروع متوقف", "Project stopped")}: ${esc(label(stop.cause))}</b>
+      <div style="color:var(--sec);margin-top:2px">${tr("الجهة المسؤولة", "Responsible party")}: ${esc(label(stop.responsible_party))} · ${tr("موعد المتابعة", "Review date")}: ${esc(day(stop.review_date))}</div>
+      ${stop.required_action ? `<div style="margin-top:3px">${tr("المطلوب منك", "Needed from you")}: ${esc(stop.required_action)}</div>` : ""}</div>`;
+    const stops = project.stops || [];
     return `<div class="cell" data-egid-fixed style="display:block;padding:12px">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(project.project_title || project.name)}</b><span class="chip" style="font-size:11px">${esc(label(project.project_status))}</span></div>
       <small style="display:block;color:var(--sec);margin-top:3px">${esc(project.name)} · ${tr("المرحلة", "Stage")}: ${esc(label(project.project_stage))}</small>
+      ${stops.filter((stop) => !stop.step_code).map(stopNote).join("")}
       ${milestones.length ? `<small style="display:block;color:var(--gold);margin-top:4px">${tr("المراحل المكتملة", "Completed milestones")}: ${done}/${milestones.length}</small>` : ""}
-      ${milestones.map((item) => `<div style="display:flex;justify-content:space-between;gap:8px;margin-top:5px;font-size:12.5px"><span>${item.status === "Completed" ? "✓" : "○"} ${esc(item.milestone_title)}</span><span style="color:var(--sec)">${esc(label(item.status))} · ${esc(day(item.target_date))}</span></div>`).join("")}
+      ${milestones.map((item) => `<div style="display:flex;justify-content:space-between;gap:8px;margin-top:5px;font-size:12.5px"><span>${item.status === "Completed" ? "✓" : "○"} ${esc(ar() ? item.milestone_title : (item.title_en || item.milestone_title))}</span><span style="color:var(--sec)">${esc(label(item.status))} · ${esc(day(item.target_date))}</span></div>${stops.filter((stop) => stop.step_code && stop.step_code === item.step_code).map(stopNote).join("")}`).join("")}
     </div>`;
   }
   const section = (title, rows, none) =>
@@ -187,7 +205,7 @@
   const PANELS = {
     projects: (data) => projectsSection(data) + sharedSection(data),
     workspace: workspacePanel,
-    acc: (data) => requestsSection(data) + projectsSection(data) + sharedSection(data),
+    acc: (data) => `<button class="btn sec" type="button" data-egid-requirement>🎯 ${tr("احتياجي الاستثماري", "What I am looking for")}</button>` + requestsSection(data) + projectsSection(data) + sharedSection(data),
     deal: (data) => requestsSection(data, (row) => row.request_type === "Industrial Opportunity")
       + newRequestButton("Industrial Opportunity", tr("طلب وساطة جديد", "New brokerage request")),
     fin: (data) => section(tr("الرسوم المعتمدة", "Approved fees"),
@@ -325,6 +343,91 @@
     });
   }
 
+  // Opportunity filters: governorate, then city, then activity. Each list offers only what exists under the choice above it.
+  const pick = { gov: "", city: "", sector: "", area: "", price: "", sort: "" };
+  const LEVELS = [["gov", "المحافظة", "Governorate"], ["city", "المدينة", "City"], ["sector", "النشاط", "Activity"]];
+  const matches = (asset, levels) => levels.every(([key]) => !pick[key] || asset[key] === pick[key]);
+  function applyFilters(page) {
+    const query = value("oppsSearch").toLowerCase();
+    const cells = new Map([...page.querySelectorAll('.group .cell[data-go="opp"]')].map((cell) => [cell.dataset.arg, cell]));
+    const shown = allAssets().filter((asset) => {
+      const cell = cells.get(asset.id);
+      if (!cell) return false;
+      const words = [cell.textContent, asset.gov, asset.govEn, asset.zone, asset.sector, asset.sectorEn].join(" ").toLowerCase();
+      // An asset without a listed area or price cannot be said to fit a limit on it.
+      const fits = matches(asset, LEVELS) && (!query || words.includes(query))
+        && (!pick.area || (asset.areaNum && asset.areaNum >= Number(pick.area)))
+        && (!pick.price || (asset.priceNum && asset.currency === "EGP" && asset.priceNum <= Number(pick.price)));
+      cell.style.display = fits ? "flex" : "none";
+      return fits;
+    });
+    const by = { area: (asset) => -(asset.areaNum || 0), price: (asset) => asset.priceNum || Infinity }[pick.sort];
+    if (by) [...shown].sort((a, b) => by(a) - by(b) || 0).forEach((asset) => cells.get(asset.id).parentElement.append(cells.get(asset.id)));
+    const count = page.querySelector("#egid-opp-count");
+    if (count) count.textContent = shown.length ? tr(`عدد النتائج: ${shown.length}`, `Results: ${shown.length}`)
+      : tr("لا توجد فرص بهذه المواصفات. غيّر أحد الاختيارات.", "No opportunities match. Change one of the choices.");
+  }
+  function mountFilters(page) {
+    const chips = page.querySelector(".chips [data-filter]")?.parentElement;
+    if (!chips || page.querySelector("#egid-opp-filters") || !allAssets().length) return;
+    const box = document.createElement("div");
+    box.id = "egid-opp-filters";
+    box.dataset.egidFixed = "";
+    box.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:0 0 10px";
+    const draw = () => {
+      box.innerHTML = LEVELS.map(([key, arabic, english], index) => {
+        const options = new Map(allAssets().filter((asset) => asset[key] && asset[key] !== "—" && matches(asset, LEVELS.slice(0, index)))
+          .map((asset) => [asset[key], ar() ? asset[key] : asset[key + "En"] || asset[key]]));
+        if (!options.has(pick[key])) pick[key] = "";
+        return `<select data-pick="${key}" aria-label="${tr(arabic, english)}" style="margin:0"><option value="">${tr(arabic, english)}: ${tr("الكل", "All")}</option>${
+          [...options].map(([id, text]) => `<option value="${esc(id)}"${id === pick[key] ? " selected" : ""}>${esc(text)}</option>`).join("")}</select>`;
+      }).join("") + `<input data-pick="area" type="number" min="0" style="margin:0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;padding:10px 12px;font:inherit;width:100%" value="${esc(pick.area)}" placeholder="${tr("أقل مساحة م²", "Minimum area m²")}" aria-label="${tr("أقل مساحة م²", "Minimum area m²")}">
+        <input data-pick="price" type="number" min="0" style="margin:0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;padding:10px 12px;font:inherit;width:100%" value="${esc(pick.price)}" placeholder="${tr("أعلى سعر ج.م", "Maximum price EGP")}" aria-label="${tr("أعلى سعر ج.م", "Maximum price EGP")}">
+        <select data-pick="sort" aria-label="${tr("الترتيب", "Sort")}" style="margin:0">${[["", "الأحدث", "Newest"], ["area", "الأكبر مساحة", "Largest area"], ["price", "الأقل سعرًا", "Lowest price"]]
+    .map(([id, arabic, english]) => `<option value="${id}"${id === pick.sort ? " selected" : ""}>${tr(arabic, english)}</option>`).join("")}</select>
+        <small id="egid-opp-count" role="status" style="grid-column:1/-1;color:var(--sec)"></small>`;
+    };
+    draw();
+    box.addEventListener("input", (event) => {
+      const key = event.target.dataset.pick;
+      if (!key) return;
+      pick[key] = event.target.value;
+      if (key === "sort" && !pick.sort) { window.rerender(); return; }
+      if (event.target.tagName === "SELECT") { draw(); box.querySelector(`[data-pick="${key}"]`).focus(); }
+      applyFilters(page);
+    });
+    chips.after(box);
+    applyFilters(page);
+  }
+  window.runOppsSearch = () => { const page = currentPage(); if (page) applyFilters(page); };
+
+  // The submission form offers the listed governorates, cities and activities; an unlisted city can still be typed.
+  function mountAssetLists() {
+    const city = document.getElementById("na-city");
+    if (!city || document.getElementById("na-gov") || !LISTS.length) return;
+    const select = (id, kind, text) => `<select id="${id}" aria-label="${text}"><option value="">${text}</option>${
+      listed(kind).map((item) => `<option value="${esc(kind === "Governorate" ? item.title_ar : item.name)}">${esc(title(item))}</option>`).join("")}</select>`;
+    city.insertAdjacentHTML("beforebegin", select("na-gov", "Governorate", tr("المحافظة", "Governorate")));
+    city.insertAdjacentHTML("afterend", `<datalist id="na-cities"></datalist>${select("na-activity", "Industrial Activity", tr("النشاط الصناعي (اختياري)", "Industrial activity (optional)"))}`);
+    city.value = "";
+    city.setAttribute("list", "na-cities");
+    const governorate = document.getElementById("na-gov");
+    const fill = () => {
+      const chosen = listed("Governorate").find((item) => item.title_ar === governorate.value);
+      document.getElementById("na-cities").innerHTML = listed("Industrial City")
+        .filter((item) => !chosen || item.governorate === chosen.name).map((item) => `<option value="${esc(title(item))}">`).join("");
+    };
+    governorate.addEventListener("change", () => { city.value = ""; fill(); });
+    city.addEventListener("change", () => {
+      const row = listed("Industrial City").find((item) => [item.title_ar, item.title_en].includes(city.value.trim()));
+      if (row) governorate.value = LISTS.find((item) => item.name === row.governorate)?.title_ar || governorate.value;
+    });
+    fill();
+  }
+
+  const previousSheet = window.showSheet;
+  window.showSheet = (...args) => { previousSheet(...args); mountAssetLists(); };
+
   function cleanPage(name, page) {
     // Browser-only controls have no server meaning: saved notes, self-approved stages, sample reset.
     page.querySelectorAll("#btn-save-stgnote,#stg-note,#btn-stage-done,#btn-poa-action,#btn-reset-demo,#btn-prj-next,[data-v24-adv]")
@@ -341,6 +444,7 @@
       const list = page.querySelector(".group");
       if (list) list.innerHTML = empty(tr("لا توجد فرص منشورة حاليًا. تظهر الفرصة هنا بعد التحقق منها ونشرها.", "No published opportunities yet. An opportunity appears here once verified and published."));
     }
+    if (name === "opps") mountFilters(page);
     if (name === "supply" && !window.EGID_EXAMPLE_SUPPLIERS.length) {
       page.querySelectorAll(".group, .chips, [data-supcat]").forEach(hide);
     }
@@ -425,6 +529,65 @@
     if (page) { cleanPage(name, page); mountPanel(name, page); if (name === "store") mountStore(page); }
     return result;
   };
+
+  // The conversation about one request. A reply appears here only after EGID has approved it.
+  async function openMessages(name) {
+    try {
+      const { messages } = await api.getRequestMessages(name);
+      showSheet(tr("رسائل الطلب", "Request messages") + " · " + esc(name), `<div data-egid-fixed>
+        ${messages.length ? messages.map((item) => `<div style="margin:0 0 8px;padding:10px 12px;border-radius:12px;border:1px solid ${item.from_egid ? "var(--gold)" : "var(--line)"}">
+          <small style="color:var(--sec)">${item.from_egid ? tr("رد رسمي من EGID", "Official EGID reply") : tr("رسالتك", "Your message")} · ${esc(minute(item.sent_on))}</small>
+          <div style="white-space:pre-wrap;margin-top:3px">${esc(item.body)}</div></div>`).join("") : empty(tr("لا توجد رسائل بعد", "No messages yet"))}
+        <textarea id="egid-message-body" rows="4" style="margin:8px 0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;padding:10px 12px;font:inherit;width:100%" maxlength="5000" aria-label="${tr("رسالتك", "Your message")}" placeholder="${tr("اكتب رسالتك إلى فريق EGID", "Write to the EGID team")}"></textarea>
+        <button class="btn" type="button" data-egid-send-message="${esc(name)}">${tr("إرسال الرسالة", "Send message")}</button></div>`);
+    } catch (error) { toastM(esc(error.message)); }
+  }
+  async function sendMessage(node) {
+    const body = value("egid-message-body");
+    if (!body) { toastM(tr("اكتب الرسالة أولًا.", "Write the message first.")); return; }
+    node.disabled = true;
+    try {
+      await api.sendRequestMessage(node.dataset.egidSendMessage, body);
+      toastM(tr("تم إرسال رسالتك.", "Your message was sent."));
+      await openMessages(node.dataset.egidSendMessage);
+    } catch (error) { node.disabled = false; toastM(tr("لم تُرسل الرسالة: ", "The message was not sent: ") + esc(error.message)); }
+  }
+
+  const NEEDS = [
+    ["investor_type", "نوع المستثمر", "Investor type", [["Individual", "فرد", "Individual"], ["Company", "شركة", "Company"], ["Institution", "مؤسسة", "Institution"], ["Foreign Investor", "مستثمر أجنبي", "Foreign investor"]]],
+    ["asset_type", "المطلوب", "Looking for", [["Industrial Land", "أرض صناعية", "Industrial land"], ["Factory", "مصنع", "Factory"], ["Warehouse", "مخزن", "Warehouse"], ["Workshop", "ورشة", "Workshop"], ["Full Project", "مشروع كامل", "Full project"]]],
+    ["transaction_type", "نوع التعامل", "Transaction", [["Sale", "شراء", "Purchase"], ["Lease", "إيجار", "Lease"], ["Investment", "شراكة", "Partnership"]]],
+    ["funding_status", "التمويل", "Funding", [["Self Funded", "تمويل ذاتي", "Self funded"], ["Financing Required", "أحتاج تمويلًا", "Financing required"], ["Not Decided", "لم يتحدد", "Not decided"]]]
+  ];
+  async function openRequirement() {
+    try {
+      const saved = await api.getMyRequirement();
+      const select = (field, text, options) => `<label class="note" for="egid-need-${field}">${text}</label><select id="egid-need-${field}"><option value="">${tr("اختر", "Choose")}</option>${
+        options.map(([id, arabic, english]) => `<option value="${esc(id)}"${id === saved[field] ? " selected" : ""}>${esc(tr(arabic, english))}</option>`).join("")}</select>`;
+      const cities = listed("Industrial City").map((item) => [item.title_ar, item.title_ar, item.title_en]);
+      // A saved city that has since left the list stays selectable.
+      const cityOptions = (field) => !saved[field] || cities.some(([id]) => id === saved[field]) ? cities : [...cities, [saved[field], saved[field], saved[field]]];
+      const number = (field, text) => `<label class="note" for="egid-need-${field}">${text}</label><input id="egid-need-${field}" type="number" min="0" value="${esc(saved[field] || "")}">`;
+      showSheet(tr("احتياجي الاستثماري", "What I am looking for"), `<div data-egid-fixed>
+        <p class="note">${tr("يراه فريق EGID فقط ليرشح لك الفرص المناسبة.", "Only the EGID team sees this, to suggest suitable opportunities.")}</p>
+        ${NEEDS.map(([field, arabic, english, options]) => select(field, tr(arabic, english), options)).join("")}
+        ${select("industrial_activity", tr("النشاط الصناعي", "Industrial activity"), listed("Industrial Activity").map((item) => [item.name, item.title_ar, item.title_en]))}
+        ${select("first_city", tr("المدينة المفضلة", "Preferred city"), cityOptions("first_city"))}
+        ${select("second_city", tr("المدينة البديلة", "Alternative city"), cityOptions("second_city"))}
+        ${number("minimum_area_sqm", tr("أقل مساحة م²", "Minimum area m²"))}${number("maximum_budget", tr("أقصى ميزانية ج.م", "Maximum budget EGP"))}
+        <textarea id="egid-need-details" rows="3" style="margin:8px 0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;padding:10px 12px;font:inherit;width:100%" maxlength="2000" aria-label="${tr("تفاصيل أخرى", "More details")}" placeholder="${tr("تفاصيل أخرى", "More details")}">${esc(saved.details || "")}</textarea>
+        <button class="btn" type="button" data-egid-save-requirement>${tr("حفظ", "Save")}</button></div>`);
+    } catch (error) { toastM(esc(error.message)); }
+  }
+  async function saveRequirement(node) {
+    const fields = [...NEEDS.map(([field]) => field), "industrial_activity", "first_city", "second_city", "minimum_area_sqm", "maximum_budget", "details"];
+    node.disabled = true;
+    try {
+      await api.saveMyRequirement(Object.fromEntries(fields.map((field) => [field, value("egid-need-" + field)])));
+      closeAll();
+      toastM(tr("تم حفظ احتياجك.", "Your requirement was saved."));
+    } catch (error) { node.disabled = false; toastM(tr("لم يُحفظ: ", "Not saved: ") + esc(error.message)); }
+  }
 
   // Contact details and explicit consent are collected at the moment of sending.
   let draft = null;
@@ -558,6 +721,10 @@
   const ACTIONS = [
     ["#egid-rq-send", (node) => sendRequest(node)],
     ["[data-egid-reload]", () => { overviewRequest = null; context = null; rerender(); }],
+    ["[data-egid-messages]", (node) => openMessages(node.dataset.egidMessages)],
+    ["[data-egid-send-message]", (node) => sendMessage(node)],
+    ["[data-egid-requirement]", () => openRequirement()],
+    ["[data-egid-save-requirement]", (node) => saveRequirement(node)],
     ["[data-egid-new-request]", (node) => openRequest({ request_type: node.dataset.egidNewRequest })],
     ["[data-egid-request-service]", (node) => openRequest({
       request_type: "Service Request", subject: node.dataset.title, service_catalog_item: node.dataset.egidRequestService })],

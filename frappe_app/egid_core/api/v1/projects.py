@@ -6,6 +6,8 @@ respective modules and are linked here rather than duplicated.
 import frappe
 from frappe import _
 
+from egid_core.egid_projects import project_flow
+from egid_core.egid_projects.project_paths import PATHS
 from egid_core.workflow_flags import preserve_workflow_flags
 
 
@@ -288,7 +290,7 @@ def get_my_egid_portal_overview():
         "EGID Project",
         filters={"client_user": user},
         fields=["name", "project_title", "project_type", "project_stage", "project_status",
-                "target_start_date", "target_completion_date", "modified"],
+                "target_start_date", "target_completion_date", "parent_project", "modified"],
         order_by="modified desc",
         limit_page_length=50,
     )
@@ -297,7 +299,8 @@ def get_my_egid_portal_overview():
         "EGID Project Milestone",
         filters={"parent": ["in", project_names or ["__egid_no_customer_projects__"]],
                  "parenttype": "EGID Project", "parentfield": "milestones"},
-        fields=["parent", "milestone_title", "lifecycle_stage", "status", "target_date", "completed_on"],
+        fields=["parent", "step_code", "milestone_title", "title_en", "lifecycle_stage", "status",
+                "target_date", "completed_on"],
         order_by="parent asc, idx asc",
         limit_page_length=500,
     )
@@ -306,6 +309,22 @@ def get_my_egid_portal_overview():
         milestones_by_project.setdefault(milestone.parent, []).append(milestone)
     for project in projects:
         project["milestones"] = milestones_by_project.get(project.name, [])
+        project["stops"] = []
+    projects_by_name = {project.name: project for project in projects}
+    open_stops = frappe.get_all(
+        "EGID Project Stop",
+        filters={"parent": ["in", project_names], "parenttype": "EGID Project", "ended_on": ["is", "not set"]},
+        fields=["parent", "step_code", "cause", "responsible_party", "required_action", "started_on", "review_date"],
+        order_by="parent asc, idx asc",
+        limit_page_length=500,
+    ) if project_names else []
+    for stop in open_stops:
+        # The reason and the delay notes stay internal; the client sees only what the client has to do.
+        if stop.responsible_party != "Client":
+            stop.required_action = None
+        project = projects_by_name[stop.pop("parent")]
+        if project.project_status not in project_flow.FINISHED:
+            project["stops"].append(stop)
 
     # Financial disclosure is a separate projection, gated by both approvals.
     approved_financials = {}
@@ -354,7 +373,8 @@ def create_egid_project(project_title, project_type, client_name, company_name=N
                         industrial_activity=None, governorate=None, city=None,
                         industrial_zone=None, target_start_date=None,
                         target_completion_date=None, estimated_investment=None,
-                        currency="EGP", project_manager=None):
+                        currency="EGP", project_manager=None, parent_project=None,
+                        prerequisite_project=None):
     _require_project_manager_staff()
     if not client_phone and not client_email:
         frappe.throw(_("يلزم إدخال رقم هاتف أو بريد إلكتروني للعميل."))
@@ -367,6 +387,8 @@ def create_egid_project(project_title, project_type, client_name, company_name=N
         "company_name": company_name,
         "client_phone": client_phone,
         "client_email": client_email,
+        "parent_project": parent_project,
+        "prerequisite_project": prerequisite_project,
         "project_summary": project_summary,
         "industrial_activity": industrial_activity,
         "governorate": governorate,
@@ -542,7 +564,7 @@ def add_project_reference(project, reference_type, reference_name,
 
 
 @frappe.whitelist(methods=["POST"])
-def transition_egid_project(project, project_status=None, project_stage=None, note=None):
+def transition_egid_project(project, project_status=None, project_stage=None, note=None, stop=None):
     if project_status == "Completed" or project_stage == "Closed":
         from egid_core.security import require_verification_officer
         require_verification_officer("project_delivery_approval")
@@ -556,6 +578,10 @@ def transition_egid_project(project, project_status=None, project_stage=None, no
             frappe.throw(_("سجل تاريخ الإنجاز الفعلي قبل إكمال المشروع."))
         if project_status in ("Cancelled", "Archived") and not note:
             frappe.throw(_("يلزم توثيق سبب الإلغاء أو الأرشفة."))
+        if doc.project_status == "On Hold":
+            project_flow.close_stop(doc, note)
+        if project_status == "On Hold":
+            project_flow.open_stop(doc, stop)
         doc.project_status = project_status
         if project_status == "Completed":
             doc.project_stage = "Closed"
@@ -709,7 +735,7 @@ def update_egid_project_responsibility(project, responsibility, status):
 @frappe.whitelist(methods=["POST"])
 def add_egid_project_milestone(project, milestone_title, lifecycle_stage,
                                target_date=None, responsible_user=None,
-                               milestone_note=None):
+                               milestone_note=None, depends_on=None):
     """Add an accountable milestone to an active EGID project."""
     _require_project_manager_staff()
     title = (milestone_title or "").strip()
@@ -737,6 +763,7 @@ def add_egid_project_milestone(project, milestone_title, lifecycle_stage,
         "target_date": target_date,
         "responsible_user": responsible_user,
         "milestone_note": milestone_note,
+        "depends_on": depends_on,
         "status": "Not Started",
     })
     doc.save()
@@ -747,9 +774,33 @@ def add_egid_project_milestone(project, milestone_title, lifecycle_stage,
 
 
 @frappe.whitelist(methods=["POST"])
+def apply_egid_project_path(project):
+    """Add the steps of this project type, each waiting for the step before it."""
+    _require_project_manager_staff()
+    doc = _get_project(project)
+    if doc.project_status in project_flow.FINISHED:
+        frappe.throw(_("A finished project cannot receive a path."))
+    steps = PATHS.get(doc.project_type)
+    if not steps:
+        frappe.throw(_("This project type has no ready path. Add its steps manually."))
+    if doc.milestones:
+        frappe.throw(_("This project already has steps."))
+    current = STAGE_ORDER.index(doc.project_stage)
+    steps = [step for step in steps if STAGE_ORDER.index(step[2]) >= current]
+    for number, (title_ar, title_en, stage) in enumerate(steps, 1):
+        doc.append("milestones", {
+            "step_code": f"S{number:02d}", "milestone_title": title_ar, "title_en": title_en,
+            "lifecycle_stage": stage, "status": "Not Started",
+            "depends_on": f"S{number - 1:02d}" if number > 1 else None,
+        })
+    doc.save()
+    return {"project": doc.name, "steps": len(steps)}
+
+
+@frappe.whitelist(methods=["POST"])
 def update_egid_project_milestone(project, milestone, status=None,
                                   target_date=None, responsible_user=None,
-                                  milestone_note=None):
+                                  milestone_note=None, stop=None, depends_on=None):
     """Update an existing milestone; only an independent verifier may complete it."""
     if status == "Completed":
         from egid_core.security import require_verification_officer
@@ -764,6 +815,10 @@ def update_egid_project_milestone(project, milestone, status=None,
         frappe.throw(_("المعلم غير موجود ضمن هذا المشروع."))
     if status:
         _validate_milestone_transition(row.status, status)
+        if row.status == "Blocked":
+            project_flow.close_stop(doc, milestone_note, row.step_code)
+        if status == "Blocked":
+            project_flow.open_stop(doc, stop, row.step_code)
         row.status = status
         if status == "Completed":
             row.completed_on = frappe.utils.getdate()
@@ -776,6 +831,11 @@ def update_egid_project_milestone(project, milestone, status=None,
     if responsible_user is not None:
         _validate_milestone_assignee(responsible_user)
         row.responsible_user = responsible_user
+    if depends_on is not None:
+        _require_project_manager_staff()
+        if not str(milestone_note or "").strip():
+            frappe.throw(_("Record the reason for changing the step dependencies."))
+        row.depends_on = depends_on
     if milestone_note is not None:
         row.milestone_note = milestone_note
     with preserve_workflow_flags("egid_project_milestone_action"):

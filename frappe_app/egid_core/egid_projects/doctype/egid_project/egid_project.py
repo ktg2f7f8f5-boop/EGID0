@@ -117,6 +117,15 @@ class EGIDProject(Document):
             seen.add(key)
 
         previous = self.get_doc_before_save() if not self.is_new() else None
+        if self.is_new():
+            # Set before the flow checks: a new project is always a draft.
+            self.project_owner = frappe.session.user
+            self.project_status = "Draft"
+        from egid_core.classification import normalize_location
+        normalize_location(self)
+        from egid_core.api.v1.projects import STAGE_ORDER
+        from egid_core.egid_projects import project_flow
+        project_flow.validate(self, previous, STAGE_ORDER)
         previous_milestones = {
             row.name: row for row in (previous.milestones or [])
         } if previous else {}
@@ -125,6 +134,10 @@ class EGIDProject(Document):
         } if previous else {}
         from egid_core.security import validate_project_assignee
         for responsibility in self.responsibilities or []:
+            for field in ("external_agreement_file", "supporting_document"):
+                file_url = responsibility.get(field)
+                if file_url and not frappe.db.exists("File", {"file_url": file_url, "is_private": 1}):
+                    frappe.throw(_("Project documents must be private files."))
             if responsibility.responsibility == "EGID":
                 validate_project_assignee(
                     responsibility.assigned_user,
@@ -191,11 +204,7 @@ class EGIDProject(Document):
                     require_project_manager("project_milestone_document_workflow")
                     milestone.completed_by = None
 
-        if self.is_new():
-            self.project_owner = frappe.session.user
-            self.project_status = "Draft"
-        else:
-            previous = self.get_doc_before_save()
+        if not self.is_new():
             if previous and (
                 self.project_status != previous.project_status
                 or self.project_stage != previous.project_stage

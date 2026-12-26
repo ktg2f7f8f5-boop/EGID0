@@ -94,6 +94,31 @@ def asset_inquiry_has_permission(doc, user=None, ptype=None):
     return False
 
 
+def staff_record_query(user=None):
+    """Conversation and requirement records: staff with one clear role only."""
+    from egid_core.security import _record_denial, has_conflicted_egid_roles
+
+    user = user or frappe.session.user
+    if user == "Administrator":
+        return None
+    roles = _roles(user)
+    if not roles.intersection(COMMENT_STAFF_ROLES):
+        return "1=0"
+    if has_conflicted_egid_roles(roles):
+        _record_denial("staff_record.list", user, roles, "conflicting_roles")
+        return "1=0"
+    return None
+
+
+def staff_record_has_permission(doc, user=None, ptype=None):
+    """Reading only; every change goes through an authorized action."""
+    from egid_core.security import has_conflicted_egid_roles
+
+    roles = _roles(user or frappe.session.user)
+    return bool(ptype in (None, "read", "report", "select", "print") and roles.intersection(COMMENT_STAFF_ROLES)
+                and not has_conflicted_egid_roles(roles))
+
+
 def service_request_query(user=None):
     """Clients see their own requests; assigned experts see only their assigned requests."""
     from egid_core.security import _record_denial, has_conflicted_finance_roles

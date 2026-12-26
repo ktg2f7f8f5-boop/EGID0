@@ -39,6 +39,8 @@ permission_query_conditions = {
     "EGID License Compliance Record": "egid_core.permissions.license_compliance_query",
     "EGID Asset Inquiry": "egid_core.permissions.asset_inquiry_query",
     "EGID Service Request": "egid_core.permissions.service_request_query",
+    "EGID Request Message": "egid_core.permissions.staff_record_query",
+    "EGID Client Requirement": "egid_core.permissions.staff_record_query",
     "EGID Expert Session": "egid_core.permissions.expert_session_query",
     "EGID Expert Availability": "egid_core.permissions.expert_availability_query",
 }
@@ -62,6 +64,8 @@ has_permission = {
     "EGID License Compliance Record": "egid_core.permissions.license_compliance_has_permission",
     "EGID Asset Inquiry": "egid_core.permissions.asset_inquiry_has_permission",
     "EGID Service Request": "egid_core.permissions.service_request_has_permission",
+    "EGID Request Message": "egid_core.permissions.staff_record_has_permission",
+    "EGID Client Requirement": "egid_core.permissions.staff_record_has_permission",
     "EGID Expert Session": "egid_core.permissions.expert_session_has_permission",
     "EGID Expert Availability": "egid_core.permissions.expert_availability_has_permission",
     "EGID Brokerage Commission": "egid_core.permissions.egid_finance_record_has_permission",
@@ -109,6 +113,11 @@ doctype_list_js = {
     "EGID Site Example": "public/js/egid-site-example-list.js",
 }
 doctype_js = {
+    "EGID Request Message": "public/js/egid-request-message.js",
+    "EGID Service Request": "public/js/egid-service-request.js",
+    "EGID Project": "public/js/egid-project.js",
+    "EGID Industrial Asset": "public/js/egid-industrial-asset.js",
+    "EGID Classification": "public/js/egid-classification.js",
     "EGID Store Product": "public/js/egid-store-product.js",
     "EGID Shared Access": "public/js/egid-shared-access.js",
     "EGID Brokerage Payment Receipt": "public/js/egid-brokerage-payment-receipt.js",

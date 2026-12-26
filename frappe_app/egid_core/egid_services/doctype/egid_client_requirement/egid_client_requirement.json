@@ -1,0 +1,126 @@
+{
+  "doctype": "DocType",
+  "name": "EGID Client Requirement",
+  "module": "EGID Services",
+  "custom": 0,
+  "istable": 0,
+  "track_changes": 1,
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "autoname": "format:EGID-REQ-{#####}",
+  "title_field": "client_user",
+  "fields": [
+    {
+      "fieldname": "client_user",
+      "label": "Linked EGID Client Account",
+      "fieldtype": "Link",
+      "options": "User",
+      "reqd": 1,
+      "unique": 1,
+      "in_list_view": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "investor_type",
+      "label": "Investor Type",
+      "fieldtype": "Select",
+      "options": "\nIndividual\nCompany\nInstitution\nForeign Investor",
+      "in_list_view": 1,
+      "in_standard_filter": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "asset_type",
+      "label": "Asset Type",
+      "fieldtype": "Select",
+      "options": "\nIndustrial Land\nFactory\nWarehouse\nWorkshop\nFull Project",
+      "in_list_view": 1,
+      "in_standard_filter": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "transaction_type",
+      "label": "Transaction Type",
+      "fieldtype": "Select",
+      "options": "\nSale\nLease\nInvestment",
+      "read_only": 1
+    },
+    {
+      "fieldname": "industrial_activity",
+      "label": "Industrial Activity",
+      "fieldtype": "Link",
+      "options": "EGID Classification",
+      "read_only": 1
+    },
+    {
+      "fieldname": "first_city",
+      "label": "Preferred City",
+      "fieldtype": "Data",
+      "in_list_view": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "second_city",
+      "label": "Alternative City",
+      "fieldtype": "Data",
+      "read_only": 1
+    },
+    {
+      "fieldname": "numbers_section",
+      "label": "Area and Budget",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "minimum_area_sqm",
+      "label": "Minimum Area (m²)",
+      "fieldtype": "Float",
+      "read_only": 1
+    },
+    {
+      "fieldname": "maximum_budget",
+      "label": "Maximum Budget (EGP)",
+      "fieldtype": "Currency",
+      "read_only": 1
+    },
+    {
+      "fieldname": "funding_status",
+      "label": "Funding",
+      "fieldtype": "Select",
+      "options": "\nSelf Funded\nFinancing Required\nNot Decided",
+      "read_only": 1
+    },
+    {
+      "fieldname": "details",
+      "label": "More Details",
+      "fieldtype": "Small Text",
+      "read_only": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Owner",
+      "read": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Project Manager",
+      "read": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Brokerage Officer",
+      "read": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Read Only Auditor",
+      "read": 1,
+      "report": 1
+    }
+  ]
+}

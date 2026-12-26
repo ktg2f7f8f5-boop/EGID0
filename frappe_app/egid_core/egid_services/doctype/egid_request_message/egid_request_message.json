@@ -1,0 +1,127 @@
+{
+  "doctype": "DocType",
+  "name": "EGID Request Message",
+  "module": "EGID Services",
+  "custom": 0,
+  "istable": 0,
+  "track_changes": 1,
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "autoname": "format:EGID-MSG-{YYYY}-{#####}",
+  "title_field": "service_request",
+  "fields": [
+    {
+      "fieldname": "service_request",
+      "label": "Service Request",
+      "fieldtype": "Link",
+      "options": "EGID Service Request",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "kind",
+      "label": "Message Type",
+      "fieldtype": "Select",
+      "options": "Client Message\nOfficial Reply",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "options": "New\nRead\nDraft\nPending Review\nReviewed\nSent\nRejected\nWithdrawn",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "body",
+      "label": "Message Text",
+      "fieldtype": "Text",
+      "reqd": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "steps_section",
+      "label": "Review and Approval",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "author",
+      "label": "Written By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1
+    },
+    {
+      "fieldname": "reviewed_by",
+      "label": "Reviewed By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1
+    },
+    {
+      "fieldname": "reviewed_on",
+      "label": "Reviewed On",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    },
+    {
+      "fieldname": "approved_by",
+      "label": "Approved By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1
+    },
+    {
+      "fieldname": "sent_on",
+      "label": "Sent On",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    },
+    {
+      "fieldname": "decision_reason",
+      "label": "Reason",
+      "fieldtype": "Small Text",
+      "read_only": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Owner",
+      "read": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Project Manager",
+      "read": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Verification Officer",
+      "read": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Brokerage Officer",
+      "read": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Read Only Auditor",
+      "read": 1,
+      "report": 1
+    }
+  ]
+}

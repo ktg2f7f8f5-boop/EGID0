@@ -1,0 +1,97 @@
+{
+  "doctype": "DocType",
+  "name": "EGID Project Stop",
+  "module": "EGID Projects",
+  "custom": 0,
+  "istable": 1,
+  "track_changes": 0,
+  "fields": [
+    {
+      "fieldname": "step_code",
+      "label": "Stopped Step",
+      "fieldtype": "Data",
+      "in_list_view": 1,
+      "description": "Empty means the whole project."
+    },
+    {
+      "fieldname": "cause",
+      "label": "Stop Cause",
+      "fieldtype": "Select",
+      "options": "Waiting for Client\nExternal Party\nMissing Document\nTechnical\nFinancial\nManagement Decision\nScope Change",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "reason",
+      "label": "Stop Reason",
+      "fieldtype": "Small Text",
+      "reqd": 1
+    },
+    {
+      "fieldname": "responsible_party",
+      "label": "Responsible Party",
+      "fieldtype": "Select",
+      "options": "EGID\nClient\nExternal Party\nGovernment Authority",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "responsible_name",
+      "label": "Responsible Person or Entity",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "required_action",
+      "label": "Required to Resume",
+      "fieldtype": "Small Text",
+      "reqd": 1,
+      "description": "The client sees this text when the client is the responsible party."
+    },
+    {
+      "fieldname": "review_date",
+      "label": "Review Date",
+      "fieldtype": "Date",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "delay_impact",
+      "label": "Delay Impact",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "management_decision",
+      "label": "Management Decision",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "started_on",
+      "label": "Stopped On",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "started_by",
+      "label": "Stopped By",
+      "fieldtype": "Link",
+      "options": "User"
+    },
+    {
+      "fieldname": "ended_on",
+      "label": "Resumed On",
+      "fieldtype": "Date",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "ended_by",
+      "label": "Resumed By",
+      "fieldtype": "Link",
+      "options": "User"
+    },
+    {
+      "fieldname": "resume_note",
+      "label": "How It Was Resolved",
+      "fieldtype": "Small Text"
+    }
+  ],
+  "permissions": []
+}

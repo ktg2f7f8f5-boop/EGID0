@@ -28,7 +28,7 @@
       "fieldname": "project_type",
       "label": "Project Type",
       "fieldtype": "Select",
-      "options": "New Industrial Establishment\nIndustrial Expansion\nIndustrial Land Acquisition\nFactory / Facility Development\nProduction Line / Equipment\nIndustrial Upgrade\nOther",
+      "options": "New Industrial Establishment\nFactory Acquisition\nIndustrial Expansion\nIndustrial Land Acquisition\nFactory / Facility Development\nProduction Line / Equipment\nIndustrial Upgrade\nContract Manufacturing\nTrading and Distribution\nOther",
       "reqd": 1,
       "in_list_view": 1
     },
@@ -188,6 +188,24 @@
       "permlevel": 2
     },
     {
+      "fieldname": "project_links_section",
+      "label": "Linked Projects",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "parent_project",
+      "label": "Main Project",
+      "fieldtype": "Link",
+      "options": "EGID Project"
+    },
+    {
+      "fieldname": "prerequisite_project",
+      "label": "Starts After Project",
+      "fieldtype": "Link",
+      "options": "EGID Project",
+      "description": "This project cannot become active until that project is completed."
+    },
+    {
       "fieldname": "references_section",
       "label": "Linked EGID Records",
       "fieldtype": "Section Break"
@@ -208,6 +226,32 @@
       "label": "Milestones",
       "fieldtype": "Table",
       "options": "EGID Project Milestone"
+    },
+    {
+      "fieldname": "stops_section",
+      "label": "Stops and Follow-up",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "open_stops",
+      "label": "Open Stops",
+      "fieldtype": "Int",
+      "read_only": 1,
+      "default": "0",
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "stop_review_date",
+      "label": "Next Stop Review",
+      "fieldtype": "Date",
+      "read_only": 1
+    },
+    {
+      "fieldname": "stop_reasons",
+      "label": "Stop Records",
+      "fieldtype": "Table",
+      "options": "EGID Project Stop",
+      "read_only": 1
     },
     {
       "fieldname": "responsibilities_section",

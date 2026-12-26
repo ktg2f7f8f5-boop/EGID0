@@ -145,7 +145,10 @@ def transition_service_request(name, status, assigned_to=None):
             "reference_docname": doc.name,
         })
         event.insert(ignore_permissions=True)
-        doc.db_set("follow_up_event", event.name)
+        # A normal save, so the link also reaches the governance log.
+        doc.follow_up_event = event.name
+        with preserve_workflow_flags("egid_service_request_workflow_action"):
+            doc.save(ignore_permissions=True)
     return {"name": doc.name, "status": doc.status, "assigned_to": doc.assigned_to,
             "follow_up_event": doc.follow_up_event}
 

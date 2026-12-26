@@ -10,6 +10,10 @@ from frappe.tests.utils import FrappeTestCase
 
 
 class TestStage7PaymentIntegration(FrappeTestCase):
+    def setUp(self):
+        self.addCleanup(frappe.set_user, "Administrator")
+        frappe.set_user("Administrator")
+
     def _protected_snapshot(self, service_request):
         fields = ["consultation_fee_amount", "consultation_amount_paid", "consultation_remaining_balance", "consultation_payment_status", "finance_review_status", "finance_reviewed_by", "finance_reviewed_on", "owner_approval_status", "owner_approved_by", "owner_approved_on", "consultation_appointment_status", "consultation_event"]
         values = frappe.db.get_value("EGID Service Request", service_request, fields, as_dict=True)
