@@ -98,11 +98,17 @@
         cadMapVertices = null;
       }
     } catch (_) { cadMapVertices = null; }
+    const listed = (kind, value) => ((window.EGID_SITE_CONTENT || {}).classification || [])
+      .find((item) => item.kind === kind && (item.name === value || item.title_ar === value)) || {};
+    const governorate = listed("Governorate", row.governorate), city = listed("Industrial City", row.city);
+    const activity = listed("Industrial Activity", row.industrial_activity);
     return {
       id: row.name, name, nameEn: row.title_en || row.asset_title || row.name,
-      gov: row.governorate || "", govEn: row.governorate || "",
-      city: row.city || "", cityEn: row.city || "",
-      sector: row.industrial_zone || "", sectorEn: row.industrial_zone || "",
+      gov: row.governorate || "", govEn: governorate.title_en || row.governorate || "",
+      city: row.city || "", cityEn: city.title_en || row.city || "",
+      zone: row.industrial_zone || "",
+      sector: activity.title_ar || "—", sectorEn: activity.title_en || "—",
+      priceNum: row.asking_price ? Number(row.asking_price) : null, currency: row.currency || "EGP",
       type: typeAr[row.asset_type] || row.asset_type || "",
       typeEn: typeEn[row.asset_type] || row.asset_type || "",
       op: transactionAr[row.transaction_type] || row.transaction_type || "",
@@ -224,7 +230,9 @@
     const form = {
       asset_title: (document.getElementById("na-name")?.value || "").trim(),
       asset_type: document.getElementById("na-type")?.value || "مصنع",
+      governorate: document.getElementById("na-gov")?.value || null,
       city: (document.getElementById("na-city")?.value || "").trim(),
+      industrial_activity: document.getElementById("na-activity")?.value || null,
       area_sqm: document.getElementById("na-area")?.value || null,
       transaction_type: document.getElementById("na-op")?.value || null,
       location_address: (document.getElementById("na-location-address")?.value || "").trim() || null,

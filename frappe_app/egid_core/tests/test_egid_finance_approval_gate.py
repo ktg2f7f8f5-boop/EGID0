@@ -5,6 +5,10 @@ from frappe.tests.utils import FrappeTestCase
 
 
 class TestEGIDFinanceApprovalGate(FrappeTestCase):
+    def setUp(self):
+        self.addCleanup(frappe.set_user, "Administrator")
+        frappe.set_user("Administrator")
+
     def test_service_request_owner_approval_audit_fields_are_owner_scoped(self):
         meta = frappe.get_meta("EGID Service Request")
         for fieldname in ("owner_approved_by", "owner_approved_on"):

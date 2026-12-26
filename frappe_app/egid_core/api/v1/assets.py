@@ -51,7 +51,8 @@ def _save_inquiry_workflow(doc):
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
-def list_published(start=0, page_length=20, city=None, asset_type=None):
+def list_published(start=0, page_length=20, city=None, asset_type=None, governorate=None,
+                   industrial_activity=None):
     """Return only the public, verified asset projection; never expose internal notes."""
     start = max(cint(start), 0)
     page_length = min(max(cint(page_length), 1), 50)
@@ -63,13 +64,17 @@ def list_published(start=0, page_length=20, city=None, asset_type=None):
         filters["city"] = _clean_text(city, _("City"), MAX_CITY_LENGTH)
     if asset_type:
         filters["asset_type"] = _clean_text(asset_type, _("Asset type"), 64)
+    if governorate:
+        filters["governorate"] = _clean_text(governorate, _("Governorate"), 100)
+    if industrial_activity:
+        filters["industrial_activity"] = _clean_text(industrial_activity, _("Industrial activity"), 140)
 
     rows = frappe.get_all(
         "EGID Industrial Asset",
         filters=filters,
         fields=[
             "name", "asset_title", "asset_type", "governorate", "city",
-            "industrial_zone", "area_sqm", "transaction_type", "description",
+            "industrial_zone", "industrial_activity", "area_sqm", "transaction_type", "description",
             "location_address", "google_maps_url", "apple_maps_url", "latitude", "longitude", "coordinate_source", "coordinate_status",
             "title_ar", "title_en", "description_ar", "description_en",
             "land_area_sqm", "built_area_sqm", "asking_price", "currency",
@@ -111,7 +116,8 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
                  location_address=None, google_maps_url=None, title_ar=None,
                  title_en=None, description_ar=None, description_en=None,
                  land_area_sqm=None, built_area_sqm=None, asking_price=None,
-                 currency="EGP", license_expiry_date=None, latitude=None, longitude=None, coordinate_source=None):
+                 currency="EGP", license_expiry_date=None, latitude=None, longitude=None, coordinate_source=None,
+                 industrial_activity=None):
     """Authenticated client submission. New assets are always unpublished and pending review."""
     from egid_core.security import limit_submissions, require_egid_client
     require_egid_client("industrial_asset_submission")
@@ -122,6 +128,7 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
     asset_type = _clean_text(asset_type, _("Asset type"), 64, required=True)
     governorate = _clean_text(governorate, _("Governorate"), 100)
     industrial_zone = _clean_text(industrial_zone, _("Industrial zone"), 160)
+    industrial_activity = _clean_text(industrial_activity, _("Industrial activity"), 140)
     description = _clean_text(description, _("Description"))
     location_address = _clean_text(location_address, _("Manual location"), 1000)
     google_maps_url = _clean_text(google_maps_url, _("Google Maps link"), 2048)
@@ -206,6 +213,7 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
         "transaction_type": transaction_type,
         "governorate": governorate,
         "industrial_zone": industrial_zone,
+        "industrial_activity": industrial_activity,
         "description": description or description_ar or description_en,
         "title_ar": title_ar,
         "title_en": title_en,

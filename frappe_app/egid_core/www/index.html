@@ -2314,6 +2314,7 @@ view = function(name, arg) {
       <div class="group">
         <div class="cell"><span>${t('gov')}</span><span class="val">${esc(isAr ? a.gov : (a.govEn || a.gov))}</span></div>
         <div class="cell"><span>${t('city')}</span><span class="val">${esc(isAr ? a.city : (a.cityEn || a.city))}</span></div>
+        ${a.zone ? `<div class="cell"><span>${isAr ? 'المنطقة الصناعية' : 'Industrial zone'}</span><span class="val">${esc(a.zone)}</span></div>` : ''}
         <div class="cell"><span>${t('sector')}</span><span class="val">${esc(isAr ? a.sector : (a.sectorEn || a.sector))}</span></div>
         <div class="cell"><span>${t('area')}</span><span class="val">${esc(a.area)}</span></div>
         <div class="cell"><span>${isAr ? 'القدرة الكهربائية' : 'Power'}</span><span class="val">${esc(a.power)}</span></div>
