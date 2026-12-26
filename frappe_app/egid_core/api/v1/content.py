@@ -2,6 +2,8 @@
 
 import frappe
 
+from egid_core.workflow_flags import preserve_workflow_flags
+
 
 def _require_role(*roles):
     from egid_core.security import require_project_manager, require_system_manager
@@ -15,11 +17,9 @@ def _require_role(*roles):
 
 
 def _save_content_action(doc):
-    frappe.flags.egid_service_catalog_workflow_action = True
-    try:
+    with preserve_workflow_flags("egid_service_catalog_workflow_action"):
         doc.save()
-    finally:
-        frappe.flags.egid_service_catalog_workflow_action = False
+
     return {
         "name": doc.name,
         "publication_status": doc.publication_status,

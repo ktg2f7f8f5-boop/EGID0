@@ -1,6 +1,8 @@
 """Controlled licensing and compliance workflow for EGID industrial projects."""
 import frappe
 
+from egid_core.workflow_flags import preserve_workflow_flags
+
 
 def _require_compliance_staff():
     from egid_core.security import require_compliance_operator
@@ -67,13 +69,12 @@ def transition_license_compliance_record(name, status, note=None, application_re
     doc.last_reviewed_on = frappe.utils.now_datetime()
     if note:
         doc.evidence_notes = (doc.evidence_notes or "") + "\n" + note
-    frappe.flags.egid_license_workflow_action = True
-    frappe.flags.egid_license_approval_action = status == "Approved"
-    try:
+    with preserve_workflow_flags(
+        "egid_license_workflow_action", "egid_license_approval_action",
+        values={"egid_license_approval_action": status == "Approved"},
+    ):
         doc.save()
-    finally:
-        frappe.flags.egid_license_workflow_action = False
-        frappe.flags.egid_license_approval_action = False
+
     return {"name": doc.name, "status": doc.status, "application_reference": doc.application_reference}
 
 

@@ -146,6 +146,32 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
                 project.name,
             )
 
+            # Linking a second service request to an existing project must use
+            # the dedicated Service Request project-link workflow flag.
+            frappe.set_user(client_email)
+            additional_request = requests.create_service_request(
+                request_type="Industrial Opportunity",
+                subject=f"طلب مرتبط إضافي {suffix}",
+                contact_name="عميل اختبار دورة كاملة",
+                contact_phone="01000000002",
+                contact_email=client_email,
+                contact_data_consent=1,
+            )
+            frappe.set_user(project_manager_email)
+            projects.add_project_reference(
+                project=project.name,
+                reference_type="Service Request",
+                reference_name=additional_request["name"],
+                relationship="Supporting Record",
+            )
+            self.assertEqual(
+                frappe.db.get_value(
+                    "EGID Service Request", additional_request["name"], "project_reference"
+                ),
+                project.name,
+            )
+            self.assertFalse(frappe.flags.get("egid_service_request_project_link_action", False))
+
             # Duplicate conversion must fail closed and must not create another project.
             with self.assertRaises(Exception):
                 projects.create_project_from_service_request(

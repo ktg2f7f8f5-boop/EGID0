@@ -105,8 +105,8 @@
     {
       "role": "System Manager",
       "read": 1,
-      "write": 1,
-      "create": 1,
+      "write": 0,
+      "create": 0,
       "report": 1,
       "permlevel": 0
     },
@@ -129,7 +129,7 @@
     {
       "role": "System Manager",
       "read": 1,
-      "write": 1,
+      "write": 0,
       "permlevel": 1
     },
     {
