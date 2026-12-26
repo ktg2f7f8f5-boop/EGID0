@@ -124,6 +124,8 @@ class TestDayOneBrokerage(Base):
         mandate.update({"disposal_right_note": "Synthetic check"}).save()
         self.assertIn("غير صالحة للتوقيع", frappe.get_print("EGID Brokerage Mandate", mandate.name, "EGID Mandate Contract"))
         brokerage.submit_mandate(mandate.name)
+        frappe.set_user(self.client_a)
+        self.assertNotIn(mandate.name, [row.name for row in projects.get_my_egid_portal_overview()["mandates"]])
         frappe.set_user(self.sysmgr_user)
         self.assertRaises(frappe.ValidationError, brokerage.approve_mandate, mandate.name)
         frappe.set_user(self.owner_user)
@@ -133,6 +135,10 @@ class TestDayOneBrokerage(Base):
         frappe.set_user(self.broker_user)
         page = frappe.get_print("EGID Brokerage Mandate", mandate.name, "EGID Mandate Contract")
         self.assertIn("Agreed wording", page)
+        for user, shown in ((self.client_a, True), (self.client_b, False)):
+            frappe.set_user(user)
+            self.assertEqual(mandate.name in [row.name for row in projects.get_my_egid_portal_overview()["mandates"]], shown)
+        frappe.set_user(self.broker_user)
         self.assertNotIn("غير صالحة للتوقيع", page)
         self.assertIn("غير صالحة للتوقيع", frappe.get_print("EGID Brokerage Viewing", viewing.name, "EGID Viewing Record"))
 

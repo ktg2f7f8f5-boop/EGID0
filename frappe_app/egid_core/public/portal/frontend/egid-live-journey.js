@@ -22,7 +22,7 @@
   const LABELS = {
     "Received": "تم الاستلام", "Under Review": "تحت المراجعة", "Contacting": "جارٍ التواصل",
     "Qualified": "مؤهل", "Assigned": "تم الإسناد", "In Progress": "قيد التنفيذ",
-    "Completed": "مكتمل", "Closed": "مغلق", "Rejected": "غير مقبول", "Cancelled": "ملغي", "Requested": "موعد مطلوب",
+    "Completed": "مكتمل", "Closed": "مغلق", "Rejected": "غير مقبول", "Requested": "موعد مطلوب",
     "Confirmed": "موعد مؤكد", "Not Requested": "لم يُطلب موعد", "Cancelled": "ملغي",
     "Not Started": "لم يبدأ", "Blocked": "متوقف", "Deferred": "مؤجل", "Archived": "مؤرشف",
     "Rescheduled": "أعيدت الجدولة", "Awaiting Payment Review": "بانتظار مراجعة الدفع",
@@ -36,7 +36,8 @@
     "Service Request": "طلب خدمة", "Consultation": "استشارة", "Industrial Opportunity": "فرصة صناعية / وساطة",
     "Product Quotation": "طلب عرض سعر", "Complaint": "شكوى", "Expert or Supplier Application": "طلب انضمام خبير أو مورد", "Personal Data Request": "طلب يخص البيانات الشخصية",
     "Inquiry": "استفسار", "Viewing": "معاينة", "Deal": "بدء صفقة", "Flexible": "أي فترة مناسبة", "New": "جديد", "Contacted": "تم التواصل",
-    "Scheduled": "مجدولة", "No Show": "لم يتم الحضور", "In Stock": "متوفر", "Made to Order": "يُصنع عند الطلب", "Out of Stock": "غير متوفر حاليًا",
+    "Scheduled": "مجدولة", "No Show": "لم يتم الحضور", "Owner or Lessor": "المالك أو المؤجر", "Buyer or Lessee": "المشتري أو المستأجر", "Both Parties": "الطرفان",
+    "Tax Added to Commission": "تُضاف إلى العمولة", "Tax Included in Commission": "داخلة في العمولة", "To Be Confirmed by Accountant": "يؤكدها المحاسب", "In Stock": "متوفر", "Made to Order": "يُصنع عند الطلب", "Out of Stock": "غير متوفر حاليًا",
     "Waiting for Client": "بانتظارك", "External Party": "جهة خارجية", "Missing Document": "مستند ناقص", "Technical": "سبب فني",
     "Financial": "سبب مالي", "Management Decision": "قرار إداري", "Scope Change": "تغيير في النطاق",
     "Client": "العميل", "Government Authority": "جهة حكومية", "EGID": "EGID",
@@ -207,7 +208,13 @@
     <p class="note">${ltr(minute(row.scheduled_at))}</p>
     ${row.client_acknowledged_on ? `<p class="note">${tr("أكدت حضور المعاينة: ", "You confirmed this viewing: ")}${ltr(minute(row.client_acknowledged_on))}</p>`
       : row.status === "Completed" ? `<button class="btn sec" type="button" data-egid-acknowledge="${esc(row.name)}">${tr("أؤكد أنني عاينت هذا الأصل من خلال EGID", "I confirm that I viewed this asset through EGID")}</button>` : ""}</div>`;
-  const assetCards = (data) => (data.inquiries || []).map(inquiryCard).join("") + (data.viewings || []).map(viewingCard).join("");
+  const mandateCard = (row) => `<div class="card"><h3>${tr("تفويض وساطة", "Brokerage mandate")} ${esc(row.industrial_asset)}</h3><span class="bdg">${esc(label(row.status))}</span>
+    <p class="note">${tr("العمولة: ", "Commission: ")}${ltr(row.commission_value + (row.commission_basis === "Percentage" ? "%" : " " + row.currency))}
+      ${row.commission_payer ? ` · ${tr("يدفعها: ", "Paid by: ")}${esc(label(row.commission_payer))}` : ""}</p>
+    ${row.commission_tax_treatment ? `<p class="note">${tr("الضريبة: ", "Tax: ")}${esc(label(row.commission_tax_treatment))}</p>` : ""}
+    <p class="note">${row.start_date ? `${tr("من ", "From ")}${ltr(day(row.start_date))} ` : ""}${row.end_date ? `${tr("إلى ", "to ")}${ltr(day(row.end_date))}` : ""}
+      ${row.protection_period_months ? ` · ${tr("مدة الحماية بالشهور: ", "Protection months: ")}${esc(row.protection_period_months)}` : ""}</p></div>`;
+  const assetCards = (data) => (data.mandates || []).map(mandateCard).join("") + (data.inquiries || []).map(inquiryCard).join("") + (data.viewings || []).map(viewingCard).join("");
   async function acknowledgeViewing(button) {
     button.disabled = true;
     try {
