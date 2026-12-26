@@ -1,6 +1,7 @@
 import re
 
 import frappe
+from frappe import _
 from frappe.model.document import Document
 
 
@@ -19,7 +20,7 @@ class EGIDServiceCatalogItem(Document):
     def validate(self):
         if getattr(frappe.flags, "egid_service_catalog_seed_action", False):
             if frappe.session.user != "Administrator":
-                frappe.throw("Catalog bootstrap flag is restricted to the Frappe migration actor.", frappe.PermissionError)
+                frappe.throw(_("Catalog bootstrap flag is restricted to the Frappe migration actor."), frappe.PermissionError)
         else:
             from egid_core.security import require_project_manager, require_system_manager
             roles = set(frappe.get_roles(frappe.session.user))
@@ -28,26 +29,26 @@ class EGIDServiceCatalogItem(Document):
             elif "System Manager" in roles:
                 require_system_manager("service_catalog_document_governance")
             else:
-                frappe.throw("إدارة محتوى الخدمات متاحة لمدير المشروع أو مدير نظام مستقل فقط.", frappe.PermissionError)
+                frappe.throw(_("إدارة محتوى الخدمات متاحة لمدير المشروع أو مدير نظام مستقل فقط."), frappe.PermissionError)
 
         if not SERVICE_CODE_RE.fullmatch(self.service_code or ""):
-            frappe.throw("Service code must use lowercase letters, digits and underscores.")
+            frappe.throw(_("Service code must use lowercase letters, digits and underscores."))
 
         if self.availability_status not in ALLOWED_AVAILABILITY:
-            frappe.throw("Unsupported EGID service availability status.")
+            frappe.throw(_("Unsupported EGID service availability status."))
 
         if self.canonical_path and (
             not self.canonical_path.startswith("/")
             or self.canonical_path.startswith("//")
             or "://" in self.canonical_path
         ):
-            frappe.throw("Canonical path must be a local absolute path.")
+            frappe.throw(_("Canonical path must be a local absolute path."))
 
         if self.is_new():
             if self.publication_status != "Draft" or self.indexing_status != "Noindex":
-                frappe.throw("New service catalog items must start as Draft and Noindex.")
+                frappe.throw(_("New service catalog items must start as Draft and Noindex."))
             if self.reviewed_by or self.reviewed_on or self.published_by or self.published_on:
-                frappe.throw("New service catalog items cannot be pre-reviewed or pre-published.")
+                frappe.throw(_("New service catalog items cannot be pre-reviewed or pre-published."))
             if self.external_provider_allowed:
                 self.written_agreement_required = 1
             return
@@ -59,27 +60,27 @@ class EGIDServiceCatalogItem(Document):
                 "published_by", "published_on", "technical_review_status", "legal_review_status",
             )
             if any(self.get(field) != previous.get(field) for field in protected):
-                frappe.throw("Review, publication and indexing fields can only change through EGID approval actions.")
+                frappe.throw(_("Review, publication and indexing fields can only change through EGID approval actions."))
 
         if self.external_provider_allowed:
             self.written_agreement_required = 1
 
         if self.publication_status == "Published":
             if not self.reviewed_by or not self.reviewed_on or not self.published_by or not self.published_on:
-                frappe.throw("Published service content requires a completed review and publication record.")
+                frappe.throw(_("Published service content requires a completed review and publication record."))
             if self.availability_status in ("قيد الإعداد", "غير متاحة حاليًا", "متوقفة مؤقتًا"):
-                frappe.throw("Unavailable or paused services cannot be published as active service pages.")
+                frappe.throw(_("Unavailable or paused services cannot be published as active service pages."))
             if self.requires_technical_review and self.technical_review_status != "Approved":
-                frappe.throw("Technical review must be approved before publication.")
+                frappe.throw(_("Technical review must be approved before publication."))
             if self.requires_legal_review and self.legal_review_status != "Approved":
-                frappe.throw("Legal review must be approved before publication.")
+                frappe.throw(_("Legal review must be approved before publication."))
             if self.indexing_status == "Index" and not (
                 self.slug_ar and self.seo_title_ar and self.meta_description_ar and self.canonical_path
             ):
-                frappe.throw("Indexed Arabic pages require slug, SEO title, meta description and canonical path.")
+                frappe.throw(_("Indexed Arabic pages require slug, SEO title, meta description and canonical path."))
 
         if self.publication_status != "Published" and self.indexing_status == "Index":
-            frappe.throw("Only published service content may be indexed.")
+            frappe.throw(_("Only published service content may be indexed."))
 
     def on_trash(self):
-        frappe.throw("Service catalog records are retained for publication and change audit and cannot be deleted.", frappe.PermissionError)
+        frappe.throw(_("Service catalog records are retained for publication and change audit and cannot be deleted."), frappe.PermissionError)

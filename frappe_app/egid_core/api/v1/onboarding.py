@@ -11,6 +11,7 @@ import secrets
 from contextlib import contextmanager
 
 import frappe
+from frappe import _
 
 from egid_core.workflow_flags import preserve_workflow_flags
 
@@ -49,18 +50,18 @@ def _require_reviewer():
         return require_verification_officer("client_onboarding_review")
     if "System Manager" in roles:
         return require_system_manager("client_onboarding_governance")
-    frappe.throw("يلزم مسؤول تحقق مخوّل لتنفيذ هذا الإجراء.", frappe.PermissionError)
+    frappe.throw(_("يلزم مسؤول تحقق مخوّل لتنفيذ هذا الإجراء."), frappe.PermissionError)
 
 
 def _normalise_contact(email=None, phone=None):
     email = (email or "").strip().lower()
     phone = (phone or "").strip()
     if not email and not phone:
-        frappe.throw("أدخل البريد الإلكتروني أو رقم الهاتف على الأقل.")
+        frappe.throw(_("أدخل البريد الإلكتروني أو رقم الهاتف على الأقل."))
     if email and (len(email) > 140 or not EMAIL_PATTERN.fullmatch(email)):
-        frappe.throw("صيغة البريد الإلكتروني غير صحيحة.")
+        frappe.throw(_("صيغة البريد الإلكتروني غير صحيحة."))
     if phone and (len(phone) > 40 or not PHONE_PATTERN.fullmatch(phone)):
-        frappe.throw("صيغة رقم الهاتف غير صحيحة.")
+        frappe.throw(_("صيغة رقم الهاتف غير صحيحة."))
     return email, phone
 
 
@@ -82,7 +83,7 @@ def _increment_rate_limit(raw_key, limit, window_seconds):
         window_seconds,
     )
     if int(count or 0) > limit:
-        frappe.throw("تم تجاوز عدد محاولات التسجيل المسموح. يرجى المحاولة لاحقاً.")
+        frappe.throw(_("تم تجاوز عدد محاولات التسجيل المسموح. يرجى المحاولة لاحقاً."))
 
 
 def _rate_limit_submission(email, phone):
@@ -129,24 +130,24 @@ def submit_client_onboarding(
 ):
     """Create a pending application only; never creates a user or grants a role."""
     if str(privacy_consent).lower() not in ("1", "true", "yes"):
-        frappe.throw("يلزم قبول موافقة الخصوصية لإرسال طلب التسجيل.")
+        frappe.throw(_("يلزم قبول موافقة الخصوصية لإرسال طلب التسجيل."))
 
     if not isinstance(applicant_name, str):
-        frappe.throw("يرجى إدخال الاسم الكامل.")
+        frappe.throw(_("يرجى إدخال الاسم الكامل."))
     applicant_name = applicant_name.strip()
     company_name = (company_name or "").strip()
     if len(applicant_name) < 2 or len(applicant_name) > 140:
-        frappe.throw("يرجى إدخال اسم صحيح لا يتجاوز 140 حرفاً.")
+        frappe.throw(_("يرجى إدخال اسم صحيح لا يتجاوز 140 حرفاً."))
     if len(company_name) > 140:
-        frappe.throw("اسم الشركة لا يجب أن يتجاوز 140 حرفاً.")
+        frappe.throw(_("اسم الشركة لا يجب أن يتجاوز 140 حرفاً."))
 
     email, phone = _normalise_contact(email, phone)
     if preferred_channel not in ("Phone", "Email", "WhatsApp"):
-        frappe.throw("وسيلة التواصل غير صحيحة.")
+        frappe.throw(_("وسيلة التواصل غير صحيحة."))
     if preferred_channel == "Email" and not email:
-        frappe.throw("أدخل البريد الإلكتروني لاستخدامه كوسيلة التواصل المفضلة.")
+        frappe.throw(_("أدخل البريد الإلكتروني لاستخدامه كوسيلة التواصل المفضلة."))
     if preferred_channel in ("Phone", "WhatsApp") and not phone:
-        frappe.throw("أدخل رقم الهاتف لاستخدامه كوسيلة التواصل المفضلة.")
+        frappe.throw(_("أدخل رقم الهاتف لاستخدامه كوسيلة التواصل المفضلة."))
 
     _rate_limit_submission(email, phone)
 
@@ -157,7 +158,7 @@ def submit_client_onboarding(
             "EGID Client Onboarding",
             {fieldname: value, "status": ["in", list(OPEN_STATUSES)]},
         ):
-            frappe.throw("يوجد طلب تسجيل قائم بهذه البيانات بالفعل.")
+            frappe.throw(_("يوجد طلب تسجيل قائم بهذه البيانات بالفعل."))
 
     status_token = secrets.token_urlsafe(32)
     token_hash = hashlib.sha256(status_token.encode("utf-8")).hexdigest()
@@ -181,7 +182,7 @@ def submit_client_onboarding(
         "application_id": doc.name,
         "status": doc.status,
         "status_token": status_token,
-        "message": (
+        "message": _(
             "تم استلام طلب التسجيل للمراجعة. لم يتم إنشاء حساب أو منح صلاحية EGID بعد. "
             "احتفظ برقم الطلب ورمز المتابعة."
         ),
@@ -194,7 +195,7 @@ def get_client_onboarding_status(application_id, status_token):
     application_id = (application_id or "").strip()
     status_token = (status_token or "").strip()
     if not application_id or not status_token or len(status_token) > 160:
-        frappe.throw("تعذر التحقق من بيانات المتابعة.", frappe.PermissionError)
+        frappe.throw(_("تعذر التحقق من بيانات المتابعة."), frappe.PermissionError)
 
     record = frappe.db.get_value(
         "EGID Client Onboarding",
@@ -205,7 +206,7 @@ def get_client_onboarding_status(application_id, status_token):
     candidate_hash = hashlib.sha256(status_token.encode("utf-8")).hexdigest()
     stored_hash = (record or {}).get("status_token_hash") or ""
     if not record or not hmac.compare_digest(candidate_hash, stored_hash):
-        frappe.throw("تعذر التحقق من بيانات المتابعة.", frappe.PermissionError)
+        frappe.throw(_("تعذر التحقق من بيانات المتابعة."), frappe.PermissionError)
 
     messages = {
         "Pending Review": "طلبك مستلم وفي انتظار المراجعة.",
@@ -217,7 +218,8 @@ def get_client_onboarding_status(application_id, status_token):
     return {
         "application_id": application_id,
         "status": record.status,
-        "message": messages.get(record.status, "حالة الطلب غير متاحة."),
+        "status_label": _(record.status),
+        "message": _(messages.get(record.status, "حالة الطلب غير متاحة.")),
     }
 
 
@@ -234,16 +236,16 @@ def review_client_onboarding(
     """Advance the application through human review and least-privilege approval."""
     reviewer = _require_reviewer()
     if decision not in ("Under Verification", "Approve", "Reject"):
-        frappe.throw("قرار المراجعة غير صحيح.")
+        frappe.throw(_("قرار المراجعة غير صحيح."))
     if not isinstance(application_id, str) or not application_id.strip():
-        frappe.throw("رقم طلب التسجيل مطلوب.")
+        frappe.throw(_("رقم طلب التسجيل مطلوب."))
     if review_note is not None and not isinstance(review_note, str):
-        frappe.throw("ملاحظة المراجعة يجب أن تكون نصاً.")
+        frappe.throw(_("ملاحظة المراجعة يجب أن تكون نصاً."))
     review_note = (review_note or "").strip()[:2000]
 
     request = frappe.get_doc("EGID Client Onboarding", application_id.strip())
     if request.status not in ("Pending Review", "Under Verification"):
-        frappe.throw("لا يمكن تغيير طلب مغلق أو معتمد.")
+        frappe.throw(_("لا يمكن تغيير طلب مغلق أو معتمد."))
 
     request.reviewed_by = reviewer
     request.reviewed_on = frappe.utils.now_datetime()
@@ -251,7 +253,7 @@ def review_client_onboarding(
 
     if decision == "Under Verification":
         if request.status != "Pending Review":
-            frappe.throw("يمكن بدء التحقق من الطلبات الجديدة فقط.")
+            frappe.throw(_("يمكن بدء التحقق من الطلبات الجديدة فقط."))
         request.status = "Under Verification"
         request.identity_verified = 0
         _save_workflow_record(request)
@@ -260,7 +262,7 @@ def review_client_onboarding(
 
     if decision == "Reject":
         if not review_note:
-            frappe.throw("يجب توثيق سبب رفض الطلب.")
+            frappe.throw(_("يجب توثيق سبب رفض الطلب."))
         request.status = "Rejected"
         request.identity_verified = 0
         _save_workflow_record(request)
@@ -268,39 +270,39 @@ def review_client_onboarding(
         return {"application_id": request.name, "status": request.status}
 
     if request.status != "Under Verification":
-        frappe.throw("يجب نقل الطلب إلى مرحلة التحقق قبل الاعتماد.")
+        frappe.throw(_("يجب نقل الطلب إلى مرحلة التحقق قبل الاعتماد."))
     if str(identity_verified).lower() not in ("1", "true", "yes"):
-        frappe.throw("لا يمكن الاعتماد قبل إتمام التحقق من الهوية.")
+        frappe.throw(_("لا يمكن الاعتماد قبل إتمام التحقق من الهوية."))
     if verification_method not in (
         "In-person review",
         "Official company email",
         "Official company documents",
         "Authorized representative review",
     ):
-        frappe.throw("حدد وسيلة تحقق معتمدة.")
+        frappe.throw(_("حدد وسيلة تحقق معتمدة."))
     verification_reference = (verification_reference or "").strip()
     if not verification_reference or len(verification_reference) > 200:
-        frappe.throw("سجل مرجع إثبات التحقق في سجل المراجعة.")
+        frappe.throw(_("سجل مرجع إثبات التحقق في سجل المراجعة."))
     if not target_user or not frappe.db.exists("User", target_user):
-        frappe.throw("يجب ربط الطلب بحساب مستخدم موجود ومحدد.")
+        frappe.throw(_("يجب ربط الطلب بحساب مستخدم موجود ومحدد."))
 
     user = frappe.get_doc("User", target_user)
     if user.user_type != "Website User" or not user.enabled:
-        frappe.throw("لا يمكن اعتماد حساب غير مفعّل أو حساب موظف داخلي.")
+        frappe.throw(_("لا يمكن اعتماد حساب غير مفعّل أو حساب موظف داخلي."))
     if request.email and (user.email or "").strip().lower() != request.email:
-        frappe.throw("البريد الإلكتروني للحساب لا يطابق طلب التسجيل.")
+        frappe.throw(_("البريد الإلكتروني للحساب لا يطابق طلب التسجيل."))
     if request.phone:
         registered_phone = (user.mobile_no or user.phone or "").strip()
         submitted_digits = re.sub(r"\D", "", request.phone)
         registered_digits = re.sub(r"\D", "", registered_phone)
         if not registered_digits or registered_digits != submitted_digits:
-            frappe.throw("رقم الهاتف للحساب لا يطابق طلب التسجيل.")
+            frappe.throw(_("رقم الهاتف للحساب لا يطابق طلب التسجيل."))
     if not request.email and not request.phone:
-        frappe.throw("لا توجد وسيلة تواصل يمكن مطابقتها.")
+        frappe.throw(_("لا توجد وسيلة تواصل يمكن مطابقتها."))
     if not frappe.db.exists("Role", "EGID Client"):
-        frappe.throw("دور EGID Client غير مثبت.")
+        frappe.throw(_("دور EGID Client غير مثبت."))
     if "EGID Client" in set(frappe.get_roles(target_user)):
-        frappe.throw("الحساب يحمل صلاحية EGID Client بالفعل؛ يلزم فحص سجل الاعتماد السابق.")
+        frappe.throw(_("الحساب يحمل صلاحية EGID Client بالفعل؛ يلزم فحص سجل الاعتماد السابق."))
 
     user.add_roles("EGID Client")
     request.identity_verified = 1
@@ -326,9 +328,9 @@ def suspend_egid_client(target_user, reason):
     reviewer = _require_reviewer()
     reason = (reason or "").strip()
     if not reason or len(reason) > 2000:
-        frappe.throw("يجب تسجيل سبب تعليق الحساب.")
+        frappe.throw(_("يجب تسجيل سبب تعليق الحساب."))
     if not target_user or not frappe.db.exists("User", target_user):
-        frappe.throw("حساب المستخدم غير موجود.")
+        frappe.throw(_("حساب المستخدم غير موجود."))
 
     approved = frappe.get_all(
         "EGID Client Onboarding",
@@ -338,11 +340,11 @@ def suspend_egid_client(target_user, reason):
         limit_page_length=5,
     )
     if not approved:
-        frappe.throw("لا يوجد اعتماد عميل نشط لهذا الحساب.")
+        frappe.throw(_("لا يوجد اعتماد عميل نشط لهذا الحساب."))
 
     user = frappe.get_doc("User", target_user)
     if "EGID Client" not in set(frappe.get_roles(target_user)):
-        frappe.throw("الحساب لا يحمل صلاحية EGID Client حالياً.")
+        frappe.throw(_("الحساب لا يحمل صلاحية EGID Client حالياً."))
     user.remove_roles("EGID Client")
 
     for row in approved:
@@ -363,9 +365,9 @@ def reinstate_egid_client(target_user, reason):
     reviewer = _require_reviewer()
     reason = (reason or "").strip()
     if not reason or len(reason) > 2000:
-        frappe.throw("يجب تسجيل سبب إعادة التفعيل.")
+        frappe.throw(_("يجب تسجيل سبب إعادة التفعيل."))
     if not target_user or not frappe.db.exists("User", target_user):
-        frappe.throw("حساب المستخدم غير موجود.")
+        frappe.throw(_("حساب المستخدم غير موجود."))
 
     suspended = frappe.get_all(
         "EGID Client Onboarding",
@@ -375,13 +377,13 @@ def reinstate_egid_client(target_user, reason):
         limit_page_length=1,
     )
     if not suspended:
-        frappe.throw("لا يوجد طلب عميل معلّق يمكن إعادة تفعيله.")
+        frappe.throw(_("لا يوجد طلب عميل معلّق يمكن إعادة تفعيله."))
 
     user = frappe.get_doc("User", target_user)
     if user.user_type != "Website User" or not user.enabled:
-        frappe.throw("لا يمكن إعادة تفعيل حساب غير مفعّل أو حساب موظف داخلي.")
+        frappe.throw(_("لا يمكن إعادة تفعيل حساب غير مفعّل أو حساب موظف داخلي."))
     if "EGID Client" in set(frappe.get_roles(target_user)):
-        frappe.throw("صلاحية EGID Client مفعّلة بالفعل.")
+        frappe.throw(_("صلاحية EGID Client مفعّلة بالفعل."))
 
     user.add_roles("EGID Client")
     request = frappe.get_doc("EGID Client Onboarding", suspended[0].name)

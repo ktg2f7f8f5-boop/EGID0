@@ -1,4 +1,5 @@
 import frappe
+from frappe import _
 
 
 EGID_ROLE_DESCRIPTIONS = {
@@ -44,6 +45,8 @@ def _doctype_permissions(user, doctype):
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
 def get_context():
+    from frappe.sessions import get_csrf_token
+
     from egid_core.security import has_conflicted_egid_roles
 
     user = frappe.session.user
@@ -139,6 +142,7 @@ def get_context():
         "review_assets": verifier,
         "view_asset_review_queue": verifier or system_manager,
         "manage_inquiries": brokerage or system_manager,
+        "view_own_portal": client_only,
         "view_projects": (
             system_manager or project_manager or verifier or auditor or brokerage or finance or owner
         ),
@@ -156,8 +160,10 @@ def get_context():
         "authenticated": authenticated,
         "roles": roles,
         "egid_roles": [role for role in roles if role in EGID_ROLE_DESCRIPTIONS],
-        "role_descriptions": EGID_ROLE_DESCRIPTIONS,
+        "role_descriptions": {role: _(text) for role, text in EGID_ROLE_DESCRIPTIONS.items()},
         "permission_matrix": permission_matrix,
         "language": frappe.local.lang or "ar",
         "capabilities": capabilities,
+        # Same-origin clients send this header on every write; guests have no session token.
+        "csrf_token": get_csrf_token() if authenticated else None,
     }

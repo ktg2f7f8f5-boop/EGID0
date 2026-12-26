@@ -1,6 +1,7 @@
 """Human-controlled review and publication actions for EGID service catalog content."""
 
 import frappe
+from frappe import _
 
 from egid_core.workflow_flags import preserve_workflow_flags
 
@@ -13,7 +14,7 @@ def _require_role(*roles):
         return require_project_manager("service_catalog_content")
     if "System Manager" in roles and "System Manager" in effective_roles:
         return require_system_manager("service_catalog_governance")
-    frappe.throw("You are not authorized to perform this EGID content action.", frappe.PermissionError)
+    frappe.throw(_("You are not authorized to perform this EGID content action."), frappe.PermissionError)
 
 
 def _save_content_action(doc):
@@ -33,7 +34,7 @@ def submit_service_for_review(name):
     _require_role("EGID Project Manager", "System Manager")
     doc = frappe.get_doc("EGID Service Catalog Item", name)
     if doc.publication_status != "Draft":
-        frappe.throw("Only draft service content can be submitted for review.")
+        frappe.throw(_("Only draft service content can be submitted for review."))
     doc.publication_status = "In Review"
     return _save_content_action(doc)
 
@@ -43,14 +44,14 @@ def review_service_catalog_item(name, technical_review_status, legal_review_stat
     _require_role("System Manager")
     allowed = {"Not Required", "Pending", "Approved", "Rejected"}
     if technical_review_status not in allowed or legal_review_status not in allowed:
-        frappe.throw("Unsupported review status.")
+        frappe.throw(_("Unsupported review status."))
     doc = frappe.get_doc("EGID Service Catalog Item", name)
     if doc.publication_status != "In Review":
-        frappe.throw("Only service content in review can be reviewed.")
+        frappe.throw(_("Only service content in review can be reviewed."))
     if doc.requires_technical_review and technical_review_status != "Approved":
-        frappe.throw("Required technical review must be approved.")
+        frappe.throw(_("Required technical review must be approved."))
     if doc.requires_legal_review and legal_review_status != "Approved":
-        frappe.throw("Required legal review must be approved.")
+        frappe.throw(_("Required legal review must be approved."))
     doc.technical_review_status = technical_review_status
     doc.legal_review_status = legal_review_status
     doc.review_notes = review_notes
@@ -65,9 +66,9 @@ def publish_service_catalog_item(name, index_page=0):
     _require_role("System Manager")
     doc = frappe.get_doc("EGID Service Catalog Item", name)
     if doc.publication_status != "Approved":
-        frappe.throw("Only approved service content can be published.")
+        frappe.throw(_("Only approved service content can be published."))
     if doc.availability_status in ("قيد الإعداد", "غير متاحة حاليًا", "متوقفة مؤقتًا"):
-        frappe.throw("Service availability must be confirmed before publication.")
+        frappe.throw(_("Service availability must be confirmed before publication."))
     doc.publication_status = "Published"
     doc.indexing_status = "Index" if str(index_page).lower() in ("1", "true", "yes") else "Noindex"
     doc.published_by = frappe.session.user
@@ -83,7 +84,7 @@ def set_service_availability(name, availability_status, reason=None):
         "إحالة إلى مقدم خارجي معتمد", "متوقفة مؤقتًا", "غير متاحة حاليًا",
     }
     if availability_status not in allowed:
-        frappe.throw("Unsupported EGID service availability status.")
+        frappe.throw(_("Unsupported EGID service availability status."))
     doc = frappe.get_doc("EGID Service Catalog Item", name)
     doc.availability_status = availability_status
     if reason:

@@ -26,7 +26,7 @@ class TestEGIDBootstrapPermissions(FrappeTestCase):
         self.assertFalse(context["capabilities"]["manage_projects"])
         self.assertTrue(context["permission_matrix"]["EGID Project"]["read"])
         self.assertFalse(context["permission_matrix"]["EGID Project"]["write"])
-        self.assertEqual(context["role_descriptions"]["EGID Finance Officer"], "الاطلاع المالي والمراجعات المالية والمهام المسندة")
+        self.assertEqual(context["role_descriptions"]["EGID Finance Officer"], "Finance records, finance reviews and assigned tasks")
 
         # Auditor access is tested with a separate identity, never combined
         # with Finance Officer on the same account.

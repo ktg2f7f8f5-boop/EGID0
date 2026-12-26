@@ -1,3 +1,4 @@
-recursive-include egid_core *.json *.py *.js *.css *.html
+recursive-include egid_core *.json *.py *.js *.css *.html *.csv
 recursive-include egid_core *.txt
 recursive-include egid_core *.woff2
+recursive-include egid_core *.png *.jpg *.webmanifest LICENSE

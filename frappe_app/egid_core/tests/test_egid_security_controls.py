@@ -464,7 +464,7 @@ class TestEGIDSecurityControls(FrappeTestCase):
             with self.assertRaises(frappe.PermissionError):
                 require_finance_operator("test.generic.error")
         message = thrown.call_args.args[0]
-        self.assertIn("غير مصرح", message)
+        self.assertIn("not authorized", message)
         self.assertNotIn("EGID Owner", message)
         self.assertNotIn("EGID Finance Officer", message)
 

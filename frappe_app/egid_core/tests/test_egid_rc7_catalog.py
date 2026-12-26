@@ -34,7 +34,7 @@ class TestEGIDRC7Catalog(FrappeTestCase):
         self.assertEqual(len(result["operating_workflows"]), 7)
         self.assertTrue(all("reference_cost" not in stage for stage in result["project_stages"]))
         self.assertTrue(all("reference_duration" not in stage for stage in result["project_stages"]))
-        self.assertIn("لا تمثل حالة تشغيلية", result["notice"])
+        self.assertIn("do not represent an operational status", result["notice"])
 
     def test_internal_reference_catalog_can_show_source_values_only_as_reference(self):
         from egid_core.api.v1 import rc7_catalog

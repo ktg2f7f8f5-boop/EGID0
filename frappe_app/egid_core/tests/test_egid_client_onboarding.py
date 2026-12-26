@@ -29,6 +29,7 @@ class TestEGIDClientOnboarding(FrappeTestCase):
         with (
             patch.object(onboarding.frappe.db, "exists", return_value=False),
             patch("egid_core.api.v1.onboarding.frappe.cache", return_value=_cache_mock()),
+            patch.object(onboarding, "_", side_effect=lambda text: text),
             patch.object(onboarding.frappe, "get_doc", return_value=doc) as get_doc,
             patch.object(onboarding.frappe, "get_roles") as get_roles,
         ):

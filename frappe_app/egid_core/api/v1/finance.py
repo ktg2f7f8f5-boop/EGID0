@@ -1,5 +1,6 @@
 """Controlled finance-policy administration for EGID."""
 import frappe
+from frappe import _
 
 
 def _require_policy_admin():
@@ -12,7 +13,7 @@ def approve_finance_policy(name):
     _require_policy_admin()
     doc = frappe.get_doc("EGID Finance Policy", name)
     if doc.status != "Draft":
-        frappe.throw("لا يمكن اعتماد إلا سياسة في حالة مسودة.")
+        frappe.throw(_("لا يمكن اعتماد إلا سياسة في حالة مسودة."))
     doc.status = "Approved"
     doc.approved_by = frappe.session.user
     doc.approved_on = frappe.utils.now_datetime()
@@ -26,7 +27,7 @@ def retire_finance_policy(name):
     _require_policy_admin()
     doc = frappe.get_doc("EGID Finance Policy", name)
     if doc.status != "Approved":
-        frappe.throw("يمكن إيقاف سياسة معتمدة فقط.")
+        frappe.throw(_("يمكن إيقاف سياسة معتمدة فقط."))
     doc.status = "Retired"
     doc.save()
     return {"name": doc.name, "status": doc.status}

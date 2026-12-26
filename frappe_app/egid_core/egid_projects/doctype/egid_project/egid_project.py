@@ -1,4 +1,5 @@
 import frappe
+from frappe import _
 from frappe.model.document import Document
 
 
@@ -56,7 +57,7 @@ class EGIDProject(Document):
             elif "System Manager" in roles:
                 require_system_manager("project_reference_update")
             else:
-                frappe.throw("غير مصرح بتعديل روابط المشروع.", frappe.PermissionError)
+                frappe.throw(_("غير مصرح بتعديل روابط المشروع."), frappe.PermissionError)
         elif getattr(frappe.flags, "egid_project_workflow_action", False):
             from egid_core.security import require_verification_officer, require_project_manager
             if "EGID Verification Officer" in roles:
@@ -79,7 +80,7 @@ class EGIDProject(Document):
             from egid_core.security import require_project_manager
             require_project_manager("project_domain_assignment")
         else:
-            frappe.throw("تعديل المشروع متاح لمدير المشروع أو من خلال إجراء مراجعة مخول.", frappe.PermissionError)
+            frappe.throw(_("تعديل المشروع متاح لمدير المشروع أو من خلال إجراء مراجعة مخول."), frappe.PermissionError)
 
         from egid_core.security import validate_project_assignee
         if self.is_new() and self.project_manager:
@@ -87,32 +88,32 @@ class EGIDProject(Document):
                 self.project_manager, {"EGID Project Manager"}, "project_manager_initial_assignment"
             )
         if self.estimated_investment is not None and self.estimated_investment < 0:
-            frappe.throw("لا يمكن أن تكون قيمة الاستثمار التقديرية سالبة.")
+            frappe.throw(_("لا يمكن أن تكون قيمة الاستثمار التقديرية سالبة."))
 
         if self.target_completion_date and self.target_start_date:
             if self.target_completion_date < self.target_start_date:
-                frappe.throw("تاريخ الإنجاز المستهدف لا يمكن أن يسبق تاريخ البدء المستهدف.")
+                frappe.throw(_("تاريخ الإنجاز المستهدف لا يمكن أن يسبق تاريخ البدء المستهدف."))
 
         if self.actual_completion_date and self.actual_start_date:
             if self.actual_completion_date < self.actual_start_date:
-                frappe.throw("تاريخ الإنجاز الفعلي لا يمكن أن يسبق تاريخ البدء الفعلي.")
+                frappe.throw(_("تاريخ الإنجاز الفعلي لا يمكن أن يسبق تاريخ البدء الفعلي."))
 
         if self.project_status == "Completed" and not self.actual_completion_date:
-            frappe.throw("يلزم تسجيل تاريخ الإنجاز الفعلي قبل إغلاق المشروع كمكتمل.")
+            frappe.throw(_("يلزم تسجيل تاريخ الإنجاز الفعلي قبل إغلاق المشروع كمكتمل."))
 
         if self.project_status in ("Cancelled", "Archived") and not self.last_status_note:
-            frappe.throw("يلزم تسجيل مبرر قبل إلغاء المشروع أو أرشفته.")
+            frappe.throw(_("يلزم تسجيل مبرر قبل إلغاء المشروع أو أرشفته."))
 
         seen = set()
         for row in self.references or []:
             doctype = REFERENCE_DOCTYPES.get(row.reference_type)
             if not doctype:
-                frappe.throw("نوع السجل المرتبط غير معتمد ضمن مراجع المشروع.")
+                frappe.throw(_("نوع السجل المرتبط غير معتمد ضمن مراجع المشروع."))
             if not row.reference_name or not frappe.db.exists(doctype, row.reference_name):
-                frappe.throw("السجل المرتبط غير موجود: {0}".format(row.reference_name or ""))
+                frappe.throw(_("السجل المرتبط غير موجود: {0}").format(row.reference_name or ""))
             key = (doctype, row.reference_name)
             if key in seen:
-                frappe.throw("لا يمكن ربط السجل نفسه بالمشروع أكثر من مرة.")
+                frappe.throw(_("لا يمكن ربط السجل نفسه بالمشروع أكثر من مرة."))
             seen.add(key)
 
         previous = self.get_doc_before_save() if not self.is_new() else None
@@ -131,27 +132,27 @@ class EGIDProject(Document):
                     "project_responsibility_assignee",
                 )
             elif responsibility.assigned_user:
-                frappe.throw("لا يجوز إسناد مستخدم داخلي عندما تكون المسؤولية على العميل أو جهة خارجية أو مؤجلة.")
+                frappe.throw(_("لا يجوز إسناد مستخدم داخلي عندما تكون المسؤولية على العميل أو جهة خارجية أو مؤجلة."))
             if (
                 responsibility.responsibility == "Client Internal Team"
                 and responsibility.status in ("In Progress", "Under Review", "Completed")
                 and not responsibility.client_responsible_name
             ):
-                frappe.throw("يرجى تحديد مسؤول فريق العميل الداخلي قبل بدء التنفيذ.")
+                frappe.throw(_("يرجى تحديد مسؤول فريق العميل الداخلي قبل بدء التنفيذ."))
             if responsibility.responsibility == "External Approved Party":
                 if not responsibility.external_provider_verified or not responsibility.external_agreement_signed or not responsibility.external_agreement_file:
-                    frappe.throw("لا يجوز بدء الجهة الخارجية قبل التحقق وتوقيع الاتفاق المكتوب.")
+                    frappe.throw(_("لا يجوز بدء الجهة الخارجية قبل التحقق وتوقيع الاتفاق المكتوب."))
                 if not frappe.db.exists("File", {"file_url": responsibility.external_agreement_file, "is_private": 1}):
-                    frappe.throw("يجب حفظ اتفاق الجهة الخارجية كمرفق خاص.")
+                    frappe.throw(_("يجب حفظ اتفاق الجهة الخارجية كمرفق خاص."))
             if responsibility.requirement_status in ("Not Required", "Deferred") and responsibility.responsibility != "Deferred / Not Required":
-                frappe.throw("يجب أن تتوافق حالة المتطلب مع جهة المسؤولية المؤجلة أو غير المطلوبة.")
+                frappe.throw(_("يجب أن تتوافق حالة المتطلب مع جهة المسؤولية المؤجلة أو غير المطلوبة."))
             if responsibility.responsibility == "Deferred / Not Required" and responsibility.requirement_status not in ("Not Required", "Deferred"):
-                frappe.throw("لا يمكن تأجيل مسؤولية لمتطلب مطلوب أو اختياري.")
+                frappe.throw(_("لا يمكن تأجيل مسؤولية لمتطلب مطلوب أو اختياري."))
             old_responsibility = previous_responsibilities.get(responsibility.name)
             status_changed = not old_responsibility or old_responsibility.status != responsibility.status
             if status_changed and responsibility.status == "Completed":
                 if not getattr(frappe.flags, "egid_project_responsibility_action", False):
-                    frappe.throw("اعتماد إتمام بند المسؤولية يتم حصرياً من خلال إجراء المراجعة المعتمد.", frappe.PermissionError)
+                    frappe.throw(_("اعتماد إتمام بند المسؤولية يتم حصرياً من خلال إجراء المراجعة المعتمد."), frappe.PermissionError)
                 from egid_core.security import require_verification_officer
                 require_verification_officer("project_responsibility_completion")
                 if not responsibility.completed_by:
@@ -160,7 +161,7 @@ class EGIDProject(Document):
                 old_responsibility or responsibility.status not in ("Not Started", "Deferred")
             ):
                 if not getattr(frappe.flags, "egid_project_responsibility_action", False):
-                    frappe.throw("تغيير حالة بند المسؤولية يتم حصرياً من خلال إجراء دورة العمل المعتمد.", frappe.PermissionError)
+                    frappe.throw(_("تغيير حالة بند المسؤولية يتم حصرياً من خلال إجراء دورة العمل المعتمد."), frappe.PermissionError)
                 from egid_core.security import require_project_manager
                 require_project_manager("project_responsibility_workflow")
                 responsibility.completed_by = None
@@ -173,13 +174,13 @@ class EGIDProject(Document):
                     "project_milestone_assignee",
                 )
             if milestone.status == "Completed" and not milestone.completed_on:
-                frappe.throw("يلزم تسجيل تاريخ إتمام كل مرحلة مكتملة.")
+                frappe.throw(_("يلزم تسجيل تاريخ إتمام كل مرحلة مكتملة."))
             if milestone.status != "Completed" and milestone.completed_on:
-                frappe.throw("تاريخ الإتمام لا يستخدم إلا للمرحلة المكتملة.")
+                frappe.throw(_("تاريخ الإتمام لا يستخدم إلا للمرحلة المكتملة."))
             old_milestone = previous_milestones.get(milestone.name)
             if old_milestone and old_milestone.status != milestone.status:
                 if not getattr(frappe.flags, "egid_project_milestone_action", False):
-                    frappe.throw("تغيير حالة المعلم يتم حصرياً من خلال إجراء دورة العمل المعتمد.", frappe.PermissionError)
+                    frappe.throw(_("تغيير حالة المعلم يتم حصرياً من خلال إجراء دورة العمل المعتمد."), frappe.PermissionError)
                 if milestone.status == "Completed":
                     from egid_core.security import require_verification_officer
                     require_verification_officer("project_milestone_document_completion")
@@ -200,7 +201,7 @@ class EGIDProject(Document):
                 or self.project_stage != previous.project_stage
             ):
                 if not getattr(frappe.flags, "egid_project_workflow_action", False):
-                    frappe.throw("تغيير حالة المشروع أو مرحلته يتم حصرياً من خلال إجراءات دورة العمل المعتمدة.")
+                    frappe.throw(_("تغيير حالة المشروع أو مرحلته يتم حصرياً من خلال إجراءات دورة العمل المعتمدة."))
                 delivery_approval = (
                     self.project_status == "Completed" and previous.project_status != "Completed"
                 ) or (
@@ -214,7 +215,7 @@ class EGIDProject(Document):
                     require_project_manager("project_document_workflow_change")
             if previous and self.project_manager != previous.project_manager:
                 if not getattr(frappe.flags, "egid_project_manager_assignment_action", False):
-                    frappe.throw("تغيير مدير المشروع يتم حصرياً من خلال إجراء الإسناد المعتمد.", frappe.PermissionError)
+                    frappe.throw(_("تغيير مدير المشروع يتم حصرياً من خلال إجراء الإسناد المعتمد."), frappe.PermissionError)
                 validate_project_assignee(
                     self.project_manager, {"EGID Project Manager"}, "project_manager_assignment"
                 )
@@ -223,4 +224,4 @@ class EGIDProject(Document):
                 or self.finance_officer != previous.finance_officer
             ):
                 if not getattr(frappe.flags, "egid_project_domain_owner_action", False):
-                    frappe.throw("تغيير مسؤولي الوساطة والمالية يتم حصرياً من خلال إجراء الإسناد المعتمد.")
+                    frappe.throw(_("تغيير مسؤولي الوساطة والمالية يتم حصرياً من خلال إجراء الإسناد المعتمد."))
