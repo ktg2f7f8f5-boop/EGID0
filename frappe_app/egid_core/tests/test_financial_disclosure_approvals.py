@@ -9,6 +9,10 @@ from egid_core.api.v1 import projects, requests
 
 class TestFinancialDisclosureApprovals(unittest.TestCase):
     def setUp(self):
+        # Administrator is always denied, so the actor must not depend on earlier tests.
+        actor = patch.dict(requests.frappe.session, {"user": "disclosure-actor@example.test"})
+        actor.start()
+        self.addCleanup(actor.stop)
         self.doc = SimpleNamespace(
             name="SR-TEST-0001",
             finance_review_status="Pending Review",

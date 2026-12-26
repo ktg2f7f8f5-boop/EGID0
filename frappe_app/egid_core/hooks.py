@@ -67,6 +67,11 @@ has_permission = {
     "Comment": "egid_core.permissions.egid_comment_has_permission",
 }
 
+doc_events = {
+    # Covers every upload route, including Frappe's own upload_file endpoint.
+    "File": {"before_insert": "egid_core.security.deny_external_file_upload"},
+}
+
 # Frappe Desk is the primary staff/administration interface. Frappe Web Portal is
 # the default customer/expert experience; do not add parallel frontend workflows.
 
