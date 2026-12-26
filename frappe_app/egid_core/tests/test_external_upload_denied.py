@@ -1,4 +1,4 @@
-"""Customers cannot add files through any Frappe route."""
+"""Customers and the read-only auditor cannot add files through any Frappe route."""
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
@@ -32,3 +32,9 @@ class TestExternalUploadDenied(FrappeTestCase):
         staff = self._user("egid-upload-staff@example.test", "EGID Project Manager", "System User")
         frappe.set_user(staff)
         self.assertTrue(self._insert_file().name)
+
+    def test_read_only_auditor_upload_is_denied(self):
+        auditor = self._user("egid-upload-auditor@example.test", "EGID Read Only Auditor", "System User")
+        frappe.set_user(auditor)
+        with self.assertRaises(frappe.PermissionError):
+            self._insert_file()
