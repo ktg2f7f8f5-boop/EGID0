@@ -94,9 +94,14 @@ class TestEGIDFoundation(FrappeTestCase):
                 field = meta.get_field(fieldname)
                 self.assertIsNotNone(field, f"{doctype}.{fieldname}")
                 self.assertEqual(field.permlevel, 1, f"{doctype}.{fieldname}")
+            # Deals are written by the brokerage operator only; System Manager may read them.
+            writers = {"EGID Brokerage Officer"}
+            if doctype != "EGID Brokerage Deal":
+                writers.add("System Manager")
             for role in ("System Manager", "EGID Brokerage Officer"):
                 permissions = [p for p in meta.permissions if p.role == role and p.permlevel == 1]
-                self.assertTrue(any(p.read and p.write for p in permissions), f"{doctype}: {role}")
+                self.assertTrue(any(p.read for p in permissions), f"{doctype}: {role}")
+                self.assertEqual(any(p.write for p in permissions), role in writers, f"{doctype}: {role}")
             auditor = [p for p in meta.permissions if p.role == "EGID Read Only Auditor" and p.permlevel == 1]
             self.assertFalse(any(p.read or p.write for p in auditor), doctype)
 

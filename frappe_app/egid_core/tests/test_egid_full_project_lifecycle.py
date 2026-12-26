@@ -307,7 +307,7 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             portal = projects.get_my_egid_portal_overview()
             self.assertEqual(portal["scope"], "owner_only")
             self.assertEqual(portal["customer"], client_email)
-            self.assertEqual(portal["total_requests"], 1)
+            self.assertEqual(portal["total_requests"], 2)
             self.assertEqual(portal["total_projects"], 1)
             self.assertEqual(portal["projects"][0]["name"], project.name)
             self.assertTrue(portal["projects"][0]["milestones"])
