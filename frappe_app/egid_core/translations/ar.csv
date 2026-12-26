@@ -37,9 +37,11 @@ Accepted,مقبول
 Accepted Offer,العرض المقبول
 Accepted On,تاريخ القبول
 Accepted offers require an acceptance timestamp.,تتطلب العروض المقبولة تسجيل وقت القبول.
+Account That Owns the Records,الحساب صاحب السجلات
 Accountable project milestones and due dates,مراحل إنجاز المشروع ومسؤولوها ومواعيد استحقاقها
 Accounting & Tax,المحاسبة والضرائب
 Accounting Office,مكتب محاسبة
+Action,الإجراء
 Active,نشط
 Active leases,الحجوزات النشطة
 Actual Completion Date,تاريخ الإكمال الفعلي
@@ -76,8 +78,11 @@ Appointment Status,حالة الموعد
 Approval,الاعتماد
 Approval Audit,سجل تدقيق الاعتماد
 Approval Status,حالة الاعتماد
+Approvals,الموافقات
 Approve CAD boundary,اعتماد حدود CAD
 Approve EGID client,اعتماد عميل EGID
+Approve access,الموافقة على الاطلاع
+Approve and send to owner,موافقة وإرسال إلى المالك
 Approve boundary,اعتماد الحدود
 Approve product,اعتماد المنتج
 Approve the V16 lifecycle mapping before publishing this stage template.,اعتمد الربط بدورة الحياة في V16 قبل نشر قالب المرحلة هذا.
@@ -87,6 +92,8 @@ Approved By,اعتمده
 Approved Expert Login User,حساب دخول الخبير المعتمد
 Approved Expert Profile,ملف الخبير المعتمد
 Approved On,تاريخ الاعتماد
+Approved by Manager,موافقة المدير
+Approved by Owner,موافقة المالك
 Approved for Public Service Listing,معتمد للظهور في قائمة الخدمات العامة
 Arabic Button,الزر بالعربية
 Arabic Category,الفئة بالعربية
@@ -147,6 +154,7 @@ Available,متاح
 Available From,متاح من
 Available Until,متاح حتى
 Awaiting Finance Review,بانتظار المراجعة المالية
+Awaiting Owner,بانتظار المالك
 Awaiting Payment Review,بانتظار مراجعة الدفع
 Awaiting Reference,بانتظار المرجع
 Backup manager,المدير البديل
@@ -155,6 +163,8 @@ Bilingual & Commercial Data,البيانات التجارية باللغتين
 Block Number,رقم البلوك
 Block Size,حجم العنصر
 Blocked,متعثر
+"Both Work for This Company, Verified",تم التحقق من أن الاثنين يعملان في هذه الشركة
+Both accounts must be active EGID customer accounts.,يجب أن يكون الحسابان حسابي عملاء نشطين في EGID.
 Both valid coordinates are required before verification.,يلزم إدخال الإحداثيين معًا بشكل صالح قبل التحقق.
 Bottom,أسفل
 Boundary,الحدود
@@ -219,6 +229,8 @@ Checking private runtime…,جارٍ فحص بيئة التشغيل الخاصة
 Checksum verified,تم التحقق من البصمة
 Choose a supported coordinate source.,اختر مصدر إحداثيات مدعومًا.
 Choose a supported settlement confirmation type.,اختر نوع تأكيد تسوية مدعومًا.
+Choose approve or reject.,اختر الموافقة أو الرفض.
+Choose two different accounts.,اختر حسابين مختلفين.
 Circuit breaker,قاطع الدائرة
 City,المدينة
 Civil Defense / Fire Approval,موافقة الحماية المدنية والحريق
@@ -234,7 +246,10 @@ Client Phone,هاتف العميل
 Client User,مستخدم العميل
 Client and Ownership,العميل والملكية
 Closed,مغلق
+Closed By,أغلقه
 Closed On,تاريخ الإغلاق
+Closing Reason,سبب الإغلاق
+Colleague Who May View,الزميل المسموح له بالاطلاع
 Commission,العمولة
 Commission Amount,مبلغ العمولة
 Commission Basis,أساس العمولة
@@ -267,6 +282,8 @@ Configured providers,مقدمو الخدمة المضبوطون
 Confirm,تأكيد
 Confirm Settlement,تأكيد التسوية
 Confirm output,تأكيد المخرجات
+Confirm that both work for this company and that the records' owner agreed to share.,أكّد أن الاثنين يعملان في هذه الشركة وأن صاحب السجلات وافق على المشاركة.
+Confirm that you reviewed the reason and the manager's checks.,أكّد أنك راجعت السبب وما تحقق منه المدير.
 Confirm the CAD drawing units before calibration.,أكّد وحدات رسم CAD قبل المعايرة.
 Confirmed,مؤكد
 Confirmed Consultation Calendar Event,حدث الاستشارة المؤكد في التقويم
@@ -355,6 +372,7 @@ Decision must be Approved or Rejected.,يجب أن يكون القرار «مع�
 Decision must be Verified or Rejected.,يجب أن يكون القرار «مُتحقق منه» أو «مرفوض».
 Deferred,مؤجل
 Deferred / Not Required,مؤجل / غير مطلوب
+Deleted,تم الحذف
 Deleted: {0}. Hidden because customers requested them: {1},حُذف: {0}. أُخفي لوجود طلبات عملاء عليه: {1}
 Demo Product,منتج تجريبي
 Derived WGS84 map coordinates from the target projected CRS. Exposed publicly only after calibration and boundary approval.,إحداثيات خريطة WGS84 مشتقة من نظام الإحداثيات المستهدف. لا تظهر للعامة إلا بعد المعايرة واعتماد الحدود.
@@ -396,6 +414,7 @@ EGID Expert Profile,ملف خبير EGID
 EGID Expert Session,جلسة خبير EGID
 EGID Finance Officer,المسؤول المالي في EGID
 EGID Finance Policy,السياسة المالية لـ EGID
+EGID Governance Log,سجل الحوكمة
 EGID Hidden Block,عنصر مخفي في الموقع
 EGID Industrial Asset,أصل صناعي EGID
 EGID License Compliance Record,سجل ترخيص وامتثال EGID
@@ -416,6 +435,7 @@ EGID Responsible User,المستخدم المسؤول في EGID
 EGID Review,مراجعة EGID
 EGID Service Catalog Item,بند كتالوج خدمات EGID
 EGID Service Request,طلب خدمة EGID
+EGID Shared Access,اطلاع مشترك
 EGID Site Section,قسم في الموقع
 EGID Site Text,نص الموقع
 EGID Store Product,منتج متجر EGID
@@ -437,6 +457,8 @@ ERPNext Payment Entry,قيد دفع ERPNext
 ERPNext Sales Invoice,فاتورة مبيعات ERPNext
 ERPNext invoice integration is not enabled. A free-text reference cannot mark a commission Invoiced.,ربط فواتير ERPNext غير مفعّل. لا يمكن لمرجع مكتوب يدويًا أن يجعل العمولة «تمت الفوترة».
 Each assigned manager must hold a dedicated EGID human-supervisor role.,يجب أن يحمل كل مدير معيَّن دور مشرف بشري مخصصًا في EGID.
+Edited,تم التعديل
+Edited Fields,الحقول المعدلة
 Effective From,سارية من
 Effective To,سارية حتى
 Electrical Capacity (kVA),القدرة الكهربائية (kVA)
@@ -444,6 +466,7 @@ Electrical Connection Status,حالة توصيل الكهرباء
 Email,البريد الإلكتروني
 Enabled,مفعّل
 End Date,تاريخ النهاية
+Ends On,ينتهي في
 Energy & Operations,الطاقة وحلول التشغيل
 Engineering,الهندسة
 Engineering & Design,الهندسة والتصميم
@@ -544,6 +567,7 @@ Google Maps link,رابط خرائط Google
 Google Maps shared location,موقع مشترك من خرائط Google
 Governance and Audit,الحوكمة والتدقيق
 Governance and Notes,الحوكمة والملاحظات
+Governance records cannot be changed or deleted.,لا يمكن تعديل سجلات الحوكمة أو حذفها.
 Governed RC7 stage content mapped to canonical V16 lifecycle stages,محتوى مراحل RC7 الخاضع للحوكمة ومربوط بمراحل V16 المعتمدة
 Governed reference workflows for industrial service delivery,مسارات مرجعية خاضعة للحوكمة لتقديم الخدمات الصناعية
 Governorate,المحافظة
@@ -558,6 +582,7 @@ Human review queue is unavailable; verify the assigned manager identity.,قائ�
 Human review required,تلزم مراجعة بشرية
 Human supervision history,سجل الإشراف البشري
 Human-supervised AI operations,عمليات ذكاء اصطناعي بإشراف بشري
+I reviewed the reason and the manager's checks,راجعت السبب وما تحقق منه المدير
 Identified,تم التحديد
 Identity Verified,تم التحقق من الهوية
 Image,الصورة
@@ -636,6 +661,7 @@ Latitude must be between -90 and 90.,يجب أن يكون خط العرض بين
 Lead Time (Days),مدة التوريد (بالأيام)
 Lead Time Verified,تم التحقق من مدة التوريد
 Lease,إيجار
+Leave empty for no end date.,اتركه فارغًا إذا لم يكن له تاريخ انتهاء.
 Leave empty to remove the text from the site. Delete this record to restore the original.,اتركه فارغًا لإزالة النص من الموقع. احذف هذا السجل لاسترجاع الأصل.
 Legal,قانوني
 Legal Consultation,استشارة قانونية
@@ -680,6 +706,7 @@ Longitude must be between -180 and 180.,يجب أن يكون خط الطول ب�
 Lost,مفقودة
 Low,منخفضة
 Made to Order,يُصنع عند الطلب
+Manager Approval Time,وقت موافقة المدير
 Manager assigned,تم تعيين المدير
 Mandate,التفويض
 Mandate Reference,مرجع التفويض
@@ -788,6 +815,7 @@ On Hold,معلّق
 Online,عبر الإنترنت
 Only EGID AI Operations Managers may assign or change agent managers.,يمكن لمديري عمليات الذكاء الاصطناعي في EGID فقط تعيين مديري الوكلاء أو تغييرهم.
 Only a calculated CAD calibration awaiting review can be decided.,يمكن البت فقط في معايرة CAD محسوبة وبانتظار المراجعة.
+Only a draft can be deleted. Revoke the access instead.,يمكن حذف المسودة فقط. ألغِ الاطلاع بدلًا من ذلك.
 Only an unpublished stage template can be mapped.,يمكن ربط قالب مرحلة غير منشور فقط.
 Only approved reference templates can be published.,يمكن نشر القوالب المرجعية المعتمدة فقط.
 Only approved service content can be published.,يمكن نشر محتوى الخدمة المعتمد فقط.
@@ -831,8 +859,10 @@ Out of Stock,غير متوفر حاليًا
 Owner / senior management fallback — direct manager required,الرجوع إلى المالك / الإدارة العليا — يلزم مدير مباشر
 Owner Approval Note,ملاحظة اعتماد المالك
 Owner Approval Status,حالة اعتماد المالك
+Owner Approval Time,وقت موافقة المالك
 Owner Approved By,اعتمده المالك
 Owner Approved On,تاريخ اعتماد المالك
+Owner Confirmed the Conditions,أكد المالك استيفاء الشروط
 Owner Reference (Unverified),مرجع المسؤول (غير مُتحقق منه)
 Owner decision must be Approved or Rejected.,يجب أن يكون قرار المالك «معتمد» أو «مرفوض».
 Owner decision must remain pending until Finance review is complete.,يجب أن يبقى قرار المالك قيد الانتظار حتى تكتمل المراجعة المالية.
@@ -959,6 +989,7 @@ RC7 reference template {0} by {1}.,القالب المرجعي RC7 ‏{0} بوا
 RC7 reference templates are retained for audit and cannot be deleted.,تُحفظ قوالب RC7 المرجعية للتدقيق ولا يمكن حذفها.
 Raw source drawing coordinates. Never interpret as GPS until calibrated against survey controls.,إحداثيات الرسم الأصلي الخام. لا تُفسَّر كإحداثيات GPS قبل معايرتها على نقاط ضبط مساحية.
 Reason,السبب
+Reason Recorded,تم تسجيل السبب
 Reassign,إعادة إسناد
 Reassign task,إعادة إسناد المهمة
 Reassign task to an eligible substitute,إعادة إسناد المهمة إلى بديل مؤهل
@@ -988,6 +1019,7 @@ Recorded On,تاريخ التسجيل
 Recorded at,وقت التسجيل
 Recorded receipts cannot exceed the commission amount.,لا يمكن أن تتجاوز الإيصالات المسجلة مبلغ العمولة.
 Recording verified settlement…,جارٍ تسجيل التسوية المُتحقق منها…
+Records Owner Agreed to Share,وافق صاحب السجلات على المشاركة
 Reference pin,النقطة المرجعية
 Reference template changes require a dedicated Project Manager or System Manager.,تتطلب تغييرات القوالب المرجعية مدير مشروعات أو مدير نظام مخصصًا.
 Refresh,تحديث
@@ -996,6 +1028,7 @@ Reinforced Concrete,خرسانة مسلحة
 Reinstate EGID client,إعادة تفعيل عميل EGID
 Reject CAD boundary,رفض حدود CAD
 Reject Settlement,رفض التسوية
+Reject access,رفض الاطلاع
 Reject boundary,رفض الحدود
 Reject registration,رفض التسجيل
 Rejected,مرفوض
@@ -1050,7 +1083,10 @@ Review scope,نطاق المراجعة
 "Review, publication and indexing fields can only change through EGID approval actions.",لا يمكن تغيير حقول المراجعة والنشر والفهرسة إلا عبر إجراءات اعتماد EGID.
 Reviewed By,راجعه
 Reviewed On,تاريخ المراجعة
+Revoke access,إلغاء الاطلاع
+Revoked,ملغي
 Role-scoped overview of the EGID project portfolio,نظرة عامة على مشروعات EGID حسب الدور
+Roles,الأدوار
 Runtime request failed.,فشل طلب بيئة التشغيل.
 Sale,بيع
 Sales Invoice,فاتورة مبيعات
@@ -1096,6 +1132,7 @@ Settlement evidence must be stored as a private file.,يجب حفظ إثبات �
 Settlement receipt details are immutable after recording.,لا يمكن تعديل بيانات إيصال التسوية بعد تسجيلها.
 Settlement receipt must reference a consultation request.,يجب أن يشير إيصال التسوية إلى طلب استشارة.
 Settlement receipts are append-only; use the authorized owner or finance workflow.,إيصالات التسوية للإضافة فقط؛ استخدم المسار المصرّح به للمالك أو المالية.
+Shared access can only change through its approval actions.,لا يتغير الاطلاع المشترك إلا من خلال إجراءات الموافقة.
 Show in store,إظهار في المتجر
 Showing projects assigned to your EGID role.,تظهر المشروعات المسندة إلى دورك في EGID.
 Showing the EGID project portfolio.,تظهر محفظة مشروعات EGID.
@@ -1117,6 +1154,8 @@ Specialties,التخصصات
 Stable EGID reference for controlled imports and duplicate prevention.,مرجع EGID ثابت لضبط الاستيراد ومنع التكرار.
 Stage,المرحلة
 Start Date,تاريخ البداية
+State Changes,تغييرات الحالة
+State changed,تغيرت الحالة
 Status,الحالة
 Steel,حديد
 Stock Status,حالة التوفر
@@ -1184,6 +1223,7 @@ The assistant service needs administrator configuration.,خدمة المساعد
 The assistant took too long to respond. Please try again.,استغرق المساعد وقتًا طويلًا للرد. حاول مرة أخرى.
 The brokerage offer case link changed; reload and retry.,تغيّر ارتباط العرض بحالة الوساطة؛ أعد التحميل وحاول مرة أخرى.
 The configured Gemini model identifier is invalid.,معرّف نموذج Gemini المضبوط غير صالح.
+The end date has already passed.,تاريخ الانتهاء مضى بالفعل.
 The hidden block needs a title.,يلزم عنوان للعنصر المخفي.
 The image must be a public file uploaded to EGID.,يجب أن تكون الصورة ملفًا عامًا مرفوعًا على EGID.
 The internal EGID assistant is restricted to authorized staff and reviewers.,مساعد EGID الداخلي مقصور على الموظفين والمراجعين المصرّح لهم.
@@ -1191,8 +1231,10 @@ The internal EGID assistant requires a dedicated role identity.,يتطلب مس�
 The issued commission and its approved deal/mandate snapshot are immutable.,لا يمكن تعديل العمولة الصادرة أو بيانات الصفقة والتفويض المعتمدة الخاصة بها.
 The linked account must have the EGID Expert role.,يجب أن يحمل الحساب المرتبط دور خبير EGID.
 The linked item or supplier is disabled.,الصنف أو المورّد المرتبط موقوف.
+The manager and the owner must be two different people.,يجب أن يكون المدير والمالك شخصين مختلفين.
 The original text is required.,النص الأصلي مطلوب.
 The owner approver must be independent from the Finance reviewer.,يجب أن يكون معتمِد المالك مستقلًا عن المراجع المالي.
+The person who prepared this record cannot approve it. Another authorized person must do it.,لا يمكن لمن أعد هذا السجل اعتماده. يجب أن يعتمده شخص آخر مخوّل.
 The private EGID agent runtime connection is not configured.,الاتصال ببيئة تشغيل وكلاء EGID الخاصة غير مُعدّ.
 The private EGID agent runtime is temporarily unavailable.,بيئة تشغيل وكلاء EGID الخاصة غير متاحة مؤقتًا.
 The private EGID agent runtime returned an invalid response.,أعادت بيئة تشغيل وكلاء EGID الخاصة استجابة غير صالحة.
@@ -1210,8 +1252,10 @@ The server could not return the project overview. No project data was changed.,�
 The settlement receipt commission link changed; reload and retry.,تغيّر ارتباط إيصال التسوية بالعمولة؛ أعد التحميل وحاول مرة أخرى.
 The uploaded file exceeds the maximum allowed size of 10 MB.,يتجاوز الملف المرفوع الحد الأقصى المسموح وهو 10 ميجابايت.
 The uploaded file is empty.,الملف المرفوع فارغ.
+This action is not available in the current status.,هذا الإجراء غير متاح في الحالة الحالية.
 This action is not available in the product's current status.,هذا الإجراء غير متاح في حالة المنتج الحالية.
 This asset is not available for inquiry.,هذا الأصل غير متاح للاستفسار.
+This colleague will see a summary of the other account's requests and projects. Approve?,سيرى هذا الزميل ملخص طلبات ومشروعات الحساب الآخر. هل توافق؟
 This commission settlement reference has already been recorded.,سبق تسجيل مرجع تسوية العمولة هذا.
 This consultation settlement reference has already been recorded.,سبق تسجيل مرجع تسوية الاستشارة هذا.
 This login account is already linked to another expert profile.,حساب الدخول هذا مرتبط بالفعل بملف خبير آخر.
@@ -1219,6 +1263,7 @@ This product is not available for quotation requests.,هذا المنتج غير
 This receipt has already received an owner decision.,صدر قرار المالك بالفعل بشأن هذا الإيصال.
 This result is not approved or published.,هذه النتيجة غير معتمدة وغير منشورة.
 Thursday,الخميس
+Time,الوقت
 Top,أعلى
 Total projects,إجمالي المشروعات
 "Track authority requirements, submissions and decisions",تابع متطلبات الجهات والتقديمات والقرارات
@@ -1264,6 +1309,7 @@ Urgent,عاجلة
 Use record_consultation_payment to record a verified instalment or manual Paid confirmation.,استخدم record_consultation_payment لتسجيل دفعة مُتحقق منها أو تأكيد السداد يدويًا.
 Use the CAD source vertex list P1–P4 from the supplied drawing. Confirm units and point order before submitting.,استخدم قائمة رؤوس CAD المصدر من P1 إلى P4 من الرسم المقدَّم. أكّد الوحدات وترتيب النقاط قبل الإرسال.
 Use the finance-only record_consultation_payment workflow; customer payment submissions are disabled.,استخدم إجراء record_consultation_payment المخصص للمالية؛ إرسال الدفعات من العملاء معطّل.
+User,المستخدم
 Utilities Connection,توصيل المرافق
 V16 Stage Mapping Review,مراجعة الربط بمراحل V16
 Valid From,صالح من

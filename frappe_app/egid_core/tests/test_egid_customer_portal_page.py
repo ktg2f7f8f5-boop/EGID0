@@ -53,6 +53,7 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
             patch.dict(frappe.session, {"user": "client@example.test"}),
             patch("egid_core.api.v1.projects.frappe.get_roles", return_value=["EGID Client"]),
             patch("egid_core.api.v1.projects.frappe.get_all", side_effect=[[frappe._dict(name="REQ-1")], [], [], []]) as get_all,
+            patch("egid_core.api.v1.shared_access.shared_with", return_value={"requests": [], "projects": []}),
         ):
             result = projects.get_my_egid_portal_overview()
 

@@ -364,6 +364,8 @@ def review_asset(asset, decision, notes=None):
     notes = _clean_text(notes, _("Internal notes"), MAX_TEXT_LENGTH)
     if decision not in ("Verified", "Rejected"):
         frappe.throw(_("Decision must be Verified or Rejected."))
+    if decision == "Rejected" and not notes:
+        frappe.throw(_("A reason is required."))
 
     doc = frappe.get_doc("EGID Industrial Asset", asset)
     if doc.publication_status == "Published":

@@ -5,9 +5,9 @@
 (function (window, document) {
   "use strict";
   const root = document.documentElement;
-  const embedded = document.getElementById("egid-site-content");
+  const embedded = window.EGID_SITE_CONTENT;
   const EMPTY = { texts: { ar: {}, en: {} }, hidden: [], sections: [] };
-  let content = embedded ? JSON.parse(embedded.textContent) : EMPTY;
+  let content = embedded || EMPTY;
   let editing = false;
   const lang = () => (root.lang || "ar").startsWith("en") ? "en" : "ar";
   const tr = (arabic, english) => lang() === "ar" ? arabic : english;

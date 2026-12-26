@@ -117,13 +117,21 @@
   const requestsSection = (data, filter) => section(tr("طلباتي", "My requests"),
     data.requests.filter(filter || (() => true)).map(requestRow), tr("لا توجد طلبات بعد", "No requests yet"));
 
+  // Colleagues' records appear only after the EGID manager and owner both approve. View only.
+  const sharedSection = (data) => {
+    const shared = data.shared || { requests: [], projects: [] };
+    const from = (row) => `<small style="display:block;color:var(--gold);padding:0 12px 10px">👥 ${esc(row.colleague)}</small>`;
+    const rows = [...shared.requests.map((row) => requestRow(row) + from(row)), ...shared.projects.map((row) => projectRow(row) + from(row))];
+    return rows.length ? `<div id="egid-shared-records">${section(tr("مشترك معك من زملائك (اطلاع فقط)", "Shared by colleagues (view only)"), rows, "")}</div>` : "";
+  };
+
   const newRequestButton = (type, text) =>
     `<button class="btn" type="button" data-egid-new-request="${type}">${text}</button>`;
   const PANELS = {
-    projects: (data) => projectsSection(data),
-    workspace: (data) => requestsSection(data) + projectsSection(data)
+    projects: (data) => projectsSection(data) + sharedSection(data),
+    workspace: (data) => requestsSection(data) + projectsSection(data) + sharedSection(data)
       + newRequestButton("Service Request", tr("طلب خدمة جديد", "New service request")),
-    acc: (data) => requestsSection(data) + projectsSection(data),
+    acc: (data) => requestsSection(data) + projectsSection(data) + sharedSection(data),
     deal: (data) => requestsSection(data, (row) => row.request_type === "Industrial Opportunity")
       + newRequestButton("Industrial Opportunity", tr("طلب وساطة جديد", "New brokerage request")),
     fin: (data) => section(tr("الرسوم المعتمدة", "Approved fees"),

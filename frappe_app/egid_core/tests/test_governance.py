@@ -1,0 +1,87 @@
+"""Every EGID record leaves a trail that nobody can change, and nobody approves their own work."""
+import json
+from pathlib import Path
+
+import frappe
+from frappe.tests.utils import FrappeTestCase
+
+from egid_core import governance
+from egid_core.api.v1 import assets, content, finance
+
+
+class TestGovernance(FrappeTestCase):
+    def setUp(self):
+        self.addCleanup(frappe.set_user, "Administrator")
+
+    def _as(self, role):
+        frappe.set_user("Administrator")
+        user = frappe.get_doc({
+            "doctype": "User", "email": f"gov-{frappe.generate_hash(length=8)}@example.test", "first_name": "Governance",
+            "user_type": "System User", "send_welcome_email": 0, "roles": [{"role": role}],
+        }).insert(ignore_permissions=True).name
+        frappe.set_user(user)
+        return user
+
+    def _trail(self, doc):
+        return frappe.get_all("EGID Governance Log", {"record_type": doc.doctype, "record_name": doc.name}, ["*"], order_by="creation asc")
+
+    def _section(self):
+        return frappe.get_doc({"doctype": "EGID Site Section", "page": "home", "position": "Top",
+                               "title_ar": "سري", "title_en": "Private words", "published": 1}).insert()
+
+    def test_every_egid_record_type_is_governed(self):
+        root = Path(frappe.get_app_path("egid_core"))
+        definitions = [json.loads(path.read_text()) for path in root.glob("*/doctype/*/*.json")]
+        records = {row["name"] for row in definitions if row.get("doctype") == "DocType" and not row.get("istable")}
+        # The log cannot log itself, and the day lock is a technical booking lock without content.
+        self.assertEqual(records - {governance.LOG, "EGID Consultation Day Lock"}, set(governance.GOVERNED))
+
+    def test_create_change_and_delete_are_recorded_without_content(self):
+        user = self._as("EGID Project Manager")
+        doc = self._section()
+        doc.published = 0
+        doc.save()
+        doc.title_en = "Other words"
+        doc.save()
+        doc.delete()
+        trail = self._trail(doc)
+        self.assertEqual(sorted(row.action for row in trail), ["Created", "Deleted", "Edited", "State changed"])
+        self.assertEqual({row.user for row in trail}, {user})
+        self.assertTrue(all("EGID Project Manager" in row.roles for row in trail))
+        changed = next(row for row in trail if row.action == "State changed")
+        self.assertEqual(json.loads(changed.changes), {"published": [1, 0]})
+        self.assertNotIn("words", frappe.as_json(trail))
+
+    def test_nobody_can_change_or_delete_the_trail(self):
+        self._as("EGID Project Manager")
+        name = self._trail(self._section())[0].name
+        for user in ("Administrator", self._as("System Manager"), self._as("EGID Owner")):
+            frappe.set_user(user)
+            entry = frappe.get_doc("EGID Governance Log", name)
+            entry.user = "someone@example.test"
+            self.assertRaises(frappe.PermissionError, entry.save, ignore_permissions=True)
+            self.assertRaises(frappe.PermissionError, frappe.delete_doc, "EGID Governance Log", name, ignore_permissions=True, force=True)
+
+    def test_only_oversight_roles_can_read_the_trail(self):
+        for role, allowed in (("EGID Owner", True), ("EGID Read Only Auditor", True), ("System Manager", True),
+                              ("EGID Project Manager", False), ("EGID Finance Officer", False), ("EGID Client", False)):
+            with self.subTest(role):
+                self._as(role)
+                self.assertEqual(bool(frappe.has_permission("EGID Governance Log", "read")), allowed)
+                self.assertFalse(frappe.has_permission("EGID Governance Log", "write"))
+                self.assertFalse(frappe.has_permission("EGID Governance Log", "create"))
+
+    def test_nobody_approves_their_own_work(self):
+        user = self._as("System Manager")
+        policy = frappe.get_doc({"doctype": "EGID Finance Policy", "name": f"T-{frappe.generate_hash(length=8)}", "status": "Draft"})
+        policy.db_insert()
+        self.assertEqual(frappe.db.get_value("EGID Finance Policy", policy.name, "owner"), user)
+        self.assertRaises(frappe.PermissionError, finance.approve_finance_policy, policy.name)
+        service = frappe.get_doc({"doctype": "EGID Service Catalog Item", "name": f"T-{frappe.generate_hash(length=8)}",
+                                  "publication_status": "In Review"})
+        service.db_insert()
+        self.assertRaises(frappe.PermissionError, content.review_service_catalog_item, service.name, "Approved", "Approved")
+
+    def test_rejecting_an_asset_needs_a_reason(self):
+        self._as("EGID Verification Officer")
+        self.assertRaisesRegex(frappe.ValidationError, "reason|السبب", assets.review_asset, "any", "Rejected", " ")

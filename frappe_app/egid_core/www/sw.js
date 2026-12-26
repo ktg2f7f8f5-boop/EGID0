@@ -1,5 +1,5 @@
 // EGID Service Worker — Frappe v16 safe shell cache (served at /sw.js).
-const CACHE_VERSION = 'egid-486e08a6b813';
+const CACHE_VERSION = 'egid-bae7ea60a012';
 const CACHE_PREFIX = 'egid-';
 const SHELL = [
   '/',

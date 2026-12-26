@@ -18,6 +18,7 @@ QUEUES = {
          {"owner_approval_status": "Pending Owner Approval", "reconciliation_status": "Reconciled"}),
         ("مدفوعات استشارات تنتظر اعتمادك", "Consultation payments awaiting your approval", "EGID Service Request",
          {"finance_review_status": "Approved", "owner_approval_status": "Awaiting Finance Review"}),
+        ("طلبات اطلاع مشترك تنتظر موافقتك", "Shared access awaiting your approval", "EGID Shared Access", {"status": "Awaiting Owner"}),
         ACTIVE_PROJECTS, OPEN_SERVICE_REQUESTS,
         ("خبراء قيد المراجعة", "Experts under review", "EGID Expert Profile", {"approval_status": ["in", ["Applied", "Under Review"]]}),
         PUBLISHED_PRODUCTS,
@@ -25,6 +26,7 @@ QUEUES = {
     "System Manager": (NEW_REQUESTS, PENDING_CLIENTS, PENDING_ASSETS, NEW_INQUIRIES),
     "EGID Project Manager": (
         NEW_REQUESTS, ACTIVE_PROJECTS,
+        ("طلبات اطلاع مشترك تنتظر موافقتك", "Shared access awaiting your approval", "EGID Shared Access", {"status": "Draft"}),
         ("تراخيص تحتاج بيانات إضافية", "Licences needing more information", "EGID License Compliance Record",
          {"status": "Additional Information Required"}),
         ("منتجات متجر قيد التجهيز", "Store products in preparation", "EGID Store Product", {"publication_status": "Draft"}),

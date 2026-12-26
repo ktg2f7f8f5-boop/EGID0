@@ -48,6 +48,8 @@ def review_service_catalog_item(name, technical_review_status, legal_review_stat
     doc = frappe.get_doc("EGID Service Catalog Item", name)
     if doc.publication_status != "In Review":
         frappe.throw(_("Only service content in review can be reviewed."))
+    from egid_core.governance import refuse_self_approval
+    refuse_self_approval(doc)
     if doc.requires_technical_review and technical_review_status != "Approved":
         frappe.throw(_("Required technical review must be approved."))
     if doc.requires_legal_review and legal_review_status != "Approved":
