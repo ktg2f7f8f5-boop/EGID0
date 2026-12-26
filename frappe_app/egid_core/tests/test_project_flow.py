@@ -198,3 +198,18 @@ class TestProjectFlow(FrappeTestCase):
         other = frappe.get_doc("EGID Project", self._project())
         other.parent_project = main
         self._refused("same client account", other.save)
+
+    def test_a_public_file_cannot_support_a_responsibility(self):
+        for private in (0, 1):
+            file_url = f"/{'private/' if private else ''}files/{frappe.generate_hash(length=8)}.pdf"
+            row = frappe.new_doc("File")
+            row.update({"file_name": file_url.rsplit("/", 1)[1], "file_url": file_url, "is_private": private})
+            row.name = frappe.generate_hash(length=10)
+            row.db_insert()
+            doc = frappe.get_doc({"doctype": "EGID Project", "project_title": "Demo", "project_type": "Other", "client_name": "Demo",
+                                  "responsibilities": [{"service_area": "Licensing & Approvals", "responsibility": "Deferred / Not Required",
+                                                        "requirement_status": "Deferred", "supporting_document": file_url}]})
+            if private:
+                doc.insert()
+            else:
+                self.assertRaisesRegex(frappe.ValidationError, "private files", doc.insert)

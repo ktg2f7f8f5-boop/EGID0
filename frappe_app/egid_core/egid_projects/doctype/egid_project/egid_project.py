@@ -134,6 +134,10 @@ class EGIDProject(Document):
         } if previous else {}
         from egid_core.security import validate_project_assignee
         for responsibility in self.responsibilities or []:
+            for field in ("external_agreement_file", "supporting_document"):
+                file_url = responsibility.get(field)
+                if file_url and not frappe.db.exists("File", {"file_url": file_url, "is_private": 1}):
+                    frappe.throw(_("Project documents must be private files."))
             if responsibility.responsibility == "EGID":
                 validate_project_assignee(
                     responsibility.assigned_user,
