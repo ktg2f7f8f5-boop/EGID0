@@ -2596,7 +2596,7 @@ rerender();
 (function(){
   const TELEM_KEY = 'egid_v13_session_telemetry';
   const defaultTelem = () => ({
-    sessionId: 'SES-' + Math.random().toString(36).slice(2,8).toUpperCase(),
+    sessionId: 'SES-' + Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('').toUpperCase(),
     startedAt: new Date().toISOString(),
     totalViews: 0,
     totalClicks: 0,

@@ -12,7 +12,8 @@
       const messages = JSON.parse(payload._server_messages || "[]")
         .map((entry) => JSON.parse(entry).message)
         .filter(Boolean)
-        .map((message) => String(message).replace(/<[^>]*>/g, ""));
+        .map((message) => new DOMParser().parseFromString(String(message), "text/html").body.textContent.trim())
+        .filter(Boolean);
       if (messages.length) return messages.join(" ");
     } catch (_parseError) { /* fall through to the exception text */ }
     const text = String(payload.exception || payload.message || "EGID service request failed");
