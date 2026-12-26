@@ -504,3 +504,46 @@ def expert_availability_has_permission(doc, user=None, ptype=None):
             return True if ptype == "read" else False
         return doc.get("expert_user") == user and ptype in ("read", "write")
     return False
+
+
+EXPERT_DIRECTORY_ROLES = {"EGID Owner", "EGID Project Manager"}
+
+
+def user_directory_query(user=None):
+    """Limit which accounts a Desk user can list or pick.
+
+    Colleagues stay visible for assignment. Customer and expert accounts are
+    listed only for the roles whose forms link to them; account administration
+    belongs to System Manager.
+    """
+    from egid_core.security import has_conflicted_egid_roles
+
+    user = user or frappe.session.user
+    if user == "Administrator":
+        return None
+    if user == "Guest":
+        return "1=0"
+    roles = _roles(user)
+    if "System Manager" in roles:
+        return None
+
+    conditions = [
+        "`tabUser`.`user_type` = 'System User'",
+        "`tabUser`.`name` = {0}".format(frappe.db.escape(user)),
+    ]
+    if not has_conflicted_egid_roles(roles):
+        if "EGID Verification Officer" in roles:
+            # Onboarding approval links an existing portal account.
+            conditions.append("`tabUser`.`user_type` = 'Website User'")
+        if roles.intersection(EXPERT_DIRECTORY_ROLES):
+            conditions.append(
+                "`tabUser`.`name` in (select `parent` from `tabHas Role`"
+                " where `parenttype` = 'User' and `role` = 'EGID Expert')"
+            )
+        if "EGID Brokerage Officer" in roles:
+            # A brokerage case must match the owner of its source inquiry.
+            conditions.append(
+                "`tabUser`.`name` in (select `requested_by` from `tabEGID Asset Inquiry`"
+                " where `requested_by` is not null)"
+            )
+    return "(" + " or ".join(conditions) + ")"

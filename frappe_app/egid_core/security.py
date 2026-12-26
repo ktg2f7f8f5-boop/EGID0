@@ -294,8 +294,8 @@ def validate_brokerage_operator_user(user, action="brokerage_assignment"):
     return user
 
 
-def deny_external_file_upload(doc, method=None):
-    """Customer uploads are denied by default; only internal Desk accounts may add files."""
+def restrict_file_upload(doc, method=None):
+    """Only internal Desk accounts may add files, and the read-only auditor may not."""
     user = frappe.session.user
     if user == "Administrator":
         return
@@ -303,3 +303,5 @@ def deny_external_file_upload(doc, method=None):
     internal = frappe.get_cached_value("User", user, "user_type") == "System User"
     if not internal or roles.intersection(EXTERNAL_ACTOR_ROLES):
         _deny("file_upload", user, roles, "external_upload_disabled")
+    if "EGID Read Only Auditor" in roles:
+        _deny("file_upload", user, roles, "read_only_role")

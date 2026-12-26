@@ -16,6 +16,8 @@ after_migrate = "egid_core.install.after_migrate"
 
 # Customer records are owner-scoped; authorized EGID staff use controlled queues.
 permission_query_conditions = {
+    # Frappe lets every Desk account select any User; keep customer accounts need-to-know.
+    "User": "egid_core.permissions.user_directory_query",
     "Report": "egid_core.permissions.erpnext_financial_report_query",
     "Sales Invoice": "egid_core.permissions.erpnext_financial_record_query",
     "Purchase Invoice": "egid_core.permissions.erpnext_financial_record_query",
@@ -69,7 +71,7 @@ has_permission = {
 
 doc_events = {
     # Covers every upload route, including Frappe's own upload_file endpoint.
-    "File": {"before_insert": "egid_core.security.deny_external_file_upload"},
+    "File": {"before_insert": "egid_core.security.restrict_file_upload"},
 }
 
 # Frappe Desk is the primary staff/administration interface. Frappe Web Portal is
