@@ -1,5 +1,6 @@
 """Every EGID record leaves a trail that nobody can change, and nobody approves their own work."""
 import json
+import re
 from pathlib import Path
 
 import frappe
@@ -35,6 +36,39 @@ class TestGovernance(FrappeTestCase):
         records = {row["name"] for row in definitions if row.get("doctype") == "DocType" and not row.get("istable")}
         # The log cannot log itself, and the day lock is a technical booking lock without content.
         self.assertEqual(records - {governance.LOG, "EGID Consultation Day Lock"}, set(governance.GOVERNED))
+
+    def test_every_table_row_type_belongs_to_a_governed_record(self):
+        root = Path(frappe.get_app_path("egid_core"))
+        definitions = [json.loads(path.read_text()) for path in root.glob("*/doctype/*/*.json")]
+        rows = {row["name"] for row in definitions if row.get("doctype") == "DocType" and row.get("istable")}
+        used = {field.options for name in governance.GOVERNED for field in frappe.get_meta(name).get_table_fields()}
+        self.assertEqual(rows - used, set())
+
+    def test_no_code_writes_a_governed_record_around_the_log(self):
+        root = Path(frappe.get_app_path("egid_core"))
+        direct = re.compile(r"\.db_set\(|\.db_update\(|\.db_insert\(|db\.set_value\(|db\.bulk_update\(|db\.delete\("
+                            r"|qb\.(?:update|into)\(|\b(?:INSERT|UPDATE|DELETE)\s+(?:IGNORE\s+)?(?:INTO|FROM|`tab)[^\n]*", re.I)
+        allowed = {("install.py", "db.set_value("): 2, ("requests.py", "INSERT IGNORE INTO `tabEGID Consultation Day Lock`"): 1}
+        found = {}
+        for path in root.rglob("*.py"):
+            if "tests" in path.relative_to(root).parts:
+                continue
+            for match in direct.findall(path.read_text()):
+                found[(path.name, match)] = found.get((path.name, match), 0) + 1
+        self.assertEqual(found, allowed)
+
+    def test_a_changed_row_is_named_without_its_words(self):
+        self._as("EGID Project Manager")
+        doc = frappe.get_doc({"doctype": "EGID Project", "project_title": "Demo", "project_type": "Other", "client_name": "Demo",
+                              "milestones": [{"milestone_title": "First"}, {"milestone_title": "Second"}]}).insert()
+        first = doc.milestones[0].name
+        doc = frappe.get_doc("EGID Project", doc.name)
+        doc.milestones[0].milestone_note = "Private words"
+        doc.save()
+        doc.save()
+        trail = [row for row in self._trail(doc) if row.action != "Created"]
+        self.assertEqual([row.edited_fields for row in trail], [f"milestones[{first}].milestone_note"])
+        self.assertNotIn("Private", frappe.as_json(trail))
 
     def test_create_change_and_delete_are_recorded_without_content(self):
         user = self._as("EGID Project Manager")

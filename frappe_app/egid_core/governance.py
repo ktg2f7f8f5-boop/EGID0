@@ -32,6 +32,37 @@ def _states(doc):
     return states
 
 
+LAYOUT = ("Section Break", "Column Break", "Tab Break", "HTML")
+
+
+def _plain(row, field):
+    """A value in one form, so a date typed as text equals the same date read from the database."""
+    value = row.get(field.fieldname)
+    if field.fieldtype in frappe.model.numeric_fieldtypes:
+        return frappe.utils.flt(value)
+    if value and field.fieldtype == "Datetime":
+        return frappe.utils.get_datetime(value)
+    return frappe.utils.cstr(value)
+
+
+def _edited_fields(doc, before, changes):
+    """Names of the changed fields, down to the row: a step, a stop or a responsibility is part of its record."""
+    tables = [field.fieldname for field in doc.meta.get_table_fields()]
+    edited = [field.fieldname for field in doc.meta.fields
+              if field.fieldtype not in LAYOUT and field.fieldname not in tables
+              and field.fieldname not in changes and doc.has_value_changed(field.fieldname)]
+    for table in tables:
+        old = {row.name: row for row in before.get(table) or []}
+        new = {row.name: row for row in doc.get(table) or []}
+        edited += [f"{table}[{name}] added" for name in new if name not in old]
+        edited += [f"{table}[{name}] removed" for name in old if name not in new]
+        edited += [f"{table}[{name}].{field.fieldname}" for name, row in new.items() if name in old
+                   for field in row.meta.fields
+                   if field.fieldtype not in LAYOUT and f"{table}[{name}].{field.fieldname}" not in changes
+                   and _plain(row, field) != _plain(old[name], field)]
+    return edited
+
+
 def _write(doc, action, changes=None, fields=None, reason=False):
     from egid_core.security import _roles_for
 
@@ -54,12 +85,10 @@ def record_save(doc, method=None):
     old = _states(before)
     changes = {key: [old.get(key), now.get(key)] for key in {**old, **now}
                if (old.get(key) or None) != (now.get(key) or None)}
-    edited = [field.fieldname for field in doc.meta.fields
-              if field.fieldtype not in ("Section Break", "Column Break", "Tab Break", "HTML")
-              and field.fieldname not in changes and doc.has_value_changed(field.fieldname)]
+    edited = _edited_fields(doc, before, changes)
     if changes or edited:
         _write(doc, "State changed" if changes else "Edited", changes, edited,
-               any(REASON_FIELD.search(name) and doc.get(name) for name in edited))
+               any(REASON_FIELD.search(name) and ("[" in name or doc.get(name)) for name in edited))
 
 
 def record_delete(doc, method=None):
