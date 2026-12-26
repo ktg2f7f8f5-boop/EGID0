@@ -1050,3 +1050,62 @@ class TestEGIDSecurityControls(FrappeTestCase):
             with self.assertRaises(frappe.PermissionError):
                 doc.validate()
 
+
+
+    def test_brokerage_deal_permissions_exclude_finance_officer(self):
+        permissions = frappe.get_meta("EGID Brokerage Deal").permissions
+        finance_rows = [
+            row for row in permissions if row.role == "EGID Finance Officer"
+        ]
+        self.assertFalse(
+            any(row.read or row.write or row.create or row.delete for row in finance_rows),
+            "Finance Officer must not receive broad Brokerage Deal DocType access.",
+        )
+        custom_finance_rows = frappe.get_all(
+            "Custom DocPerm",
+            filters={"parent": "EGID Brokerage Deal", "role": "EGID Finance Officer"},
+            fields=["read", "write", "create", "delete"],
+        )
+        self.assertFalse(
+            any(row.read or row.write or row.create or row.delete for row in custom_finance_rows),
+            "No Custom DocPerm may grant Finance Officer Brokerage Deal access.",
+        )
+        with patch("frappe.permissions.get_roles", return_value={"EGID Finance Officer"}):
+            self.assertFalse(
+                frappe.has_permission(
+                    "EGID Brokerage Deal", "read", user="finance-deal-denied@example.test"
+                )
+            )
+        with patch("frappe.permissions.get_roles", return_value={"EGID Brokerage Officer"}):
+            self.assertTrue(
+                frappe.has_permission(
+                    "EGID Brokerage Deal", "read", user="broker-deal-allowed@example.test"
+                )
+            )
+        with patch("frappe.permissions.get_roles", return_value={"System Manager"}):
+            self.assertTrue(
+                frappe.has_permission(
+                    "EGID Brokerage Deal", "read", user="system-manager-deal-read@example.test"
+                )
+            )
+            self.assertFalse(
+                frappe.has_permission(
+                    "EGID Brokerage Deal", "write", user="system-manager-deal-write@example.test"
+                )
+            )
+        brokerage_rows = [
+            row for row in permissions if row.role == "EGID Brokerage Officer"
+        ]
+        self.assertTrue(any(row.read and row.write and row.create for row in brokerage_rows))
+        system_manager_rows = [
+            row for row in permissions if row.role == "System Manager"
+        ]
+        self.assertTrue(system_manager_rows)
+        self.assertTrue(
+            all(row.read and not row.write and not row.create for row in system_manager_rows),
+            "System Manager must remain read-only at every Brokerage Deal permission level.",
+        )
+        auditor_rows = [
+            row for row in permissions if row.role == "EGID Read Only Auditor"
+        ]
+        self.assertTrue(any(row.read and not row.write and not row.create for row in auditor_rows))

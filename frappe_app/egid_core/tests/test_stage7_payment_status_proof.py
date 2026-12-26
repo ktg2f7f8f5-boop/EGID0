@@ -1,8 +1,8 @@
-"""Post-fix verification draft for Stage 7 P1 fix (separate draft; not applied).
+"""Regression tests for the implemented Stage 7 payment-proof workflow.
 
-Verifies full sequential contract after keeping consultation_payment_status
-strictly for settlement state (Unpaid / Partially Paid / Paid) and routing
-finance_approvals.py through doc.save() + egid_finance_approval_action + add_comment().
+These focused in-memory tests verify settlement-state preservation, independent
+finance/owner approval, and appointment gating. Database-backed lifecycle
+acceptance is covered separately by the Frappe runtime integration suite.
 """
 
 from datetime import datetime

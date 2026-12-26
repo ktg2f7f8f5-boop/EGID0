@@ -12,6 +12,8 @@ from contextlib import contextmanager
 
 import frappe
 
+from egid_core.workflow_flags import preserve_workflow_flags
+
 from egid_core.privacy import PRIVACY_POLICY_VERSION
 
 
@@ -33,12 +35,9 @@ CONTACT_RATE_WINDOW_SECONDS = 86400
 @contextmanager
 def _workflow_write():
     """Permit protected onboarding state changes only inside authorized APIs."""
-    previous = getattr(frappe.flags, "egid_client_onboarding_workflow", False)
-    frappe.flags.egid_client_onboarding_workflow = True
-    try:
+    with preserve_workflow_flags("egid_client_onboarding_workflow"):
         yield
-    finally:
-        frappe.flags.egid_client_onboarding_workflow = previous
+
 
 
 def _require_reviewer():

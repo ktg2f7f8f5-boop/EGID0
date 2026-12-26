@@ -3,6 +3,8 @@ from pathlib import Path
 
 import frappe
 
+from egid_core.workflow_flags import preserve_workflow_flags
+
 
 EGID_ROLES = {
     "EGID Client": False,
@@ -70,11 +72,9 @@ def seed_service_catalog_drafts():
                         existing_doc.set(fieldname, item[fieldname])
                         backfilled.append(fieldname)
             if backfilled:
-                frappe.flags.egid_service_catalog_seed_action = True
-                try:
+                with preserve_workflow_flags("egid_service_catalog_seed_action"):
                     existing_doc.save(ignore_permissions=True)
-                finally:
-                    frappe.flags.egid_service_catalog_seed_action = False
+
             continue
 
         technical_required = 1 if item.get("technical_review_required") else 0
@@ -113,11 +113,9 @@ def seed_service_catalog_drafts():
         })
         # Migration-only seed operation; the DocType controller accepts this
         # scoped flag only for Frappe's Administrator migration actor.
-        frappe.flags.egid_service_catalog_seed_action = True
-        try:
+        with preserve_workflow_flags("egid_service_catalog_seed_action"):
             doc.insert(ignore_permissions=True)
-        finally:
-            frappe.flags.egid_service_catalog_seed_action = False
+
         inserted += 1
 
     return inserted

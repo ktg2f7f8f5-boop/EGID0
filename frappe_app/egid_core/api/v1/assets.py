@@ -1,4 +1,6 @@
 import frappe
+
+from egid_core.workflow_flags import preserve_workflow_flags
 import json
 import math
 from frappe import _
@@ -36,22 +38,16 @@ def _validate_maps_url(value):
 
 def _save_asset_workflow(doc):
     """Temporarily authorize server-side lifecycle field changes for this request."""
-    previous = getattr(frappe.flags, "egid_asset_workflow_action", False)
-    frappe.flags.egid_asset_workflow_action = True
-    try:
+    with preserve_workflow_flags("egid_asset_workflow_action"):
         doc.save(ignore_permissions=True)
-    finally:
-        frappe.flags.egid_asset_workflow_action = previous
+
 
 
 def _save_inquiry_workflow(doc):
     """Temporarily authorize server-side inquiry workflow changes for this request."""
-    previous = getattr(frappe.flags, "egid_inquiry_workflow_action", False)
-    frappe.flags.egid_inquiry_workflow_action = True
-    try:
+    with preserve_workflow_flags("egid_inquiry_workflow_action"):
         doc.save(ignore_permissions=True)
-    finally:
-        frappe.flags.egid_inquiry_workflow_action = previous
+
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
@@ -577,12 +573,9 @@ def ensure_plot18_reference_draft():
             doc.coordinate_status = "Submitted"
             backfilled.append("coordinate_status")
         if backfilled:
-            previous_seed_flag = getattr(frappe.flags, "egid_asset_seed_action", False)
-            frappe.flags.egid_asset_seed_action = True
-            try:
+            with preserve_workflow_flags("egid_asset_seed_action"):
                 _save_asset_workflow(doc)
-            finally:
-                frappe.flags.egid_asset_seed_action = previous_seed_flag
+
         return {
             "name": doc.name,
             "created": False,
@@ -666,12 +659,9 @@ def ensure_plot18_reference_draft():
             "All source attributes remain unverified."
         ),
     })
-    previous_seed_flag = getattr(frappe.flags, "egid_asset_seed_action", False)
-    frappe.flags.egid_asset_seed_action = True
-    try:
+    with preserve_workflow_flags("egid_asset_seed_action"):
         doc.insert(ignore_permissions=True)
-    finally:
-        frappe.flags.egid_asset_seed_action = previous_seed_flag
+
     return {
         "name": doc.name,
         "created": True,

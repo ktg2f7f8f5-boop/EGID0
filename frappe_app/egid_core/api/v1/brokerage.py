@@ -1,6 +1,8 @@
 """Controlled server-side actions for the EGID industrial brokerage lifecycle."""
 import frappe
 
+from egid_core.workflow_flags import preserve_workflow_flags
+
 
 def _require_finance_operator():
     """Use the centralized SoD guard for every brokerage finance action."""
@@ -19,11 +21,9 @@ def _require_brokerage_mandate_approver():
 
 
 def _save_workflow_action(doc):
-    frappe.flags.egid_brokerage_workflow_action = True
-    try:
+    with preserve_workflow_flags("egid_brokerage_workflow_action"):
         doc.save()
-    finally:
-        frappe.flags.egid_brokerage_workflow_action = False
+
     return {"name": doc.name, "status": doc.status}
 
 
@@ -162,14 +162,12 @@ def complete_deal(name, agreement_reference=None):
     result = _save_workflow_action(doc)
     mandate = frappe.get_doc("EGID Brokerage Mandate", doc.mandate)
     mandate.status = "Completed"
-    frappe.flags.egid_brokerage_workflow_action = True
-    try:
+    with preserve_workflow_flags("egid_brokerage_workflow_action"):
         mandate.save()
         case = frappe.get_doc("EGID Brokerage Case", doc.brokerage_case)
         case.status = "Won"
         case.save()
-    finally:
-        frappe.flags.egid_brokerage_workflow_action = False
+
     return result
 
 
@@ -284,11 +282,9 @@ def _apply_owner_approved_commission_receipts(commission_name):
         commission.status = "Invoiced" if commission.erpnext_sales_invoice else "Pending"
         commission.paid_on = None
 
-    frappe.flags.egid_brokerage_payment_settlement = True
-    try:
+    with preserve_workflow_flags("egid_brokerage_payment_settlement"):
         commission.save(ignore_permissions=True)
-    finally:
-        frappe.flags.egid_brokerage_payment_settlement = False
+
     return {
         "commission": commission.name,
         "commission_status": commission.status,
@@ -324,11 +320,9 @@ def review_commission_receipt_owner_approval(name, decision, approval_note=None)
     doc.owner_approved_by = frappe.session.user
     doc.owner_approved_on = frappe.utils.now_datetime()
     doc.owner_approval_note = (approval_note or "").strip() or None
-    frappe.flags.egid_brokerage_receipt_owner_approval = True
-    try:
+    with preserve_workflow_flags("egid_brokerage_receipt_owner_approval"):
         doc.save(ignore_permissions=True)
-    finally:
-        frappe.flags.egid_brokerage_receipt_owner_approval = False
+
 
     result = {
         "name": doc.name,
@@ -372,11 +366,9 @@ def reconcile_commission_receipt(name, reconciliation_status="Reconciled", recon
     if reconciliation_note:
         doc.notes = (reconciliation_note or "").strip() or None
 
-    frappe.flags.egid_brokerage_receipt_reconciliation = True
-    try:
+    with preserve_workflow_flags("egid_brokerage_receipt_reconciliation"):
         doc.save(ignore_permissions=True)
-    finally:
-        frappe.flags.egid_brokerage_receipt_reconciliation = False
+
 
     commission = frappe.get_doc("EGID Brokerage Commission", doc.commission)
     return {

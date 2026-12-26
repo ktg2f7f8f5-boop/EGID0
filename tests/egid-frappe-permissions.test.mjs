@@ -146,8 +146,15 @@ test("DocType controller blocks direct Desk bypass of verification and publicati
   assert.match(controller, /New assets cannot be pre-reviewed or pre-published/);
 });
 
+test("the shared workflow flag context restores prior state even when a save fails", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const helper = await readFile(new URL("../frappe_app/egid_core/workflow_flags.py", import.meta.url), "utf8");
+  assert.match(helper, /@contextmanager\ndef preserve_workflow_flags\(/);
+  assert.match(helper, /yield\n    finally:[\s\S]*?if was_present:\n\s+flags\[name\] = value\n\s+else:\n\s+flags\.pop\(name, None\)/);
+});
+
 test("only the review, publish and pause endpoints use the guarded workflow save", () => {
-  assert.match(api, /def _save_asset_workflow\(doc\):[\s\S]*?frappe\.flags\.egid_asset_workflow_action = True[\s\S]*?finally:[\s\S]*?frappe\.flags\.egid_asset_workflow_action = previous/);
+  assert.match(api, /def _save_asset_workflow\(doc\):(?:(?!\ndef )[\s\S])*?\n    with preserve_workflow_flags\("egid_asset_workflow_action"\):\n        doc\.save\(ignore_permissions=True\)/);
   const review = api.slice(api.indexOf("def review_asset("), api.indexOf("def _require_any_role"));
   const publish = api.slice(api.indexOf("def publish_asset"), api.indexOf("def pause_asset_publication"));
   const pause = api.slice(api.indexOf("def pause_asset_publication"));
@@ -176,7 +183,7 @@ test("inquiry ownership and workflow cannot be changed directly through Desk sav
 });
 
 test("only the brokerage workflow endpoint uses the guarded inquiry save", () => {
-  assert.match(api, /def _save_inquiry_workflow\(doc\):[\s\S]*?frappe\.flags\.egid_inquiry_workflow_action = True[\s\S]*?finally:[\s\S]*?frappe\.flags\.egid_inquiry_workflow_action = previous/);
+  assert.match(api, /def _save_inquiry_workflow\(doc\):(?:(?!\ndef )[\s\S])*?\n    with preserve_workflow_flags\("egid_inquiry_workflow_action"\):\n        doc\.save\(ignore_permissions=True\)/);
   const update = api.slice(api.indexOf("def update_inquiry"), api.indexOf("def publish_asset"));
   assert.match(update, /_save_inquiry_workflow\(doc\)/);
   assert.doesNotMatch(update, /doc\.save\(ignore_permissions=True\)/);

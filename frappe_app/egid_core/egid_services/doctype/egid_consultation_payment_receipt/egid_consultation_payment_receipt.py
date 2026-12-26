@@ -1,6 +1,8 @@
 import frappe
 from frappe.model.document import Document
 
+from egid_core.workflow_flags import preserve_workflow_flags
+
 
 class EGIDConsultationPaymentReceipt(Document):
     def validate(self):
@@ -79,27 +81,10 @@ class EGIDConsultationPaymentReceipt(Document):
         parent.owner_approved_by = None
         parent.owner_approved_on = None
         parent.owner_approval_note = None
-        previous_payment_action = (
-            "egid_consultation_payment_action" in frappe.flags,
-            frappe.flags.get("egid_consultation_payment_action"),
-        )
-        previous_finance_action = (
-            "egid_finance_approval_action" in frappe.flags,
-            frappe.flags.get("egid_finance_approval_action"),
-        )
-        frappe.flags.egid_consultation_payment_action = True
-        frappe.flags.egid_finance_approval_action = True
-        try:
+        with preserve_workflow_flags(
+            "egid_consultation_payment_action", "egid_finance_approval_action"
+        ):
             parent.save(ignore_permissions=True)
-        finally:
-            if previous_payment_action[0]:
-                frappe.flags.egid_consultation_payment_action = previous_payment_action[1]
-            else:
-                frappe.flags.pop("egid_consultation_payment_action", None)
-            if previous_finance_action[0]:
-                frappe.flags.egid_finance_approval_action = previous_finance_action[1]
-            else:
-                frappe.flags.pop("egid_finance_approval_action", None)
 
     def on_trash(self):
         frappe.throw("Consultation settlement records are append-only and cannot be deleted.")

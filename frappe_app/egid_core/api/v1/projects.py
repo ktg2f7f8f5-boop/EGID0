@@ -5,6 +5,8 @@ respective modules and are linked here rather than duplicated.
 """
 import frappe
 
+from egid_core.workflow_flags import preserve_workflow_flags
+
 
 STAFF_ROLES = {"System Manager", "EGID Project Manager", "EGID Verification Officer"}
 STAGE_ORDER = [
@@ -420,12 +422,9 @@ def create_project_from_service_request(service_request, project_title, project_
     # validation hooks and the explicit EGID authorization gate still execute.
     doc.insert(ignore_permissions=True)
     request.project_reference = doc.name
-    previous_action = getattr(frappe.flags, "egid_service_request_project_link_action", False)
-    frappe.flags.egid_service_request_project_link_action = True
-    try:
+    with preserve_workflow_flags("egid_service_request_project_link_action"):
         request.save(ignore_permissions=True)
-    finally:
-        frappe.flags.egid_service_request_project_link_action = previous_action
+
     return {"name": doc.name, "service_request": request.name,
             "project_status": doc.project_status, "project_stage": doc.project_stage}
 
@@ -525,15 +524,17 @@ def add_project_reference(project, reference_type, reference_name,
         "relationship": relationship,
         "reference_note": reference_note,
     })
-    frappe.flags.egid_project_reference_action = True
-    try:
+    with preserve_workflow_flags("egid_project_reference_action"):
         doc.save(ignore_permissions=True)
-    finally:
-        frappe.flags.egid_project_reference_action = False
+
     # Keep legacy textual references synchronized while the domain cutover is staged.
     if reference_type in ("EGID Service Request", "EGID License Compliance Record"):
         linked_record.project_reference = doc.name
-        linked_record.save(ignore_permissions=True)
+        if reference_type == "EGID Service Request":
+            with preserve_workflow_flags("egid_service_request_project_link_action"):
+                linked_record.save(ignore_permissions=True)
+        else:
+            linked_record.save(ignore_permissions=True)
     return {"project": doc.name, "reference_type": reference_type,
             "reference_name": reference_name}
 
@@ -568,11 +569,9 @@ def transition_egid_project(project, project_status=None, project_stage=None, no
         doc.project_stage = project_stage
     if note:
         doc.last_status_note = note
-    frappe.flags.egid_project_workflow_action = True
-    try:
+    with preserve_workflow_flags("egid_project_workflow_action"):
         doc.save()
-    finally:
-        frappe.flags.egid_project_workflow_action = False
+
     return {"name": doc.name, "project_status": doc.project_status,
             "project_stage": doc.project_stage}
 
@@ -594,11 +593,9 @@ def assign_project_domain_owner(project, domain, user):
         frappe.throw("المستخدم لا يحمل الدور المطلوب لهذا الإسناد.")
     doc = _get_project(project)
     setattr(doc, fieldname, user)
-    frappe.flags.egid_project_domain_owner_action = True
-    try:
+    with preserve_workflow_flags("egid_project_domain_owner_action"):
         doc.save()
-    finally:
-        frappe.flags.egid_project_domain_owner_action = False
+
     return {"project": doc.name, "domain": domain, "assigned_user": user}
 
 
@@ -630,12 +627,9 @@ def assign_egid_project_manager(project, project_manager):
     _validate_project_manager(project_manager)
     doc = _get_project(project)
     doc.project_manager = project_manager
-    previous_action = getattr(frappe.flags, "egid_project_manager_assignment_action", False)
-    frappe.flags.egid_project_manager_assignment_action = True
-    try:
+    with preserve_workflow_flags("egid_project_manager_assignment_action"):
         doc.save()
-    finally:
-        frappe.flags.egid_project_manager_assignment_action = previous_action
+
     return {"name": doc.name, "project_manager": doc.project_manager}
 
 
@@ -698,11 +692,9 @@ def update_egid_project_responsibility(project, responsibility, status):
         row.completed_on = None
         row.completed_by = None
 
-    frappe.flags.egid_project_responsibility_action = True
-    try:
+    with preserve_workflow_flags("egid_project_responsibility_action"):
         doc.save()
-    finally:
-        frappe.flags.egid_project_responsibility_action = False
+
     return {
         "project": doc.name,
         "responsibility": row.name,
@@ -784,11 +776,9 @@ def update_egid_project_milestone(project, milestone, status=None,
         row.responsible_user = responsible_user
     if milestone_note is not None:
         row.milestone_note = milestone_note
-    frappe.flags.egid_project_milestone_action = True
-    try:
+    with preserve_workflow_flags("egid_project_milestone_action"):
         doc.save()
-    finally:
-        frappe.flags.egid_project_milestone_action = False
+
     return {
         "project": doc.name, "milestone": row.name,
         "status": row.status, "completed_on": row.completed_on,

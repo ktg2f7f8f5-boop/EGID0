@@ -2,6 +2,8 @@
 from urllib.parse import urlparse
 
 import frappe
+
+from egid_core.workflow_flags import preserve_workflow_flags
 from frappe.utils import escape_html, get_datetime, get_time, getdate, now_datetime
 
 STAFF_ROLES = {"System Manager", "EGID Owner", "EGID Project Manager", "EGID Verification Officer"}
@@ -325,16 +327,7 @@ def manage_expert_session(session_name=None, payload=None):
     if "expert_user" in data:
         service_request_doc = frappe.get_doc("EGID Service Request", doc.service_request)
         service_request_doc.assigned_to = doc.expert_user
-        flag_key = "egid_service_request_workflow_action"
-        had_action_flag = flag_key in frappe.flags
-        previous_action = frappe.flags.get(flag_key)
-        frappe.flags[flag_key] = True
-        try:
+        with preserve_workflow_flags("egid_service_request_workflow_action"):
             service_request_doc.save(ignore_permissions=True)
-        finally:
-            if had_action_flag:
-                frappe.flags[flag_key] = previous_action
-            else:
-                frappe.flags.pop(flag_key, None)
     return {"name": doc.name, "session_status": doc.session_status, "expert_user": doc.expert_user,
             "scheduled_start": doc.scheduled_start, "scheduled_end": doc.scheduled_end}

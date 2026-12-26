@@ -1,4 +1,6 @@
 import frappe
+
+from egid_core.workflow_flags import preserve_workflow_flags
 from frappe.utils import now_datetime
 
 
@@ -28,12 +30,9 @@ def _save_finance_approval(doc, comment_text):
 
     Both save() and add_comment() execute in the same Frappe transaction (no commit here).
     """
-    previous_action = getattr(frappe.flags, "egid_finance_approval_action", False)
-    frappe.flags.egid_finance_approval_action = True
-    try:
+    with preserve_workflow_flags("egid_finance_approval_action"):
         doc.save(ignore_permissions=True)
-    finally:
-        frappe.flags.egid_finance_approval_action = previous_action
+
     doc.add_comment("Edit", comment_text)
 
 
