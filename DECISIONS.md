@@ -16,7 +16,7 @@
 - Frappe Desk is the staff/administration interface; Frappe Web Portal is the customer/expert interface.
 - The EGID custom app is `frappe_app/egid_core`; DocTypes, controllers, APIs, hooks, permissions and workflows belong there.
 - No React/Vite application, Supabase client, Supabase migrations, or parallel business backend is part of the active branch.
-- The historical React/Vite/Supabase snapshot is preserved on `archive/react-supabase-original` only; it is not an active dependency or migration source.
+- The historical React/Vite/Supabase snapshot is preserved in the private archive repository only; it is not an active dependency or migration source.
 - The optional AI review/supervision sidecar is isolated under `agent-runtime/`; it is not a transactional system of record and is not required to install or run Frappe.
 - The modular monolith module registry and scaffolding are defined in `frappe_app/egid_core/modules.txt`.
 - Full rules and release gates: `docs/ADR-002-FRAPPE-V16-PRIMARY-ARCHITECTURE.md`.

@@ -10,7 +10,7 @@ EGID0 is an independent project. EGID1 and EGID3 are separate protected projects
 - MariaDB 11.8 is the transactional database for the Frappe implementation in this branch. This does not itself cut over any external legacy preview or production data.
 - Frappe Desk owns staff/admin workflows; Frappe Web Portal owns customer/expert workflows.
 - The optional AI review/supervision service is isolated under `agent-runtime/`; it is not the ERP or transactional system of record and is not required for Frappe installation.
-- React, Vite, Supabase client code and Supabase migrations are not part of the active Frappe branch. Historical source is preserved on `archive/react-supabase-original`; any already-deployed legacy preview outside this branch retains its existing owner-approved data writer until a domain-specific cutover.
+- React, Vite, Supabase client code and Supabase migrations are not part of the active Frappe branch. Historical source is preserved in the private archive repository; any already-deployed legacy preview outside this branch retains its existing owner-approved data writer until a domain-specific cutover.
 
 ## Logical platform layers
 1. Experience: public discovery, client portal, expert portal and staff Desk, all delivered through Frappe.

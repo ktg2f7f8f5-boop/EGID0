@@ -53,7 +53,7 @@ Arabic and English are first-class. RTL/LTR applies to Desk, Portal, forms, repo
 
 ## 8. Legacy separation and data ownership
 - Frappe/MariaDB is the sole active business system of record.
-- React/Vite/Supabase source, client code, migrations and historical bundles are preserved only on `archive/react-supabase-original`.
+- React/Vite/Supabase source, client code, migrations and historical bundles are preserved only in the private archive repository.
 - They are not part of the active Frappe tree, dependencies, build, import, deployment or data-write path.
 - Do not dual-write or apply archived SQL migrations.
 - Any future data migration must have inventory, field mapping, stable-ID mapping, rehearsal, reconciliation, permission tests, rollback plan and explicit owner acceptance.

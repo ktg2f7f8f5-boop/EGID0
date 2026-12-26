@@ -18,7 +18,7 @@ Frappe Framework v16 is the primary EGID application shell and operational inter
 
 ## 2. Transition state — do not confuse target with current runtime
 
-The active `EGID-UNIFIED-FRAPPE-CORE` source branch is Frappe-only: no React/Vite application, Supabase client, Supabase migration or Supabase write path is included in its active tree. Historical source is preserved on `archive/react-supabase-original`. If an already-deployed legacy preview remains active outside this branch, its existing data-ownership contract is not changed by this ADR; each such domain remains on its current owner-approved writer until a specific Frappe cutover is approved and tested. This branch does not access or mutate any production service, data or Supabase project. Therefore:
+The active `EGID-UNIFIED-FRAPPE-CORE` source branch is Frappe-only: no React/Vite application, Supabase client, Supabase migration or Supabase write path is included in its active tree. Historical source is preserved in the private archive repository. If an already-deployed legacy preview remains active outside this branch, its existing data-ownership contract is not changed by this ADR; each such domain remains on its current owner-approved writer until a specific Frappe cutover is approved and tested. This branch does not access or mutate any production service, data or Supabase project. Therefore:
 
 1. Any legacy preview domain that remains deployed outside this branch keeps its existing authoritative writer until an owner-approved domain cutover. This is an external operational boundary, not an active dependency or writer in this branch.
 2. Frappe DocTypes on MariaDB are the active implementation and target transaction model in this branch; CI validates them on disposable sites only. They are not described as production-deployed until a persistent staging/production cutover is separately approved.
@@ -114,7 +114,7 @@ Repository CI includes disposable Frappe v16 Bench/MariaDB installation, migrati
 ## 9. Acceptance criteria for this architecture change
 
 - The module registry and folder scaffold are consistent and testable.
-- Any legacy preview ownership outside this branch remains unchanged until an owner-approved domain cutover; the historical source is isolated on `archive/react-supabase-original`.
+- Any legacy preview ownership outside this branch remains unchanged until an owner-approved domain cutover; the historical source is isolated in the private archive repository.
 - Frappe v16 is identified as the target primary Desk/Portal shell.
 - Existing DocType names and API contracts remain stable; no production data migration or external preview cutover occurs in this cleanup.
 - Disposable Bench/MariaDB runtime and browser acceptance are covered by CI for the implemented slice; persistent staging, load/performance, backup/restore and production readiness remain unclaimed.

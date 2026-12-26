@@ -23,7 +23,7 @@ EGID is a centrally governed industrial opportunity, brokerage and project-lifec
 
 Frappe v16 + ERPNext + Frappe CRM + MariaDB define the sole active business application and transaction model in this branch. Frappe Desk and Frappe Web Portal own the staff and customer-facing workflows. This repository cleanup does not cut over any external legacy preview or production data; any such domain remains on its existing owner-approved writer until a separately approved and tested migration.
 
-React, Vite, Supabase client code, Supabase migrations, standalone preview bundles, and their implementation-specific files are not part of this branch. The preserved source snapshot is on the separate branch `archive/react-supabase-original`; it is not imported, installed, built, or deployed by this Frappe branch.
+React, Vite, Supabase client code, Supabase migrations, standalone preview bundles, and their implementation-specific files are not part of this branch. The preserved source snapshot is in the separate private archive repository; it is not imported, installed, built, or deployed by this Frappe branch.
 
 The optional `agent-runtime/` service is isolated from the Frappe installation. It may communicate only through the approved server-side Frappe identity boundary; it does not own EGID business records and cannot perform business writes, payments, merges, or deployments.
 
