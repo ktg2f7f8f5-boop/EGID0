@@ -1,5 +1,6 @@
 """Authenticated customer submission and controlled staff workflow for EGID requests."""
 import frappe
+from frappe import _
 from datetime import timedelta
 
 from egid_core.workflow_flags import preserve_workflow_flags
@@ -29,7 +30,7 @@ def _require_service_request_staff(action):
         return require_project_manager(action)
     if "EGID Brokerage Officer" in roles:
         return require_brokerage_operator(action)
-    frappe.throw("غير مصرح بتنفيذ هذا الإجراء.", frappe.PermissionError)
+    frappe.throw(_("غير مصرح بتنفيذ هذا الإجراء."), frappe.PermissionError)
 
 
 def _require_project_workflow_admin(action):
@@ -39,7 +40,7 @@ def _require_project_workflow_admin(action):
         return require_system_manager(action)
     if "EGID Project Manager" in roles:
         return require_project_manager(action)
-    frappe.throw("غير مصرح بتنفيذ هذا الإجراء.", frappe.PermissionError)
+    frappe.throw(_("غير مصرح بتنفيذ هذا الإجراء."), frappe.PermissionError)
 
 
 def _lock_consultation_days(starts_on, ends_on):
@@ -74,14 +75,16 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
                            preferred_contact_window="Flexible", service_catalog_item=None,
                            project_reference=None, request_details=None, contact_data_consent=0):
     _require_client()
+    from egid_core.security import limit_submissions
+    limit_submissions("service_request")
     if str(contact_data_consent).lower() not in ("1", "true", "yes"):
-        frappe.throw("يلزم قبول موافقة الخصوصية قبل إرسال الطلب.")
+        frappe.throw(_("يلزم قبول موافقة الخصوصية قبل إرسال الطلب."))
     if request_type not in ("Service Request", "Consultation", "Industrial Opportunity"):
-        frappe.throw("نوع الطلب غير صحيح.")
+        frappe.throw(_("نوع الطلب غير صحيح."))
     if project_reference and frappe.db.get_value(
         "EGID Project", project_reference, "client_user"
     ) != frappe.session.user:
-        frappe.throw("المشروع المحدد غير متاح لهذا الحساب.", frappe.PermissionError)
+        frappe.throw(_("المشروع المحدد غير متاح لهذا الحساب."), frappe.PermissionError)
     from egid_core.privacy import build_contact_data_consent_snapshot
     consent_snapshot = build_contact_data_consent_snapshot()
     doc = frappe.get_doc({
@@ -112,12 +115,12 @@ def transition_service_request(name, status, assigned_to=None):
     _require_service_request_staff("service_request_workflow")
     allowed = {"Under Review", "Contacting", "Qualified", "Assigned", "In Progress", "Completed", "Closed", "Rejected"}
     if status not in allowed:
-        frappe.throw("حالة الطلب غير مدعومة.")
+        frappe.throw(_("حالة الطلب غير مدعومة."))
     doc = frappe.get_doc("EGID Service Request", name)
     if status == "In Progress" and doc.external_provider_selected and not doc.external_provider_agreement_signed:
-        frappe.throw("لا يجوز بدء العمل لدى جهة خارجية قبل توقيع اتفاق مكتوب.")
+        frappe.throw(_("لا يجوز بدء العمل لدى جهة خارجية قبل توقيع اتفاق مكتوب."))
     if status == "Assigned" and not (assigned_to or doc.assigned_to):
-        frappe.throw("يجب تحديد المسؤول قبل إسناد الطلب.")
+        frappe.throw(_("يجب تحديد المسؤول قبل إسناد الطلب."))
     if assigned_to:
         doc.assigned_to = assigned_to
     doc.status = status
@@ -148,9 +151,9 @@ def transition_service_request(name, status, assigned_to=None):
 def confirm_external_provider_agreement(name, agreement_signed, agreement_file, agreement_reference=None):
     _require_project_workflow_admin("external_provider_agreement")
     if str(agreement_signed).lower() not in ("1", "true", "yes"):
-        frappe.throw("لا يمكن اعتماد بدء العمل دون إثبات الاتفاق المكتوب.")
+        frappe.throw(_("لا يمكن اعتماد بدء العمل دون إثبات الاتفاق المكتوب."))
     if not agreement_file or not frappe.db.get_value("File", {"file_url": agreement_file, "is_private": 1}, "name"):
-        frappe.throw("يجب إرفاق نسخة خاصة من الاتفاق المكتوب للتحقق من توثيقه.")
+        frappe.throw(_("يجب إرفاق نسخة خاصة من الاتفاق المكتوب للتحقق من توثيقه."))
     doc = frappe.get_doc("EGID Service Request", name)
     doc.provider_agreement_file = agreement_file
     doc.provider_agreement_reference = agreement_reference
@@ -169,16 +172,16 @@ def upload_private_request_file(doctype, docname, fieldname):
     from egid_core.security import has_conflicted_egid_roles
 
     if doctype != "EGID Service Request":
-        frappe.throw("Unsupported attachment DocType.", frappe.PermissionError)
+        frappe.throw(_("Unsupported attachment DocType."), frappe.PermissionError)
 
     allowed_fields = {"provider_agreement_file", "service_cost_confirmation_file"}
     if fieldname not in allowed_fields:
-        frappe.throw("Unsupported attachment field.", frappe.PermissionError)
+        frappe.throw(_("Unsupported attachment field."), frappe.PermissionError)
 
     user = frappe.session.user
     roles = set(frappe.get_roles(user))
     if user in {"Guest", "Administrator"} or has_conflicted_egid_roles(roles):
-        frappe.throw("Conflicted or unauthenticated accounts cannot upload request files.",
+        frappe.throw(_("Conflicted or unauthenticated accounts cannot upload request files."),
                      frappe.PermissionError)
 
     doc = frappe.get_doc(doctype, docname)
@@ -189,12 +192,12 @@ def upload_private_request_file(doctype, docname, fieldname):
             _require_finance_operator()
         except frappe.PermissionError:
             frappe.throw(
-                "Not permitted to upload service_cost_confirmation_file.",
+                _("Not permitted to upload service_cost_confirmation_file."),
                 frappe.PermissionError,
             )
         field = frappe.get_meta(doctype).get_field(fieldname)
         if not field or int(field.permlevel or 0) != 2:
-            frappe.throw("service_cost_confirmation_file must remain permlevel 2.",
+            frappe.throw(_("service_cost_confirmation_file must remain permlevel 2."),
                          frappe.PermissionError)
     else:
         staff_roles = {
@@ -203,20 +206,20 @@ def upload_private_request_file(doctype, docname, fieldname):
         }
         # Customer uploads are denied by default (DOMAIN_REQUIREMENTS.md, "Customer uploads").
         if not roles.intersection(staff_roles):
-            frappe.throw("Only authorized staff may upload service-request files.",
+            frappe.throw(_("Only authorized staff may upload service-request files."),
                          frappe.PermissionError)
         field = frappe.get_meta(doctype).get_field(fieldname)
         if not field:
-            frappe.throw("Unknown attachment field.", frappe.PermissionError)
+            frappe.throw(_("Unknown attachment field."), frappe.PermissionError)
 
     uploaded = getattr(frappe.request, "files", {}).get("file")
     if not uploaded or not getattr(uploaded, "filename", None):
-        frappe.throw("A file is required.")
+        frappe.throw(_("A file is required."))
     content = uploaded.stream.read(MAX_REQUEST_UPLOAD_BYTES + 1)
     if len(content) > MAX_REQUEST_UPLOAD_BYTES:
-        frappe.throw("The uploaded file exceeds the maximum allowed size of 10 MB.")
+        frappe.throw(_("The uploaded file exceeds the maximum allowed size of 10 MB."))
     if not content:
-        frappe.throw("The uploaded file is empty.")
+        frappe.throw(_("The uploaded file is empty."))
 
     file_doc = save_file(
         uploaded.filename, content, doctype, docname, is_private=1, df=field
@@ -248,9 +251,9 @@ def confirm_service_cost(name, service_cost, confirmation_file):
     _require_finance_operator()
     amount = frappe.utils.flt(service_cost)
     if amount <= 0:
-        frappe.throw("يجب أن تكون التكلفة أكبر من صفر.")
+        frappe.throw(_("يجب أن تكون التكلفة أكبر من صفر."))
     if not confirmation_file or not frappe.db.get_value("File", {"file_url": confirmation_file, "is_private": 1}, "name"):
-        frappe.throw("يجب إرفاق مستند خاص لتأكيد التكلفة كتابياً.")
+        frappe.throw(_("يجب إرفاق مستند خاص لتأكيد التكلفة كتابياً."))
     doc = frappe.get_doc("EGID Service Request", name)
     doc.service_cost = amount
     doc.service_cost_confirmation_file = confirmation_file
@@ -268,10 +271,10 @@ def confirm_service_cost(name, service_cost, confirmation_file):
 def _get_owned_consultation(name):
     doc = frappe.get_doc("EGID Service Request", name)
     if doc.request_type != "Consultation":
-        frappe.throw("هذا الطلب ليس طلب استشارة.")
+        frappe.throw(_("هذا الطلب ليس طلب استشارة."))
     if not set(frappe.get_roles()).intersection({"System Manager", "EGID Project Manager", "EGID Finance Officer"}):
         if doc.requested_by != frappe.session.user:
-            frappe.throw("لا يمكنك الوصول إلى هذا الطلب.", frappe.PermissionError)
+            frappe.throw(_("لا يمكنك الوصول إلى هذا الطلب."), frappe.PermissionError)
     return doc
 
 
@@ -280,10 +283,10 @@ def request_consultation_slot(name, requested_datetime):
     _require_client()
     doc = _get_owned_consultation(name)
     if doc.requested_by != frappe.session.user:
-        frappe.throw("لا يمكنك تعديل هذا الطلب.", frappe.PermissionError)
+        frappe.throw(_("لا يمكنك تعديل هذا الطلب."), frappe.PermissionError)
     slot = frappe.utils.get_datetime(requested_datetime)
     if slot <= frappe.utils.now_datetime():
-        frappe.throw("يجب اختيار موعد مستقبلي.")
+        frappe.throw(_("يجب اختيار موعد مستقبلي."))
     doc.requested_consultation_datetime = slot
     doc.consultation_duration_minutes = 60
     doc.consultation_appointment_status = "Requested"
@@ -300,7 +303,7 @@ def request_consultation_slot(name, requested_datetime):
     return {"name": doc.name, "appointment_status": doc.consultation_appointment_status,
             "requested_datetime": str(doc.requested_consultation_datetime),
             "duration_minutes": 60,
-            "notice": "هذا طلب موعد مبدئي وليس تأكيداً للحجز."}
+            "notice": _("هذا طلب موعد مبدئي وليس تأكيداً للحجز.")}
 
 
 def _require_finance_operator():
@@ -314,16 +317,16 @@ def set_consultation_fee(name, fee_amount, currency="EGP", due_date=None):
     _require_finance_operator()
     amount = round(frappe.utils.flt(fee_amount), 2)
     if amount <= 0:
-        frappe.throw("يجب تحديد رسوم استشارة أكبر من صفر.")
+        frappe.throw(_("يجب تحديد رسوم استشارة أكبر من صفر."))
     if currency not in ("EGP", "USD", "EUR"):
-        frappe.throw("عملة رسوم الاستشارة غير مدعومة.")
+        frappe.throw(_("عملة رسوم الاستشارة غير مدعومة."))
     doc = _get_owned_consultation(name)
     frappe.db.sql("SELECT name FROM `tabEGID Service Request` WHERE name = %s FOR UPDATE", name)
     doc.reload()
     if (doc.consultation_amount_paid or 0) > 0 and doc.consultation_fee_currency != currency:
-        frappe.throw("لا يمكن تغيير العملة بعد تسجيل أول دفعة.")
+        frappe.throw(_("لا يمكن تغيير العملة بعد تسجيل أول دفعة."))
     if (doc.consultation_amount_paid or 0) > amount:
-        frappe.throw("لا يمكن خفض الرسوم إلى أقل من إجمالي الدفعات المسجلة.")
+        frappe.throw(_("لا يمكن خفض الرسوم إلى أقل من إجمالي الدفعات المسجلة."))
     doc.consultation_fee_amount = amount
     doc.consultation_fee_currency = currency
     doc.consultation_due_date = due_date or doc.consultation_due_date
@@ -359,14 +362,14 @@ def set_consultation_fee(name, fee_amount, currency="EGP", due_date=None):
 def submit_consultation_transfer_reference(name, transfer_reference):
     """Legacy compatibility endpoint: customers may not submit payment references."""
     _require_finance_operator()
-    frappe.throw("Use the finance-only record_consultation_payment workflow; customer payment submissions are disabled.")
+    frappe.throw(_("Use the finance-only record_consultation_payment workflow; customer payment submissions are disabled."))
 
 
 @frappe.whitelist(methods=["POST"])
 def review_consultation_payment(name, approved, review_note=None):
     """Legacy compatibility endpoint; settlement must be recorded as an append-only receipt."""
     _require_finance_operator()
-    frappe.throw("Use record_consultation_payment to record a verified instalment or manual Paid confirmation.")
+    frappe.throw(_("Use record_consultation_payment to record a verified instalment or manual Paid confirmation."))
 
 
 @frappe.whitelist(methods=["POST"])
@@ -384,30 +387,30 @@ def record_consultation_payment(
     )
     doc = frappe.get_doc("EGID Service Request", name)
     if doc.request_type != "Consultation":
-        frappe.throw("هذا الطلب ليس طلب استشارة.")
+        frappe.throw(_("هذا الطلب ليس طلب استشارة."))
     amount = round(frappe.utils.flt(amount), 2)
     if amount <= 0:
-        frappe.throw("يجب أن تكون قيمة الدفعة أكبر من صفر.")
+        frappe.throw(_("يجب أن تكون قيمة الدفعة أكبر من صفر."))
     if not doc.consultation_fee_amount or doc.consultation_fee_amount <= 0:
-        frappe.throw("يجب تحديد رسوم الاستشارة أولاً.")
+        frappe.throw(_("يجب تحديد رسوم الاستشارة أولاً."))
     fee_currency = doc.consultation_fee_currency or "EGP"
     if currency != fee_currency:
-        frappe.throw("عملة الدفعة يجب أن تطابق عملة رسوم الاستشارة.")
+        frappe.throw(_("عملة الدفعة يجب أن تطابق عملة رسوم الاستشارة."))
     remaining = round(
         max((doc.consultation_fee_amount or 0) - (doc.consultation_amount_paid or 0), 0),
         2,
     )
     if amount > remaining:
-        frappe.throw("قيمة الدفعة تتجاوز الرصيد المتبقي المستحق.");
+        frappe.throw(_("قيمة الدفعة تتجاوز الرصيد المتبقي المستحق."));
     if confirmation_type not in ("Settlement Document", "Settlement Statement", "Manual Confirmation"):
-        frappe.throw("نوع إثبات السداد غير مدعوم.")
+        frappe.throw(_("نوع إثبات السداد غير مدعوم."))
     if confirmation_type in ("Settlement Document", "Settlement Statement"):
         if not evidence_file or not frappe.db.get_value(
             "File", {"file_url": evidence_file, "is_private": 1}, "name"
         ):
-            frappe.throw("يجب إرفاق مستند سداد خاص أو إفادة سداد خاصة.")
+            frappe.throw(_("يجب إرفاق مستند سداد خاص أو إفادة سداد خاصة."))
     if confirmation_type == "Manual Confirmation" and not (confirmation_note or "").strip():
-        frappe.throw("يلزم كتابة سبب تأكيد السداد يدوياً.")
+        frappe.throw(_("يلزم كتابة سبب تأكيد السداد يدوياً."))
     receipt = frappe.get_doc({
         "doctype": "EGID Consultation Payment Receipt",
         "service_request": name,
@@ -447,14 +450,14 @@ def confirm_consultation_appointment(name):
         or amount_paid < fee_amount
         or remaining_balance > 0
     ):
-        frappe.throw("لا يمكن تأكيد الموعد قبل سداد كامل الرسوم واعتماد المراجعة المالية وإقرار المالك؛ لا يكفي اعتماد دفعة جزئية.")
+        frappe.throw(_("لا يمكن تأكيد الموعد قبل سداد كامل الرسوم واعتماد المراجعة المالية وإقرار المالك؛ لا يكفي اعتماد دفعة جزئية."))
     if not doc.requested_consultation_datetime:
-        frappe.throw("لا يوجد موعد مطلوب لتأكيده.")
+        frappe.throw(_("لا يوجد موعد مطلوب لتأكيده."))
     if doc.consultation_event:
-        frappe.throw("يوجد حدث تقويم مرتبط بهذا الحجز بالفعل.")
+        frappe.throw(_("يوجد حدث تقويم مرتبط بهذا الحجز بالفعل."))
     starts_on = frappe.utils.get_datetime(doc.requested_consultation_datetime)
     if starts_on <= frappe.utils.now_datetime():
-        frappe.throw("لا يمكن تأكيد موعد سابق؛ اطلب موعداً مستقبلياً.")
+        frappe.throw(_("لا يمكن تأكيد موعد سابق؛ اطلب موعداً مستقبلياً."))
     ends_on = starts_on + timedelta(minutes=60)
 
     # Serialize confirmations for every calendar day touched by the 60-minute
@@ -470,7 +473,7 @@ def confirm_consultation_appointment(name):
         as_dict=True,
     )
     if conflicts:
-        frappe.throw("الفترة المطلوبة تتعارض مع حدث آخر في التقويم. اختر موعداً آخر.")
+        frappe.throw(_("الفترة المطلوبة تتعارض مع حدث آخر في التقويم. اختر موعداً آخر."))
     event = frappe.get_doc({
         "doctype": "Event",
         "subject": "استشارة EGID: " + (doc.subject or doc.name),
@@ -498,14 +501,14 @@ def review_service_request_financials(name, decision, review_note=None):
     _require_finance_operator()
     decision = (decision or "").strip()
     if decision not in ("Approved", "Rejected"):
-        frappe.throw("قرار المراجعة المالية يجب أن يكون Approved أو Rejected.")
+        frappe.throw(_("قرار المراجعة المالية يجب أن يكون Approved أو Rejected."))
     frappe.db.sql(
         "SELECT name FROM `tabEGID Service Request` WHERE name = %s FOR UPDATE",
         name,
     )
     doc = frappe.get_doc("EGID Service Request", name)
     if decision == "Rejected" and not (review_note or "").strip():
-        frappe.throw("يلزم تسجيل سبب رفض المراجعة المالية.")
+        frappe.throw(_("يلزم تسجيل سبب رفض المراجعة المالية."))
     doc.finance_review_status = decision
     doc.finance_reviewed_by = frappe.session.user
     doc.finance_reviewed_on = frappe.utils.now_datetime()
@@ -534,23 +537,23 @@ def approve_service_request_financial_disclosure(name, decision, approval_note=N
     require_owner_approver("service_request_financial_disclosure_approval")
     decision = (decision or "").strip()
     if decision not in ("Approved", "Rejected"):
-        frappe.throw("قرار المالك يجب أن يكون Approved أو Rejected.")
+        frappe.throw(_("قرار المالك يجب أن يكون Approved أو Rejected."))
     frappe.db.sql(
         "SELECT name FROM `tabEGID Service Request` WHERE name = %s FOR UPDATE",
         name,
     )
     doc = frappe.get_doc("EGID Service Request", name)
     if doc.finance_review_status != "Approved":
-        frappe.throw("لا يمكن اعتماد إظهار البيانات قبل اعتماد الإدارة المالية.")
+        frappe.throw(_("لا يمكن اعتماد إظهار البيانات قبل اعتماد الإدارة المالية."))
     if not doc.finance_reviewed_by:
-        frappe.throw("لا يمكن اعتماد الإفصاح دون تسجيل هوية المراجع المالي وتوقيت مراجعته.")
+        frappe.throw(_("لا يمكن اعتماد الإفصاح دون تسجيل هوية المراجع المالي وتوقيت مراجعته."))
     if doc.finance_reviewed_by == frappe.session.user:
         frappe.throw(
-            "لا يجوز للمالك اعتماد مراجعة مالية أجراها بنفسه؛ يلزم مراجع مالي مستقل.",
+            _("لا يجوز للمالك اعتماد مراجعة مالية أجراها بنفسه؛ يلزم مراجع مالي مستقل."),
             frappe.PermissionError,
         )
     if decision == "Rejected" and not (approval_note or "").strip():
-        frappe.throw("يلزم تسجيل سبب رفض اعتماد المالك.")
+        frappe.throw(_("يلزم تسجيل سبب رفض اعتماد المالك."))
     doc.owner_approval_status = decision
     doc.owner_approval_note = (approval_note or "").strip() or None
     doc.owner_approved_by = frappe.session.user

@@ -18,6 +18,8 @@ from egid_core.api.v1.rc7_content import (
     SOURCE_NAME,
 )
 
+PUBLIC_AVAILABILITY = ["متاحة", "متاحة بشروط", "إحالة إلى مقدم خارجي معتمد"]
+
 
 STAFF_ROLES = {
     "System Manager", "EGID Project Manager", "EGID Verification Officer",
@@ -109,7 +111,7 @@ def get_reference_catalog(include_internal_fields=0):
         "guide_sections": GUIDE_SECTIONS,
         "operating_workflows": OPERATING_WORKFLOWS,
         "demo_content_excluded": DEMO_CONTENT_EXCLUDED,
-        "notice": (
+        "notice": _(
             "هذه قوالب مرجعية مستخرجة من RC7 ولم تعتمد بعد كإجراءات أو مدد أو أسعار رسمية. "
             "لا تمثل حالة تشغيلية أو موافقة جهة حكومية."
         ),
@@ -123,7 +125,7 @@ def get_published_service_catalog(start=0, page_length=50, category=None):
     page_length = min(max(cint(page_length), 1), 100)
     filters = {
         "publication_status": "Published",
-        "availability_status": ["in", ["متاحة", "متاحة بشروط", "إحالة إلى مقدم خارجي معتمد"]],
+        "availability_status": ["in", PUBLIC_AVAILABILITY],
     }
     if category:
         filters["category_ar"] = strip_html(str(category)).strip()[:120]
@@ -191,7 +193,7 @@ def seed_rc7_service_catalog_drafts():
         "existing_count": len(existing),
         "publication_status": "Draft",
         "availability_status": "قيد الإعداد",
-        "message": "No service was approved or published by this import.",
+        "message": _("No service was approved or published by this import."),
     }
 
 
@@ -317,7 +319,7 @@ def seed_rc7_project_templates():
         "publication_status": "Draft",
         "indexing_status": "Noindex",
         "mapping_status": "Pending Review",
-        "message": "No project workflow, stage mapping or public content was activated by this import.",
+        "message": _("No project workflow, stage mapping or public content was activated by this import."),
     }
 
 

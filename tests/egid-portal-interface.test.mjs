@@ -20,7 +20,7 @@ const localFile = (url) => url === "/" ? "www/index.html"
 
 test("Frappe serves the EGID interface and its manifest", () => {
   assert.match(hooks, /^home_page = "index"$/m);
-  assert.match(hooks, /page_renderer = \["egid_core\.manifest_renderer\.ManifestRenderer"\]/);
+  assert.match(hooks, /page_renderer = \["egid_core\.manifest_renderer\.ManifestRenderer", "egid_core\.seo\.SitemapRenderer"\]/);
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.start_url, "/");
   assert.equal(manifest.scope, "/");
@@ -83,4 +83,9 @@ test("stages come from the server and the commission rate stays internal", async
   assert.match(html, /id="egid-project-stages" type="application\/json">\{\{ project_stages \| tojson \}\}</);
   const pages = [html, await read("public/portal/frontend/egid-assistant-hub.js"), await read("api/v1/assistant_knowledge.py")];
   for (const page of pages) assert.doesNotMatch(page, /15% (consultation|and is)|عمولة (ال)?استشارة 15%|15% عمولة/);
+});
+
+test("the page stays light: images are separate files", () => {
+  assert.doesNotMatch(html, /;base64,/);
+  assert.ok(Buffer.byteLength(html) < 450_000, "the page must stay under 450 KB before compression");
 });

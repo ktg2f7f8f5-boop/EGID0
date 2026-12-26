@@ -1,4 +1,5 @@
 import frappe
+from frappe import _
 from frappe.model.document import Document
 
 
@@ -18,15 +19,15 @@ class EGIDOperatingWorkflowTemplate(Document):
             require_project_manager("rc7_workflow_document_write")
         else:
             frappe.throw(
-                "Reference template changes require a dedicated Project Manager or System Manager.",
+                _("Reference template changes require a dedicated Project Manager or System Manager."),
                 frappe.PermissionError,
             )
 
         if self.is_new():
             if self.publication_status != "Draft" or self.indexing_status != "Noindex":
-                frappe.throw("New RC7 workflow templates must start as Draft and Noindex.")
+                frappe.throw(_("New RC7 workflow templates must start as Draft and Noindex."))
             if self.review_status not in ("Pending Review", "Pending"):
-                frappe.throw("New RC7 workflow templates cannot be pre-reviewed.")
+                frappe.throw(_("New RC7 workflow templates cannot be pre-reviewed."))
             return
 
         previous = self.get_doc_before_save()
@@ -48,7 +49,7 @@ class EGIDOperatingWorkflowTemplate(Document):
         if changed_protected:
             if len(active) != 1 or not changed_protected.issubset(next(iter(active.values()))):
                 frappe.throw(
-                    "Review and publication fields can only change through RC7 governance APIs.",
+                    _("Review and publication fields can only change through RC7 governance APIs."),
                     frappe.PermissionError,
                 )
             require_system_manager("rc7_workflow_controlled_action")
@@ -56,9 +57,9 @@ class EGIDOperatingWorkflowTemplate(Document):
             allowed = set().union(*active.values())
             if changed - allowed:
                 frappe.throw(
-                    "An RC7 governance action cannot modify unrelated reference fields.",
+                    _("An RC7 governance action cannot modify unrelated reference fields."),
                     frappe.PermissionError,
                 )
 
     def on_trash(self):
-        frappe.throw("RC7 reference templates are retained for audit and cannot be deleted.", frappe.PermissionError)
+        frappe.throw(_("RC7 reference templates are retained for audit and cannot be deleted."), frappe.PermissionError)

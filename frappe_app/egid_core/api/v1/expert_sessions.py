@@ -2,6 +2,7 @@
 from urllib.parse import urlparse
 
 import frappe
+from frappe import _
 
 from egid_core.workflow_flags import preserve_workflow_flags
 from frappe.utils import escape_html, get_datetime, get_time, getdate, now_datetime
@@ -28,7 +29,7 @@ SESSION_FIELDS = [
 def _actor():
     user = frappe.session.user
     if not user or user == "Guest":
-        frappe.throw("يلزم تسجيل الدخول.", frappe.PermissionError)
+        frappe.throw(_("يلزم تسجيل الدخول."), frappe.PermissionError)
     return user, set(frappe.get_roles(user))
 
 
@@ -43,19 +44,19 @@ def _payload(payload):
         try:
             payload = frappe.parse_json(payload)
         except Exception:
-            frappe.throw("بيانات الطلب يجب أن تكون JSON صحيحة.")
+            frappe.throw(_("بيانات الطلب يجب أن تكون JSON صحيحة."))
     if not isinstance(payload, dict):
-        frappe.throw("بيانات الطلب يجب أن تكون كائناً.")
+        frappe.throw(_("بيانات الطلب يجب أن تكون كائناً."))
     return payload
 
 
 def _range(start, end, label, required=False):
     if bool(start) != bool(end):
-        frappe.throw(f"يجب إدخال بداية ونهاية الفترة {label} معاً.")
+        frappe.throw(_("يجب إدخال بداية ونهاية الفترة {0} معاً.").format(label))
     if required and not (start and end):
-        frappe.throw(f"يجب تحديد بداية ونهاية الفترة {label}.")
+        frappe.throw(_("يجب تحديد بداية ونهاية الفترة {0}.").format(label))
     if start and get_datetime(end) <= get_datetime(start):
-        frappe.throw(f"نهاية الفترة {label} يجب أن تكون بعد بدايتها.")
+        frappe.throw(_("نهاية الفترة {0} يجب أن تكون بعد بدايتها.").format(label))
 
 
 def _approved_expert(user):
@@ -74,34 +75,34 @@ def _availability_actor(target_user=None):
     if staff:
         _require_expert_staff(roles)
     if EXPERT_ROLE not in roles and not staff:
-        frappe.throw("إدارة التوافر متاحة للخبير المعتمد أو فريق EGID فقط.", frappe.PermissionError)
+        frappe.throw(_("إدارة التوافر متاحة للخبير المعتمد أو فريق EGID فقط."), frappe.PermissionError)
     target = (target_user or user) if staff else user
     if not _approved_expert(target):
-        frappe.throw("لا يمكن إدارة التوافر إلا لخبير معتمد ومربوط بحساب EGID Expert.", frappe.PermissionError)
+        frappe.throw(_("لا يمكن إدارة التوافر إلا لخبير معتمد ومربوط بحساب EGID Expert."), frappe.PermissionError)
     if not staff and target != user:
-        frappe.throw("يمكن للخبير إدارة توافره الشخصي فقط.", frappe.PermissionError)
+        frappe.throw(_("يمكن للخبير إدارة توافره الشخصي فقط."), frappe.PermissionError)
     return user, target, staff
 
 
 def _validate_slot(values):
     weekdays = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"}
     if values.get("weekday") not in weekdays:
-        frappe.throw("اختر يوم أسبوع صحيحاً.")
+        frappe.throw(_("اختر يوم أسبوع صحيحاً."))
     if not values.get("start_time") or not values.get("end_time"):
-        frappe.throw("وقت بداية ونهاية التوافر مطلوبان.")
+        frappe.throw(_("وقت بداية ونهاية التوافر مطلوبان."))
     if get_time(values["end_time"]) <= get_time(values["start_time"]):
-        frappe.throw("وقت نهاية التوافر يجب أن يكون بعد البداية؛ قسّم الفترات العابرة لمنتصف الليل.")
+        frappe.throw(_("وقت نهاية التوافر يجب أن يكون بعد البداية؛ قسّم الفترات العابرة لمنتصف الليل."))
     if values.get("valid_from") and values.get("valid_until") and getdate(values["valid_until"]) < getdate(values["valid_from"]):
-        frappe.throw("تاريخ نهاية التوافر لا يمكن أن يسبق بدايته.")
+        frappe.throw(_("تاريخ نهاية التوافر لا يمكن أن يسبق بدايته."))
     if values.get("session_mode") and values["session_mode"] not in {"Any", "Online", "In Person", "Phone"}:
-        frappe.throw("طريقة الجلسة غير مدعومة.")
+        frappe.throw(_("طريقة الجلسة غير مدعومة."))
     if values.get("availability_notes") and len(values["availability_notes"]) > 1000:
-        frappe.throw("ملاحظات التوافر تتجاوز الحد المسموح.")
+        frappe.throw(_("ملاحظات التوافر تتجاوز الحد المسموح."))
 
 
 @frappe.whitelist()
 def get_my_expert_availability(expert_user=None):
-    _, target, _ = _availability_actor(expert_user)
+    _user, target, _scope = _availability_actor(expert_user)
     return frappe.get_all(
         "EGID Expert Availability",
         filters={"expert_user": target},
@@ -118,14 +119,14 @@ def save_expert_availability(payload=None):
     allowed = {"name", "expert_user", "weekday", "start_time", "end_time",
                "valid_from", "valid_until", "session_mode", "enabled", "availability_notes"}
     if set(data) - allowed:
-        frappe.throw("حقول التوافر تحتوي على عناصر غير مسموح بها.")
-    _, target, _ = _availability_actor(data.get("expert_user"))
+        frappe.throw(_("حقول التوافر تحتوي على عناصر غير مسموح بها."))
+    _user, target, _scope = _availability_actor(data.get("expert_user"))
     values = {key: value for key, value in data.items() if key not in {"name", "expert_user"}}
     existing = None
     if data.get("name"):
         existing = frappe.get_doc("EGID Expert Availability", data["name"])
         if existing.expert_user != target:
-            frappe.throw("سجل التوافر لا يخص هذا الخبير.", frappe.PermissionError)
+            frappe.throw(_("سجل التوافر لا يخص هذا الخبير."), frappe.PermissionError)
         merged = {key: existing.get(key) for key in (
             "weekday", "start_time", "end_time", "valid_from", "valid_until", "session_mode", "availability_notes"
         )}
@@ -144,9 +145,9 @@ def save_expert_availability(payload=None):
 @frappe.whitelist(methods=["POST"])
 def delete_expert_availability(name=None):
     doc = frappe.get_doc("EGID Expert Availability", (name or "").strip())
-    _, target, _ = _availability_actor(doc.expert_user)
+    _user, target, _scope = _availability_actor(doc.expert_user)
     if doc.expert_user != target:
-        frappe.throw("لا تملك صلاحية حذف سجل التوافر.", frappe.PermissionError)
+        frappe.throw(_("لا تملك صلاحية حذف سجل التوافر."), frappe.PermissionError)
     doc.delete(ignore_permissions=True)
     return {"deleted": True, "name": name}
 
@@ -159,23 +160,23 @@ def request_expert_session(payload=None):
     data = _payload(payload)
     allowed = {"service_request", "session_type", "preferred_start", "preferred_end", "session_mode", "client_notes"}
     if set(data) - allowed:
-        frappe.throw("طلب الجلسة يحتوي على حقول غير مسموح بها.")
+        frappe.throw(_("طلب الجلسة يحتوي على حقول غير مسموح بها."))
     request_name = (data.get("service_request") or "").strip()
     request = frappe.get_doc("EGID Service Request", request_name)
     if request.requested_by != user:
-        frappe.throw("طلب الخدمة لا يخص حسابك.", frappe.PermissionError)
+        frappe.throw(_("طلب الخدمة لا يخص حسابك."), frappe.PermissionError)
     session_type = (data.get("session_type") or "").strip()
     valid_types = {"Consultation", "Technical Review", "Legal Consultation", "Financial Consultation",
                    "Engineering Consultation", "Licensing Consultation", "Other"}
     if session_type not in valid_types:
-        frappe.throw("نوع الجلسة غير مدعوم.")
-    _range(data.get("preferred_start"), data.get("preferred_end"), "الموعد المفضل")
+        frappe.throw(_("نوع الجلسة غير مدعوم."))
+    _range(data.get("preferred_start"), data.get("preferred_end"), _("الموعد المفضل"))
     mode = data.get("session_mode") or None
     if mode and mode not in {"Online", "In Person", "Phone"}:
-        frappe.throw("طريقة الجلسة غير مدعومة.")
+        frappe.throw(_("طريقة الجلسة غير مدعومة."))
     notes = (data.get("client_notes") or "").strip()
     if len(notes) > 2000:
-        frappe.throw("ملاحظات العميل تتجاوز الحد المسموح.")
+        frappe.throw(_("ملاحظات العميل تتجاوز الحد المسموح."))
     doc = frappe.get_doc({
         "doctype": "EGID Expert Session",
         "service_request": request.name,
@@ -203,7 +204,7 @@ def get_my_expert_sessions():
     elif "EGID Client" in roles:
         filters = {"client_user": user}
     else:
-        frappe.throw("لا تملك صلاحية عرض جلسات الخبراء.", frappe.PermissionError)
+        frappe.throw(_("لا تملك صلاحية عرض جلسات الخبراء."), frappe.PermissionError)
     return frappe.get_all(
         "EGID Expert Session",
         filters=filters,
@@ -216,7 +217,7 @@ def get_my_expert_sessions():
 def _check_expert_availability(expert_user, start, end, mode=None):
     start_dt, end_dt = get_datetime(start), get_datetime(end)
     if start_dt.date() != end_dt.date():
-        frappe.throw("يجب أن تقع الجلسة داخل فترة توافر يومية واحدة.")
+        frappe.throw(_("يجب أن تقع الجلسة داخل فترة توافر يومية واحدة."))
     weekday = start_dt.strftime("%A")
     rows = frappe.get_all(
         "EGID Expert Availability",
@@ -234,7 +235,7 @@ def _check_expert_availability(expert_user, start, end, mode=None):
             continue
         if get_time(row.start_time) <= start_time and get_time(row.end_time) >= end_time:
             return
-    frappe.throw("الموعد المختار خارج ساعات التوافر المعتمدة لهذا الخبير.")
+    frappe.throw(_("الموعد المختار خارج ساعات التوافر المعتمدة لهذا الخبير."))
 
 
 def _check_expert_conflict(expert_user, start, end, exclude=None):
@@ -253,7 +254,7 @@ def _check_expert_conflict(expert_user, start, end, exclude=None):
     # version after the mutex is acquired, closing that MVCC race.
     sql += " LIMIT 1 FOR UPDATE"
     if frappe.db.sql(sql, values):
-        frappe.throw("هذا الخبير لديه جلسة مؤكدة تتعارض مع الموعد المحدد.")
+        frappe.throw(_("هذا الخبير لديه جلسة مؤكدة تتعارض مع الموعد المحدد."))
 
 
 def _meeting_url(value):
@@ -262,7 +263,7 @@ def _meeting_url(value):
         return None
     parsed = urlparse(value)
     if parsed.scheme != "https" or not parsed.netloc or len(value) > 500:
-        frappe.throw("رابط الاجتماع يجب أن يكون HTTPS صالحاً وبحد أقصى 500 حرف.")
+        frappe.throw(_("رابط الاجتماع يجب أن يكون HTTPS صالحاً وبحد أقصى 500 حرف."))
     return value
 
 
@@ -273,53 +274,53 @@ def manage_expert_session(session_name=None, payload=None):
     allowed = {"session_status", "expert_user", "scheduled_start", "scheduled_end",
                "session_mode", "location", "meeting_url"}
     if set(data) - allowed:
-        frappe.throw("تحديث الجلسة يحتوي على حقول غير مسموح بها.")
+        frappe.throw(_("تحديث الجلسة يحتوي على حقول غير مسموح بها."))
     doc = frappe.get_doc("EGID Expert Session", (session_name or "").strip())
     staff = bool(roles & STAFF_ROLES)
     if staff:
         _require_expert_staff(roles)
     assigned_expert = EXPERT_ROLE in roles and doc.expert_user == user and bool(_approved_expert(user))
     if not (staff or assigned_expert):
-        frappe.throw("إدارة الجلسة متاحة لفريق EGID أو الخبير المعين والمعتمد فقط.", frappe.PermissionError)
+        frappe.throw(_("إدارة الجلسة متاحة لفريق EGID أو الخبير المعين والمعتمد فقط."), frappe.PermissionError)
     if "expert_user" in data:
         if not staff:
-            frappe.throw("إسناد الخبير أو تغييره من صلاحية فريق EGID فقط.", frappe.PermissionError)
+            frappe.throw(_("إسناد الخبير أو تغييره من صلاحية فريق EGID فقط."), frappe.PermissionError)
         if not (roles & ASSIGNMENT_ROLES):
-            frappe.throw("إسناد الخبير وتحديث مسؤول طلب الخدمة متاح لمدير المشروع أو مدير النظام فقط.", frappe.PermissionError)
+            frappe.throw(_("إسناد الخبير وتحديث مسؤول طلب الخدمة متاح لمدير المشروع أو مدير النظام فقط."), frappe.PermissionError)
         target = data.get("expert_user") or None
         profile = _approved_expert(target)
         if target and not profile:
-            frappe.throw("لا يمكن إسناد الجلسة إلا إلى خبير معتمد ومربوط بحسابه.")
+            frappe.throw(_("لا يمكن إسناد الجلسة إلا إلى خبير معتمد ومربوط بحسابه."))
         doc.expert_user = target
         doc.expert_profile = profile
     current = doc.session_status
     next_status = data.get("session_status", current)
     if not isinstance(next_status, str) or (next_status != current and next_status not in TRANSITIONS.get(current, set())):
-        frappe.throw("انتقال حالة الجلسة غير مسموح.")
+        frappe.throw(_("انتقال حالة الجلسة غير مسموح."))
     start = data.get("scheduled_start", doc.scheduled_start)
     end = data.get("scheduled_end", doc.scheduled_end)
     if next_status in ACTIVE:
-        _range(start, end, "الموعد المؤكد", required=True)
+        _range(start, end, _("الموعد المؤكد"), required=True)
         if not doc.expert_user or not doc.expert_profile or _approved_expert(doc.expert_user) != doc.expert_profile:
-            frappe.throw("يجب إسناد خبير معتمد ونشط قبل تأكيد الجلسة.")
+            frappe.throw(_("يجب إسناد خبير معتمد ونشط قبل تأكيد الجلسة."))
         # Reuse the transaction-scoped day mutex to prevent concurrent double-booking.
         from egid_core.api.v1.requests import _lock_consultation_days
         _lock_consultation_days(start, end)
         _check_expert_availability(doc.expert_user, start, end, data.get("session_mode", doc.session_mode))
         _check_expert_conflict(doc.expert_user, start, end, exclude=doc.name)
     else:
-        _range(start, end, "الموعد المجدول")
+        _range(start, end, _("الموعد المجدول"))
     doc.scheduled_start, doc.scheduled_end = start, end
     doc.session_status = next_status
     if "session_mode" in data:
         mode = data.get("session_mode") or None
         if mode and mode not in {"Online", "In Person", "Phone"}:
-            frappe.throw("طريقة الجلسة غير مدعومة.")
+            frappe.throw(_("طريقة الجلسة غير مدعومة."))
         doc.session_mode = mode
     if "location" in data:
         location = (data.get("location") or "").strip()
         if len(location) > 255:
-            frappe.throw("الموقع يتجاوز الحد المسموح.")
+            frappe.throw(_("الموقع يتجاوز الحد المسموح."))
         doc.location = location or None
     if "meeting_url" in data:
         doc.meeting_url = _meeting_url(data["meeting_url"])

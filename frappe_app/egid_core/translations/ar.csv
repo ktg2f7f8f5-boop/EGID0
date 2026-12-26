@@ -1,0 +1,1240 @@
+%(field)s is outside the valid geographic range.,%(field)s خارج النطاق الجغرافي الصالح.
+%(field)s is required.,%(field)s مطلوب.
+%(field)s must be a valid number.,يجب أن يكون %(field)s رقمًا صالحًا.
+%(field)s must be non-negative and within the supported range.,يجب ألا يكون %(field)s سالبًا وأن يكون ضمن النطاق المسموح.
+%(field)s must be text.,يجب أن يكون %(field)s نصًا.
+%(field)s must not exceed %(limit)s characters.,يجب ألا يتجاوز %(field)s عدد %(limit)s حرفًا.
+%(label)s exceeds the allowed length.,%(label)s يتجاوز الطول المسموح.
+%(label)s is required.,%(label)s مطلوب.
+%(label)s must be text.,يجب أن يكون %(label)s نصًا.
+2D Affine Least Squares,تحويل أفيني ثنائي الأبعاد بالمربعات الصغرى
+A V16 lifecycle mapping is required.,يلزم الربط بمرحلة من دورة الحياة في V16.
+A broker must be assigned before the case can return to Assigned.,يجب إسناد وسيط قبل إعادة الحالة إلى «مُسند».
+A brokerage deal can have only one commission record.,لا يمكن أن يكون لصفقة الوساطة أكثر من سجل عمولة واحد.
+A controlled overview of industrial projects across the EGID lifecycle.,نظرة عامة مضبوطة على المشروعات الصناعية عبر دورة حياة EGID.
+A counter-offer must belong to the same case and mandate.,يجب أن ينتمي العرض المقابل إلى الحالة والتفويض أنفسهما.
+A deal can only be opened under an active approved mandate.,لا يمكن فتح صفقة إلا بموجب تفويض معتمد ونشط.
+A deal must reference an accepted offer.,يجب أن تشير الصفقة إلى عرض مقبول.
+A file is required.,يلزم إرفاق ملف.
+A private settlement document or statement is required.,يلزم مستند تسوية خاص أو كشف تسوية خاص.
+A provider must be approved before public listing can be enabled.,يجب اعتماد مقدم الخدمة قبل تفعيل ظهوره للعامة.
+A reasoned finance confirmation note is required.,تلزم ملاحظة تأكيد مالي مسببة.
+A reviewer is required before publication.,يلزم وجود مراجع قبل النشر.
+A settlement confirmation type is required.,نوع تأكيد التسوية مطلوب.
+A valid broker user is required.,يلزم تحديد مستخدم وسيط صالح.
+"A valid task, review decision and reason are required.",يلزم إدخال مهمة صالحة وقرار مراجعة وسبب.
+AI Operations,عمليات الذكاء الاصطناعي
+AST-18 reference draft checked.,تم فحص مسودة مرجع AST-18.
+Accepted,مقبول
+Accepted Offer,العرض المقبول
+Accepted On,تاريخ القبول
+Accepted offers require an acceptance timestamp.,تتطلب العروض المقبولة تسجيل وقت القبول.
+Accountable project milestones and due dates,مراحل إنجاز المشروع ومسؤولوها ومواعيد استحقاقها
+Accounting & Tax,المحاسبة والضرائب
+Accounting Office,مكتب محاسبة
+Active,نشط
+Active leases,الحجوزات النشطة
+Actual Completion Date,تاريخ الإكمال الفعلي
+Actual Start Date,تاريخ البدء الفعلي
+Additional Information Required,مطلوب معلومات إضافية
+Administrative evidence status only; not a legal certification.,حالة إدارية للأدلة فقط، وليست شهادة قانونية.
+Agent,الوكيل
+Agent ID,معرّف الوكيل
+Agent ID is required.,معرّف الوكيل مطلوب.
+Agent execution evidence,أدلة تنفيذ الوكيل
+Agent supervision,الإشراف على الوكلاء
+Agent supervision is unavailable; verify the private runtime connection.,الإشراف على الوكلاء غير متاح؛ تحقق من اتصال بيئة التشغيل الخاصة.
+"Agent, direct manager, review scope and reason are required.",الوكيل والمدير المباشر ونطاق المراجعة والسبب حقول مطلوبة.
+Agents are advisory-only. Human managers review outputs; owner and senior management remain the escalation authority.,الوكلاء استشاريون فقط. يراجع المديرون البشريون المخرجات، ويبقى المالك والإدارة العليا جهة التصعيد.
+Agreed Amount,المبلغ المتفق عليه
+Agreed amount must be greater than zero.,يجب أن يكون المبلغ المتفق عليه أكبر من صفر.
+Agreed deal amount and currency must match the accepted offer.,يجب أن يطابق مبلغ الصفقة المتفق عليه وعملتها العرض المقبول.
+Agreement Reference,مرجع الاتفاق
+Agreement Signed On,تاريخ توقيع الاتفاق
+An RC7 governance action cannot modify unrelated reference fields.,لا يمكن لإجراء حوكمة RC7 تعديل حقول مرجعية غير مرتبطة به.
+An accepted brokerage offer can have only one deal record.,لا يمكن أن يكون لعرض الوساطة المقبول أكثر من سجل صفقة واحد.
+An agreement reference is required to complete a deal.,يلزم مرجع اتفاق لإتمام الصفقة.
+An approved mandate must identify its approver.,يجب تحديد من اعتمد التفويض المعتمد.
+An industrial asset is required.,يلزم تحديد أصل صناعي.
+An offer cannot be its own counter-offer parent.,لا يمكن أن يكون العرض أصلًا لعرضه المقابل نفسه.
+Any,أي طريقة
+Apple Maps Reference Link,رابط مرجعي لخرائط Apple
+Applicant Details,بيانات مقدّم الطلب
+Applicant Name,اسم مقدّم الطلب
+Applied,تم التقديم
+Appointment Status,حالة الموعد
+Approval,الاعتماد
+Approval Audit,سجل تدقيق الاعتماد
+Approval Status,حالة الاعتماد
+Approve CAD boundary,اعتماد حدود CAD
+Approve EGID client,اعتماد عميل EGID
+Approve boundary,اعتماد الحدود
+Approve the V16 lifecycle mapping before publishing this stage template.,اعتمد الربط بدورة الحياة في V16 قبل نشر قالب المرحلة هذا.
+Approved,معتمد
+Approved / Confirmed Cost,التكلفة المعتمدة أو المؤكدة
+Approved By,اعتمده
+Approved Expert Login User,حساب دخول الخبير المعتمد
+Approved Expert Profile,ملف الخبير المعتمد
+Approved On,تاريخ الاعتماد
+Approved for Public Service Listing,معتمد للظهور في قائمة الخدمات العامة
+Arabic Category,الفئة بالعربية
+Arabic Deliverables,المخرجات بالعربية
+Arabic Description,الوصف بالعربية
+Arabic Limitations and Disclaimers,الحدود وإخلاء المسؤولية بالعربية
+Arabic Meta Description,وصف البحث بالعربية
+Arabic SEO Title,عنوان البحث بالعربية
+Arabic Service Name,اسم الخدمة بالعربية
+Arabic Stage Title,عنوان المرحلة بالعربية
+Arabic Terms,الشروط بالعربية
+Arabic Title,العنوان بالعربية
+Arabic URL Slug,رابط الصفحة العربي
+Arabic Workflow Title,عنوان المسار بالعربية
+Arabic description,الوصف بالعربية
+Arabic title,العنوان بالعربية
+Archived,مؤرشف
+Area,المساحة
+Area (m²),المساحة (م²)
+Area must be a valid number.,يجب أن تكون المساحة رقمًا صالحًا.
+Area must be greater than zero and within the supported range.,يجب أن تكون المساحة أكبر من صفر وضمن النطاق المسموح.
+Area must be greater than zero.,يجب أن تكون المساحة أكبر من صفر.
+Asking Price,السعر المطلوب
+Asking price,السعر المطلوب
+Asset,الأصل
+Asset Title,عنوان الأصل
+Asset Type,نوع الأصل
+Asset reference seed flag is restricted to Frappe migration.,علامة تهيئة مرجع الأصل مقصورة على ترحيل Frappe.
+Asset title,عنوان الأصل
+Asset type,نوع الأصل
+Assign human manager,تعيين مدير بشري
+Assign manager,تعيين مدير
+Assigned,مُسند
+Assigned Broker,الوسيط المكلّف
+Assigned Brokerage Officer,مسؤول الوساطة المكلّف
+Assigned Expert User,مستخدم الخبير المكلّف
+Assigned Finance Officer,المسؤول المالي المكلّف
+Assigned Responsible User,المستخدم المسؤول المكلّف
+Assigned To,مُسند إلى
+Assigned by,أسنده
+Assigned user,المستخدم المكلّف
+Assignment history,سجل الإسناد
+Assignment reason,سبب الإسناد
+At least 4 well-distributed survey control points are required for a redundant calibration check.,تلزم 4 نقاط ضبط مساحية موزعة جيدًا على الأقل لفحص المعايرة.
+At least four survey control points are required before boundary review.,تلزم أربع نقاط ضبط مساحية على الأقل قبل مراجعة الحدود.
+"At least four well-distributed, independently surveyed control pairs. Each row needs id, source_x, source_y, target_x and target_y. Do not use the Google/Apple pin as a control point.",أربعة أزواج ضبط على الأقل موزعة جيدًا ومرفوعة مساحيًا بشكل مستقل. يحتاج كل صف إلى id وsource_x وsource_y وtarget_x وtarget_y. لا تستخدم نقطة Google أو Apple كنقطة ضبط.
+Attempt,المحاولة
+Authority Application Reference,مرجع الطلب لدى الجهة
+Authority Reference (Unverified),مرجع الجهة (غير مُتحقق منه)
+Authority and Scope,الجهة والنطاق
+Authorized representative review,مراجعة الممثل المفوض
+Availability Reason,سبب حالة الإتاحة
+Availability Status,حالة الإتاحة
+Available,متاح
+Available From,متاح من
+Available Until,متاح حتى
+Awaiting Finance Review,بانتظار المراجعة المالية
+Awaiting Payment Review,بانتظار مراجعة الدفع
+Awaiting Reference,بانتظار المرجع
+Backup manager,المدير البديل
+Bank Transfer Reference,مرجع التحويل البنكي
+Bilingual & Commercial Data,البيانات التجارية باللغتين
+Block Number,رقم البلوك
+Blocked,متعثر
+Both valid coordinates are required before verification.,يلزم إدخال الإحداثيين معًا بشكل صالح قبل التحقق.
+Boundary,الحدود
+Brokerage & Finance,الوساطة والمالية
+Brokerage Case,حالة الوساطة
+Brokerage Cases,حالات الوساطة
+Brokerage Deals,صفقات الوساطة
+Brokerage Mandates,تفويضات الوساطة
+Brokerage case asset must match its source inquiry.,يجب أن يطابق أصل حالة الوساطة الاستفسار الأصلي.
+Brokerage case client must match the source inquiry owner.,يجب أن يطابق عميل حالة الوساطة صاحب الاستفسار الأصلي.
+Brokerage case records are retained for audit and cannot be deleted.,تُحفظ سجلات حالات الوساطة للتدقيق ولا يمكن حذفها.
+Brokerage cases require a verified and published industrial asset.,تتطلب حالات الوساطة أصلًا صناعيًا مُتحققًا منه ومنشورًا.
+Building Height (m),ارتفاع المبنى (م)
+Building Permit,رخصة البناء
+Building Permit Reference,مرجع رخصة البناء
+Building Permit Status,حالة رخصة البناء
+Building Structure Type,نوع إنشاء المبنى
+Built Area (m²),المساحة المبنية (م²)
+Built area,المساحة المبنية
+CAD Calculated Area (m²),مساحة CAD المحسوبة (م²)
+CAD Calculated Perimeter (m),محيط CAD المحسوب (م)
+CAD Calibration Status,حالة معايرة CAD
+CAD Drawing Units,وحدات رسم CAD
+CAD Measurement & Calibration,قياس CAD ومعايرته
+CAD boundary approved,تم اعتماد حدود CAD
+CAD boundary decision,قرار حدود CAD
+CAD boundary decision must be Approved or Rejected.,يجب أن يكون قرار حدود CAD «معتمد» أو «مرفوض».
+CAD boundary rejected,تم رفض حدود CAD
+CAD boundary {0} by {1}.,حدود CAD ‏{0} بواسطة {1}.
+CAD calibration failed: {0},فشلت معايرة CAD: ‏{0}
+CAD parcel vertices (JSON),رؤوس قطعة CAD (JSON)
+CAD review note,ملاحظة مراجعة CAD
+CRM Deal,صفقة CRM
+CRM Lead,عميل محتمل في CRM
+CRM Organization,مؤسسة في CRM
+Calculate calibration,احسب المعايرة
+Calculated - Pending Review,محسوب - بانتظار المراجعة
+Calculated Affine Parameters (JSON),معاملات التحويل الأفيني المحسوبة (JSON)
+Calculated CAD geometry — pending human decision,شكل CAD المحسوب — بانتظار قرار بشري
+"Calculation is not approval. Approve only after checking the CAD source, CRS, units, control distribution and residuals.",الحساب ليس اعتمادًا. لا تعتمد إلا بعد فحص مصدر CAD ونظام الإحداثيات والوحدات وتوزيع نقاط الضبط والفروق.
+Calendar & Follow-up,التقويم والمتابعة
+Calibrate CAD,معايرة CAD
+Calibration,المعايرة
+Calibration Method,طريقة المعايرة
+Calibration RMS Residual (m),جذر متوسط مربع فروق المعايرة (م)
+Calibration calculated — review required,تم حساب المعايرة — تلزم المراجعة
+Calibration input error,خطأ في مدخلات المعايرة
+Calibration result is incomplete; inspect the server record.,نتيجة المعايرة غير مكتملة؛ راجع السجل على الخادم.
+Cancelled,ملغى
+Canonical Path,المسار الأساسي
+Canonical industrial project lifecycle records,سجلات دورة حياة المشروعات الصناعية المعتمدة
+Canonical path must be a local absolute path.,يجب أن يكون المسار الأساسي مسارًا محليًا كاملًا.
+Case Subject,موضوع الحالة
+Case assignment and status changes must use the EGID brokerage workflow.,يجب أن يتم إسناد الحالة وتغيير حالتها عبر مسار وساطة EGID.
+Catalog bootstrap flag is restricted to the Frappe migration actor.,علامة تهيئة الكتالوج مقصورة على مستخدم ترحيل Frappe.
+"Central lifecycle workspace for industrial investment, development, delivery and operation. Use the controlled workflow actions for status changes and assignments.",مساحة عمل مركزية لدورة حياة الاستثمار الصناعي والتطوير والتنفيذ والتشغيل. استخدم إجراءات سير العمل المضبوطة لتغيير الحالات والإسناد.
+Change manager,تغيير المدير
+Checking private runtime…,جارٍ فحص بيئة التشغيل الخاصة…
+Checksum verified,تم التحقق من البصمة
+Choose a supported coordinate source.,اختر مصدر إحداثيات مدعومًا.
+Choose a supported settlement confirmation type.,اختر نوع تأكيد تسوية مدعومًا.
+Circuit breaker,قاطع الدائرة
+City,المدينة
+Civil Defense / Fire Approval,موافقة الحماية المدنية والحريق
+Clear Height (m),الارتفاع الصافي (م)
+Client,العميل
+Client Company,شركة العميل
+Client Contact Name,اسم جهة اتصال العميل
+Client Email,بريد العميل
+Client Internal Responsible Contact,جهة الاتصال المسؤولة لدى العميل
+Client Internal Team,الفريق الداخلي للعميل
+Client Notes,ملاحظات العميل
+Client Phone,هاتف العميل
+Client User,مستخدم العميل
+Client and Ownership,العميل والملكية
+Closed,مغلق
+Closed On,تاريخ الإغلاق
+Commission,العمولة
+Commission Amount,مبلغ العمولة
+Commission Basis,أساس العمولة
+Commission Basis Snapshot,أساس العمولة وقت التسجيل
+Commission Rate / Fixed Value Snapshot,نسبة العمولة أو قيمتها الثابتة وقت التسجيل
+Commission Reference,مرجع العمولة
+Commission Value,قيمة العمولة
+Commission amount cannot differ from the mandate snapshot.,لا يمكن أن يختلف مبلغ العمولة عن بيانات التفويض.
+Commission amount must be greater than zero.,يجب أن يكون مبلغ العمولة أكبر من صفر.
+Commission amount must match the approved mandate snapshot.,يجب أن يطابق مبلغ العمولة بيانات التفويض المعتمد.
+Commission base amount and currency must match the closed deal.,يجب أن يطابق المبلغ الأساسي للعمولة وعملتها الصفقة المغلقة.
+Commission basis snapshot is missing or invalid.,بيانات أساس العمولة ناقصة أو غير صالحة.
+Commission can only be issued for a completed deal.,لا يمكن إصدار العمولة إلا لصفقة مكتملة.
+Commission can only be marked paid when recorded receipts exactly settle it.,لا يمكن تسجيل العمولة مدفوعة إلا عندما تساوي الإيصالات المسجلة قيمتها بالضبط.
+Commission receipt evidence must be stored as a private file.,يجب حفظ إثبات إيصال العمولة كملف خاص.
+Commission snapshots require a completed deal and mandate.,يتطلب تسجيل بيانات العمولة صفقة مكتملة وتفويضًا.
+Commission status changes must use the finance workflow.,يجب أن تتم تغييرات حالة العمولة عبر المسار المالي.
+Commission value must be greater than zero.,يجب أن تكون قيمة العمولة أكبر من صفر.
+Company,الشركة
+Company Name,اسم الشركة
+"Complete finite calibration, residual and transformed-boundary evidence is required.",تلزم أدلة كاملة وصالحة للمعايرة والفروق والحدود بعد التحويل.
+Completed,مكتمل
+Completed By,أكمله
+Completed On,تاريخ الإكمال
+Completed deals require a closing timestamp.,تتطلب الصفقات المكتملة تسجيل وقت الإغلاق.
+Completed industrial deals eligible for project conversion,الصفقات الصناعية المكتملة المؤهلة للتحويل إلى مشروع
+Completed viewings require completion actor and timestamp.,تتطلب المعاينات المكتملة تسجيل من أكملها ووقت الإكمال.
+Completion Gate Reference,مرجع شرط الإكمال
+Configured providers,مقدمو الخدمة المضبوطون
+Confirm,تأكيد
+Confirm Settlement,تأكيد التسوية
+Confirm output,تأكيد المخرجات
+Confirm the CAD drawing units before calibration.,أكّد وحدات رسم CAD قبل المعايرة.
+Confirmed,مؤكد
+Confirmed Consultation Calendar Event,حدث الاستشارة المؤكد في التقويم
+Confirmed Cost,التكلفة المؤكدة
+Confirmed Service Cost,تكلفة الخدمة المؤكدة
+Conflicted or unauthenticated accounts cannot upload request files.,لا يمكن للحسابات ذات الأدوار المتعارضة أو غير المسجلة رفع ملفات الطلبات.
+Conflicted roles cannot upload service-request files.,لا يمكن للأدوار المتعارضة رفع ملفات طلبات الخدمة.
+Connected,موصَّل
+Consent Purpose,غرض الموافقة
+Consent Text,نص الموافقة
+Consent Text Snapshot,نص الموافقة وقت التسجيل
+Consent Timestamp,وقت الموافقة
+Consent to Store Contact Details for This Inquiry,الموافقة على حفظ بيانات التواصل لهذا الاستفسار
+Consent to Store Contact Details for This Request,الموافقة على حفظ بيانات التواصل لهذا الطلب
+Consent to store contact details is required before submitting an inquiry.,تلزم الموافقة على حفظ بيانات التواصل قبل إرسال الاستفسار.
+Construction,الإنشاء
+Construction & Contracting,الإنشاءات والمقاولات
+Construction & Installation,الإنشاء والتركيب
+Consultation,استشارة
+Consultation Amount Paid,المبلغ المدفوع للاستشارة
+Consultation Booking,حجز الاستشارة
+Consultation Duration (Minutes),مدة الاستشارة (بالدقائق)
+Consultation Fee,رسوم الاستشارة
+Consultation Fee Currency,عملة رسوم الاستشارة
+Consultation Fee Rate (%),نسبة رسوم الاستشارة (%)
+Consultation Payment Due Date,تاريخ استحقاق دفع الاستشارة
+Consultation Remaining Balance,المبلغ المتبقي للاستشارة
+Consultation Request,طلب الاستشارة
+Consultation fee currency is invalid.,عملة رسوم الاستشارة غير صالحة.
+Consultation fee must be set before recording a settlement.,يجب تحديد رسوم الاستشارة قبل تسجيل التسوية.
+Consultation instalments cannot exceed the agreed fee.,لا يمكن أن تتجاوز دفعات الاستشارة الرسوم المتفق عليها.
+Consultation payment review fields can only be changed by the finance workflow.,لا يمكن تغيير حقول مراجعة دفع الاستشارة إلا عبر المسار المالي.
+Consultation payment summary cannot be negative.,لا يمكن أن يكون ملخص دفع الاستشارة سالبًا.
+Consultation settlement records are append-only and cannot be deleted.,سجلات تسوية الاستشارات للإضافة فقط ولا يمكن حذفها.
+Consultation settlement records are append-only and cannot be edited.,سجلات تسوية الاستشارات للإضافة فقط ولا يمكن تعديلها.
+Consultation settlement summaries can only be changed by the finance workflow.,لا يمكن تغيير ملخصات تسوية الاستشارات إلا عبر المسار المالي.
+Consulting Office,مكتب استشارات
+Contact Details,بيانات التواصل
+Contact Email,بريد جهة الاتصال
+Contact Name,اسم جهة الاتصال
+Contact Phone,هاتف جهة الاتصال
+Contact email,بريد جهة الاتصال
+Contact name,اسم جهة الاتصال
+Contact phone,هاتف جهة الاتصال
+Contacted,تم التواصل
+Contacting,جارٍ التواصل
+Contractor,مقاول
+Control Points Used,عدد نقاط الضبط المستخدمة
+Control points,نقاط الضبط
+Control-point residual evidence,أدلة فروق نقاط الضبط
+Conversation history is invalid.,سجل المحادثة غير صالح.
+Conversation history must be a list.,يجب أن يكون سجل المحادثة قائمة.
+Coordinate Review Note,ملاحظة مراجعة الإحداثيات
+Coordinate Review Status,حالة مراجعة الإحداثيات
+Coordinate Reviewed By,راجع الإحداثيات
+Coordinate Reviewed On,تاريخ مراجعة الإحداثيات
+Coordinate Source,مصدر الإحداثيات
+Coordinate decision,قرار الإحداثيات
+Coordinate review note,ملاحظة مراجعة الإحداثيات
+Coordinate source,مصدر الإحداثيات
+Coordinate source is required when coordinates are supplied.,مصدر الإحداثيات مطلوب عند إدخال الإحداثيات.
+Coordinate status,حالة الإحداثيات
+Coordinates are outside the valid geographic range.,الإحداثيات خارج النطاق الجغرافي الصالح.
+Coordinates remain private until verified by an EGID reviewer.,تبقى الإحداثيات خاصة حتى يتحقق منها مراجع من EGID.
+Cost Confirmation Date,تاريخ تأكيد التكلفة
+Cost and Evidence,التكلفة والأدلة
+Costs and Evidence,التكاليف والأدلة
+Countered,عرض مقابل
+Create or backfill the private AST-18 reference draft? Existing reviewer decisions and non-empty fields are preserved; nothing is verified or published.,هل تريد إنشاء مسودة مرجع AST-18 الخاصة أو استكمالها؟ تُحفظ قرارات المراجعين الحالية والحقول غير الفارغة، ولا يُعتمد أو يُنشر أي شيء.
+Created,تاريخ الإنشاء
+Created By,أنشأه
+Created By / Owner,أنشأه / المالك
+Currency,العملة
+Dead-letter tasks,المهام المتعذرة نهائيًا
+Deal,الصفقة
+Deal Amount Snapshot,مبلغ الصفقة وقت التسجيل
+Deal Reference,مرجع الصفقة
+Deal and mandate must refer to the same brokerage case.,يجب أن تشير الصفقة والتفويض إلى حالة الوساطة نفسها.
+Deal client and industrial asset must match the approved mandate.,يجب أن يطابق عميل الصفقة وأصلها الصناعي التفويض المعتمد.
+Deal completion and status changes must use the EGID brokerage workflow.,يجب أن يتم إكمال الصفقة وتغيير حالتها عبر مسار وساطة EGID.
+"Deal, offer and mandate must refer to the same case, mandate and industrial asset.",يجب أن تشير الصفقة والعرض والتفويض إلى الحالة والتفويض والأصل الصناعي أنفسهم.
+Decision,القرار
+Decision Date,تاريخ القرار
+Decision must be Approved or Rejected.,يجب أن يكون القرار «معتمد» أو «مرفوض».
+Decision must be Verified or Rejected.,يجب أن يكون القرار «مُتحقق منه» أو «مرفوض».
+Deferred,مؤجل
+Deferred / Not Required,مؤجل / غير مطلوب
+Derived WGS84 map coordinates from the target projected CRS. Exposed publicly only after calibration and boundary approval.,إحداثيات خريطة WGS84 مشتقة من نظام الإحداثيات المستهدف. لا تظهر للعامة إلا بعد المعايرة واعتماد الحدود.
+Description,الوصف
+Design,التصميم
+Design & Engineering,التصميم والهندسة
+Direct manager,المدير المباشر
+Disabled by configuration,معطّل في الإعدادات
+Disputed,متنازع عليه
+Distribution & Export,التوزيع والتصدير
+Draft,مسودة
+Drainage Status,حالة الصرف
+Due Date,تاريخ الاستحقاق
+EGID AI Agent Supervisor,مشرف وكلاء الذكاء الاصطناعي في EGID
+EGID AI Operations,عمليات الذكاء الاصطناعي في EGID
+EGID AI Operations Manager,مدير عمليات الذكاء الاصطناعي في EGID
+EGID Arabic service catalog seed file is missing.,ملف بيانات كتالوج الخدمات العربي لـ EGID غير موجود.
+EGID Arabic service catalog seed has an invalid services list.,قائمة الخدمات في ملف كتالوج EGID العربي غير صالحة.
+EGID Asset & CAD Review,مراجعة الأصول وCAD في EGID
+EGID Asset Inquiry,استفسار أصل EGID
+EGID Brokerage Case,حالة وساطة EGID
+EGID Brokerage Commission,عمولة وساطة EGID
+EGID Brokerage Deal,صفقة وساطة EGID
+EGID Brokerage Mandate,تفويض وساطة EGID
+EGID Brokerage Offer,عرض وساطة EGID
+EGID Brokerage Officer,مسؤول الوساطة في EGID
+EGID Brokerage Payment Receipt,إيصال دفع وساطة EGID
+EGID Brokerage Viewing,معاينة وساطة EGID
+EGID Client,عميل EGID
+EGID Client Onboarding,تسجيل عميل EGID
+EGID Consultant,استشاري EGID
+EGID Consultation Day Lock,قفل يوم استشارة EGID
+EGID Consultation Payment Receipt,إيصال دفع استشارة EGID
+EGID Core,EGID الأساسي
+EGID Customer Portal,بوابة عملاء EGID
+EGID Expert,خبير EGID
+EGID Expert Availability,توفر خبير EGID
+EGID Expert Profile,ملف خبير EGID
+EGID Expert Session,جلسة خبير EGID
+EGID Finance Officer,المسؤول المالي في EGID
+EGID Finance Policy,السياسة المالية لـ EGID
+EGID Industrial Asset,أصل صناعي EGID
+EGID License Compliance Record,سجل ترخيص وامتثال EGID
+EGID Operating Workflow Template,قالب مسار تشغيل EGID
+EGID Owner,مالك EGID
+EGID Project,مشروع EGID
+EGID Project Control,متابعة مشروعات EGID
+EGID Project Manager,مدير المشروعات في EGID
+EGID Project Milestone,مرحلة إنجاز مشروع EGID
+EGID Project Portfolio,محفظة مشروعات EGID
+EGID Project Reference,مرجع مشروع EGID
+EGID Project Responsibility,مسؤولية مشروع EGID
+EGID Project Stage Template,قالب مرحلة مشروع EGID
+EGID Projects,مشروعات EGID
+EGID Read Only Auditor,مدقق EGID (اطلاع فقط)
+EGID Reference Code,الكود المرجعي في EGID
+EGID Responsible User,المستخدم المسؤول في EGID
+EGID Review,مراجعة EGID
+EGID Service Catalog Item,بند كتالوج خدمات EGID
+EGID Service Request,طلب خدمة EGID
+EGID Verification Officer,مسؤول التحقق في EGID
+EGID Vetting and Approval,فحص EGID واعتمادها
+EGID asset published by {0}.,نشر {0} الأصل في EGID.
+EGID field survey,رفع ميداني من EGID
+EGID inquiry workflow updated by {0}: {1},حدّث {0} سير عمل الاستفسار في EGID: ‏{1}
+EGID licence evidence reviewed as {0} by {1}.,راجع {1} أدلة الرخصة في EGID بنتيجة {0}.
+EGID publication paused by {0}.,أوقف {0} النشر في EGID مؤقتًا.
+EGID runtime request failed ({0}): {1},فشل طلب بيئة تشغيل EGID ({0}): {1}
+EGID service catalog seed contains an item without service_code.,يحتوي ملف كتالوج خدمات EGID على بند بدون service_code.
+EGID verification decision: {0} by {1}.,قرار التحقق في EGID: ‏{0} بواسطة {1}.
+ERPNext Allocation Reference,مرجع تخصيص ERPNext
+ERPNext Company,شركة ERPNext
+ERPNext Invoice Status Snapshot,حالة فاتورة ERPNext وقت التسجيل
+ERPNext Payment Entry,قيد دفع ERPNext
+ERPNext Sales Invoice,فاتورة مبيعات ERPNext
+ERPNext invoice integration is not enabled. A free-text reference cannot mark a commission Invoiced.,ربط فواتير ERPNext غير مفعّل. لا يمكن لمرجع مكتوب يدويًا أن يجعل العمولة «تمت الفوترة».
+Each assigned manager must hold a dedicated EGID human-supervisor role.,يجب أن يحمل كل مدير معيَّن دور مشرف بشري مخصصًا في EGID.
+Effective From,سارية من
+Effective To,سارية حتى
+Electrical Capacity (kVA),القدرة الكهربائية (kVA)
+Electrical Connection Status,حالة توصيل الكهرباء
+Email,البريد الإلكتروني
+Enabled,مفعّل
+End Date,تاريخ النهاية
+Engineering,الهندسة
+Engineering & Design,الهندسة والتصميم
+Engineering Consultation,استشارة هندسية
+Engineering Firm,شركة هندسية
+English Category,الفئة بالإنجليزية
+English Deliverables,المخرجات بالإنجليزية
+English Description,الوصف بالإنجليزية
+English Limitations and Disclaimers,الحدود وإخلاء المسؤولية بالإنجليزية
+English Meta Description,وصف البحث بالإنجليزية
+English SEO Title,عنوان البحث بالإنجليزية
+English Service Name,اسم الخدمة بالإنجليزية
+English Stage Title,عنوان المرحلة بالإنجليزية
+English Terms,الشروط بالإنجليزية
+English Title,العنوان بالإنجليزية
+English URL Slug,رابط الصفحة الإنجليزي
+English Workflow Title,عنوان المسار بالإنجليزية
+English description,الوصف بالإنجليزية
+English title,العنوان بالإنجليزية
+Ensure AST-18 reference draft,التأكد من مسودة مرجع AST-18
+Enter a valid HTTPS Google Maps share link.,أدخل رابط مشاركة HTTPS صالحًا من خرائط Google.
+Enter a valid provider email address.,أدخل بريدًا إلكترونيًا صالحًا لمقدم الخدمة.
+Enter a valid provider phone number.,أدخل رقم هاتف صالحًا لمقدم الخدمة.
+Enter the CRS or explicitly identify the local CAD grid. Do not guess.,أدخل نظام الإحداثيات أو حدد شبكة CAD المحلية بوضوح. لا تخمّن.
+Environmental Approval,الموافقة البيئية
+Escalate,تصعيد
+Escalate to owner / senior management,تصعيد إلى المالك / الإدارة العليا
+Escalation,التصعيد
+Estimated Cost,التكلفة التقديرية
+Estimated Investment,الاستثمار التقديري
+Event,حدث
+Evidence Notes,ملاحظات الأدلة
+Evidence Required,مطلوب أدلة
+Exact CRS name or EPSG code from drawing metadata or surveyor.,اسم نظام الإحداثيات أو كود EPSG بالضبط من بيانات الرسم أو من المسّاح.
+Exclusive,حصري
+Exclusivity,الحصرية
+Execution Status,حالة التنفيذ
+Execution adapter,محوّل التنفيذ
+Execution and Dates,التنفيذ والتواريخ
+Execution evidence unavailable,أدلة التنفيذ غير متاحة
+Expansion,التوسع
+Expansion & Upgrade,التوسع والتحديث
+Expert User,مستخدم الخبير
+Expert availability records are retained for scheduling audit and cannot be deleted.,تُحفظ سجلات توفر الخبراء لتدقيق الجدولة ولا يمكن حذفها.
+Expert session records are retained for consultation and service audit and cannot be deleted.,تُحفظ سجلات جلسات الخبراء لتدقيق الاستشارات والخدمات ولا يمكن حذفها.
+Expert verification profiles are retained for audit and cannot be deleted.,تُحفظ ملفات التحقق من الخبراء للتدقيق ولا يمكن حذفها.
+Expired,منتهي
+Expiry Date,تاريخ الانتهاء
+Explicit CAD units and source/target CRS definitions are required before boundary review.,يلزم تحديد وحدات CAD ونظامي الإحداثيات المصدر والمستهدف بوضوح قبل مراجعة الحدود.
+External Agreement Reference,مرجع الاتفاق الخارجي
+External Approved Party,طرف خارجي معتمد
+External Provider / Company,مقدم الخدمة أو الشركة الخارجية
+External Provider Allowed,يُسمح بمقدم خدمة خارجي
+External Provider Controls,ضوابط مقدم الخدمة الخارجي
+External Provider Selected,تم اختيار مقدم خدمة خارجي
+External Provider Verification,التحقق من مقدم الخدمة الخارجي
+External Provider Written Agreement Signed,تم توقيع الاتفاق الكتابي مع مقدم الخدمة الخارجي
+Factory,مصنع
+Factory / Facility Development,تطوير مصنع أو منشأة
+Failed,فشل
+Feasibility,دراسة الجدوى
+Feasibility & Consulting,الجدوى والاستشارات
+Feet,أقدام
+Finance,المالية
+Finance & Funding,المالية والتمويل
+Finance Confirmation Note,ملاحظة التأكيد المالي
+Finance Review Note,ملاحظة المراجعة المالية
+Finance Review Status,حالة المراجعة المالية
+Finance Reviewed By,راجعه ماليًا
+Finance Reviewed On,تاريخ المراجعة المالية
+Finance must reconcile the receipt before owner approval.,يجب أن تطابق المالية الإيصال قبل اعتماد المالك.
+Financial Consultation,استشارة مالية
+Financial review and owner disclosure approvals can only be changed through the controlled EGID approval workflow.,لا يمكن تغيير المراجعة المالية واعتماد إفصاح المالك إلا عبر مسار اعتماد EGID.
+Financing,التمويل
+Fire Safety Evidence Notes,ملاحظات أدلة السلامة من الحريق
+Fire Safety Evidence Status,حالة أدلة السلامة من الحريق
+Fixed,ثابت
+Fixed Amount,مبلغ ثابت
+Flexible,مرن
+Friday,الجمعة
+Full Project,مشروع كامل
+Gemini could not complete this request.,تعذر على Gemini إكمال هذا الطلب.
+Gemini did not return an answer. Please try again.,لم يُرجع Gemini إجابة. حاول مرة أخرى.
+Gemini is busy. Please try again shortly.,Gemini مشغول. حاول مرة أخرى بعد قليل.
+Gemini is not activated on the EGID server yet.,لم يُفعَّل Gemini على خادم EGID بعد.
+Gemini is temporarily unavailable.,Gemini غير متاح مؤقتًا.
+Gemini needs administrator configuration.,يحتاج Gemini إعدادًا من مدير النظام.
+Gemini returned an unreadable response.,أعاد Gemini استجابة غير مقروءة.
+Gemini took too long to respond. Please try again.,استغرق Gemini وقتًا طويلًا للرد. حاول مرة أخرى.
+Geographic Coordinates & Review,الإحداثيات الجغرافية ومراجعتها
+Google Maps Share Link,رابط مشاركة خرائط Google
+Google Maps link,رابط خرائط Google
+Google Maps shared location,موقع مشترك من خرائط Google
+Governance and Audit,الحوكمة والتدقيق
+Governance and Notes,الحوكمة والملاحظات
+Governed RC7 stage content mapped to canonical V16 lifecycle stages,محتوى مراحل RC7 الخاضع للحوكمة ومربوط بمراحل V16 المعتمدة
+Governed reference workflows for industrial service delivery,مسارات مرجعية خاضعة للحوكمة لتقديم الخدمات الصناعية
+Governorate,المحافظة
+Governorate / City / Industrial Zone,المحافظة / المدينة / المنطقة الصناعية
+Heartbeat healthy,نبض التشغيل سليم
+Heartbeat stale,نبض التشغيل متأخر
+High,عالية
+Human Resources & Labor,الموارد البشرية والعمالة
+Human manager assignment saved,تم حفظ تعيين المدير البشري
+Human review queue,قائمة المراجعة البشرية
+Human review queue is unavailable; verify the assigned manager identity.,قائمة المراجعة البشرية غير متاحة؛ تحقق من هوية المدير المعيّن.
+Human review required,تلزم مراجعة بشرية
+Human supervision history,سجل الإشراف البشري
+Human-supervised AI operations,عمليات ذكاء اصطناعي بإشراف بشري
+Identified,تم التحديد
+Identity Verified,تم التحقق من الهوية
+Import / Export Registration,سجل الاستيراد والتصدير
+In Person,حضوريًا
+In Progress,قيد التنفيذ
+In Review,في المراجعة
+In-person review,مراجعة حضورية
+Index,مفهرس
+"Indexed Arabic pages require slug, SEO title, meta description and canonical path.",تتطلب الصفحات العربية المفهرسة رابطًا وعنوان بحث ووصفًا ومسارًا أساسيًا.
+Indexing Status,حالة الفهرسة
+Indicative CAD source sketch; not a verified boundary,رسم CAD مصدر استرشادي، وليس حدودًا مُتحققًا منها
+Individual Expert,خبير فردي
+Industrial Activity,النشاط الصناعي
+Industrial Asset,الأصل الصناعي
+Industrial Asset & CAD Review,مراجعة الأصول الصناعية وCAD
+Industrial Expansion,توسع صناعي
+Industrial Land,أرض صناعية
+Industrial Land Acquisition,حيازة أرض صناعية
+Industrial Licence,الرخصة الصناعية
+Industrial Operating License,رخصة التشغيل الصناعية
+Industrial Opportunity,فرصة صناعية
+Industrial Real Estate,العقارات الصناعية
+Industrial Registry,السجل الصناعي
+Industrial Upgrade,تحديث صناعي
+Industrial Zone,المنطقة الصناعية
+Industrial asset inquiry records are retained for audit and cannot be deleted.,تُحفظ سجلات استفسارات الأصول الصناعية للتدقيق ولا يمكن حذفها.
+Industrial asset records are retained for verification and publication audit and cannot be deleted.,تُحفظ سجلات الأصول الصناعية لتدقيق التحقق والنشر ولا يمكن حذفها.
+Industrial zone,المنطقة الصناعية
+Inquiries can only be assigned to enabled EGID brokerage staff.,لا يمكن إسناد الاستفسارات إلا لموظفي وساطة EGID المفعّلين.
+"Inquiries can only be linked to verified, published assets.",لا يمكن ربط الاستفسارات إلا بأصول مُتحقق منها ومنشورة.
+Inquiry,الاستفسار
+Inquiry ownership and workflow fields can only be changed through EGID workflow actions.,لا يمكن تغيير حقول ملكية الاستفسار وسير عمله إلا عبر إجراءات EGID.
+Inquiry status,حالة الاستفسار
+Integrity check failed — do not rely on this output,فشل فحص السلامة — لا تعتمد على هذه المخرجات
+Internal Finance Review Note,ملاحظة المراجعة المالية الداخلية
+Internal Follow-up Event,حدث المتابعة الداخلي
+Internal Location Notes,ملاحظات الموقع الداخلية
+Internal Notes,ملاحظات داخلية
+Internal Review Note,ملاحظة مراجعة داخلية
+Internal Review Notes,ملاحظات المراجعة الداخلية
+Internal licence review notes,ملاحظات مراجعة الرخصة الداخلية
+Internal notes,ملاحظات داخلية
+Invalid brokerage case status transition.,انتقال حالة الوساطة غير صالح.
+Invalid offer status transition.,انتقال حالة العرض غير صالح.
+Invalid review queue limit.,حد قائمة المراجعة غير صالح.
+Invalid viewing status transition.,انتقال حالة المعاينة غير صالح.
+Investment,استثمار
+Invoice Created On,تاريخ إنشاء الفاتورة
+Invoice Creation Idempotency Key,مفتاح منع تكرار إنشاء الفاتورة
+Invoice Reference,مرجع الفاتورة
+Invoiced,تمت الفوترة
+Issuing Authority,جهة الإصدار
+Land / Facility Acquisition,حيازة الأرض أو المنشأة
+Land Acquisition,حيازة الأرض
+Land Allocation / Industrial Authority,تخصيص الأرض / الهيئة الصناعية
+Land Area (m²),مساحة الأرض (م²)
+Land area,مساحة الأرض
+Land area must be greater than zero when supplied.,يجب أن تكون مساحة الأرض أكبر من صفر عند إدخالها.
+Last Reviewed By,آخر من راجعه
+Last Reviewed On,تاريخ آخر مراجعة
+Last manager assignment,آخر تعيين مدير
+Latest Status Note,آخر ملاحظة عن الحالة
+Latitude,خط العرض
+Latitude and longitude must be supplied together.,يجب إدخال خط العرض وخط الطول معًا.
+Latitude must be between -90 and 90.,يجب أن يكون خط العرض بين -90 و90.
+Lease,إيجار
+Legal,قانوني
+Legal Consultation,استشارة قانونية
+Legal Office,مكتب قانوني
+Legal Review Required,تلزم مراجعة قانونية
+Legal Review Status,حالة المراجعة القانونية
+Legal Services,الخدمات القانونية
+Legal review must be approved before publication.,يجب اعتماد المراجعة القانونية قبل النشر.
+Licence Expiry Date,تاريخ انتهاء الرخصة
+Licence Review Status,حالة مراجعة الرخصة
+Licence decision,قرار الرخصة
+Licence expiry date is invalid.,تاريخ انتهاء الرخصة غير صالح.
+License & Compliance Records,سجلات التراخيص والامتثال
+License / Approval,ترخيص / موافقة
+License / Approval Type,نوع الترخيص أو الموافقة
+License / Authority Decision Document,مستند الترخيص أو قرار الجهة
+License / Compliance Subject,موضوع الترخيص أو الامتثال
+Licensing,التراخيص
+Licensing & Approvals,التراخيص والموافقات
+Licensing & Compliance,التراخيص والامتثال
+Licensing Consultation,استشارة تراخيص
+Licensing and Compliance,التراخيص والامتثال
+Lifecycle,دورة الحياة
+Lifecycle Intake and Delivery,استقبال دورة الحياة والتنفيذ
+Lifecycle Stage,مرحلة دورة الحياة
+Lifecycle and Dates,دورة الحياة والتواريخ
+Link Note,ملاحظة الربط
+Linked EGID Client Account,حساب عميل EGID المرتبط
+Linked EGID Records,سجلات EGID المرتبطة
+Loading agent supervision…,جارٍ تحميل الإشراف على الوكلاء…
+Loading pending industrial assets…,جارٍ تحميل الأصول الصناعية قيد الانتظار…
+Loading project portfolio…,جارٍ تحميل محفظة المشروعات…
+Loading review queue…,جارٍ تحميل قائمة المراجعة…
+Loading…,جارٍ التحميل…
+Location,الموقع
+Location Access,الوصول إلى الموقع
+Lock Date,تاريخ القفل
+Logistics,اللوجستيات
+Longitude,خط الطول
+Longitude must be between -180 and 180.,يجب أن يكون خط الطول بين -180 و180.
+Lost,مفقودة
+Low,منخفضة
+Manager assigned,تم تعيين المدير
+Mandate,التفويض
+Mandate Reference,مرجع التفويض
+Mandate Type,نوع التفويض
+Mandate approval and status changes must use the EGID brokerage workflow.,يجب أن يتم اعتماد التفويض وتغيير حالته عبر مسار وساطة EGID.
+Mandate asset and client must match its brokerage case.,يجب أن يطابق أصل التفويض وعميله حالة الوساطة الخاصة به.
+Mandate commission basis must be Percentage or Fixed.,يجب أن يكون أساس عمولة التفويض نسبة مئوية أو مبلغًا ثابتًا.
+Mandate end date cannot precede its start date.,لا يمكن أن يسبق تاريخ نهاية التفويض تاريخ بدايته.
+Mandates require a qualified and active brokerage case.,تتطلب التفويضات حالة وساطة مؤهلة ونشطة.
+Manual Confirmation,تأكيد يدوي
+Manual Location / Address,الموقع أو العنوان المكتوب
+Manual location,الموقع المكتوب
+Mapped V16 Lifecycle Stage(s),مرحلة دورة الحياة المقابلة في V16
+Mapping decision must be Approved or Rejected.,يجب أن يكون قرار الربط «معتمد» أو «مرفوض».
+Marketing & Export,التسويق والتصدير
+Marketing & Sales,التسويق والمبيعات
+Matched Frappe User,مستخدم Frappe المطابق
+Maximum Control Residual (m),أقصى فرق لنقطة ضبط (م)
+Maximum residual,أقصى فرق
+Meeting URL,رابط الاجتماع
+Message,الرسالة
+Meters,أمتار
+Method,الطريقة
+Milestone,مرحلة إنجاز
+Milestones,مراحل الإنجاز
+Millimeters,مليمترات
+Mixed,مختلط
+Mixed business and AI-operations roles are not permitted.,لا يُسمح بالجمع بين أدوار الأعمال وأدوار تشغيل الذكاء الاصطناعي.
+Monday,الاثنين
+Must be a projected CRS whose first two axes use metres. Enter an authoritative EPSG or CRS definition.,يجب أن يكون نظام إحداثيات مسقطًا يستخدم أول محورين فيه المتر. أدخل كود EPSG أو تعريفًا موثوقًا.
+Naming Series,سلسلة الترقيم
+Natural Gas Status,حالة الغاز الطبيعي
+Navigation link to the submitted reference pin. It is not evidence of a verified parcel boundary.,رابط ملاحة إلى النقطة المرجعية المقدَّمة. لا يُعد دليلًا على حدود قطعة مُتحقق منها.
+Negotiation,تفاوض
+New,جديد
+New Industrial Establishment,إنشاء صناعي جديد
+New Project,مشروع جديد
+New RC7 stage templates cannot be pre-reviewed or pre-mapped.,لا يمكن أن تكون قوالب مراحل RC7 الجديدة مُراجعة أو مربوطة مسبقًا.
+New RC7 stage templates must start as Draft and Noindex.,يجب أن تبدأ قوالب مراحل RC7 الجديدة كمسودة وبدون فهرسة.
+New RC7 workflow templates cannot be pre-reviewed.,لا يمكن أن تكون قوالب مسارات RC7 الجديدة مُراجعة مسبقًا.
+New RC7 workflow templates must start as Draft and Noindex.,يجب أن تبدأ قوالب مسارات RC7 الجديدة كمسودة وبدون فهرسة.
+New assets cannot be pre-reviewed or pre-published.,لا يمكن أن تكون الأصول الجديدة مُراجعة أو منشورة مسبقًا.
+New assets cannot contain pre-verified coordinates.,لا يمكن أن تحتوي الأصول الجديدة على إحداثيات مُتحقق منها مسبقًا.
+New assets must pass the EGID review workflow.,يجب أن تمر الأصول الجديدة بمسار مراجعة EGID.
+New brokerage cases must start unassigned in New status.,يجب أن تبدأ حالات الوساطة الجديدة بحالة «جديد» وبدون إسناد.
+New commissions must start as Pending and cannot be pre-paid.,يجب أن تبدأ العمولات الجديدة «قيد الانتظار» ولا يمكن تسجيلها مدفوعة مسبقًا.
+New deals must start as Pending and cannot be pre-completed.,يجب أن تبدأ الصفقات الجديدة «قيد الانتظار» ولا يمكن تسجيلها مكتملة مسبقًا.
+New mandates must start as Draft and cannot be pre-approved.,يجب أن تبدأ التفويضات الجديدة كمسودة ولا يمكن اعتمادها مسبقًا.
+New offers must start as Submitted and cannot be pre-accepted.,يجب أن تبدأ العروض الجديدة بحالة «مُقدَّم» ولا يمكن قبولها مسبقًا.
+New service catalog items cannot be pre-reviewed or pre-published.,لا يمكن أن تكون بنود كتالوج الخدمات الجديدة مُراجعة أو منشورة مسبقًا.
+New service catalog items must start as Draft and Noindex.,يجب أن تبدأ بنود كتالوج الخدمات الجديدة كمسودة وبدون فهرسة.
+New viewings must start as Scheduled.,يجب أن تبدأ المعاينات الجديدة بحالة «مجدول».
+Next Action Date,تاريخ الإجراء التالي
+No Show,لم يحضر
+No agents registered.,لا يوجد وكلاء مسجلون.
+No execution evidence is stored for this task yet.,لا توجد أدلة تنفيذ محفوظة لهذه المهمة بعد.
+No manager assignment history is recorded for this agent.,لا يوجد سجل تعيين مديرين لهذا الوكيل.
+No other Active agent currently has the required capability and a direct human manager.,لا يوجد حاليًا وكيل نشط آخر لديه القدرة المطلوبة ومدير بشري مباشر.
+No pending unpublished assets.,لا توجد أصول غير منشورة قيد الانتظار.
+No previous human review decisions are recorded.,لا توجد قرارات مراجعة بشرية سابقة مسجلة.
+"No project workflow, stage mapping or public content was activated by this import.",لم يفعّل هذا الاستيراد أي مسار مشروع أو ربط مراحل أو محتوى عام.
+No projects are available in your current scope.,لا توجد مشروعات متاحة ضمن نطاقك الحالي.
+No reason supplied,لم يُذكر سبب
+No records yet,لا توجد سجلات بعد
+No service was approved or published by this import.,لم يعتمد هذا الاستيراد أي خدمة ولم ينشرها.
+No summary supplied,لم يُقدَّم ملخص
+No tasks awaiting human review.,لا توجد مهام بانتظار المراجعة البشرية.
+No valid CAD source vertices supplied.,لم تُقدَّم رؤوس CAD مصدر صالحة.
+No worker heartbeat received yet.,لم يصل أي نبض من المنفّذ بعد.
+No worker process is configured as enabled.,لا توجد عملية منفّذ مضبوطة كمفعّلة.
+Noindex,بدون فهرسة
+Non-compliant,غير مطابق
+Non-exclusive,غير حصري
+Non-sensitive Internal Reference,مرجع داخلي غير حساس
+Non-sensitive Settlement Reference,مرجع تسوية غير حساس
+None,بدون
+Normal,عادية
+Not Available,غير متاح
+Not Provided,غير مقدَّم
+Not Requested,لم يُطلب
+Not Required,غير مطلوب
+Not Started,لم يبدأ
+Not Submitted,لم يُقدَّم
+Not assigned,غير مُسند
+Not permitted to change provider_agreement_file.,غير مسموح بتغيير provider_agreement_file.
+Not permitted to upload service_cost_confirmation_file.,غير مسموح برفع service_cost_confirmation_file.
+Not provided,غير مقدَّم
+Not recorded,غير مسجل
+Not reviewed,لم يُراجع
+Not started,لم يبدأ
+Not submitted,لم يُقدَّم
+Not verified,لم يُتحقق منه
+Notes,ملاحظات
+Offer,عرض
+Offer Amount,مبلغ العرض
+Offer Reference,مرجع العرض
+Offer acceptance and status changes must use the EGID brokerage workflow.,يجب أن يتم قبول العرض وتغيير حالته عبر مسار وساطة EGID.
+Offer amount must be greater than zero.,يجب أن يكون مبلغ العرض أكبر من صفر.
+"Offer, mandate and case must refer to the same asset and case.",يجب أن يشير العرض والتفويض والحالة إلى الأصل والحالة أنفسهما.
+Offers can only be submitted under an active mandate.,لا يمكن تقديم العروض إلا بموجب تفويض نشط.
+Official GIS reference,مرجع رسمي لنظم المعلومات الجغرافية
+Official company documents,مستندات الشركة الرسمية
+Official company email,بريد الشركة الرسمي
+On Hold,معلّق
+Online,عبر الإنترنت
+Only EGID AI Operations Managers may assign or change agent managers.,يمكن لمديري عمليات الذكاء الاصطناعي في EGID فقط تعيين مديري الوكلاء أو تغييرهم.
+Only a calculated CAD calibration awaiting review can be decided.,يمكن البت فقط في معايرة CAD محسوبة وبانتظار المراجعة.
+Only an unpublished stage template can be mapped.,يمكن ربط قالب مرحلة غير منشور فقط.
+Only approved reference templates can be published.,يمكن نشر القوالب المرجعية المعتمدة فقط.
+Only approved service content can be published.,يمكن نشر محتوى الخدمة المعتمد فقط.
+Only authorized staff may upload service-request files.,يمكن للموظفين المصرّح لهم فقط رفع ملفات طلبات الخدمة.
+Only draft mandates can be submitted for approval.,يمكن تقديم التفويضات في حالة المسودة فقط للاعتماد.
+Only draft or in-review reference templates can be reviewed.,يمكن مراجعة القوالب المرجعية في حالة المسودة أو المراجعة فقط.
+Only draft service content can be submitted for review.,يمكن تقديم محتوى الخدمة في حالة المسودة فقط للمراجعة.
+Only mandates pending approval can be activated.,يمكن تفعيل التفويضات التي بانتظار الاعتماد فقط.
+Only new brokerage cases can be qualified.,يمكن تأهيل حالات الوساطة الجديدة فقط.
+Only one offer can be accepted for a brokerage case.,يمكن قبول عرض واحد فقط لكل حالة وساطة.
+Only pending deals can be completed.,يمكن إتمام الصفقات التي قيد الانتظار فقط.
+Only pending receipt evidence may be reconciled.,يمكن مطابقة أدلة الإيصالات التي قيد الانتظار فقط.
+Only published service content may be indexed.,يمكن فهرسة محتوى الخدمات المنشور فقط.
+Only qualified or already assigned cases can be reassigned.,يمكن إعادة إسناد الحالات المؤهلة أو المسندة فقط.
+Only reviewed and verified assets can be published.,يمكن نشر الأصول التي تمت مراجعتها والتحقق منها فقط.
+Only service content in review can be reviewed.,يمكن مراجعة محتوى الخدمة الموجود في المراجعة فقط.
+Only unpublished assets in the EGID review queue are shown. CAD calculations are server-side; boundary approval is a separate human action. Publishing remains a separate gate.,تظهر فقط الأصول غير المنشورة في قائمة مراجعة EGID. تتم حسابات CAD على الخادم، واعتماد الحدود إجراء بشري منفصل، ويبقى النشر خطوة منفصلة.
+Only verified industrial assets can be published.,يمكن نشر الأصول الصناعية المُتحقق منها فقط.
+Opened By,فُتحت بواسطة
+Operating Workflow Templates,قوالب مسارات التشغيل
+Operation,التشغيل
+Operation & Supervision,التشغيل والإشراف
+Operations,العمليات
+Opportunity,فرصة
+Optional,اختياري
+Optional Extension,إضافة اختيارية
+Optional HTTPS Google Maps link. No map/GIS integration is required.,رابط HTTPS اختياري من خرائط Google. لا يلزم أي ربط بالخرائط أو نظم المعلومات الجغرافية.
+Optional written address or location directions.,عنوان مكتوب أو إرشادات وصول اختيارية.
+Original CAD / Survey File,ملف CAD / الرفع المساحي الأصلي
+Original CAD Vertices (Uncalibrated),رؤوس CAD الأصلية (غير معايرة)
+Original CAD drawing units,وحدات رسم CAD الأصلي
+Originating Deal,الصفقة الأصلية
+Originating Opportunity,الفرصة الأصلية
+Originating Request,الطلب الأصلي
+Other,أخرى
+Other License Type,نوع ترخيص آخر
+Other Service Area,مجال خدمة آخر
+Owner / senior management fallback — direct manager required,الرجوع إلى المالك / الإدارة العليا — يلزم مدير مباشر
+Owner Approval Note,ملاحظة اعتماد المالك
+Owner Approval Status,حالة اعتماد المالك
+Owner Approved By,اعتمده المالك
+Owner Approved On,تاريخ اعتماد المالك
+Owner Reference (Unverified),مرجع المسؤول (غير مُتحقق منه)
+Owner decision must be Approved or Rejected.,يجب أن يكون قرار المالك «معتمد» أو «مرفوض».
+Owner decision must remain pending until Finance review is complete.,يجب أن يبقى قرار المالك قيد الانتظار حتى تكتمل المراجعة المالية.
+Owner supplied pin,نقطة قدّمها المالك
+Owner-approved receipts cannot exceed the commission amount.,لا يمكن أن تتجاوز الإيصالات التي اعتمدها المالك مبلغ العمولة.
+Ownership Evidence Reference,مرجع أدلة الملكية
+Ownership Evidence Status,حالة أدلة الملكية
+Ownership and Workflow,الملكية وسير العمل
+Paid,مدفوع
+Paid On,تاريخ الدفع
+Parcel Boundary Review,مراجعة حدود القطعة
+Partially Paid,مدفوع جزئيًا
+Partially Paid requires receipts below the full commission amount.,تتطلب حالة «مدفوع جزئيًا» إيصالات أقل من كامل مبلغ العمولة.
+Participant Types Reference,مرجع أنواع المشاركين
+Pause publication before changing a published asset review.,أوقف النشر مؤقتًا قبل تغيير مراجعة أصل منشور.
+Pause reason,سبب الإيقاف المؤقت
+Paused,متوقف مؤقتًا
+Payment Entries,قيود الدفع
+Payment Entry,قيد دفع
+Payment Review Status,حالة مراجعة الدفع
+Payment Reviewed By,راجع الدفع
+Payment Reviewed On,تاريخ مراجعة الدفع
+Payment receipts are append-only and cannot be deleted.,إيصالات الدفع للإضافة فقط ولا يمكن حذفها.
+Pending,قيد الانتظار
+Pending Approval,بانتظار الاعتماد
+Pending Owner Approval,بانتظار اعتماد المالك
+Pending Reconciliation,بانتظار المطابقة
+Pending Review,بانتظار المراجعة
+Pending Survey Review,بانتظار المراجعة المساحية
+Per-Control Residuals (m),الفروق لكل نقطة ضبط (م)
+Percentage,نسبة مئوية
+Percentage commission cannot exceed 100%.,لا يمكن أن تتجاوز نسبة العمولة 100%.
+Perimeter,المحيط
+Phone,الهاتف
+Please wait a moment before sending another message.,انتظر لحظة قبل إرسال رسالة أخرى.
+Plot Length (m),طول القطعة (م)
+Plot Number,رقم القطعة
+Plot Width (m),عرض القطعة (م)
+Point,النقطة
+Policy Code,كود السياسة
+Policy Name,اسم السياسة
+Policy Value,قيمة السياسة
+Pre-Feasibility,ما قبل دراسة الجدوى
+Pre-Operation,ما قبل التشغيل
+Preferred Contact Channel,وسيلة التواصل المفضلة
+Preferred Contact Window,وقت التواصل المفضل
+Preferred End,النهاية المفضلة
+Preferred Start,البداية المفضلة
+Preparing,قيد التجهيز
+Previous Offer,العرض السابق
+Primary Contact,جهة الاتصال الرئيسية
+Primary Service Category,فئة الخدمة الرئيسية
+Priority,الأولوية
+Privacy Consent,موافقة الخصوصية
+Privacy Policy Version,إصدار سياسة الخصوصية
+Privacy and Consent,الخصوصية والموافقة
+Private Agreement Document,مستند الاتفاق الخاص
+Private Contact Details,بيانات التواصل الخاصة
+Private External Provider Agreement,اتفاق مقدم الخدمة الخارجي الخاص
+Private Receipt Evidence,إثبات الإيصال الخاص
+Private Settlement Evidence,إثبات التسوية الخاص
+Private Status Token Hash,بصمة رمز المتابعة الخاص
+Private login identity for an EGID-approved expert. Not publicly displayed.,هوية دخول خاصة لخبير معتمد من EGID. لا تظهر للعامة.
+Procurement,المشتريات
+Procurement & Supplies,المشتريات والتوريدات
+Production Line / Equipment,خط إنتاج / معدات
+Production Lines,خطوط الإنتاج
+Production Lines & Equipment,خطوط الإنتاج والمعدات
+Profile Summary,ملخص الملف
+Project,المشروع
+Project Asset,أصل المشروع
+Project Control,متابعة المشروعات
+Project Control Dashboard,لوحة متابعة المشروعات
+Project Dates,تواريخ المشروع
+Project ID Series,تسلسل رقم المشروع
+Project Milestones,مراحل إنجاز المشروع
+Project Portfolio,محفظة المشروعات
+Project References,مراجع المشروع
+Project Scope,نطاق المشروع
+Project Service and Responsibility Matrix,مصفوفة خدمات المشروع ومسؤولياته
+Project Stage,مرحلة المشروع
+Project Stage Templates,قوالب مراحل المشروع
+Project Status,حالة المشروع
+Project Summary,ملخص المشروع
+Project Title,عنوان المشروع
+Project Type,نوع المشروع
+Project manager,مدير المشروع
+Project portfolio,محفظة المشروعات
+Project portfolio unavailable,محفظة المشروعات غير متاحة
+"Projected CRS with linear units in metres, confirmed by survey control.",نظام إحداثيات مسقط بوحدات طولية بالمتر، مؤكد بنقاط الضبط المساحي.
+Projects,المشروعات
+Projects by lifecycle stage,المشروعات حسب مرحلة دورة الحياة
+Projects by status,المشروعات حسب الحالة
+Proposed,مقترحة
+Provider / Expert Name,اسم مقدم الخدمة أو الخبير
+Provider Agreement Acknowledgment,الإقرار باتفاق مقدم الخدمة
+Provider Type,نوع مقدم الخدمة
+Provider Vetted and Approved by EGID,مقدم خدمة فحصته EGID واعتمدته
+Publication Status,حالة النشر
+Publication and SEO,النشر وتحسين الظهور في البحث
+Published,منشور
+Published By,نشره
+Published On,تاريخ النشر
+Published service content requires a completed review and publication record.,يتطلب محتوى الخدمة المنشور سجل مراجعة ونشر مكتملًا.
+Purchase,شراء
+Purchase Invoice,فاتورة مشتريات
+Purchase Invoices,فواتير المشتريات
+Qualification Notes,ملاحظات التأهيل
+Qualification notes are required.,ملاحظات التأهيل مطلوبة.
+Qualified,مؤهَّل
+RC7 Cost Reference (Not Operational),مرجع التكلفة من RC7 (غير تشغيلي)
+RC7 Duration Reference (Not Operational),مرجع المدة من RC7 (غير تشغيلي)
+RC7 Reference Templates,قوالب RC7 المرجعية
+RC7 Risk Reference (Not Operational),مرجع المخاطر من RC7 (غير تشغيلي)
+RC7 reference template published by {0}.,نشر {0} القالب المرجعي RC7.
+RC7 reference template {0} by {1}.,القالب المرجعي RC7 ‏{0} بواسطة {1}.
+RC7 reference templates are retained for audit and cannot be deleted.,تُحفظ قوالب RC7 المرجعية للتدقيق ولا يمكن حذفها.
+Raw source drawing coordinates. Never interpret as GPS until calibrated against survey controls.,إحداثيات الرسم الأصلي الخام. لا تُفسَّر كإحداثيات GPS قبل معايرتها على نقاط ضبط مساحية.
+Reason,السبب
+Reassign,إعادة إسناد
+Reassign task,إعادة إسناد المهمة
+Reassign task to an eligible substitute,إعادة إسناد المهمة إلى بديل مؤهل
+Receipt Reference,مرجع الإيصال
+Receipt amount must be greater than zero.,يجب أن يكون مبلغ الإيصال أكبر من صفر.
+Receipt currency must match the commission currency.,يجب أن تطابق عملة الإيصال عملة العمولة.
+Receipt evidence would exceed the commission amount.,سيتجاوز إثبات الإيصال مبلغ العمولة.
+Receipts can only be recorded against an open commission.,لا يمكن تسجيل الإيصالات إلا على عمولة مفتوحة.
+Received,تم الاستلام
+Received Amount,المبلغ المستلم
+Received On,تاريخ الاستلام
+Recent review history,سجل المراجعات الأخيرة
+Recently updated projects,المشروعات المحدّثة مؤخرًا
+Reconciled,تمت المطابقة
+Reconciled By,طابقه
+Reconciled On,تاريخ المطابقة
+Reconciled receipt currency must match the commission currency.,يجب أن تطابق عملة الإيصال المطابَق عملة العمولة.
+Reconciliation Status,حالة المطابقة
+Reconciliation status must be Reconciled or Rejected.,يجب أن تكون حالة المطابقة «تمت المطابقة» أو «مرفوض».
+Record,السجل
+Record Type,نوع السجل
+Record decision,تسجيل القرار
+Record human review,تسجيل المراجعة البشرية
+Recorded By,سجّله
+Recorded On,تاريخ التسجيل
+Recorded at,وقت التسجيل
+Recorded receipts cannot exceed the commission amount.,لا يمكن أن تتجاوز الإيصالات المسجلة مبلغ العمولة.
+Recording verified settlement…,جارٍ تسجيل التسوية المُتحقق منها…
+Reference pin,النقطة المرجعية
+Reference template changes require a dedicated Project Manager or System Manager.,تتطلب تغييرات القوالب المرجعية مدير مشروعات أو مدير نظام مخصصًا.
+Refresh,تحديث
+Refresh queue,تحديث القائمة
+Reinforced Concrete,خرسانة مسلحة
+Reinstate EGID client,إعادة تفعيل عميل EGID
+Reject CAD boundary,رفض حدود CAD
+Reject Settlement,رفض التسوية
+Reject boundary,رفض الحدود
+Reject registration,رفض التسجيل
+Rejected,مرفوض
+Related Industrial Asset,الأصل الصناعي المرتبط
+Related Project Reference,مرجع المشروع المرتبط
+Related Records,السجلات ذات الصلة
+Related Service Request,طلب الخدمة المرتبط
+Relationship,العلاقة
+Reported date from submitted evidence; it remains unverified until an EGID reviewer checks it.,التاريخ الوارد في الأدلة المقدَّمة، ويبقى غير مُتحقق منه حتى يراجعه مراجع من EGID.
+Reported technical and legal evidence. Unknown or unverified information must remain explicit and must not be treated as compliant.,أدلة فنية وقانونية كما وردت. يجب أن تبقى المعلومات غير المعروفة أو غير المُتحقق منها واضحة، ولا تُعامل كأنها مطابقة.
+Request Details,تفاصيل الطلب
+Request Type,نوع الطلب
+Requested,مطلوبة
+Requested At,وقت الطلب
+Requested By,مقدّم الطلب
+Requested Consultation Date and Time,تاريخ ووقت الاستشارة المطلوب
+Requested Service,الخدمة المطلوبة
+Requests & Services,الطلبات والخدمات
+Required,مطلوب
+Required Documents Reference JSON,مرجع المستندات المطلوبة (JSON)
+Required legal review must be approved.,يجب اعتماد المراجعة القانونية المطلوبة.
+Required technical review must be approved.,يجب اعتماد المراجعة الفنية المطلوبة.
+Requirement,المتطلب
+Requirement Status,حالة المتطلب
+Requirements,المتطلبات
+Rescheduled,أُعيدت جدولتها
+Residual,الفرق
+Responsible Party,الطرف المسؤول
+Responsible User,المستخدم المسؤول
+Responsible manager,المدير المسؤول
+"Restricted human review queue for industrial assets, CAD calibration and cadastral boundary approval",قائمة مراجعة بشرية مقيّدة للأصول الصناعية ومعايرة CAD واعتماد الحدود المساحية
+Retired,متوقف العمل به
+Retry queue,قائمة إعادة المحاولة
+Return,إعادة
+Return for correction,إعادة للتصحيح
+Review Status,حالة المراجعة
+Review and Identity Verification,المراجعة والتحقق من الهوية
+Review and Publication,المراجعة والنشر
+Review and convert qualified requests into projects,راجع الطلبات المؤهلة وحوّلها إلى مشروعات
+Review and publication fields can only change through RC7 governance APIs.,لا يمكن تغيير حقول المراجعة والنشر إلا عبر إجراءات حوكمة RC7.
+Review decision recorded,تم تسجيل قرار المراجعة
+Review evidence and decision rationale,أدلة المراجعة ومبررات القرار
+Review reason / evidence checked,سبب المراجعة / الأدلة التي فُحصت
+Review scope,نطاق المراجعة
+"Review, mapping and publication fields can only change through RC7 governance APIs.",لا يمكن تغيير حقول المراجعة والربط والنشر إلا عبر إجراءات حوكمة RC7.
+"Review, publication and indexing fields can only change through EGID approval actions.",لا يمكن تغيير حقول المراجعة والنشر والفهرسة إلا عبر إجراءات اعتماد EGID.
+Reviewed By,راجعه
+Reviewed On,تاريخ المراجعة
+Role-scoped overview of the EGID project portfolio,نظرة عامة على مشروعات EGID حسب الدور
+Runtime request failed.,فشل طلب بيئة التشغيل.
+Sale,بيع
+Sales Invoice,فاتورة مبيعات
+Sales Invoices,فواتير المبيعات
+Saturday,السبت
+Save assignment,حفظ الإسناد
+Scheduled,مجدول
+Scheduled At,موعد المعاينة
+Scheduled End,النهاية المجدولة
+Scheduled Start,البداية المجدولة
+Scope Reference,مرجع النطاق
+Search Indexing,فهرسة محركات البحث
+Select a valid eligible agent.,اختر وكيلًا مؤهلًا صالحًا.
+Sequence,الترتيب
+Server-side CAD calibration ·,معايرة CAD على الخادم ·
+Service,خدمة
+Service Area,مجال الخدمة
+Service Catalog,كتالوج الخدمات
+Service Code,كود الخدمة
+Service Cost Confirmed in Writing,تم تأكيد تكلفة الخدمة كتابيًا
+Service Governance,حوكمة الخدمة
+Service Request,طلب خدمة
+Service Requests,طلبات الخدمة
+Service Responsibilities,مسؤوليات الخدمات
+Service availability must be confirmed before publication.,يجب تأكيد إتاحة الخدمة قبل النشر.
+Service catalog records are retained for publication and change audit and cannot be deleted.,تُحفظ سجلات كتالوج الخدمات لتدقيق النشر والتغييرات ولا يمكن حذفها.
+"Service code must use lowercase letters, digits and underscores.",يجب أن يستخدم كود الخدمة حروفًا إنجليزية صغيرة وأرقامًا وشرطات سفلية.
+Service request records are retained for financial and operational audit and cannot be deleted.,تُحفظ سجلات طلبات الخدمة للتدقيق المالي والتشغيلي ولا يمكن حذفها.
+Session Mode,طريقة الجلسة
+Session Status,حالة الجلسة
+Session Type,نوع الجلسة
+Settled Amount,المبلغ المسوّى
+Settlement Confirmation Type,نوع تأكيد التسوية
+Settlement Date,تاريخ التسوية
+Settlement Document,مستند التسوية
+Settlement Statement,كشف التسوية
+Settlement amount must be greater than zero.,يجب أن يكون مبلغ التسوية أكبر من صفر.
+Settlement currency must match the consultation fee currency.,يجب أن تطابق عملة التسوية عملة رسوم الاستشارة.
+Settlement evidence must be stored as a private file.,يجب حفظ إثبات التسوية كملف خاص.
+Settlement receipt details are immutable after recording.,لا يمكن تعديل بيانات إيصال التسوية بعد تسجيلها.
+Settlement receipt must reference a consultation request.,يجب أن يشير إيصال التسوية إلى طلب استشارة.
+Settlement receipts are append-only; use the authorized owner or finance workflow.,إيصالات التسوية للإضافة فقط؛ استخدم المسار المصرّح به للمالك أو المالية.
+Showing projects assigned to your EGID role.,تظهر المشروعات المسندة إلى دورك في EGID.
+Showing the EGID project portfolio.,تظهر محفظة مشروعات EGID.
+Sign in with an authorized EGID staff account.,سجّل الدخول بحساب موظف مصرّح له في EGID.
+Signed External Provider Agreement (Private File),اتفاق مقدم الخدمة الخارجي الموقّع (ملف خاص)
+Site Selection,اختيار الموقع
+Source CAD CRS,نظام إحداثيات CAD المصدر
+Source CAD CRS / local grid,نظام إحداثيات CAD المصدر / الشبكة المحلية
+Source CAD X/Y,س/ص في CAD المصدر
+Source CRS,نظام الإحداثيات المصدر
+Source Inquiry,الاستفسار الأصلي
+Source Label,اسم المصدر
+Source URL,رابط المصدر
+Specialties,التخصصات
+Stable EGID reference for controlled imports and duplicate prevention.,مرجع EGID ثابت لضبط الاستيراد ومنع التكرار.
+Stage,المرحلة
+Start Date,تاريخ البداية
+Status,الحالة
+Steel,حديد
+Structured Data Type,نوع البيانات المنظمة
+Subject,الموضوع
+Submitted,مُقدَّم
+Submitted By,قدّمه
+Submitted On,تاريخ التقديم
+Substitute agent,الوكيل البديل
+Substitution reason,سبب الاستبدال
+Sunday,الأحد
+Supplier,مورّد
+Supporting Document,المستند المؤيد
+Supporting Documents,المستندات المؤيدة
+Supporting Record,سجل مؤيد
+Supporting document,مستند مؤيد
+Survey Control Point Pairs (JSON),أزواج نقاط الضبط المساحي (JSON)
+Survey control-point pairs (JSON),أزواج نقاط الضبط المساحي (JSON)
+Survey target X/Y,س/ص المساحية المستهدفة
+Survey-grade CAD evidence and controlled coordinate calibration. No geometry is publishable until reviewed.,أدلة CAD بدقة مساحية ومعايرة إحداثيات مضبوطة. لا يُنشر أي شكل هندسي قبل المراجعة.
+Suspend EGID client,تعليق عميل EGID
+Suspended,موقوف
+Suspended By,أوقفه
+Suspended On,تاريخ الإيقاف
+Target CRS,نظام الإحداثيات المستهدف
+Target CRS axes must use metres.,يجب أن تستخدم محاور نظام الإحداثيات المستهدف المتر.
+Target CRS must be a projected coordinate reference system.,يجب أن يكون نظام الإحداثيات المستهدف نظامًا مسقطًا.
+Target Completion Date,تاريخ الإكمال المستهدف
+Target Date,التاريخ المستهدف
+Target Projected CRS,نظام الإحداثيات المسقط المستهدف
+Target Start Date,تاريخ البدء المستهدف
+Target Submission Date,تاريخ التقديم المستهدف
+Target completion,الإكمال المستهدف
+Target projected CRS,نظام الإحداثيات المسقط المستهدف
+Task,مهمة
+Task ID is required.,معرّف المهمة مطلوب.
+Task reassigned to the selected agent,أُعيد إسناد المهمة إلى الوكيل المختار
+Task type is required.,نوع المهمة مطلوب.
+"Task, eligible agent and assignment reason are required.",المهمة والوكيل المؤهل وسبب الإسناد حقول مطلوبة.
+Tasks,المهام
+Tasks Reference JSON,مرجع المهام (JSON)
+Tax / Commercial Registration,السجل التجاري والضريبي
+Technical Review,مراجعة فنية
+Technical Review Required,تلزم مراجعة فنية
+Technical Review Status,حالة المراجعة الفنية
+Technical review must be approved before publication.,يجب اعتماد المراجعة الفنية قبل النشر.
+"Technical, Infrastructure & Legal Evidence",الأدلة الفنية والقانونية وأدلة المرافق
+Telecommunications Status,حالة الاتصالات
+Template Code,كود القالب
+The EGID assistant is not activated on the server yet.,مساعد EGID غير مفعّل على الخادم بعد.
+The V16 lifecycle mapping must be approved separately before approving this stage template.,يجب اعتماد الربط بدورة الحياة في V16 بشكل منفصل قبل اعتماد قالب المرحلة هذا.
+The assigned user does not exist or is disabled.,المستخدم المكلّف غير موجود أو معطّل.
+The assistant could not complete this request.,تعذر على المساعد إكمال هذا الطلب.
+The assistant did not return an answer. Please try again.,لم يُرجع المساعد إجابة. حاول مرة أخرى.
+The assistant is busy. Please try again shortly.,المساعد مشغول. حاول مرة أخرى بعد قليل.
+The assistant returned an unreadable response.,أعاد المساعد استجابة غير مقروءة.
+The assistant service is temporarily unavailable.,خدمة المساعد غير متاحة مؤقتًا.
+The assistant service needs administrator configuration.,خدمة المساعد تحتاج إعدادًا من مدير النظام.
+The assistant took too long to respond. Please try again.,استغرق المساعد وقتًا طويلًا للرد. حاول مرة أخرى.
+The brokerage offer case link changed; reload and retry.,تغيّر ارتباط العرض بحالة الوساطة؛ أعد التحميل وحاول مرة أخرى.
+The configured Gemini model identifier is invalid.,معرّف نموذج Gemini المضبوط غير صالح.
+The internal EGID assistant is restricted to authorized staff and reviewers.,مساعد EGID الداخلي مقصور على الموظفين والمراجعين المصرّح لهم.
+The internal EGID assistant requires a dedicated role identity.,يتطلب مساعد EGID الداخلي هوية بدور مخصص.
+The issued commission and its approved deal/mandate snapshot are immutable.,لا يمكن تعديل العمولة الصادرة أو بيانات الصفقة والتفويض المعتمدة الخاصة بها.
+The linked account must have the EGID Expert role.,يجب أن يحمل الحساب المرتبط دور خبير EGID.
+The owner approver must be independent from the Finance reviewer.,يجب أن يكون معتمِد المالك مستقلًا عن المراجع المالي.
+The private EGID agent runtime connection is not configured.,الاتصال ببيئة تشغيل وكلاء EGID الخاصة غير مُعدّ.
+The private EGID agent runtime is temporarily unavailable.,بيئة تشغيل وكلاء EGID الخاصة غير متاحة مؤقتًا.
+The private EGID agent runtime returned an invalid response.,أعادت بيئة تشغيل وكلاء EGID الخاصة استجابة غير صالحة.
+The private EGID agent runtime returned an unexpected redirect.,أعادت بيئة تشغيل وكلاء EGID الخاصة تحويلًا غير متوقع.
+The private runtime could not provide evidence for this task. The review decision remains pending.,لم تتمكن بيئة التشغيل الخاصة من تقديم أدلة لهذه المهمة. يبقى قرار المراجعة قيد الانتظار.
+The referenced brokerage case does not exist.,حالة الوساطة المشار إليها غير موجودة.
+The referenced brokerage deal does not exist.,صفقة الوساطة المشار إليها غير موجودة.
+The referenced brokerage offer does not exist.,عرض الوساطة المشار إليه غير موجود.
+The referenced commission does not exist.,العمولة المشار إليها غير موجودة.
+The referenced settlement receipt does not exist.,إيصال التسوية المشار إليه غير موجود.
+The selected broker account is disabled.,حساب الوسيط المختار معطّل.
+The selected manager is not an enabled Frappe user.,المدير المختار ليس مستخدم Frappe مفعّلًا.
+The server could not return the project overview. No project data was changed.,لم يتمكن الخادم من إرجاع نظرة عامة على المشروعات. لم تتغير أي بيانات.
+The settlement receipt commission link changed; reload and retry.,تغيّر ارتباط إيصال التسوية بالعمولة؛ أعد التحميل وحاول مرة أخرى.
+The uploaded file exceeds the maximum allowed size of 10 MB.,يتجاوز الملف المرفوع الحد الأقصى المسموح وهو 10 ميجابايت.
+The uploaded file is empty.,الملف المرفوع فارغ.
+This asset is not available for inquiry.,هذا الأصل غير متاح للاستفسار.
+This commission settlement reference has already been recorded.,سبق تسجيل مرجع تسوية العمولة هذا.
+This consultation settlement reference has already been recorded.,سبق تسجيل مرجع تسوية الاستشارة هذا.
+This login account is already linked to another expert profile.,حساب الدخول هذا مرتبط بالفعل بملف خبير آخر.
+This receipt has already received an owner decision.,صدر قرار المالك بالفعل بشأن هذا الإيصال.
+This result is not approved or published.,هذه النتيجة غير معتمدة وغير منشورة.
+Thursday,الخميس
+Total projects,إجمالي المشروعات
+"Track authority requirements, submissions and decisions",تابع متطلبات الجهات والتقديمات والقرارات
+Transaction Type,نوع المعاملة
+Transaction type,نوع المعاملة
+Transformed Projected Vertices (JSON),الرؤوس المسقطة بعد التحويل (JSON)
+Transformed WGS84 vertices,رؤوس WGS84 بعد التحويل
+Transformed parcel geometry preview,معاينة شكل القطعة بعد التحويل
+Transport & Logistics,النقل واللوجستيات
+Tuesday,الثلاثاء
+Typed links to records owned by EGID domain modules,روابط مصنّفة لسجلات وحدات EGID
+Unable to load eligible substitutes from the private runtime.,تعذر تحميل البدلاء المؤهلين من بيئة التشغيل الخاصة.
+Unable to load the project portfolio. Check your EGID role and try again.,تعذر تحميل محفظة المشروعات. تحقق من دورك في EGID وحاول مرة أخرى.
+Unable to load the reviewer queue. Check your EGID Verification Officer role.,تعذر تحميل قائمة المراجع. تحقق من دور مسؤول التحقق في EGID لديك.
+Unable to load the supervision audit history.,تعذر تحميل سجل تدقيق الإشراف.
+Unavailable or paused services cannot be published as active service pages.,لا يمكن نشر الخدمات غير المتاحة أو المتوقفة كصفحات خدمات نشطة.
+Under Review,قيد المراجعة
+Under Verification,قيد التحقق
+Units,الوحدات
+Unknown,غير معروف
+Unknown attachment field.,حقل مرفق غير معروف.
+Unpaid,غير مدفوع
+Unpublished,غير منشور
+Unsupported EGID service availability status.,حالة إتاحة خدمة EGID غير مدعومة.
+Unsupported attachment DocType.,نوع مستند غير مدعوم للمرفقات.
+Unsupported attachment field.,حقل مرفق غير مدعوم.
+Unsupported coordinate review decision.,قرار مراجعة الإحداثيات غير مدعوم.
+Unsupported coordinate review status.,حالة مراجعة الإحداثيات غير مدعومة.
+Unsupported currency.,عملة غير مدعومة.
+Unsupported industrial asset type.,نوع أصل صناعي غير مدعوم.
+Unsupported industrial licence decision.,قرار الرخصة الصناعية غير مدعوم.
+Unsupported industrial licence status.,حالة الرخصة الصناعية غير مدعومة.
+Unsupported inquiry status.,حالة استفسار غير مدعومة.
+Unsupported reference template type.,نوع قالب مرجعي غير مدعوم.
+Unsupported review status.,حالة مراجعة غير مدعومة.
+Unsupported transaction type.,نوع معاملة غير مدعوم.
+Unsupported verification status.,حالة تحقق غير مدعومة.
+Unverified RC7 Source References,مراجع مصدر RC7 غير المُتحقق منها
+Updating settlement review…,جارٍ تحديث مراجعة التسوية…
+Urgent,عاجلة
+Use record_consultation_payment to record a verified instalment or manual Paid confirmation.,استخدم record_consultation_payment لتسجيل دفعة مُتحقق منها أو تأكيد السداد يدويًا.
+Use the CAD source vertex list P1–P4 from the supplied drawing. Confirm units and point order before submitting.,استخدم قائمة رؤوس CAD المصدر من P1 إلى P4 من الرسم المقدَّم. أكّد الوحدات وترتيب النقاط قبل الإرسال.
+Use the finance-only record_consultation_payment workflow; customer payment submissions are disabled.,استخدم إجراء record_consultation_payment المخصص للمالية؛ إرسال الدفعات من العملاء معطّل.
+Utilities Connection,توصيل المرافق
+V16 Stage Mapping Review,مراجعة الربط بمراحل V16
+Valid From,صالح من
+Valid Until,صالح حتى
+Value Basis,أساس القيمة
+Verification,التحقق
+Verification Method,طريقة التحقق
+Verification Reference,مرجع التحقق
+Verification Status,حالة التحقق
+Verification and publication fields can only be changed through EGID workflow actions.,لا يمكن تغيير حقول التحقق والنشر إلا عبر إجراءات EGID.
+Verified,مُتحقق منه
+Verified Brokerage Service Item,بند خدمة الوساطة المُتحقق منه
+Verified ERPNext Company,شركة ERPNext المُتحقق منها
+Verified ERPNext Customer,عميل ERPNext المُتحقق منه
+"Verified coordinates require coordinates, a source and a reviewer.",تتطلب الإحداثيات المُتحقق منها إحداثيات ومصدرًا ومراجعًا.
+Version,الإصدار
+View execution evidence,عرض أدلة التنفيذ
+Viewing,معاينة
+Viewing Reference,مرجع المعاينة
+Viewing asset and client must match its brokerage case.,يجب أن يطابق أصل المعاينة وعميلها حالة الوساطة الخاصة بها.
+Viewing status changes must use the EGID brokerage workflow.,يجب أن تتم تغييرات حالة المعاينة عبر مسار وساطة EGID.
+WGS84 Map Vertices (Reviewed Boundary),رؤوس الخريطة WGS84 (الحدود المُراجعة)
+Waived,متنازل عنه
+Warehouse,مخزن
+Water Service Status,حالة خدمة المياه
+Wednesday,الأربعاء
+Weekday,يوم الأسبوع
+WhatsApp,واتساب
+Withdrawn,مسحوب
+Won,مكتسبة
+Worker and execution health,سلامة المنفّذات والتنفيذ
+Worker health is not verified because the private runtime could not be reached.,لم يُتحقق من سلامة المنفّذ لتعذر الوصول إلى بيئة التشغيل الخاصة.
+Worker switch,مفتاح تشغيل المنفّذ
+Workers run only as a separately controlled server process. Every result requires human review; external communications and business decisions remain outside agent authority.,تعمل المنفّذات فقط كعملية خادم منفصلة ومضبوطة. تتطلب كل نتيجة مراجعة بشرية، وتبقى المراسلات الخارجية وقرارات الأعمال خارج صلاحية الوكلاء.
+Workflow Code,كود المسار
+Workflow Steps Reference JSON,مرجع خطوات المسار (JSON)
+Workshop,ورشة
+Written Agreement Required for External Provider,يلزم اتفاق كتابي مع مقدم الخدمة الخارجي
+Written Agreement Signed,تم توقيع الاتفاق الكتابي
+Written Cost Confirmation,تأكيد التكلفة كتابيًا
+Written Cost Confirmation (Private File),تأكيد التكلفة كتابيًا (ملف خاص)
+Yes,نعم
+You are not authorized to manage EGID AI operations.,ليست لديك صلاحية إدارة عمليات الذكاء الاصطناعي في EGID.
+You are not authorized to perform this EGID brokerage action.,ليست لديك صلاحية تنفيذ إجراء الوساطة هذا في EGID.
+You are not authorized to perform this EGID content action.,ليست لديك صلاحية تنفيذ إجراء المحتوى هذا في EGID.
+You are not authorized to perform this EGID review action.,ليست لديك صلاحية تنفيذ إجراء المراجعة هذا في EGID.
+drawing units,وحدات الرسم
+expired,منتهية
+renewal_required,تحتاج تجديدًا
+renewed,مجددة
+service_cost_confirmation_file must remain permlevel 2.,يجب أن يبقى الحقل service_cost_confirmation_file على مستوى الصلاحية 2.
+unavailable,غير متاحة
+under_review,قيد المراجعة
+valid,سارية
+إعادة التفعيل / Reinstate access,إعادة التفعيل
+اعتماد العميل / Approve client,اعتماد العميل
+بدء التحقق / Start verification,بدء التحقق
+تعليق الصلاحية / Suspend access,تعليق الصلاحية
+حساب Frappe / Frappe Website User,حساب Frappe
+رفض الطلب / Reject,رفض الطلب
+سبب إعادة التفعيل / Reinstatement reason,سبب إعادة التفعيل
+سبب التعليق / Suspension reason,سبب التعليق
+سبب الرفض / Rejection reason,سبب الرفض
+مرجع إثبات التحقق / Verification reference,مرجع إثبات التحقق
+ملاحظة المراجعة / Review note,ملاحظة المراجعة
+وسيلة التحقق / Verification method,وسيلة التحقق

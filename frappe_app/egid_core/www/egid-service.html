@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="{{ interface_language }}" dir="{{ 'rtl' if interface_language == 'ar' else 'ltr' }}">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>{{ title | e }}</title>
+<meta name="robots" content="{{ seo.robots }}" />
+<meta name="description" content="{{ description | e }}" />
+<link rel="canonical" href="{{ seo.canonical }}" />
+<link rel="alternate" hreflang="ar" href="{{ seo.url_ar }}" />
+<link rel="alternate" hreflang="en" href="{{ seo.url_en }}" />
+<link rel="icon" href="/assets/egid_core/portal/img/logo.jpg" />
+<script type="application/ld+json">{{ structured_data | tojson }}</script>
+<style>
+  body{margin:0;background:#08090b;color:#f6f6f8;font:16px/1.8 Cairo,system-ui,sans-serif}
+  main{max-width:720px;margin:0 auto;padding:24px 18px 60px}a{color:#e8d9b5}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:26px}header img{border-radius:10px}header a{text-decoration:none}
+  h1{font-size:1.6rem;line-height:1.5}h2{font-size:1.1rem;color:#cbb082}
+  .card{background:#131519;border:1px solid rgba(203,176,130,.18);border-radius:16px;padding:18px;margin:14px 0;white-space:pre-line}
+  .btn{display:inline-block;background:#cbb082;color:#0b0c0e;font-weight:700;padding:12px 22px;border-radius:12px;text-decoration:none}
+</style>
+</head>
+<body>
+<main>
+  <header><img src="/assets/egid_core/portal/img/logo.jpg" width="44" height="44" alt="EGID" /><a href="/">{{ _("بوابة مصر للتنمية الصناعية") }}</a></header>
+  <h1>{{ heading | e }}</h1>
+  <div class="card">{{ summary | e }}</div>
+  {% if deliverables %}<h2>{{ _("المخرجات المتوقعة") }}</h2><div class="card">{{ deliverables | e }}</div>{% endif %}
+  {% if limitations %}<h2>{{ _("حدود الخدمة") }}</h2><div class="card">{{ limitations | e }}</div>{% endif %}
+  <p><a class="btn" href="/">{{ _("اطلب الخدمة") }}</a></p>
+</main>
+</body>
+</html>

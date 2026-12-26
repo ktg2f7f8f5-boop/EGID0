@@ -1,5 +1,6 @@
 """Centralized separation-of-duties guards and security-denial audit events."""
 import frappe
+from frappe import _
 
 
 FINANCE_CONFLICT_ROLES = {
@@ -121,7 +122,7 @@ def _record_denial(action, user, roles, reason):
 def _deny(action, user, roles, reason):
     _record_denial(action, user, roles, reason)
     frappe.throw(
-        "غير مصرح بتنفيذ هذا الإجراء وفق ضوابط فصل المهام في EGID.",
+        _("غير مصرح بتنفيذ هذا الإجراء وفق ضوابط فصل المهام في EGID."),
         frappe.PermissionError,
     )
 
@@ -305,3 +306,18 @@ def restrict_file_upload(doc, method=None):
         _deny("file_upload", user, roles, "external_upload_disabled")
     if "EGID Read Only Auditor" in roles:
         _deny("file_upload", user, roles, "read_only_role")
+
+
+SUBMISSION_LIMIT_PER_HOUR = 30
+
+
+def limit_submissions(action, limit=SUBMISSION_LIMIT_PER_HOUR):
+    """Stop one signed-in account from flooding staff queues; counted per account, never per address."""
+    if not getattr(frappe.local, "request", None):
+        return
+    key = frappe.cache.make_key(f"egid:submissions:{action}:{frappe.session.user}")
+    count = frappe.cache.incr(key)
+    if count == 1:
+        frappe.cache.expire(key, 3600)
+    if count > limit:
+        frappe.throw(_("أرسلت عددًا كبيرًا من الطلبات. حاول مرة أخرى بعد ساعة."), frappe.RateLimitExceededError)

@@ -1,4 +1,5 @@
 import frappe
+from frappe import _
 
 
 EGID_ROLE_DESCRIPTIONS = {
@@ -159,7 +160,7 @@ def get_context():
         "authenticated": authenticated,
         "roles": roles,
         "egid_roles": [role for role in roles if role in EGID_ROLE_DESCRIPTIONS],
-        "role_descriptions": EGID_ROLE_DESCRIPTIONS,
+        "role_descriptions": {role: _(text) for role, text in EGID_ROLE_DESCRIPTIONS.items()},
         "permission_matrix": permission_matrix,
         "language": frappe.local.lang or "ar",
         "capabilities": capabilities,

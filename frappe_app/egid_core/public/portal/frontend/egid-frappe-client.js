@@ -53,6 +53,8 @@
         signal: controller.signal
       };
 
+      const language = global.document && global.document.documentElement.lang === "en" ? "en" : "ar";
+      if (method === "GET") url.searchParams.set("_lang", language);
       if (method === "GET" && args) {
         Object.entries(args).forEach(([key, value]) => {
           if (value !== undefined && value !== null && value !== "") url.searchParams.set(key, String(value));
@@ -67,7 +69,7 @@
           throw error;
         }
         headers["X-Frappe-CSRF-Token"] = csrf;
-        init.body = JSON.stringify(args || {});
+        init.body = JSON.stringify({ ...(args || {}), _lang: language });
       }
 
       try {

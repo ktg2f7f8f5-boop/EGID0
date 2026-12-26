@@ -1,4 +1,5 @@
 import frappe
+from frappe import _
 from frappe.model.document import Document
 
 
@@ -7,29 +8,29 @@ class EGIDFinancePolicy(Document):
         from egid_core.security import require_system_manager
         require_system_manager("finance_policy_document_governance")
         if not self.policy_code or not self.policy_name:
-            frappe.throw("يلزم تحديد رمز السياسة واسمها.")
+            frappe.throw(_("يلزم تحديد رمز السياسة واسمها."))
         if not self.policy_version or self.policy_version < 1:
-            frappe.throw("رقم إصدار السياسة يجب أن يكون 1 أو أكثر.")
+            frappe.throw(_("رقم إصدار السياسة يجب أن يكون 1 أو أكثر."))
         duplicate_version = frappe.db.exists("EGID Finance Policy", {
             "policy_code": self.policy_code,
             "policy_version": self.policy_version,
             "name": ["!=", self.name or ""],
         })
         if duplicate_version:
-            frappe.throw("رقم الإصدار مستخدم بالفعل لهذا الرمز؛ استخدم إصداراً جديداً.")
+            frappe.throw(_("رقم الإصدار مستخدم بالفعل لهذا الرمز؛ استخدم إصداراً جديداً."))
         if self.policy_basis not in ("Percentage", "Fixed Amount"):
-            frappe.throw("أساس قيمة السياسة غير معتمد.")
+            frappe.throw(_("أساس قيمة السياسة غير معتمد."))
         if self.policy_value is None or self.policy_value < 0:
-            frappe.throw("قيمة السياسة لا يمكن أن تكون سالبة أو فارغة.")
+            frappe.throw(_("قيمة السياسة لا يمكن أن تكون سالبة أو فارغة."))
         if self.policy_basis == "Percentage" and self.policy_value > 100:
-            frappe.throw("قيمة النسبة لا يمكن أن تتجاوز 100%.")
+            frappe.throw(_("قيمة النسبة لا يمكن أن تتجاوز 100%."))
         if self.policy_basis == "Fixed Amount" and not self.currency:
-            frappe.throw("يلزم تحديد العملة للسياسة ذات القيمة الثابتة.")
+            frappe.throw(_("يلزم تحديد العملة للسياسة ذات القيمة الثابتة."))
         if self.effective_to and self.effective_to < self.effective_from:
-            frappe.throw("تاريخ نهاية السريان لا يمكن أن يسبق تاريخ بدايته.")
+            frappe.throw(_("تاريخ نهاية السريان لا يمكن أن يسبق تاريخ بدايته."))
         if self.status == "Approved":
             if not self.approved_by or not self.approved_on:
-                frappe.throw("اعتماد السياسة يتم حصرياً من إجراء الاعتماد المعتمد.")
+                frappe.throw(_("اعتماد السياسة يتم حصرياً من إجراء الاعتماد المعتمد."))
             self._validate_no_approved_overlap()
 
         previous = self.get_doc_before_save() if not self.is_new() else None
@@ -41,9 +42,9 @@ class EGIDFinancePolicy(Document):
             )
             changed = [field for field in immutable_fields if previous.get(field) != self.get(field)]
             if changed:
-                frappe.throw("السياسة المعتمدة غير قابلة للتعديل؛ أنشئ إصداراً جديداً بدلاً منها.")
+                frappe.throw(_("السياسة المعتمدة غير قابلة للتعديل؛ أنشئ إصداراً جديداً بدلاً منها."))
             if self.status not in ("Approved", "Retired"):
-                frappe.throw("لا يمكن إعادة السياسة المعتمدة إلى مسودة.")
+                frappe.throw(_("لا يمكن إعادة السياسة المعتمدة إلى مسودة."))
 
     def _validate_no_approved_overlap(self):
         candidates = frappe.get_all(
@@ -60,5 +61,5 @@ class EGIDFinancePolicy(Document):
             starts_after = other_end and current_start > other_end
             if not ends_before and not starts_after:
                 frappe.throw(
-                    "توجد سياسة معتمدة أخرى برمز السياسة نفسه تتداخل فترة سريانها: {0}".format(candidate.name)
+                    _("توجد سياسة معتمدة أخرى برمز السياسة نفسه تتداخل فترة سريانها: {0}").format(candidate.name)
                 )

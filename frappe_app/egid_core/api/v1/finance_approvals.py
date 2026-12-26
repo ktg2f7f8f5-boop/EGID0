@@ -1,4 +1,5 @@
 import frappe
+from frappe import _
 
 from egid_core.workflow_flags import preserve_workflow_flags
 from frappe.utils import now_datetime
@@ -14,14 +15,14 @@ def _require_role(role):
     user = frappe.session.user
     roles = set(frappe.get_roles(user))
     if user in {"Guest", "Administrator"} or role not in roles:
-        frappe.throw("غير مصرح بتنفيذ هذا الإجراء.", frappe.PermissionError)
+        frappe.throw(_("غير مصرح بتنفيذ هذا الإجراء."), frappe.PermissionError)
     return user
 
 
 def _locked_request(name):
     rows = frappe.db.sql("SELECT name FROM `tabEGID Service Request` WHERE name = %s FOR UPDATE", (name,), as_dict=True)
     if not rows:
-        frappe.throw("طلب الخدمة غير موجود.")
+        frappe.throw(_("طلب الخدمة غير موجود."))
     return frappe.get_doc("EGID Service Request", name)
 
 
@@ -40,11 +41,11 @@ def _save_finance_approval(doc, comment_text):
 def finance_review_consultation_payment(service_request, decision, note=None):
     user = _require_role("EGID Finance Officer")
     if "EGID Owner" in set(frappe.get_roles(user)):
-        frappe.throw("يجب أن تكون المراجعة المالية مستقلة عن اعتماد المالك.", frappe.PermissionError)
+        frappe.throw(_("يجب أن تكون المراجعة المالية مستقلة عن اعتماد المالك."), frappe.PermissionError)
     if decision not in {"Approved", "Rejected"}:
-        frappe.throw("قرار المراجعة المالية غير صالح.")
+        frappe.throw(_("قرار المراجعة المالية غير صالح."))
     if decision == "Rejected" and not (note or "").strip():
-        frappe.throw("يلزم تسجيل سبب رفض المراجعة المالية.")
+        frappe.throw(_("يلزم تسجيل سبب رفض المراجعة المالية."))
     doc = _locked_request(service_request)
     reviewed_on = now_datetime()
     clean_note = (note or "").strip() or None
@@ -72,14 +73,14 @@ def finance_review_consultation_payment(service_request, decision, note=None):
 def owner_approve_consultation_payment(service_request, decision="Approved", note=None):
     user = _require_role("EGID Owner")
     if decision not in {"Approved", "Rejected"}:
-        frappe.throw("قرار المالك غير صالح.")
+        frappe.throw(_("قرار المالك غير صالح."))
     if decision == "Rejected" and not (note or "").strip():
-        frappe.throw("يلزم تسجيل سبب رفض اعتماد المالك.")
+        frappe.throw(_("يلزم تسجيل سبب رفض اعتماد المالك."))
     doc = _locked_request(service_request)
     if doc.finance_review_status != "Approved":
-        frappe.throw("لا يمكن اعتماد السداد قبل اعتماد المراجعة والمطابقة المالية.")
+        frappe.throw(_("لا يمكن اعتماد السداد قبل اعتماد المراجعة والمطابقة المالية."))
     if doc.finance_reviewed_by == user:
-        frappe.throw("لا يجوز اعتماد المالك لنفس المراجعة المالية التي أجراها.")
+        frappe.throw(_("لا يجوز اعتماد المالك لنفس المراجعة المالية التي أجراها."))
     clean_note = (note or "").strip() or None
     doc.owner_approval_status = decision
     doc.owner_approved_by = user

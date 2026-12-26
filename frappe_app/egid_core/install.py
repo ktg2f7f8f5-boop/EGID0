@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 import frappe
+from frappe import _
 
 from egid_core.workflow_flags import preserve_workflow_flags
 
@@ -47,18 +48,18 @@ def seed_service_catalog_drafts():
 
     seed_path = Path(__file__).resolve().parent / "egid_services" / "service_catalog_seed_ar.json"
     if not seed_path.is_file():
-        frappe.throw("EGID Arabic service catalog seed file is missing.")
+        frappe.throw(_("EGID Arabic service catalog seed file is missing."))
 
     payload = json.loads(seed_path.read_text(encoding="utf-8"))
     services = payload.get("services")
     if not isinstance(services, list):
-        frappe.throw("EGID Arabic service catalog seed has an invalid services list.")
+        frappe.throw(_("EGID Arabic service catalog seed has an invalid services list."))
 
     inserted = 0
     for item in services:
         code = str(item.get("service_code") or "").strip()
         if not code:
-            frappe.throw("EGID service catalog seed contains an item without service_code.")
+            frappe.throw(_("EGID service catalog seed contains an item without service_code."))
         if frappe.db.exists(doctype, code):
             existing_doc = frappe.get_doc(doctype, code)
             seo_fields = (

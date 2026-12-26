@@ -1,12 +1,11 @@
 // EGID Service Worker — Frappe v16 safe shell cache (served at /sw.js).
-const CACHE_VERSION = 'egid-963f91e7e2ba';
+const CACHE_VERSION = 'egid-92680b03d2cb';
 const CACHE_PREFIX = 'egid-';
 const SHELL = [
   '/',
   '/manifest.webmanifest',
+  '/assets/egid_core/portal/img/logo.jpg',
   '/assets/egid_core/portal/icon-192.png',
-  '/assets/egid_core/portal/icon-512.png',
-  '/assets/egid_core/portal/icon-512-maskable.png',
   '/assets/egid_core/portal/apple-touch-icon-180.png',
   '/assets/egid_core/portal/frontend/egid-mobile-polish.css',
   '/assets/egid_core/portal/frontend/egid-map-polish.css',
@@ -91,7 +90,15 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Banner images are kept after their first use instead of being downloaded with the shell.
+  const keep = url.pathname.startsWith('/assets/egid_core/portal/img/');
   event.respondWith(
-    caches.match(request).then((cached) => cached || fetch(request))
+    caches.match(request).then((cached) => cached || fetch(request).then((response) => {
+      if (keep && response.ok) {
+        const copy = response.clone();
+        void caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
+      }
+      return response;
+    }))
   );
 });
