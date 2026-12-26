@@ -13,7 +13,12 @@
   const tr = (arabic, english) => lang() === "ar" ? arabic : english;
   const clean = (text) => String(text || "").replace(/\s+/g, " ").trim();
   const hasWords = (text) => /[A-Za-z\u0621-\u064a]/.test(text);
-  const ATTRIBUTES = ["placeholder", "title", "aria-label", "alt", "src"];
+  const ATTRIBUTES = ["placeholder", "title", "aria-label", "alt"];
+  // Only a file uploaded to EGID can be shown; its name is encoded, so it can never act as a script or another address.
+  const uploadedImage = (value) => {
+    const match = /^\/files\/([^/\\?#]+)$/.exec(String(value || ""));
+    return match ? "/files/" + encodeURIComponent(match[1]) : "";
+  };
 
   // Customer and staff records: their text must never be copied into the public site content.
   const PRIVATE = "#egid-live-journey,#egid-portal-status,#egid-project-list,#egid-request-list,.egid-portal__hero,.egid-portal__metrics strong,#onboarding-tracking code,#onboarding-notice,#status-notice";
@@ -48,13 +53,22 @@
   function replaceAttributes(element) {
     for (const name of ATTRIBUTES) {
       const current = element.getAttribute(name);
-      if (!current || (name === "src" && element.tagName !== "IMG")) continue;
+      if (!current) continue;
       const source = sourceOf(element, name, current);
       const custom = content.texts[lang()][clean(source)];
-      const next = custom === undefined || (name === "src" && !custom.startsWith("/files/")) ? source : custom;
+      const next = custom === undefined ? source : custom;
       if (next !== current) element.setAttribute(name, next);
       remember(element, name, source, next);
     }
+    if (element.tagName === "IMG" && element.getAttribute("src")) replaceImage(element);
+  }
+  function replaceImage(image) {
+    const current = image.getAttribute("src");
+    const source = sourceOf(image, "src", current);
+    const custom = uploadedImage(content.texts[lang()][clean(source)]);
+    if (custom && custom !== current) image.src = custom;
+    else if (!custom && source !== current) image.src = encodeURI(source);
+    remember(image, "src", source, image.getAttribute("src"));
   }
   const textsIn = (element) => {
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
@@ -108,9 +122,9 @@
       box.append(node);
       return node;
     };
-    if (row.image) {
+    if (uploadedImage(row.image)) {
       const image = document.createElement("img");
-      image.src = row.image;
+      image.src = uploadedImage(row.image);
       image.alt = "";
       image.loading = "lazy";
       image.style.cssText = "width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-bottom:10px";
@@ -147,7 +161,7 @@
     if (!from) return;
     if (from.nodeType === 3) { if (!isFixed(from)) replaceText(from); return; }
     textsIn(from).forEach(replaceText);
-    [from, ...from.querySelectorAll(ATTRIBUTES.map((name) => `[${name}]`).join(","))].forEach((node) => {
+    [from, ...from.querySelectorAll([...ATTRIBUTES, "src"].map((name) => `[${name}]`).join(","))].forEach((node) => {
       if (!isFixed(node)) replaceAttributes(node);
     });
   }

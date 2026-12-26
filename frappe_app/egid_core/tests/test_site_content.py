@@ -1,6 +1,5 @@
 """Staff edits to the public site: who may edit, what visitors receive, and safe output."""
 import json
-import re
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
@@ -89,6 +88,6 @@ class TestSiteContent(FrappeTestCase):
         self._text(HOSTILE)
         page = frappe.render_template(
             "<script>{{ value | tojson }}</script>", {"value": {"saved": api.get_content(), "raw": HOSTILE}})
-        body = re.fullmatch(r"<script>(.*)</script>", page, re.S).group(1)
+        body = page.removeprefix("<script>").removesuffix("</script>")
         self.assertNotIn("<", body)
         self.assertEqual(json.loads(body)["raw"], HOSTILE)
