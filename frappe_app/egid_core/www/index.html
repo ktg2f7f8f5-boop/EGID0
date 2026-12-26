@@ -831,7 +831,7 @@ const DATA = {
   ],
   glossary: [
     { ar: 'رخصة التشغيل الصناعية', en: 'Industrial Operating License (IDA)', desc: 'تصريح مزاولة النشاط الصناعي وفق قانون 15 لسنة 2017.' },
-    { ar: 'عمولة الوساطة الصناعية', en: 'Industrial Brokerage Commission', desc: 'تُحدد عمولة الوساطة وفق التفويض والاتفاق المعتمد. عمولة الاستشارة 15% منفصلة عن تكلفة الخدمة.' },
+    { ar: 'عمولة الوساطة الصناعية', en: 'Industrial Brokerage Commission', desc: 'تُحدد عمولة الوساطة وفق التفويض والاتفاق المعتمد. رسوم الاستشارة منفصلة عن تكلفة الخدمة وتُؤكد قبل الحجز.' },
     { ar: 'النسبة البنائية (65%) والردود (35%)', en: '65% Buildable & 35% Setbacks', desc: 'المعيار الهندسي للمساحات الصناعية واشتراطات الحماية المدنية.' },
     { ar: 'الاعتماد المؤقت للمشرفين (14 مرحلة)', en: 'Supervisor Provisional & 14-Stage Asset Verification', desc: 'حفظ تعديلات المشرفين في طابور pending_owner بانتظار اعتماد المالك النهائي.' }
   ]
@@ -1109,7 +1109,7 @@ function view(name, arg) {
       </div>
       <div class="card">
         <h3>🧾 ${isAr?'العمولات والفوترة':'Commission & Invoicing'}</h3>
-        <p>${isAr?'لا تُحسب عمولة الوساطة كنسبة افتراضية. يُرجع إلى التفويض والاتفاق المعتمد وسجل الصفقة. عمولة الاستشارة 15% منفصلة عن تكلفة الخدمة. لا تُنشأ فاتورة أو ضريبة تقديرية قبل مراجعة إعدادات ERPNext المالية والضريبية.':'Brokerage commission is not assumed as a default percentage. Use the approved mandate, agreement and deal record. The 15% consultation commission is separate from service cost. No invoice or estimated tax is generated before ERPNext finance and tax settings are validated.'}</p>
+        <p>${isAr?'لا تُحسب عمولة الوساطة كنسبة افتراضية. يُرجع إلى التفويض والاتفاق المعتمد وسجل الصفقة. رسوم الاستشارة منفصلة عن تكلفة الخدمة وتُؤكد قبل الحجز. لا تُنشأ فاتورة أو ضريبة تقديرية قبل مراجعة إعدادات ERPNext المالية والضريبية.':'Brokerage commission is not assumed as a default percentage. Use the approved mandate, agreement and deal record. Consultation fees are separate from service cost and confirmed before booking. No invoice or estimated tax is generated before ERPNext finance and tax settings are validated.'}</p>
       </div>` };
   }
 
@@ -1245,7 +1245,7 @@ function view(name, arg) {
 
   if (name === 'consult') return { h: `
     <div class="hdr">${t('fees')}</div>
-    <div class="group"><div class="cell"><span>${isAr?'وساطة البيع':'Sale Brokerage'}</span><span class="val">${isAr ? 'وفق التفويض المعتمد' : 'Per approved mandate'}</span></div><div class="cell"><span>${isAr?'وساطة الإيجار':'Lease Brokerage'}</span><span class="val">${isAr ? 'وفق الاتفاق المعتمد' : 'Per approved agreement'}</span></div><div class="cell"><span>${isAr?'الاستشارات':'Consulting'}</span><span class="val">${isAr ? '15% عمولة استشارة منفصلة عن تكلفة الخدمة' : '15% consultation commission, separate from service cost'}</span></div></div>
+    <div class="group"><div class="cell"><span>${isAr?'وساطة البيع':'Sale Brokerage'}</span><span class="val">${isAr ? 'وفق التفويض المعتمد' : 'Per approved mandate'}</span></div><div class="cell"><span>${isAr?'وساطة الإيجار':'Lease Brokerage'}</span><span class="val">${isAr ? 'وفق الاتفاق المعتمد' : 'Per approved agreement'}</span></div><div class="cell"><span>${isAr?'الاستشارات':'Consulting'}</span><span class="val">${isAr ? 'تُؤكد الرسوم قبل الحجز' : 'Fees confirmed before booking'}</span></div></div>
     <div class="hdr">${isAr?'نافذة التواصل المفضلة (غير مؤكدة حتى مراجعة EGID)':'Preferred contact window (subject to EGID confirmation)'}</div>
     <p class="note">${isAr?'مدة الاستشارة 60 دقيقة. يحدد مسؤول EGID الرسوم، ويظل الموعد غير مؤكد حتى مراجعة الدفع وإصدار تأكيد مستقل.':'Consultations are 60 minutes. EGID administration sets the fee; the appointment remains unconfirmed until payment review and a separate confirmation.'}</p>
     <div class="card">
@@ -2357,7 +2357,7 @@ view = function(name, arg) {
 
   if (name === 'consult') return { h: `
     <div class="hdr">${t('fees')}</div>
-    <div class="group"><div class="cell"><span>${isAr ? 'وساطة البيع' : 'Sale Brokerage'}</span><span class="val">${isAr ? 'وفق التفويض المعتمد' : 'Per approved mandate'}</span></div><div class="cell"><span>${isAr ? 'وساطة الإيجار' : 'Lease Brokerage'}</span><span class="val">${isAr ? 'وفق الاتفاق المعتمد' : 'Per approved agreement'}</span></div><div class="cell"><span>${isAr ? 'الاستشارات' : 'Consulting'}</span><span class="val">15% عمولة استشارة منفصلة عن تكلفة الخدمة</span></div></div>
+    <div class="group"><div class="cell"><span>${isAr ? 'وساطة البيع' : 'Sale Brokerage'}</span><span class="val">${isAr ? 'وفق التفويض المعتمد' : 'Per approved mandate'}</span></div><div class="cell"><span>${isAr ? 'وساطة الإيجار' : 'Lease Brokerage'}</span><span class="val">${isAr ? 'وفق الاتفاق المعتمد' : 'Per approved agreement'}</span></div><div class="cell"><span>${isAr ? 'الاستشارات' : 'Consulting'}</span><span class="val">${isAr ? 'تُؤكد الرسوم قبل الحجز' : 'Fees confirmed before booking'}</span></div></div>
     <div class="hdr">${isAr ? 'حجز موعد (3 فترات ثابتة بدون تكرار)' : 'Book Slot (3 Fixed Slots)'}</div>
     <div class="card">
       <div style="display:grid;gap:8px;">
@@ -2887,7 +2887,7 @@ ${sheets}
     const pHdr = document.createElement('div');
     pHdr.className = 'print-only-hdr';
     pHdr.innerHTML = `
-      <div><b style="font-size:16px">EGID — ${isAr ? 'بوابة مصر للتنمية الصناعية' : 'Egypt Industrial Development Gateway'}</b><div style="font-size:12px">${esc(t(name) || name)} ${arg ? '· ' + esc(arg) : ''}</div></div>
+      <div><b style="font-size:16px">EGID — ${isAr ? 'بوابة مصر للتنمية الصناعية' : 'Egypt Gate for Industrial Development'}</b><div style="font-size:12px">${esc(t(name) || name)} ${arg ? '· ' + esc(arg) : ''}</div></div>
       <div style="text-align:end;font-size:11px"><div>${new Date().toLocaleString(isAr?'ar-EG':'en-US')}</div><div>Role: ${esc(state.role)} · v13</div></div>`;
     pg.prepend(pHdr);
 
@@ -2969,8 +2969,8 @@ ${sheets}
     brokerage: {
       arT: '⚖️ لائحة الوساطة والعمولات (تجريبي)',
       enT: '⚖️ Brokerage & Commission Rules',
-      arB: 'تُحدد عمولة الوساطة وفق التفويض والاتفاق المعتمد. عمولة الاستشارة 15% منفصلة عن تكلفة الخدمة. تُراجع المعاملة الضريبية عند إعداد الفاتورة.',
-      enB: 'Brokerage commission follows the approved mandate/agreement. The 15% consultation commission is separate from service cost. Tax treatment is reviewed when invoicing.'
+      arB: 'تُحدد عمولة الوساطة وفق التفويض والاتفاق المعتمد. رسوم الاستشارة منفصلة عن تكلفة الخدمة وتُؤكد قبل الحجز. تُراجع المعاملة الضريبية عند إعداد الفاتورة.',
+      enB: 'Brokerage commission follows the approved mandate/agreement. Consultation fees are separate from service cost and confirmed before booking. Tax treatment is reviewed when invoicing.'
     },
     disclaimer: {
       arT: '⚠️ إخلاء المسؤولية المرجعي',
@@ -3277,7 +3277,7 @@ const GEMINI_SESSION_KEY = 'egid_v15_gemini_key';
         <h2>2. ${isAr ? 'القواعد التجارية والمالية (ضريبة القيمة المضافة وفق القانون)' : 'Commercial & Financial Rules (Statutory VAT)'}</h2>
         <table><thead><tr><th>${isAr?'البند':'Item'}</th><th>${isAr?'القيمة':'Amount / Rate'}</th></tr></thead>
         <tbody>
-          <tr><td>${isAr?'وساطة البيع / الإيجار / الاستشارات':'Sale / Lease / Consulting'}</td><td>حسب التفويض / حسب الاتفاق / 15% عمولة استشارة منفصلة</td></tr>
+          <tr><td>${isAr?'وساطة البيع / الإيجار / الاستشارات':'Sale / Lease / Consulting'}</td><td>${isAr?'حسب التفويض / حسب الاتفاق / تُؤكد قبل الحجز':'Per mandate / per agreement / confirmed before booking'}</td></tr>
           <tr><td>${isAr?'النسبة البنائية / الردود':'Buildable / Setbacks'}</td><td>65% / 35%</td></tr>
           ${DATA.finance.map(f=>`<tr><td>${esc(isAr?f.desc:(f.descEn||f.desc))}</td><td>${f.amount.toLocaleString()} EGP (${esc(isAr?f.status:(f.statusEn||f.status))})</td></tr>`).join('')}
         </tbody></table>
@@ -3323,7 +3323,7 @@ const GEMINI_SESSION_KEY = 'egid_v15_gemini_key';
       <div class="a4-wrap">
         <div class="a4-hdr">
           <div>
-            <h1>EGID — ${isAr ? 'بوابة مصر للتنمية الصناعية' : 'Egypt Industrial Development Gateway'}</h1>
+            <h1>EGID — ${isAr ? 'بوابة مصر للتنمية الصناعية' : 'Egypt Gate for Industrial Development'}</h1>
             <div style="font-size:10pt;color:#52525B;">${mode==='full' ? (isAr?'التقرير التنفيذي الشامل (A4)':'Full Executive Report (A4)') : esc(t(curView)||curView)}</div>
           </div>
           <div class="a4-meta">
@@ -3647,26 +3647,15 @@ window.egidSetBase = function(which){
 })();
 </script>
 <script id="v21-licences">/* Ordered 6-step licences handled cleanly in V24 */</script>
+<script id="egid-project-stages" type="application/json">{{ project_stages | tojson }}</script>
 <script id="v21-full-model">
 /* V21.5: full project cycle (13 stages), full services, expert categories.
    Names are PROPOSED and need owner confirmation; no fees or durations are invented. */
 (function(){
   const isAr = () => LANG === 'ar';
-  const STAGES13 = [
-    { ar:'الفكرة والمدينة الصناعية والأرض المبدئية', en:'Idea, industrial city & initial land', owner:'مستشار الاستثمار', ownerEn:'Investment Advisor', auth:'EGID / منصة مصر الصناعية الرقمية', authEn:'EGID / Egypt Digital Industrial Platform', docs:['نموذج الفكرة','تحديد النشاط والمساحة'], docsEn:['Concept brief','Activity & area definition'], tasks:['تحديد النشاط الصناعي','اختيار المدينة الصناعية','حصر المساحة والاستثمار'], tasksEn:['Define industrial activity','Select industrial city','Estimate area & capex'] },
-    { ar:'تأسيس الشركة (الهيئة العامة للاستثمار)', en:'Company formation (GAFI)', owner:'الخدمات القانونية', ownerEn:'Legal Services', auth:'الهيئة العامة للاستثمار (GAFI)', authEn:'GAFI', docs:['عقد التأسيس','السجل التجاري','البطاقات الشخصية للمؤسسين'], docsEn:['Articles of Association','Commercial Register','Founders IDs'], tasks:['إعداد عقد التأسيس','قيد الشركة','فتح الحساب البنكي للشركة'], tasksEn:['Draft incorporation contract','Register company','Open corporate bank account'] },
-    { ar:'اختيار الأصل والتخصيص', en:'Asset selection & allocation', owner:'مستشار الاستثمار', ownerEn:'Investment Advisor', auth:'الهيئة العامة للتنمية الصناعية (IDA)', authEn:'Industrial Development Authority (IDA)', docs:['طلب التخصيص','مستند الأرض أو الأصل'], docsEn:['Allocation request','Land / asset deed'], tasks:['التحقق من الأصل ومستنداته','تقديم طلب التخصيص'], tasksEn:['Verify asset documents','Submit allocation request'] },
-    { ar:'دراسة الجدوى التفصيلية', en:'Detailed feasibility study', owner:'الاستشاريون الماليون', ownerEn:'Financial Advisors', auth:'مكتب الاستشارات', authEn:'Advisory Office', docs:['دراسة الجدوى'], docsEn:['Feasibility study'], tasks:['تقييم السوق والتكاليف','تحديد التمويل والعائد'], tasksEn:['Assess market & costs','Define financing & ROI'] },
-    { ar:'التصميم الهندسي واعتماد الرسومات', en:'Engineering design & drawing approval', owner:'المهندسون والاستشاريون', ownerEn:'Engineers & Consultants', auth:'الجهة المختصة بالاعتماد', authEn:'Competent Approval Authority', docs:['المخططات المعمارية','المخططات الإنشائية','مخططات الكهروميكانيكا'], docsEn:['Architectural plans','Structural drawings','MEP drawings'], tasks:['إعداد المخططات','اعتماد الرسومات من الجهة المختصة'], tasksEn:['Prepare drawings','Obtain official drawing approval'] },
-    { ar:'استخراج تراخيص البناء والموافقات', en:'Building permits & approvals', owner:'الخدمات القانونية والهندسية', ownerEn:'Legal & Engineering', auth:'الجهة المختصة بترخيص البناء', authEn:'Building Licensing Authority', docs:['طلب الترخيص','المخططات المعتمدة'], docsEn:['Permit application','Approved drawings'], tasks:['تقديم طلب ترخيص البناء بعد اعتماد الرسومات','متابعة الموافقات البيئية والمدنية'], tasksEn:['Submit building permit after drawing approval','Follow up environmental & civil defense approvals'] },
-    { ar:'التنفيذ: المقاولات والإنشاءات', en:'Execution: contracting & construction', owner:'المقاول', ownerEn:'Contractor', auth:'جهة الإشراف', authEn:'Supervising Engineer', docs:['عقد المقاولة','محاضر الإنجاز'], docsEn:['Contracting agreement','Progress reports'], tasks:['تنفيذ الأعمال وفق الرسومات المعتمدة','الإشراف الهندسي'], tasksEn:['Execute works per approved drawings','Engineering supervision'] },
-    { ar:'استيراد وتوريد المعدات', en:'Equipment import & supply', owner:'مسؤول المشتريات', ownerEn:'Procurement Lead', auth:'الجمارك والجهات المختصة', authEn:'Customs & Regulatory Bodies', docs:['فواتير الاستيراد','شهادات المطابقة'], docsEn:['Import invoices','Conformity certificates'], tasks:['طلب عروض أسعار للمعدات','متابعة الاستيراد والتخليص'], tasksEn:['Request equipment quotes','Follow up import & clearance'] },
-    { ar:'رخصة التشغيل الصناعية', en:'Industrial operating licence', owner:'الخدمات القانونية', ownerEn:'Legal Services', auth:'الهيئة العامة للتنمية الصناعية (IDA)', authEn:'Industrial Development Authority (IDA)', docs:['طلب الترخيص','مستندات المطابقة للمباني والمعدات'], docsEn:['Licence application','Building & equipment compliance'], tasks:['التقديم بعد اعتماد الرسومات وتراخيص البناء والتنفيذ'], tasksEn:['Apply after drawing approval, building permit & construction'] },
-    { ar:'السجل الصناعي الدائم', en:'Permanent industrial registry', owner:'الخدمات القانونية', ownerEn:'Legal Services', auth:'الهيئة العامة للتنمية الصناعية (IDA)', authEn:'Industrial Development Authority (IDA)', docs:['رخصة التشغيل'], docsEn:['Operating licence'], tasks:['قيد المصنع في السجل الصناعي الدائم'], tasksEn:['Register plant in permanent Industrial Register'] },
-    { ar:'التوظيف والتشغيل التجريبي', en:'Hiring & trial operation', owner:'الموارد البشرية', ownerEn:'Human Resources', auth:'الشركة', authEn:'Company', docs:['عقود العمل'], docsEn:['Employment contracts'], tasks:['توظيف الكوادر','تشغيل تجريبي وتقييم الأداء'], tasksEn:['Recruit staff','Run trial operations & evaluate'] },
-    { ar:'الإنتاج والجودة وسلاسل التوريد', en:'Production, quality & supply chain', owner:'مدير الإنتاج', ownerEn:'Production Manager', auth:'الشركة', authEn:'Company', docs:['خطة الجودة'], docsEn:['Quality plan'], tasks:['بدء الإنتاج','نظام الجودة والمتابعة'], tasksEn:['Start production','Quality assurance & monitoring'] },
-    { ar:'التسويق والتصدير والتوسع', en:'Marketing, export & expansion', owner:'إدارة المبيعات', ownerEn:'Sales Management', auth:'الشركة', authEn:'Company', docs:['خطة التسويق'], docsEn:['Marketing plan'], tasks:['تسويق المنتجات','خطط التوسع والخطوط الجديدة'], tasksEn:['Market products','Plan expansion & new lines'] }
-  ];
+  // Edit the list in api/v1/rc7_content.py; every screen, print and export reads it from here.
+  const STAGES13 = JSON.parse(document.getElementById('egid-project-stages').textContent);
+  DATA.stages = STAGES13.map((s, i) => ({ num: i + 1, titleAr: (i + 1) + '. ' + s.ar, titleEn: (i + 1) + '. ' + s.en, owner: s.owner, authority: s.auth, duration: '—', cost: '—', tasks: s.tasks, tasksEn: s.tasksEn }));
   const SVC13 = [
     { ar:'الاستشارات الصناعية', en:'Industrial consulting', d:'خبراء الصناعة لدراسة الفكرة والجدوى', dEn:'Industry experts for concept & feasibility' },
     { ar:'الخدمات الهندسية', en:'Engineering services', d:'تصميم المخططات وإعداد الرسومات للاعتماد', dEn:'Design plans & prepare drawings for approval' },
@@ -3698,7 +3687,7 @@ window.egidSetBase = function(which){
     if (name === 'projects') {
       return { ttl: ar ? 'مشروعي' : 'My project', h:
         '<div class="hdr">' + (ar ? 'دورة المشروع الكاملة (13 مرحلة)' : 'Full project cycle (13 stages)') + '</div>' +
-        '<p class="note" style="margin:0 4px 8px">' + (ar ? 'أسماء المراحل مقترحة وتحتاج اعتماد المالك. الترتيب: الرسومات المعتمدة قبل تراخيص البناء، والبناء قبل رخصة التشغيل.' : 'Stage names are proposed and need owner approval. Order: approved drawings before building permits; construction before the operating licence.') + '</p>' +
+        '<p class="note" style="margin:0 4px 8px">' + (ar ? 'المستندات والمهام استرشادية وتُراجع مع الجهة المختصة لكل مشروع. الترتيب: الرسومات المعتمدة قبل تراخيص البناء، والبناء قبل رخصة التشغيل.' : 'Documents and tasks are guidance, confirmed with the competent authority for each project. Order: approved drawings before building permits; construction before the operating licence.') + '</p>' +
         '<div class="group">' + STAGES13.map((s,i) => row('' + (i+1), ar ? s.ar : s.en, ar ? s.owner : s.ownerEn, 'egidstage', i)).join('') + '</div>' };
     }
     if (name === 'egidstage') {

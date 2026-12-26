@@ -98,7 +98,7 @@ planned = مخطط؛ under_test = قيد الاختبار؛ enabled = متاح �
 - عند طلب خدمة أو فرصة، تُسجل بيانات التواصل وقناة التواصل وموعد/نافذة الاتصال المفضلة وموافقة العميل الصريحة على حفظ بيانات الاتصال لغرض الرد وفق سياسة الخصوصية والقانون المصري لحماية البيانات الشخصية رقم 151 لسنة 2020. لا تفسر الموافقة على أنها موافقة تسويقية.
 - الموعد المفضل للتواصل ليس موعدًا مؤكدًا. إسناد الطلب لموظف ينشئ تذكيرًا داخليًا ولا يؤكد موعدًا للعميل.
 - إذا اختار العميل مقدم خدمة خارجيًا، لا يبدأ العمل قبل اتفاق مكتوب موقع ومحفوظ كسجل خاص. لا تعتمد التكلفة قبل تأكيد كتابي موثق من العميل.
-- الاستشارة مدتها الافتراضية 60 دقيقة؛ رسومها يحددها مسؤول EGID. مرجع التحويل البنكي نص توضيحي وليس إثبات دفع. يلزم فحص مالي يدوي ثم تأكيد مستقل للحجز. عمولة الاستشارة 15% منفصلة عن تكلفة الخدمة.
+- الاستشارة مدتها الافتراضية 60 دقيقة؛ رسومها يحددها مسؤول EGID. مرجع التحويل البنكي نص توضيحي وليس إثبات دفع. يلزم فحص مالي يدوي ثم تأكيد مستقل للحجز. رسوم الاستشارة منفصلة عن تكلفة الخدمة. نسبة عمولة EGID داخلية؛ لا تذكرها.
 - إيصالات عمولة الوساطة المضافة لا تُعد تسوية مالية حتى تتم مطابقتها واعتمادها. إصدار فاتورة ERPNext يتطلب إعداد الشركة والعميل المرتبط صراحةً والقالب الضريبي والصنف وحساب الإيراد والعملة؛ لا تنشئ فاتورة أو قيدًا تلقائيًا عند غياب الإعداد.
 
 مسؤوليات الخدمات:
@@ -143,7 +143,7 @@ Requests, consultations and payment controls:
 - Service/opportunity requests record contact details, preferred channel and contact window, plus explicit consent to retain contact data solely to respond to the request under the privacy policy and Egypt Personal Data Protection Law 151/2020. This is not marketing consent.
 - A preferred contact window is not a confirmed appointment. Staff assignment creates an internal reminder, not a customer appointment confirmation.
 - If an external provider is selected, work must not start before a signed written agreement is stored as a private record. Service cost must not be accepted without documented written customer confirmation.
-- Consultations default to 60 minutes; EGID administration sets the fee. A bank-transfer reference is not proof of payment. Finance must manually review payment, then a separate action confirms the booking. The 15% consultation commission is separate from service cost.
+- Consultations default to 60 minutes; EGID administration sets the fee. A bank-transfer reference is not proof of payment. Finance must manually review payment, then a separate action confirms the booking. The consultation fee is separate from service cost. EGID's commission rate is internal; do not state it.
 - Brokerage commission receipts are not settled until reconciled and approved. ERPNext invoice creation requires validated Company, explicit Customer mapping, tax template, item, income account and currency settings; do not create accounting documents when configuration is missing.
 
 Service responsibility:

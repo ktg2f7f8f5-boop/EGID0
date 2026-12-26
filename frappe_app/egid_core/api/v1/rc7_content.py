@@ -83,3 +83,62 @@ DEMO_CONTENT_EXCLUDED = [
     "hard-coded market prices, FX indicators and sector rankings",
     "localStorage users, account state, finance journal and local demo records",
 ]
+
+
+# English owner, authority, documents and tasks for the stages above, by number.
+STAGE_DETAILS_EN = {
+    1: ("EGID Investment Advisor", "EGID / Egypt Digital Industrial Platform",
+        ["Industrial activity form", "Required area and power statement", "Beneficiaries and partner structure"],
+        ["Choose the industrial city and activity", "Estimate area, investment and beneficiaries", "Open the unified client file"]),
+    2: ("Legal & Incorporation Specialist", "GAFI, Commercial Register and Tax Authority",
+        ["Partner identity documents and required powers of attorney", "Company premises document", "Articles of association and bylaws", "Commercial register and tax card once issued"],
+        ["Choose the legal form and partner structure", "Review documents and notarise the articles", "Complete registrations and open the legal file"]),
+    3: ("EGID Asset Broker", "IDA / City Authority / Industrial Developer",
+        ["Commercial register and tax card where required", "Feasibility study available for review", "Allocation or ownership documents", "Survey map and coordinate source"],
+        ["Set the investor's mandatory and preferred conditions", "Match and compare up to three assets", "Review legal and survey documents and schedule a visit"]),
+    4: ("Engineering Office & Feasibility Consultant", "City Authority, Engineers Syndicate and accreditation office as applicable",
+        ["Site validity statement", "Soil and foundation report", "Approved engineering drawings", "Feasibility study with CAPEX/OPEX"],
+        ["Request the site validity statement", "Prepare the soil report and engineering plans", "Review and approve the feasibility study"]),
+    5: ("Engineering Permits Specialist", "City Authority and competent bodies by location and activity",
+        ["Allocation or ownership contract and handover record", "Works validity certificate for the permit", "Required engineering drawings", "Construction utility requests and execution notices"],
+        ["Complete the permit file and validity certificate", "Follow the review and resolve comments", "Store the permit and approvals in the unified file"]),
+    6: ("Contracting & Safety Management", "Environmental Affairs Agency, Civil Protection and City Authority by activity",
+        ["Construction contracts and bills of quantities", "Required environmental approvals", "Civil protection approvals and firefighting systems", "Handover records and occupancy certificates where required"],
+        ["Review the BOQ, contracts and execution plan", "Follow civil and electromechanical works", "Complete environmental, civil protection and handover requirements"]),
+    7: ("Procurement & Engineering", "IDA, Customs and related bodies by equipment type",
+        ["Machinery and equipment invoices and catalogues", "Quotations, specifications and quantities", "Supply, installation and warranty contracts", "Test and commissioning reports"],
+        ["Issue and compare requests for quotation", "Review specifications and contract approval", "Follow supply, installation and testing"]),
+    8: ("Licensing & Quality Specialist", "IDA / accredited offices",
+        ["Ownership or lease document, and building permit where required", "Commercial register and tax card", "Environmental, civil protection and safety documents", "Inspection and accreditation reports"],
+        ["Choose the licensing route and verify current requirements", "Submit the file and resolve comments", "Store the licence and renewal data"]),
+    9: ("Legal & Licensing Specialist", "IDA, Federation of Industries and trade bodies by activity",
+        ["Valid operating licence", "Production capacity and workforce data", "Required registration and membership documents"],
+        ["Identify the right registration and its requirements", "Submit registration and membership documents", "Store documents and renewal dates"]),
+    10: ("Human Resources & Operations", "Labour Office, Social Insurance and quality management as required",
+        ["Organisation chart and job descriptions", "Employment contracts and insurance where required", "Standard operating procedures and safety plan", "Trial operation test reports"],
+        ["Define jobs, headcount and skills", "Recruit, train and prepare SOPs", "Run the trial operation and record results"]),
+    11: ("Factory & Quality Manager", "Quality, food safety and accreditation bodies by activity",
+        ["Raw material supply contracts", "Quality control records", "Required quality and safety certificates"],
+        ["Launch production and monitor performance", "Secure the supply chain", "Follow quality and compliance"]),
+    12: ("Sales & Export Management", "Export and import authorities by product and market",
+        ["Marketing plan and target customers", "Distribution and contract manufacturing agreements", "Export, origin and conformity documents"],
+        ["Activate sales channels and distributors", "Identify export requirements", "Conclude supply or contract manufacturing agreements"]),
+    13: ("Executive & Development Management", "EGID, financing and regulatory bodies as applicable",
+        ["Financial statements and return indicators", "Expansion study and investment plan", "Licence and registry amendment documents where required"],
+        ["Review performance and returns", "Study new lines or sites", "Approve the expansion plan"]),
+}
+
+
+def interface_stages():
+    """The single stage list shown by the public interface, without unapproved fees or durations."""
+    stages = []
+    for stage in PROJECT_STAGES:
+        owner_en, authority_en, documents_en, tasks_en = STAGE_DETAILS_EN[stage["number"]]
+        stages.append({
+            "ar": stage["title_ar"], "en": stage["title_en"],
+            "owner": stage["owner_reference"], "ownerEn": owner_en,
+            "auth": stage["authority_reference"], "authEn": authority_en,
+            "docs": stage["documents"], "docsEn": documents_en,
+            "tasks": stage["tasks"], "tasksEn": tasks_en,
+        })
+    return stages

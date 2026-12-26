@@ -55,3 +55,16 @@ class TestEGIDPortalInterface(FrappeTestCase):
             with self.assertRaises(frappe.PermissionError):
                 self._submit(reference)
         self.assertTrue(self._submit()["name"])
+
+    def test_interface_stages_come_from_the_approved_list_in_both_languages(self):
+        from egid_core.api.v1.rc7_content import PROJECT_STAGES, STAGE_DETAILS_EN, interface_stages
+        from egid_core.www.index import get_context
+
+        stages = get_context(frappe._dict()).project_stages
+        self.assertEqual(stages, interface_stages())
+        self.assertEqual([row["ar"] for row in stages], [row["title_ar"] for row in PROJECT_STAGES])
+        self.assertEqual(set(STAGE_DETAILS_EN), set(range(1, 14)))
+        for row in stages:
+            self.assertEqual(len(row["docs"]), len(row["docsEn"]), row["en"])
+            self.assertEqual(len(row["tasks"]), len(row["tasksEn"]), row["en"])
+            self.assertFalse({"cost", "duration"} & set(row))

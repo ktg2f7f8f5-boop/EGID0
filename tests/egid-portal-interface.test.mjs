@@ -78,3 +78,9 @@ test("the page source ships no sample assets or site coordinates", () => {
   assert.match(html, /const DATA = \{\s*assets: \[\],/);
   assert.match(html, /window\.EGID_GEO = \{\};/);
 });
+
+test("stages come from the server and the commission rate stays internal", async () => {
+  assert.match(html, /id="egid-project-stages" type="application\/json">\{\{ project_stages \| tojson \}\}</);
+  const pages = [html, await read("public/portal/frontend/egid-assistant-hub.js"), await read("api/v1/assistant_knowledge.py")];
+  for (const page of pages) assert.doesNotMatch(page, /15% (consultation|and is)|عمولة (ال)?استشارة 15%|15% عمولة/);
+});
