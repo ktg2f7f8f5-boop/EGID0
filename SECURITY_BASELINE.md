@@ -32,6 +32,7 @@
 - API keys and tokens are closed for every account, unless the server lists the account in `egid_api_users`.
 - One address may make 300 API requests a minute and one signed-in account 600 (`egid_requests_per_minute`).
 - The internal assistant answers 200 questions a day per account (`egid_assistant_daily_limit`).
+- A stopped account loses every session and live connection (`account_sessions.py`, `frappe_app/realtime/handlers.js`). The live part works with the Node server that `bench socketio` starts. Do not run Frappe's optional Python live server (`frappe.realtime.server`) until EGID has a handler for it.
 - Refusals are written to `logs/egid_shield.log` in the site folder.
 - A program that hides its name and uses a real browser passes the name list. A firewall with bot detection in front of the server, two-step sign-in and an independent penetration test are still required.
 - The proxy in front of the server must replace `X-Forwarded-For`, or a visitor can forge an address and avoid the address limit.

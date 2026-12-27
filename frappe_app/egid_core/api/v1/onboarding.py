@@ -14,6 +14,7 @@ import frappe
 from frappe import _
 
 from egid_core.account_phone import normalize_phone
+from egid_core.account_sessions import end_sessions_after_commit
 
 from egid_core.workflow_flags import preserve_workflow_flags
 
@@ -350,6 +351,7 @@ def suspend_egid_client(target_user, reason):
     if "EGID Client" not in set(frappe.get_roles(target_user)):
         frappe.throw(_("الحساب لا يحمل صلاحية EGID Client حالياً."))
     user.remove_roles("EGID Client")
+    end_sessions_after_commit(target_user)
 
     for row in approved:
         request = frappe.get_doc("EGID Client Onboarding", row.name)
