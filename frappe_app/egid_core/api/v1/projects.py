@@ -691,6 +691,31 @@ def assign_egid_project_manager(project, project_manager):
     return {"name": doc.name, "project_manager": doc.project_manager}
 
 
+@frappe.whitelist(methods=["POST"])
+def change_project_client(project, client_user, reason):
+    """The owner hands a running project, with its sub-projects, to another client account. The old account stops seeing it at once."""
+    from egid_core.governance import refuse_old_page
+    from egid_core.security import require_owner_approver
+
+    require_owner_approver("project_client_change")
+    reason = str(reason or "").strip()[:500]
+    if not reason:
+        frappe.throw(_("A reason is required."))
+    if not frappe.db.get_value("User", client_user, "enabled") or "EGID Client" not in frappe.get_roles(client_user):
+        frappe.throw(_("Choose an enabled client account."))
+    names, changed = [project], []
+    while names:
+        doc = frappe.get_doc("EGID Project", names.pop(), for_update=True)
+        if not changed:
+            refuse_old_page(doc)
+        doc.client_user, doc.last_status_note = client_user, reason
+        with preserve_workflow_flags("egid_project_client_action"):
+            doc.save(ignore_permissions=True)
+        changed.append(doc.name)
+        names += frappe.get_all("EGID Project", {"parent_project": doc.name}, pluck="name", limit=0)
+    return {"project": project, "client_user": client_user, "changed": changed}
+
+
 MILESTONE_ROLES = {
     "System Manager", "EGID Project Manager", "EGID Verification Officer",
     "EGID Brokerage Officer", "EGID Finance Officer",

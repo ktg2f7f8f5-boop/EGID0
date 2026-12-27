@@ -61,6 +61,9 @@ def transition_license_compliance_record(name, status, note=None, application_re
     doc = frappe.get_doc("EGID License Compliance Record", name)
     if status not in allowed.get(doc.status, set()):
         frappe.throw(_("الانتقال المطلوب غير مسموح به من الحالة الحالية."))
+    if status == "Approved":
+        from egid_core.governance import refuse_self_approval
+        refuse_self_approval(doc, last_step=False)
     if status == "Submitted" and not application_reference and not doc.application_reference:
         frappe.throw(_("يلزم تسجيل رقم أو مرجع تقديم الطلب لدى الجهة المختصة."))
     if application_reference:
@@ -111,5 +114,6 @@ def assign_compliance_responsibility(name, responsibility, responsible_user=None
         doc.external_agreement_signed_on = None
     doc.last_reviewed_by = frappe.session.user
     doc.last_reviewed_on = frappe.utils.now_datetime()
-    doc.save()
+    with preserve_workflow_flags("egid_license_workflow_action"):
+        doc.save()
     return {"name": doc.name, "responsibility": doc.responsibility, "responsible_user": doc.responsible_user}

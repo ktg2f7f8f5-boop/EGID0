@@ -216,6 +216,8 @@ def transition_service_request(name, status, assigned_to=None):
     with preserve_workflow_flags("egid_service_request_workflow_action"):
         doc.save(ignore_permissions=True)
 
+    if status in ("Rejected", "Excluded") and doc.consultation_event:
+        _give_time_back(doc)
     if status == "Assigned" and not doc.follow_up_event:
         # Internal reminder only; it is not a confirmed customer appointment.
         starts_on = frappe.utils.now_datetime() + timedelta(days=1)
@@ -338,6 +340,25 @@ def upload_private_request_file(doctype, docname, fieldname):
             "attached_to_field": fieldname, "is_private": 1}
 
 
+def _await_money_review(doc):
+    """An approval belongs to the amount that was read. Another amount waits for finance and the owner again."""
+    doc.update({
+        "money_entered_by": frappe.session.user, "finance_review_status": "Pending Review", "finance_reviewed_by": None, "finance_reviewed_on": None, "finance_review_note": None,
+        "consultation_payment_reviewed_by": None, "consultation_payment_reviewed_on": None, "consultation_payment_review_note": None,
+        "owner_approval_status": "Awaiting Finance Review", "owner_approved_by": None, "owner_approved_on": None, "owner_approval_note": None,
+    })
+
+
+def refuse_own_money_review(doc):
+    """Whoever wrote the fee, the cost or a payment cannot also confirm it."""
+    from egid_core.api.v1.contracting import _different
+    from egid_core.governance import refuse_old_page
+
+    frappe.local.egid_loaded = doc
+    refuse_old_page(doc)
+    _different(frappe.session.user, doc.money_entered_by, *frappe.get_all("EGID Consultation Payment Receipt", {"service_request": doc.name}, pluck="recorded_by", limit=0))
+
+
 @frappe.whitelist(methods=["POST"])
 def confirm_service_cost(name, service_cost, confirmation_file):
     _require_finance_operator()
@@ -346,14 +367,15 @@ def confirm_service_cost(name, service_cost, confirmation_file):
         frappe.throw(_("يجب أن تكون التكلفة أكبر من صفر."))
     if not confirmation_file or not frappe.db.get_value("File", {"file_url": confirmation_file, "is_private": 1}, "name"):
         frappe.throw(_("يجب إرفاق مستند خاص لتأكيد التكلفة كتابياً."))
-    doc = frappe.get_doc("EGID Service Request", name)
+    doc = frappe.get_doc("EGID Service Request", name, for_update=True)
+    _await_money_review(doc)
     doc.service_cost = amount
     doc.service_cost_confirmation_file = confirmation_file
     doc.service_cost_confirmed = 1
     doc.service_cost_confirmed_on = frappe.utils.now_datetime()
     # Finance officers may perform this controlled operation only through this
     # role-checked endpoint; they do not receive generic document write access.
-    with preserve_workflow_flags("egid_service_request_finance_action"):
+    with preserve_workflow_flags("egid_service_request_finance_action", "egid_finance_approval_action"):
         doc.save(ignore_permissions=True)
 
     return {"name": doc.name, "service_cost": doc.service_cost, "service_cost_confirmed": 1}
@@ -370,6 +392,14 @@ def _get_owned_consultation(name):
     return doc
 
 
+def _give_time_back(doc):
+    """The calendar entry of a consultation that will not take place stops blocking that hour."""
+    event = frappe.get_doc("Event", doc.consultation_event)
+    if event.status != "Cancelled":
+        event.status = "Cancelled"
+        event.save(ignore_permissions=True)
+
+
 @frappe.whitelist(methods=["POST"])
 def request_consultation_slot(name, requested_datetime):
     _require_client()
@@ -379,6 +409,15 @@ def request_consultation_slot(name, requested_datetime):
     slot = frappe.utils.get_datetime(requested_datetime)
     if slot <= frappe.utils.now_datetime():
         frappe.throw(_("يجب اختيار موعد مستقبلي."))
+    doc = frappe.get_doc(doc.doctype, doc.name, for_update=True)
+    if doc.status in ("Completed", "Closed", "Rejected", "Excluded", "Cancelled"):
+        frappe.throw(_("This request is closed. Send a new one."))
+    if doc.consultation_event:
+        # The confirmed time is given back, and the manager confirms the new one.
+        if frappe.utils.get_datetime(doc.requested_consultation_datetime) <= frappe.utils.now_datetime():
+            frappe.throw(_("This consultation has already taken place. Send a new request."))
+        _give_time_back(doc)
+        doc.consultation_event = None
     doc.requested_consultation_datetime = slot
     doc.consultation_duration_minutes = 60
     doc.consultation_appointment_status = "Requested"
@@ -430,17 +469,7 @@ def set_consultation_fee(name, fee_amount, currency="EGP", due_date=None):
         "Partially Paid" if paid > 0 else "Unpaid"
     )
     # Any change to the agreed fee invalidates prior financial disclosure approvals.
-    doc.consultation_payment_reviewed_by = None
-    doc.consultation_payment_reviewed_on = None
-    doc.consultation_payment_review_note = None
-    doc.finance_review_status = "Pending Review"
-    doc.finance_reviewed_by = None
-    doc.finance_reviewed_on = None
-    doc.finance_review_note = None
-    doc.owner_approval_status = "Awaiting Finance Review"
-    doc.owner_approved_by = None
-    doc.owner_approved_on = None
-    doc.owner_approval_note = None
+    _await_money_review(doc)
     with preserve_workflow_flags(
         "egid_consultation_payment_action", "egid_finance_approval_action"
     ):
@@ -601,6 +630,7 @@ def review_service_request_financials(name, decision, review_note=None):
     doc = frappe.get_doc("EGID Service Request", name)
     if decision == "Rejected" and not (review_note or "").strip():
         frappe.throw(_("يلزم تسجيل سبب رفض المراجعة المالية."))
+    refuse_own_money_review(doc)
     doc.finance_review_status = decision
     doc.finance_reviewed_by = frappe.session.user
     doc.finance_reviewed_on = frappe.utils.now_datetime()
@@ -635,6 +665,8 @@ def approve_service_request_financial_disclosure(name, decision, approval_note=N
         name,
     )
     doc = frappe.get_doc("EGID Service Request", name)
+    from egid_core.governance import refuse_old_page
+    refuse_old_page(doc)
     if doc.finance_review_status != "Approved":
         frappe.throw(_("لا يمكن اعتماد إظهار البيانات قبل اعتماد الإدارة المالية."))
     if not doc.finance_reviewed_by:

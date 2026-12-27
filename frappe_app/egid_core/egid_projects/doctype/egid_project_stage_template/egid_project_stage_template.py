@@ -62,6 +62,9 @@ class EGIDProjectStageTemplate(Document):
                     _("An RC7 governance action cannot modify unrelated reference fields."),
                     frappe.PermissionError,
                 )
+        elif changed and (self.publication_status != "Draft" or self.review_status != "Pending Review"):
+            # An approval belongs to the text that was read. Another text starts again.
+            self.update({"publication_status": "Draft", "indexing_status": "Noindex", "review_status": "Pending Review", "mapping_status": "Pending Review"})
 
     def on_trash(self):
         frappe.throw(_("RC7 reference templates are retained for audit and cannot be deleted."), frappe.PermissionError)

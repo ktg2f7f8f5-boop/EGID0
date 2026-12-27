@@ -41,6 +41,11 @@ class EGIDProject(Document):
         elif "EGID Project Manager" in roles:
             from egid_core.security import require_project_manager
             require_project_manager("project_document_update")
+        elif frappe.flags.egid_project_client_action:
+            from egid_core.security import require_owner_approver
+            require_owner_approver("project_client_change")
+            if any(self.has_value_changed(field.fieldname) for field in self.meta.fields if field.fieldtype not in frappe.model.table_fields and field.fieldname not in ("client_user", "last_status_note")):
+                frappe.throw(_("This step changes the client account only."), frappe.PermissionError)
         elif getattr(frappe.flags, "egid_project_reference_action", False):
             from egid_core.security import (
                 require_brokerage_operator, require_finance_operator,
@@ -91,11 +96,11 @@ class EGIDProject(Document):
             frappe.throw(_("لا يمكن أن تكون قيمة الاستثمار التقديرية سالبة."))
 
         if self.target_completion_date and self.target_start_date:
-            if self.target_completion_date < self.target_start_date:
+            if frappe.utils.getdate(self.target_completion_date) < frappe.utils.getdate(self.target_start_date):
                 frappe.throw(_("تاريخ الإنجاز المستهدف لا يمكن أن يسبق تاريخ البدء المستهدف."))
 
         if self.actual_completion_date and self.actual_start_date:
-            if self.actual_completion_date < self.actual_start_date:
+            if frappe.utils.getdate(self.actual_completion_date) < frappe.utils.getdate(self.actual_start_date):
                 frappe.throw(_("تاريخ الإنجاز الفعلي لا يمكن أن يسبق تاريخ البدء الفعلي."))
 
         if self.project_status == "Completed" and not self.actual_completion_date:

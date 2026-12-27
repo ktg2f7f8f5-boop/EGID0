@@ -48,6 +48,9 @@ class EGIDAssetInquiry(Document):
                 )
                 if any(self.get(field) != previous.get(field) for field in consent_fields):
                     frappe.throw(_("لا يمكن تعديل سجل الموافقة الأصلي بعد إرسال الاستفسار."), frappe.PermissionError)
+            written = ("subject", "message", "preferred_date", "preferred_contact_window", "contact_name", "contact_email", "contact_phone")
+            if previous and any(self.has_value_changed(field) for field in written):
+                frappe.throw(_("This is what the client wrote. Write your own words in a comment."), frappe.PermissionError)
             protected_fields = ("asset", "inquiry_kind", "requested_by", "status", "assigned_to")
             if previous and not getattr(frappe.flags, "egid_inquiry_workflow_action", False):
                 changed = [field for field in protected_fields if self.get(field) != previous.get(field)]

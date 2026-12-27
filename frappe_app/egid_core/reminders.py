@@ -15,7 +15,7 @@ def _remind(doc, users, message, *values):
     titles = [_(message, lang=language).format(*values) for language in ("ar", "en")]
     told = frappe.db.sql_list("""select for_user from `tabNotification Log`
         where document_name = %s and document_type = %s and title in %s lock in share mode""", (doc.name, doc.doctype, titles))
-    _send(doc, set(filter(None, users)) - set(told), message, *values, include_actor=True)
+    _send(doc, set(filter(None, users)) - set(told), message, *values, include_actor=True, at_once=True)
 
 
 def licence_expiry(today=None):

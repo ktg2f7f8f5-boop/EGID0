@@ -4,7 +4,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from egid_core.site_content import clear_payload, normalize, require_content_editor
+from egid_core.site_content import approved_lines, clear_payload, normalize, require_content_editor
 
 
 class EGIDSiteText(Document):
@@ -13,6 +13,9 @@ class EGIDSiteText(Document):
         self.original_text = normalize(self.original_text)
         if not self.original_text:
             frappe.throw(_("The original text is required."))
+        approved = approved_lines().get(self.original_text)
+        if approved:
+            frappe.throw(_("This text was approved in {0}. Change it there, and the owner reads it again.").format(approved), frappe.PermissionError)
         self.custom_text = (self.custom_text or "").strip()
         self.text_key = text_key(self.language, self.original_text)
 

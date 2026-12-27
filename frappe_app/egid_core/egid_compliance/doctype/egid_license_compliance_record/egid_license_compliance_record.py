@@ -13,18 +13,29 @@ PRIVATE_EVIDENCE_FIELDS = (
 )
 
 
+# What the officer read before the approval.
+FACTS = (
+    "license_subject", "license_class", "license_type", "other_license_type", "service_request", "industrial_asset", "authority", "jurisdiction", "facility_activity", "requirement_status",
+    "submitted_on", "decision_date", "expiry_date", "application_reference", "decision_document", "supporting_documents", "confirmed_cost", "currency", "cost_confirmation_file",
+)
+
+
 class EGIDLicenseComplianceRecord(Document):
     def validate(self):
         previous = self.get_doc_before_save() if not self.is_new() else None
-        approval_transition = self.status == "Approved" and (
-            previous is None or previous.status != "Approved"
-        )
-        if approval_transition:
+        if self.is_new():
+            if self.status == "Approved":
+                frappe.throw(_("A licence is approved by its own step, and by an officer who did not prepare it."), frappe.PermissionError)
+            self.created_by_user = frappe.session.user
+        else:
+            self.created_by_user = previous.created_by_user
+        if not frappe.flags.egid_license_workflow_action:
+            self.last_reviewed_by, self.last_reviewed_on = (previous.last_reviewed_by, previous.last_reviewed_on) if previous else (None, None)
+            if previous and previous.status == "Approved" and any((self.get(field) or previous.get(field)) and self.has_value_changed(field) for field in FACTS):
+                frappe.throw(_("An approved licence cannot change. Put it on hold, correct it and send it for approval again."), frappe.PermissionError)
+        if self.status == "Approved" and previous.status != "Approved":
             from egid_core.security import require_verification_officer
-            require_verification_officer(
-                "license_document_initial_approval" if previous is None
-                else "license_document_approval"
-            )
+            require_verification_officer("license_document_approval")
         if previous and previous.status != self.status:
             if not getattr(frappe.flags, "egid_license_workflow_action", False):
                 frappe.throw(_("تغيير حالة الترخيص يتم حصرياً من خلال مسار المراجعة المعتمد."), frappe.PermissionError)
@@ -56,7 +67,5 @@ class EGIDLicenseComplianceRecord(Document):
             file_url = self.get(fieldname)
             if file_url and not frappe.db.exists("File", {"file_url": file_url, "is_private": 1}):
                 frappe.throw(_("يجب حفظ مستندات التراخيص والتكاليف كمرفقات خاصة."))
-        if self.expiry_date and self.decision_date and self.expiry_date < self.decision_date:
+        if self.expiry_date and self.decision_date and frappe.utils.getdate(self.expiry_date) < frappe.utils.getdate(self.decision_date):
             frappe.throw(_("تاريخ الانتهاء لا يمكن أن يسبق تاريخ صدور القرار."))
-        if self.is_new():
-            self.created_by_user = frappe.session.user

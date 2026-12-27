@@ -17,18 +17,43 @@ def _staff(*roles):
     return [user for user in active if user != "Administrator" and not has_conflicted_egid_roles(set(frappe.get_roles(user)))]
 
 
-def _send(doc, users, message, *values, include_actor=False):
-    """A notice is a courtesy: a failure is logged and never cancels the work it describes."""
-    for user in {user for user in users if user and user != "Guest" and (include_actor or user != frappe.session.user)}:
+def _send(doc, users, message, *values, include_actor=False, at_once=False):
+    """A notice is a courtesy: a failure is logged and never cancels the work it describes.
+
+    So it is written after that work is stored. Inside the same transaction, two people who worked at the same moment could each wait for the other's row,
+    and the database then undid the whole work of one of them. A scheduled job may need its notices `at_once`: it is repeated by itself.
+    """
+    told = sorted({user for user in users if user and user != "Guest" and (include_actor or user != frappe.session.user)}), (doc.doctype, doc.name), message, values
+    if at_once or frappe.in_test:
+        _deliver(*told)
+    elif told[0]:
+        frappe.db.after_commit.add(lambda: _deliver_and_store(*told))
+
+
+def _deliver(users, aim, message, values):
+    for user in users:
         frappe.db.savepoint("egid_notice")
         try:
             language = frappe.db.get_value("User", user, "language") or "ar"
             title = _(message, lang=language).format(*[_(value, lang=language) for value in values])
             frappe.get_doc({"doctype": "Notification Log", "type": "Alert", "for_user": user, "title": title,
-                            "document_type": doc.doctype, "document_name": doc.name}).insert(ignore_permissions=True)
+                            "document_type": aim[0], "document_name": aim[1]}).insert(ignore_permissions=True)
+        except frappe.QueryDeadlockError:
+            raise  # the database has already undone everything, so there is no savepoint to go back to
         except Exception:
             frappe.db.rollback(save_point="egid_notice")
             frappe.log_error(title="EGID notice was not delivered")
+
+
+def _deliver_and_store(*told):
+    for _turn in range(3):
+        try:
+            _deliver(*told)
+            return frappe.db.commit()
+        except frappe.QueryDeadlockError:
+            continue
+    frappe.log_error(title="EGID notice was not delivered")
+    frappe.db.commit()
 
 
 def _changed(doc, field):
@@ -49,6 +74,8 @@ def on_service_request(doc, method=None):
         _send(doc, _staff(*REQUEST_STAFF), "The client edited request {0}.", doc.name)
     if _changed(doc, "assigned_to"):
         _send(doc, [doc.assigned_to], "Request {0} was assigned to you.", doc.name)
+    if _changed(doc, "requested_consultation_datetime"):
+        _send(doc, _staff("EGID Project Manager"), "The client asked for a time for the consultation of request {0}.", doc.name)
 
 
 def on_request_message(doc, method=None):
@@ -171,8 +198,8 @@ def on_master_data(doc, method=None):
 
 
 def on_money_seat(doc, method=None):
-    if _changed(doc, "status") and doc.status == "Awaiting Owner":
-        _send(doc, _staff("EGID Owner") - {doc.account}, "{0} {1} awaits your decision", doc.doctype, doc.name)
+    if doc.status == "Awaiting Owner" and (doc.get_doc_before_save() is None or _changed(doc, "status")):
+        _send(doc, set(_staff("EGID Owner")) - {doc.account}, "{0} {1} awaits your decision", doc.doctype, doc.name)
     elif _changed(doc, "status") and doc.status != "Closed":
         _send(doc, {doc.account}, "{0} {1}: {2}", doc.doctype, doc.name, doc.status)
 

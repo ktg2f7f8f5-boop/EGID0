@@ -31,10 +31,10 @@ class EGIDServiceRequest(Document):
                 },
                 "egid_service_request_finance_action": {
                     "service_cost", "service_cost_confirmation_file",
-                    "service_cost_confirmed", "service_cost_confirmed_on",
+                    "service_cost_confirmed", "service_cost_confirmed_on", "money_entered_by",
                 },
                 "egid_consultation_payment_action": {
-                    "requested_consultation_datetime", "consultation_duration_minutes",
+                    "requested_consultation_datetime", "consultation_duration_minutes", "consultation_event", "money_entered_by",
                     "consultation_appointment_status", "consultation_payment_status",
                     "consultation_remaining_balance", "consultation_amount_paid",
                     "consultation_fee_amount", "consultation_fee_currency",

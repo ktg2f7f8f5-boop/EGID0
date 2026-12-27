@@ -61,6 +61,11 @@ class EGIDServiceCatalogItem(Document):
             )
             if any(self.get(field) != previous.get(field) for field in protected):
                 frappe.throw(_("Review, publication and indexing fields can only change through EGID approval actions."))
+            # An approval belongs to the text that was read. Another text starts again, also from the archive.
+            if self.publication_status != "Draft" and any(self.has_value_changed(field.fieldname) for field in self.meta.fields if field.fieldname not in protected):
+                self.update({"publication_status": "Draft", "indexing_status": "Noindex", "technical_review_status": "Pending" if self.requires_technical_review else "Not Required",
+                             "legal_review_status": "Pending" if self.requires_legal_review else "Not Required", "reviewed_by": None, "reviewed_on": None, "published_by": None, "published_on": None})
+                frappe.msgprint(_("The text changed, so it is a draft again and visitors do not see it. Send it for review."), alert=True)
 
         if self.external_provider_allowed:
             self.written_agreement_required = 1
@@ -81,6 +86,10 @@ class EGIDServiceCatalogItem(Document):
 
         if self.publication_status != "Published" and self.indexing_status == "Index":
             frappe.throw(_("Only published service content may be indexed."))
+
+    def on_update(self):
+        from egid_core.site_content import clear_payload
+        clear_payload()  # published lines are not replaced by the text tool
 
     def on_trash(self):
         frappe.throw(_("Service catalog records are retained for publication and change audit and cannot be deleted."), frappe.PermissionError)
