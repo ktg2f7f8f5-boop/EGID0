@@ -15,8 +15,10 @@ function listen(server) {
   subscriber.on("error", (error) => console.warn("egid live updates: redis error", error.message));
   subscriber.connect()
     .then(() => subscriber.subscribe(CHANNEL, (text) => {
-      const { namespace, user } = JSON.parse(text);
-      if (namespace && user) server.of("/" + namespace).in("user:" + user).disconnectSockets(true);
+      let ended = null;
+      try { ended = JSON.parse(text); } catch (_error) { /* not from EGID */ }
+      const { namespace, user } = ended || {};
+      if (typeof namespace === "string" && typeof user === "string") server.of("/" + namespace).in("user:" + user).disconnectSockets(true);
     }))
     .catch((error) => { listening = false; console.warn("egid live updates: not listening", error.message); });
 }
@@ -24,7 +26,7 @@ function listen(server) {
 // A server that is busy or restarting proves nothing about the account, so only a clear answer closes the connection.
 async function stillSameAccount(socket) {
   try {
-    const answer = await socket.frappe_request("/api/method/frappe.realtime.get_user_info");
+    const answer = await socket.frappe_request("/api/method/egid_core.account_sessions.live_account");
     if (answer.status === 401 || answer.status === 403) return false;
     if (!answer.ok) return true;
     const { message } = await answer.json();

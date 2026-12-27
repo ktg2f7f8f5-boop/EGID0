@@ -27,20 +27,43 @@ def _impersonator(sessiondata):
         return None
 
 
+def _delete(rows):
+    """Delete each session. One that meets a database lock is tried again, and does not keep the others open."""
+    inside_other_work = bool(frappe.db.transaction_writes)
+    for _attempt in range(3):
+        left = []
+        for row in rows:
+            try:
+                delete_session(sid_hash=row.sid, user=row.user, reason="Account access ended")
+            except (frappe.QueryDeadlockError, frappe.QueryTimeoutError):
+                if inside_other_work:
+                    raise  # trying again would silently drop what the caller wrote before
+                frappe.db.rollback()
+                left.append(row)
+        if not left:
+            return
+        rows = left
+    frappe.log_error(title="Sessions of a stopped account are still stored", message=f"{len(rows)} left")
+
+
 def end_sessions(user):
-    """End every session of the account, and those it opened as another user. Frappe's delete commits, so call it between transactions."""
+    """End every session of the account, and those it opened as another user, also through a second user.
+
+    Frappe commits when it deletes a session, so call this between transactions."""
     table = frappe.qb.DocType("Sessions")
     rows = (
         frappe.qb.from_(table).select(table.sid, table.user, table.sessiondata)
         .where((table.user == user) | table.sessiondata.like("%impersonated_by%"))
     ).run(as_dict=True)
-    ended = 0
-    for row in rows:
-        if row.user == user or _impersonator(row.sessiondata) == user:
-            delete_session(sid_hash=row.sid, user=row.user, reason="Account access ended")
-            ended += 1
+    own = [row for row in rows if row.user == user]
+    borrowed = [(row, _impersonator(row.sessiondata)) for row in rows if row.user != user]
+    openers, ended = {user}, own
+    while found := [row for row, opener in borrowed if opener in openers and row not in ended]:
+        ended = ended + found
+        openers |= {row.user for row in found}
+    _delete(ended)
     _close_live_connections(user)
-    return ended
+    return len(ended)
 
 
 def _close_live_connections(user):
@@ -57,7 +80,9 @@ def end_sessions_after_commit(user):
 
 
 def before_account_enabled(doc, method=None):
-    """User validate: a session that is somehow left from before must not work once the account is enabled again."""
+    """User validate: a session that is somehow left from before must not work once the account is enabled again.
+
+    It has to go before the account opens. Only when one is left does this commit what the caller did so far."""
     previous = doc.get_doc_before_save()
     if previous and cint(doc.enabled) and not cint(previous.enabled):
         end_sessions(doc.name)
@@ -85,11 +110,15 @@ def guard_session():
     if not getattr(frappe.local, "request", None) or not session or not current or session.user in (None, "", "Guest"):
         return
     table = frappe.qb.DocType("Sessions")
+    stopped = None
     row = frappe.qb.from_(table).select(table.user, table.sessiondata).where(table.sid == current.sid_hash).run(as_dict=True)
-    if row and row[0].user == session.user and _enabled(session.user):
+    if row and row[0].user == session.user:
         opened_by = _impersonator(row[0].sessiondata)
-        if not opened_by or _enabled(opened_by):
+        stopped = next((user for user in (session.user, opened_by) if user and not _enabled(user)), None)
+        if not stopped:
             return
+    if stopped and not frappe.flags.read_only:
+        end_sessions(stopped)  # someone stopped the account in the database itself, so nothing ended them yet
     frappe.cache.hdel("session", current.sid_hash)
     frappe.local.login_manager.clear_cookies()
     frappe.local.login_manager.login_as_guest()
@@ -106,3 +135,11 @@ def guard_token():
         return
     frappe.set_user("Guest")
     raise frappe.AuthenticationError(_("Your session has ended. Sign in again."))
+
+
+@frappe.whitelist(allow_guest=True, methods=["GET"])
+def live_account():
+    """Who an open live-updates connection belongs to now. Asking must not keep an idle session alive."""
+    user = frappe.session.user
+    frappe.local.session_obj = None
+    return {"user": user}
