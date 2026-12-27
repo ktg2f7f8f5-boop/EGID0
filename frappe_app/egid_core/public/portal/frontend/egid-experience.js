@@ -90,13 +90,22 @@
     const cell = (attribute, text) => `<div class="cell" role="button" tabindex="0" ${attribute}><span>${text}</span><span class="chev">›</span></div>`;
     return GROUPS.map(([arabic, english, views], index) => {
       const rows = views.filter((view) => canSee(view) && (view !== "news" || news)).map((view) => cell(`data-go="${view}"`, t(view)));
+      if (index === 1) for (const key of ["partners", "investors"]) {
+        const info = (DATA.legalPages || {})[key];
+        if (info) rows.push(cell(`data-go="legal" data-arg="${key}"`, esc(tr(info.arT, info.enT))));
+      }
       if (index === GROUPS.length - 1) rows.push(...TOOLS.map(([id, icon, arabicName, englishName]) => cell(`data-egid-tool="${id}"`, `${icon} ${tr(arabicName, englishName)}`)));
       return rows.length ? `<div class="hdr egid-group-title">${tr(arabic, english)}</div><div class="group">${rows.join("")}</div>` : "";
     }).join("");
   }
   window.buildDrawer = () => {
     const status = document.getElementById("egidBackendStatus");
-    document.getElementById("drawer").innerHTML = sections() + `<p class="note">${status ? status.textContent : ""}</p>`;
+    const drawer = document.getElementById("drawer");
+    drawer.innerHTML = sections();
+    const note = document.createElement("p");
+    note.className = "note";
+    note.textContent = status ? status.textContent : "";
+    drawer.append(note);
   };
   document.addEventListener("click", (event) => {
     const tool = event.target.closest("[data-egid-tool]");

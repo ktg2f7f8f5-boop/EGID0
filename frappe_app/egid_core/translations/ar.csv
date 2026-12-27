@@ -226,6 +226,7 @@ Brokerage case asset must match its source inquiry.,يجب أن يطابق أص�
 Brokerage case client must match the source inquiry owner.,يجب أن يطابق عميل حالة الوساطة صاحب الاستفسار الأصلي.
 Brokerage case records are retained for audit and cannot be deleted.,تُحفظ سجلات حالات الوساطة للتدقيق ولا يمكن حذفها.
 Brokerage cases require a verified and published industrial asset.,تتطلب حالات الوساطة أصلًا صناعيًا مُتحققًا منه ومنشورًا.
+Budget,الميزانية
 Building Height (m),ارتفاع المبنى (م)
 Building Permit,رخصة البناء
 Building Permit Reference,مرجع رخصة البناء
@@ -478,6 +479,7 @@ Directories and News,الأدلة والأخبار
 Disabled by configuration,معطّل في الإعدادات
 Disputed,متنازع عليه
 Distribution & Export,التوزيع والتصدير
+Does not match,غير مطابق
 Down Payment (%),المقدم (%)
 Down payment must be between 0 and 100 percent.,المقدم لازم يكون بين 0 و100 في المية.
 Draft,مسودة
@@ -806,6 +808,7 @@ Internal only. Customers never see the supplier name.,داخلي فقط. لا ي
 Invalid brokerage case status transition.,انتقال حالة الوساطة غير صالح.
 Invalid content change.,تعديل المحتوى غير صالح.
 Invalid offer status transition.,انتقال حالة العرض غير صالح.
+Invalid request details.,بيانات الطلب غير صحيحة.
 Invalid requirement details.,بيانات الاحتياج غير صالحة.
 Invalid review queue limit.,حد قائمة المراجعة غير صالح.
 Invalid viewing status transition.,انتقال حالة المعاينة غير صالح.
@@ -909,6 +912,8 @@ Mark as read,تحديد كمقروءة
 Marketing & Export,التسويق والتصدير
 Marketing & Sales,التسويق والمبيعات
 Matched Frappe User,مستخدم Frappe المطابق
+Matches,مطابق
+Matching Assets,الأصول المطابقة
 Maximum Budget (EGP),أقصى ميزانية (ج.م)
 Maximum Control Residual (m),أقصى فرق لنقطة ضبط (م)
 Maximum residual,أقصى فرق
@@ -977,6 +982,7 @@ No pending unpublished assets.,لا توجد أصول غير منشورة قيد
 No previous human review decisions are recorded.,لا توجد قرارات مراجعة بشرية سابقة مسجلة.
 "No project workflow, stage mapping or public content was activated by this import.",لم يفعّل هذا الاستيراد أي مسار مشروع أو ربط مراحل أو محتوى عام.
 No projects are available in your current scope.,لا توجد مشروعات متاحة ضمن نطاقك الحالي.
+No published asset matches this requirement.,لا يوجد أصل منشور يطابق هذا الاحتياج.
 No reason supplied,لم يُذكر سبب
 No records yet,لا توجد سجلات بعد
 No service was approved or published by this import.,لم يعتمد هذا الاستيراد أي خدمة ولم ينشرها.
@@ -1110,6 +1116,7 @@ Parcel Boundary Review,مراجعة حدود القطعة
 Partially Paid,مدفوع جزئيًا
 Partially Paid requires receipts below the full commission amount.,تتطلب حالة «مدفوع جزئيًا» إيصالات أقل من كامل مبلغ العمولة.
 Participant Types Reference,مرجع أنواع المشاركين
+Partnership or Investment,شراكة أو استثمار
 Password recovery by email,استعادة كلمة المرور بالبريد
 Password recovery by phone,استعادة كلمة المرور بالهاتف
 Password recovery was started by a code sent to the account phone.,بدأت استعادة كلمة المرور برمز أُرسل إلى هاتف الحساب.
@@ -1580,6 +1587,7 @@ The brokerage offer case link changed; reload and retry.,تغيّر ارتباط
 The city {0} belongs to the governorate {1}.,مدينة {0} تتبع محافظة {1}.
 The client cancelled request {0}.,ألغى العميل الطلب {0}.
 The client cancelled this request.,ألغى العميل هذا الطلب.
+The client edited request {0}.,عدّل العميل الطلب {0}.
 "The client has acknowledged this viewing record, so it can no longer change.",أقر العميل بمحضر المعاينة، لذلك لا يمكن تغييره.
 The client sees this text when the client is the responsible party.,يرى العميل هذا النص عندما يكون هو الجهة المسؤولة.
 The code is wrong or has expired. Request a new code.,الرمز غير صحيح أو انتهت صلاحيته. اطلب رمزًا جديدًا.
@@ -1721,6 +1729,7 @@ Use the CAD source vertex list P1–P4 from the supplied drawing. Confirm units 
 Use the approval button to change the template status.,استخدم زر الاعتماد لتغيير حالة النموذج.
 Use the finance-only record_consultation_payment workflow; customer payment submissions are disabled.,استخدم إجراء record_consultation_payment المخصص للمالية؛ إرسال الدفعات من العملاء معطّل.
 User,المستخدم
+Usufruct,حق انتفاع
 Utilities,طاقة ومرافق
 Utilities Connection,توصيل المرافق
 V16 Stage Mapping Review,مراجعة الربط بمراحل V16
@@ -1800,6 +1809,7 @@ You are not authorized to perform this EGID content action.,ليست لديك ص
 You are not authorized to perform this EGID review action.,ليست لديك صلاحية تنفيذ إجراء المراجعة هذا في EGID.
 You are not permitted to perform this operation.,غير مصرح لك بتنفيذ هذا الإجراء.
 "You can cancel only your own request, before its review starts.",يمكنك إلغاء طلبك أنت فقط وقبل بدء مراجعته.
+"You can edit only your own request, before its review starts.",يمكنك تعديل طلبك أنت فقط، قبل بدء مراجعته.
 You can rate a session after it is completed.,يمكنك تقييم الجلسة بعد اكتمالها.
 Your consultation {0} starts at {1}.,تبدأ استشارتك {0} في {1}.
 Your reply on request {0} was returned with a reason,أُعيد ردك على الطلب {0} مع ذكر السبب

@@ -194,6 +194,27 @@ try {
   await page.locator('a.chip[href^="https://"]').first().waitFor({ state: "visible" });
   assert.equal(await page.locator('a.chip[target="_blank"]:not([href^="https://"])').count(), 0, "An official link is not secure");
 
+  // The client corrects a request, then sees how far each published opportunity matches the saved needs.
+  await clientPage.evaluate(() => { state.wsTab = "req"; window.go("workspace"); });
+  await page.locator("[data-egid-edit]").first().click();
+  const corrected = `Corrected request ${Date.now()}`;
+  await clientPage.locator("#egid-ed-subject").fill(corrected);
+  await clientPage.locator("[data-egid-edit-save]").click();
+  await page.getByText(corrected).first().waitFor({ state: "visible", timeout: 30000 });
+  await clientPage.evaluate(() => window.go("acc"));
+  await page.locator("[data-egid-requirement]").first().click();
+  await clientPage.locator("#egid-need-asset_type").selectOption("Factory");
+  await clientPage.locator("#egid-need-minimum_area_sqm").fill("400");
+  await clientPage.locator("[data-egid-save-requirement]").click();
+  await clientPage.locator("#sheetBody").getByText(/^\d+%$/).first().waitFor({ state: "visible", timeout: 30000 });
+  await clientPage.screenshot({ path: "artifacts/egid-interface-matches.png" });
+  await clientPage.evaluate(() => { closeAll(); document.getElementById("sheetBody").replaceChildren(); window.go("opps"); });
+  await clientPage.waitForFunction(() => allAssets().some((row) => !row.example), undefined, { timeout: 30000 });
+  await page.locator('[data-pick="licensed"]').check();
+  await page.getByText("لا توجد فرص بهذه المواصفات").waitFor({ state: "visible" });
+  await page.locator('[data-pick="licensed"]').uncheck();
+  results.checks.push({ name: "request_edited_and_matches_shown", passed: true });
+
   // A client withdraws a request that nobody has started to review.
   await clientPage.evaluate(() => { state.wsTab = "req"; window.go("workspace"); });
   const cancel = page.locator("[data-egid-cancel]").first();

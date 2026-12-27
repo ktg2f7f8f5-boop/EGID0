@@ -17,6 +17,8 @@ class EGIDServiceRequest(Document):
                 require_brokerage_operator, require_finance_operator,
                 require_owner_approver, require_project_manager, require_system_manager,
             )
+            from egid_core.api.v1.requests import CLIENT_EDITABLE
+
             action_fields = {
                 "egid_service_request_workflow_action": {
                     "status", "assigned_to", "follow_up_event",
@@ -51,6 +53,7 @@ class EGIDServiceRequest(Document):
                 },
                 "egid_service_request_project_link_action": {"project_reference"},
                 "egid_service_request_cancel_action": {"status"},
+                "egid_service_request_client_edit_action": set(CLIENT_EDITABLE),
                 "egid_service_request_private_upload_action": {
                     "provider_agreement_file", "service_cost_confirmation_file",
                 },
@@ -108,6 +111,10 @@ class EGIDServiceRequest(Document):
                 if (require_egid_client("service_request_cancellation") != self.requested_by
                         or before.status != "Received" or self.status != "Cancelled"):
                     frappe.throw(_("You can cancel only your own request, before its review starts."), frappe.PermissionError)
+            if "egid_service_request_client_edit_action" in active_actions:
+                from egid_core.security import require_egid_client
+                if require_egid_client("service_request_client_edit") != self.requested_by or self.get_doc_before_save().status != "Received":
+                    frappe.throw(_("You can edit only your own request, before its review starts."), frappe.PermissionError)
             if "egid_service_request_project_link_action" in active_actions:
                 require_project_manager("service_request_project_link_document")
 

@@ -42,6 +42,8 @@ def on_service_request(doc, method=None):
         _send(doc, [doc.requested_by], "Request {0}: {1}", doc.name, doc.status)
         if doc.status == "Cancelled":
             _send(doc, _staff(*REQUEST_STAFF), "The client cancelled request {0}.", doc.name)
+    if frappe.flags.egid_service_request_client_edit_action:
+        _send(doc, _staff(*REQUEST_STAFF), "The client edited request {0}.", doc.name)
     if _changed(doc, "assigned_to"):
         _send(doc, [doc.assigned_to], "Request {0} was assigned to you.", doc.name)
 

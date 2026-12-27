@@ -145,6 +145,7 @@ doctype_js = {
     "EGID Industrial Asset": "public/js/egid-industrial-asset.js",
     "EGID Classification": "public/js/egid-classification.js",
     "EGID Control Center": "public/js/egid-control-center.js",
+    "EGID Client Requirement": "public/js/egid-client-requirement.js",
     "EGID Store Product": "public/js/egid-store-product.js",
     "EGID Shared Access": "public/js/egid-shared-access.js",
     "EGID Company Member": "public/js/egid-shared-access.js",

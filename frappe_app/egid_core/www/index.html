@@ -2085,7 +2085,7 @@ onClick = function(e) {
     requireAuth('إضافة أصل أو فرصة صناعية جديدة', () => {
       showSheet(isAr?'إضافة أصل / مشروع / فرصة جديدة':'Add New Asset / Project / Opportunity', `
         <select id="na-type"><option value="مصنع">${isAr?'مصنع':'Factory'}</option><option value="مخزن">${isAr?'مخزن':'Warehouse'}</option><option value="ورشة">${isAr?'ورشة':'Workshop'}</option><option value="أرض">${isAr?'أرض صناعية':'Industrial Land'}</option><option value="مشروع كامل">${isAr?'مشروع كامل':'Full Project'}</option><option value="فرصة متاحة">${isAr?'فرصة / عرض متاح':'Available Opportunity'}</option></select>
-        <select id="na-op"><option value="بيع">${isAr?'بيع':'Sale'}</option><option value="إيجار">${isAr?'إيجار':'Lease'}</option><option value="شراكة">${isAr?'شراكة / تصنيع للغير':'Partnership / Toll Mfg'}</option></select>
+        <select id="na-op"><option value="بيع">${isAr?'بيع':'Sale'}</option><option value="إيجار">${isAr?'إيجار':'Lease'}</option><option value="شراكة">${isAr?'شراكة / تصنيع للغير':'Partnership / Toll Mfg'}</option><option value="حق انتفاع">${isAr?'حق انتفاع':'Usufruct'}</option></select>
         <input id="na-name" placeholder="${isAr?'اسم الأصل أو المشروع':'Asset or Project Name'}"/>
         <input id="na-city" value="العاشر من رمضان" placeholder="${isAr?'المدينة الصناعية':'Industrial City'}"/>
         <input id="na-location-address" placeholder="${isAr?'العنوان أو وصف الموقع يدويًا (اختياري)':'Manual address / location directions (optional)'}"/>
@@ -2939,6 +2939,7 @@ ${sheets}
           ${lp.review ? `<span class="bdg">${isAr ? 'تحت المراجعة' : 'Under review'}</span>` : ''}
           <p style="margin-top:8px;font-size:14px;color:var(--text);line-height:1.75;white-space:pre-line;">${esc(isAr ? lp.arB : lp.enB)}</p>
         </div>
+        ${['partners','investors'].includes(arg) ? `<button class="btn" type="button" data-egid-new-request="Partnership or Investment">${isAr ? 'أرسل طلب شراكة أو استثمار' : 'Send a partnership or investment request'}</button>` : ''}
         <div class="group">
           ${Object.entries(DATA.legalPages).map(([k, v]) => `<div class="cell" data-go="legal" data-arg="${esc(k)}"><span>${esc(isAr ? v.arT : v.enT)}</span><span class="chev">›</span></div>`).join('')}
         </div>` };

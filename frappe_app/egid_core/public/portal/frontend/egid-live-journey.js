@@ -34,7 +34,7 @@
     "Pre-Operation": "ما قبل التشغيل", "Operation": "التشغيل", "Expansion": "التوسع",
     "On Hold": "موقوف مؤقتًا", "Active": "نشط", "Draft": "مسودة", "Approved": "معتمد",
     "Service Request": "طلب خدمة", "Consultation": "استشارة", "Industrial Opportunity": "فرصة صناعية / وساطة",
-    "Product Quotation": "طلب عرض سعر", "Complaint": "شكوى", "Expert or Supplier Application": "طلب انضمام خبير أو مورد", "Personal Data Request": "طلب يخص البيانات الشخصية",
+    "Product Quotation": "طلب عرض سعر", "Complaint": "شكوى", "Expert or Supplier Application": "طلب انضمام خبير أو مورد", "Personal Data Request": "طلب يخص البيانات الشخصية", "Partnership or Investment": "شراكة أو استثمار",
     "Inquiry": "استفسار", "Viewing": "معاينة", "Deal": "بدء صفقة", "Flexible": "أي فترة مناسبة", "New": "جديد", "Contacted": "تم التواصل",
     "Scheduled": "مجدولة", "No Show": "لم يتم الحضور", "Owner or Lessor": "المالك أو المؤجر", "Buyer or Lessee": "المشتري أو المستأجر", "Both Parties": "الطرفان",
     "Tax Added to Commission": "تُضاف إلى العمولة", "Tax Included in Commission": "داخلة في العمولة", "To Be Confirmed by Accountant": "يؤكدها المحاسب", "In Stock": "متوفر", "Made to Order": "يُصنع عند الطلب", "Out of Stock": "غير متوفر حاليًا",
@@ -209,7 +209,7 @@
     return `<div class="card" data-egid-fixed style="padding:4px 4px 12px">${requestRow(row)}
       <div style="padding:0 12px">${step ? `<small style="color:var(--sec)">${tr("المرحلة", "Stage")}: ${step}/${STATUS_ORDER.length}</small>${progress(step, STATUS_ORDER.length)}` : ""}
       ${row.request_type === "Product Quotation" ? "" : `<button class="pill" type="button" style="margin-top:8px" data-egid-again="${esc(row.name)}">🔄 ${tr("إعادة طلب", "Request again")}</button>`}
-      ${row.status === "Received" ? `<button class="pill" type="button" style="margin-top:8px" data-egid-cancel="${esc(row.name)}">✕ ${tr("إلغاء الطلب", "Cancel request")}</button>` : ""}</div></div>`;
+      ${row.status === "Received" ? `<button class="pill" type="button" style="margin-top:8px" data-egid-edit="${esc(row.name)}">✎ ${tr("تعديل الطلب", "Edit request")}</button> <button class="pill" type="button" style="margin-top:8px" data-egid-cancel="${esc(row.name)}">✕ ${tr("إلغاء الطلب", "Cancel request")}</button>` : ""}</div></div>`;
   }
   const exampleRequests = () => examples("Request").map((row) => `<div class="card" data-egid-fixed>
     <div style="display:flex;justify-content:space-between;gap:6px"><h3>${esc(ar() ? row.title_ar : row.title_en)}</h3><span class="bdg" style="margin:0">${esc(ar() ? row.terms_ar : row.terms_en)}</span></div>
@@ -352,6 +352,43 @@
     showSheet(tr("إلغاء الطلب", "Cancel request"), `<p>${tr("سيُلغى الطلب ويبقى في سجلك.", "The request will be cancelled and stay in your history.")} ${esc(button.dataset.egidCancel)}</p>
       <button class="btn" type="button" data-egid-cancel-confirm="${esc(button.dataset.egidCancel)}">${tr("نعم، ألغِ الطلب", "Yes, cancel it")}</button>`);
   }
+  // A request can be corrected until EGID starts its review.
+  async function editRequest(name) {
+    try {
+      const row = await api.getMyServiceRequest(name);
+      const field = (key, text, attributes) => `<label class="note" for="egid-ed-${key}">${text}</label><input id="egid-ed-${key}" style="width:100%" value="${esc(row[key] || "")}" ${attributes}>`;
+      const choice = (key, text, options) => `<label class="note" for="egid-ed-${key}">${text}</label><select id="egid-ed-${key}" style="width:100%">${
+        options.map(([id, shown]) => `<option value="${esc(id)}"${id === row[key] ? " selected" : ""}>${esc(shown)}</option>`).join("")}</select>`;
+      showSheet(tr("تعديل الطلب", "Edit request"), `<div data-egid-fixed><p class="note"><bdi>${esc(row.name)}</bdi></p>
+        ${field("subject", tr("عنوان الطلب", "Request title"), 'maxlength="140"')}
+        ${field("contact_name", tr("الاسم الكامل", "Full name"), 'autocomplete="name" maxlength="140"')}
+        ${field("company_name", tr("اسم المنشأة (اختياري)", "Company (optional)"), 'autocomplete="organization" maxlength="140"')}
+        ${field("contact_phone", tr("رقم الهاتف", "Phone number"), 'type="tel" autocomplete="tel"')}
+        ${field("contact_email", tr("البريد الإلكتروني", "Email"), 'type="email" autocomplete="email"')}
+        ${choice("preferred_channel", tr("وسيلة التواصل", "Contact by"), [["Phone", tr("الهاتف", "Phone")], ["WhatsApp", tr("واتساب", "WhatsApp")], ["Email", tr("البريد", "Email")]])}
+        ${choice("preferred_contact_window", tr("فترة التواصل المفضلة", "Preferred contact window"), [["Flexible", tr("أي فترة مناسبة", "Any window")], ...Object.values(WINDOWS).map((item) => [item, item])])}
+        <label class="note" for="egid-ed-request_details">${tr("تفاصيل إضافية", "More details")}</label>
+        <textarea id="egid-ed-request_details" rows="5" style="width:100%">${esc(row.request_details || "")}</textarea>
+        <button class="btn" type="button" data-egid-edit-save="${esc(row.name)}">${tr("حفظ التعديل", "Save changes")}</button></div>`);
+    } catch (error) { toastM(esc(error.message)); }
+  }
+  async function saveEdit(button) {
+    const fields = ["subject", "contact_name", "company_name", "contact_phone", "contact_email", "preferred_channel", "preferred_contact_window", "request_details"];
+    if (!value("egid-ed-subject") || !value("egid-ed-contact_name")) { toastM(tr("اكتب عنوان الطلب والاسم.", "Enter the request title and your name.")); return; }
+    if (!value("egid-ed-contact_phone") && !value("egid-ed-contact_email")) { toastM(tr("اكتب رقم هاتف أو بريدًا إلكترونيًا.", "Enter a phone number or an email.")); return; }
+    button.disabled = true;
+    try {
+      await api.updateServiceRequest(button.dataset.egidEditSave, Object.fromEntries(fields.map((key) => [key, value("egid-ed-" + key)])));
+      closeAll();
+      await loadOverview(true);
+      window.rerender();
+      toastM(tr("تم حفظ التعديل.", "Your changes were saved."));
+    } catch (error) {
+      button.disabled = false;
+      toastM(tr("لم يُحفظ: ", "Not saved: ") + esc(error.message));
+    }
+  }
+
   async function confirmCancel(button) {
     button.disabled = true;
     try {
@@ -380,7 +417,7 @@
   const PANELS = {
     projects: (data) => projectsSection(data) + sharedSection(data),
     workspace: workspacePanel,
-    acc: (data) => `<button class="btn sec" type="button" data-egid-requirement>🎯 ${tr("احتياجي الاستثماري", "What I am looking for")}</button>` + requestsSection(data) + projectsSection(data) + sharedSection(data),
+    acc: (data) => `<button class="btn sec" type="button" data-egid-requirement>🎯 ${tr("احتياجي الاستثماري", "What I am looking for")}</button><button class="btn sec" type="button" data-egid-matches>📊 ${tr("الفرص المطابقة لاحتياجي", "Opportunities that match my needs")}</button>` + requestsSection(data) + projectsSection(data) + sharedSection(data),
     deal: (data) => requestsSection(data, (row) => row.request_type === "Industrial Opportunity")
       + newRequestButton("Industrial Opportunity", tr("طلب وساطة جديد", "New brokerage request")),
     fin: (data) => section(tr("الرسوم المعتمدة", "Approved fees"),
@@ -519,8 +556,13 @@
   }
 
   // Opportunity filters: governorate, then city, then activity. Each list offers only what exists under the choice above it.
-  const pick = { gov: "", city: "", sector: "", area: "", price: "", sort: "" };
-  const LEVELS = [["gov", "المحافظة", "Governorate"], ["city", "المدينة", "City"], ["sector", "النشاط", "Activity"]];
+  const pick = { gov: "", city: "", sector: "", op: "", area: "", price: "", power: "", natural_gas_status: "", water_status: "", drainage_status: "", licensed: "", sort: "" };
+  const UTILITIES = [["natural_gas_status", "غاز طبيعي", "Natural gas"], ["water_status", "مياه", "Water"], ["drainage_status", "صرف", "Drainage"]];
+  // Only a recorded utility or a licence that EGID confirmed counts. An example records neither.
+  const equipped = (asset) => UTILITIES.every(([key]) => !pick[key] || ["Connected", "Available"].includes((asset.specs || {})[key]))
+    && (!pick.licensed || ["valid", "renewed"].includes((asset.specs || {}).license_status))
+    && (!pick.power || Number((asset.specs || {}).electrical_capacity_kva || asset.powerNum || 0) >= Number(pick.power));
+  const LEVELS = [["gov", "المحافظة", "Governorate"], ["city", "المدينة", "City"], ["sector", "النشاط", "Activity"], ["op", "نوع التعامل", "Transaction"]];
   const matches = (asset, levels) => levels.every(([key]) => !pick[key] || asset[key] === pick[key]);
   function applyFilters(page) {
     const query = value("oppsSearch").toLowerCase();
@@ -530,7 +572,7 @@
       if (!cell) return false;
       const words = [cell.textContent, asset.gov, asset.govEn, asset.zone, asset.sector, asset.sectorEn].join(" ").toLowerCase();
       // An asset without a listed area or price cannot be said to fit a limit on it.
-      const fits = matches(asset, LEVELS) && (!query || words.includes(query))
+      const fits = matches(asset, LEVELS) && equipped(asset) && (!query || words.includes(query))
         && (!pick.area || (asset.areaNum && asset.areaNum >= Number(pick.area)))
         && (!pick.price || (asset.priceNum && asset.currency === "EGP" && asset.priceNum <= Number(pick.price)));
       cell.style.display = fits ? "flex" : "none";
@@ -560,13 +602,16 @@
         <input data-pick="price" type="number" min="0" style="margin:0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;padding:10px 12px;font:inherit;width:100%" value="${esc(pick.price)}" placeholder="${tr("أعلى سعر ج.م", "Maximum price EGP")}" aria-label="${tr("أعلى سعر ج.م", "Maximum price EGP")}">
         <select data-pick="sort" aria-label="${tr("الترتيب", "Sort")}" style="margin:0">${[["", "الأحدث", "Newest"], ["area", "الأكبر مساحة", "Largest area"], ["price", "الأقل سعرًا", "Lowest price"]]
     .map(([id, arabic, english]) => `<option value="${id}"${id === pick.sort ? " selected" : ""}>${tr(arabic, english)}</option>`).join("")}</select>
+        <input data-pick="power" type="number" min="0" style="margin:0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;padding:10px 12px;font:inherit;width:100%" value="${esc(pick.power)}" placeholder="${tr("أقل قدرة كهرباء kVA", "Minimum power kVA")}" aria-label="${tr("أقل قدرة كهرباء kVA", "Minimum power kVA")}">
+        <div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px">${[...UTILITIES, ["licensed", "ترخيص ساري", "Valid licence"]].map(([key, arabic, english]) =>
+    `<label style="display:flex;align-items:center;gap:6px;min-height:36px;font-size:13px"><input type="checkbox" data-pick="${key}" style="width:18px;height:18px"${pick[key] ? " checked" : ""}>${tr(arabic, english)}</label>`).join("")}</div>
         <small id="egid-opp-count" role="status" style="grid-column:1/-1;color:var(--sec)"></small>`;
     };
     draw();
     box.addEventListener("input", (event) => {
       const key = event.target.dataset.pick;
       if (!key) return;
-      pick[key] = event.target.value;
+      pick[key] = event.target.type === "checkbox" ? (event.target.checked ? "1" : "") : event.target.value;
       if (key === "sort" && !pick.sort) { window.rerender(); return; }
       if (event.target.tagName === "SELECT") { draw(); box.querySelector(`[data-pick="${key}"]`).focus(); }
       applyFilters(page);
@@ -793,7 +838,7 @@
   const NEEDS = [
     ["investor_type", "نوع المستثمر", "Investor type", [["Individual", "فرد", "Individual"], ["Company", "شركة", "Company"], ["Institution", "مؤسسة", "Institution"], ["Foreign Investor", "مستثمر أجنبي", "Foreign investor"]]],
     ["asset_type", "المطلوب", "Looking for", [["Industrial Land", "أرض صناعية", "Industrial land"], ["Factory", "مصنع", "Factory"], ["Warehouse", "مخزن", "Warehouse"], ["Workshop", "ورشة", "Workshop"], ["Full Project", "مشروع كامل", "Full project"]]],
-    ["transaction_type", "نوع التعامل", "Transaction", [["Sale", "شراء", "Purchase"], ["Lease", "إيجار", "Lease"], ["Investment", "شراكة", "Partnership"]]],
+    ["transaction_type", "نوع التعامل", "Transaction", [["Sale", "شراء", "Purchase"], ["Lease", "إيجار", "Lease"], ["Investment", "شراكة", "Partnership"], ["Usufruct", "حق انتفاع", "Usufruct"]]],
     ["funding_status", "التمويل", "Funding", [["Self Funded", "تمويل ذاتي", "Self funded"], ["Financing Required", "أحتاج تمويلًا", "Financing required"], ["Not Decided", "لم يتحدد", "Not decided"]]]
   ];
   async function openRequirement() {
@@ -816,18 +861,40 @@
         <button class="btn" type="button" data-egid-save-requirement>${tr("حفظ", "Save")}</button></div>`);
     } catch (error) { toastM(esc(error.message)); }
   }
+  const CRITERIA = { asset_type: ["النوع", "Type"], transaction_type: ["نوع التعامل", "Transaction"], city: ["المدينة", "City"], minimum_area_sqm: ["المساحة", "Area"],
+    maximum_budget: ["الميزانية", "Budget"], industrial_activity: ["النشاط", "Activity"] };
+  async function openMatches() {
+    try {
+      const data = await api.getMyMatches();
+      const names = (icon, text, fields) => fields.length ? `<small style="display:block;margin-top:3px">${icon} ${text}: ${fields.map((field) => tr(...CRITERIA[field])).join(tr("، ", ", "))}</small>` : "";
+      const rows = data.items.map((row) => `<div class="cell" data-go="opp" data-arg="${esc(row.asset)}" style="display:block;cursor:pointer">
+        <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(tr(row.title_ar, row.title_en))}</b><b style="color:var(--gold)">${row.percent}%</b></div>
+        <div class="v9-bar" role="img" aria-label="${row.percent}%"><i style="width:${row.percent}%"></i></div>
+        ${names("✓", tr("مطابق", "Matches"), row.matched)}${row.alternative_city ? `<small>${tr("في مدينتك البديلة", "In your alternative city")}</small>` : ""}
+        ${names("✕", tr("غير مطابق", "Does not match"), row.unmatched)}${names("؟", tr("غير مسجل للأصل", "Not recorded for this asset"), row.not_recorded)}</div>`).join("");
+      showSheet(tr("الفرص المطابقة لاحتياجي", "Opportunities that match my needs"), `<div data-egid-fixed>${rows ? `<div class="group">${rows}</div>
+        <p class="note">${tr("النسبة تحسب المواصفات التي كتبتها فقط. البيان غير المسجل لا يُحسب مطابقًا، والسعر بعملة غير الجنيه لا يُقارن.", "The percentage counts only what you filled in. A value that is not recorded never counts as a match, and a price in another currency is not compared.")}</p>`
+        : empty(data.has_requirement ? tr("لا توجد فرصة منشورة تطابق احتياجك الآن.", "No published opportunity matches your needs now.") : tr("اكتب احتياجك أولًا لنرتب لك الفرص.", "Fill in what you need first, then we can order the opportunities."))}
+        <button class="btn sec" type="button" data-egid-requirement>${tr("تعديل احتياجي", "Edit my needs")}</button></div>`);
+    } catch (error) { toastM(esc(error.message)); }
+  }
   async function saveRequirement(node) {
     const fields = [...NEEDS.map(([field]) => field), "industrial_activity", "first_city", "second_city", "minimum_area_sqm", "maximum_budget", "details"];
     node.disabled = true;
     try {
       await api.saveMyRequirement(Object.fromEntries(fields.map((field) => [field, value("egid-need-" + field)])));
-      closeAll();
       toastM(tr("تم حفظ احتياجك.", "Your requirement was saved."));
+      await openMatches();
     } catch (error) { node.disabled = false; toastM(tr("لم يُحفظ: ", "Not saved: ") + esc(error.message)); }
   }
 
   // Contact details and explicit consent are collected at the moment of sending.
   let draft = null;
+  // What was typed stays for this visit if the window closes before sending. It is never written to the device.
+  const typed = {};
+  document.addEventListener("input", (event) => {
+    if (draft && /^egid-rq-(subject|name|company|phone|email|details|quantity)$/.test(event.target.id)) typed[event.target.id] = [draft.request_type + (draft.asset || draft.store_product || ""), event.target.value];
+  });
   async function openRequest(next) {
     try {
       await loadContext();
@@ -857,6 +924,8 @@
         <span>${tr("أوافق على حفظ بيانات التواصل التي أدخلتها واستخدامها للرد على هذا الطلب ومتابعته فقط، وفق سياسة خصوصية EGID.", "I consent to EGID storing these contact details and using them only to respond to and follow up on this request, under the EGID privacy policy.")}</span></label>
       <p class="note" id="egid-rq-error" role="alert" style="color:var(--red)" hidden></p>
       <button class="btn" type="button" id="egid-rq-send">${tr("إرسال الطلب", "Send request")}</button>`);
+    const about = next.request_type + (next.asset || next.store_product || "");
+    Object.entries(typed).forEach(([id, [key, text]]) => { const node = document.getElementById(id); if (node && key === about) node.value = text; });
   }
 
   async function sendRequest(button) {
@@ -886,6 +955,7 @@
           message: [company && tr("المنشأة: ", "Company: ") + company, tr("وسيلة التواصل: ", "Contact by: ") + document.getElementById("egid-rq-channel").selectedOptions[0].textContent, value("egid-rq-details")].filter(Boolean).join("\n"),
           contact_data_consent: 1
         });
+        Object.keys(typed).forEach((id) => delete typed[id]);
         draft = null;
         closeAll();
         toastM(tr("تم إشعار EGID. رقم الطلب: ", "EGID was notified. Reference: ") + sent.name);
@@ -911,6 +981,7 @@
         request_details: [draft.summary, value("egid-rq-details")].filter(Boolean).join("\n\n") || null,
         contact_data_consent: 1
       });
+      Object.keys(typed).forEach((id) => delete typed[id]);
       let note = tr("تم إرسال الطلب. الرقم: ", "Request sent. Reference: ") + created.name;
       if (draft.slot) {
         // The request already exists here, so a rejected slot must not look like a failed request.
@@ -1000,6 +1071,9 @@
   const ACTIONS = [
     ["#egid-rq-send", (node) => sendRequest(node)],
     ["[data-egid-acknowledge]", (node) => acknowledgeViewing(node)],
+    ["[data-egid-edit]", (node) => editRequest(node.dataset.egidEdit)],
+    ["[data-egid-edit-save]", (node) => saveEdit(node)],
+    ["[data-egid-matches]", () => openMatches()],
     ["[data-egid-cancel]", (node) => cancelRequest(node)],
     ["[data-egid-cancel-confirm]", (node) => confirmCancel(node)],
     ["[data-egid-reload]", () => { overviewRequest = null; context = null; rerender(); }],

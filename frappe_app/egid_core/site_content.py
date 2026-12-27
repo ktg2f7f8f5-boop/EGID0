@@ -112,17 +112,22 @@ def seed_examples_once():
 def seed_items_once():
     """Move each built-in list into editable records, once. A list that staff empty later stays empty."""
     done = set(filter(None, (frappe.db.get_default("egid_site_item_kinds_seeded") or "").split(",")))
-    rows = [row for row in frappe.get_file_json(frappe.get_app_path("egid_core", "egid_core", "site_items.json")) if row["kind"] not in done]
-    if not rows:
+    # Pages added later name their own group, so an older site receives them once too.
+    groups = {}
+    for row in frappe.get_file_json(frappe.get_app_path("egid_core", "egid_core", "site_items.json")):
+        groups.setdefault(row.pop("seed", None) or row["kind"], []).append(row)
+    groups = {group: rows for group, rows in groups.items() if group not in done}
+    if not groups:
         return
     frappe.flags.egid_seed_site_items = True
     try:
-        for kind in dict.fromkeys(row["kind"] for row in rows):
-            if not frappe.db.exists("EGID Site Item", {"kind": kind}):
+        for group, rows in groups.items():
+            # A list that already holds records was filled before this marker existed.
+            if group != rows[0]["kind"] or not frappe.db.exists("EGID Site Item", {"kind": group}):
                 for row in rows:
-                    if row["kind"] == kind:
+                    if not row.get("item_key") or not frappe.db.exists("EGID Site Item", {"kind": row["kind"], "item_key": row["item_key"]}):
                         frappe.get_doc({"doctype": "EGID Site Item", "published": 1, **row}).insert()
-            done.add(kind)
+            done.add(group)
     finally:
         frappe.flags.egid_seed_site_items = False
     frappe.db.set_default("egid_site_item_kinds_seeded", ",".join(sorted(done)))

@@ -89,7 +89,8 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
     if str(contact_data_consent).lower() not in ("1", "true", "yes"):
         frappe.throw(_("يلزم قبول موافقة الخصوصية قبل إرسال الطلب."))
     if request_type not in ("Service Request", "Consultation", "Industrial Opportunity", "Product Quotation",
-                            "Complaint", "Personal Data Request", "Expert or Supplier Application"):
+                            "Complaint", "Personal Data Request", "Expert or Supplier Application",
+                            "Partnership or Investment"):
         frappe.throw(_("نوع الطلب غير صحيح."))
     if project_reference and frappe.db.get_value(
         "EGID Project", project_reference, "client_user"
@@ -131,6 +132,42 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
                         "session_type": "Consultation", "session_status": "Requested",
                         "requested_at": frappe.utils.now_datetime()}).insert(ignore_permissions=True)
     return {"name": doc.name, "status": doc.status, "request_type": doc.request_type}
+
+
+CLIENT_EDITABLE = ("subject", "contact_name", "company_name", "contact_phone", "contact_email", "preferred_channel",
+                   "preferred_contact_window", "request_details")
+
+
+@frappe.whitelist(methods=["GET"])
+def get_my_service_request(name):
+    """The client's own words in one request, so they can correct them."""
+    user = _require_client()
+    row = frappe.db.get_value("EGID Service Request", {"name": str(name or ""), "requested_by": user}, ["name", "status", *CLIENT_EDITABLE], as_dict=True)
+    if not row:
+        frappe.throw(_("This request is not available for your account."), frappe.PermissionError)
+    return row
+
+
+@frappe.whitelist(methods=["POST"])
+def update_service_request(name, changes):
+    """The client corrects a request that nobody has started to review. Every changed field stays in the log."""
+    from egid_core.security import limit_submissions
+
+    user = _require_client()
+    if frappe.db.get_value("EGID Service Request", str(name or ""), "requested_by") != user:
+        frappe.throw(_("This request is not available for your account."), frappe.PermissionError)
+    limit_submissions("service_request_edit")
+    changes = frappe.parse_json(changes)
+    if not isinstance(changes, dict) or set(changes) - set(CLIENT_EDITABLE):
+        frappe.throw(_("Invalid request details."))
+    doc = frappe.get_doc("EGID Service Request", name, for_update=True)
+    if doc.status != "Received" or frappe.utils.flt(doc.consultation_amount_paid) > 0:
+        frappe.throw(_("EGID has started on this request. Send a message to change or cancel it."))
+    for field, value in changes.items():
+        doc.set(field, str(value or "").strip() or None)
+    with preserve_workflow_flags("egid_service_request_client_edit_action"):
+        doc.save(ignore_permissions=True)
+    return {"name": doc.name, "status": doc.status}
 
 
 @frappe.whitelist(methods=["POST"])

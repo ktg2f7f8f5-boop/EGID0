@@ -151,12 +151,12 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
         "أرض": "Industrial Land", "أرض صناعية": "Industrial Land",
         "مشروع كامل": "Full Project", "فرصة متاحة": "Opportunity",
     }
-    transaction_type_map = {"بيع": "Sale", "إيجار": "Lease", "شراكة": "Investment"}
+    transaction_type_map = {"بيع": "Sale", "إيجار": "Lease", "شراكة": "Investment", "حق انتفاع": "Usufruct"}
     asset_type = asset_type_map.get(asset_type, asset_type)
     transaction_type = transaction_type_map.get(transaction_type, transaction_type)
     if asset_type not in ("Industrial Land", "Factory", "Warehouse", "Workshop", "Full Project", "Opportunity"):
         frappe.throw(_("Unsupported industrial asset type."))
-    if transaction_type and transaction_type not in ("Sale", "Lease", "Investment"):
+    if transaction_type and transaction_type not in ("Sale", "Lease", "Investment", "Usufruct"):
         frappe.throw(_("Unsupported transaction type."))
 
     try:
