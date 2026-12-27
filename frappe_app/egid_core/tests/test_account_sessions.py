@@ -279,6 +279,19 @@ class TestAccountSessions(FrappeTestCase):
             self.assertRaises(frappe.PermissionError, self._job, run)
         work.assert_not_called()
 
+    def test_a_job_that_tries_again_is_checked_again(self):
+        self.addCleanup(frappe.set_user, "Administrator")
+        tries = []
+
+        def work():
+            tries.append(1)
+            frappe.db.set_value("User", self.user, "enabled", 0)
+            raise frappe.RetryBackgroundJobError
+
+        with patch("frappe.utils.now", work), patch("time.sleep"):
+            self.assertRaises(frappe.PermissionError, self._job, "frappe.utils.now")
+        self.assertEqual(len(tries), 1)
+
     def test_a_running_job_stores_nothing_once_its_account_is_stopped(self):
         frappe.local.job = frappe._dict(user=self.user)
         sessions.guard_job("demo")

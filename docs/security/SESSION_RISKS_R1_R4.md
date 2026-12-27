@@ -35,5 +35,5 @@ The foreign key could.
 - If a later Frappe version changes the type of `User.name` or `User.enabled`, its migration stops with a clear error. Run
   `egid_core.session_permits.drop_table`, migrate, and the table comes back by itself.
 - `set foreign_key_checks = 0` goes around it. Only someone with the database password can do that. An account that stays stopped is still refused.
-- A job that a stopped account left in the queue is refused, and one that is running stores nothing more. If the account is opened again before the job starts, the job runs.
+- A job that a stopped account left in the queue is refused, and one that is running stores nothing more. A job that tries again is checked again. Repeated work of the scheduler runs as Administrator and belongs to no person, so stopping an account does not stop it. If the account is opened again before the job starts, the job runs.
 - What a request sends outside before it stores (a mail server, another system) is not taken back. EGID queues mail in the same transaction.

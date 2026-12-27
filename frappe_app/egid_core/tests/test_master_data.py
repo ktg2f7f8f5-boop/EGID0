@@ -1,5 +1,6 @@
 """Customers and supplier data in ERPNext follow the owner's decisions of 27 December 2026."""
 import threading
+from unittest.mock import patch
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
@@ -7,23 +8,28 @@ from frappe.utils import add_days, now_datetime
 
 from egid_core.api.v1 import master_data as api
 from egid_core.egid_finance.doctype.egid_supplier_change.egid_supplier_change import is_iban
+from egid_core.master_data import guard_payment
 
 IBAN = "EG380019000500000000263180002"
 OLD_IBAN = "EG800002000156789012345180002"
 
 
-class TestMasterData(FrappeTestCase):
+class MasterDataCase(FrappeTestCase):
     def setUp(self):
         self.addCleanup(frappe.set_user, "Administrator")
         frappe.set_user("Administrator")
-        frappe.local.conf.throttle_user_limit = 10000
+        limit = patch.dict(frappe.local.conf, {"throttle_user_limit": 10000})
+        limit.start()
+        self.addCleanup(limit.stop)
         self.key = frappe.generate_hash(length=8)
+        self.users = []
         self.client = self._user("EGID Client")
         self.manager, self.finance = self._user("EGID Project Manager"), self._user("EGID Finance Officer")
         self.verifier, self.owner = self._user("EGID Verification Officer"), self._user("EGID Owner")
 
     def _user(self, role):
         name = f"md-{role.split()[1].lower()}-{frappe.generate_hash(length=6)}@egid.test"
+        self.users.append(name)
         return frappe.get_doc({"doctype": "User", "email": name, "first_name": role, "send_welcome_email": 0, "roles": [{"role": role}],
                                "user_type": "Website User" if role == "EGID Client" else "System User"}).insert(ignore_permissions=True).name
 
@@ -54,6 +60,8 @@ class TestMasterData(FrappeTestCase):
             self._as(self.manager, api.submit_customer, name)
         return name
 
+
+class TestMasterData(MasterDataCase):
     def test_a_customer_needs_a_dealing_a_need_and_another_persons_approval(self):
         self._refused(self.manager, self._customer_request, accounting_need="")
         self._refused(self.manager, self._customer_request, source_name=self._project(self._user("EGID Client")))
@@ -177,6 +185,30 @@ class TestMasterData(FrappeTestCase):
         supplier_doc.save(ignore_permissions=True)
         self.assertEqual(self._accounts(supplier), {OLD_IBAN: 0})
 
+    def test_a_payment_names_only_an_approved_account_of_that_supplier(self):
+        supplier, other = self._supplier(), self._supplier()
+        mine, theirs = (frappe.db.get_value("Bank Account", {"party": name}) for name in (supplier, other))
+        loose = frappe.get_doc({"doctype": "Bank Account", "account_name": "Loose " + self.key, "bank": "EGID Test Bank", "iban": IBAN}).insert(ignore_permissions=True).name
+
+        def payments(account):
+            party = {"party_type": "Supplier", "party": supplier}
+            yield frappe.get_doc({"doctype": "Payment Entry", **party, "party_bank_account": account})
+            yield frappe.get_doc({"doctype": "Payment Request", **party, "payment_request_type": "Outward", "bank_account": account})
+            yield frappe.get_doc({"doctype": "Payment Order", "references": [{"supplier": supplier, "bank_account": account}]})
+            yield frappe.get_doc({"doctype": "Journal Entry", "accounts": [{**party, "bank_account": account}]})
+
+        for doc in payments(mine):
+            guard_payment(doc)
+            self.assertIn("egid_core.master_data.guard_payment", frappe.get_doc_hooks()[doc.doctype]["validate"])
+        frappe.db.set_value("Bank Account", theirs, "disabled", 0)
+        for account in (theirs, loose):
+            for doc in payments(account):
+                with self.subTest(doc.doctype), self.assertRaises(frappe.PermissionError):
+                    guard_payment(doc)
+        frappe.db.set_value("Bank Account", mine, "disabled", 1)
+        for doc in payments(mine):
+            self.assertRaises(frappe.PermissionError, guard_payment, doc)
+
     def test_a_decision_on_old_data_is_refused(self):
         supplier = self._supplier()
         name = self._change(supplier)
@@ -233,14 +265,16 @@ class TestMasterData(FrappeTestCase):
         self._as(broker, frappe.delete_doc, "EGID Deal Link", name)
         self.assertEqual(set(frappe.get_all("EGID Governance Log", {"record_name": name}, pluck="action")), {"Created", "Deleted"})
 
-    # Two decisions at the same moment
+
+class TestTwoDecisionsAtTheSameMoment(MasterDataCase):
+    """Two real connections need stored records. They live in a class of their own, so nothing else is stored with them."""
 
     def test_two_requests_for_one_client_make_one_customer(self):
         other = self._user("EGID Finance Officer")
         project = self._project()
         names = [self._customer_request(source_name=project, customer_name=f"Race {self.key} {i}") for i in (1, 2)]
         frappe.db.commit()
-        self.addCleanup(self._forget, names)
+        self.addCleanup(self._forget, names, project)
         site, answers, start = frappe.local.site, [], threading.Barrier(2)
 
         def decide(user, name):
@@ -265,10 +299,10 @@ class TestMasterData(FrappeTestCase):
         self.assertEqual(sorted(answers), ["ValidationError", "made"])
         self.assertEqual(frappe.db.count("Customer", {"customer_name": ["like", f"Race {self.key}%"]}), 1)
 
-    def _forget(self, names):
+    def _forget(self, names, project):
         frappe.set_user("Administrator")
-        for customer in frappe.get_all(api.CUSTOMER, {"name": ["in", names]}, pluck="erpnext_customer"):
-            frappe.db.delete(api.CUSTOMER, {"name": ["in", names]})
-            if customer:
-                frappe.delete_doc("Customer", customer, force=True, ignore_permissions=True)
+        customers = [row for row in frappe.get_all(api.CUSTOMER, {"name": ["in", names]}, pluck="erpnext_customer") if row]
+        frappe.db.delete(api.CUSTOMER, {"name": ["in", names]})
+        for doctype, name in [*(("Customer", row) for row in customers), ("EGID Project", project), *(("User", row) for row in self.users)]:
+            frappe.delete_doc(doctype, name, force=True, ignore_permissions=True)
         frappe.db.commit()

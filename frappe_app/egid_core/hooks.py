@@ -109,6 +109,7 @@ doc_events = {
     "Supplier": {"validate": "egid_core.master_data.guard_supplier", "before_rename": "egid_core.master_data.guard_merge"},
     "Bank Account": {"validate": "egid_core.master_data.guard_bank_account", "on_trash": "egid_core.master_data.guard_bank_account_delete",
                      "before_rename": "egid_core.master_data.guard_merge"},
+    **{doctype: {"validate": "egid_core.master_data.guard_payment"} for doctype in ("Payment Entry", "Payment Request", "Payment Order", "Journal Entry")},
     # Every EGID record writes its steps to the append-only governance log.
     **{
         doctype: {"on_update": "egid_core.governance.record_save", "after_delete": "egid_core.governance.record_delete"}

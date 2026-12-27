@@ -67,3 +67,7 @@ R1 to R4 have a fix that is TESTED. They close when someone independent has read
 | R5. The live part needs Frappe's Node server | OPEN | The optional Python server has no EGID handler. Do not run it |
 | R6. `egid_proxy_hops` has to match the real servers | OPEN | Can only be checked there |
 | R7. No outside penetration test | OPEN | outside specialist |
+| M1. A payment names another bank account than the approved one | TESTED: refused on payment entries, requests, orders and journal entries | Free text in a payment's remarks is not checked. Payments are not in use yet |
+| M2. The database password goes around every guard of the application | OPEN | Two people hold it on the real server, and it is changed after use |
+| M3. Customers and supplier accounts from before the guards were never approved | OPEN | Review them once before the first real payment. The project has only synthetic ones |
+| G1. `main` has no protection | OPEN | the owner's setting on GitHub |

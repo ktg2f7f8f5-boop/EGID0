@@ -43,5 +43,23 @@ def guard_merge(doc, method=None, old=None, new=None, merge=False):
         frappe.throw(_("These records cannot be merged."), frappe.PermissionError)
 
 
+def guard_payment(doc, method=None):
+    """A payment names only an account of that supplier that is approved and open. It runs again when the payment is submitted."""
+    if doc.doctype == "Payment Order":
+        named = [(row.supplier, row.bank_account, False) for row in doc.references if row.supplier]
+    elif doc.doctype == "Journal Entry":
+        named = [(row.party, row.bank_account, True) for row in doc.accounts if row.party_type == "Supplier"]  # the row may name our own account
+    elif doc.party_type != "Supplier":
+        return
+    elif doc.doctype == "Payment Request":
+        named = [(doc.party, doc.bank_account, doc.payment_request_type != "Outward")]
+    else:
+        named = [(doc.party, doc.party_bank_account, False)]
+    for supplier, account, may_be_ours in named:
+        row = account and frappe.db.get_value("Bank Account", account, ["party_type", "party", "disabled", "is_company_account"], as_dict=True)
+        if account and not (row and not row.disabled and ((row.party_type, row.party) == ("Supplier", supplier) or (may_be_ours and row.is_company_account))):
+            frappe.throw(_("This bank account is not an approved account of this supplier."), frappe.PermissionError)
+
+
 def _refuse():
     frappe.throw(_("The bank and tax data of a supplier change only through an approved EGID Supplier Change."), frappe.PermissionError)

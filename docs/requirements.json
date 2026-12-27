@@ -356,7 +356,7 @@
     "frappe_app/egid_core/tests/test_master_data.py"
    ],
    "dependencies": [],
-   "risk": "A payment form can still name another bank account; payments are not used yet",
+   "risk": "Accounts from before the guards need one review before the first payment",
    "next_action": "Owner tries it on a running site and accepts it",
    "acceptance_criteria": "No one person can change where a supplier is paid"
   },
