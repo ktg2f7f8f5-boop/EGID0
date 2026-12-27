@@ -295,8 +295,8 @@ def guard_payment_cancel(doc, method=None):
         return
     if frappe.db.exists("EGID Payment Release", {"voucher_type": doc.doctype, "voucher_no": doc.name, "status": "Paid"}):
         frappe.throw(_("Only the owner can reverse this payment, in its EGID Payment Release."), frappe.PermissionError)
-    booked_by = frappe.get_all("GL Entry", {"voucher_type": doc.doctype, "voucher_no": doc.name}, pluck="owner", distinct=True)
-    if frappe.session.user in booked_by and not frappe.flags.get(PAYING) and _money_ledgers([ledger for ledger, _leaves, _name in _moves(doc)]):
+    entries = frappe.get_all("GL Entry", {"voucher_type": doc.doctype, "voucher_no": doc.name}, ["owner", "account"])  # a sale has its cash in the ledger, not in fields of its own
+    if frappe.session.user in {entry.owner for entry in entries} and not frappe.flags.get(PAYING) and _money_ledgers([entry.account for entry in entries]):
         frappe.throw(_("Somebody other than the person who booked this money has to cancel it."), frappe.PermissionError)
     if doc.doctype == "Payment Entry" and doc.payment_type == "Pay" and doc.party_type == "Supplier" and not frappe.flags.get(PAYING) and frappe.db.exists("EGID Supplier Payment", {"payment_entry": doc.name}):
         frappe.throw(_("Only the owner can reverse this payment, in its EGID Supplier Payment."), frappe.PermissionError)
