@@ -93,6 +93,7 @@ scheduler_events = {
 doc_events = {
     # Covers every upload route, including Frappe's own upload_file endpoint.
     "File": {"before_insert": "egid_core.security.restrict_file_upload"},
+    "User": {"validate": "egid_core.account_phone.normalize_user_phone"},
     # Every EGID record writes its steps to the append-only governance log.
     **{
         doctype: {"on_update": "egid_core.governance.record_save", "after_delete": "egid_core.governance.record_delete"}
@@ -128,6 +129,7 @@ web_include_js = [
     "/assets/egid_core/js/egid-portal-rc7-catalog.js",
     "/assets/egid_core/portal/frontend/egid-frappe-client.js",
     "/assets/egid_core/portal/frontend/egid-site-content.js",
+    "/assets/egid_core/js/egid-login.js",
 ]
 web_include_css = ["/assets/egid_core/css/egid-portal-rc7-catalog.css"]
 
@@ -142,6 +144,7 @@ doctype_js = {
     "EGID Project": "public/js/egid-project.js",
     "EGID Industrial Asset": "public/js/egid-industrial-asset.js",
     "EGID Classification": "public/js/egid-classification.js",
+    "EGID Control Center": "public/js/egid-control-center.js",
     "EGID Store Product": "public/js/egid-store-product.js",
     "EGID Shared Access": "public/js/egid-shared-access.js",
     "EGID Company Member": "public/js/egid-shared-access.js",

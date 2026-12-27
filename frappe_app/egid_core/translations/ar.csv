@@ -560,6 +560,7 @@ EGID field survey,رفع ميداني من EGID
 EGID has started on this request. Send a message to change or cancel it.,بدأت EGID العمل على هذا الطلب. أرسل رسالة لتعديله أو إلغائه.
 EGID inquiry workflow updated by {0}: {1},حدّث {0} سير عمل الاستفسار في EGID: ‏{1}
 EGID licence evidence reviewed as {0} by {1}.,راجع {1} أدلة الرخصة في EGID بنتيجة {0}.
+EGID password code: {0}. Never share it. EGID staff will not ask for it.,رمز كلمة مرور EGID: {0}. لا تشاركه مع أي شخص. فريق EGID لن يطلبه منك.
 EGID publication paused by {0}.,أوقف {0} النشر في EGID مؤقتًا.
 EGID replied to your request {0}.,ردّت EGID على طلبك {0}.
 EGID runtime request failed ({0}): {1},فشل طلب بيئة تشغيل EGID ({0}): {1}
@@ -623,6 +624,7 @@ English title,العنوان بالإنجليزية
 Ensure AST-18 reference draft,التأكد من مسودة مرجع AST-18
 Enter a quantity greater than zero.,اكتب كمية أكبر من صفر.
 Enter a valid HTTPS Google Maps share link.,أدخل رابط مشاركة HTTPS صالحًا من خرائط Google.
+Enter a valid mobile number.,اكتب رقم هاتف محمول صحيح.
 Enter a valid provider email address.,أدخل بريدًا إلكترونيًا صالحًا لمقدم الخدمة.
 Enter a valid provider phone number.,أدخل رقم هاتف صالحًا لمقدم الخدمة.
 Enter the CRS or explicitly identify the local CAD grid. Do not guess.,أدخل نظام الإحداثيات أو حدد شبكة CAD المحلية بوضوح. لا تخمّن.
@@ -742,6 +744,7 @@ Human-supervised AI operations,عمليات ذكاء اصطناعي بإشراف
 I reviewed the reason and the manager's checks,راجعت السبب وما تحقق منه المدير
 Identified,تم التحديد
 Identity Verified,تم التحقق من الهوية
+"If this phone belongs to an account, a code was sent to it. The code works for 10 minutes.",إذا كان هذا الرقم مسجلًا بحساب، فقد أُرسل إليه رمز. الرمز صالح لمدة 10 دقائق.
 Image,الصورة
 Import / Export Registration,سجل الاستيراد والتصدير
 In Person,حضوريًا
@@ -997,6 +1000,7 @@ Not Requested,لم يُطلب
 Not Required,غير مطلوب
 Not Started,لم يبدأ
 Not Submitted,لم يُقدَّم
+Not active yet,غير مفعّل بعد
 Not assigned,غير مُسند
 Not permitted to change provider_agreement_file.,غير مسموح بتغيير provider_agreement_file.
 Not permitted to upload service_cost_confirmation_file.,غير مسموح برفع service_cost_confirmation_file.
@@ -1106,6 +1110,9 @@ Parcel Boundary Review,مراجعة حدود القطعة
 Partially Paid,مدفوع جزئيًا
 Partially Paid requires receipts below the full commission amount.,تتطلب حالة «مدفوع جزئيًا» إيصالات أقل من كامل مبلغ العمولة.
 Participant Types Reference,مرجع أنواع المشاركين
+Password recovery by email,استعادة كلمة المرور بالبريد
+Password recovery by phone,استعادة كلمة المرور بالهاتف
+Password recovery was started by a code sent to the account phone.,بدأت استعادة كلمة المرور برمز أُرسل إلى هاتف الحساب.
 Pause publication before changing a published asset review.,أوقف النشر مؤقتًا قبل تغيير مراجعة أصل منشور.
 Pause reason,سبب الإيقاف المؤقت
 Paused,متوقف مؤقتًا
@@ -1283,6 +1290,7 @@ Recorded at,وقت التسجيل
 Recorded receipts cannot exceed the commission amount.,لا يمكن أن تتجاوز الإيصالات المسجلة مبلغ العمولة.
 Recording verified settlement…,جارٍ تسجيل التسوية المُتحقق منها…
 Records Owner Agreed to Share,وافق صاحب السجلات على المشاركة
+Recovery by phone is not active yet. Use your email or contact EGID.,الاستعادة برقم الهاتف غير مفعّلة بعد. استخدم بريدك الإلكتروني أو تواصل مع EGID.
 Reference pin,النقطة المرجعية
 Reference template changes require a dedicated Project Manager or System Manager.,تتطلب تغييرات القوالب المرجعية مدير مشروعات أو مدير نظام مخصصًا.
 Refresh,تحديث
@@ -1420,6 +1428,7 @@ Session Status,حالة الجلسة
 Session Type,نوع الجلسة
 Set Availability,تحديد الإتاحة
 Set Consultation Fee,تحديد رسوم الاستشارة
+Set up the official outgoing email first. Staff receive their setup code by email.,جهّز البريد الرسمي للإرسال أولًا. يستلم الموظفون رمز الإعداد عبر البريد.
 Settled Amount,المبلغ المسوّى
 Settlement Confirmation Type,نوع تأكيد التسوية
 Settlement Date,تاريخ التسوية
@@ -1444,7 +1453,9 @@ Shown to the client. Needed only when the step ends after its date.,يظهر ل�
 Shown to the client. Required when the target date moves later or the step ends late.,يظهر للعميل. مطلوب عند تأجيل الموعد المستهدف أو انتهاء الخطوة متأخرة.
 Shown to visitors instead of the section.,تظهر للزوار بدل القسم.
 Sign in to see your notices.,سجّل الدخول لعرض إشعاراتك.
+Sign in with a phone number,الدخول برقم الهاتف
 Sign in with an authorized EGID staff account.,سجّل الدخول بحساب موظف مصرّح له في EGID.
+Sign-in Protection,حماية الدخول
 Signed External Provider Agreement (Private File),اتفاق مقدم الخدمة الخارجي الموقّع (ملف خاص)
 Site Content,محتوى الموقع
 Site Page,صفحة الموقع
@@ -1571,6 +1582,7 @@ The client cancelled request {0}.,ألغى العميل الطلب {0}.
 The client cancelled this request.,ألغى العميل هذا الطلب.
 "The client has acknowledged this viewing record, so it can no longer change.",أقر العميل بمحضر المعاينة، لذلك لا يمكن تغييره.
 The client sees this text when the client is the responsible party.,يرى العميل هذا النص عندما يكون هو الجهة المسؤولة.
+The code is wrong or has expired. Request a new code.,الرمز غير صحيح أو انتهت صلاحيته. اطلب رمزًا جديدًا.
 The company is suspended.,الشركة موقوفة.
 The configured Gemini model identifier is invalid.,معرّف نموذج Gemini المضبوط غير صالح.
 The contract text comes only from an approved template.,نص العقد يأتي فقط من نموذج معتمد.
@@ -1625,6 +1637,7 @@ This account already has a record in the company. Revoke it first to change its 
 This action is not available in the current status.,هذا الإجراء غير متاح في الحالة الحالية.
 This action is not available in the product's current status.,هذا الإجراء غير متاح في حالة المنتج الحالية.
 This asset is not available for inquiry.,هذا الأصل غير متاح للاستفسار.
+This changes sign-in for every staff account. Continue?,هذا يغيّر الدخول لكل حسابات الموظفين. هل تريد المتابعة؟
 This classification already exists: {0},هذا التصنيف موجود بالفعل: {0}
 This colleague will see a summary of the other account's requests and projects. Approve?,سيرى هذا الزميل ملخص طلبات ومشروعات الحساب الآخر. هل توافق؟
 This commission settlement reference has already been recorded.,سبق تسجيل مرجع تسوية العمولة هذا.
@@ -1663,7 +1676,12 @@ Transformed WGS84 vertices,رؤوس WGS84 بعد التحويل
 Transformed parcel geometry preview,معاينة شكل القطعة بعد التحويل
 Transport & Logistics,النقل واللوجستيات
 Tuesday,الثلاثاء
+Turn off two-step sign-in,إيقاف الدخول بخطوتين
+Turn on two-step sign-in,تفعيل الدخول بخطوتين
 Two project steps have the same code.,توجد خطوتان في المشروع بالكود نفسه.
+Two-step sign-in for staff,الدخول بخطوتين للموظفين
+Two-step sign-in was turned off by {0}.,أوقف {0} الدخول بخطوتين.
+Two-step sign-in was turned on by {0}.,فعّل {0} الدخول بخطوتين.
 Typed links to records owned by EGID domain modules,روابط مصنّفة لسجلات وحدات EGID
 Unable to load eligible substitutes from the private runtime.,تعذر تحميل البدلاء المؤهلين من بيئة التشغيل الخاصة.
 Unable to load the project portfolio. Check your EGID role and try again.,تعذر تحميل محفظة المشروعات. تحقق من دورك في EGID وحاول مرة أخرى.

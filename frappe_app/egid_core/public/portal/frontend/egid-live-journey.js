@@ -843,9 +843,9 @@
       <div class="card"><h3>${esc(label(next.request_type))}</h3>${next.summary ? `<p class="note" style="white-space:pre-line">${esc(next.summary)}</p>` : ""}</div>
       <input id="egid-rq-subject" ${input} maxlength="140" value="${esc(next.subject || "")}" placeholder="${tr("عنوان الطلب", "Request title")}" />
       ${next.store_product ? `<input id="egid-rq-quantity" ${input} type="number" inputmode="decimal" min="0" step="any" placeholder="${tr("الكمية المطلوبة", "Quantity needed")}" />` : ""}
-      <input id="egid-rq-name" ${input} autocomplete="name" placeholder="${tr("الاسم الكامل", "Full name")}" />
+      <input id="egid-rq-name" ${input} autocomplete="name" value="${esc((context.contact || {}).full_name || "")}" placeholder="${tr("الاسم الكامل", "Full name")}" />
       <input id="egid-rq-company" ${input} autocomplete="organization" placeholder="${tr("اسم المنشأة (اختياري)", "Company (optional)")}" />
-      <input id="egid-rq-phone" ${input} type="tel" autocomplete="tel" placeholder="${tr("رقم الهاتف", "Phone number")}" />
+      <input id="egid-rq-phone" ${input} type="tel" autocomplete="tel" value="${esc((context.contact || {}).mobile_no || "")}" placeholder="${tr("رقم الهاتف", "Phone number")}" />
       <input id="egid-rq-email" ${input} type="email" autocomplete="email" value="${esc(context.user.includes("@") ? context.user : "")}" placeholder="${tr("البريد الإلكتروني", "Email")}" />
       <select id="egid-rq-channel" ${input}><option value="Phone">${tr("التواصل بالهاتف", "Contact by phone")}</option><option value="WhatsApp">${tr("التواصل بواتساب", "Contact by WhatsApp")}</option><option value="Email">${tr("التواصل بالبريد", "Contact by email")}</option></select>
       ${next.asset || next.preferred_expert ? `<label class="note" for="egid-rq-date">${tr("التاريخ المفضل (اختياري)", "Preferred date (optional)")}</label>

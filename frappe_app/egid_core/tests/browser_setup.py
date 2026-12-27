@@ -22,6 +22,7 @@ def create_browser_test_user():
         "enabled": 1,
         "user_type": "Website User",
         "language": "ar",
+        "mobile_no": "+201000000001",
         "send_welcome_email": 0,
     })
     user.insert(ignore_permissions=True)

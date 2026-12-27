@@ -31,7 +31,12 @@ try {
   results.pageErrors = [];
   clientPage.on("pageerror", error => results.pageErrors.push(String(error)));
   await clientPage.goto(`${baseUrl}/login`, { waitUntil: "domcontentloaded" });
-  await clientPage.locator("#login_email").fill(email);
+  // Without an email or SMS account, recovery says so instead of claiming that a message was sent.
+  await clientPage.evaluate(() => { window.location.hash = "#forgot"; });
+  await clientPage.locator("#egid-phone-recovery").getByText(/برقم الهاتف غير مفعّلة بعد|by phone is not active yet/).waitFor({ state: "visible", timeout: 30000 });
+  await clientPage.evaluate(() => { window.location.hash = "#login"; });
+  // The same account opens with its phone, however the phone is written.
+  await clientPage.locator("#login_email").fill("+20 100 000 0001");
   await clientPage.locator("#login_password").fill(password);
   await clientPage.getByRole("button", { name: "Continue", exact: true }).click();
   await clientPage.waitForURL(url => !url.pathname.startsWith("/login"), { timeout: 30000 });
@@ -241,6 +246,7 @@ try {
   assert.match(await clientPage.locator("#sheetBody").textContent(), /عمل تجريبي سابق/);
   await clientPage.screenshot({ path: "artifacts/egid-interface-expert.png" });
   await book.click();
+  assert.equal(await clientPage.locator("#egid-rq-phone").inputValue(), "01000000001", "The account phone was not filled in");
   const chosen = `Expert booking ${Date.now()}`;
   await clientPage.locator("#egid-rq-subject").fill(chosen);
   await clientPage.locator("#egid-rq-name").fill("EGID Browser Test Client");

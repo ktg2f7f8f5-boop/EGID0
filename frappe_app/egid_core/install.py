@@ -244,6 +244,17 @@ def ensure_cairo_time():
         settings.save(ignore_permissions=True)
 
 
+def ensure_phone_sign_in():
+    """Turned on once. Later choices in System Settings are kept."""
+    if frappe.db.get_default("egid_phone_sign_in_set"):
+        return
+    settings = frappe.get_single("System Settings")
+    settings.allow_login_using_mobile_number = 1
+    settings.flags.ignore_mandatory = True
+    settings.save(ignore_permissions=True)
+    frappe.db.set_default("egid_phone_sign_in_set", "1")
+
+
 def before_install():
     ensure_roles()
 
@@ -256,6 +267,7 @@ def after_install():
 def after_migrate():
     """Restore EGID roles, seed missing unpublished service drafts and AST-18, then sync portal."""
     ensure_cairo_time()
+    ensure_phone_sign_in()
     ensure_roles()
     ensure_configured_owner_roles()
     ensure_erpnext_finance_doc_permissions()
