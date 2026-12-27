@@ -30,7 +30,7 @@ def refuse_secrets(*texts):
 
 
 def _words(text):
-    return f" {' '.join(re.findall(r'\w+', _plain(text).casefold()))} "
+    return " " + " ".join(re.findall(r"\w+", _plain(text).casefold())) + " "
 
 
 def private_words():
