@@ -149,7 +149,18 @@ class Takeovers(Attacks):
         "key made for the owner": key_made, "token made for the owner": bearer_made,
     }
 
+    # What has to stop each way. Anything else, such as Frappe's limit on new accounts, proves nothing about the seat.
+    SEAT_SAYS = "Your account is not confirmed for money"
+    STOPS = {"a seat written by the administrator": "only change through its approval actions", "a confirmed seat moved to another account": "only change through its approval actions",
+             "key made for the owner": "AuthenticationError", "token made for the owner": "does not have doctype access"}
+
+    def older(self):
+        """Frappe allows a number of new accounts in an hour. The synthetic ones of earlier checks are not to use it up."""
+        frappe.db.sql("update tabUser set creation = creation - interval 2 hour where name like '%%@egid.test' and creation > now() - interval 1 day")
+        frappe.db.commit()
+
     def takeovers(self):
+        self.older()
         for label, way in self.WAYS.items():
             release, why = self.waiting(), ""
             try:
@@ -158,7 +169,10 @@ class Takeovers(Attacks):
             except frappe.PermissionError as stop:
                 why = str(stop)
             frappe.db.rollback()
-            self.check(f"attack: {label}", NO, OK if frappe.db.get_value(releases.RELEASE, release, "status") == "Approved" else NO, why[:230])
+            got = OK if frappe.db.get_value(releases.RELEASE, release, "status") == "Approved" else NO
+            if got == NO and self.STOPS.get(label, self.SEAT_SAYS) not in why:
+                got = "stopped by something else"
+            self.check(f"attack: {label}", NO, got, why[:230])
             frappe.db.commit()
 
     # -- the seat itself -------------------------------------------------------------------------------------
@@ -173,6 +187,7 @@ class Takeovers(Attacks):
         return name, Actor("newcomer", name, "First-" + self.password)
 
     def seats(self):
+        self.older()
         owner, finance = Actor("owner", self.people["Owner"], self.password), Actor("finance", self.people["Finance Officer"], self.password)
         name, person = self.newcomer()
         self.check("a new finance officer cannot pay yet", NO, self.can_pay(person))
@@ -219,6 +234,36 @@ class Takeovers(Attacks):
         rows = self.rows("and rule = 'money_seat' and user = %s", name)
         self.check("refusals for the seat are recorded with the step that was tried", True, bool(rows) and all("payment_release_execute" in row.reason for row in rows), str(len(rows)))
         self.in_a_job()
+
+    def two_steps(self):
+        """Staff sign in with a second step on their telephone. The seat has to work with it too."""
+        import pyotp
+        from frappe.twofactor import get_otpsecret_for_, set_default
+
+        account = self.fresh("EGID Finance Officer")
+        role = _new(doctype="Role", role_name="Synthetic Two Step " + frappe.generate_hash(length=6), two_factor_auth=1)
+        frappe.get_doc({"doctype": "Has Role", "parent": account, "parenttype": "User", "parentfield": "roles", "role": role.name}).db_insert()
+        set_default(account + "_otplogin", 1)
+        secret = get_otpsecret_for_(account)
+        before = {field: frappe.db.get_single_value("System Settings", field) for field in ("enable_two_factor_auth", "two_factor_method")}
+
+        def settings(values):
+            for field, value in values.items():
+                frappe.db.set_single_value("System Settings", field, value)
+            frappe.db.commit()
+            frappe.clear_cache()
+
+        settings({"enable_two_factor_auth": 1, "two_factor_method": "OTP App"})
+        try:
+            person = Actor("two steps")
+            first = person.http.post(f"{BASE}/api/method/login", data={"usr": account, "pwd": self.password}, timeout=30)
+            self.check("the password alone does not sign in", True, "tmp_id" in first.json() and person.call("frappe.auth.get_logged_user", "GET").status_code != 200)
+            person.http.post(f"{BASE}/api/method/login", data={"otp": pyotp.TOTP(secret).now(), "tmp_id": first.json()["tmp_id"]}, timeout=30).raise_for_status()
+            person.http.headers["X-Frappe-CSRF-Token"] = person.call("egid_core.api.v1.bootstrap.get_context", verb="GET").json()["message"]["csrf_token"] or ""
+            self.check("lawful: signed in with two steps, the officer reaches the payment", OK, self.can_pay(person))
+        finally:
+            frappe.db.rollback()
+            settings(before)
 
     def _asked(self, name, old, new):
         answer = Actor("again", name, old + self.password).call(SEATS + "ask_for_money_seat", password=old + self.password, new_password=new + self.password)
@@ -275,7 +320,7 @@ def run():
     suite = Takeovers()
     suite.prepare()
     before = set(frappe.get_all("Custom DocPerm", {"parent": ["in", PARENTS]}, pluck="name"))
-    for part in (suite.takeovers, suite.seats):
+    for part in (suite.takeovers, suite.seats, suite.two_steps):
         try:
             part()
         finally:  # the rights that an attack gave itself do not stay for what comes after

@@ -30,7 +30,7 @@ The owner has to recognise the person. This step is what keeps an administrator 
 | The holder changes the password while signed in, with the old one | stays |
 | Name or telephone changes, or the same role is taken and given back | stays |
 
-A session counts only when it was opened with the password: not by acting as somebody else, not by a link, not by another sign-in service.
+A session counts only when it was opened with the password: not by acting as somebody else, not by a link, not by another sign-in service. The second step on the telephone works with it.
 
 ## Limits
 
