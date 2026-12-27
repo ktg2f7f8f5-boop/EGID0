@@ -90,7 +90,8 @@
     const cell = (attribute, text) => `<div class="cell" role="button" tabindex="0" ${attribute}><span>${text}</span><span class="chev">›</span></div>`;
     return GROUPS.map(([arabic, english, views], index) => {
       const rows = views.filter((view) => canSee(view) && (view !== "news" || news)).map((view) => cell(`data-go="${view}"`, t(view)));
-      if (index === 1) for (const key of ["partners", "investors"]) {
+      const pages = [[], ["partners", "investors"], ["company-setup", "land-allocation", "building-permit", "operating-licence", "activity-guide", "laws"]][index] || [];
+      for (const key of pages) {
         const info = (DATA.legalPages || {})[key];
         if (info) rows.push(cell(`data-go="legal" data-arg="${key}"`, esc(tr(info.arT, info.enT))));
       }

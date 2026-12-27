@@ -808,7 +808,7 @@ const DATA = {
     { a: 'ربط مشروع', aEn: 'Project Link', o: 'إدارة / مستثمر', oEn: 'Mgmt / Investor', d: '1–2 يوم', dEn: '1–2 Days', r: 'ملف PRJ مرتبط', rEn: 'Linked PRJ File', plan: ['إنشاء المشروع', 'فتح المراحل'], planEn: ['Create project', 'Activate stages'] }
   ],
   prj8: [
-    { titleAr: '1. دراسات وجدوى', titleEn: '1. Feasibility Studies', duration: '2–6 أسابيع', cost: 'تقديري', authority: 'EGID', tasks: ['دراسة السوق', 'حساب المرافق 65%/35%', 'قرار الاستثمار'] },
+    { titleAr: '1. دراسات وجدوى', titleEn: '1. Feasibility Studies', duration: '2–6 أسابيع', cost: 'تقديري', authority: 'EGID', tasks: ['دراسة السوق', 'حساب المرافق والنسبة البنائية', 'قرار الاستثمار'] },
     { titleAr: '2. اختيار الأصل والتخصيص', titleEn: '2. Asset Selection', duration: '1–4 أسابيع', cost: 'حسب الأصل', authority: 'IDA / مطور', tasks: ['مطابقة قطعة 18 أو المصنع', 'معاينة ميدانية', 'تأمين الحيازة'] },
     { titleAr: '3. التأسيس والتراخيص', titleEn: '3. Setup & Licences', duration: '4–12 أسبوعاً', cost: 'رسوم رسمية', authority: 'GAFI / IDA', tasks: ['تأسيس الشركة', 'السجل التجاري', 'رخصة البناء'] },
     { titleAr: '4. الهندسة والإنشاءات', titleEn: '4. Engineering & Build', duration: '3–18 شهراً', cost: 'حسب المقايسة', authority: 'جهاز المدينة', tasks: ['مخططات هندسية', 'الجمالون/الخرسانة', 'شهادة الإشغال'] },
@@ -819,7 +819,7 @@ const DATA = {
   ],
   stages: [
     '1. الفكرة وتحديد المدينة والأرض المبدئية', '2. تأسيس الكيان القانوني والشركة (GAFI)', '3. الفرص وتخصيص الأرض / المصنع (IDA)',
-    '4. الجدوى والتصميم الهندسي (65%/35%)', '5. رخصة البناء والموافقات المبدئية', '6. المقاولات والإنشاءات والبيئة والحماية المدنية',
+    '4. الجدوى والتصميم الهندسي', '5. رخصة البناء والموافقات المبدئية', '6. المقاولات والإنشاءات والبيئة والحماية المدنية',
     '7. المعدات والتوريد والسجل الصناعي المؤقت', '8. رخصة التشغيل الصناعية (قانون 15/2017)', '9. السجل الصناعي الدائم واتحاد الصناعات',
     '10. التوظيف والموارد البشرية والتشغيل التجريبي', '11. الإنتاج الفعلي والجودة (ISO) وسلاسل التوريد',
     '12. التسويق والمبيعات والتصنيع للغير والتصدير', '13. التوسع وإضافة خطوط والتطوير المستدام'
@@ -1062,7 +1062,7 @@ function view(name, arg) {
   if (name === 'home') return { h: `<div data-go="opps" style="cursor:pointer;position:relative;overflow:hidden;border-radius:22px;margin:0 0 14px;padding:22px 20px;min-height:170px;background:linear-gradient(120deg,#26221c 0%,#141210 45%,#0a0a0b 100%);border:1px solid #3a3a3e;box-shadow:inset 0 0 0 1px rgba(255,255,255,.04)"><div aria-hidden="true" style="position:absolute;inset:0;opacity:.18;background:linear-gradient(#0000,#0000) no-repeat;"></div><div aria-hidden="true" style="position:absolute;left:0;right:0;bottom:0;height:62%;opacity:.22;background:linear-gradient(90deg,transparent 4%,#8a6d3b 4% 14%,transparent 14% 18%,#8a6d3b 18% 28%,transparent 28% 34%,#8a6d3b 34% 46%,transparent 46% 50%,#8a6d3b 50% 56%,transparent 56% 66%,#8a6d3b 66% 72%,transparent 72% 76%,#8a6d3b 76% 84%,transparent 84%);clip-path:polygon(0 100%,0 40%,12% 40%,12% 20%,30% 20%,30% 0,44% 0,44% 30%,62% 30%,62% 8%,78% 8%,78% 46%,100% 46%,100% 100%)"></div><div style="position:relative;text-align:right"><div style="font-size:24px;font-weight:700;color:#f5f1e8;line-height:1.3">${isAr?'بوابة مصر للتنمية الصناعية':'Egypt Gate for Industrial Development'}</div><div style="font-size:14px;color:#c9c4b8;margin-top:8px;line-height:1.6">${isAr?'استكشف الأراضي والفرص الصناعية المتاحة للمعاينة':'Explore industrial land and opportunities available for review'}</div><span style="display:inline-block;margin-top:16px;padding:10px 22px;border-radius:999px;background:#5f5f64;color:#fff;font-size:15px;font-weight:600">${isAr?'اكتشف الفرص ‹':'Discover opportunities ›'}</span></div></div>
     <div class="prog" data-go="projects" style="cursor:pointer"><div class="pt"><b>🏭 ${isAr?'رحلتك الاستثمارية (مشروعي)':'Investment Journey'}</b><small>${isAr?'مراحل مشروعك · العرض':'Project Stages · Mode'}: ${state.prjView==='8'?'8':'14'}</small><div class="dots">${[1,2,3,4,5,6].map((d,i)=>`<i class="${i<state.prjIdx?'on':''}"></i>`).join('')}</div></div><span class="btn-g">${isAr?'متابعة الرحلة ←':'Continue →'}</span></div>
     <div class="grid3">
-      <div class="tile" data-go="calc"><div class="ti">🧮</div><b>${isAr?'حاسبة الجدوى':'Feasibility'}</b><small>${isAr?'المرافق والمقارنة':'65%/35% & ROI'}</small></div>
+      <div class="tile" data-go="calc"><div class="ti">🧮</div><b>${isAr?'حاسبة الجدوى':'Feasibility'}</b><small>${isAr?'المرافق والمقارنة':'Utilities & comparison'}</small></div>
       <div class="tile" data-go="deal"><div class="ti">🤝</div><b>${isAr?'غرفة الصفقة':'Deal Room'}</b><small>${isAr?'10 مراحل وساطة':'10 Brokerage Stages'}</small></div>
       <div class="tile" data-go="lic"><div class="ti">📜</div><b>${isAr?'التراخيص':'Licences'}</b><small>IDA / GAFI</small></div>
     </div>
@@ -1073,10 +1073,11 @@ function view(name, arg) {
     <p class="note">${t('disc')}</p>` };
 
   if (name === 'calc') {
-    const c = state.calc || { area: 2181, kva: 300, sector: 'food', eia: 'B', op: 'buy' };
+    const c = state.calc || { area: 2181, kva: 300, sector: 'food', eia: 'B', op: 'buy', ratio: 60 };
     const area = Math.max(100, Number(c.area) || 2181);
-    const buildable = Math.round(area * 0.65);
-    const setbacks = Math.round(area * 0.35);
+    const ratio = Math.min(100, Math.max(1, Number(c.ratio) || 60));
+    const buildable = Math.round(area * ratio / 100);
+    const setbacks = Math.round(area) - buildable;
     const water = Math.round(area * 0.012);
     const landCost = area * 4516;
     const buildCost = buildable * 8500;
@@ -1091,14 +1092,15 @@ function view(name, arg) {
         <div class="v9-row">
           <div><label class="v9-lbl">${isAr?'مساحة الأرض (م²)':'Land Area (m²)'}</label><input id="c-area" class="v9-in" type="number" value="${area}"/></div>
           <div><label class="v9-lbl">${isAr?'الحمل الكهربائي (KVA)':'Power Load (KVA)'}</label><input id="c-kva" class="v9-in" type="number" value="${c.kva||300}"/></div>
+          <div><label class="v9-lbl" for="c-ratio">${isAr?'النسبة البنائية (%)':'Building Ratio (%)'}</label><input id="c-ratio" class="v9-in" type="number" min="1" max="100" value="${ratio}"/></div>
           <div><label class="v9-lbl">${isAr?'القطاع الصناعي':'Industrial Sector'}</label><select id="c-sec" class="v9-in"><option value="food" ${c.sector==='food'?'selected':''}>${isAr?'غذائي وتعبئة':'Food & Packaging'}</option><option value="plastic" ${c.sector==='plastic'?'selected':''}>${isAr?'بلاستيك وكيماويات':'Plastics & Chemicals'}</option><option value="engineering" ${c.sector==='engineering'?'selected':''}>${isAr?'هندسية ومعدنية':'Engineering & Metals'}</option></select></div>
           <div><label class="v9-lbl">${isAr?'التصنيف البيئي (EIA)':'EIA Classification'}</label><select id="c-eia" class="v9-in"><option value="A" ${c.eia==='A'?'selected':''}>Class A (${isAr?'بسيط':'Low'})</option><option value="B" ${c.eia==='B'?'selected':''}>Class B (${isAr?'متوسط':'Medium'})</option><option value="C" ${c.eia==='C'?'selected':''}>Class C (${isAr?'مرتفع':'High'})</option></select></div>
         </div>
         <button class="btn" id="btn-run-calc">🔄 ${isAr?'تحديث الحسابات الهندسية والمالية':'Recalculate Engineering & ROI'}</button>
       </div>
       <div class="group">
-        <div class="cell"><span>${isAr?'النسبة البنائية (تجريبية) (65%)':'Buildable Footprint (65%)'}</span><span class="val">${buildable.toLocaleString()} ${isAr?'م²':'m²'}</span></div>
-        <div class="cell"><span>${isAr?'الردود والاشتراطات (35%)':'Setbacks & Civil Defense (35%)'}</span><span class="val">${setbacks.toLocaleString()} ${isAr?'م²':'m²'}</span></div>
+        <div class="cell"><span>${isAr?'المساحة المسموح ببنائها':'Buildable Footprint'} (${ratio}%)</span><span class="val">${buildable.toLocaleString()} ${isAr?'م²':'m²'}</span></div>
+        <div class="cell"><span>${isAr?'الردود والاشتراطات':'Setbacks & Civil Defense'} (${100-ratio}%)</span><span class="val">${setbacks.toLocaleString()} ${isAr?'م²':'m²'}</span></div>
         <div class="cell"><span>${isAr?'احتياج المياه والصرف التقديري':'Est. Water & Drainage'}</span><span class="val">${water} ${isAr?'م³/يوم':'m³/day'}</span></div>
         <div class="cell"><span>${isAr?'الحوافز الاستثمارية':'Investment Incentives'}</span><span class="val">${isAr ? 'تُراجع حسب النشاط والاشتراطات الرسمية' : 'Subject to official activity-specific review'}</span></div>
       </div>
@@ -1409,6 +1411,7 @@ function onClick(e) {
     state.calc = {
       area: Number(document.getElementById('c-area')?.value || 2181),
       kva: Number(document.getElementById('c-kva')?.value || 300),
+      ratio: Number(document.getElementById('c-ratio')?.value || 60),
       sector: document.getElementById('c-sec')?.value || 'food',
       eia: document.getElementById('c-eia')?.value || 'B'
     };
@@ -1694,7 +1697,7 @@ DATA.verify14En = [
 ];
 DATA.prj8.forEach((p, i) => {
   const enTasks = [
-    ['Market feasibility', '65%/35% utility calc', 'Investment decision'],
+    ['Market feasibility', 'Utilities and building ratio', 'Investment decision'],
     ['Match Plot 18 or facility', 'Field inspection', 'Secure tenure'],
     ['Company incorporation', 'Commercial registry', 'Building permit'],
     ['Engineering blueprints', 'Hangar/Concrete build', 'Occupancy cert'],
@@ -1710,7 +1713,7 @@ DATA.prj8.forEach((p, i) => {
 DATA.stages.forEach((s, i) => {
   const enTitles = [
     '1. Concept & Initial Zone Selection', '2. Legal Entity & Incorporation (GAFI)', '3. Opportunity & Land Allocation (IDA)',
-    '4. Feasibility & Engineering (65%/35%)', '5. Building Permit & Initial Approvals', '6. Construction, EIA & Civil Defense',
+    '4. Feasibility & Engineering', '5. Building Permit & Initial Approvals', '6. Construction, EIA & Civil Defense',
     '7. Machinery Supply & Temp Registry', '8. Industrial Operating Licence (Law 15/2017)', '9. Permanent Registry & FEI Membership',
     '10. HR Recruitment & Trial Operation', '11. Production, ISO Quality & Supply Chain',
     '12. B2B Sales, Toll Mfg & Export', '13. Expansion & Sustainable Growth'
@@ -2610,7 +2613,7 @@ rerender();
     { id: 'WF-1', ar: 'دورة تأهيل الأصل الصناعي (14 مرحلة)', en: 'Asset Verification Cycle (14 Stages)', sla: '5-7 أيام', owner: 'فريق التوثيق' },
     { id: 'WF-2', ar: 'دورة الوساطة وإغلاق الصفقة (10 مراحل)', en: 'Deal Brokerage & Closing (10 Stages)', sla: '14-30 يوم', owner: 'الوساطة (تجريبي)' },
     { id: 'WF-3', ar: 'دورة التراخيص والموافقات الحكومية (IDA/GAFI)', en: 'Government Licensing (IDA/GAFI)', sla: '15-45 يوم', owner: 'الشؤون التنظيمية' },
-    { id: 'WF-4', ar: 'دورة المرافق والبيئة (65% بنائية / EIA)', en: 'Utilities & EIA Compliance', sla: '10-20 يوم', owner: 'الهندسة الصناعية' },
+    { id: 'WF-4', ar: 'دورة المرافق والبيئة (النسبة البنائية / EIA)', en: 'Utilities & EIA Compliance', sla: '10-20 يوم', owner: 'الهندسة الصناعية' },
     { id: 'WF-5', ar: 'دورة الفوترة والعمولات الضريبية (ضريبة القيمة المضافة وفق القانون)', en: 'Commission & VAT (وفق القانون) Invoicing', sla: 'فوري', owner: 'الإدارة المالية' },
     { id: 'WF-6', ar: 'دورة الحجز الثابت والمعاينات الميدانية (3 فترات)', en: 'Fixed 3-Slot Inspection Booking', sla: '24 ساعة', owner: 'خدمة العملاء' },
     { id: 'WF-7', ar: 'دورة الرقابة السيادية ومسار المالك', en: 'Owner Sovereign Audit & CMS', sla: 'مستمر', owner: 'المالك' }
@@ -2785,7 +2788,7 @@ ${sheets}
     if (name === 'lic' && res && res.h) {
       res.h += `
         <div class="hdr">🏛️ ${isAr ? 'روابط مرجعية للجهات (IDA / GAFI / Made in Egypt)' : 'Official Government Links (IDA / GAFI / Made in Egypt)'}</div>
-        <div class="group">${DATA.officialLinks.map(l => `<a class="cell" href="${l.url}" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><span>${esc(isAr?l.ar:l.en)}</span><span class="chev">↗</span></a>`).join('')}</div>
+        <div class="group">${DATA.officialLinks.map(l => `<a class="cell" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><span>${esc(isAr?l.ar:l.en)}</span><span class="chev">↗</span></a>`).join('')}</div>
         <div class="hdr">⚙️ ${isAr ? 'دورات مسارات العمل التشغيلية (WF-1 إلى WF-7)' : 'Approved Operational Workflows (WF-1 to WF-7)'}</div>
         <div class="group">${DATA.workflows.map(w => `<div class="cell"><div style="flex:1"><div><b>${esc(w.id)}</b> · ${esc(isAr?w.ar:w.en)}</div><div class="s">${esc(w.owner)} · SLA: ${esc(w.sla)}</div></div></div>`).join('')}</div>`;
     }
@@ -2886,7 +2889,7 @@ ${sheets}
   });
 
   DATA.legalPages = Object.fromEntries(siteItems('Information Page').map((row) => [row.item_key, {
-    arT: row.title_ar, enT: row.title_en, arB: row.details_ar, enB: row.details_en, review: row.review_status !== 'Approved' }]));
+    arT: row.title_ar, enT: row.title_en, arB: row.details_ar, enB: row.details_en, review: row.review_status !== 'Approved', url: row.link_url }]));
 
   // Wrap view() to add 'legal' full-screen page & iOS Legal Group inside 'acc'
   const _v13View = view;
@@ -2899,6 +2902,7 @@ ${sheets}
           <h3>${esc(isAr ? lp.arT : lp.enT)}</h3>
           ${lp.review ? `<span class="bdg">${isAr ? 'تحت المراجعة' : 'Under review'}</span>` : ''}
           <p style="margin-top:8px;font-size:14px;color:var(--text);line-height:1.75;white-space:pre-line;">${esc(isAr ? lp.arB : lp.enB)}</p>
+          ${lp.url ? `<a class="chip" href="${esc(lp.url)}" target="_blank" rel="noopener noreferrer">${isAr ? 'المصدر الرسمي ↗' : 'Official source ↗'}</a>` : ''}
         </div>
         ${['partners','investors'].includes(arg) ? `<button class="btn" type="button" data-egid-new-request="Partnership or Investment">${isAr ? 'أرسل طلب شراكة أو استثمار' : 'Send a partnership or investment request'}</button>` : ''}
         <div class="group">
@@ -3188,7 +3192,7 @@ const GEMINI_SESSION_KEY = 'egid_v15_gemini_key';
         <table><thead><tr><th>${isAr?'البند':'Item'}</th><th>${isAr?'القيمة':'Amount / Rate'}</th></tr></thead>
         <tbody>
           <tr><td>${isAr?'وساطة البيع / الإيجار / الاستشارات':'Sale / Lease / Consulting'}</td><td>${isAr?'حسب التفويض / حسب الاتفاق / تُؤكد قبل الحجز':'Per mandate / per agreement / confirmed before booking'}</td></tr>
-          <tr><td>${isAr?'النسبة البنائية / الردود':'Buildable / Setbacks'}</td><td>65% / 35%</td></tr>
+          <tr><td>${isAr?'النسبة البنائية / الردود':'Buildable / Setbacks'}</td><td>${isAr?'حسب اشتراطات المنطقة (القاعدة العامة 40–60%)':'Per zone rules (general rule 40–60%)'}</td></tr>
           ${DATA.finance.map(f=>`<tr><td>${esc(isAr?f.desc:(f.descEn||f.desc))}</td><td>${f.amount.toLocaleString()} EGP (${esc(isAr?f.status:(f.statusEn||f.status))})</td></tr>`).join('')}
         </tbody></table>
         <h2>3. ${isAr ? 'تقدم المشروع الصناعي (14 مرحلة)' : 'Project Execution (14 Stages)'}</h2>
@@ -4323,7 +4327,7 @@ window.egidSetBase = function(which){
         <small>${ar?`من الفكرة حتى التشغيل في ${(window.EGID_STAGES||[]).length} مرحلة`:`From the idea to operation in ${(window.EGID_STAGES||[]).length} stages`}</small></div>
         <span class="btn-g" style="flex-shrink:0">${ar?'متابعة الرحلة ←':'Continue →'}</span></div>`,
       tools: `<div class="grid3 v24-grid-3strict" style="margin-bottom:12px">
-          <div class="tile v24-tile-img" data-go="calc"><img src="${(window.V24_IMGS&&window.V24_IMGS.calc)||''}" alt="" class="v24-tile-thumb"><b>${ar?'حاسبة الجدوى':'Feasibility'}</b><small>${ar?'المرافق والمقارنة':'65%/35% & ROI'}</small></div>
+          <div class="tile v24-tile-img" data-go="calc"><img src="${(window.V24_IMGS&&window.V24_IMGS.calc)||''}" alt="" class="v24-tile-thumb"><b>${ar?'حاسبة الجدوى':'Feasibility'}</b><small>${ar?'المرافق والمقارنة':'Utilities & comparison'}</small></div>
           <div class="tile v24-tile-img" data-go="deal"><img src="${(window.V24_IMGS&&window.V24_IMGS.deal)||''}" alt="" class="v24-tile-thumb"><b>${ar?'غرفة الصفقة':'Deal Room'}</b><small>${ar?'10 مراحل وساطة':'10 Brokerage Stages'}</small></div>
           <div class="tile v24-tile-img" data-go="lic"><img src="${(window.V24_IMGS&&window.V24_IMGS.lic)||''}" alt="" class="v24-tile-thumb"><b>${ar?'التراخيص':'Licences'}</b><small>IDA / GAFI</small></div>
         </div>`,

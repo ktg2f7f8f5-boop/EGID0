@@ -56,8 +56,9 @@
       "fieldname": "link_url",
       "label": "Official Link",
       "fieldtype": "Data",
+      "length": 500,
       "options": "URL",
-      "depends_on": "eval:['Government Body','Official Reference','Industrial Developer','News'].includes(doc.kind)",
+      "depends_on": "eval:['Information Page','Government Body','Official Reference','Industrial Developer','News'].includes(doc.kind)",
       "description": "Starts with https://"
     },
     {
