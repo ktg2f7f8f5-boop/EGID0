@@ -40,6 +40,10 @@
 - **Third:** the queue check emptied its queues without asking whose they are. It now removes only jobs of its own site, and stops when a worker runs or another site's jobs wait there.
 - **A setting that matters:** MariaDB 11.8 starts with `innodb_snapshot_isolation=ON`, while GitHub's workflow switches it off. With `ON`, two decisions at the same moment still make one
   customer, but the second person sees a database conflict and not the plain message, so one test fails. A server has to run with `OFF`, as the workflow does.
+- **Fourth, on `8a19ecfc`** (Browser 52143043911): all 599 tests passed there, then cases S12 and V01 of the tenant step failed. GitHub's machine is quicker, so the refused keys passed the
+  shield's limit for visitors (300 a minute), and the refusals said 429 where the check expected 401 and 403. Nothing was stored. The check still accepts
+  nothing but 401 and 403 there, and starts each case with a fresh minute. The limit has a case of its own, S13: 429, a new `Retry-After` header with the seconds to wait, and the same wrong key
+  says 401 before and after. Seen here too with a lower limit: the same five checks failed on `8a19ecfc`, none after the repair.
 - **From now on** the tests also run in one process, in a second environment with its own network, database and Redis, before a push.
 
 Repairs of the checks themselves, kept apart from the above: a refusal by `PermissionError` was counted as a breakage, results were read from an old database

@@ -1,4 +1,4 @@
-"""Isolation T01-T15 and T15-06, ended sessions and API keys S01-S12, client role V01, two companies C01, sign-in L01 and a whole sale D01, over real HTTP sessions, on a disposable site only.
+"""Isolation T01-T15 and T15-06, ended sessions, API keys and the request limit S01-S13, client role V01, two companies C01, sign-in L01 and a whole sale D01, over real HTTP sessions, on a disposable site only.
 
 Run with: bench --site <site> execute egid_core.tests.tenant_acceptance.run
 Each case signs in as real accounts, and compares the database before and after every refused write.
@@ -13,7 +13,9 @@ import time
 import frappe
 import requests
 from frappe.realtime import get_socketio_secret
+from frappe.utils import cint
 
+from egid_core.bot_shield import REQUESTS_PER_MINUTE
 from egid_core.install import EGID_ROLES
 
 BASE = os.environ.get("EGID_ACCEPTANCE_URL", "http://127.0.0.1:8000")
@@ -55,6 +57,32 @@ class Acceptance:
 
     def check(self, label, passed, detail=""):
         self.results.setdefault(self.case, []).append({"check": label, "passed": bool(passed), "detail": str(detail)[:160]})
+
+    def s13(self):
+        """Too many requests is a refusal of its own. It says 429 and when to come back, and it never stands in for the refusal of a key."""
+        def wrong():
+            program = Actor("wrong key")
+            program.http.headers["Authorization"] = "token " + ":".join(secrets.token_hex(8) for _part in range(2))
+            return program.call("frappe.auth.get_logged_user", "GET")
+
+        limit = max((cint(frappe.conf.get("egid_requests_per_minute")) or REQUESTS_PER_MINUTE) // 2, 1)
+        first = wrong()
+        self.check("below the limit a wrong key is refused for what it is", first.status_code == 401 and "Retry-After" not in first.headers, first.status_code)
+        visitor, answers = Actor("visitor"), []
+        while len(answers) <= limit and 429 not in answers:
+            last = visitor.http.get(BASE + "/api/method/ping", timeout=60)
+            answers.append(last.status_code)
+        self.check("a visitor is served up to the limit and then gets 429", answers[-1] == 429 and set(answers[:-1]) == {200} and len(answers) == limit, (len(answers), limit, answers[-1]))
+        self.check("the answer says how many seconds to wait", 1 <= int(last.headers.get("Retry-After") or 0) <= 60, last.headers.get("Retry-After"))
+        self.check("above the limit a wrong key gets 429, which proves nothing about the key", wrong().status_code == 429)
+        self.works("a signed-in person at the same address goes on", self.actors["org_a"])
+        self.fresh_minute()
+        self.check("in a fresh minute the same refusal is 401 again", wrong().status_code == 401)
+
+    @staticmethod
+    def fresh_minute():
+        """All cases come from one address, and a refused key counts as a visitor. A quick machine passes the shield's limit for visitors, which has its own test."""
+        frappe.cache.delete_keys("egid:shield:ip:")
 
     # -- synthetic records ------------------------------------------------------------------
     def prepare(self):
@@ -804,7 +832,7 @@ class Acceptance:
         take()
         frozen = frappe.db.count("ToDo", {"owner": email})
         time.sleep(1)
-        frappe.cache.delete_keys("egid:shield:ip:")  # refused keys count as a visitor, and "too many requests" would hide the answer that matters
+        self.fresh_minute()  # "too many requests" would hide the answer that matters
         stopped.set()
         for one in threads:
             one.join()
@@ -1066,8 +1094,9 @@ def run():
     for number in range(1, 17):
         suite.case = f"T{number:02d}" if number < 16 else "T15-06"
         getattr(suite, suite.case.lower().replace("-", "_"))()
-    for case in [f"S{number:02d}" for number in range(1, 13)] + ["V01", "C01", "L01", "D01"]:
+    for case in [f"S{number:02d}" for number in range(1, 14)] + ["V01", "C01", "L01", "D01"]:
         suite.case = case
+        suite.fresh_minute()
         getattr(suite, suite.case.lower())()
     summary = {case: {"checks": len(rows), "failed": [row for row in rows if not row["passed"]]} for case, rows in suite.results.items()}
     print(json.dumps(summary, indent=1))
