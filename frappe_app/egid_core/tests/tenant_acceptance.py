@@ -681,13 +681,21 @@ class Acceptance:
             frappe.db.rollback()
             return frappe.db.get_value(*record, field)
 
+        def sale():
+            frappe.db.rollback()
+            return [frappe.db.count(kind) for kind in (
+                "EGID Industrial Asset", "EGID Asset Inquiry", "EGID Brokerage Case", "EGID Brokerage Mandate", "EGID Brokerage Offer",
+                "EGID Brokerage Deal", "EGID Brokerage Commission", "EGID Project")]
+
         def step(label, who, attempt, others, record=None, expected=None, field="status"):
             """`others` try first and must change nothing. Then the right role does it once."""
             for other in others:
                 if record:
                     self.refused_unchanged(f"{label} by {other}", lambda: attempt(self.actors[other]), record)
                 else:
+                    before = sale()
                     self.refused(f"{label} by {other}", attempt(self.actors[other]))
+                    self.check(f"{label} by {other} left no record", sale() == before)
             answer = attempt(self.actors[who])
             self.check(f"{label} by {who}", answer.status_code == 200, f"{answer.status_code} {answer.text}")
             if expected:
@@ -711,13 +719,13 @@ class Acceptance:
         approve(asset[1])  # the review steps have their own tests; here they are filled in directly
         frappe.db.commit()
         step("the asset is published", "verifier", act(assets + "publish_asset", asset=asset[1]),
-             ("org_b", "broker", "finance"), asset, "Published", "publication_status")
+             ("org_a", "org_b", "company", "guest", "finance", "owner", "expert", "manager", "broker"), asset, "Published", "publication_status")
         buyer = self.users["org_a"]
         inquiry = step("the buyer asks", "org_a", act(
             assets + "submit_inquiry", asset=asset[1], subject=f"Synthetic {tag}", contact_name="Synthetic", contact_phone="01000000001",
             contact_email=buyer, message="Synthetic", contact_data_consent=1), ("guest", "finance"))["name"]
         self.hidden("org_b", ("EGID Asset Inquiry", inquiry))
-        outside = tuple(who for who in everyone if who not in ("broker", "system"))
+        outside = tuple(who for who in everyone if who != "broker")
         case = ("EGID Brokerage Case", step("the case opens", "broker", new(
             "EGID Brokerage Case", subject=f"Synthetic {tag}", source_inquiry=inquiry, industrial_asset=asset[1], client=buyer,
             request_type="Purchase", status="New"), outside)["name"])
@@ -730,7 +738,7 @@ class Acceptance:
             end_date=frappe.utils.add_days(today, 90), status="Draft"), outside)["name"])
         step("the mandate is sent for approval", "broker", act(brokerage + "submit_mandate", name=mandate[1]), outside, mandate, "Pending Approval")
         step("the mandate is approved", "system", act(brokerage + "approve_mandate", name=mandate[1]),
-             (*outside, "broker"), mandate, "Active")
+             tuple(who for who in everyone if who != "system"), mandate, "Active")
         offer = ("EGID Brokerage Offer", step("the offer is written", "broker", new(
             "EGID Brokerage Offer", offer_reference=f"SYN-O-{tag}", brokerage_case=case[1], mandate=mandate[1], industrial_asset=asset[1],
             submitted_by=buyer, amount=5000000, currency="EGP", status="Submitted"), outside)["name"])
@@ -753,7 +761,8 @@ class Acceptance:
             self.refused_unchanged(f"marking it paid by {who}", lambda: self.actors[who].record(*record, "PUT", json={"status": "Paid"}), record)
         project = step("the project starts", "manager", act(
             "egid_core.api.v1.projects.create_project_from_brokerage_deal", brokerage_deal=deal[1], project_title=f"Synthetic {tag}",
-            project_type="Factory / Facility Development", project_summary="Synthetic"), ("org_a", "org_b", "company", "guest", "finance", "broker"))
+            project_type="Factory / Facility Development", project_summary="Synthetic"),
+            ("org_a", "org_b", "company", "guest", "finance", "owner", "expert", "broker"))
         project = ("EGID Project", project["name"])
         self.check("the project belongs to the buyer", state(project, "client_user") == buyer)
         self.hidden("org_b", project)

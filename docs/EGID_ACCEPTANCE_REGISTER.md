@@ -6,7 +6,7 @@ One row for each part of the system, with the highest state that has evidence:
 
 - **IMPLEMENTED**: the code exists.
 - **TESTED**: its automated tests pass on the approved branch.
-- **VERIFIED**: someone who did not write it also read the code and the results.
+- **VERIFIED**: someone who did not write it also read the code and the results. That reader was a second AI session, not an outside specialist.
 - **ACCEPTED**: the owner accepted it on a running site. Merging a change is not acceptance.
 
 Every record here is synthetic. A passing test proves the case that it checks.
@@ -16,12 +16,13 @@ Every record here is synthetic. A passing test proves the case that it checks.
 | Part | State | Evidence | What is missing |
 |---|---|---|---|
 | Client registration, review, suspension, return | TESTED | `test_egid_client_onboarding.py`, V01 | acceptance |
-| Ending the sessions of a stopped account | VERIFIED | `test_account_sessions.py`, S01–S08 | see "Open risks" |
-| Two-step sign-in, single-use codes, recovery codes | VERIFIED | `test_account_security.py`, `test_sign_in_guard.py`, L01 | switched on for staff on the live server |
-| Separation between clients, companies and roles | VERIFIED | T01–T15, C01, `security/AUTHORIZATION_MATRIX.md` | outside penetration test |
-| Assets, their review steps and publication | TESTED | `test_egid_full_project_lifecycle.py`, D01 | acceptance |
+| Ending the sessions of a stopped account | VERIFIED | `test_account_sessions.py`, S01–S08. Read by a separate automated reviewer at `bc3fed7f` | see "Open risks" |
+| A two-step code signs in once; the address of a visitor | VERIFIED | `test_sign_in_guard.py`, L01. Read by the same reviewer at `ae3065bc` | a check of `egid_proxy_hops` on the live server |
+| Two-step sign-in and recovery codes | TESTED | `test_account_security.py` | switched on for staff on the live server |
+| Separation between clients, companies and roles | TESTED | T01–T15, C01, `security/AUTHORIZATION_MATRIX.md` | outside penetration test |
+| Assets, their review steps and publication | TESTED | `test_egid_full_project_lifecycle.py`, `test_asset_steps.py`, D01 (which fills the review steps in directly) | acceptance |
 | Brokerage from inquiry to completed deal | TESTED | `test_egid_brokerage_workflow.py`, D01 | contract texts from the lawyer |
-| Commission record and receipts, finance then owner | TESTED | `test_egid_finance_approval_gate.py`, D01 | rates approved by the owner |
+| Commission record and receipts, finance then owner | TESTED | `test_egid_brokerage_owner_approval.py`; D01 covers the commission record only | rates approved by the owner |
 | Projects, stages, licences, handover | TESTED | `test_egid_full_project_lifecycle.py`, `test_egid_project.py` | acceptance |
 | Partner companies and their work | TESTED | `test_partners.py` | acceptance |
 | Company store, without checkout | TESTED | `test_company_store.py` | real products from the owner |
