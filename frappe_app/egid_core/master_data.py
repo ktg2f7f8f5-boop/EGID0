@@ -78,6 +78,17 @@ def guard_ledger_merge(doc, method=None, old=None, new=None, merge=False):
         _refuse_ours()
 
 
+def guard_company_merge(doc, method=None, old=None, new=None, merge=False):
+    """Company, before_rename: joining two companies would carry the approvals and the books of one over to the other."""
+    if merge:
+        frappe.throw(_("The books of a company are never deleted or joined with another company's."), frappe.PermissionError)
+
+
+def guard_books_wipe(doc, method=None):
+    """ERPNext's Transaction Deletion Record deletes the ledger, the bank accounts and their approvals past every check of a record."""
+    frappe.throw(_("The books of a company are never deleted or joined with another company's."), frappe.PermissionError)
+
+
 def _account_of(ledger):
     return frappe.db.get_value("Bank Account", {"account": ledger, "is_company_account": 1}, "name")
 

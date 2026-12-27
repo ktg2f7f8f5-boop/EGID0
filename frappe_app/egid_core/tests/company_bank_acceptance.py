@@ -18,13 +18,13 @@ from egid_core.tests.payment_acceptance import NO, OK, Payments, _new, _outcome,
 from egid_core.workflow_flags import preserve_workflow_flags
 
 REASONS = (
-    "Our own bank accounts change only through", "Money moves only through a bank account of ours", "Approved bank accounts name this bank", "segregation-of-duties",
+    "Our own bank accounts change only through", "Money moves only through a bank account of ours", "Approved bank accounts name this bank", "The books of a company are never deleted", "segregation-of-duties",
     "The person who prepared this record", "This record can only change through its approval actions", "This action is not available in the current status", "Only a draft can be deleted",
     "Choose an open bank account of our own company", "Choose a bank account of this company", "Choose a bank ledger of this company", "Choose one of the listed decisions",
     "Another open bank account has this IBAN", "This bank account ", "This IBAN is not correct", "The currency of the ledger is", "The bank account changed after this request",
     "Only an approved bank account", "Nothing changes", "Another change for this bank account is waiting", "A reason is required", "Money leaves our accounts with this entry", ": reason", ": evidence_reference",
     # ERPNext's own rules, which stop these before ours is asked
-    "Company is mandatory for company account", "because Account Type is selected", "is missing or disabled", "Please check Multi Currency option")
+    "Company is mandatory for company account", "Cannot delete or cancel because Account", "Account with existing transaction can not be deleted", "because Account Type is selected", "is missing or disabled", "Please check Multi Currency option")
 SAID = "EGID Company Bank Change"  # each refusal of a guard names the record to use instead
 
 
@@ -369,6 +369,9 @@ class CompanyBanks(Payments):
         yield "file import: a new account of ours", NO, lambda: self.import_row(account, "Insert New Records")
         yield "file import: a new number for our account", NO, lambda: self.import_row({"doctype": "Bank Account", "name": self.second, "iban": iban()}, "Update Existing Records")
         yield "ERPNext's bank connection adds an account", NO, self.connected
+        yield "ERPNext's wipe of all records of a company", NO, self.wiped
+        yield "two companies joined", NO, self.companies_joined
+        yield "the chart of accounts imported again over ours", NO, self.chart_again
         yield "bank renamed", NO, lambda: frappe.rename_doc("Bank", "T Bank", "Other Bank " + self.key, force=True)
         yield "bank joined with another bank", NO, lambda: frappe.rename_doc("Bank", "T Bank", "X Bank", merge=True, force=True)
         for field, value in (("account_currency", "USD"), ("account_type", "Cash"), ("is_group", 1)):
@@ -396,6 +399,21 @@ class CompanyBanks(Payments):
 
         with patch.object(frappe, "log_error", lambda *args, **more: (_ for _ in ()).throw(frappe.PermissionError(str(frappe.get_traceback()).strip().splitlines()[-1].split(": ", 1)[-1]))):
             plaid_settings.add_bank_accounts(frappe.as_json({"accounts": [{"id": "x", "name": "Plaid " + self.key, "type": "depository", "subtype": "checking", "mask": "0000"}], "institution": {"name": "T Bank"}}), frappe.as_json({"bank_name": "T Bank"}), self.company)
+
+    def wiped(self):
+        from erpnext.setup.doctype.company.company import create_transaction_deletion_request
+
+        self.as_person("Books", create_transaction_deletion_request, self.company)
+
+    def companies_joined(self):
+        with patch("erpnext.setup.doctype.company.company.Company.on_update"):
+            other = _new(doctype="Company", company_name="Other " + self.key, abbr=self.key, default_currency="EGP", country="Egypt").name
+        frappe.rename_doc("Company", self.company, other, merge=True, force=True)
+
+    def chart_again(self):
+        from erpnext.accounts.doctype.chart_of_accounts_importer.chart_of_accounts_importer import unset_existing_data
+
+        self.as_person("Books", unset_existing_data, self.company)
 
     def renamed_ledger(self):
         new = frappe.rename_doc("Account", self.ledger(self.second), "Renamed " + self.key, force=True)

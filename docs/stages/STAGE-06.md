@@ -13,6 +13,7 @@ The rules are in [PAYMENTS_AND_JOBS.md](../security/PAYMENTS_AND_JOBS.md#our-own
 | Whoever had the ERPNext right could change where our money sits | the guard looked at suppliers' accounts only | `EGID Company Bank Change`, and the guard covers our accounts | "form", "client", "file import", "bank connection" |
 | Payments took any account that was marked as ours | nobody asked who approved it | every payment document asks, and the ledger entry asks again | "payment" cases, each with an approved account beside it |
 | A closed account could still get money through code that writes to the ledger under a journal's name | the first version of the last gate trusted the kind of document | money only leaves a closed account, by a document that names that ledger itself | "entries written straight to the ledger" |
+| One system manager could delete the ledger, the bank accounts and their approvals with one request | ERPNext's Transaction Deletion Record deletes in the database, past every check of a record | refused, for everybody | "wipe of all records" |
 | A payment stored while a deletion waited would not have been seen | an ordinary read shows the start of the transaction | locking reads before a deletion | "Delete, payment first" |
 
 ## Repairs of the check itself

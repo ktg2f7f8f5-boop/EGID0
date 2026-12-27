@@ -102,7 +102,8 @@ The record keeps the old and the new data, the default account before, the reaso
 result. One change at a time waits for an account, and an account that changed while a request waited cannot be approved.
 
 **What the guards refuse to everybody,** also with every ERPNext right and with permission checks off: adding, changing, renaming, joining or deleting one of our accounts, by form, API, import or
-ERPNext's own bank connection; renaming its bank; changing the currency or kind of its ledger, or joining that ledger with another.
+ERPNext's own bank connection; renaming its bank; changing the currency or kind of its ledger, or joining that ledger with another; joining two
+companies; and ERPNext's Transaction Deletion Record, with which one system manager could delete the ledger, the accounts and their approvals together.
 
 **The last gate** is on the ledger entry itself (`guard_ledger_entry`). Whatever document writes to a bank ledger passes it, also a kind that nobody thought of.
 
