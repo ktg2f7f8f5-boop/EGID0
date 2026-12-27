@@ -73,6 +73,7 @@ has_permission = {
     "EGID Expert Session": "egid_core.permissions.expert_session_has_permission",
     "EGID Expert Availability": "egid_core.permissions.expert_availability_has_permission",
     "EGID Supplier Payment": "egid_core.permissions.egid_finance_record_has_permission",
+    "EGID Payment Release": "egid_core.permissions.egid_finance_record_has_permission",
     "EGID Brokerage Commission": "egid_core.permissions.egid_finance_record_has_permission",
     "EGID Brokerage Payment Receipt": "egid_core.permissions.egid_finance_record_has_permission",
     "EGID Consultation Payment Receipt": "egid_core.permissions.egid_finance_record_has_permission",

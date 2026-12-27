@@ -312,6 +312,19 @@ if (!window.egidRecordActions) {
       { label: "Reverse Payment", method: "supplier_payments.reverse_supplier_payment", roles: OWNER, when: (doc) => doc.status === "Paid",
         fields: () => [field("note", "Note", "Small Text")] },
     ],
+    "EGID Payment Release": [
+      { label: "Submit for Approval", method: "payment_releases.submit_payment_release", roles: FINANCE, when: (doc) => doc.status === "Draft" },
+      { label: "Review", method: "payment_releases.review_payment_release", roles: FINANCE,
+        when: (doc) => doc.status === "Awaiting Review" && ![doc.owner, doc.submitted_by].includes(frappe.session.user),
+        fields: () => [decision, field("note", "Note", "Small Text")] },
+      { label: "Decide", method: "payment_releases.decide_payment_release", roles: OWNER, when: (doc) => doc.status === "Awaiting Owner",
+        fields: () => [decision, field("note", "Note", "Small Text")] },
+      { label: "Pay Now", method: "payment_releases.pay_release", roles: FINANCE, when: (doc) => doc.status === "Approved" },
+      { label: "Withdraw", method: "payment_releases.withdraw_payment_release", roles: FINANCE, when: (doc) => ["Awaiting Review", "Awaiting Owner", "Approved"].includes(doc.status),
+        fields: () => [field("note", "Note", "Small Text")] },
+      { label: "Reverse Payment", method: "payment_releases.reverse_payment_release", roles: OWNER, when: (doc) => doc.status === "Paid",
+        fields: () => [field("note", "Note", "Small Text")] },
+    ],
     "EGID Company Bank Change": [
       { label: "Submit for Approval", method: "company_accounts.submit_company_bank_change", roles: FINANCE, when: (doc) => doc.status === "Draft" },
       { label: "Review", method: "company_accounts.review_company_bank_change", roles: VERIFIER, when: (doc) => doc.status === "Awaiting Review",
@@ -340,6 +353,11 @@ if (!window.egidRecordActions) {
     const { message } = await frappe.call({ method: "egid_core.api.v1.company_accounts.free_ledgers", type: "GET", args: { company: frm.doc.company } });
     frm.fields_dict.use_ledger.set_data(message || []);
   };
+  frappe.ui.form.on("EGID Payment Release", {
+    setup(frm) {
+      frm.set_query("voucher_no", () => ({ filters: { company: frm.doc.company, docstatus: 0 } }));
+    },
+  });
   frappe.ui.form.on("EGID Company Bank Change", {
     setup(frm) {
       frm.set_query("bank_account", () => ({ filters: { company: frm.doc.company, is_company_account: 1, include_disabled: 1 } }));

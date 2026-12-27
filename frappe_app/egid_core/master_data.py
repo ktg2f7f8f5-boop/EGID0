@@ -9,7 +9,8 @@ from frappe.utils import cint, cstr, flt
 from egid_core.security import recorded
 
 FLAG = "egid_master_data_action"
-PAYING = "egid_supplier_payment_action"  # set by the server while it books an approved payment
+PAYING = "egid_supplier_payment_action"
+RELEASING = "egid_payment_release_action"  # holds the one document that the server submits or reverses  # set by the server while it books an approved payment
 BANK_IDENTITY = ("account_name", "bank", "iban", "bank_account_no", "branch_code", "party_type", "party", "is_company_account", "is_default", "disabled")
 
 PAYEE = ("bank", "iban", "bank_account_no", "branch_code")
@@ -269,7 +270,7 @@ def guard_payment(doc, method=None):
         if doc.party_type == "Supplier" and doc.party_bank_account:
             _check_payee(doc.party, doc.party_bank_account)
         if doc.payment_type != "Receive":
-            _second_person(doc, method)
+            _released(doc, method)
 
 
 def _substance(doc, *more):
@@ -289,6 +290,10 @@ def _substance(doc, *more):
 @recorded
 def guard_payment_cancel(doc, method=None):
     """before_cancel: what a request has booked is reversed only through that request, and nobody hides an own booking of money."""
+    if frappe.flags.get(RELEASING) == (doc.doctype, doc.name):
+        return
+    if frappe.db.exists("EGID Payment Release", {"voucher_type": doc.doctype, "voucher_no": doc.name, "status": "Paid"}):
+        frappe.throw(_("Only the owner can reverse this payment, in its EGID Payment Release."), frappe.PermissionError)
     booked_by = frappe.get_all("GL Entry", {"voucher_type": doc.doctype, "voucher_no": doc.name}, pluck="owner", distinct=True)
     if frappe.session.user in booked_by and not frappe.flags.get(PAYING) and _money_ledgers([ledger for ledger, _leaves, _name in _moves(doc)]):
         frappe.throw(_("Somebody other than the person who booked this money has to cancel it."), frappe.PermissionError)
@@ -313,9 +318,31 @@ def _guard_journal(doc, method):
         if row.bank_account:
             _check_payee(row.party, row.bank_account)
     if leaves:
-        _second_person(doc, method)
+        _released(doc, method)
     elif any(flt(amount, 6) > 0 for amount in owed_less.values()):
         _second_person(doc, method, _("A supplier is owed less after this entry, so somebody other than its writer has to submit it."))
+
+
+def needs_release(doc):
+    """Money leaves our accounts, and not only for another approved bank account of ours. Suppliers have their own request."""
+    if doc.doctype == "Payment Entry" and doc.payment_type == "Pay" and doc.party_type == "Supplier":
+        return False
+    moves = _moves(doc)
+    money = _money_ledgers([ledger for ledger, _leaves, _name in moves])
+    if not any(leaves and ledger in money for ledger, leaves, _name in moves):
+        return False
+    if doc.get("payment_type") == "Pay" or doc.get("deductions"):  # a loss written beside a transfer is money that somebody receives
+        return True
+    return not all((ledger in money) if leaves else ledger_state(ledger) == "Approved" for ledger, leaves, _name in moves)
+
+
+def _released(doc, method):
+    """The owner approved exactly this document and the server submits it. Between our own accounts a second person is enough."""
+    if method != "on_submit" or frappe.flags.get(RELEASING) == (doc.doctype, doc.name):
+        return
+    if needs_release(doc):
+        frappe.throw(_("Money leaves our accounts with this entry. It is submitted only through an EGID Payment Release that the owner approved."), frappe.PermissionError)
+    _second_person(doc, method)
 
 
 def _money_ledgers(names):

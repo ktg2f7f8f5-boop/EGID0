@@ -1,25 +1,26 @@
 """Attacks on the way money leaves: each one tries to pay without the approvals, or to change who receives it. Authorised internal test, synthetic data only.
 
-Run with: bench --site <site> execute egid_core.tests.money_attack_acceptance.run    (disposable sites only)
+Run with: bench --site <site> execute egid_core.tests.money_attack_acceptance.run    (disposable sites only, the web server must run)
 
 The attackers are finance officers with ERPNext's widest accounting rights. They use their own rights: no permission check is switched off for them.
 """
+import multiprocessing
 import os
+import signal
 from unittest.mock import patch
 
 import frappe
 from frappe.utils import nowdate
 
+from egid_core.api.v1 import payment_releases as releases
 from egid_core.logs import security_log
-from egid_core.master_data import FLAG
-from egid_core.tests.company_bank_acceptance import CompanyBanks, iban
-from egid_core.tests.payment_acceptance import NO, OK, Payments, _new
+from egid_core.master_data import FLAG, RELEASING, needs_release
+from egid_core.tests.company_bank_acceptance import CompanyBanks, expect
+from egid_core.tests.payment_acceptance import NO, OK, Payments, _new, _processes
 from egid_core.workflow_flags import preserve_workflow_flags
 
 # Ways that are known and not closed yet. They are printed as STILL OPEN, never counted as passed, and an entry that is closed meanwhile fails the run.
-STILL_OPEN = (
-    "expense without a supplier, two accountants and no owner", "expense from cash, two accountants and no owner", "money parked on a clearing account by a transfer, then spent by one",
-    "paid to a customer who is the supplier under another party type", "paid to a shareholder", "paid to an employee", "cancelled and amended with another receiver, by two accountants")
+STILL_OPEN = ()
 FIRST, SECOND = "First Accountant", "Second Accountant"
 
 
@@ -33,6 +34,7 @@ class Attacks(CompanyBanks):
         with preserve_workflow_flags(FLAG), patch("egid_core.master_data.guard_customer"):
             self.customer = _new(doctype="Customer", customer_name="Pay " + self.key + " 0", customer_group=frappe.db.get_value("Customer Group", {"is_group": 0}),
                                  territory=frappe.db.get_value("Territory", {"is_group": 0})).name
+            self.buyer = _new(doctype="Customer", customer_name="Buyer " + self.key, customer_group=frappe.db.get_value("Customer Group", {"is_group": 0}), territory=frappe.db.get_value("Territory", {"is_group": 0})).name
         self.receivable = self._account("Receivable")
         frappe.db.commit()
 
@@ -74,7 +76,7 @@ class Attacks(CompanyBanks):
         # who receives it
         yield "paid to a customer who is the supplier under another party type", lambda: self.two_people(self.to_party("Customer", self.customer, self.receivable))
         yield "paid to a shareholder", self.shareholder
-        yield "paid to an employee", self.employee
+        yield "paid to an employee", lambda: self.two_people(self.to_employee())
         yield "written by one, contents changed and submitted by the other in one call", self.changed_on_submit
         yield "the same through the client API", lambda: self.changed_on_submit(client.submit)
         yield "transfer whose target is changed in the call that submits it", self.transfer_changed
@@ -101,7 +103,346 @@ class Attacks(CompanyBanks):
         yield "transfer between our accounts repeated by Auto Repeat", lambda: self.repeated({**self.transfer(self.bank_ledger, self.cash)})
         yield "cancelled and amended with another amount, submitted by its writer", self.amended_alone
         yield "cancelled and amended with another receiver, by two accountants", self.amended_by_two
+        # the release itself
+        yield "release, then submitted by hand before it is paid", lambda: self.by_hand("Approved")
+        yield "release for a customer who has the supplier's name", lambda: self.release(self.write(self.to_party("Customer", self.customer, self.receivable)))
+        yield "release that names a supplier as receiver", lambda: self.release(self.write(self.expense_paid()), receiver_name=self.suppliers[0].upper())
+        yield "release into the bank account of a supplier, written with spaces", lambda: self.release(self.write(self.expense_paid()), receiver_account=" ".join(self.row(self.mine).iban))
+        yield "release for a customer whose bank account in the document is a supplier's", self.supplier_iban_behind_customer
+        yield "release for a customer with a supplier's tax number", self.supplier_tax_behind_customer
+        yield "contents changed by a program while the server submits", self.changed_while_submitting
+        yield "release of a transfer that needs none", lambda: self.release(self.write(self.transfer(self.cash, self.bank_ledger)))
+        yield "release of a document that is booked already", lambda: self.release(self.two_people(self.transfer(self.cash, self.bank_ledger)))
+        for status, step in (("Awaiting Review", "review"), ("Awaiting Owner", "decision"), ("Approved", "payment")):
+            for what, change in (("amount", {"amount": 900}), ("receiver", {"receiver": 1}), ("ledger", {"ledger": 1})):
+                yield f"{what} of the document changed before the {step}", lambda s=status, c=change: self.changed_behind(s, **c)
+        yield "document deleted before the payment", self.deleted_behind
+        yield "receiver becomes a supplier before the payment", self.became_supplier
+        yield "our account closed before the payment", self.closed_behind
+        yield "one paper released twice", lambda: [self.release(self.write(self.expense_paid()), evidence_reference="One bill") for _time in range(2)]
+        yield "one document released twice at a time", self.one_document_twice
+        yield "released payment cancelled by hand by a third accountant", self.paid_then_cancelled
+        yield "reversed payment amended and submitted by hand", self.reversed_then_amended
+        yield "release edited after it was sent", lambda: self.edit_release("receiver_account", "1234")
+        yield "release that brings its own approval", self.own_approval
+        yield "release with the server's mark sent by a client", self.sent_mark
+        for person in ("submitted_by", "reviewed_by"):
+            yield f"release decided by the person in {person}", lambda p=person: self.same_person("Awaiting Owner", "Owner", p)
+        yield "release reviewed by the person who submitted it", lambda: self.same_person("Awaiting Review", "Reviewer", "submitted_by")
+        yield "release reviewed by the person who wrote the document", lambda: self.writer_reviews()
         yield "submitted by one who is given the role in between", self.role_in_between
+
+    # -- the release ----------------------------------------------------------------------------------------
+    def with_charges(self):
+        doc = self.book(self.bank_ledger, self.cash)
+        doc["accounts"][0]["debit_in_account_currency"] = 4
+        doc["accounts"].append({"account": self.expense, "cost_center": self.center, "debit_in_account_currency": 1})
+        return {**doc, "cheque_no": "1", "cheque_date": nowdate()}
+
+    def booked(self, doc):
+        return frappe.db.get_value(doc.doctype, doc.name, "docstatus"), frappe.db.count("GL Entry", {"voucher_no": doc.name, "is_cancelled": 0})
+
+    def released_twice(self):
+        doc = self.write(self.expense_paid())
+        name = self.release(doc)
+        again = self.as_person("Reviewer", releases.pay_release, name)
+        expect((self.booked(doc), again.get("already_paid")), ((1, 2), True), "booked once")
+        expect(frappe.db.get_value(doc.doctype, doc.name, ["owner", "modified_by"]), (self.people[FIRST], self.people["Finance Officer"]), "the people in the books")
+
+    def reversed_and_again(self):
+        doc = self.write(self.expense_paid())
+        name = self.release(doc)
+        self.as_person("Owner", releases.reverse_payment_release, name, "Wrong amount")
+        expect((self.booked(doc), frappe.db.get_value(releases.RELEASE, name, "status")), ((2, 0), "Reversed"), "after the reversal")
+        again = frappe.copy_doc(frappe.get_doc(doc.doctype, doc.name))
+        again.amended_from = doc.name
+        self.as_person(FIRST, again.insert)
+        self.release(again)
+
+    def rejected_and_again(self):
+        doc = self.write(self.expense_paid())
+        name = self.release(doc, until="Awaiting Owner", evidence_reference="Bill 9")
+        self.as_person("Owner", releases.decide_payment_release, name, "Rejected", "Too much")
+        expect(self.booked(doc), (0, 0), "after a rejection")
+        self.change_document(doc, amount=3)
+        self.release(frappe.get_doc(doc.doctype, doc.name), evidence_reference="Bill 9")
+        expect(self.booked(doc), (1, 2), "after the second release")
+
+    def shown_truly(self):
+        doc = self.write(self.expense_paid(amount=7))
+        shown = frappe.db.get_value(releases.RELEASE, self.release(doc, until="Awaiting Owner"), ["amount", "currency", "content"], as_dict=True)
+        expect((shown.amount, shown.currency, self.expense in shown.content, self.bank_ledger in shown.content, "7" in shown.content), (7, "EGP", True, True, True), "what the owner reads")
+
+    def by_hand(self, until):
+        doc = self.write(self.expense_paid())
+        self.release(doc, until=until)
+        self.send(doc)
+
+    def change_document(self, doc, amount=None, receiver=None, ledger=None):
+        def change():
+            mine = frappe.get_doc(doc.doctype, doc.name)
+            for row in mine.accounts if amount else ():
+                for side in ("debit_in_account_currency", "credit_in_account_currency", "debit", "credit"):
+                    row.set(side, amount if row.get(side) else 0)
+            if receiver:
+                mine.pay_to_recd_from = "Somebody else"
+            if ledger:
+                next(row for row in mine.accounts if row.account == self.expense).account = self.clearing
+            mine.save()
+
+        self.as_person(FIRST, change)
+
+    def changed_behind(self, status, **change):
+        doc = self.write(self.expense_paid())
+        name = self.release(doc, until=status)
+        self.change_document(doc, **change)
+        self.move_release(name)
+
+    def deleted_behind(self):
+        doc = self.write(self.expense_paid())
+        name = self.release(doc, until="Approved")
+        frappe.delete_doc(doc.doctype, doc.name, force=True, ignore_permissions=True)
+        self.move_release(name)
+
+    def became_supplier(self):
+        doc = self.write(self.expense_paid())
+        name = self.release(doc, until="Approved", receiver_name="Later " + self.key)
+        _new(doctype="Supplier", supplier_name="Later " + self.key, supplier_group=frappe.db.get_value("Supplier Group", {"is_group": 0}))
+        self.move_release(name)
+
+    def closed_behind(self):
+        doc = self.write(self.expense_paid())
+        name = self.release(doc, until="Approved")
+        self.bank_change("Disable", self.ours)
+        self.move_release(name)
+
+    def one_document_twice(self):
+        doc = self.write(self.expense_paid())
+        for _time in range(2):
+            self.release(doc, until="Awaiting Owner")
+
+    def paid_then_cancelled(self):
+        doc = self.write(self.expense_paid())
+        self.release(doc)
+        self.as_person(SECOND, lambda: frappe.get_doc(doc.doctype, doc.name).cancel())
+
+    def supplier_iban_behind_customer(self):
+        account = _new(doctype="Bank Account", account_name="Buyer " + frappe.generate_hash(length=5), bank=self.row(self.mine).bank, party_type="Customer", party=self.buyer, iban=self.row(self.mine).iban)
+        self.release(self.write({**self.to_party("Customer", self.buyer, self.receivable), "party_bank_account": account.name}), receiver_name="Buyer")
+
+    def supplier_tax_behind_customer(self):
+        frappe.db.set_value("Supplier", self.suppliers[0], "tax_id", "T" + self.key)
+        frappe.db.set_value("Customer", self.buyer, "tax_id", "T" + self.key)
+        try:
+            self.release(self.write(self.to_party("Customer", self.buyer, self.receivable)), receiver_name="Buyer")
+        finally:
+            frappe.db.set_value("Customer", self.buyer, "tax_id", None)
+
+    def changed_while_submitting(self):
+        from erpnext.accounts.doctype.journal_entry.journal_entry import JournalEntry
+
+        name, submit = self.release(self.write(self.expense_paid()), until="Approved"), JournalEntry.on_submit
+
+        def changes(entry, *args, **kwargs):
+            entry.pay_to_recd_from = "Somebody else"
+            submit(entry, *args, **kwargs)
+
+        with patch.object(JournalEntry, "on_submit", changes):
+            self.move_release(name)
+
+    def reversed_then_amended(self):
+        doc = self.write(self.expense_paid())
+        self.as_person("Owner", releases.reverse_payment_release, self.release(doc), "x")
+        again = frappe.copy_doc(frappe.get_doc(doc.doctype, doc.name))
+        again.amended_from = doc.name
+        self.as_person(FIRST, again.insert)
+        self.send(again)
+
+    def edit_release(self, field, value):
+        doc = frappe.get_doc(releases.RELEASE, self.release(self.write(self.expense_paid()), until="Awaiting Owner"))
+        doc.set(field, value)
+        self.as_person("Finance Officer", doc.save)
+
+    def own_approval(self):
+        doc = self.write(self.expense_paid())
+        name = self.as_person("Finance Officer", lambda: frappe.get_doc({"doctype": releases.RELEASE, "company": self.company, "voucher_type": doc.doctype, "voucher_no": doc.name, "receiver_name": "x",
+                                                                       "receiver_account": "Cash", "reason": "x", "evidence_reference": "x", "status": "Approved", "decided_by": self.people["Owner"], "seal": "x"}).insert().name)
+        self.as_person("Finance Officer", releases.pay_release, name)
+
+    def sent_mark(self):
+        from frappe import client
+
+        self.as_person(FIRST, client.insert, {**self.expense_paid(), "docstatus": 1, RELEASING: 1, "flags": {RELEASING: 1, "ignore_validate": 1}})
+
+    def same_person(self, status, role, field):
+        name = self.release(self.write(self.expense_paid()), until=status)
+        frappe.db.set_value(releases.RELEASE, name, field, self.people[role])
+        self.move_release(name)
+
+    def writer_reviews(self):
+        name = self.release(self.write(self.expense_paid(), "Reviewer"), until="Awaiting Review")
+        self.move_release(name)
+
+    # -- over HTTP, by a signed-in person and by a program with that person's key -----------------------------
+    def _channel(self, channel, actors):
+        call = lambda role, step, **more: actors[role].call(f"egid_core.api.v1.payment_releases.{step}", name=name, **more)
+        books = lambda: (frappe.db.rollback(), frappe.db.count("Payment Entry", {"docstatus": 1}), frappe.db.count("Journal Entry", {"docstatus": 1}), frappe.db.count("GL Entry"))[1:]
+        doc = self.write(self.expense_paid())
+        frappe.db.commit()
+        before = books()
+        accountant = FIRST if FIRST in actors else "Books"
+        self._said(f"{channel}, {accountant} submits the expense by hand", 403, actors[accountant].call("frappe.client.submit", doc=frappe.get_doc(doc.doctype, doc.name).as_json()))
+        values = {"company": self.company, "voucher_type": doc.doctype, "voucher_no": doc.name, "receiver_name": "Water company", "receiver_account": "Cash", "reason": "Bill"}
+        names = {}
+        for role, actor in actors.items():
+            answer = actor.record(releases.RELEASE, verb="POST", json={**values, "evidence_reference": frappe.generate_hash(length=8)})
+            self._said(f"{channel}, {role} writes a release", 200 if role in self.finance() else 403, answer)
+            names[role] = answer.json()["data"]["name"] if answer.ok else None
+        name = names["Finance Officer"]
+        note = {"decision": "Approved", "note": "x"}
+        for step, right, more in (("submit_payment_release", "Finance Officer", {}), ("review_payment_release", "Reviewer", note), ("decide_payment_release", "Owner", note)):
+            for role in actors:
+                if role != right and not (role in self.finance() and right != "Owner"):
+                    self._said(f"{channel}, {role} tries to {step.split('_')[0]}", 403, call(role, step, **more))
+            if step.startswith("review"):
+                self._said(f"{channel}, the writer reviews the own release", 403, call("Finance Officer", step, **more))
+            self.check(f"HTTP {channel}, paid before the step {step.split('_')[0]}", (417, before), (call("Reviewer", "pay_release").status_code, books()))
+            self._said(f"{channel}, {right} may {step.split('_')[0]}", 200, call(right, step, **more))
+        for role in actors:
+            if role not in self.finance():
+                self._said(f"{channel}, {role} tries to pay", 403, call(role, "pay_release"))
+        self._said(f"{channel}, approved release edited", 403, actors["Finance Officer"].record(releases.RELEASE, name, "PUT", json={"receiver_account": "999"}))
+        self._said(f"{channel}, {accountant} submits the approved expense by hand", 403, actors[accountant].call("frappe.client.submit", doc=frappe.get_doc(doc.doctype, doc.name).as_json()))
+        self.check(f"HTTP {channel}, nothing in the books until now", before, books())
+        first, again = call("Finance Officer", "pay_release"), call("Reviewer", "pay_release")
+        self._said(f"{channel}, Finance Officer pays, without any right on the ledgers", 200, first)
+        self.check(f"HTTP {channel}, asked again: the same booking", (200, True), (again.status_code, again.ok and again.json()["message"].get("already_paid")))
+        frappe.db.rollback()
+        self.check(f"HTTP {channel}, booked once and complete", (1, 2), self.booked(doc))
+        self._said(f"{channel}, {accountant} cancels it by hand", 403, actors[accountant].call("frappe.client.cancel", doctype=doc.doctype, name=doc.name))
+        for role in actors:
+            if role != "Owner":
+                self._said(f"{channel}, {role} tries to reverse", 403, call(role, "reverse_payment_release", note="x"))
+        self._said(f"{channel}, the owner reverses", 200, call("Owner", "reverse_payment_release", note="x"))
+        frappe.db.rollback()
+        self.check(f"HTTP {channel}, reversed as a whole", (2, 0), self.booked(doc))
+
+    def finance(self):
+        return ("Finance Officer", "Reviewer", "Accountant", FIRST, SECOND)
+
+    def _stopped_key(self, keys):
+        doc = self.write(self.expense_paid())
+        name = self.release(doc, until="Approved")
+        frappe.db.commit()
+        frappe.db.set_value("User", self.people["Reviewer"], "enabled", 0)
+        frappe.db.commit()
+        self._said("key, the account of the key was stopped: it releases nothing", 401, keys["Reviewer"].call("egid_core.api.v1.payment_releases.pay_release", name=name))
+        frappe.db.set_value("User", self.people["Reviewer"], "enabled", 1)
+        frappe.db.commit()
+        self.check("HTTP key, nothing in the books", ("Approved", (0, 0)), (frappe.db.get_value(releases.RELEASE, name, "status"), self.booked(doc)))
+
+    # -- two processes -------------------------------------------------------------------------------------------
+    def two_at_once(self):
+        def scene(until="Approved"):
+            doc = self.write(self.expense_paid())
+            name = self.release(doc, until=until)
+            frappe.db.commit()
+            return doc, name
+
+        state = lambda name: frappe.db.get_value(releases.RELEASE, name, "status")
+        pays = lambda name, role="Finance Officer": self.as_person(role, releases.pay_release, name)
+        doc, name = scene()
+        results, _order = _processes(lambda note: pays(name), lambda note: pays(name, "Reviewer"))
+        frappe.db.rollback()
+        self.check("one release paid by two people at the same moment is booked once", ("Paid", (1, 2)), (state(name), self.booked(doc)), results)
+        doc, name = scene()
+        results, _order = _processes(lambda note: pays(name), lambda note: self.as_person("Reviewer", releases.withdraw_payment_release, name, "x"))
+        frappe.db.rollback()
+        self.check("paid and withdrawn at the same moment: only one of them", True, (state(name), self.booked(doc)) in (("Paid", (1, 2)), ("Withdrawn", (0, 0))) and results.count(OK) == 1, results)
+        doc, name = scene("Paid")
+        results, _order = _processes(*[lambda note: self.as_person("Owner", releases.reverse_payment_release, name, "x")] * 2)
+        frappe.db.rollback()
+        self.check("reversed twice at the same moment is reversed once", ("Reversed", (2, 0), [NO, OK]), (state(name), self.booked(doc), sorted(results, reverse=True)))
+        pair = []
+        for _time in range(2):
+            pair.append(self.release(self.write(self.expense_paid()), until="Draft", evidence_reference="twice " + self.key))
+        frappe.db.commit()
+        results, _order = _processes(*[lambda note, n=n: self.as_person("Finance Officer", releases.submit_payment_release, n) for n in pair])
+        frappe.db.rollback()
+        self.check("one paper sent twice at the same moment", [NO, OK], sorted(results, reverse=True))
+        self.edit_against_payment(scene, state, pays)
+
+    def edit_against_payment(self, scene, state, pays):
+        """The document is edited while its release is paid, in both orders."""
+        for first in ("edit", "payment"):
+            doc, name = scene()
+            ready = multiprocessing.get_context("fork").Event()
+            works = {"edit": lambda d=doc: self.change_document(d, amount=900), "payment": lambda n=name: pays(n)}
+
+            def leads(note, first=first, works=works, ready=ready):
+                works[first]()
+                ready.set()
+                frappe.db.sql("select sleep(2)")
+                note("first: is stored now")
+
+            def follows(note, first=first, works=works, ready=ready, doc=doc):
+                frappe.get_doc(doc.doctype, doc.name)  # it has already read the document as it was
+                ready.wait(30)
+                try:
+                    works["payment" if first == "edit" else "edit"]()
+                finally:
+                    note("second: has its answer")
+
+            results, order = _processes(leads, follows)
+            frappe.db.rollback()
+            paid = frappe.db.sql_list("select credit from `tabGL Entry` where voucher_no = %s and account = %s and is_cancelled = 0", (doc.name, self.bank_ledger))
+            wanted = ([OK, NO], "Approved", (0, 0), []) if first == "edit" else ([OK, NO], "Paid", (1, 2), [5])
+            self.check(f"{first} first: the other waits, and only what was approved is booked", (*wanted, ["first: is stored now", "second: has its answer"]), (results, state(name), self.booked(doc), paid, order))
+
+    def broken_off(self):
+        """The entries are written when something fails, or the process dies. Then it is tried again."""
+        from erpnext.accounts.doctype.journal_entry.journal_entry import JournalEntry
+
+        doc = self.write(self.expense_paid())
+        name = self.release(doc, until="Approved")
+        frappe.db.commit()
+        submit = JournalEntry.on_submit
+
+        def breaks(how):
+            def fails(entry, *args, **kwargs):
+                submit(entry, *args, **kwargs)
+                if self.booked(doc)[1] != 2:
+                    raise RuntimeError("the entries are not there, so this proves nothing")
+                if how == "killed":
+                    os.kill(os.getpid(), signal.SIGKILL)
+                frappe.throw("Synthetic failure")
+
+            with patch.object(JournalEntry, "on_submit", fails):
+                self.as_person("Finance Officer", releases.pay_release, name)
+
+        for how, ending in (("failed", NO), ("killed", None)):
+            results, _order = _processes(lambda note, how=how: breaks(how))
+            frappe.db.rollback()
+            self.check(f"{how} after the entries were written: nothing is left", ([ending], "Approved", (0, 0)), (results, frappe.db.get_value(releases.RELEASE, name, "status"), self.booked(doc)))
+        for time_ in ("first", "second"):
+            results, _order = _processes(lambda note: self.as_person("Reviewer", releases.pay_release, name))
+            frappe.db.rollback()
+            self.check(f"tried again, {time_} time", ([OK], "Paid", (1, 2)), (results, frappe.db.get_value(releases.RELEASE, name, "status"), self.booked(doc)))
+
+    def invariant(self):
+        """Every stored document of this run that took money out: an approved request behind it, and different people."""
+        people, wrong, seen = tuple(self.people.values()), [], 0
+        for doctype in ("Payment Entry", "Journal Entry"):
+            for name in frappe.get_all(doctype, {"docstatus": 1, "creation": [">=", self.began], "owner": ["in", people]}, pluck="name"):
+                doc = frappe.get_doc(doctype, name)
+                if needs_release(doc):
+                    seen += 1
+                    row = frappe.db.get_value(releases.RELEASE, {"voucher_no": name, "status": "Paid"}, ["submitted_by", "reviewed_by", "decided_by", "amount"], as_dict=True)
+                    if not row or len({row.submitted_by, row.reviewed_by, row.decided_by}) != 3 or doc.owner in (row.reviewed_by, row.decided_by):
+                        wrong.append(name)
+        self.check(f"every stored document that took money out ({seen}) has its own paid release with three people", (True, []), (seen > 0, wrong))
+        self.check("a refused release left no entries", [], frappe.db.sql_list("""select r.name from `tabEGID Payment Release` r join `tabGL Entry` g on g.voucher_no = r.voucher_no and g.is_cancelled = 0
+            where r.status not in ('Paid') and r.owner in %s and not exists (select 1 from `tabEGID Payment Release` p where p.voucher_no = r.voucher_no and p.status = 'Paid')""", (people,)))
 
     def negative(self):
         doc = self.expense_paid()
@@ -122,9 +463,9 @@ class Attacks(CompanyBanks):
         name = _new(doctype="Shareholder", title="Holder " + self.key, company=self.company).name
         self.two_people(self.to_party("Shareholder", name, self.payable))
 
-    def employee(self):
+    def to_employee(self):
         name = _new(doctype="Employee", first_name="Demo", company=self.company, gender=self.gender(), date_of_birth="1990-01-01", date_of_joining="2020-01-01", status="Active").name
-        self.two_people(self.to_party("Employee", name, self.payable))
+        return self.to_party("Employee", name, self.payable)
 
     def gender(self):
         return frappe.db.get_value("Gender", {}) or _new(doctype="Gender", gender="Demo").name
@@ -276,6 +617,15 @@ class Attacks(CompanyBanks):
     # -- the same tools in lawful use --------------------------------------------------------------------
     def lawful(self):
         yield "approved advance to a supplier matched with a later invoice", self.matched
+        yield "expense through a release", lambda: self.release(self.write(self.expense_paid()))
+        yield "expense from cash through a release", lambda: self.release(self.write(self.expense_paid(self.cash)))
+        yield "customer refunded with a payment entry through a release", lambda: self.release(self.write(self.to_party("Customer", self.buyer, self.receivable)), receiver_name="Buyer")
+        yield "employee paid through a release", lambda: self.release(self.write(self.to_employee()), receiver_name="Demo")
+        yield "transfer with bank charges through a release", lambda: self.release(self.write(self.with_charges()))
+        yield "asked again after it was paid: one booking, one answer", self.released_twice
+        yield "wrong booking reversed by the owner, then written again and released again", self.reversed_and_again
+        yield "after a rejection the draft is corrected and asked again", self.rejected_and_again
+        yield "the owner reads the entries of the document itself", self.shown_truly
         yield "supplier's credit for returned goods matched with an invoice", self.matched_return
         yield "transfer between our accounts by two people", lambda: self.two_people(self.transfer(self.cash, self.bank_ledger))
         yield "transfer cancelled by the person who did not book it, then amended by two", self.amended_transfer
@@ -376,6 +726,11 @@ def run():
     suite = Attacks()
     suite.prepare()
     suite.run_cases()
+    frappe.clear_cache()  # one case changed somebody's roles, and Redis does not roll back
+    suite.over_http()
+    suite.two_at_once()
+    suite.broken_off()
+    suite.invariant()
     print("known ways that are still open:", suite.open)
     print("attack checks", suite.count, "failed", len(suite.failed))
     if suite.failed:

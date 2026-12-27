@@ -51,6 +51,7 @@ A client and a company have almost no row here on purpose: they work through the
 | EGID Log Seal | R | R | · | · | · | · | R | · | · | · | · | · | · |
 | EGID Operating Workflow Template | · | RCW | RCW | R | · | · | R | · | · | · | · | · | · |
 | EGID Partner Company | R | R | RCWD | R | R | · | R | · | · | · | · | · | · |
+| EGID Payment Release | R | · | · | · | · | RCWD | · | · | · | · | · | · | · |
 | EGID Project | R | RCW | RCW | RCW | · | R | R | · | · | · | · | · | · |
 | EGID Project Drawing | R | · | RCWD | R | · | · | R | · | · | · | · | · | · |
 | EGID Project Stage Template | · | RCW | RCW | R | · | · | R | · | · | · | · | · | · |
