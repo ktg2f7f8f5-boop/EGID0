@@ -74,7 +74,7 @@
   const fromItem = (row) => ({ ar: row.title_ar, en: row.title_en, descAr: short(row.details_ar), descEn: short(row.details_en) });
   const VIEWS = ["home", "opps", "map", "services", "consult", "store", "calc", "lic", "supply", "rooms", "deal", "projects", "workspace", "comms", "entities9", "news", "export", "acc", "settings", "more"];
   function groups() {
-    const lists = content.classification || [];
+    const lists = (content.classification || []).filter((row) => row.kind !== "Building Ratio");
     const kinds = [...new Set(lists.map((row) => row.kind))].map((kind) => [KINDS[kind] || [kind, kind], lists.filter((row) => row.kind === kind).map((row) => ({ ar: row.title_ar, en: row.title_en }))]);
     return [
       [["المصطلحات", "Terms"], items("Glossary Term").map(fromItem)],
