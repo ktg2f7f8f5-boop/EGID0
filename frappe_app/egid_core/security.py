@@ -21,7 +21,7 @@ INTERNAL_ACTOR_ROLES = {
     "EGID Brokerage Officer", "EGID Read Only Auditor",
     "EGID AI Operations Manager", "EGID AI Agent Supervisor",
 }
-EXTERNAL_ACTOR_ROLES = {"EGID Client", "EGID Expert", "EGID Consultant"}
+EXTERNAL_ACTOR_ROLES = {"EGID Client", "EGID Expert", "EGID Consultant", "EGID Company"}
 
 
 def has_conflicted_egid_roles(roles):
@@ -35,7 +35,7 @@ def has_conflicted_egid_roles(roles):
         return True
     if internal and external:
         return True
-    if "EGID Client" in external and len(external) > 1:
+    if external.intersection({"EGID Client", "EGID Company"}) and len(external) > 1:
         return True
     return False
 
@@ -69,6 +69,15 @@ def require_egid_client(action="client_submission"):
         or has_conflicted_egid_roles(roles)
     ):
         _deny(action, user, roles, "client_role_missing_or_conflicted")
+    return user
+
+
+def require_egid_company(action="company_portal"):
+    """Require a company-only identity: it answers its own assignments and reaches nothing else."""
+    user = frappe.session.user
+    roles = _roles_for(user)
+    if user in {"Guest", "Administrator"} or "EGID Company" not in roles or has_conflicted_egid_roles(roles):
+        _deny(action, user, roles, "company_role_missing_or_conflicted")
     return user
 
 

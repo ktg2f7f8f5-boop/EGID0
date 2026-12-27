@@ -121,6 +121,7 @@
     return context;
   }
   const isClient = () => Boolean(context && context.capabilities && context.capabilities.view_own_portal);
+  const isCompany = () => Boolean(context && context.capabilities && context.capabilities.view_company_portal);
 
   function loadOverview(force) {
     if (force) { overview = null; overviewRequest = null; }
@@ -548,6 +549,7 @@
     }
     (context ? Promise.resolve(context) : loadContext()).then((ctx) => {
       if (!ctx.authenticated) return signInPanel() + (name === "workspace" ? exampleRequests() : "");
+      if (isCompany()) return companyPanel();
       if (!isClient()) return staffPanel();
       return loadOverview().then(build);
     }).catch((error) => `<div class="card"><h3>${tr("تعذر تحميل بياناتك", "Could not load your records")}</h3>
@@ -555,8 +557,20 @@
       .then((html) => {
         if (!panel.isConnected) return;
         panel.innerHTML = html;
-        if (name === "acc") refreshAccountCounts(page);
+        if (name === "acc" && isCompany()) companyAccount(page);
+        else if (name === "acc") refreshAccountCounts(page);
       });
+  }
+
+  // A company account has no projects, requests or bookings, so its page shows only its own work first.
+  function companyAccount(page) {
+    const card = page.querySelector(":scope > .dark-card");
+    if (card) {
+      card.querySelector(".tier-tag").textContent = tr("حساب شركة", "Company account");
+      card.querySelector("h3").textContent = tr("شركة متعاونة مع EGID", "EGID partner company");
+      card.after(page.querySelector("#egid-live-journey"));
+    }
+    page.querySelectorAll('.kpi3, .cell[data-go="workspace"], .cell[data-go="projects"], .cell[data-go="consult"]').forEach(hide);
   }
 
   function refreshAccountCounts(page) {
@@ -707,7 +721,7 @@
       });
     }
     // Visitor analytics are for staff, not customers or guests.
-    if (!context || !context.authenticated || isClient()) {
+    if (!context || !context.authenticated || isClient() || isCompany()) {
       page.querySelectorAll('.v13-page-actions button[onclick="openPrintExportHub()"]').forEach(hide);
     }
     page.querySelectorAll(".crumb-mid").forEach((node) => {
@@ -888,7 +902,7 @@
   // The bell shows this account's own notices from the server.
   let notices = null;
   function loadNotices() {
-    if (!isClient()) return Promise.resolve();
+    if (!isClient() && !isCompany()) return Promise.resolve();
     return api.getMyNotices().then((data) => {
       notices = data;
       const badge = document.getElementById("bellN");
@@ -898,7 +912,7 @@
   async function openNotices() {
     const title = "🔔 " + tr("الإشعارات", "Notifications");
     if (!context) await loadContext().catch(() => {});
-    if (!isClient()) { showSheet(title, context && context.authenticated ? staffPanel() : signInPanel()); return; }
+    if (!isClient() && !isCompany()) { showSheet(title, context && context.authenticated ? staffPanel() : signInPanel()); return; }
     try {
       await loadNotices();
       showSheet(title, `<div data-egid-fixed><div class="group">${notices.items.length ? notices.items.map((item) => `<div class="cell" data-go="${item.about === "project" ? "projects" : "acc"}">
@@ -914,18 +928,63 @@
       const { messages } = await api.getRequestMessages(name);
       showSheet(tr("رسائل الطلب", "Request messages") + " · " + esc(name), `<div data-egid-fixed>
         ${messages.length ? messages.map((item) => `<div style="margin:0 0 8px;padding:10px 12px;border-radius:12px;border:1px solid ${item.from_egid ? "var(--gold)" : "var(--line)"}">
-          <small style="color:var(--sec)">${item.from_egid ? tr("رد رسمي من EGID", "Official EGID reply") : tr("رسالتك", "Your message")} · ${esc(minute(item.sent_on))}</small>
+          <small style="color:var(--sec)">${item.from_company ? tr("رد الشركة عبر EGID", "Company reply through EGID") : item.from_egid ? tr("رد رسمي من EGID", "Official EGID reply") : tr("رسالتك", "Your message")} · ${esc(minute(item.sent_on))}</small>
           <div style="white-space:pre-wrap;margin-top:3px">${esc(item.body)}</div></div>`).join("") : empty(tr("لا توجد رسائل بعد", "No messages yet"))}
-        <textarea id="egid-message-body" rows="4" style="margin:8px 0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;padding:10px 12px;font:inherit;width:100%" maxlength="5000" aria-label="${tr("رسالتك", "Your message")}" placeholder="${tr("اكتب رسالتك إلى فريق EGID", "Write to the EGID team")}"></textarea>
+        ${contactRule()}<textarea id="egid-message-body" rows="4" style="margin:8px 0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;padding:10px 12px;font:inherit;width:100%" maxlength="5000" aria-label="${tr("رسالتك", "Your message")}" placeholder="${tr("اكتب رسالتك إلى فريق EGID", "Write to the EGID team")}"></textarea>
         <button class="btn" type="button" data-egid-send-message="${esc(name)}">${tr("إرسال الرسالة", "Send message")}</button></div>`);
     } catch (error) { toastM(esc(error.message)); }
+  }
+  // The company sees its assignments and its conversation with EGID, never the client.
+  const contactRule = () => `<p class="note">🔒 ${tr("ممنوع كتابة أرقام أو عناوين أو إيميلات أو لينكات. الرسالة المخالفة لا تصل، ويوصل تنبيه لفريق EGID.", "Phone numbers, addresses, emails and links are not allowed. Such a message is not delivered, and the EGID team is alerted.")}</p>`;
+  const blockedNotice = (result) => {
+    const box = document.getElementById("egid-message-body");
+    let note = document.getElementById("egid-message-blocked");
+    if (!note) {
+      note = document.createElement("p");
+      note.id = "egid-message-blocked";
+      note.className = "note";
+      note.setAttribute("role", "alert");
+      note.style.cssText = "border:1px solid #c0392b;border-radius:12px;padding:10px 12px";
+      box.before(note);
+    }
+    note.textContent = "⛔ " + result.message;
+  };
+  async function companyPanel() {
+    const { company, items } = await api.getMyAssignments();
+    return `<div class="hdr">🏭 ${esc(company)} · ${tr("الطلبات المسندة إليكم", "Your assigned requests")}</div><div class="group">${items.length ? items.map((item) => `<button type="button" class="cell" data-egid-assignment="${esc(item.name)}" style="display:block;width:100%;text-align:start;background:none;color:inherit;font:inherit">
+      <b>${esc(item.assignment_title)}</b><small style="display:block;color:var(--sec);margin-top:3px">${esc(item.name)} · ${item.status === "Open" ? tr("مفتوح", "Open") : tr("مغلق", "Closed")}</small></button>`).join("") : empty(tr("لا توجد طلبات مسندة إليكم الآن.", "No requests are assigned to you now."))}</div>
+      <p class="note">${tr("ردكم يراجعه موظف EGID ثم يصل إلى العميل. بيانات العميل محفوظة لدى EGID.", "An EGID officer reviews your reply, then it reaches the client. The client's details stay with EGID.")}</p>`;
+  }
+  const COMPANY_STATUS = { New: ["قيد مراجعة EGID", "Under EGID review"], "Passed On": ["وصلت إلى العميل", "Delivered to the client"], Returned: ["أعادها EGID", "Returned by EGID"] };
+  async function openAssignment(name) {
+    try {
+      const data = await api.getCompanyMessages(name);
+      showSheet(esc(data.title), `<div data-egid-fixed><div class="card"><p class="note" style="white-space:pre-wrap">${esc(data.brief)}</p></div>
+        ${data.messages.map((item) => `<div style="margin:0 0 8px;padding:10px 12px;border-radius:12px;border:1px solid ${item.from_egid ? "var(--gold)" : "var(--line)"}">
+          <small style="color:var(--sec)">${item.from_egid ? tr("من خلال EGID", "Through EGID") : tr("رسالتكم", "Your message") + " · " + tr(...COMPANY_STATUS[item.status])} · ${esc(minute(item.sent_on))}</small>
+          <div style="white-space:pre-wrap;margin-top:3px">${esc(item.body)}</div>${item.reason ? `<small>${tr("السبب", "Reason")}: ${esc(item.reason)}</small>` : ""}</div>`).join("") || empty(tr("لا توجد رسائل بعد", "No messages yet"))}
+        ${data.open ? `${contactRule()}<textarea id="egid-message-body" rows="4" style="margin:8px 0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;padding:10px 12px;font:inherit;width:100%" maxlength="5000" aria-label="${tr("ردكم", "Your reply")}" placeholder="${tr("اكتبوا ردكم", "Write your reply")}"></textarea>
+        <button class="btn" type="button" data-egid-send-company="${esc(name)}">${tr("إرسال للمراجعة", "Send for review")}</button>` : `<p class="note">${tr("هذا الطلب مغلق.", "This request is closed.")}</p>`}</div>`);
+    } catch (error) { toastM(esc(error.message)); }
+  }
+  async function sendCompanyMessage(node) {
+    const body = value("egid-message-body");
+    if (!body) { toastM(tr("اكتب الرسالة أولًا.", "Write the message first.")); return; }
+    node.disabled = true;
+    try {
+      const result = await api.sendCompanyMessage(node.dataset.egidSendCompany, body);
+      if (result.blocked) { node.disabled = false; blockedNotice(result); return; }
+      toastM(tr("أُرسل ردكم لمراجعة EGID.", "Your reply was sent for EGID review."));
+      await openAssignment(node.dataset.egidSendCompany);
+    } catch (error) { node.disabled = false; toastM(tr("لم تُرسل الرسالة: ", "The message was not sent: ") + esc(error.message)); }
   }
   async function sendMessage(node) {
     const body = value("egid-message-body");
     if (!body) { toastM(tr("اكتب الرسالة أولًا.", "Write the message first.")); return; }
     node.disabled = true;
     try {
-      await api.sendRequestMessage(node.dataset.egidSendMessage, body);
+      const result = await api.sendRequestMessage(node.dataset.egidSendMessage, body);
+      if (result.blocked) { node.disabled = false; blockedNotice(result); return; }
       toastM(tr("تم إرسال رسالتك.", "Your message was sent."));
       await openMessages(node.dataset.egidSendMessage);
     } catch (error) { node.disabled = false; toastM(tr("لم تُرسل الرسالة: ", "The message was not sent: ") + esc(error.message)); }
@@ -999,6 +1058,7 @@
       return;
     }
     if (!context.authenticated) { showSheet(tr("تسجيل الدخول", "Sign in"), signInPanel()); return; }
+    if (isCompany()) { toastM(tr("حساب الشركة للرد على الطلبات المسندة فقط.", "A company account only answers its assigned requests.")); return; }
     if (!isClient()) { showSheet(tr("حساب تشغيل", "Staff account"), staffPanel()); return; }
     draft = next;
     const input = 'style="width:100%"';
@@ -1175,6 +1235,8 @@
     ["[data-egid-reload]", () => { overviewRequest = null; context = null; rerender(); }],
     ["[data-egid-notices-read]", () => api.markNoticesRead().then(loadNotices).then(() => closeAll()).catch((error) => toastM(esc(error.message)))],
     ["[data-egid-messages]", (node) => openMessages(node.dataset.egidMessages)],
+    ["[data-egid-assignment]", (node) => openAssignment(node.dataset.egidAssignment)],
+    ["[data-egid-send-company]", (node) => sendCompanyMessage(node)],
     ["[data-egid-send-message]", (node) => sendMessage(node)],
     ["[data-egid-expert]", (node) => openExpert(node.dataset.egidExpert)],
     ["[data-egid-book-expert]", (node) => bookExpert(node.dataset.egidBookExpert)],

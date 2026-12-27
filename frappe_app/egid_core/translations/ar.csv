@@ -2126,3 +2126,55 @@ Automated AI programs may not use this site.,غير مسموح لبرامج ال
 "Too many requests. Wait a minute, then try again.",طلبات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.
 API keys are closed on this site.,مفاتيح الربط البرمجي مغلقة على هذا الموقع.
 You have used all your assistant questions for today.,استخدمت كل أسئلة المساعد المتاحة لك اليوم.
+EGID Company Assignment,إسناد طلب لشركة
+Title for the Company,العنوان الظاهر للشركة
+Awaiting Approval,بانتظار الموافقة
+What the Company Sees,ما تراه الشركة
+"Write the need only. The client's name, phone, email and address stay with EGID.",اكتب الاحتياج فقط. اسم العميل وهاتفه وبريده وعنوانه تبقى لدى EGID.
+EGID Partner Company,شركة متعاونة مع EGID
+Services and Products,الخدمات والمنتجات
+Authorized Representative,الممثل المفوض
+Representative Name,اسم الممثل
+Representative Email,بريد الممثل
+The company signs in with this email after the review.,تدخل الشركة بهذا البريد بعد المراجعة.
+Sign-in Account,حساب الدخول
+Company Reply,رد شركة
+Passed On,تم تمريرها
+Blocked Contact Details,بيانات التواصل المحظورة
+EGID Company Message,رسالة شركة
+Company Assignment,إسناد الشركة
+From Company,من الشركة
+To Company,إلى الشركة
+Client Conversation Message,الرسالة في محادثة العميل
+A message on request {0} was blocked: it carried contact details,حُظرت رسالة على الطلب {0} لأنها تحتوي بيانات تواصل
+Repeated attempts to exchange contact details on request {0},محاولات متكررة لتبادل بيانات التواصل على الطلب {0}
+A company replied to your request {0} through EGID.,وصلك رد من شركة على طلبك {0} من خلال EGID.
+A company message on request {0} awaits your review,رسالة شركة على الطلب {0} تنتظر مراجعتك
+Your message on assignment {0} was returned with a reason,أُعيدت رسالتك على الإسناد {0} مع ذكر السبب
+EGID sent you a message on assignment {0}.,أرسلت لك EGID رسالة على الإسناد {0}.
+EGID assigned you a request: {0}.,أسندت إليك EGID طلبًا: {0}.
+Assignment {0} was closed.,أُغلق الإسناد {0}.
+This text names the other side or shows their details. Remove that first.,النص يذكر اسم الطرف الآخر أو بياناته. احذفها أولًا.
+"Your message was not delivered. It contains: {0}. Phone numbers, emails, links and addresses are not allowed in the conversation. EGID was notified.",لم تصل رسالتك لأنها تحتوي: {0}. غير مسموح بتبادل الأرقام أو الإيميلات أو اللينكات أو العناوين داخل المحادثة. تم تنبيه فريق EGID.
+Remove the contact details first: {0},احذف بيانات التواصل أولًا: {0}
+This request is already assigned to this company.,هذا الطلب مسند بالفعل إلى هذه الشركة.
+This email already belongs to another company.,هذا البريد مسجل لشركة أخرى.
+The account is ready. No email was sent; the representative sets a password from “Forgot password” once email works.,الحساب جاهز. لم يُرسل بريد؛ يضبط الممثل كلمة المرور من «نسيت كلمة المرور» بعد تفعيل البريد.
+The company account is not active.,حساب الشركة غير مفعّل.
+This assignment was not found in your account.,لم يُعثر على هذا الإسناد في حسابك.
+This assignment is closed.,هذا الإسناد مغلق.
+Choose an assignment of the same request.,اختر إسنادًا لنفس الطلب.
+This email already belongs to an account of another kind. Use a separate email for the company.,هذا البريد مستخدم لحساب من نوع آخر. استخدم بريدًا مستقلًا للشركة.
+Review Company,مراجعة الشركة
+Decide Assignment,قرار الإسناد
+Write to the Company,كتابة رسالة للشركة
+Close Assignment,إغلاق الإسناد
+Pass to the Client,تمرير إلى العميل
+Return to the Company,إعادة إلى الشركة
+Pass to the Company,تمرير إلى الشركة
+Phone Number,رقم هاتف
+Email Address,بريد إلكتروني
+Link,رابط
+Address,عنوان
+Company assignments,إسنادات الشركات
+Company messages,رسائل الشركات

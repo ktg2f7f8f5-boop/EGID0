@@ -13,6 +13,7 @@ DECISIONS = {
         ("Company employees", "EGID Company Member", {"status": "Awaiting Owner"}),
         ("Shared access between colleagues", "EGID Shared Access", {"status": "Awaiting Owner"}),
         ("Official replies to clients", "EGID Request Message", {"kind": "Official Reply", "status": "Reviewed"}),
+        ("Company assignments", "EGID Company Assignment", {"status": "Awaiting Approval"}),
         ("Consultation fees after finance review", "EGID Service Request", {"finance_review_status": "Approved", "owner_approval_status": "Awaiting Finance Review"}),
         ("Brokerage receipts", "EGID Brokerage Payment Receipt", {"owner_approval_status": "Pending Owner Approval"}),
         ("Opportunities awaiting owner approval", "EGID Industrial Asset", {"approval_status": "Awaiting Owner"}),
@@ -22,6 +23,8 @@ DECISIONS = {
     "EGID Project Manager": (
         ("New requests", "EGID Service Request", {"status": "Received"}),
         ("Client messages", "EGID Request Message", {"kind": "Client Message", "status": "New"}),
+        ("Company messages", "EGID Company Message", {"status": "New"}),
+        ("Company assignments", "EGID Company Assignment", {"status": "Awaiting Approval"}),
         ("Company employees", "EGID Company Member", {"status": "Draft"}),
         ("Shared access between colleagues", "EGID Shared Access", {"status": "Draft"}),
         ("Opportunities awaiting supervisor review", "EGID Industrial Asset", {"approval_status": "Awaiting Supervisor"}),

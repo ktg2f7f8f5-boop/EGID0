@@ -16,9 +16,9 @@ ACTORS = {
     "org_a": ("EGID Client", "Website User"), "org_b": ("EGID Client", "Website User"),
     "finance": ("EGID Finance Officer", "System User"), "owner": ("EGID Owner", "System User"),
     "expert": ("EGID Expert", "System User"), "verifier": ("EGID Verification Officer", "System User"),
-    "manager": ("EGID Project Manager", "System User"),
+    "manager": ("EGID Project Manager", "System User"), "company": ("EGID Company", "Website User"),
 }
-OUTSIDERS = ("org_a", "guest")
+OUTSIDERS = ("org_a", "company", "guest")
 
 
 class Actor:

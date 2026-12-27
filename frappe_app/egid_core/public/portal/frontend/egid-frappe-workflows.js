@@ -459,6 +459,7 @@
     "EGID Project Manager": ["مدير المشروعات", "Project Manager"],
     "EGID Consultant": ["مستشار", "Consultant"],
     "EGID Expert": ["خبير خارجي", "External Expert"],
+    "EGID Company": ["شركة متعاونة", "Partner company"],
     "EGID Read Only Auditor": ["مراجع اطلاع فقط", "Read-only Auditor"],
     "EGID AI Operations Manager": ["مدير عمليات الذكاء الاصطناعي", "AI Operations Manager"],
     "EGID AI Agent Supervisor": ["مشرف وكلاء الذكاء الاصطناعي", "AI Agent Supervisor"]

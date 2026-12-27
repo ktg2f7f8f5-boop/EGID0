@@ -1,0 +1,132 @@
+{
+ "doctype": "DocType",
+ "name": "EGID Company Message",
+ "module": "EGID Services",
+ "custom": 0,
+ "istable": 0,
+ "track_changes": 1,
+ "autoname": "format:EGID-CMSG-{YYYY}-{#####}",
+ "title_field": "assignment",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "fields": [
+  {
+   "fieldname": "assignment",
+   "label": "Company Assignment",
+   "fieldtype": "Link",
+   "options": "EGID Company Assignment",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "kind",
+   "label": "Message Type",
+   "fieldtype": "Select",
+   "options": "From Company\nTo Company",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "options": "New\nPassed On\nReturned\nSent\nBlocked",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "body",
+   "label": "Message Text",
+   "fieldtype": "Text",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "blocked_for",
+   "label": "Blocked Contact Details",
+   "fieldtype": "Small Text",
+   "read_only": 1
+  },
+  {
+   "fieldname": "steps_section",
+   "label": "Review",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "author",
+   "label": "Written By",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "reviewed_by",
+   "label": "Reviewed By",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "reviewed_on",
+   "label": "Reviewed On",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "request_message",
+   "label": "Client Conversation Message",
+   "fieldtype": "Link",
+   "options": "EGID Request Message",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "decision_reason",
+   "label": "Reason",
+   "fieldtype": "Small Text",
+   "read_only": 1,
+   "no_copy": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "EGID Project Manager",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "EGID Brokerage Officer",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "EGID Verification Officer",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "EGID Owner",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "EGID Read Only Auditor",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1
+  }
+ ]
+}

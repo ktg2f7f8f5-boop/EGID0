@@ -181,6 +181,31 @@ if (!window.egidRecordActions) {
       submit("EGID Handover Certificate", ["Draft", "Returned"]),
       { label: "Decide Handover", method: "contracting.decide_handover", roles: OWNER, when: (doc) => doc.status === "Awaiting Owner", fields: ruling },
     ],
+    "EGID Partner Company": [
+      { label: "Submit for Approval", method: "partners.submit_company", roles: MANAGER, when: (doc) => ["Draft", "Rejected", "Suspended"].includes(doc.status) },
+      { label: "Review Company", method: "partners.review_company", roles: VERIFIER, when: (doc) => doc.status === "Awaiting Review",
+        fields: () => [pick("decision", "Decision", ["Active", "Rejected"]), field("note", "Note", "Small Text")] },
+      { label: "Suspend", method: "partners.suspend_company", roles: MANAGER, when: (doc) => doc.status === "Active", fields: () => [field("note", "Reason", "Small Text")] },
+    ],
+    "EGID Company Assignment": [
+      { label: "Submit for Approval", method: "partners.submit_assignment", roles: MANAGER, when: (doc) => ["Draft", "Returned"].includes(doc.status) },
+      { label: "Decide Assignment", method: "partners.decide_assignment", roles: [...OWNER, ...MANAGER], when: (doc) => doc.status === "Awaiting Approval", fields: ruling },
+      { label: "Write to the Company", method: "partners.write_to_company", roles: [...MANAGER, ...BROKER], when: (doc) => doc.status === "Open",
+        fields: () => [field("body", "Message Text", "Text")] },
+      { label: "Show messages", roles: [...MANAGER, ...BROKER, ...OWNER, ...VERIFIER], run: (doc) => frappe.set_route("List", "EGID Company Message", { assignment: doc.name }) },
+      { label: "Close Assignment", method: "partners.close_assignment", roles: MANAGER, when: (doc) => doc.status === "Open", fields: () => [field("note", "Reason", "Small Text")] },
+    ],
+    "EGID Company Message": [
+      { label: "Pass to the Client", method: "partners.pass_to_client", roles: [...MANAGER, ...BROKER], when: (doc) => doc.kind === "From Company" && doc.status === "New",
+        fields: (doc) => [field("body", "Message Text", "Text", { default: doc.body })] },
+      { label: "Return to the Company", method: "partners.return_to_company", roles: [...MANAGER, ...BROKER], when: (doc) => doc.kind === "From Company" && doc.status === "New",
+        fields: () => [field("reason", "Reason", "Small Text")] },
+    ],
+    "EGID Request Message": [
+      { label: "Pass to the Company", method: "partners.pass_to_company", roles: [...MANAGER, ...BROKER], when: (doc) => doc.kind === "Client Message" && ["New", "Read"].includes(doc.status),
+        fields: (doc) => [field("assignment", "Company Assignment", "Link", { options: "EGID Company Assignment",
+          get_query: () => ({ filters: { service_request: doc.service_request, status: "Open" } }) }), field("body", "Message Text", "Text", { default: doc.body })] },
+    ],
     "EGID Site Item": [
       { label: "Approve Content", method: "site_content.approve_item", roles: OWNER, when: (doc) => doc.review_status === "Under Review" },
     ],
