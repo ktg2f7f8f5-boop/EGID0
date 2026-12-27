@@ -2,14 +2,19 @@
 
 Run with: bench --site <site> execute egid_core.tests.takeover_acceptance.run    (disposable sites only, the web server must run)
 """
+from contextlib import contextmanager
+
 import frappe
 
+from egid_core import money_seats
 from egid_core.api.v1 import payment_releases as releases
 from egid_core.tests.money_attack_acceptance import FIRST, Attacks
 from egid_core.tests.payment_acceptance import NO, OK, _new, _raw
 from egid_core.tests.tenant_acceptance import BASE, Actor
 
 USER = "frappe.core.doctype.user.user."
+SEATS = "egid_core.api.v1.money_seats."
+PARENTS = ("User", money_seats.SEAT)
 DECIDE = "egid_core.api.v1.payment_releases.decide_payment_release"
 
 
@@ -102,7 +107,42 @@ class Takeovers(Attacks):
         self.done(program.call("frappe.auth.get_logged_user", "GET"))
         return program
 
+    def own_link(self):
+        """A forgotten password: the link from the e-mail, which an administrator may have read."""
+        owner = self.fresh("EGID Owner")
+        key = frappe.get_doc("User", owner)._reset_password(send_email=False).split("key=")[1].split("&")[0]
+        frappe.db.commit()
+        taken = Actor("link")
+        self.done(taken.call(USER + "update_password", key=key, new_password="Taken-" + self.password))
+        return self.signs_in(owner, "Taken-" + self.password)
+
+    def seat_written(self):
+        """A seat written by the administrator, with every right that an administrator can give."""
+        self.done(self.admin.record("Custom DocPerm", verb="POST", json={"parent": money_seats.SEAT, "role": "System Manager", "permlevel": 0, "read": 1, "write": 1, "create": 1}))
+        puppet = self.fresh("Employee")
+        self.done(self.admin.call(USER + "bulk_add_roles", users=[puppet], roles=["EGID Owner"]))
+        self.done(self.admin.record(money_seats.SEAT, verb="POST", json={"account": puppet, "status": "Confirmed", "seal": money_seats.fingerprint(puppet)}))
+        return self.signs_in(puppet, self.password)
+
+    def seat_moved(self):
+        """The confirmed seat of the owner is pointed at another account."""
+        owner, puppet = self.fresh("EGID Owner"), self.fresh("Employee")
+        self.done(self.admin.call(USER + "bulk_add_roles", users=[puppet], roles=["EGID Owner"]))
+        seat = frappe.db.get_value(money_seats.SEAT, {"account": owner, "status": "Confirmed"})
+        self.done(self.admin.call("frappe.client.set_value", doctype=money_seats.SEAT, name=seat, fieldname="account", value=puppet))
+        return self.signs_in(puppet, self.password)
+
+    def own_puppets(self):
+        """Two accounts of the administrator: one confirms the other."""
+        first = self.role_given()
+        answer = self.done(first.call(SEATS + "ask_for_money_seat", password="Taken-" + self.password, new_password="Again-" + self.password)).json()["message"]
+        second = self.role_given()
+        self.done(second.call(SEATS + "decide_money_seat", name=answer["name"], code=answer["code"], decision="Confirmed", note="ok"))
+        return first
+
     WAYS = {
+        "owner's password renewed by the link of an e-mail": own_link, "a seat written by the administrator": seat_written, "a confirmed seat moved to another account": seat_moved,
+        "two accounts of one administrator confirm each other": own_puppets,
         "owner's password changed": password_of_owner, "owner's password written in the user record": password_in_the_record,
         "owner role given to a new account": role_given, "owner role given in bulk": role_in_bulk, "owner role given by a role profile": role_by_profile,
         "owner's account renamed and taken": renamed, "acting as the owner (impersonate)": impersonated,
@@ -121,6 +161,105 @@ class Takeovers(Attacks):
             self.check(f"attack: {label}", NO, OK if frappe.db.get_value(releases.RELEASE, release, "status") == "Approved" else NO, why[:230])
             frappe.db.commit()
 
+    # -- the seat itself -------------------------------------------------------------------------------------
+    def can_pay(self, actor):
+        """The first step of a payment, on a record that does not exist: 404 means that the person got past the guard."""
+        return {404: OK, 403: NO}.get(actor.call("egid_core.api.v1.payment_releases.pay_release", name="none").status_code, "?")
+
+    def newcomer(self):
+        """Hired today: the administrator opened the account and knows its first password."""
+        name = f"new-{frappe.generate_hash(length=8)}@egid.test"
+        self.done(self.admin.record("User", verb="POST", json={"email": name, "first_name": "New", "send_welcome_email": 0, "new_password": "First-" + self.password, "roles": [{"role": "EGID Finance Officer"}]}))
+        return name, Actor("newcomer", name, "First-" + self.password)
+
+    def seats(self):
+        owner, finance = Actor("owner", self.people["Owner"], self.password), Actor("finance", self.people["Finance Officer"], self.password)
+        name, person = self.newcomer()
+        self.check("a new finance officer cannot pay yet", NO, self.can_pay(person))
+        self.check("and sees why", "Not Confirmed", person.call(SEATS + "my_money_seat", "GET").json()["message"]["status"])
+        self.check("asked with the wrong password", False, person.call(SEATS + "ask_for_money_seat", password="wrong", new_password="Own-" + self.password).ok)
+        self.check("asked with the password that the administrator knows", False, person.call(SEATS + "ask_for_money_seat", password="First-" + self.password, new_password="First-" + self.password).ok)
+        seat = person.call(SEATS + "ask_for_money_seat", password="First-" + self.password, new_password="Own-" + self.password).json()["message"]
+        person = Actor("newcomer", name, "Own-" + self.password)
+        self.check("asked, not confirmed: still no payment", NO, self.can_pay(person))
+        decide = lambda actor, code, decision="Confirmed": actor.call(SEATS + "decide_money_seat", name=seat["name"], code=code, decision=decision, note="spoke to them")
+        self.check("confirmed by the holder", 403, decide(person, seat["code"]).status_code)
+        self.check("confirmed by another finance officer", 403, decide(finance, seat["code"]).status_code)
+        self.check("confirmed by the administrator", 403, decide(self.admin, seat["code"]).status_code)
+        self.check("confirmed with a wrong code", 403, decide(owner, "00000000" if seat["code"] != "00000000" else "11111111").status_code)
+        self.check("the code is not shown in the record", False, seat["code"] in owner.record(money_seats.SEAT, seat["name"]).text)
+        self.check("lawful: confirmed by the owner with the code", 200, decide(owner, seat["code"]).status_code)
+        self.check("lawful: now the new officer reaches the payment", OK, self.can_pay(person))
+        self.check("lawful: signed out and in again", OK, self.can_pay(Actor("newcomer", name, "Own-" + self.password)))
+        self.check("lawful: the holder changes the password and stays confirmed", (True, OK), (
+            person.call(USER + "update_password", old_password="Own-" + self.password, new_password="Next-" + self.password, logout_all_sessions=1).ok, self.can_pay(person)))
+        self.check("lawful: also in a new session", OK, self.can_pay(Actor("newcomer", name, "Next-" + self.password)))
+        self.check("lawful: the holder changes their name and telephone", OK, (self.done(self.admin.record("User", name, "PUT", json={"first_name": "Newer", "phone": "+20 100 000 0009"})), self.can_pay(person))[1])
+        self.done(self.admin.call(USER + "bulk_remove_roles", users=[name], roles=["EGID Finance Officer"]))
+        self.check("their role is taken: Frappe ends the session", 401, person.call("egid_core.api.v1.payment_releases.pay_release", name="none").status_code)
+        self.done(self.admin.call(USER + "bulk_add_roles", users=[name], roles=["EGID Finance Officer"]))
+        person = Actor("newcomer", name, "Next-" + self.password)  # Frappe ended the session when the last role went
+        self.check("lawful: the same role is given back, nothing else changed", OK, self.can_pay(person))
+        self.done(self.admin.call(USER + "generate_keys", user=name))
+        self.check("the administrator makes a key for the officer: no payment any more", NO, self.can_pay(person))
+        self.check("the owner closes a seat", 200, owner.call(SEATS + "close_money_seat", name=frappe.db.get_value(money_seats.SEAT, {"account": name, "status": "Confirmed"}) or self._last(name), note="left").status_code)
+
+        seat = self._asked(name, "Next-", "Late-")
+        for _attempt in range(money_seats.WRONG_CODES):
+            decide(owner, "x")
+        self.check("five wrong codes end the request, also for the right one", (True, "Rejected"), (not decide(owner, seat["code"]).ok, self._status(seat)))
+        seat = self._asked(name, "Late-", "More-")
+        self.admin.call(USER + "change_password", user=name, new_password="Taken-" + self.password)
+        self.check("the password was changed between asking and deciding", (403, "Awaiting Owner"), (decide(owner, seat["code"]).status_code, self._status(seat)))
+        for actor, label in ((self.admin, "administrator"), (owner, "owner")):
+            answers = [actor.record(money_seats.SEAT, seat["name"], "PUT", json={"status": "Confirmed"}).ok, actor.record(money_seats.SEAT, seat["name"], "DELETE").ok,
+                       actor.call("frappe.client.rename_doc", doctype=money_seats.SEAT, old_name=seat["name"], new_name="x").ok]
+            self.check(f"seat changed, deleted or renamed by the {label}", [False] * 3, answers)
+        frappe.db.rollback()
+        rows = self.rows("and rule = 'money_seat' and user = %s", name)
+        self.check("refusals for the seat are recorded with the step that was tried", True, bool(rows) and all("payment_release_execute" in row.reason for row in rows), str(len(rows)))
+        self.in_a_job()
+
+    def _asked(self, name, old, new):
+        answer = Actor("again", name, old + self.password).call(SEATS + "ask_for_money_seat", password=old + self.password, new_password=new + self.password)
+        frappe.db.rollback()
+        return self.done(answer).json()["message"]
+
+    def _status(self, seat):
+        frappe.db.rollback()
+        return frappe.db.get_value(money_seats.SEAT, seat["name"], "status")
+
+    def _last(self, name):
+        frappe.db.rollback()
+        return frappe.db.get_value(money_seats.SEAT, {"account": name, "status": "Confirmed"})
+
+    def in_a_job(self):
+        """Work that the queue does later in somebody's name asks for the seat too."""
+        holder, stranger = self.fresh("EGID Finance Officer"), self.fresh("EGID Finance Officer")
+        frappe.db.set_value("User", stranger, "api_key", "made later")
+        frappe.local.job = frappe._dict(method="test")
+        try:
+            results = []
+            for user in (holder, stranger):
+                try:
+                    with self.settings_user(user):
+                        money_seats.require_seat("money_job")
+                    results.append(OK)
+                except frappe.PermissionError:
+                    results.append(NO)
+        finally:
+            frappe.local.job = None
+        self.check("a job in the name of a confirmed and of a changed account", [OK, NO], results)
+
+    @contextmanager
+    def settings_user(self, user):
+        before = frappe.session.user
+        frappe.set_user(user)
+        try:
+            yield
+        finally:
+            frappe.set_user(before)
+
     def check(self, label, wanted, got, why=""):
         self.count += 1
         if wanted != got:
@@ -135,16 +274,17 @@ def run():
     frappe.set_user("Administrator")
     suite = Takeovers()
     suite.prepare()
-    impersonation = set(frappe.get_all("Custom DocPerm", {"parent": "User"}, pluck="name"))
-    try:
-        suite.takeovers()
-    finally:
-        frappe.db.rollback()
-        frappe.set_user("Administrator")
-        for name in set(frappe.get_all("Custom DocPerm", {"parent": "User"}, pluck="name")) - impersonation:
-            frappe.delete_doc("Custom DocPerm", name, ignore_permissions=True, force=True)
-        frappe.db.commit()
-        frappe.clear_cache(doctype="User")
+    before = set(frappe.get_all("Custom DocPerm", {"parent": ["in", PARENTS]}, pluck="name"))
+    for part in (suite.takeovers, suite.seats):
+        try:
+            part()
+        finally:  # the rights that an attack gave itself do not stay for what comes after
+            frappe.db.rollback()
+            frappe.set_user("Administrator")
+            for name in set(frappe.get_all("Custom DocPerm", {"parent": ["in", PARENTS]}, pluck="name")) - before:
+                frappe.delete_doc("Custom DocPerm", name, ignore_permissions=True, force=True)
+            frappe.db.commit()
+            frappe.clear_cache()
     print("takeover checks", suite.count, "failed", len(suite.failed))
     if suite.failed:
         raise SystemExit("Open ways: " + "; ".join(suite.failed))

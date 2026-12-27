@@ -132,7 +132,7 @@ doc_events = {
                   "after_delete": "egid_core.governance.record_delete"}
         for doctype, handler in {"EGID Service Request": "on_service_request", "EGID Request Message": "on_request_message",
                                  "EGID Project": "on_project", "EGID Asset Inquiry": "on_asset_inquiry",
-                                 "EGID Brokerage Viewing": "on_viewing", "EGID Industrial Asset": "on_asset",
+                                 "EGID Brokerage Viewing": "on_viewing", "EGID Industrial Asset": "on_asset", "EGID Money Seat": "on_money_seat",
                                  "EGID Partner Company": "on_partner_company", "EGID Company Assignment": "on_company_assignment",
                                  "EGID Company Message": "on_company_message",
                                  **dict.fromkeys(CONTRACTING, "on_contracting"), **dict.fromkeys(MASTER_DATA, "on_master_data")}.items()
@@ -146,7 +146,9 @@ page_renderer = ["egid_core.manifest_renderer.ManifestRenderer", "egid_core.seo.
 website_route_rules = [{"from_route": "/services/<service_code>", "to_route": "egid-service"}]
 before_login = ["egid_core.sign_in_guard.set_visitor_address"]
 on_login = ["egid_core.sign_in_guard.use_code_once"]
-on_session_creation = ["egid_core.account_sessions.after_sign_in"]
+on_session_creation = ["egid_core.account_sessions.after_sign_in", "egid_core.money_seats.after_sign_in"]
+# A holder who changes the password with the old one keeps the right to move money.
+override_whitelisted_methods = {"frappe.core.doctype.user.user.update_password": "egid_core.api.v1.money_seats.update_password"}
 before_request = ["egid_core.sign_in_guard.set_visitor_address", "egid_core.bot_shield.guard_request", "egid_core.account_sessions.guard_session"]
 auth_hooks = ["egid_core.bot_shield.guard_api_keys", "egid_core.account_sessions.guard_token"]
 before_job = ["egid_core.account_sessions.guard_job"]
@@ -199,6 +201,6 @@ doctype_js = {
         "EGID Brokerage Commission", "EGID Expert Session", "EGID License Compliance Record",
         "EGID Service Catalog Item", "EGID Finance Policy", "EGID Document Template",
         "EGID Site Item", "EGID Session Review", "EGID Project Stage Template", "EGID Operating Workflow Template",
-        "EGID Partner Company", "EGID Company Assignment", "EGID Company Message", "EGID AI Assistant", "EGID AI Answer", *CONTRACTING, *MASTER_DATA,
+        "EGID Partner Company", "EGID Company Assignment", "EGID Company Message", "EGID AI Assistant", "EGID AI Answer", "EGID Money Seat", *CONTRACTING, *MASTER_DATA,
     )},
 }

@@ -20,8 +20,8 @@ from egid_core.governance import LOG
 MONEY = {
     "Payment Entry", "Journal Entry", "Payment Request", "Payment Order", "Purchase Invoice", "Sales Invoice", "POS Invoice", "GL Entry", "Payment Ledger Entry", "Bank Account", "Bank", "Account",
     "Bank Transaction", "Supplier", "Company", "Transaction Deletion Record", "Payment Reconciliation", "Process Payment Reconciliation", "Unreconcile Payment", "Repost Accounting Ledger",
-    "Repost Payment Ledger", "Auto Repeat", "EGID Supplier Payment", "EGID Payment Release", "EGID Company Bank Change", "EGID Supplier Change"}
-STEPS = {"supplier_payments": "EGID Supplier Payment", "payment_releases": "EGID Payment Release", "company_accounts": "EGID Company Bank Change", "master_data": "EGID Supplier Change"}
+    "Repost Payment Ledger", "Auto Repeat", "EGID Supplier Payment", "EGID Payment Release", "EGID Company Bank Change", "EGID Supplier Change", "EGID Money Seat"}
+STEPS = {"supplier_payments": "EGID Supplier Payment", "payment_releases": "EGID Payment Release", "company_accounts": "EGID Company Bank Change", "master_data": "EGID Supplier Change", "money_seats": "EGID Money Seat"}
 AIM = ("payee_account", "our_account", "party_bank_account", "bank_account", "paid_from", "paid_to", "account", "receiver_account", "new_iban", "iban", "bank_account_no")
 COLUMNS = ("rule", "reason", "operation", "channel", "target_account", "request_id")
 ACCOUNT_NUMBER = re.compile(r"\b[A-Za-z]{2}\d{2}(?:[A-Za-z0-9]{11,30}|(?: [A-Za-z0-9]{1,4}){3,8})\b|\d(?: ?\d){9,}")  # an IBAN or ten digits in a row, but not the number of a document

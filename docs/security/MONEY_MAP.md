@@ -31,6 +31,7 @@ widest accounting rights, and no permission check is switched off for them.
 | Cancel and amend | refused | refused, the amended draft needs its own release | |
 | Ledger of a cash account given another kind | refused once it holds entries | refused | |
 | Wiping or joining the books of a company | refused for everybody | refused | |
+| An administrator of accounts takes the owner's or finance's account, or gives the role to their own | refused: every step needs a [money seat](MONEY_SEATS.md) that the owner confirmed | refused | |
 | Database password | **open** (M2) | | the state of an account shows it afterwards |
 
 ## What no software here can stop

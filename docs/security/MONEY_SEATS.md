@@ -1,0 +1,39 @@
+# Money seats: who is behind the account
+
+> A role says what an account may do. It does not say who is sitting behind it.
+
+**State:** TESTED by its own authors, on synthetic data. Not VERIFIED by anyone independent.
+
+Somebody who administers accounts can set the owner's password or give the owner role to an account of their own. All approvals then come from one person.
+So each step of a payment also asks for an `EGID Money Seat`. This holds for owners, finance officers and verification officers.
+
+## Getting a seat
+
+1. The holder signs in, opens their own user page and presses **Confirm My Account for Money**. They choose a new password that nobody else knows.
+2. They get a code of eight digits. It is shown once.
+3. They tell the owner the code **by phone or face to face**.
+4. The owner opens the request, types the code and confirms. Five wrong codes end the request.
+
+The owner has to recognise the person. This step is what keeps an administrator out, and no software can do it for the owner.
+
+**The first owner**, or an only owner after a forgotten password, is confirmed by whoever holds the server:
+`bench --site <site> execute egid_core.money_seats.confirm_from_server --kwargs "{'account': '…', 'note': '…'}"`
+
+**After this version is installed nobody can pay until the seats are confirmed.** The owner comes first, then the others.
+
+## What breaks it
+
+| Event | Seat |
+|---|---|
+| The password is changed by anybody else, or by a link from an e-mail | broken |
+| A key is made or replaced, the account is renamed, its address changes, a money role is added | broken |
+| The holder changes the password while signed in, with the old one | stays |
+| Name or telephone changes, or the same role is taken and given back | stays |
+
+A session counts only when it was opened with the password: not by acting as somebody else, not by a link, not by another sign-in service.
+
+## Limits
+
+- **An owner who confirms a code from somebody they do not know** gives the seat away.
+- **Whoever holds the server** can confirm a seat, change the code or read the key of the site. Such a seat says `server console`.
+- Seats cover the steps of payments, suppliers' bank data and our own bank accounts, and the submitting of entries that need a second person. Other decisions still depend on roles alone.

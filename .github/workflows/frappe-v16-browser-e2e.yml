@@ -213,6 +213,14 @@ jobs:
             bench --site egid.local execute egid_core.tests.refusal_acceptance.run
           '
 
+      - name: One administrator of accounts tries to become the owner and to approve money
+        run: |
+          docker exec -u frappe egid-backend bash -lc '
+            export PATH=/usr/local/bin:$PATH
+            cd /home/frappe/frappe-bench
+            bench --site egid.local execute egid_core.tests.takeover_acceptance.run
+          '
+
       - name: Install Playwright Chromium
         run: |
           npm install --no-save playwright@1.52.0

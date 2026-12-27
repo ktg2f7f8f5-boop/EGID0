@@ -6,6 +6,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, cstr, flt
 
+from egid_core.money_seats import require_seat
 from egid_core.security import recorded
 
 FLAG = "egid_master_data_action"
@@ -356,6 +357,7 @@ def _second_person(doc, method, why=None):
     before = doc.get_doc_before_save()
     if not before or frappe.session.user in (doc.owner, before.modified_by, "Administrator") or _substance(before) != _substance(doc):
         frappe.throw(why or _("Money leaves our accounts with this entry, so somebody other than its writer has to submit it."), frappe.PermissionError)
+    require_seat("ledger_submit")
 
 
 def _only_by_request():

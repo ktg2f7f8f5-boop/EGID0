@@ -325,6 +325,13 @@ if (!window.egidRecordActions) {
       { label: "Reverse Payment", method: "payment_releases.reverse_payment_release", roles: OWNER, when: (doc) => doc.status === "Paid",
         fields: () => [field("note", "Note", "Small Text")] },
     ],
+    "EGID Money Seat": [
+      { label: "Decide", method: "money_seats.decide_money_seat", roles: OWNER, when: (doc) => doc.status === "Awaiting Owner" && doc.account !== frappe.session.user,
+        fields: () => [pick("decision", "Decision", ["Confirmed", "Rejected"]),
+          field("code", "Code", "Data", { ...optional, description: __("Ask the person for the code by phone or face to face. Do not accept it from anybody else.") }), field("note", "Note", "Small Text")] },
+      { label: "Close", method: "money_seats.close_money_seat", roles: OWNER, when: (doc) => ["Awaiting Owner", "Confirmed"].includes(doc.status),
+        fields: () => [field("note", "Note", "Small Text")] },
+    ],
     "EGID Company Bank Change": [
       { label: "Submit for Approval", method: "company_accounts.submit_company_bank_change", roles: FINANCE, when: (doc) => doc.status === "Draft" },
       { label: "Review", method: "company_accounts.review_company_bank_change", roles: VERIFIER, when: (doc) => doc.status === "Awaiting Review",
