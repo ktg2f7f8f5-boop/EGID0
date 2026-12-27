@@ -72,6 +72,9 @@ def guard_request():
         if count > limit:
             if count == limit + 1:
                 _log("too_many_requests", user)
+            headers = getattr(frappe.local, "response_headers", None)
+            if headers is not None:
+                headers["Retry-After"] = str(max(frappe.cache.ttl(frappe.cache.make_key("egid:shield:" + key)), 1))
             frappe.throw(_("Too many requests. Wait a minute, then try again."), frappe.TooManyRequestsError)
 
 
