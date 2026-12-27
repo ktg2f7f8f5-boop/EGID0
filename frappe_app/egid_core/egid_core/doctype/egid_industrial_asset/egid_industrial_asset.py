@@ -135,6 +135,8 @@ class EGIDIndustrialAsset(Document):
         if getattr(frappe.flags, "egid_asset_seed_action", False):
             if frappe.session.user != "Administrator":
                 frappe.throw(_("Asset reference seed flag is restricted to Frappe migration."), frappe.PermissionError)
+        elif getattr(frappe.flags, "egid_asset_step_action", False) and not self.is_new():
+            pass  # asset_steps.record_step has checked the role that owns this step, and changes nothing else.
         elif self.is_new():
             from egid_core.security import require_egid_client, require_system_manager
             roles = set(frappe.get_roles(frappe.session.user))
@@ -156,6 +158,8 @@ class EGIDIndustrialAsset(Document):
 
         if self.is_new():
             self.submitted_by = frappe.session.user
+            if self.get("review_steps"):
+                frappe.throw(_("New assets must pass the EGID review workflow."))
             if self.verification_status in ("Verified", "Rejected"):
                 frappe.throw(_("New assets must pass the EGID review workflow."))
             if self.publication_status == "Published" or self.reviewed_by or self.reviewed_on or self.published_on:
@@ -166,11 +170,14 @@ class EGIDIndustrialAsset(Document):
             previous = self.get_doc_before_save()
             if previous and not getattr(frappe.flags, "egid_asset_workflow_action", False):
                 changed = [field for field in workflow_fields if (self.get(field) or None) != (previous.get(field) or None)]
-                if changed:
+                recorded = lambda doc: [[str(row.get(key) or "") for key in ("step", "result", "checked_by", "checked_on", "note")] for row in doc.get("review_steps") or []]
+                if changed or recorded(self) != recorded(previous):
                     frappe.throw(
                         _("Verification and publication fields can only be changed through EGID workflow actions.")
                     )
 
+        from egid_core.asset_steps import approval_status
+        self.approval_status = approval_status(self)
         if self.publication_status == "Published":
             if self.verification_status != "Verified":
                 frappe.throw(_("Only verified industrial assets can be published."))

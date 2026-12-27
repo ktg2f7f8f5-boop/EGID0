@@ -23,7 +23,7 @@
     "Received": "تم الاستلام", "Under Review": "تحت المراجعة", "Contacting": "جارٍ التواصل",
     "Qualified": "مؤهل", "Assigned": "تم الإسناد", "In Progress": "قيد التنفيذ",
     "Completed": "مكتمل", "Closed": "مغلق", "Rejected": "غير مقبول", "Requested": "موعد مطلوب",
-    "Confirmed": "موعد مؤكد", "Not Requested": "لم يُطلب موعد", "Cancelled": "ملغي",
+    "Confirmed": "موعد مؤكد", "Not Requested": "لم يُطلب موعد", "Cancelled": "ملغي", "Excluded": "مستبعد",
     "Not Started": "لم يبدأ", "Blocked": "متوقف", "Deferred": "مؤجل", "Archived": "مؤرشف",
     "Rescheduled": "أعيدت الجدولة", "Awaiting Payment Review": "بانتظار مراجعة الدفع",
     "Awaiting Reference": "بانتظار مرجع التحويل",
@@ -757,6 +757,8 @@
       if (name === "opp") {
         const plot = window.egidAssetPlot(allAssets().find((asset) => asset.id === arg)), box = page.querySelector("[data-egid-plot]");
         if (plot && box) window.EGIDPlot.mount(box, plot);
+        mountSteps(page, arg);
+        mountCity(page, arg);
         mountSources(page, arg);
       }
       if (closed) page.insertAdjacentHTML("afterbegin", closedCard(closed, true));
@@ -776,6 +778,70 @@
       <tbody>${rows.map((row) => `<tr><td>${esc(tr(DATUM[row.datum] || row.datum, row.datum))}</td><td>${esc(tr(SOURCE[row.source] || row.source, row.source))}</td><td><bdi>${esc(row.checked_on)}</bdi></td></tr>`).join("")}</tbody></table></div>
       <p class="note">${tr("أي بيان غير مذكور هنا لم تُسجل له مراجعة بعد.", "A detail that is not listed here has no recorded check yet.")}</p></div>`);
   }
+
+  // The 14 approval steps as EGID recorded them. Names and notes of the reviewers stay with the staff.
+  const RESULT = { Passed: ["✅ تمت", "✅ Passed"], "Not Applicable": ["➖ لا تنطبق", "➖ Not applicable"], Failed: ["⛔ لم تُجتز", "⛔ Not passed"], "Not Started": ["⏳ لم تبدأ", "⏳ Not started"] };
+  function mountSteps(page, id) {
+    const steps = ((allAssets().find((asset) => asset.id === id) || {}).specs || {}).review_steps || [];
+    if (!steps.length || page.querySelector("#egid-steps")) return;
+    page.insertAdjacentHTML("beforeend", `<details class="card" id="egid-steps" data-egid-fixed><summary><b>🛡️ ${tr("خطوات اعتماد الأصل", "Approval steps of this asset")}</b></summary>
+      ${steps.map((row, index) => `<div class="cell"><span>${esc((ar() ? DATA.verify14 : DATA.verify14En)[index])}</span><span class="val">${tr(...(RESULT[row.result] || RESULT["Not Started"]))}</span></div>`).join("")}</details>`);
+  }
+
+  // What an official source states about the city. Nothing shows until EGID records it.
+  function mountCity(page, id) {
+    const asset = allAssets().find((item) => item.id === id), city = asset && listed("Industrial City").find((item) => item.title_ar === asset.city);
+    if (!city || page.querySelector("#egid-city")) return;
+    const text = (name) => tr(city[`${name}_ar`], city[`${name}_en`]) || city[`${name}_ar`] || city[`${name}_en`] || "";
+    const allowed = text("allowed").split("\n").map((line) => line.trim()).filter(Boolean);
+    if (!text("details") && !allowed.length && !city.authority) return;
+    page.insertAdjacentHTML("beforeend", `<div class="card" id="egid-city" data-egid-fixed><h3>🏙️ ${esc(title(city))}</h3>
+      ${text("details") ? `<p style="white-space:pre-line">${esc(text("details"))}</p>` : ""}
+      ${city.authority ? `<div class="cell"><span>${tr("الجهة المسؤولة", "Responsible authority")}</span><span class="val">${esc(city.authority)}</span></div>` : ""}
+      ${allowed.length ? `<h4>${tr("الأنشطة المسموحة", "Allowed activities")}</h4><ul>${allowed.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>` : ""}
+      <p class="note">${city.checked_on ? `${tr("تاريخ المراجعة", "Checked on")}: <bdi>${esc(city.checked_on)}</bdi> · ` : ""}${/^https:\/\//.test(city.source_url || "") ? `<a href="${esc(city.source_url)}" target="_blank" rel="noopener noreferrer">${tr("المصدر الرسمي", "Official source")}</a> · ` : ""}${tr("راجع الجهة المسؤولة قبل أي قرار.", "Confirm with the authority before any decision.")}</p></div>`);
+  }
+
+  // The client's own priorities rank the compared opportunities. A missing value earns nothing and is named.
+  const PRIORITY = [["price", "السعر الأقل", "Lower price"], ["area", "المساحة الأكبر", "Larger area"], ["power", "الكهرباء الأعلى", "More power"], ["services", "المرافق الموصلة", "Connected services"], ["license", "رخصة سارية", "Valid licence"]];
+  const weights = { price: 2, area: 2, power: 1, services: 1, license: 1 };
+  window.egidRank = (assets, given) => {
+    const specs = (asset) => asset.specs || {}, best = (list, pick) => pick(...list.filter((value) => value > 0));
+    const price = assets.map((a) => Number(a.priceNum) || 0), area = assets.map((a) => Number(a.areaNum) || 0);
+    const power = assets.map((a) => Number(specs(a).electrical_capacity_kva || a.powerNum) || 0);
+    const one = new Set(assets.filter((a) => Number(a.priceNum)).map((a) => a.currency || "EGP")).size < 2;
+    const utilities = (a) => ["natural_gas_status", "water_status", "drainage_status"].map((name) => specs(a)[name]).filter(Boolean);
+    const value = {
+      price: (_a, i) => one && price[i] ? best(price, Math.min) / price[i] : null,
+      area: (_a, i) => area[i] ? area[i] / best(area, Math.max) : null,
+      power: (_a, i) => power[i] ? power[i] / best(power, Math.max) : null,
+      services: (a) => utilities(a).length ? utilities(a).filter((state) => state === "Connected").length / 3 : null,
+      license: (a) => specs(a).license_status ? Number(["valid", "renewed"].includes(specs(a).license_status)) : null,
+    };
+    const keys = Object.keys(value).filter((key) => given[key] > 0), total = keys.reduce((sum, key) => sum + given[key], 0);
+    return assets.map((asset, index) => {
+      const scores = keys.map((key) => [key, value[key](asset, index)]);
+      return { id: asset.id, percent: total ? Math.round(scores.reduce((sum, [key, score]) => sum + given[key] * (score || 0), 0) * 100 / total) : 0, missing: scores.filter(([, score]) => score === null).map(([key]) => key) };
+    });
+  };
+  const ranking = (assets) => {
+    const name = (key) => { const row = PRIORITY.find(([id]) => id === key); return tr(row[1], row[2]); };
+    const rows = window.egidRank(assets, weights).sort((a, b) => b.percent - a.percent);
+    return rows.map((row) => { const asset = assets.find((item) => item.id === row.id);
+      return `<div class="cell"><div style="flex:1"><b>${esc(tr(asset.name, asset.nameEn || asset.name))}</b>${row.missing.length ? `<div class="s">${tr("غير مسجل", "Not recorded")}: ${row.missing.map(name).join(tr("، ", ", "))}</div>` : ""}</div><span class="val"><bdi>${row.percent}%</bdi></span></div>`; }).join("");
+  };
+  const comparedNow = () => allAssets().filter((asset) => (state.compareIds || []).includes(asset.id));
+  document.addEventListener("change", (event) => {
+    const field = event.target.closest && event.target.closest("[data-egid-weight]"), box = document.getElementById("egid-ranking");
+    if (!field || !box) return;
+    weights[field.dataset.egidWeight] = Number(field.value);
+    box.innerHTML = ranking(comparedNow());
+  });
+  const priorities = (assets) => `<h4 style="margin-top:14px">🎯 ${tr("رتّب حسب أولوياتك", "Rank by your priorities")}</h4>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px">${PRIORITY.map(([key, arabic, english]) => `<label>${tr(arabic, english)}<select data-egid-weight="${key}">
+      ${[["غير مهم", "Not important"], ["عادي", "Normal"], ["مهم", "Important"], ["مهم جدًا", "Very important"]].map((level, index) => `<option value="${index}" ${weights[key] === index ? "selected" : ""}>${tr(...level)}</option>`).join("")}</select></label>`).join("")}</div>
+    <div id="egid-ranking" style="margin-top:8px">${ranking(assets)}</div>
+    <p class="note">${tr("النسبة تقارن بين الفرص المختارة فقط، وليست تقييمًا أو توصية بالشراء.", "The percentage compares only the chosen opportunities. It is not a valuation or a recommendation to buy.")}</p>`;
 
   // Up to three opportunities side by side. A value nobody recorded shows as missing, never as a guess.
   const SERVICE = { Connected: ["موصل", "Connected"], Available: ["متاح", "Available"], "Not Available": ["غير متاح", "Not available"], Pending: ["قيد التوصيل", "Pending"] };
@@ -804,7 +870,7 @@
     return `<div class="card" id="egid-compare"><h3>⚖️ ${tr("مقارنة الفرص المحددة", "Selected opportunities")}</h3><div style="overflow-x:auto"><table class="v9-tbl">
       <thead><tr><th></th>${assets.map((a) => `<th>${esc(tr(a.name, a.nameEn || a.name))}</th>`).join("")}</tr></thead>
       <tbody>${rows.map(([label, read]) => [label, assets.map(read)]).filter(([, values]) => values.some(Boolean))
-        .map(([label, values]) => `<tr><th>${label}</th>${values.map((item) => `<td>${esc(item || "—")}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`;
+        .map(([label, values]) => `<tr><th>${label}</th>${values.map((item) => `<td>${esc(item || "—")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>${priorities(assets)}</div>`;
   };
 
   // The bell shows this account's own notices from the server.

@@ -16,6 +16,7 @@ from egid_core.api.v1 import cad as cad_api
 from egid_core.egid_core.doctype.egid_industrial_asset.egid_industrial_asset import (
     validate_google_maps_url,
 )
+from egid_core.tests.asset_approval import approve
 
 
 def _ensure_test_user(email, first_name, role):
@@ -141,6 +142,7 @@ class TestStage4AssetsGIS(FrappeTestCase):
             decision="Verified",
             notes="Confidential internal reviewer note",
         )
+        approve(asset_name)
         pub = assets_api.publish_asset(asset=asset_name)
         self.assertEqual(pub["publication_status"], "Published")
         return asset_name
@@ -201,6 +203,7 @@ class TestStage4AssetsGIS(FrappeTestCase):
         # Verify & publish asset WITHOUT verifying coordinates or CAD
         frappe.set_user(self.verifier_user)
         assets_api.review_asset(asset=asset_name, decision="Verified", notes="TOP SECRET")
+        approve(asset_name)
         assets_api.publish_asset(asset=asset_name)
 
         # Confirm apple_maps_url is included in public projection when present

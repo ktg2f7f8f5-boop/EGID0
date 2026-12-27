@@ -5,6 +5,7 @@ than mocking the domain workflow. FrappeTestCase rolls the transaction back.
 """
 import frappe
 from frappe.tests.utils import FrappeTestCase
+from egid_core.tests.asset_approval import approve
 
 
 class TestEGIDFullProjectLifecycle(FrappeTestCase):
@@ -358,6 +359,7 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
             verification_email = self._make_verification_officer(suffix)
             frappe.set_user(verification_email)
             assets.review_asset(asset=asset_name, decision="Verified", notes="مراجعة اختبارية.")
+            approve(asset_name)
             assets.publish_asset(asset=asset_name)
             asset = frappe.get_doc("EGID Industrial Asset", asset_name)
             self.assertEqual(asset.verification_status, "Verified")

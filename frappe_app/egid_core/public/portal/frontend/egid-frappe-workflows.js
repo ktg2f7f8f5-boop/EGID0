@@ -147,7 +147,7 @@
       cadBoundaryReviewStatus: row.cad_boundary_review_status || "Not Submitted",
       cadTransformedVertices: cadVertices,
       cadMapVertices: cadMapVertices,
-      verificationStage: 14,
+      verificationStage: (row.review_steps || []).filter((step) => ["Passed", "Not Applicable"].includes(step.result)).length,
       live: true
     };
   }

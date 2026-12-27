@@ -229,6 +229,13 @@
   }
 
   /* One A4 page for every print of the site. A hidden frame prints on iPhone too and no pop-up blocker can stop it. */
+  // The number depends on the content alone: two copies with the same number say the same thing.
+  function reportNumber(text) {
+    let hash = 2166136261;
+    for (const letter of String(text)) hash = Math.imul(hash ^ letter.codePointAt(0), 16777619) >>> 0;
+    return "R-" + hash.toString(36).toUpperCase().padStart(7, "0");
+  }
+
   function print({ title, body, lang, footer }) {
     const tr = words(lang), frame = document.createElement("iframe");
     document.querySelectorAll("#egid-print-frame").forEach((old) => old.remove());
@@ -242,7 +249,7 @@
       tr,svg,.card,.group{break-inside:avoid}.card,.group{border:1px solid #d4d4d8;border-radius:8px;padding:10px;margin-bottom:10px}.cell{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #e4e4e7}.cell:last-child{border:0}.val{font-weight:700}
       footer{margin-top:16px;border-top:1px solid #d4d4d8;padding-top:6px;font-size:8.5pt;color:#52525b}.leaflet-container,[data-plot-tools]{display:none}</style></head><body><div class="wrap">
       <header><div><h1>EGID — ${tr("بوابة مصر للتنمية الصناعية", "Egypt Gate for Industrial Development")}</h1><div>${esc(title)}</div></div><div><bdi>${esc(new Date().toLocaleString(lang === "en" ? "en-GB" : "ar-EG"))}</bdi></div></header>
-      ${body}<footer><span>EGID</span><span>${esc(footer || "")}</span></footer></div></body></html>`;
+      ${body}<footer><span>EGID · ${tr("رقم التقرير", "Report No.")} <bdi>${reportNumber(title + body)}</bdi></span><span>${esc(footer || "")}</span></footer></div></body></html>`;
     document.body.append(frame);
   }
 

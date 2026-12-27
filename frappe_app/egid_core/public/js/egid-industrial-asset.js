@@ -15,6 +15,21 @@ frappe.ui.form.on("EGID Industrial Asset", {
       dialog.show();
       dialog.$wrapper.one("shown.bs.modal", () => plot && tools.mount(box[0], plot));
     }));
+    const mine = { "EGID Project Manager": ["Supervisor Review"], "EGID Owner": ["Owner Approval"],
+      "EGID Verification Officer": ["Identity and Ownership", "Legal Deed", "Survey and Boundaries", "Current Licences", "Utilities and Power", "Environmental Requirements",
+        "Civil Defence", "Site Inspection", "Reference Valuation", "Final Document Check"] };
+    const role = Object.keys(mine).find((name) => frappe.user_roles.includes(name));
+    if (role && frm.doc.publication_status !== "Published") frm.add_custom_button(__("Record a Check"), () => {
+      const steps = mine[role], done = Object.fromEntries((frm.doc.review_steps || []).map((row) => [row.step, row.result]));
+      const options = (values) => values.map((value) => ({ value, label: __(value) }));
+      frappe.prompt([
+        { fieldname: "step", label: __("Approval Step"), fieldtype: "Select", reqd: 1, options: options(steps), default: steps.find((step) => !done[step]) || steps[0],
+          description: role === "EGID Verification Officer" ? __("The survey and the current licence pass by themselves after their own approval. Enter them here only when they are not applicable.") : "" },
+        { fieldname: "result", label: __("Result"), fieldtype: "Select", reqd: 1, options: options(role === "EGID Verification Officer" ? ["Passed", "Not Applicable", "Failed"] : ["Passed", "Failed"]) },
+        { fieldname: "note", label: __("Note"), fieldtype: "Small Text", description: __("Required unless the check passed. Staff only.") },
+      ], (values) => frappe.call({ method: "egid_core.asset_steps.record_step", args: { asset: frm.doc.name, ...values }, freeze: true }).then(() => frm.reload_doc()),
+      __("Record a Check"), __("Save"));
+    });
     if (frappe.user.has_role(["EGID Verification Officer", "System Manager"])) frm.add_custom_button(__("Asset Review"), () => frappe.set_route("egid-asset-review"));
   },
 });

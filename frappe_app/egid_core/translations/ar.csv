@@ -87,6 +87,8 @@ Agreed deal amount and currency must match the accepted offer.,يجب أن يط�
 Agreement File,ملف الاتفاق
 Agreement Reference,مرجع الاتفاق
 Agreement Signed On,تاريخ توقيع الاتفاق
+Allowed Activities (Arabic),الأنشطة المسموحة (عربي)
+Allowed Activities (English),الأنشطة المسموحة (إنجليزي)
 Alternative City,المدينة البديلة
 Amount,المبلغ
 An RC7 governance action cannot modify unrelated reference fields.,لا يمكن لإجراء حوكمة RC7 تعديل حقول مرجعية غير مرتبطة به.
@@ -112,6 +114,8 @@ Appointment Status,حالة الموعد
 Approval,الاعتماد
 Approval Audit,سجل تدقيق الاعتماد
 Approval Status,حالة الاعتماد
+Approval Step,خطوة الاعتماد
+Approval Steps,خطوات الاعتماد
 Approvals,الموافقات
 Approve,اعتماد
 Approve CAD boundary,اعتماد حدود CAD
@@ -180,6 +184,7 @@ Asset Type,نوع الأصل
 Asset reference seed flag is restricted to Frappe migration.,علامة تهيئة مرجع الأصل مقصورة على ترحيل Frappe.
 Asset title,عنوان الأصل
 Asset type,نوع الأصل
+Asset {0} awaits your approval.,الأصل {0} بانتظار اعتمادك.
 Assets and Brokerage,الأصول والوساطة
 Assign Broker,إسناد وسيط
 Assign Responsibility,إسناد المسؤولية
@@ -220,6 +225,7 @@ Awaiting Owner,بانتظار المالك
 Awaiting Payment Review,بانتظار مراجعة الدفع
 Awaiting Reference,بانتظار المرجع
 Awaiting Review,في انتظار المراجعة
+Awaiting Supervisor,بانتظار المشرف
 Award,الترسية
 Award Reason,سبب الترسية
 Awarded,تمت الترسية
@@ -312,13 +318,17 @@ Certifications Verified,تم التحقق من الشهادات
 Change Status,تغيير الحالة
 Change manager,تغيير المدير
 Change step dependencies,تغيير اعتماديات خطوة
+Check the Log Seals,فحص أختام السجل
 "Check the ownership papers, any required proof of seriousness, and the operating period that Decision 358 of 2025 asks for.",راجع مستندات الملكية وإثبات الجدية إن كان مطلوبًا ومدة التشغيل التي يشترطها القرار 358 لسنة 2025.
 "Check the right to sell or lease this asset, and write what was checked, before submitting the mandate.",تحقق من حق بيع أو إيجار هذا الأصل واكتب ما تمت مراجعته قبل إرسال التفويض.
+Checked By,راجعها
 Checked On,تاريخ المراجعة
 Checking private runtime…,جارٍ فحص بيئة التشغيل الخاصة…
+Checks in Progress,المراجعات جارية
 Checksum verified,تم التحقق من البصمة
 Choose a complete and valid bid from a qualified contractor.,اختر عرضًا كاملًا وساريًا من مقاول مؤهل.
 Choose a rating from 1 to 5.,اختر تقييمًا من 1 إلى 5.
+Choose a step and its result from the list.,اختر الخطوة ونتيجتها من القائمة.
 Choose a supported coordinate source.,اختر مصدر إحداثيات مدعومًا.
 Choose a supported settlement confirmation type.,اختر نوع تأكيد تسوية مدعومًا.
 Choose an alternative city different from the preferred one.,اختر مدينة بديلة مختلفة عن المفضلة.
@@ -332,6 +342,8 @@ Choose the plot boundary,اختر حدود القطعة
 Choose two different accounts.,اختر حسابين مختلفين.
 Circuit breaker,قاطع الدائرة
 City,المدينة
+City and Zone Details,تفاصيل المدينة والمنطقة
+Civil Defence,الحماية المدنية
 Civil Defense / Fire Approval,موافقة الحماية المدنية والحريق
 Classification Type,نوع التصنيف
 Clear Height (m),الارتفاع الصافي (م)
@@ -391,6 +403,7 @@ Complaint,شكوى
 Complete Deal,إتمام الصفقة
 "Complete finite calibration, residual and transformed-boundary evidence is required.",تلزم أدلة كاملة وصالحة للمعايرة والفروق والحدود بعد التحويل.
 Complete or defer the earlier steps before moving to this stage: {0},أكمل الخطوات السابقة أو أجّلها قبل الانتقال إلى هذه المرحلة: {0}
+Complete these steps before the owner approval: {0},أكمل هذه الخطوات قبل اعتماد المالك: {0}
 Completed,مكتمل
 Completed By,أكمله
 Completed On,تاريخ الإكمال
@@ -495,10 +508,12 @@ Costs and Evidence,التكاليف والأدلة
 Countered,عرض مقابل
 Create Project,إنشاء مشروع
 Create or backfill the private AST-18 reference draft? Existing reviewer decisions and non-empty fields are preserved; nothing is verified or published.,هل تريد إنشاء مسودة مرجع AST-18 الخاصة أو استكمالها؟ تُحفظ قرارات المراجعين الحالية والحقول غير الفارغة، ولا يُعتمد أو يُنشر أي شيء.
+"Create your two-step recovery codes from your user page, and keep them away from your phone.",أنشئ أكواد الاسترداد للتحقق بخطوتين من صفحة حسابك، واحفظها بعيدًا عن هاتفك.
 Created,تاريخ الإنشاء
 Created By,أنشأه
 Created By / Owner,أنشأه / المالك
 Currency,العملة
+Current Licences,التراخيص القائمة
 Customers will see this product in the store. Publish it?,سيظهر المنتج للعملاء في المتجر. هل تريد نشره؟
 Dead-letter tasks,المهام المتعذرة نهائيًا
 Deal,الصفقة
@@ -559,6 +574,7 @@ EGID Arabic service catalog seed has an invalid services list.,قائمة الخ
 EGID Asset & CAD Review,مراجعة الأصول وCAD في EGID
 EGID Asset Data Source,مصدر بيان الأصل
 EGID Asset Inquiry,استفسار أصل EGID
+EGID Asset Review Step,خطوة مراجعة أصل EGID
 EGID BOQ,جدول الكميات
 EGID BOQ Item,بند جدول كميات
 EGID Bid Price,سعر بند
@@ -598,6 +614,7 @@ EGID Handover Snag,ملاحظة تسليم
 EGID Hidden Block,عنصر مخفي في الموقع
 EGID Industrial Asset,أصل صناعي EGID
 EGID License Compliance Record,سجل ترخيص وامتثال EGID
+EGID Log Seal,ختم سجل حوكمة EGID
 EGID Mandate Contract,عقد تفويض EGID
 EGID Operating Workflow Template,قالب مسار تشغيل EGID
 EGID Owner,مالك EGID
@@ -711,7 +728,9 @@ Enter a valid provider phone number.,أدخل رقم هاتف صالحًا لم�
 "Enter at least four control points, each with four numbers.",أدخل أربع نقاط تحكم على الأقل، لكل نقطة أربعة أرقام.
 Enter the CRS or explicitly identify the local CAD grid. Do not guess.,أدخل نظام الإحداثيات أو حدد شبكة CAD المحلية بوضوح. لا تخمّن.
 Enter the email of an active staff account.,اكتب بريد حساب موظف نشط.
+Entries,عدد السجلات
 Environmental Approval,الموافقة البيئية
+Environmental Requirements,الاشتراطات البيئية
 Escalate,تصعيد
 Escalate to owner / senior management,تصعيد إلى المالك / الإدارة العليا
 Escalation,التصعيد
@@ -725,6 +744,7 @@ Evidence Reference,مرجع المستندات
 Evidence Required,مطلوب أدلة
 Exact CRS name or EPSG code from drawing metadata or surveyor.,اسم نظام الإحداثيات أو كود EPSG بالضبط من بيانات الرسم أو من المسّاح.
 Example Type,نوع المثال
+Excluded,مستبعد
 Exclusive,حصري
 Exclusivity,الحصرية
 Execution Status,حالة التنفيذ
@@ -765,6 +785,7 @@ Feasibility & Consulting,الجدوى والاستشارات
 Feasibility Calculator,حاسبة الجدوى
 Feet,أقدام
 Final,نهائي
+Final Document Check,التدقيق النهائي للمستندات
 Final handover needs an approved preliminary handover first.,التسليم النهائي يتطلب تسليمًا ابتدائيًا معتمدًا أولًا.
 Final handover needs every snag resolved.,التسليم النهائي يتطلب حل كل الملاحظات.
 Finance,المالية
@@ -840,6 +861,7 @@ Human-supervised AI operations,عمليات ذكاء اصطناعي بإشراف
 I reviewed the reason and the manager's checks,راجعت السبب وما تحقق منه المدير
 Identified,تم التحديد
 Identity Verified,تم التحقق من الهوية
+Identity and Ownership,الهوية والملكية
 "If this phone belongs to an account, a code was sent to it. The code works for 10 minutes.",إذا كان هذا الرقم مسجلًا بحساب، فقد أُرسل إليه رمز. الرمز صالح لمدة 10 دقائق.
 Image,الصورة
 Import / Export Registration,سجل الاستيراد والتصدير
@@ -943,6 +965,7 @@ Leave empty for no end date.,اتركه فارغًا إذا لم يكن له ت�
 Leave empty to remove the text from the site. Delete this record to restore the original.,اتركه فارغًا لإزالة النص من الموقع. احذف هذا السجل لاسترجاع الأصل.
 Legal,قانوني
 Legal Consultation,استشارة قانونية
+Legal Deed,السند القانوني
 Legal Office,مكتب قانوني
 Legal Review,المراجعة القانونية
 Legal Review Required,تلزم مراجعة قانونية
@@ -1111,6 +1134,7 @@ Non-sensitive Internal Reference,مرجع داخلي غير حساس
 Non-sensitive Settlement Reference,مرجع تسوية غير حساس
 None,بدون
 Normal,عادية
+Not Applicable,لا تنطبق
 Not Available,غير متاح
 Not Decided,لم يتحدد
 Not Provided,غير مقدَّم
@@ -1145,12 +1169,14 @@ Official GIS reference,مرجع رسمي لنظم المعلومات الجغر�
 Official Link,الرابط الرسمي
 Official Reference,مرجع رسمي
 Official Reply,رد رسمي
+Official Source,المصدر الرسمي
 Official company documents,مستندات الشركة الرسمية
 Official company email,بريد الشركة الرسمي
 Official outgoing email,البريد الرسمي للإرسال
 Official replies to clients,الردود الرسمية على العملاء
 On Hold,معلّق
 On Special Request,بطلب خاص
+One activity on each line.,نشاط واحد في كل سطر.
 "One corner on each line: name, X, Y, in the order of the boundary. A DXF or CSV file fills this for you.",ركن في كل سطر: الاسم، X، Y بترتيب الحدود. ملف DXF أو CSV يملأ هذا الحقل تلقائيًا.
 "One person per line: name, then capacity.",شخص واحد في كل سطر: الاسم ثم الصفة.
 "One point on each line: name, drawing X, drawing Y, survey E, survey N. At least four surveyed points spread around the plot. Never use a Google or Apple pin.",نقطة في كل سطر: الاسم، X الرسم، Y الرسم، E المساحي، N المساحي. أربع نقاط مرفوعة مساحيًا على الأقل وموزعة حول القطعة. لا تستخدم دبوس Google أو Apple.
@@ -1198,7 +1224,9 @@ Operation & Supervision,التشغيل والإشراف
 Operations,العمليات
 Opportunities,الفرص
 Opportunities and Brokerage,الفرص والوساطة
+Opportunities awaiting owner approval,فرص بانتظار اعتماد المالك
 Opportunities awaiting review,فرص في انتظار المراجعة
+Opportunities awaiting supervisor review,فرص بانتظار مراجعة المشرف
 Opportunity,فرصة
 Optional,اختياري
 Optional Extension,إضافة اختيارية
@@ -1217,6 +1245,7 @@ Other License Type,نوع ترخيص آخر
 Other Service Area,مجال خدمة آخر
 Out of Stock,غير متوفر حاليًا
 Owner / senior management fallback — direct manager required,الرجوع إلى المالك / الإدارة العليا — يلزم مدير مباشر
+Owner Approval,اعتماد المالك
 Owner Approval Note,ملاحظة اعتماد المالك
 Owner Approval Status,حالة اعتماد المالك
 Owner Approval Time,وقت موافقة المالك
@@ -1227,6 +1256,7 @@ Owner Decision,قرار المالك
 Owner Mandate,تفويض المالك
 Owner Reference (Unverified),مرجع المسؤول (غير مُتحقق منه)
 Owner Statement,إفادة المالك
+Owner Submission,تسجيل طلب المالك
 Owner decision must be Approved or Rejected.,يجب أن يكون قرار المالك «معتمد» أو «مرفوض».
 Owner decision must remain pending until Finance review is complete.,يجب أن يبقى قرار المالك قيد الانتظار حتى تكتمل المراجعة المالية.
 Owner or Lessor,المالك أو المؤجر
@@ -1245,6 +1275,7 @@ Partially Paid,مدفوع جزئيًا
 Partially Paid requires receipts below the full commission amount.,تتطلب حالة «مدفوع جزئيًا» إيصالات أقل من كامل مبلغ العمولة.
 Participant Types Reference,مرجع أنواع المشاركين
 Partnership or Investment,شراكة أو استثمار
+Passed,تمت
 Password recovery by email,استعادة كلمة المرور بالبريد
 Password recovery by phone,استعادة كلمة المرور بالهاتف
 Password recovery was started by a code sent to the account phone.,بدأت استعادة كلمة المرور برمز أُرسل إلى هاتف الحساب.
@@ -1432,6 +1463,7 @@ Record,السجل
 Record Consultation Payment,تسجيل دفعة استشارة
 Record Settlement,تسجيل تسوية
 Record Type,نوع السجل
+Record a Check,تسجيل مراجعة
 Record a new delay reason before moving the date of step {0}.,سجل سبب تأخير جديدًا قبل تأجيل موعد الخطوة {0}.
 Record decision,تسجيل القرار
 Record how the stop was resolved.,سجّل كيف انتهى التوقف.
@@ -1445,10 +1477,12 @@ Recorded By,سجّله
 Recorded On,تاريخ التسجيل
 Recorded at,وقت التسجيل
 Recorded receipts cannot exceed the commission amount.,لا يمكن أن تتجاوز الإيصالات المسجلة مبلغ العمولة.
+"Recorded with the Record a Check button. Visitors see each step and its result, never the names or notes.",تُسجل بزر «تسجيل مراجعة». يرى الزائر الخطوة ونتيجتها فقط، ولا يرى الأسماء ولا الملاحظات.
 Recording verified settlement…,جارٍ تسجيل التسوية المُتحقق منها…
 Records Owner Agreed to Share,وافق صاحب السجلات على المشاركة
 Recovery Codes,أكواد الاسترداد
 Recovery by phone is not active yet. Use your email or contact EGID.,الاستعادة برقم الهاتف غير مفعّلة بعد. استخدم بريدك الإلكتروني أو تواصل مع EGID.
+Reference Valuation,التقييم السعري المرجعي
 Reference pin,النقطة المرجعية
 Reference template changes require a dedicated Project Manager or System Manager.,تتطلب تغييرات القوالب المرجعية مدير مشروعات أو مدير نظام مخصصًا.
 Refresh,تحديث
@@ -1497,6 +1531,7 @@ Required for an industrial city.,مطلوب للمدينة الصناعية.
 Required legal review must be approved.,يجب اعتماد المراجعة القانونية المطلوبة.
 Required technical review must be approved.,يجب اعتماد المراجعة الفنية المطلوبة.
 Required to Resume,المطلوب للاستئناف
+Required unless the check passed. Staff only.,مطلوبة إلا لو تمت المراجعة بنجاح. للموظفين فقط.
 Requirement,المتطلب
 Requirement Status,حالة المتطلب
 Requirements,المتطلبات
@@ -1506,12 +1541,14 @@ Residual,الفرق
 Resolution Note,ملاحظة الحل
 Resolved,تم الحل
 Responsibility,المسؤولية
+Responsible Authority,الجهة المسؤولة
 Responsible Party,الطرف المسؤول
 Responsible Person or Entity,الشخص أو الجهة المسؤولة
 Responsible User,المستخدم المسؤول
 Responsible manager,المدير المسؤول
 Restore examples,استعادة الأمثلة
 "Restricted human review queue for industrial assets, CAD calibration and cadastral boundary approval",قائمة مراجعة بشرية مقيّدة للأصول الصناعية ومعايرة CAD واعتماد الحدود المساحية
+Result,النتيجة
 Resume the project,استئناف المشروع
 Resumed By,استأنفه
 Resumed On,تاريخ الاستئناف
@@ -1569,6 +1606,9 @@ Scope Change,تغيير في النطاق
 Scope Handed Over,الأعمال المسلّمة
 Scope Reference,مرجع النطاق
 Score out of 100,الدرجة من 100
+Seal,الختم
+Sealed From,الختم من
+Sealed Until,الختم حتى
 Search Indexing,فهرسة محركات البحث
 Section,قسم
 Select a valid eligible agent.,اختر وكيلًا مؤهلًا صالحًا.
@@ -1621,6 +1661,7 @@ Show in store,إظهار في المتجر
 Show messages,عرض الرسائل
 Showing projects assigned to your EGID role.,تظهر المشروعات المسندة إلى دورك في EGID.
 Showing the EGID project portfolio.,تظهر محفظة مشروعات EGID.
+Shown on the opportunities of this city. Write only what an official source states.,تظهر على فرص هذه المدينة. اكتب فقط ما يذكره مصدر رسمي.
 "Shown to customers with a demo label. Needs no supplier or review, and can be edited or deleted at any time.",يظهر للعملاء بعلامة «تجريبي». لا يحتاج مورّدًا أو مراجعة، ويمكن تعديله أو حذفه في أي وقت.
 Shown to the client. Needed only when the step ends after its date.,يظهر للعميل. مطلوب فقط إذا انتهت الخطوة بعد موعدها.
 Shown to the client. Required when the target date moves later or the step ends late.,يظهر للعميل. مطلوب عند تأجيل الموعد المستهدف أو انتهاء الخطوة متأخرة.
@@ -1633,6 +1674,7 @@ Sign-in Protection,حماية الدخول
 Signed External Provider Agreement (Private File),اتفاق مقدم الخدمة الخارجي الموقّع (ملف خاص)
 Signed Paper,المحضر الورقي الموقّع
 Site Content,محتوى الموقع
+Site Inspection,المعاينة الميدانية
 Site Page,صفحة الموقع
 Site Plan,موقع عام
 Site Section,قسم الموقع
@@ -1705,6 +1747,7 @@ Substitute agent,الوكيل البديل
 Substitution reason,سبب الاستبدال
 Sunday,الأحد
 Superseded,حلت محله نسخة أحدث
+Supervisor Review,مراجعة المشرف
 Supplier,مورّد
 Supplier Claims,بيانات المورّد
 Supplier Identity Verified,تم التحقق من هوية المورّد
@@ -1715,6 +1758,7 @@ Supporting Record,سجل مؤيد
 Supporting document,مستند مؤيد
 Survey Control Point Pairs (JSON),أزواج نقاط الضبط المساحي (JSON)
 Survey Measurement,رفع مساحي
+Survey and Boundaries,المراجعة المساحية والحدود
 Survey control points,نقاط التحكم المساحية
 Survey control-point pairs (JSON),أزواج نقاط الضبط المساحي (JSON)
 Survey target X/Y,س/ص المساحية المستهدفة
@@ -1790,6 +1834,7 @@ The employee account must be an active EGID customer account.,يجب أن يكو
 The end date has already passed.,تاريخ الانتهاء مضى بالفعل.
 The file is larger than 5 MB. Export only the plot boundary.,الملف أكبر من 5 ميجابايت. صدّر حدود القطعة فقط.
 The four weights must add up to 100. They cannot change after the bill is issued.,مجموع الأوزان الأربعة يجب أن يساوي 100. ولا تتغير بعد إصدار الجدول.
+The governance log does not match its seal of {0}. Open the log and investigate.,سجل الحوكمة لا يطابق ختمه بتاريخ {0}. افتح السجل وراجع السبب.
 The hidden block needs a title.,يلزم عنوان للعنصر المخفي.
 The image must be a public file uploaded to EGID.,يجب أن تكون الصورة ملفًا عامًا مرفوعًا على EGID.
 The internal EGID assistant is restricted to authorized staff and reviewers.,مساعد EGID الداخلي مقصور على الموظفين والمراجعين المصرّح لهم.
@@ -1800,12 +1845,16 @@ The lawyer sets this period. Leave it empty until then.,يحددها المحا�
 The linked account must have the EGID Expert role.,يجب أن يحمل الحساب المرتبط دور خبير EGID.
 The linked item or supplier is disabled.,الصنف أو المورّد المرتبط موقوف.
 The list of sections is fixed. Change the state of a section instead of adding or removing it.,قائمة الأقسام ثابتة. غيّر حالة القسم بدل إضافته أو حذفه.
+The log matches all its seals.,السجل مطابق لكل أختامه.
+The log was changed outside the system in these periods:,تم تغيير السجل من خارج النظام في هذه الفترات:
 The manager and the owner must be two different people.,يجب أن يكون المدير والمالك شخصين مختلفين.
 The original text is required.,النص الأصلي مطلوب.
 The owner approver must be independent from the Finance reviewer.,يجب أن يكون معتمِد المالك مستقلًا عن المراجع المالي.
+The owner must approve the 14 steps of this asset before it is published.,يجب أن يعتمد المالك خطوات هذا الأصل الـ14 قبل نشره.
 The person who calculated this boundary cannot decide it. Another verification officer must review it.,من حسب الحدود لا يعتمدها. يجب أن يراجعها مسؤول تحقق آخر.
 The person who prepared this record cannot also decide on it.,من أعدّ السجل لا يمكنه اتخاذ القرار فيه.
 The person who prepared this record cannot approve it. Another authorized person must do it.,لا يمكن لمن أعد هذا السجل اعتماده. يجب أن يعتمده شخص آخر مخوّل.
+The person who submitted this asset cannot check it.,من قدّم هذا الأصل لا يمكنه مراجعته.
 "The photo must be a public file, so visitors can see it.",يجب أن تكون الصورة ملفًا عامًا حتى يراها الزوار.
 The preferred date cannot be in the past.,لا يمكن أن يكون التاريخ المفضل في الماضي.
 The private EGID agent runtime connection is not configured.,الاتصال ببيئة تشغيل وكلاء EGID الخاصة غير مُعدّ.
@@ -1833,6 +1882,7 @@ The service request was not found.,طلب الخدمة غير موجود.
 The settlement receipt commission link changed; reload and retry.,تغيّر ارتباط إيصال التسوية بالعمولة؛ أعد التحميل وحاول مرة أخرى.
 The signed paper certificate. EGID has no electronic signature yet.,المحضر الورقي الموقّع. لا يوجد توقيع إلكتروني في EGID حتى الآن.
 The stage must be between 1 and {0}.,يجب أن تكون المرحلة بين 1 و{0}.
+The survey and the current licence pass by themselves after their own approval. Enter them here only when they are not applicable.,المراجعة المساحية والتراخيص القائمة تُسجل تلقائيًا بعد اعتمادها. أدخلها هنا فقط لو لا تنطبق.
 The terms of an approved mandate cannot change. Prepare a new mandate.,لا يمكن تغيير شروط تفويض معتمد. جهّز تفويضًا جديدًا.
 The uploaded file exceeds the maximum allowed size of 10 MB.,يتجاوز الملف المرفوع الحد الأقصى المسموح وهو 10 ميجابايت.
 The uploaded file is empty.,الملف المرفوع فارغ.
@@ -1841,6 +1891,7 @@ These steps wait for each other. Remove one of the dependencies.,هذه الخط
 This account already has a record in the company. Revoke it first to change its access.,لهذا الحساب سجل في الشركة بالفعل. ألغه أولًا لتغيير صلاحيته.
 This action is not available in the current status.,هذا الإجراء غير متاح في الحالة الحالية.
 This action is not available in the product's current status.,هذا الإجراء غير متاح في حالة المنتج الحالية.
+This approval cannot be skipped.,لا يمكن تخطي هذا الاعتماد.
 This asset has no calculated boundary yet. Calibrate it from the asset review page.,لا توجد حدود محسوبة لهذا الأصل بعد. أجرِ المعايرة من صفحة مراجعة الأصول.
 This asset is not available for inquiry.,هذا الأصل غير متاح للاستفسار.
 This changes sign-in for every staff account. Continue?,هذا يغيّر الدخول لكل حسابات الموظفين. هل تريد المتابعة؟
@@ -1869,6 +1920,7 @@ This revision is already registered for the drawing.,هذه النسخة مسج�
 This section is closed for maintenance. Try again later.,هذا القسم تحت الصيانة. حاول مرة أخرى لاحقًا.
 This session was not found in your account.,هذه الجلسة غير موجودة في حسابك.
 This stage is not part of the path of this project type.,هذه المرحلة ليست ضمن مسار هذا النوع من المشروعات.
+This step follows the asset record itself and is not entered by hand.,هذه الخطوة تتبع سجل الأصل نفسه ولا تُدخل يدويًا.
 This text still has unfinished parts between square brackets.,ما زالت في النص أجزاء غير مكتملة بين أقواس مربعة.
 This viewing is not available for your account.,هذه المعاينة غير متاحة لحسابك.
 Thursday,الخميس
@@ -1940,6 +1992,7 @@ User,المستخدم
 Usufruct,حق انتفاع
 Utilities,طاقة ومرافق
 Utilities Connection,توصيل المرافق
+Utilities and Power,المرافق والكهرباء
 Utility Company,شركة المرافق
 V16 Stage Mapping Review,مراجعة الربط بمراحل V16
 Valid From,صالح من
@@ -1982,6 +2035,7 @@ Water,المياه
 Water Service Status,حالة خدمة المياه
 We received your request {0}.,استلمنا طلبك {0}.
 Wednesday,الأربعاء
+"Week of {0}: {1} decisions wait for you, and {2} items are late or need attention.",أسبوع {0}: {1} قرارات بانتظارك، و{2} بنود متأخرة أو تحتاج متابعة.
 Weekday,يوم الأسبوع
 What Changed,ما الذي تغيّر
 What Was Checked,ما تم التحقق منه
@@ -2042,6 +2096,8 @@ unavailable,غير متاحة
 under_review,قيد المراجعة
 valid,سارية
 {0} items not priced,بنود غير مسعّرة: {0}
+{0} records in {1} seals were checked.,تمت مراجعة {0} سجل في {1} ختم.
+"{0} records were sealed, {1} are found now.",كان المختوم {0} سجل، والموجود الآن {1}.
 {0} {1} awaits your decision,{0} {1} في انتظار قرارك
 {0}?,{0}؟
 إعادة التفعيل / Reinstate access,إعادة التفعيل

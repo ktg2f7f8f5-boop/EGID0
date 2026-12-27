@@ -96,8 +96,11 @@ def list_published(start=0, page_length=20, city=None, asset_type=None, governor
     for source in frappe.get_all("EGID Asset Data Source", filters={"parent": ["in", [row.name for row in rows] or [""]], "parenttype": "EGID Industrial Asset"},
                                  fields=["parent", "datum", "source", "checked_on"], order_by="idx asc", limit=0):
         sources.setdefault(source.pop("parent"), []).append(source)
+    from egid_core.asset_steps import for_assets
+    steps = for_assets(rows)
     for row in rows:
         row["data_sources"] = sources.get(row.name, [])
+        row["review_steps"] = steps[row.name]
     # A submitted expiry date is only a claim until an EGID reviewer verifies it.
     # Keep it out of the public catalogue unless the licence review is complete.
     for row in rows:
@@ -531,6 +534,9 @@ def publish_asset(asset):
         frappe.throw(_("Only reviewed and verified assets can be published."))
     if doc.publication_status == "Published":
         return {"name": doc.name, "publication_status": "Published", "changed": False}
+    from egid_core.asset_steps import approval_status
+    if approval_status(doc) != "Approved":
+        frappe.throw(_("The owner must approve the 14 steps of this asset before it is published."))
     doc.publication_status = "Published"
     doc.published_on = frappe.utils.now_datetime()
     _save_asset_workflow(doc)

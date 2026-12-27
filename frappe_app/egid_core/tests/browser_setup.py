@@ -4,6 +4,7 @@ import json
 import os
 
 import frappe
+from egid_core.tests.asset_approval import approve
 
 
 def create_browser_test_user():
@@ -92,6 +93,7 @@ def create_browser_test_user():
     assets.review_asset_cad_boundary(asset_name=asset, decision="Approved", note="Synthetic CI fixture")
     frappe.set_user(verifier)
     assets.review_asset(asset=asset, decision="Verified", notes="Synthetic CI fixture")
+    approve(asset)
     assets.publish_asset(asset=asset)
     expert = frappe.get_doc({
         "doctype": "EGID Expert Profile", "provider_name": f"خبير اختبار المتصفح {suffix}", "name_en": f"Browser test expert {suffix}",

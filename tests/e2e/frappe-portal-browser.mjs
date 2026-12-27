@@ -184,7 +184,7 @@ try {
   await clientPage.evaluate(() => window.go("services"));
   // The full service list from RC1 is selectable, and the selection reaches the server form.
   await page.locator('[data-go="egidsvc"]').first().waitFor({ state: "visible", timeout: 30000 });
-  assert.equal(await page.locator('[data-go="egidsvc"]').count(), 13, "The services page must list the 13 services");
+  assert.equal(await page.locator('[data-go="egidsvc"]').count(), 16, "The services page must list the 13 RC1 services and the three added ones");
   // Only a service that EGID opened can be booked; the others take a special request.
   await clientPage.evaluate(() => window.go("egidsvc", "0"));
   await page.locator("#v23-submit").waitFor({ state: "visible" });
@@ -258,7 +258,21 @@ try {
   const printed = clientPage.frameLocator("#egid-print-frame");
   await printed.locator("svg polygon").waitFor({ state: "attached" });
   assert.equal(await printed.locator("table").count(), 2);
+  assert.match(await printed.locator("footer").innerText(), /R-[0-9A-Z]{7}/);
   results.checks.push({ name: "approved_plot_drawn_measured_exported_printed", passed: true });
+
+  // The 14 steps come from the record, and the client's priorities change the order of the compared opportunities.
+  assert.equal(await page.locator("#egid-steps .cell").count(), 14);
+  assert.equal(await page.locator("#egid-steps").innerText().then((text) => /لم تبدأ/.test(text)), false);
+  await clientPage.evaluate(() => { state.compareIds = [allAssets().find((row) => !row.example).id, allAssets().find((row) => row.example).id]; window.go("opps"); });
+  await page.locator("#egid-ranking .cell").nth(1).waitFor({ state: "visible" });
+  const percents = () => page.locator("#egid-ranking .val").allInnerTexts();
+  const first = (await percents()).join();
+  for (const key of ["area", "power", "services", "license"]) await page.locator(`[data-egid-weight="${key}"]`).selectOption("0");
+  assert.notEqual((await percents()).join(), first);
+  await clientPage.screenshot({ path: "artifacts/egid-interface-priorities.png", fullPage: true });
+  await clientPage.evaluate(() => { state.compareIds = []; });
+  results.checks.push({ name: "recorded_steps_and_client_priorities", passed: true });
 
   await clientPage.evaluate(() => window.go("opp", allAssets().find((row) => !row.example).id));
   await page.locator("[data-add]").first().click();

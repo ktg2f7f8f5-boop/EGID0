@@ -4,6 +4,7 @@ from frappe.tests.utils import FrappeTestCase
 
 from egid_core import site_content
 from egid_core.api.v1 import assets, requests, requirements
+from egid_core.tests.asset_approval import approve
 
 
 class TestRequirementMatches(FrappeTestCase):
@@ -25,6 +26,7 @@ class TestRequirementMatches(FrappeTestCase):
         if publish:
             frappe.set_user(self.verifier)
             assets.review_asset(asset=name, decision="Verified", notes="Synthetic")
+            approve(name)
             assets.publish_asset(asset=name)
         return name
 

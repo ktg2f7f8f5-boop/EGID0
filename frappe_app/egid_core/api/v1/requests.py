@@ -189,7 +189,7 @@ def cancel_service_request(name):
 @frappe.whitelist(methods=["POST"])
 def transition_service_request(name, status, assigned_to=None):
     _require_service_request_staff("service_request_workflow")
-    allowed = {"Under Review", "Contacting", "Qualified", "Assigned", "In Progress", "Completed", "Closed", "Rejected"}
+    allowed = {"Under Review", "Contacting", "Qualified", "Assigned", "In Progress", "Completed", "Closed", "Rejected", "Excluded"}
     if status not in allowed:
         frappe.throw(_("حالة الطلب غير مدعومة."))
     doc = frappe.get_doc("EGID Service Request", name)

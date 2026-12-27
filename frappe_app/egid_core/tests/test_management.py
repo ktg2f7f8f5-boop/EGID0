@@ -39,8 +39,8 @@ class TestManagement(FrappeTestCase):
     def test_a_list_opens_only_for_a_role_that_may_read_it(self):
         self._as("EGID Owner")
         rows = {row["label"]: row for group in get_management_overview()["groups"] for row in group["items"]}
-        self.assertIsNone(rows["Published opportunities"]["doctype"])
-        self.assertIsInstance(rows["Published opportunities"]["count"], int)
+        self.assertIsNone(rows["Open brokerage cases"]["doctype"])
+        self.assertIsInstance(rows["Open brokerage cases"]["count"], int)
         self.assertEqual(rows["Running projects"]["doctype"], "EGID Project")
 
     def test_every_filter_uses_a_real_field_and_status(self):
