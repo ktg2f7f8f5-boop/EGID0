@@ -3,6 +3,7 @@ import frappe
 from frappe import _
 from frappe.utils import now_datetime
 
+from egid_core.account_sessions import end_sessions_after_commit
 from egid_core.api.v1.contracting import _decision, _different, _load, _reason, _save
 from egid_core.api.v1.messages import CLOSED, DOCTYPE as REQUEST_MESSAGE, _require_approver, _require_writer, _text
 from egid_core.api.v1.messages import _load as _load_client_message, _save as _save_client_message
@@ -68,13 +69,11 @@ def _open_account(doc):
 
 def _close_account(doc):
     """Remove the access and end every open session at once."""
-    from frappe.sessions import clear_sessions
-
     if doc.account_user and frappe.db.exists("User", doc.account_user):
         user = frappe.get_doc("User", doc.account_user)
         user.flags.ignore_permissions = True
         user.remove_roles(ROLE)
-        clear_sessions(user=user.name, force=True)
+        end_sessions_after_commit(user.name)
 
 
 @frappe.whitelist(methods=["POST"])

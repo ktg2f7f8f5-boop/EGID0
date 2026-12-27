@@ -99,7 +99,10 @@ doc_events = {
     "File": {"before_insert": "egid_core.security.restrict_file_upload"},
     # A new language for the site dictionary reaches visitors at once.
     "Translation": {"on_update": "egid_core.site_content.on_translation", "after_delete": "egid_core.site_content.on_translation"},
-    "User": {"validate": "egid_core.account_phone.normalize_user_phone"},
+    # A stopped account keeps no open session.
+    "User": {"validate": ["egid_core.account_phone.normalize_user_phone", "egid_core.account_sessions.before_account_enabled"],
+             "on_update": "egid_core.account_sessions.after_account_change",
+             "after_delete": "egid_core.account_sessions.after_account_delete"},
     # Every EGID record writes its steps to the append-only governance log.
     **{
         doctype: {"on_update": "egid_core.governance.record_save", "after_delete": "egid_core.governance.record_delete"}
@@ -123,8 +126,8 @@ doc_events = {
 home_page = "index"
 page_renderer = ["egid_core.manifest_renderer.ManifestRenderer", "egid_core.seo.SitemapRenderer", "egid_core.bot_shield.RobotsRenderer"]
 website_route_rules = [{"from_route": "/services/<service_code>", "to_route": "egid-service"}]
-before_request = ["egid_core.bot_shield.guard_request"]
-auth_hooks = ["egid_core.bot_shield.guard_api_keys"]
+before_request = ["egid_core.bot_shield.guard_request", "egid_core.account_sessions.guard_session"]
+auth_hooks = ["egid_core.bot_shield.guard_api_keys", "egid_core.account_sessions.guard_token"]
 after_request = ["egid_core.http_headers.apply"]
 
 standard_portal_menu_items = [

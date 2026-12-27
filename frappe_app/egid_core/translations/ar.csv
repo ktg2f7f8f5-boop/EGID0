@@ -2300,3 +2300,4 @@ Stop All Outside Engines,إيقاف كل المحركات الخارجية
 Stopped: {0},تم إيقاف: {0}
 "Your question was not sent. Remove phone numbers, emails, links, addresses and client names, then ask again.",لم يُرسل سؤالك. احذف أرقام الهواتف والإيميلات والروابط والعناوين وأسماء العملاء، ثم اسأل مرة أخرى.
 These words go to an outside engine. Remove contact details and the names of clients and companies first.,هذا النص يخرج إلى محرك خارجي. احذف منه أولًا بيانات التواصل وأسماء العملاء والشركات.
+Your session has ended. Sign in again.,انتهت جلستك. سجّل الدخول مرة أخرى.

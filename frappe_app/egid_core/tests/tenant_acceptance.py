@@ -1,4 +1,4 @@
-"""Isolation acceptance T01-T15 and T15-06 over real HTTP sessions, on a disposable site only.
+"""Isolation acceptance T01-T15 and T15-06, and ended sessions S01-S07, over real HTTP sessions, on a disposable site only.
 
 Run with: bench --site <site> execute egid_core.tests.tenant_acceptance.run
 Each case signs in as real accounts, and compares the database before and after every refused write.
@@ -6,9 +6,14 @@ Each case signs in as real accounts, and compares the database before and after 
 import json
 import os
 import secrets
+import threading
+import time
 
 import frappe
 import requests
+from frappe.realtime import get_socketio_secret
+
+from egid_core.install import EGID_ROLES
 
 BASE = os.environ.get("EGID_ACCEPTANCE_URL", "http://127.0.0.1:8000")
 SECRET = "SYNTHETIC-PRIVATE-B"
@@ -19,6 +24,8 @@ ACTORS = {
     "manager": ("EGID Project Manager", "System User"), "company": ("EGID Company", "Website User"),
 }
 OUTSIDERS = ("org_a", "company", "guest")
+# Portal accounts; every other role signs in to the desk.
+PORTAL_ROLES = ("EGID Client", "EGID Company")
 
 
 class Actor:
@@ -305,15 +312,232 @@ class Acceptance:
             self.check(f"{who} changed no file or request", self.snapshot(self.file, self.request) == before)
             self.check(f"{who} stored no file", frappe.db.count("File") == stored)
 
+    # -- ended sessions: every account here is new and synthetic ------------------------------
+    def account(self, role):
+        from frappe.utils.password import update_password
+
+        email, password = f"session-{frappe.generate_hash(length=10)}@example.test", secrets.token_hex(24)
+        kind = "Website User" if role in PORTAL_ROLES else "System User"
+        frappe.get_doc({"doctype": "User", "email": email, "first_name": "Synthetic session", "user_type": kind,
+                        "send_welcome_email": 0, "roles": [{"role": role}]}).insert(ignore_permissions=True)
+        update_password(email, password)
+        frappe.db.commit()
+        return email, password
+
+    def set_enabled(self, email, value):
+        """The way an administrator does it: over HTTP, from the account record."""
+        answer = self.admin.record("User", email, "PUT", json={"enabled": value})
+        self.check(f"administrator sets enabled={value}", answer.status_code == 200, answer.status_code)
+
+    def works(self, label, actor):
+        answer = actor.call("frappe.auth.get_logged_user", "GET")
+        self.check(label, answer.status_code == 200 and actor.email in answer.text, answer.status_code)
+
+    def copy(self, actor):
+        """The same stolen cookie and token in another program. A refusal clears the cookie, so each try needs its own copy."""
+        other = Actor(actor.name)
+        other.email = actor.email
+        other.http.headers.update(actor.http.headers)
+        other.http.cookies.update(actor.sid)
+        return other
+
+    def sign_in(self, role, email, password):
+        actor = Actor(role, email, password)
+        actor.sid = {"sid": actor.http.cookies.get("sid")}
+        return actor
+
+    def ended(self, label, actor):
+        """No server route may serve the old session: reads, writes, the generic API, private files, and the desk page."""
+        routes = {
+            "who am I": lambda a: a.call("frappe.auth.get_logged_user", "GET"),
+            "portal data": lambda a: a.call("egid_core.api.v1.projects.get_my_egid_portal_overview", "GET"),
+            "record list": lambda a: a.record("EGID Service Request"),
+            "API v2 list": lambda a: a.http.get(f"{BASE}/api/v2/document/EGID Service Request", timeout=30),
+            "write": lambda a: a.call("frappe.client.set_value", doctype="User", name=a.email, fieldname="bio", value="old session"),
+            "private file": lambda a: a.http.get(BASE + self.file_url, timeout=30),
+        }
+        # These calls all come from one address, and the refused ones count as a visitor. Start its minute again.
+        frappe.cache.delete_keys("egid:shield:")
+        for route, attempt in routes.items():
+            answer = attempt(self.copy(actor))
+            self.check(f"{label}: {route} is refused", answer.status_code in (401, 403), answer.status_code)
+        # The live-updates server asks this open route who the cookie belongs to. It must hear "a visitor".
+        answer = self.copy(actor).http.get(f"{BASE}/api/method/frappe.realtime.get_user_info", timeout=30,
+                                           headers={"X-Frappe-Socket-Secret": get_socketio_secret()})
+        known = (answer.json().get("message") or {}).get("user") if answer.status_code == 200 else None
+        self.check(f"{label}: live updates see no account", answer.status_code == 401 or known == "Guest", answer.status_code)
+        page = self.copy(actor).http.get(f"{BASE}/app", timeout=30)
+        self.check(f"{label}: the desk page does not know the account", actor.email not in page.text, page.status_code)
+        frappe.db.rollback()
+        self.check(f"{label}: nothing was written", frappe.db.get_value("User", actor.email, "bio") != "old session")
+
+    def stored_sessions(self, email):
+        frappe.db.rollback()
+        table = frappe.qb.DocType("Sessions")
+        return len(frappe.qb.from_(table).select(table.sid).where(table.user == email).run())
+
+    def s01(self):
+        """Disabling ends every session at once, for each role, and enabling again brings none back."""
+        self.admin = self.sign_in("System Manager", *self.account("System Manager"))
+        self.bystander = self.sign_in("EGID Client", *self.account("EGID Client"))
+        for role in (*EGID_ROLES, "System Manager"):
+            email, password = self.account(role)
+            old = [self.sign_in(role, email, password) for _ in range(2)]
+            for number, actor in enumerate(old, 1):
+                self.works(f"{role} session {number} works before", actor)
+            self.set_enabled(email, 0)
+            self.check(f"{role}: no session is stored", self.stored_sessions(email) == 0)
+            for number, actor in enumerate(old, 1):
+                self.ended(f"{role} disabled, session {number}", actor)
+            answer = requests.post(f"{BASE}/api/method/login", data={"usr": email, "pwd": password}, timeout=30,
+                                   headers={"Host": frappe.local.site})
+            self.check(f"{role}: a new sign-in is refused", answer.status_code == 401, answer.status_code)
+            self.set_enabled(email, 1)
+            for number, actor in enumerate(old, 1):
+                self.ended(f"{role} enabled again, session {number}", actor)
+            self.works(f"{role} signs in again after enabling", self.sign_in(role, email, password))
+            self.works(f"another account is not affected by {role}", self.bystander)
+
+    def s02(self):
+        """Requests keep arriving on four connections while the account is disabled and then enabled again."""
+        for role in ("EGID Client", "EGID Company", "EGID Project Manager"):
+            email, password = self.account(role)
+            actor = self.sign_in(role, email, password)
+            answers, stop = [], threading.Event()
+
+            def hammer(program):
+                while not stop.is_set():
+                    program.http.cookies.update(actor.sid)
+                    started = time.monotonic()
+                    status = program.http.get(f"{BASE}/api/method/frappe.auth.get_logged_user", timeout=60)
+                    answers.append((started, status.status_code == 200 and email in status.text))
+
+            workers = [threading.Thread(target=hammer, args=(self.copy(actor),)) for _ in range(4)]
+            for worker in workers:
+                worker.start()
+            time.sleep(1)
+            self.set_enabled(email, 0)
+            disabled = time.monotonic()
+            time.sleep(1)
+            self.set_enabled(email, 1)
+            enabled = time.monotonic()
+            time.sleep(1)
+            stop.set()
+            for worker in workers:
+                worker.join()
+            before = [ok for at, ok in answers if at < disabled]
+            while_disabled = [ok for at, ok in answers if disabled <= at < enabled]
+            after = [ok for at, ok in answers if at >= enabled]
+            self.check(f"{role}: the session served requests before", any(before), len(before))
+            self.check(f"{role}: none served while disabled", while_disabled and not any(while_disabled), len(while_disabled))
+            self.check(f"{role}: none served after enabling again", after and not any(after), len(after))
+
+    def s03(self):
+        """The race itself: a late request puts the ended session back in the cache."""
+        from frappe.sessions import hash_sid
+
+        email, password = self.account("EGID Client")
+        actor = self.sign_in("EGID Client", email, password)
+        key = hash_sid(actor.sid["sid"])
+        frappe.local.cache.clear()
+        cached = frappe.cache.hget("session", key)
+        self.check("the session is cached", bool(cached))
+        self.set_enabled(email, 0)
+        for state in ("disabled", "enabled again"):
+            if state == "enabled again":
+                self.set_enabled(email, 1)
+            frappe.cache.hset("session", key, cached)
+            answer = self.copy(actor).call("frappe.auth.get_logged_user", "GET")
+            self.check(f"a session back in the cache is refused while {state}", answer.status_code == 401, answer.status_code)
+            frappe.local.cache.clear()
+            self.check(f"and leaves the cache while {state}", not frappe.cache.hget("session", key))
+
+    def s04(self):
+        """Suspending a client removes the role and ends the sessions. The account itself stays enabled, as before."""
+        email, password = self.account("EGID Client")
+        application = frappe.get_doc({"doctype": "EGID Client Onboarding", "name": f"T-{frappe.generate_hash(length=12)}",
+                                      "applicant_name": "Synthetic", "email": email, "privacy_consent": 1, "consent_text": "Synthetic",
+                                      "consent_timestamp": frappe.utils.now(), "policy_version": "Synthetic",
+                                      "status_token_hash": secrets.token_hex(32), "target_user": email, "status": "Approved"})
+        application.db_insert()
+        frappe.db.commit()
+        self.suspended(email, password, "EGID Client", lambda: self.admin.call(
+            "egid_core.api.v1.onboarding.suspend_egid_client", target_user=email, reason="Synthetic suspension"))
+
+    def s05(self):
+        """Suspending a company does the same."""
+        email, password = self.account("EGID Company")
+        company = frappe.get_doc({"doctype": "EGID Partner Company", "name": f"T-{frappe.generate_hash(length=12)}",
+                                  "company_name": f"Synthetic {email}", "status": "Active", "account_user": email, "services": "Synthetic",
+                                  "representative_name": "Synthetic", "representative_email": email})
+        company.db_insert()
+        frappe.db.commit()
+        self.suspended(email, password, "EGID Company", lambda: self.actors["manager"].call(
+            "egid_core.api.v1.partners.suspend_company", name=company.name, note="Synthetic suspension"))
+
+    def suspended(self, email, password, role, suspend):
+        old = self.sign_in(role, email, password)
+        self.works(f"{role} works before", old)
+        answer = suspend()
+        self.check(f"{role} is suspended", answer.status_code == 200, answer.text)
+        self.check(f"{role}: no session is stored", self.stored_sessions(email) == 0)
+        self.ended(f"{role} suspended", old)
+        self.check(f"{role}: the account stays enabled", frappe.db.get_value("User", email, "enabled") == 1)
+        new = self.sign_in(role, email, password)
+        self.works(f"{role}: a new sign-in still works", new)
+        frappe.clear_cache(user=email)
+        self.check(f"{role}: the new session has no EGID role", role not in frappe.get_roles(email))
+        self.hidden_from(new, self.request)
+
+    def hidden_from(self, actor, record):
+        self.actors["suspended"] = actor
+        self.hidden("suspended", record)
+
+    def s06(self):
+        """Deleting an account ends its sessions, and a new account with the same address does not revive them."""
+        email, password = self.account("EGID Client")
+        old = self.sign_in("EGID Client", email, password)
+        self.works("the account works before", old)
+        frappe.delete_doc("User", email, ignore_permissions=True, force=True)
+        frappe.db.commit()
+        self.ended("deleted", old)
+        frappe.get_doc({"doctype": "User", "email": email, "first_name": "Synthetic session", "user_type": "Website User",
+                        "send_welcome_email": 0, "roles": [{"role": "EGID Client"}]}).insert(ignore_permissions=True)
+        frappe.db.commit()
+        self.ended("created again", old)
+
+    def s07(self):
+        """Ways to stop an account without the account form: a server command and a direct database write."""
+        for way in ("server command", "direct write"):
+            email, password = self.account("EGID Project Manager")
+            old = self.sign_in("EGID Project Manager", email, password)
+            self.works(f"{way}: works before", old)
+            for value in (0, 1):
+                if way == "server command":  # the same steps as "bench disable-user"
+                    doc = frappe.get_doc("User", email)
+                    doc.enabled = value
+                    doc.save(ignore_permissions=True)
+                else:
+                    frappe.db.set_value("User", email, "enabled", value)
+                frappe.db.commit()
+                if way == "server command" or not value:
+                    self.ended(f"{way}, enabled={value}", old)
+            if way == "server command":
+                self.check("server command: no session is stored", self.stored_sessions(email) == 0)
+
 
 def run():
     if not (frappe.conf.allow_tests or frappe.conf.developer_mode):
         frappe.throw("Tenant acceptance creates synthetic accounts and runs on disposable test sites only.")
+    frappe.local.conf.throttle_user_limit = 10000  # synthetic accounts, in this process only
     suite = Acceptance()
     suite.prepare()
     for number in range(1, 17):
         suite.case = f"T{number:02d}" if number < 16 else "T15-06"
         getattr(suite, suite.case.lower().replace("-", "_"))()
+    for number in range(1, 8):
+        suite.case = f"S{number:02d}"
+        getattr(suite, suite.case.lower())()
     summary = {case: {"checks": len(rows), "failed": [row for row in rows if not row["passed"]]} for case, rows in suite.results.items()}
     print(json.dumps(summary, indent=1))
     failed = [case for case, row in summary.items() if row["failed"]]
