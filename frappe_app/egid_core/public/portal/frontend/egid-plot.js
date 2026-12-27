@@ -100,7 +100,7 @@
 
   /* Drawing: grid, corners, side lengths, area and the north of the coordinate grid. */
   function svg(points, options) {
-    const { lang, area, unit, draft, title } = options || {}, tr = words(lang);
+    const { lang, area, unit, draft, title, north } = options || {}, tr = words(lang);
     if (!good(points, "x", "y")) return "";
     points = points.map((point) => ({ x: Number(point.x), y: Number(point.y) }));
     const xs = points.map((point) => point.x), ys = points.map((point) => point.y);
@@ -125,7 +125,7 @@
       <polygon points="${at.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ")}" fill="#bd9650" fill-opacity="${draft ? ".07" : ".2"}" stroke="#bd9650" stroke-width="2.6"${draft ? ' stroke-dasharray="7 5"' : ""}/>
       ${lengths}${at.map((point, index) => { const spot = away(point, 14); return `<circle cx="${point.x.toFixed(1)}" cy="${point.y.toFixed(1)}" r="4" fill="#bd9650"/><text x="${spot.x}" y="${spot.y}" font-size="11" font-weight="700" text-anchor="middle" fill="currentColor">P${index + 1}</text>`; }).join("")}
       ${area ? `<text x="${middle.x.toFixed(1)}" y="${(middle.y + 5).toFixed(1)}" font-size="14" font-weight="700" text-anchor="middle" fill="currentColor">${esc(show(area))} ${tr("م²", "m²")}</text>` : ""}
-      <g transform="translate(412 30)" fill="none" stroke="currentColor"><path d="M0 14V-12M-5 -5L0 -13L5 -5" stroke-width="1.6"/><text x="-13" y="4" font-size="11" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">N</text></g></svg>`;
+      ${north === false ? "" : `<g transform="translate(412 30)" fill="none" stroke="currentColor"><path d="M0 14V-12M-5 -5L0 -13L5 -5" stroke-width="1.6"/><text x="-13" y="4" font-size="11" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">N</text></g>`}</svg>`;
   }
 
   /* Map links open a place in the person's own map app. MAPS.ME has no web page, so its link needs the app. */
@@ -203,13 +203,14 @@
   /* Files */
   const note = (plot) => plot.approved
     ? words(plot.lang)("حدود راجعتها EGID للعرض، ولا تغني عن المستند المساحي الرسمي.", "Boundary reviewed by EGID for display. It does not replace the official survey document.")
-    : words(plot.lang)("مسودة لم تُعتمد حدودها بعد.", "Draft: the boundary is not approved yet.");
+    : plot.raw ? words(plot.lang)("رسم المصدر قبل المعايرة: مكانه على الأرض ووحداته لم تُعتمد بعد.", "Source drawing before calibration: its place on the ground and its units are not approved yet.")
+      : words(plot.lang)("مسودة لم تُعتمد حدودها بعد.", "Draft: the boundary is not approved yet.");
   const files = {
     geojson: (plot) => JSON.stringify({ type: "FeatureCollection", features: [{ type: "Feature",
       properties: { code: plot.code, name: plot.name, area_sqm: plot.area, perimeter_m: plot.perimeter, survey_crs: plot.crs, approved: Boolean(plot.approved), note: note(plot) },
       geometry: { type: "Polygon", coordinates: [[...plot.geo, plot.geo[0]].map((point) => [Number(point.longitude), Number(point.latitude)])] } }] }, null, 2),
     kml: (plot) => `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${esc(plot.code)}</name><Placemark><name>${esc(plot.name || plot.code)}</name><description>${esc(note(plot))}</description><Style><LineStyle><color>ff5cb4e0</color><width>3</width></LineStyle><PolyStyle><color>405cb4e0</color></PolyStyle></Style><Polygon><outerBoundaryIs><LinearRing><coordinates>${[...plot.geo, plot.geo[0]].map((point) => `${Number(point.longitude)},${Number(point.latitude)},0`).join(" ")}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark></Document></kml>\n`,
-    csv: (plot) => `\ufeffPoint,Easting,Northing,Latitude,Longitude,Side,Side length (m)\r\n${sides(plot.points).map((side, index) => [`P${index + 1}`, plot.points[index].x, plot.points[index].y,
+    csv: (plot) => `\ufeffPoint,${plot.raw ? "X,Y" : "Easting,Northing"},Latitude,Longitude,Side,Side length (${plot.unit === "" ? "drawing units" : "m"})\r\n${sides(plot.points).map((side, index) => [`P${index + 1}`, plot.points[index].x, plot.points[index].y,
       (plot.geo[index] || {}).latitude, (plot.geo[index] || {}).longitude, `P${side.from}-P${side.to}`, side.length.toFixed(3)].join(",")).join("\r\n")}\r\n`,
     dxf: (plot) => {
       const out = [0, "SECTION", 2, "HEADER", 9, "$ACADVER", 1, "AC1009", 9, "$INSUNITS", 70, 6, 0, "ENDSEC", 0, "SECTION", 2, "ENTITIES", 0, "POLYLINE", 8, "PLOT", 66, 1, 10, 0, 20, 0, 30, 0, 70, 1];
@@ -245,7 +246,7 @@
     frame.srcdoc = `<!DOCTYPE html><html lang="${lang === "en" ? "en" : "ar"}" dir="${lang === "en" ? "ltr" : "rtl"}"><head><meta charset="UTF-8"><title>EGID - ${esc(title)}</title><style>
       @page{size:A4 portrait;margin:12mm}*{box-sizing:border-box}body{font-family:Cairo,system-ui,sans-serif;color:#111827;background:#fff;margin:0;font-size:11pt;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact}
       .wrap{width:100%;max-width:186mm;margin:0 auto}header,footer{display:flex;justify-content:space-between;gap:10mm}header{border-bottom:2.5px solid #8f6d34;padding-bottom:8px;margin-bottom:14px}h1{margin:0;font-size:15pt;color:#705324}
-      h2{font-size:12pt;color:#705324;border-bottom:1px solid #e4e4e7;margin:14px 0 8px}table{width:100%;border-collapse:collapse;margin-bottom:10px;font-size:9.5pt;table-layout:fixed;overflow-wrap:anywhere}th,td{border:1px solid #d4d4d8;padding:5px 6px;text-align:start}th{background:#f4f4f6;color:#705324}
+      h2{font-size:12pt;color:#705324;border-bottom:1px solid #e4e4e7;margin:14px 0 8px}h2{break-after:avoid}table{width:100%;border-collapse:collapse;margin-bottom:10px;font-size:9.5pt;table-layout:fixed;overflow-wrap:anywhere}th,td{border:1px solid #d4d4d8;padding:5px 6px;text-align:start}th{background:#f4f4f6;color:#705324}
       tr,svg,.card,.group{break-inside:avoid}.card,.group{border:1px solid #d4d4d8;border-radius:8px;padding:10px;margin-bottom:10px}.cell{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #e4e4e7}.cell:last-child{border:0}.val{font-weight:700}
       footer{margin-top:16px;border-top:1px solid #d4d4d8;padding-top:6px;font-size:8.5pt;color:#52525b}.leaflet-container,[data-plot-tools]{display:none}</style></head><body><div class="wrap">
       <header><div><h1>EGID — ${tr("بوابة مصر للتنمية الصناعية", "Egypt Gate for Industrial Development")}</h1><div>${esc(title)}</div></div><div><bdi>${esc(new Date().toLocaleString(lang === "en" ? "en-GB" : "ar-EG"))}</bdi></div></header>
@@ -255,38 +256,125 @@
 
   const table = (plot) => {
     const tr = words(plot.lang), cell = (value) => `<td><bdi dir="ltr">${esc(value)}</bdi></td>`;
-    return `<table class="v9-tbl table table-bordered table-sm"><thead><tr><th>${tr("الضلع", "Side")}</th><th>${tr("الاتجاه", "Faces")}</th><th>${tr("الطول", "Length")}</th></tr></thead><tbody>${sides(plot.points).map((side) =>
-      `<tr>${cell(`P${side.from} – P${side.to}`)}<td>${tr(...side.face)}</td>${cell(`${show(side.length, 3)} m`)}</tr>`).join("")}</tbody></table>
-      <table class="v9-tbl table table-bordered table-sm"><thead><tr><th>${tr("النقطة", "Point")}</th><th>E</th><th>N</th><th>Lat</th><th>Lon</th></tr></thead><tbody>${plot.points.map((point, index) => {
-        const geo = plot.geo[index]; return `<tr>${cell(`P${index + 1}`)}${cell(point.x.toFixed(3))}${cell(point.y.toFixed(3))}${cell(geo ? Number(geo.latitude).toFixed(7) : "—")}${cell(geo ? Number(geo.longitude).toFixed(7) : "—")}</tr>`; }).join("")}</tbody></table>`;
+    return `<table class="v9-tbl table table-bordered table-sm"><thead><tr><th>${tr("الضلع", "Side")}</th>${plot.raw ? "" : `<th>${tr("الاتجاه", "Faces")}</th>`}<th>${tr("الطول", "Length")}</th></tr></thead><tbody>${sides(plot.points).map((side) =>
+      `<tr>${cell(`P${side.from} – P${side.to}`)}${plot.raw ? "" : `<td>${tr(...side.face)}</td>`}${cell(`${show(side.length, 3)}${plot.unit === "" ? "" : " m"}`)}</tr>`).join("")}</tbody></table>
+      <table class="v9-tbl table table-bordered table-sm"><thead><tr><th>${tr("النقطة", "Point")}</th>${plot.raw ? "<th>X</th><th>Y</th>" : "<th>E</th><th>N</th><th>Lat</th><th>Lon</th>"}</tr></thead><tbody>${plot.points.map((point, index) => {
+        const geo = plot.geo[index]; return `<tr>${cell(`P${index + 1}`)}${cell(point.x.toFixed(3))}${cell(point.y.toFixed(3))}${plot.raw ? "" : cell(geo ? Number(geo.latitude).toFixed(7) : "—") + cell(geo ? Number(geo.longitude).toFixed(7) : "—")}</tr>`; }).join("")}</tbody></table>`;
   };
   const facts = (plot) => {
     const tr = words(plot.lang);
+    if (plot.area == null) return "";
     return `<p><b>${tr("المساحة", "Area")}:</b> ${esc(show(plot.area))} ${tr("م²", "m²")} · <b>${tr("المحيط", "Perimeter")}:</b> ${esc(show(plot.perimeter))} ${tr("م", "m")}${plot.crs ? ` · <b>${tr("نظام الإحداثيات", "Coordinate system")}:</b> <bdi>${esc(plot.crs)}</bdi>` : ""}</p>`;
   };
-  function printPlot(plot) {
-    const tr = words(plot.lang);
-    return print({ title: `${tr("بطاقة القطعة", "Plot sheet")} — ${plot.code}`, lang: plot.lang, footer: plot.code,
-      body: `<h2>${esc(plot.name || plot.code)}</h2>${plot.place ? `<p>${esc(plot.place)}</p>` : ""}${facts(plot)}${svg(plot.points, { lang: plot.lang, area: plot.area, draft: !plot.approved })}<h2>${tr("الأضلاع والنقاط", "Sides and points")}</h2>${table(plot)}<p><b>${esc(note(plot))}</b></p>` });
+  /* The printed sheet: every recorded value the reader was given, and nothing that is missing or unknown. */
+  const VALUES = { "Industrial Land": "أرض صناعية", Factory: "مصنع", Warehouse: "مخزن", Workshop: "ورشة", "Full Project": "مشروع كامل", Opportunity: "فرصة", Sale: "بيع", Lease: "إيجار", Investment: "استثمار", Usufruct: "حق انتفاع",
+    Meters: "أمتار", Millimeters: "مليمترات", Feet: "أقدام", "2D Affine Least Squares": "تحويل أفيني ثنائي الأبعاد بالمربعات الصغرى", "Not Started": "لم يبدأ", "Evidence Required": "مطلوب أدلة", "Calculated - Pending Review": "محسوبة وتنتظر المراجعة",
+    Approved: "معتمد", Rejected: "مرفوض", "Not Submitted": "لم يُقدَّم", "Pending Survey Review": "تنتظر المراجعة المساحية", Verified: "تم التحقق", Submitted: "مُقدَّم", "Under Review": "قيد المراجعة", "Pending Review": "تنتظر المراجعة",
+    "Owner supplied pin": "نقطة قدّمها المالك", "Google Maps shared location": "موقع مشترك من خرائط Google", "EGID field survey": "رفع ميداني من EGID", "Official GIS reference": "مرجع رسمي لنظم المعلومات الجغرافية", "Supporting document": "مستند مؤيد",
+    Cash: "نقدًا", Installments: "تقسيط", "Cash or Installments": "نقدًا أو تقسيط", Negotiable: "قابل للتفاوض", under_review: "قيد المراجعة", valid: "سارية", renewed: "مجددة", renewal_required: "تحتاج تجديدًا", expired: "منتهية", unavailable: "غير متاحة",
+    Steel: "حديد", "Reinforced Concrete": "خرسانة مسلحة", Mixed: "مختلط", Other: "أخرى", Connected: "موصَّل", Available: "متاح", "Not Available": "غير متاح", Pending: "قيد الانتظار", "Non-compliant": "غير مطابق", Disputed: "متنازع عليه", "Not Required": "غير مطلوب",
+    Unpublished: "غير منشور", Published: "منشور", Paused: "متوقف مؤقتًا", Archived: "مؤرشف" };
+  const SECTIONS = [
+    ["بيانات القطعة", "Plot details", [["asset_reference_code", "الكود المرجعي", "Reference code"], ["asset_type", "النوع", "Type"], ["transaction_type", "نوع التعامل", "Transaction"], ["governorate", "المحافظة", "Governorate"], ["city", "المدينة", "City"],
+      ["industrial_zone", "المنطقة الصناعية", "Industrial zone"], ["block_number", "البلوك", "Block"], ["plot_number", "رقم القطعة", "Plot number"], ["industrial_activity", "النشاط", "Activity"], ["location_address", "العنوان", "Address"],
+      ["land_area_sqm", "مساحة الأرض المسجلة", "Recorded land area", "m²"], ["built_area_sqm", "المساحة المبنية", "Built area", "m²"], ["plot_length_m", "الطول", "Length", "m"], ["plot_width_m", "العرض", "Width", "m"],
+      ["building_height_m", "ارتفاع المبنى", "Building height", "m"], ["clear_height_m", "الارتفاع الصافي", "Clear height", "m"], ["building_structure_type", "نوع الإنشاء", "Structure"],
+      ["asking_price", "السعر المطلوب", "Asking price", "currency"], ["payment_method", "طريقة السداد", "Payment"], ["down_payment_percent", "المقدم", "Down payment", "%"], ["installment_months", "عدد شهور التقسيط", "Instalment months"]]],
+    ["الحدود والجيران", "Neighbours", [["neighbour_north", "بحري", "North"], ["neighbour_south", "قبلي", "South"], ["neighbour_east", "شرقي", "East"], ["neighbour_west", "غربي", "West"]]],
+    ["المرافق والتراخيص", "Utilities and licences", [["electrical_capacity_kva", "القدرة الكهربائية", "Electrical capacity", "kVA"], ["electrical_connection_status", "الكهرباء", "Electricity"], ["water_status", "المياه", "Water"], ["drainage_status", "الصرف", "Drainage"],
+      ["natural_gas_status", "الغاز الطبيعي", "Natural gas"], ["telecom_status", "الاتصالات", "Telecom"], ["fire_safety_status", "الحماية من الحريق", "Fire safety"], ["ownership_status", "مراجعة الملكية", "Ownership review"],
+      ["building_permit_status", "رخصة البناء", "Building permit"], ["license_status", "الرخصة", "Licence"], ["license_expiry_date", "انتهاء الرخصة", "Licence expiry"]]],
+    ["المعايرة", "Calibration", [["cad_calibration_status", "حالة المعايرة", "Calibration status"], ["cad_boundary_review_status", "مراجعة الحدود", "Boundary review"], ["cad_source_crs", "نظام إحداثيات الرسم", "Drawing coordinate system"],
+      ["cad_source_units", "وحدات الرسم", "Drawing units"], ["cad_target_crs", "النظام المستهدف", "Target coordinate system"], ["cad_calibration_method", "طريقة المعايرة", "Method"], ["cad_control_points_count", "عدد نقاط التحكم", "Control points"],
+      ["cad_rms_error_m", "الخطأ التربيعي المتوسط RMS", "RMS error", "m", 4], ["cad_max_residual_m", "أقصى انحراف", "Largest residual", "m", 4], ["cad_measured_area_sqm", "المساحة المحسوبة", "Calculated area", "m²"], ["cad_perimeter_m", "المحيط المحسوب", "Calculated perimeter", "m"]]],
+    ["الموقع المرجعي والمراجعة", "Reference place and review", [["latitude", "خط العرض", "Latitude", "", 7], ["longitude", "خط الطول", "Longitude", "", 7], ["coordinate_source", "مصدر الموقع", "Source of the place"], ["coordinate_status", "حالة الموقع", "State of the place"],
+      ["coordinate_reviewed_on", "تاريخ مراجعة الموقع", "Place reviewed on"], ["verification_status", "حالة التحقق", "Verification"], ["reviewed_on", "تاريخ التحقق", "Verified on"], ["publication_status", "حالة النشر", "Publication"]]],
+  ];
+  // The record stores the number of the activity; the sheet prints its name, or nothing when the name is not known here.
+  function activity(asset, tr) {
+    const id = asset.industrial_activity, page = typeof window === "undefined" ? {} : window;
+    const row = ((page.EGID_SITE_CONTENT || {}).classification || []).find((item) => item.name === id) || { title_ar: asset.activity_ar, title_en: asset.activity_en };
+    const title = !row.title_ar && id && page.frappe && page.frappe.utils && page.frappe.utils.get_link_title ? page.frappe.utils.get_link_title("EGID Classification", id) : "";
+    return id ? tr(row.title_ar, row.title_en) || (title === id ? "" : title) : "";
+  }
+  const EMPTY = [null, undefined, "", "Unknown", "Not Provided"];
+  function details(plot) {
+    const tr = words(plot.lang), asset = { ...plot.asset, industrial_activity: activity(plot.asset || {}, tr) }, blank = (value) => EMPTY.includes(value) || (typeof value === "number" && !value) || value === "0" || value === "0.0";
+    const value = (raw, unit, digits) => typeof raw === "number" ? `${raw.toLocaleString("en-US", { maximumFractionDigits: digits == null ? 2 : digits, useGrouping: digits !== 7 })}${unit ? ` ${unit === "currency" ? asset.currency || "EGP" : unit}` : ""}` : tr(VALUES[raw] || raw, String(raw).replace(/^[a-z]/, (letter) => letter.toUpperCase()).replace(/_/g, " "));
+    // A zero is a real result only for the calibration error of a calculated plot.
+    const has = ([key]) => /^cad_(rms|max)/.test(key) ? Boolean(asset.cad_transformed_vertices_json) && asset[key] != null : !blank(asset[key]);
+    return SECTIONS.map(([ar, en, fields]) => {
+      const cells = fields.filter(has).map(([key, labelAr, labelEn, unit, digits]) => `<th>${tr(labelAr, labelEn)}</th><td><bdi>${esc(value(asset[key], unit, digits))}</bdi></td>`);
+      if (cells.length % 2) cells.push("<th></th><td></td>");
+      return cells.length ? `<h2>${tr(ar, en)}</h2><table data-sheet><tbody>${cells.map((cell, index) => (index % 2 ? `${cell}</tr>` : `<tr>${cell}`)).join("")}</tbody></table>` : "";
+    }).join("") + controls(plot) + sources(plot);
+  }
+  function controls(plot) {
+    const asset = plot.asset || {}, points = list(asset.cad_control_points_json), errors = list(asset.cad_control_residuals_json), tr = words(plot.lang);
+    if (!points.length) return "";
+    const cell = (value) => `<td><bdi dir="ltr">${esc(value == null ? "—" : value)}</bdi></td>`;
+    return `<h2>${tr("نقاط التحكم والانحراف عند كل نقطة", "Control points and the residual at each")}</h2><table><thead><tr><th>${tr("النقطة", "Point")}</th><th>X</th><th>Y</th><th>E</th><th>N</th><th>${tr("الانحراف (م)", "Residual (m)")}</th></tr></thead><tbody>${points.map((point, index) =>
+      `<tr>${[point.id || `CP${index + 1}`, point.source_x, point.source_y, point.target_x, point.target_y, errors[index] == null ? null : Number(errors[index]).toFixed(4)].map(cell).join("")}</tr>`).join("")}</tbody></table>`;
+  }
+  function sources(plot) {
+    const rows = list((plot.asset || {}).data_sources), tr = words(plot.lang);
+    return rows.length ? `<h2>${tr("مصادر البيانات", "Data sources")}</h2><table><thead><tr><th>${tr("البيان", "Item")}</th><th>${tr("المصدر", "Source")}</th><th>${tr("تاريخ المراجعة", "Checked on")}</th></tr></thead><tbody>${rows.map((row) =>
+      `<tr><td>${esc(row.datum)}</td><td>${esc(row.source)}</td><td><bdi>${esc(row.checked_on || "—")}</bdi></td></tr>`).join("")}</tbody></table>` : "";
   }
 
-  // Builds a plot from a saved asset. Returns null while the server has no calculated boundary.
+  // The satellite picture on paper: plain images with the outline over them, so it prints without a live map.
+  function paperMap(plot) {
+    const tr = words(plot.lang), pin = plot.pin && [plot.pin], ring = plot.geo.length ? plot.geo : pin;
+    if (!ring) return "";
+    const W = 700, H = 380, world = (point, zoom) => { const size = 256 * 2 ** zoom, lat = Number(point.latitude) * Math.PI / 180;
+      return { x: (Number(point.longitude) + 180) / 360 * size, y: (1 - Math.asinh(Math.tan(lat)) / Math.PI) / 2 * size }; };
+    let zoom = 18, at, box;
+    for (; zoom > 2; zoom -= 1) {
+      at = ring.map((point) => world(point, zoom));
+      box = [Math.min(...at.map((p) => p.x)), Math.max(...at.map((p) => p.x)), Math.min(...at.map((p) => p.y)), Math.max(...at.map((p) => p.y))];
+      if (box[1] - box[0] < W * 0.7 && box[3] - box[2] < H * 0.7) break;
+    }
+    const x0 = Math.round((box[0] + box[1]) / 2 - W / 2), y0 = Math.round((box[2] + box[3]) / 2 - H / 2), images = [];
+    for (let x = Math.floor(x0 / 256); x * 256 < x0 + W; x += 1) for (let y = Math.floor(y0 / 256); y * 256 < y0 + H; y += 1)
+      images.push(`<img alt="" src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${zoom}/${y}/${x}" style="position:absolute;left:${(x * 256 - x0) / W * 100}%;top:${(y * 256 - y0) / H * 100}%;width:${25600 / W}%;height:${25600 / H}%">`);
+    const spots = at.map((p) => [(p.x - x0).toFixed(1), (p.y - y0).toFixed(1)]);
+    const shape = plot.geo.length ? `<polygon points="${spots.map((p) => p.join(",")).join(" ")}" fill="#ffd34d" fill-opacity=".15" stroke="#ffd34d" stroke-width="3"${plot.approved ? "" : ' stroke-dasharray="8 6"'}/>${spots.map((p, index) =>
+      `<text x="${p[0]}" y="${p[1] - 7}" font-size="14" font-weight="700" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke">P${index + 1}</text>`).join("")}` : `<circle cx="${spots[0][0]}" cy="${spots[0][1]}" r="7" fill="#d33" stroke="#fff" stroke-width="2.5"/>`;
+    return `<h2>${plot.geo.length ? tr("القطعة على صورة القمر الصناعي", "The plot on satellite imagery") : tr("الموقع المرجعي على صورة القمر الصناعي", "The reference place on satellite imagery")}</h2>
+      <div data-paper-map class="group" style="position:relative;overflow:hidden;padding:0;aspect-ratio:${W}/${H}">${images.join("")}<svg viewBox="0 0 ${W} ${H}" direction="ltr" style="position:absolute;inset:0;width:100%;height:100%" xmlns="http://www.w3.org/2000/svg">${shape}</svg></div>
+      <p style="font-size:8.5pt">${plot.geo.length ? "" : `${tr("نقطة مرجعية فقط، وليست حدود القطعة.", "A reference point only, not the plot boundary.")} `}<bdi dir="ltr">© Esri, Maxar, Earthstar Geographics</bdi></p>`;
+  }
+  function printPlot(plot) {
+    const tr = words(plot.lang);
+    return print({ title: `${tr("بطاقة القطعة", "Plot sheet")} — ${plot.code}`, lang: plot.lang, footer: plot.code, body: sheet(plot) });
+  }
+  function sheet(plot) {
+    const tr = words(plot.lang);
+    return `<h2>${esc(plot.name || plot.code)}</h2>${plot.place ? `<p>${esc(plot.place)}</p>` : ""}<p><b>${esc(note(plot))}</b></p>${facts(plot)}${svg(plot.points, { lang: plot.lang, area: plot.area, unit: plot.unit, draft: !plot.approved, north: !plot.raw })}
+      <h2>${tr("الأضلاع والنقاط", "Sides and points")}</h2>${table(plot)}${paperMap(plot)}${details(plot)}`;
+  }
+
+  // Builds a plot from a saved asset. Staff can also ask for the raw drawing of an asset that has no calculated boundary yet.
   function fromAsset(asset, extra) {
-    const points = list(asset.cad_transformed_vertices_json), geo = list(asset.cad_map_vertices_json);
+    const calculated = list(asset.cad_transformed_vertices_json), geo = list(asset.cad_map_vertices_json);
+    const raw = !good(calculated, "x", "y") && extra && extra.drawing;
+    const points = (raw ? list(asset.cad_source_vertices_json) : calculated).map((point) => ({ x: Number(point && point.x), y: Number(point && point.y) }));
     if (!good(points, "x", "y")) return null;
-    return { code: asset.name, name: asset.title_ar || asset.asset_title || asset.name, place: [asset.industrial_zone, asset.city, asset.governorate].filter(Boolean).join(" · "),
-      points: points.map((point) => ({ x: Number(point.x), y: Number(point.y) })), geo: good(geo, "latitude", "longitude") ? geo : [], area: asset.cad_measured_area_sqm, perimeter: asset.cad_perimeter_m,
-      crs: asset.cad_target_crs, approved: asset.cad_calibration_status === "Approved" && asset.cad_boundary_review_status === "Verified", ...extra };
+    const metres = !raw || asset.cad_source_units === "Meters", place = [asset.latitude, asset.longitude].map(Number);
+    return { code: asset.asset_reference_code || asset.name, name: (extra && extra.lang === "en" && asset.title_en) || asset.title_ar || asset.asset_title || asset.name, place: [asset.industrial_zone, asset.city, asset.governorate].filter(Boolean).join(" · "),
+      points, geo: !raw && good(geo, "latitude", "longitude") ? geo : [], pin: place.every((value) => Number.isFinite(value) && value) ? { latitude: place[0], longitude: place[1] } : null,
+      area: raw ? (metres ? Math.abs(shoelace(points)) : null) : asset.cad_measured_area_sqm, perimeter: raw ? (metres ? sides(points).reduce((sum, side) => sum + side.length, 0) : null) : asset.cad_perimeter_m,
+      raw, unit: metres ? undefined : "", crs: raw ? asset.cad_source_crs : asset.cad_target_crs, asset, approved: !raw && asset.cad_calibration_status === "Approved" && asset.cad_boundary_review_status === "Verified", ...extra };
   }
 
   function html(plot) {
     const tr = words(plot.lang), style = plot.button || "chip";
     const button = (kind, text) => `<button type="button" class="${esc(style)}" data-plot-do="${kind}">${text}</button>`;
-    const middle = plot.geo.length && center(plot.geo);
-    return `<div data-egid-plot>${svg(plot.points, { lang: plot.lang, area: plot.area, draft: !plot.approved })}
+    const middle = plot.geo.length ? center(plot.geo) : plot.pin;
+    return `<div data-egid-plot>${svg(plot.points, { lang: plot.lang, area: plot.area, unit: plot.unit, draft: !plot.approved, north: !plot.raw })}
       ${plot.geo.length ? `<div data-plot-map style="height:320px;border-radius:12px;margin-top:10px;overflow:hidden;z-index:0" role="application" aria-label="${tr("القطعة على الخريطة", "The plot on the map")}"></div><p class="note text-muted" data-plot-measured role="status"></p>` : ""}
       <div data-plot-tools style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0">${plot.geo.length ? `<button type="button" class="${esc(style)}" data-plot-measure aria-pressed="false">📏 ${tr("قياس", "Measure")}</button>` : ""}
-        ${button("print", `🖨️ ${tr("طباعة بطاقة القطعة", "Print the plot sheet")}`)}${plot.geo.length ? button("geojson", "GeoJSON") + button("kml", "KML (Google Earth)") : ""}${button("dxf", "DXF (AutoCAD)")}${button("csv", "CSV (Excel)")}
+        ${button("print", `🖨️ ${tr("طباعة بطاقة القطعة", "Print the plot sheet")}`)}${plot.geo.length ? button("geojson", "GeoJSON") + button("kml", "KML (Google Earth)") : ""}${plot.raw ? "" : button("dxf", "DXF (AutoCAD)")}${button("csv", "CSV (Excel)")}
         ${middle ? links(middle.latitude, middle.longitude, plot.name, plot.lang, style) : ""}</div>
       <div style="overflow-x:auto">${table(plot)}</div><p class="note text-muted">${esc(note(plot))}</p></div>`;
   }
@@ -300,7 +388,7 @@
     empty: ["لم نجد حدودًا مغلقة من 3 نقاط على الأقل.", "No closed boundary of at least 3 points was found."] };
   const problem = (error, lang) => words(lang)(...(PROBLEMS[error && error.message] || PROBLEMS.empty));
 
-  const api = { readPoints, readControls, sides, svg, links, measureOn, files, print, printPlot, fromAsset, html, mount, problem };
+  const api = { readPoints, readControls, sides, svg, links, measureOn, files, print, printPlot, sheet, fromAsset, html, mount, problem };
   if (typeof window !== "undefined") window.EGIDPlot = api;
   if (typeof module !== "undefined") module.exports = api;
 })();

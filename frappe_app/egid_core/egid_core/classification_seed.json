@@ -208,5 +208,39 @@
    "أخرى",
    "Other"
   ]
+ ],
+ "added_activities": [
+  [
+   "الصناعات الدوائية والمستلزمات الطبية",
+   "Pharmaceuticals & Medical Supplies"
+  ],
+  [
+   "مواد البناء والتعدين",
+   "Building Materials & Mining"
+  ],
+  [
+   "الصناعات الكهربائية والإلكترونية",
+   "Electrical & Electronics"
+  ],
+  [
+   "الصناعات الخشبية والأثاث",
+   "Wood & Furniture"
+  ],
+  [
+   "الصناعات الجلدية",
+   "Leather Industries"
+  ],
+  [
+   "الورق والطباعة",
+   "Paper & Printing"
+  ],
+  [
+   "إعادة التدوير",
+   "Recycling"
+  ],
+  [
+   "المخازن والخدمات اللوجستية",
+   "Warehouses & Logistics"
+  ]
  ]
 }

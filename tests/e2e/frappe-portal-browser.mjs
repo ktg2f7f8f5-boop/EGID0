@@ -256,8 +256,9 @@ try {
   await clientPage.screenshot({ path: "artifacts/egid-interface-plot.png", fullPage: true });
   await plotBox.locator('[data-plot-do="print"]').click();
   const printed = clientPage.frameLocator("#egid-print-frame");
-  await printed.locator("svg polygon").waitFor({ state: "attached" });
-  assert.equal(await printed.locator("table").count(), 2);
+  await printed.locator("svg polygon").first().waitFor({ state: "attached" });
+  assert.equal(await printed.locator("[data-paper-map] polygon").count(), 1);
+  assert.match(await printed.locator("body").innerText(), /بيانات القطعة[\s\S]*المعايرة[\s\S]*حالة المعايرة/);
   assert.match(await printed.locator("footer").innerText(), /R-[0-9A-Z]{7}/);
   results.checks.push({ name: "approved_plot_drawn_measured_exported_printed", passed: true });
 

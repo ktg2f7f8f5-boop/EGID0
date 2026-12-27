@@ -28,6 +28,18 @@ class TestClassification(FrappeTestCase):
         classification.seed_once()
         self.assertEqual(frappe.db.count("EGID Classification"), count)
 
+    def test_official_sectors_are_added_once_and_a_removed_one_stays_removed(self):
+        titles = [row.title_en for row in classification.items() if row.kind == "Industrial Activity"]
+        for sector in ("Pharmaceuticals & Medical Supplies", "Building Materials & Mining", "Electrical & Electronics", "Wood & Furniture"):
+            self.assertIn(sector, titles)
+        self.assertEqual(titles[-1], "Other")
+        row = next(row for row in classification.items() if row.title_en == "Recycling")
+        frappe.db.savepoint("sector")
+        self.addCleanup(frappe.db.rollback, save_point="sector")
+        frappe.db.delete("EGID Classification", {"name": row.name})
+        classification.seed_added_activities_once()
+        self.assertFalse(frappe.db.exists("EGID Classification", row.name))
+
     def test_spelling_variants_are_stored_as_listed(self):
         doc = self._asset(governorate="Sharqia", city="10th of Ramadan")
         self.assertEqual((doc.governorate, doc.city), ("الشرقية", "العاشر من رمضان"))
