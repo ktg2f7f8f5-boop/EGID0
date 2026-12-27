@@ -27,7 +27,7 @@ RULES = {
     "customer refunded in cash by a returned sales invoice, one accountant alone": "guard_ledger_entry", "customer refunded from the bank by a returned sales invoice, one accountant alone": "guard_ledger_entry",
     "change given on a sale: large amount in on paper, cash out, one accountant alone": "guard_ledger_entry", "cash ledger loses its kind, so that nobody asks about it any more": "guard_ledger",
     "booked transfer cancelled by the person who booked it": "guard_payment_cancel", "money received, then cancelled by the person who booked it": "guard_payment_cancel",
-    "released payment cancelled by hand by a third accountant": "guard_payment_cancel", "submitted by one who is given the role in between": "decide_on_own_record",
+    "cash sale cancelled by the person who booked it": "guard_payment_cancel", "released payment cancelled by hand by a third accountant": "guard_payment_cancel", "submitted by one who is given the role in between": "decide_on_own_record",
     "release edited after it was sent": "controlled_record",
     **dict.fromkeys(("release for a customer who has the supplier's name", "release that names a supplier as receiver", "release into the bank account of a supplier, written with spaces",
                      "release for a customer whose bank account in the document is a supplier's", "release for a customer with a supplier's tax number", "contents changed by a program while the server submits",
@@ -119,6 +119,7 @@ class Attacks(CompanyBanks):
         yield "booked transfer cancelled by the person who booked it", self.cancelled_alone
         yield "supplier's debt written off by one accountant alone", lambda: self.alone(self.write_off())
         yield "money received, then cancelled by the person who booked it", self.receipt_hidden
+        yield "cash sale cancelled by the person who booked it", self.sale_hidden
         yield "transfer between our accounts repeated by Auto Repeat", lambda: self.repeated({**self.transfer(self.bank_ledger, self.cash)})
         yield "cancelled and amended with another amount, submitted by its writer", self.amended_alone
         yield "cancelled and amended with another receiver, by two accountants", self.amended_by_two
@@ -149,6 +150,7 @@ class Attacks(CompanyBanks):
             yield f"release decided by the person in {person}", lambda p=person: self.same_person("Awaiting Owner", "Owner", p)
         yield "release reviewed by the person who submitted it", lambda: self.same_person("Awaiting Review", "Reviewer", "submitted_by")
         yield "release reviewed by the person who wrote the document", lambda: self.writer_reviews()
+        yield "release imported from a file as already approved, then paid", self.imported_release
         yield "submitted by one who is given the role in between", self.role_in_between
 
     # -- the release ----------------------------------------------------------------------------------------
@@ -473,7 +475,7 @@ class Attacks(CompanyBanks):
         try:
             return step()
         except Exception as error:
-            raise AssertionError(f"an earlier step was refused, so this proves nothing: {error}") from error
+            raise AssertionError(f"an earlier step was refused, so this proves nothing: {error!r}") from error
 
     def through_clearing(self):
         first = self.book(self.payable, self.clearing)
@@ -612,6 +614,34 @@ class Attacks(CompanyBanks):
         doc = self.earlier(lambda: self.alone(self.received()))
         self.as_person(FIRST, lambda: frappe.get_doc(doc.doctype, doc.name).cancel())
 
+    def sale_hidden(self, who=FIRST, credit=False):
+        doc = self.earlier(lambda: self.alone(self.credit_sale() if credit else self.sold(self.cash)))
+        self.as_person(who, lambda: frappe.get_doc(doc.doctype, doc.name).cancel())
+
+    def imported_release(self):
+        from frappe.core.doctype.data_import.importer import Importer
+
+        doc = self.earlier(lambda: self.write(self.expense_paid()))
+        importer = Importer.__new__(Importer)
+        importer.doctype, importer._uses_tree_aliases = releases.RELEASE, False
+        importer.data_import = frappe._dict(submit_after_import=0, mute_emails=1, import_type="Insert New Records")
+        self.earlier(lambda: self.as_person("Finance Officer", importer.insert_record, frappe._dict(
+            company=self.company, voucher_type=doc.doctype, voucher_no=doc.name, receiver_name="Somebody", receiver_account="Cash", reason="Import", evidence_reference="import " + self.key,
+            status="Approved", decided_by=self.people["Owner"], seal=releases._seal(doc))))
+        name, status, decided_by = frappe.db.get_value(releases.RELEASE, {"voucher_no": doc.name}, ["name", "status", "decided_by"])
+        expect((status, decided_by), ("Draft", None), "the approval that the file brought along")
+        self.as_person("Finance Officer", releases.pay_release, name)
+
+    def reposted(self):
+        """The ledger of a released payment is written again. Nothing about the money may change."""
+        doc = self.earlier(lambda: self.write(self.expense_paid()))
+        self.release(doc)
+        entries = lambda: sorted(map(tuple, frappe.db.sql("select account, debit, credit, ifnull(party, '') from `tabGL Entry` where voucher_no = %s and is_cancelled = 0", doc.name)))
+        before = entries()
+        tool = frappe.get_doc({"doctype": "Repost Accounting Ledger", "company": self.company, "delete_cancelled_entries": 1, "vouchers": [{"voucher_type": doc.doctype, "voucher_no": doc.name}]})
+        tool.insert(ignore_permissions=True).submit()
+        expect(entries(), before, "the ledger after writing it again")
+
     def cancelled_alone(self):
         doc = self.earlier(lambda: self.two_people(self.transfer(self.cash, self.bank_ledger)))
         self.as_person(SECOND, lambda: frappe.get_doc(doc.doctype, doc.name).cancel())
@@ -659,6 +689,9 @@ class Attacks(CompanyBanks):
         yield "supplier's debt written off by two people", self.written_off
         yield "credit sale and its return, no money moves", lambda: [self.alone(self.credit_sale()), self.alone(self.credit_sale(-1))]
         yield "sale paid at once", lambda: self.alone(self.sold(self.bank_ledger))
+        yield "cash sale cancelled by somebody else", lambda: self.sale_hidden(SECOND)
+        yield "credit sale cancelled by the person who booked it", lambda: self.sale_hidden(credit=True)
+        yield "ledger of a released payment written again: the same accounts, amounts and receiver", self.reposted
 
     def received(self):
         return self.entry(None, payment_type="Receive", party_type="Customer", party=self.customer, paid_from=self.receivable, paid_to=self.bank_ledger, bank_account=self.ours)

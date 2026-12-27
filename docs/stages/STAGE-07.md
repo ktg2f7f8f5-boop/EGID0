@@ -49,3 +49,9 @@ the owner's account renamed, and acting as the owner. A key and a token were ref
 **Repair:** [money seats](../security/MONEY_SEATS.md). A role is not enough any more. The holder sets a password of their own, tells the owner a code, and the owner confirms.
 Whatever changes the password, key, roles, address or name afterwards breaks the seat, in whichever way it was changed.
 **Also tested:** a link from an e-mail, a seat written or moved by the administrator, two puppets that confirm each other, wrong codes, a change between asking and deciding, work in the queue, and the lawful way.
+
+## Package 5: what was left on the list
+
+**Found:** whoever booked a cash sale could cancel it alone, so that cash received disappears from the books. **Repair:** somebody else has to cancel it, as for other receipts. A credit sale is not affected.
+**Tried and held:** a release imported from a file as already approved, the ledger of a payment written again, signing in with two steps.
+The whole assessment is in [RED_TEAM_REPORT.md](../security/RED_TEAM_REPORT.md).

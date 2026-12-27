@@ -27,6 +27,9 @@ widest accounting rights, and no permission check is switched off for them.
 | Returned sale paid out, change given on a sale | refused | refused: only a payment entry or a journal entry takes money out | |
 | Purchase invoice marked as paid | refused | refused | |
 | Payment Reconciliation, credit note, debit note | they match, and move no money | | receiver, ledgers and amounts of a booked payment cannot change |
+| Cash sale booked, then cancelled so that the cash disappears from the books | refused: somebody else has to cancel it | possible, by the second person | |
+| Server scripts and the system console | off, unless the server's own settings turn them on. **They must stay off** | | |
+| Ledger of a payment written again (Repost Accounting Ledger) | accounts, amounts and receiver stay the same | | |
 | Cancel | a released or requested payment: the owner only. Others: not by the person who booked it | | |
 | Cancel and amend | refused | refused, the amended draft needs its own release | |
 | Ledger of a cash account given another kind | refused once it holds entries | refused | |
