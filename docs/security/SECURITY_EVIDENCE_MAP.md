@@ -19,6 +19,7 @@ A passing test proves the case that it checks, not the absence of every weakness
 | Only a verification officer or the system manager gives, suspends and returns the client role | `api/v1/onboarding.py` | `test_egid_client_onboarding.py`, `tests/tenant_acceptance.py` (V01) |
 | One company never reads another company's records or files | `permissions.py` | `tests/tenant_acceptance.py` (C01) |
 | The governance log is not edited or deleted | `governance.py`, `log_seal.py` | `test_governance.py` |
+| Each step of a sale belongs to one role, and no commission invoice is issued yet | `api/v1/brokerage.py`, record controllers | `tests/tenant_acceptance.py` (D01) |
 | Money needs finance review, then the owner | `api/v1/finance*.py`, `api/v1/brokerage.py` | `test_egid_finance_approval_gate.py`, `test_financial_disclosure_approvals.py` |
 | AI crawlers, API keys and request floods are refused | `bot_shield.py` | `test_bot_shield.py` |
 | The assistant is limited and read-only | `api/v1/assistant.py` | `test_assistant.py`, `tests/test_egid_assistant_endpoint.py` |
