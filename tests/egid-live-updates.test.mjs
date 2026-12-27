@@ -35,7 +35,7 @@ test("ending an account closes the connections of that account only, once per se
   await settle();
   assert.equal(redis.subscribed.channel, "egid_sessions_ended");
   redis.subscribed.run(JSON.stringify({ namespace: "egid.local", user: "a@example.test" }));
-  redis.subscribed.run(JSON.stringify({ namespace: "egid.local" }));
+  for (const other of [JSON.stringify({ namespace: "egid.local" }), "null", "not json", "7"]) redis.subscribed.run(other);
   assert.deepEqual(one.rooms, [["/egid.local", "user:a@example.test", true]]);
 });
 

@@ -93,8 +93,33 @@ class TestAccountSessions(FrappeTestCase):
         self._request(self.other, borrowed)
         frappe.db.set_value("User", staff, "enabled", 0)
         self.assertRaises(frappe.SessionExpired, self._request, self.other, borrowed)
-        self.assertEqual(sessions.end_sessions(staff), 1)
         self.assertEqual((self._stored(borrowed), self._stored(own)), (0, 1))
+
+    def test_a_session_opened_through_a_second_user_ends_too(self):
+        staff, second = (self._user("EGID Project Manager", "System User") for _ in range(2))
+        through, last = self._open(second, impersonated_by=staff), self._open(self.other, impersonated_by=second)
+        own, unrelated = self._open(second), self._open(self.other, impersonated_by=self.user)
+        self.assertEqual(sessions.end_sessions(staff), 2)
+        self.assertEqual((self._stored(through, last), self._stored(own, unrelated)), (0, 2))
+
+    def test_a_database_lock_on_one_session_does_not_keep_the_others(self):
+        mine, tries = [self._open(self.user) for _ in range(3)], []
+
+        def delete(sid_hash, **values):
+            tries.append(sid_hash)
+            if len(tries) == 1:
+                raise frappe.QueryDeadlockError
+            real(sid_hash=sid_hash, **values)
+
+        real = sessions.delete_session
+        with patch.object(sessions, "delete_session", delete), patch.object(frappe.db, "rollback") as rollback:
+            with patch.object(frappe.db, "transaction_writes", 1):
+                self.assertRaises(frappe.QueryDeadlockError, sessions.end_sessions, self.user)
+            rollback.assert_not_called()
+            tries.clear()
+            with patch.object(frappe.db, "transaction_writes", 0):
+                sessions.end_sessions(self.user)
+        self.assertEqual((self._stored(*mine), len(tries)), (0, 4))
 
     def test_the_server_refuses_a_disabled_account_and_a_session_that_is_only_cached(self):
         mine = self._open(self.user)
@@ -106,6 +131,10 @@ class TestAccountSessions(FrappeTestCase):
         for path in ("/api/resource/User", "/api/v2/document/User", "/private/files/x.pdf", "/backups/x"):
             self.assertRaises(frappe.SessionExpired, self._request, self.user, mine, path)
         self._request(self.user, mine, "/").login_as_guest.assert_called_once()
+        # Nor does it come back when the account is opened the same way.
+        self.assertEqual(self._stored(mine), 0)
+        frappe.db.set_value("User", self.user, "enabled", 1)
+        self.assertRaises(frappe.SessionExpired, self._request, self.user, mine)
 
     def test_a_token_of_a_disabled_account_is_refused(self):
         with patch.object(frappe, "get_request_header", return_value="Bearer synthetic"):

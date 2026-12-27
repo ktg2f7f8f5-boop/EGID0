@@ -404,30 +404,34 @@ class Acceptance:
             email, password = self.account(role)
             actor = self.sign_in(role, email, password)
             answers, stop = [], threading.Event()
+            frappe.cache.delete_keys("egid:shield:")
 
             def hammer(program):
                 while not stop.is_set():
                     program.http.cookies.update(actor.sid)
                     started = time.monotonic()
                     status = program.http.get(f"{BASE}/api/method/frappe.auth.get_logged_user", timeout=60)
-                    answers.append((started, status.status_code == 200 and email in status.text))
+                    time.sleep(0.05)  # stay under the limit of requests in a minute, which would refuse for another reason
+                    answers.append((started, status.status_code == 200 and email in status.text, status.status_code))
 
             workers = [threading.Thread(target=hammer, args=(self.copy(actor),)) for _ in range(4)]
             for worker in workers:
                 worker.start()
-            time.sleep(1)
+            time.sleep(0.7)
             self.set_enabled(email, 0)
             disabled = time.monotonic()
-            time.sleep(1)
+            time.sleep(0.7)
             self.set_enabled(email, 1)
             enabled = time.monotonic()
-            time.sleep(1)
+            time.sleep(0.7)
             stop.set()
             for worker in workers:
                 worker.join()
-            before = [ok for at, ok in answers if at < disabled]
-            while_disabled = [ok for at, ok in answers if disabled <= at < enabled]
-            after = [ok for at, ok in answers if at >= enabled]
+            before = [ok for at, ok, _code in answers if at < disabled]
+            while_disabled = [ok for at, ok, _code in answers if disabled <= at < enabled]
+            after = [ok for at, ok, _code in answers if at >= enabled]
+            codes = {code for at, _ok, code in answers if at >= disabled}
+            self.check(f"{role}: each refusal is a refusal of the session", codes <= {401, 403}, codes)
             self.check(f"{role}: the session served requests before", any(before), len(before))
             self.check(f"{role}: none served while disabled", while_disabled and not any(while_disabled), len(while_disabled))
             self.check(f"{role}: none served after enabling again", after and not any(after), len(after))
@@ -520,10 +524,8 @@ class Acceptance:
                 else:
                     frappe.db.set_value("User", email, "enabled", value)
                 frappe.db.commit()
-                if way == "server command" or not value:
-                    self.ended(f"{way}, enabled={value}", old)
-            if way == "server command":
-                self.check("server command: no session is stored", self.stored_sessions(email) == 0)
+                self.ended(f"{way}, enabled={value}", old)
+            self.check(f"{way}: no session is stored", self.stored_sessions(email) == 0)
 
 
 def run():

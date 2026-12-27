@@ -148,12 +148,12 @@ RECOVERY_CODES = 8
 
 def _forget_authenticator(user):
     """The next sign-in sends a new setup code to the account's own email. Every open session ends."""
-    from frappe.sessions import clear_sessions
+    from egid_core.account_sessions import end_sessions
     from frappe.twofactor import clear_default
 
     clear_default(user + "_otplogin")
     clear_default(user + "_otpsecret")
-    clear_sessions(user=user, force=True)
+    end_sessions(user)
 
 
 def _log(user, field, before, after, reason=False):
