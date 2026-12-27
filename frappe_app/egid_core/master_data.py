@@ -6,6 +6,8 @@ import frappe
 from frappe import _
 from frappe.utils import cint, cstr, flt
 
+from egid_core.security import recorded
+
 FLAG = "egid_master_data_action"
 PAYING = "egid_supplier_payment_action"  # set by the server while it books an approved payment
 BANK_IDENTITY = ("account_name", "bank", "iban", "bank_account_no", "branch_code", "party_type", "party", "is_company_account", "is_default", "disabled")
@@ -22,17 +24,20 @@ def _approved():
     return bool(frappe.flags.get(FLAG))
 
 
+@recorded
 def guard_customer(doc, method=None):
     if not _approved():
         frappe.throw(_("An ERPNext customer is created only from an approved EGID Customer Request."), frappe.PermissionError)
 
 
+@recorded
 def guard_supplier(doc, method=None):
     before = doc.get_doc_before_save()
     if not _approved() and (doc.tax_id or "") != ((before and before.tax_id) or ""):
         _refuse()
 
 
+@recorded
 def guard_bank_account(doc, method=None):
     before = doc.get_doc_before_save()
     if _approved():
@@ -44,6 +49,7 @@ def guard_bank_account(doc, method=None):
         _refuse()
 
 
+@recorded
 def guard_bank_account_delete(doc, method=None):
     if _approved():
         return
@@ -53,6 +59,7 @@ def guard_bank_account_delete(doc, method=None):
         _refuse()
 
 
+@recorded
 def guard_merge(doc, method=None, old=None, new=None, merge=False):
     """Joining two records moves the bank accounts of one to the other. A new name for one of ours would also stand on every old payment."""
     pair = [doc, frappe.db.get_value("Bank Account", new, ["party_type", "is_company_account"], as_dict=True)] if doc.doctype == "Bank Account" else []
@@ -62,12 +69,14 @@ def guard_merge(doc, method=None, old=None, new=None, merge=False):
         frappe.throw(_("These records cannot be merged."), frappe.PermissionError)
 
 
+@recorded
 def guard_bank(doc, method=None, old=None, new=None, merge=False):
     """Bank, before_rename: the name of a bank is part of what was approved."""
     if frappe.db.exists("Bank Account", {"bank": ["in", [doc.name, new]], "is_company_account": 1}) or frappe.db.exists("Bank Account", {"bank": ["in", [doc.name, new]], "party_type": "Supplier"}):
         frappe.throw(_("Approved bank accounts name this bank, so its name stays."), frappe.PermissionError)
 
 
+@recorded
 def guard_ledger(doc, method=None):
     """Account, validate: the currency and kind of the ledger behind one of our bank accounts are part of what was approved."""
     before = doc.get_doc_before_save()
@@ -79,18 +88,21 @@ def guard_ledger(doc, method=None):
         frappe.throw(_("This ledger already holds entries of a bank or cash account, so its kind stays."), frappe.PermissionError)
 
 
+@recorded
 def guard_ledger_merge(doc, method=None, old=None, new=None, merge=False):
     """Account, before_rename: joining two ledgers rewrites the entries of one."""
     if merge and (_account_of(doc.name) or _account_of(new)):
         _refuse_ours()
 
 
+@recorded
 def guard_company_merge(doc, method=None, old=None, new=None, merge=False):
     """Company, before_rename: joining two companies would carry the approvals and the books of one over to the other."""
     if merge:
         frappe.throw(_("The books of a company are never deleted or joined with another company's."), frappe.PermissionError)
 
 
+@recorded
 def guard_books_wipe(doc, method=None):
     """ERPNext's Transaction Deletion Record deletes the ledger, the bank accounts and their approvals past every check of a record."""
     frappe.throw(_("The books of a company are never deleted or joined with another company's."), frappe.PermissionError)
@@ -166,6 +178,7 @@ def _guard_our_accounts(doc):
             require_our_account(name)
 
 
+@recorded
 def guard_ledger_entry(doc, method=None):
     """GL Entry, validate: the last gate. Whatever document writes to a bank ledger passes here, also one that the guards above do not know."""
     if doc.is_cancelled or doc.flags.from_reversal:
@@ -225,6 +238,7 @@ def approved_account(supplier):
     return frappe.db.get_value("Bank Account", name, ["name", *PAYEE], as_dict=True)
 
 
+@recorded
 def guard_payment(doc, method=None):
     """Money goes to a supplier only through an approved EGID Supplier Payment, and moves only through approved accounts of ours.
     Runs on every save, on submitting, and on a change after it."""
@@ -272,6 +286,7 @@ def _substance(doc, *more):
     return [cstr(doc.get(field)) for field in (*SAYS, *more)], amounts, {key: amount for key, amount in rows.items() if amount}
 
 
+@recorded
 def guard_payment_cancel(doc, method=None):
     """before_cancel: what a request has booked is reversed only through that request, and nobody hides an own booking of money."""
     booked_by = frappe.get_all("GL Entry", {"voucher_type": doc.doctype, "voucher_no": doc.name}, pluck="owner", distinct=True)

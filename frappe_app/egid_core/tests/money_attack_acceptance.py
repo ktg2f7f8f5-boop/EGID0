@@ -4,11 +4,13 @@ Run with: bench --site <site> execute egid_core.tests.money_attack_acceptance.ru
 
 The attackers are finance officers with ERPNext's widest accounting rights. They use their own rights: no permission check is switched off for them.
 """
+import os
 from unittest.mock import patch
 
 import frappe
 from frappe.utils import nowdate
 
+from egid_core.logs import security_log
 from egid_core.master_data import FLAG
 from egid_core.tests.company_bank_acceptance import CompanyBanks, iban
 from egid_core.tests.payment_acceptance import NO, OK, Payments, _new
@@ -349,11 +351,14 @@ class Attacks(CompanyBanks):
             yield "attack: " + label, NO, way
 
     def run_cases(self):
-        self.open = 0
+        self.open = self.log = 0
         self.began = frappe.utils.now_datetime()
         super().run_cases()
 
     def check(self, label, wanted, got, why=""):
+        size, self.log = self.log, os.path.getsize(security_log("egid_security").handlers[0].baseFilename)
+        if label.startswith("attack: ") and got == NO and why.startswith("PermissionError") and size == self.log:
+            got, why = "no record", "The refusal left no line in the security log. " + why
         if label.removeprefix("attack: ") in STILL_OPEN:
             self.open += 1
             if got == OK:

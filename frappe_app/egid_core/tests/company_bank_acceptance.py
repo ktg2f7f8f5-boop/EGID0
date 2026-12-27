@@ -114,7 +114,7 @@ class CompanyBanks(Payments):
 
         voucher = self.make(self.book(self.cash, self.expense)).name
         row = {"company": self.company, "posting_date": nowdate(), "voucher_type": "Journal Entry", "voucher_no": voucher, "cost_center": self.center, "account_currency": "EGP"}
-        into, source = (self.cash, ledger) if out else (ledger, self.cash)
+        into, source = (self.expense, ledger) if out else (ledger, self.expense)
         make_gl_entries([frappe._dict(row, account=into, debit=5, debit_in_account_currency=5, credit=0), frappe._dict(row, account=source, credit=5, credit_in_account_currency=5, debit=0)])
 
     def ways(self):

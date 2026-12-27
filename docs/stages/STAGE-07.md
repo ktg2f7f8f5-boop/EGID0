@@ -16,6 +16,7 @@ Each attack was written and run against the unrepaired code first. The list with
 | One accountant could make a supplier's debt go away, or move it to a clearing account | no money left, so nobody asked | a second person submits it |
 | One person could book money and then cancel the entry | cancelling had no rule outside supplier payments | somebody else cancels |
 | A cash ledger could lose its kind and with it every check | the guard looked at our bank accounts only | a ledger that holds entries keeps its kind |
+| A refused attempt left no trace: the person saw a message and nothing else | the guards refused without writing it down, and a database entry would go with the rollback | one line in the security log: who, which record, which rule. No amounts and no account numbers |
 | **Lawful work was stopped:** an approved advance could not be matched with a later invoice | the guard refused every later change of a supplier payment | matching is allowed, because it changes neither receiver nor amount |
 
 The seven ways that are left are named in the map. They are not closed by this package.
