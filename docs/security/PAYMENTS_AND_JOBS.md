@@ -109,5 +109,6 @@ it made in all log files of the server and in seven log tables of the site.
 ## Live connections
 
 A connection closes at once when EGID stops the account, and usually within about 2 seconds when the database did. **It is not immediate in every case.**
-If the live-updates server cannot get an answer about the account (the web server or Redis is down), it waits 60 seconds and then closes every
+If the live-updates server cannot get an answer about the account, because the web server or Redis is down or hangs, it waits 60 seconds and then closes every
 connection. In that time a stopped account can still receive live messages. It cannot read or write anything through the web server.
+Tried with a web server that was really stopped and a Redis that was really frozen: [stage 04](../stages/STAGE-04.md).

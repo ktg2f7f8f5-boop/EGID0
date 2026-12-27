@@ -103,6 +103,24 @@ test("a busy server closes nothing, a server that stays silent for a minute clos
   }
 });
 
+test("a Redis or a server that hangs without a word closes nothing for a minute, and then all", async (t) => {
+  for (const hanging of ["get", "connect", "server"]) {
+    await t.test(hanging, async (inner) => {
+      const never = () => new Promise(() => {});
+      const { open, redis } = load(inner, hanging === "server" ? never : () => reply());
+      if (hanging !== "server") redis[hanging] = never;
+      if (hanging === "connect") redis.isOpen = false;
+      const one = open("a@x.test", "s1");
+      await settle();
+      for (let at = 0; at < 60; at += 2) { inner.mock.timers.tick(2000); await settle(); }
+      assert.equal(one.closed, 0);
+      inner.mock.timers.tick(2000);
+      await settle();
+      assert.equal(one.closed, 1);
+    });
+  }
+});
+
 test("a false address answers only for the connection that gave it", async (t) => {
   const { open } = load(t, ({ url }) => reply(url.startsWith("https://egid.test/") ? [hash("s1")] : []));
   const [one] = [open("a@x.test", "s1"), open("x@x.test", "s9", { origin: "https://false.test" })];
