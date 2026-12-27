@@ -328,7 +328,8 @@ def review_asset_license(asset, decision, expiry_date=None, notes=None):
 
 @frappe.whitelist(methods=["POST"])
 def submit_inquiry(asset, subject, contact_name, contact_phone, contact_email=None, message=None,
-                   contact_data_consent=0):
+                   contact_data_consent=0, inquiry_kind="Inquiry", preferred_date=None,
+                   preferred_contact_window="Flexible"):
     from egid_core.security import limit_submissions, require_egid_client
     require_egid_client("industrial_asset_inquiry_submission")
     limit_submissions("inquiry")
@@ -356,6 +357,10 @@ def submit_inquiry(asset, subject, contact_name, contact_phone, contact_email=No
         "contact_phone": contact_phone,
         "contact_email": contact_email,
         "message": message,
+        # The DocType accepts only its own listed kinds and contact windows.
+        "inquiry_kind": _clean_text(inquiry_kind, _("Inquiry Kind"), 20, required=True),
+        "preferred_date": _clean_text(preferred_date, _("Preferred Date"), 10),
+        "preferred_contact_window": _clean_text(preferred_contact_window, _("Preferred Contact Window"), 20) or "Flexible",
         "requested_by": frappe.session.user,
         **consent_snapshot,
     })
@@ -460,8 +465,8 @@ def list_inquiries(start=0, page_length=20, status=None):
     rows = frappe.get_all(
         "EGID Asset Inquiry",
         filters=filters,
-        fields=["name", "asset", "subject", "contact_name", "contact_phone",
-                "contact_email", "status", "requested_by", "assigned_to", "creation", "modified"],
+        fields=["name", "asset", "subject", "inquiry_kind", "preferred_date", "preferred_contact_window",
+                "contact_name", "contact_phone", "contact_email", "status", "requested_by", "assigned_to", "creation", "modified"],
         order_by="creation desc",
         start=start,
         page_length=page_length,

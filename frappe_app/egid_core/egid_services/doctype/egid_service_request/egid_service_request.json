@@ -21,7 +21,7 @@
       "fieldname": "request_type",
       "label": "Request Type",
       "fieldtype": "Select",
-      "options": "Service Request\nConsultation\nIndustrial Opportunity\nProduct Quotation",
+      "options": "Service Request\nConsultation\nIndustrial Opportunity\nProduct Quotation\nComplaint\nPersonal Data Request\nExpert or Supplier Application",
       "reqd": 1,
       "in_list_view": 1
     },
@@ -125,7 +125,7 @@
       "fieldname": "status",
       "label": "Status",
       "fieldtype": "Select",
-      "options": "Received\nUnder Review\nContacting\nQualified\nAssigned\nIn Progress\nCompleted\nClosed\nRejected",
+      "options": "Received\nUnder Review\nContacting\nQualified\nAssigned\nIn Progress\nCompleted\nClosed\nRejected\nCancelled",
       "default": "Received",
       "reqd": 1,
       "in_list_view": 1

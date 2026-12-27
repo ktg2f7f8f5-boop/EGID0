@@ -410,6 +410,7 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
                 "mandate_type": "Purchase",
                 "exclusivity": "Non-exclusive",
                 "commission_basis": "Percentage",
+                "commission_payer": "Owner or Lessor", "disposal_right_checked": 1, "disposal_right_note": "Synthetic check",
                 "commission_value": 2,
                 "currency": "EGP",
                 "start_date": frappe.utils.nowdate(),

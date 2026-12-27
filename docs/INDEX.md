@@ -10,6 +10,7 @@ Use this index as the entry point for current Frappe architecture, implementatio
 - [README](../README.md) — active stack, repository layout, setup and security boundaries.
 - [Repository agent instructions](../AGENTS.md) — branch, architecture, security and execution rules.
 - [Frappe application guide](../frappe_app/README.md) — application scope, implementation status and release gates.
+- [Day-one operations, Arabic](EGID_DAY_ONE_OPERATIONS_AR.md) — brokerage steps, editable content and reminders for staff.
 - [Frappe testing guide](../frappe_app/TESTING.md) — disposable Frappe v16 + MariaDB validation.
 - [Frappe v16 completion master plan and AI review gates](EGID_FRAPPE_COMPLETION_MASTER_PLAN_AND_AI_REVIEW_GATES_2026-12-12.md).
 - [Current readiness](CURRENT_READINESS_2026-12-12.md) — dated Frappe readiness snapshot; verify against the current commit before relying on it.
@@ -41,7 +42,7 @@ Use this index as the entry point for current Frappe architecture, implementatio
 
 ## Historical records
 
-The 2026-12-03 React/Vite/Supabase implementation, database/security audits, password-policy report and Supabase/PostGIS remediation notes are preserved in the separate branch `archive/react-supabase-original`. They are not active Frappe documentation, configuration, dependencies or runtime instructions. Do not use those historical records to direct current Frappe operations.
+The 2026-12-03 React/Vite/Supabase implementation, database/security audits, password-policy report and Supabase/PostGIS remediation notes are preserved in the separate private archive repository. They are not active Frappe documentation, configuration, dependencies or runtime instructions. Do not use those historical records to direct current Frappe operations.
 
 ## Maintenance rules
 

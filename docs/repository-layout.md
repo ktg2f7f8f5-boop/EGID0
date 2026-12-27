@@ -3,7 +3,7 @@
 ## Authority
 - Canonical branch: `EGID-UNIFIED-FRAPPE-CORE`.
 - Current authorized cleanup branch: `chore/frappe-only-repository-cleanup` (PR #104).
-- React/Supabase historical source is isolated on `archive/react-supabase-original`; it is not part of the Frappe branch.
+- React/Supabase historical source is isolated in the private archive repository; it is not part of the Frappe branch.
 
 ## Active ownership map
 
@@ -25,7 +25,7 @@
 - Node contract tests: `*.test.mjs`; Python tests: `test_*.py`.
 - GitHub Actions workflows: lowercase `kebab-case.yml`; active Frappe workflows use the `frappe-v16-` or `egid-unified-` prefix.
 - New documentation: lowercase `kebab-case.md`. Existing root reference documents retain their established names until every inbound link is traced; do not bulk-rename documentation.
-- No root-level static `fonts/`, `content/` or `robots.txt` preview artifacts; no root-level ZIP bundles, Node package manifests, React entrypoints, Supabase clients, Supabase migrations or password-policy modules from the archived stack. Historical copies remain on `archive/react-supabase-original`.
+- No root-level static `fonts/`, `content/` or `robots.txt` preview artifacts; no root-level ZIP bundles, Node package manifests, React entrypoints, Supabase clients, Supabase migrations or password-policy modules from the archived stack. Historical copies remain in the private archive repository.
 
 ## Runtime ownership rules
 - Frappe hooks, DocType/page metadata and the app package define what is deployed. Only files inside the Frappe app package are eligible for deployment.

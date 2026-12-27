@@ -513,7 +513,7 @@ class TestEGIDProject(FrappeTestCase):
         self.assertEqual(set(frappe.allowed_http_methods_for_whitelisted_func.get(fn)), {"GET", "QUERY"})
         with (
             patch("egid_core.api.v1.projects.frappe.get_roles", return_value={"EGID Client"}),
-            patch("egid_core.api.v1.projects.frappe.get_all", side_effect=[[], [], []]) as get_all,
+            patch("egid_core.api.v1.projects.frappe.get_all", side_effect=[[], [], [], [], [], []]) as get_all,
             patch("egid_core.api.v1.shared_access.shared_with", return_value={"requests": [], "projects": []}),
             patch.dict(frappe.session, {"user": "client@example.test"}),
         ):
@@ -532,7 +532,10 @@ class TestEGIDProject(FrappeTestCase):
         # Raw financial values are deliberately excluded from the initial request query.
         self.assertTrue(request_fields.isdisjoint(financial_fieldnames))
         # The separate approved-financial query is skipped when the customer has no requests.
-        self.assertEqual(get_all.call_count, 3)
+        self.assertEqual(get_all.call_count, 6)
+        self.assertEqual([call.kwargs["filters"] for call in get_all.call_args_list[3:]],
+                         [{"requested_by": "client@example.test"}, {"client": "client@example.test"},
+                          {"client": "client@example.test", "status": ["in", ["Active", "Completed"]]}])
         self.assertEqual(get_all.call_args_list[1].kwargs["filters"], {"client_user": "client@example.test"})
         milestone_fields = get_all.call_args_list[2].kwargs["fields"]
         self.assertNotIn("milestone_note", milestone_fields)

@@ -75,6 +75,21 @@ has_permission = {
     "Comment": "egid_core.permissions.egid_comment_has_permission",
 }
 
+add_to_apps_screen = [
+    {
+        "name": app_name,
+        "logo": "/assets/egid_core/portal/icon-192.png",
+        "title": "EGID",
+        "route": "/desk/egid-core/egid",
+        "has_permission": "egid_core.permissions.can_open_desk_app",
+    }
+]
+
+scheduler_events = {
+    "daily": ["egid_core.reminders.licence_expiry"],
+    "cron": {"*/5 * * * *": ["egid_core.reminders.consultation_start"]},
+}
+
 doc_events = {
     # Covers every upload route, including Frappe's own upload_file endpoint.
     "File": {"before_insert": "egid_core.security.restrict_file_upload"},
@@ -83,12 +98,13 @@ doc_events = {
         doctype: {"on_update": "egid_core.governance.record_save", "after_delete": "egid_core.governance.record_delete"}
         for doctype in GOVERNED
     },
-    # These three also tell the people concerned, after the step is logged.
+    # These also tell the people concerned, after the step is logged.
     **{
         doctype: {"on_update": ["egid_core.governance.record_save", f"egid_core.notices.{handler}"],
                   "after_delete": "egid_core.governance.record_delete"}
         for doctype, handler in {"EGID Service Request": "on_service_request", "EGID Request Message": "on_request_message",
-                                 "EGID Project": "on_project"}.items()
+                                 "EGID Project": "on_project", "EGID Asset Inquiry": "on_asset_inquiry",
+                                 "EGID Brokerage Viewing": "on_viewing"}.items()
     },
 }
 
@@ -119,9 +135,10 @@ doctype_list_js = {
     "EGID Store Product": "public/js/egid-store-product-list.js",
     "EGID Site Example": "public/js/egid-site-example-list.js",
 }
+STEPS = "public/js/egid-record-actions.js"
 doctype_js = {
     "EGID Request Message": "public/js/egid-request-message.js",
-    "EGID Service Request": "public/js/egid-service-request.js",
+    "EGID Service Request": ["public/js/egid-service-request.js", STEPS],
     "EGID Project": "public/js/egid-project.js",
     "EGID Industrial Asset": "public/js/egid-industrial-asset.js",
     "EGID Classification": "public/js/egid-classification.js",
@@ -129,4 +146,11 @@ doctype_js = {
     "EGID Shared Access": "public/js/egid-shared-access.js",
     "EGID Brokerage Payment Receipt": "public/js/egid-brokerage-payment-receipt.js",
     "EGID Client Onboarding": "public/js/egid-client-onboarding.js",
+    **{doctype: STEPS for doctype in (
+        "EGID Asset Inquiry", "EGID Brokerage Case", "EGID Brokerage Mandate",
+        "EGID Brokerage Viewing", "EGID Brokerage Offer", "EGID Brokerage Deal",
+        "EGID Brokerage Commission", "EGID Expert Session", "EGID License Compliance Record",
+        "EGID Service Catalog Item", "EGID Finance Policy", "EGID Document Template",
+        "EGID Site Item", "EGID Project Stage Template", "EGID Operating Workflow Template",
+    )},
 }

@@ -1,0 +1,176 @@
+/* Desk buttons for the EGID workflow steps. They only call the server, which checks every role and every step again. */
+if (!window.egidRecordActions) {
+  window.egidRecordActions = true;
+  const BROKER = ["EGID Brokerage Officer"], FINANCE = ["EGID Finance Officer"], OWNER = ["EGID Owner"];
+  const SYSTEM = ["System Manager"], MANAGER = ["EGID Project Manager"], VERIFIER = ["EGID Verification Officer"];
+  const field = (fieldname, label, fieldtype, extra) => ({ fieldname, label, fieldtype, reqd: 1, ...extra });
+  const optional = { reqd: 0 };
+  const pick = (fieldname, label, options, extra) => field(fieldname, label, "Select", { options, ...extra });
+  const decision = pick("decision", "Decision", ["Approved", "Rejected"]);
+  const CURRENCY = pick("currency", "Currency", ["EGP", "USD", "EUR"], { default: "EGP" });
+  const PROOF = ["Settlement Document", "Settlement Statement", "Manual Confirmation"];
+  const TYPES = () => (frappe.meta.get_docfield("EGID Project", "project_type") || {}).options || "";
+  const project = () => [field("project_title", "Project Title", "Data"), pick("project_type", "Project Type", TYPES()),
+    field("project_manager", "Project Manager", "Link", { options: "User", ...optional })];
+  // A status button offers only the steps that the server accepts from the present status.
+  const move = (method, roles, next, extra) => ({
+    label: "Change Status", method, roles, when: (doc) => (next[doc.status] || []).length,
+    fields: (doc) => [pick("status", "Status", next[doc.status]), ...(extra || [])],
+  });
+
+  const ACTIONS = {
+    "EGID Asset Inquiry": [
+      { label: "Open Brokerage Case", method: "brokerage.open_case_from_inquiry", roles: BROKER, key: "inquiry", opens: "EGID Brokerage Case",
+        fields: () => [pick("request_type", "Request Type", ["Purchase", "Sale", "Lease", "Investment"])] },
+    ],
+    "EGID Brokerage Case": [
+      { label: "Qualify Case", method: "brokerage.qualify_brokerage_case", roles: BROKER, when: (doc) => doc.status === "New",
+        fields: () => [field("qualification_notes", "Qualification Notes", "Small Text")] },
+      { label: "Assign Broker", method: "brokerage.assign_brokerage_case", roles: BROKER, when: (doc) => ["Qualified", "Assigned"].includes(doc.status),
+        fields: () => [field("broker", "Assigned Broker", "Link", { options: "User" })] },
+      move("brokerage.transition_brokerage_case", BROKER, {
+        Qualified: ["On Hold", "Lost"], Assigned: ["Viewing", "Offer", "Negotiation", "On Hold", "Lost"], Viewing: ["Offer", "Negotiation", "On Hold", "Lost"],
+        Offer: ["Negotiation", "Won", "On Hold", "Lost"], Negotiation: ["Won", "On Hold", "Lost"], "On Hold": ["Qualified", "Assigned", "Lost"],
+      }, [field("transition_notes", "Note", "Small Text", optional)]),
+      ...[["New Viewing", "EGID Brokerage Viewing"], ["New Mandate", "EGID Brokerage Mandate"]].map(([label, doctype]) => ({
+        label, roles: BROKER, when: (doc) => !["New", "Lost", "On Hold"].includes(doc.status),
+        run: (doc) => frappe.new_doc(doctype, { brokerage_case: doc.name, industrial_asset: doc.industrial_asset, client: doc.client }) })),
+    ],
+    "EGID Brokerage Mandate": [
+      { label: "Submit for Approval", method: "brokerage.submit_mandate", roles: BROKER, when: (doc) => doc.status === "Draft" },
+      { label: "Approve Mandate", method: "brokerage.approve_mandate", roles: SYSTEM, when: (doc) => doc.status === "Pending Approval" },
+      { label: "New Offer", roles: BROKER, when: (doc) => doc.status === "Active",
+        run: (doc) => frappe.new_doc("EGID Brokerage Offer", { brokerage_case: doc.brokerage_case, mandate: doc.name, industrial_asset: doc.industrial_asset, currency: doc.currency }) },
+    ],
+    "EGID Brokerage Viewing": [
+      move("brokerage.transition_viewing", BROKER, { Scheduled: ["Confirmed", "Cancelled", "No Show"], Confirmed: ["Completed", "Cancelled", "No Show"] }),
+    ],
+    "EGID Brokerage Offer": [
+      move("brokerage.transition_offer", BROKER, { Submitted: ["Countered", "Accepted", "Rejected", "Withdrawn"], Countered: ["Accepted", "Rejected", "Withdrawn"] }),
+      { label: "New Deal", roles: BROKER, when: (doc) => doc.status === "Accepted",
+        run: (doc) => frappe.db.get_value("EGID Brokerage Mandate", doc.mandate, "client").then(({ message }) => frappe.new_doc("EGID Brokerage Deal", {
+          brokerage_case: doc.brokerage_case, mandate: doc.mandate, accepted_offer: doc.name, industrial_asset: doc.industrial_asset,
+          client: message.client, agreed_amount: doc.amount, currency: doc.currency })) },
+    ],
+    "EGID Brokerage Deal": [
+      { label: "Complete Deal", method: "brokerage.complete_deal", roles: BROKER, when: (doc) => doc.status === "Pending",
+        fields: () => [field("agreement_reference", "Agreement Reference", "Data")] },
+      { label: "Create Project", method: "projects.create_project_from_brokerage_deal", roles: MANAGER, key: "brokerage_deal", opens: "EGID Project",
+        when: (doc) => doc.status === "Completed", needs: "EGID Project", fields: project },
+    ],
+    "EGID Brokerage Commission": [
+      { label: "Record Settlement", method: "brokerage.record_commission_receipt", roles: FINANCE, key: "commission", when: (doc) => !["Paid", "Waived"].includes(doc.status),
+        fields: (doc) => [field("amount", "Amount", "Currency"), { ...CURRENCY, default: doc.currency }, pick("confirmation_type", "Confirmation Type", PROOF),
+          field("evidence_file", "Evidence File", "Attach", optional), field("payment_reference", "Payment Reference", "Data", optional),
+          field("confirmation_note", "Confirmation Note", "Small Text", optional)] },
+    ],
+    "EGID Service Request": [
+      { ...move("requests.transition_service_request", [...MANAGER, ...SYSTEM], {}), when: (doc) => !["Closed", "Rejected"].includes(doc.status),
+        fields: () => [pick("status", "Status", ["Under Review", "Contacting", "Qualified", "Assigned", "In Progress", "Completed", "Closed", "Rejected"]),
+          field("assigned_to", "Assigned To", "Link", { options: "User", ...optional })] },
+      { label: "Create Project", method: "projects.create_project_from_service_request", roles: MANAGER, key: "service_request", opens: "EGID Project",
+        when: (doc) => !doc.project_reference, needs: "EGID Project", fields: project },
+      { label: "Confirm Provider Agreement", method: "requests.confirm_external_provider_agreement", roles: [...MANAGER, ...SYSTEM],
+        when: (doc) => doc.external_provider_selected && !doc.external_provider_agreement_signed, args: { agreement_signed: 1 },
+        fields: () => [field("agreement_file", "Agreement File", "Attach"), field("agreement_reference", "Agreement Reference", "Data", optional)] },
+      { label: "Confirm Service Cost", method: "requests.confirm_service_cost", roles: FINANCE, when: (doc) => doc.request_type === "Service Request",
+        fields: () => [field("service_cost", "Service Cost", "Currency"), field("confirmation_file", "Confirmation File", "Attach")] },
+      { label: "Set Consultation Fee", method: "requests.set_consultation_fee", roles: FINANCE, when: (doc) => doc.request_type === "Consultation",
+        fields: () => [field("fee_amount", "Amount", "Currency"), CURRENCY, field("due_date", "Due Date", "Date", optional)] },
+      { label: "Record Consultation Payment", method: "requests.record_consultation_payment", roles: FINANCE,
+        when: (doc) => doc.request_type === "Consultation" && doc.consultation_remaining_balance > 0,
+        fields: (doc) => [field("amount", "Amount", "Currency", { default: doc.consultation_remaining_balance }), { ...CURRENCY, default: doc.consultation_fee_currency },
+          pick("confirmation_type", "Confirmation Type", PROOF), field("evidence_file", "Evidence File", "Attach", optional),
+          field("settlement_reference", "Settlement Reference", "Data", optional), field("confirmation_note", "Confirmation Note", "Small Text", optional)] },
+      { label: "Finance Review", method: "requests.review_service_request_financials", roles: FINANCE,
+        fields: () => [decision, field("review_note", "Note", "Small Text", optional)] },
+      { label: "Owner Decision", method: "requests.approve_service_request_financial_disclosure", roles: OWNER, when: (doc) => doc.finance_review_status === "Approved",
+        fields: () => [decision, field("approval_note", "Note", "Small Text", optional)] },
+      { label: "Confirm Appointment", method: "requests.confirm_consultation_appointment", roles: [...MANAGER, ...SYSTEM],
+        when: (doc) => doc.request_type === "Consultation" && doc.requested_consultation_datetime && !doc.consultation_event },
+    ],
+    "EGID Expert Session": [
+      { label: "Manage Session", method: "expert_sessions.manage_expert_session", roles: [...MANAGER, ...SYSTEM], key: "session_name", payload: true,
+        when: (doc) => !["Cancelled", "Completed"].includes(doc.session_status),
+        fields: (doc) => [pick("session_status", "Status", ["Requested", "Proposed", "Confirmed", "Rescheduled", "Cancelled", "Completed"], { default: doc.session_status }),
+          field("expert_user", "Expert User", "Link", { options: "User", default: doc.expert_user, ...optional }),
+          field("scheduled_start", "Scheduled Start", "Datetime", { default: doc.scheduled_start, ...optional }),
+          field("scheduled_end", "Scheduled End", "Datetime", { default: doc.scheduled_end, ...optional }),
+          pick("session_mode", "Session Mode", ["Online", "In Person", "Phone"], { default: doc.session_mode, ...optional })] },
+    ],
+    "EGID License Compliance Record": [
+      move("compliance.transition_license_compliance_record", [...MANAGER, ...VERIFIER], {
+        Identified: ["Preparing", "On Hold", "Not Required"], Preparing: ["Submitted", "On Hold", "Not Required"],
+        Submitted: ["Under Review", "Additional Information Required", "Approved", "Rejected", "On Hold"],
+        "Under Review": ["Additional Information Required", "Approved", "Rejected", "On Hold"], "Additional Information Required": ["Preparing", "Submitted", "On Hold"],
+        Approved: ["Expired", "On Hold"], Rejected: ["Preparing", "On Hold"], Expired: ["Preparing", "On Hold"], "On Hold": ["Preparing", "Submitted", "Not Required"], "Not Required": ["Identified"],
+      }, [field("application_reference", "Application Reference", "Data", optional), field("note", "Note", "Small Text", optional)]),
+      { label: "Assign Responsibility", method: "compliance.assign_compliance_responsibility", roles: [...MANAGER, ...VERIFIER],
+        fields: (doc) => [pick("responsibility", "Responsibility", ["EGID", "Client Internal Team", "External Approved Party", "Deferred / Not Required"], { default: doc.responsibility }),
+          field("responsible_user", "Responsible User", "Link", { options: "User", ...optional }),
+          field("external_agreement_signed", "External Agreement Signed", "Check", optional),
+          field("external_agreement_file", "Agreement File", "Attach", optional), field("external_agreement_reference", "Agreement Reference", "Data", optional)] },
+    ],
+    "EGID Service Catalog Item": [
+      { label: "Submit for Review", method: "content.submit_service_for_review", roles: [...MANAGER, ...SYSTEM], when: (doc) => doc.publication_status === "Draft" },
+      { label: "Review", method: "content.review_service_catalog_item", roles: SYSTEM, when: (doc) => doc.publication_status === "In Review",
+        fields: () => [pick("technical_review_status", "Technical Review", ["Not Required", "Approved"]), pick("legal_review_status", "Legal Review", ["Not Required", "Approved"]),
+          field("review_notes", "Note", "Small Text", optional)] },
+      { label: "Publish", method: "content.publish_service_catalog_item", roles: SYSTEM, when: (doc) => doc.publication_status === "Approved",
+        fields: () => [field("index_page", "Show in Search Engines", "Check", optional)] },
+      { label: "Set Availability", method: "content.set_service_availability", roles: [...MANAGER, ...SYSTEM],
+        fields: (doc) => [pick("availability_status", "Availability", frappe.meta.get_docfield("EGID Service Catalog Item", "availability_status").options, { default: doc.availability_status }),
+          field("reason", "Reason", "Small Text", optional)] },
+    ],
+    "EGID Finance Policy": [
+      { label: "Approve", method: "finance.approve_finance_policy", roles: SYSTEM, when: (doc) => doc.status === "Draft" },
+      { label: "Retire", method: "finance.retire_finance_policy", roles: SYSTEM, when: (doc) => doc.status === "Approved" },
+    ],
+    "EGID Document Template": [
+      { label: "Approve", method: "documents.approve_template", roles: OWNER, when: (doc) => doc.status === "Draft",
+        fields: () => [field("reviewed_by_name", "Reviewed by Lawyer", "Data")] },
+      { label: "Retire", method: "documents.retire_template", roles: OWNER, when: (doc) => doc.status === "Approved" },
+    ],
+    "EGID Site Item": [
+      { label: "Approve Content", method: "site_content.approve_item", roles: OWNER, when: (doc) => doc.review_status === "Under Review" },
+    ],
+    "EGID Project Stage Template": [
+      { label: "Review Stage Mapping", method: "rc7_catalog.approve_rc7_stage_mapping", roles: SYSTEM, when: (doc) => ["Draft", "In Review"].includes(doc.publication_status),
+        fields: () => [decision, field("note", "Note", "Small Text", optional)] },
+    ],
+  };
+  for (const doctype of ["EGID Project Stage Template", "EGID Operating Workflow Template"]) {
+    (ACTIONS[doctype] = ACTIONS[doctype] || []).push(
+      { label: "Review", method: "rc7_catalog.review_rc7_reference_template", roles: SYSTEM, args: { doctype }, when: (doc) => ["Draft", "In Review"].includes(doc.publication_status),
+        fields: () => [decision, field("note", "Note", "Small Text", optional)] },
+      { label: "Publish", method: "rc7_catalog.publish_rc7_reference_template", roles: SYSTEM, args: { doctype }, when: (doc) => doc.publication_status === "Approved",
+        fields: () => [field("allow_indexing", "Show in Search Engines", "Check", optional)] });
+  }
+
+  for (const [doctype, actions] of Object.entries(ACTIONS)) {
+    frappe.ui.form.on(doctype, {
+      refresh(frm) {
+        if (frm.is_new()) return;
+        for (const action of actions) {
+          if (!action.roles.some((role) => frappe.user_roles.includes(role)) || (action.when && !action.when(frm.doc))) continue;
+          frm.add_custom_button(__(action.label), async () => {
+            if (frm.is_dirty()) return frappe.msgprint(__("Save your changes first."));
+            if (action.run) return action.run(frm.doc);
+            const send = (values) => frappe.call({
+              method: "egid_core.api.v1." + action.method, type: "POST", freeze: true,
+              args: { [action.key || "name"]: frm.doc.name, ...action.args, ...(action.payload ? { payload: JSON.stringify(values) } : values) },
+              callback: ({ message }) => action.opens && message && message.name ? frappe.set_route("Form", action.opens, message.name) : frm.reload_doc(),
+            });
+            if (!action.fields) return frappe.confirm(__("{0}?", [__(action.label)]), () => send({}));
+            if (action.needs) await new Promise((done) => frappe.model.with_doctype(action.needs, done));
+            const fields = action.fields(frm.doc).map((item) => ({ ...item, label: __(item.label),
+              options: item.fieldtype === "Select" ? [].concat(typeof item.options === "string" ? item.options.split("\n") : item.options)
+                .filter(Boolean).map((value) => ({ value, label: __(value) })) : item.options }));
+            // Empty answers are left out, so the server keeps its own defaults.
+            frappe.prompt(fields, (values) => send(Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined && value !== null && value !== ""))), __(action.label));
+          }, __("EGID Steps"));
+        }
+      },
+    });
+  }
+}

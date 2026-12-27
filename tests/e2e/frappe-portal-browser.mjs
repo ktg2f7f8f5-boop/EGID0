@@ -172,16 +172,65 @@ try {
   // The full service list from RC1 is selectable, and the selection reaches the server form.
   await page.locator('[data-go="egidsvc"]').first().waitFor({ state: "visible", timeout: 30000 });
   assert.equal(await page.locator('[data-go="egidsvc"]').count(), 13, "The services page must list the 13 services");
+  // Only a service that EGID opened can be booked; the others take a special request.
+  await clientPage.evaluate(() => window.go("egidsvc", "0"));
+  await page.locator("#v23-submit").waitFor({ state: "visible" });
+  await clientPage.evaluate(() => window.go("egidsvc", "10"));
+  await page.locator("[data-reqsvc]").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#v23-submit").count(), 0, "A service that is coming soon must not open a booking");
+  await clientPage.evaluate(() => window.go("legal", "privacy"));
+  await page.getByText("تحت المراجعة").waitFor({ state: "visible" });
+  await clientPage.evaluate(() => document.getElementById("glossBtn").click());
+  assert.ok(await clientPage.locator("#sheetBody .cell").count() >= 20, "The glossary list did not load");
+  results.checks.push({ name: "editable_lists_and_service_availability", passed: true });
+
+  // Official bodies come from the editable list, with secure links only.
+  await clientPage.evaluate(() => { closeAll(); window.go("entities9"); });
+  await page.locator('a.chip[href^="https://"]').first().waitFor({ state: "visible" });
+  assert.equal(await page.locator('a.chip[target="_blank"]:not([href^="https://"])').count(), 0, "An official link is not secure");
+
+  // A client withdraws a request that nobody has started to review.
+  await clientPage.evaluate(() => { state.wsTab = "req"; window.go("workspace"); });
+  const cancel = page.locator("[data-egid-cancel]").first();
+  await cancel.waitFor({ state: "visible", timeout: 30000 });
+  const cancelled = await cancel.getAttribute("data-egid-cancel");
+  await cancel.click();
+  await clientPage.locator("[data-egid-cancel-confirm]").click();
+  await page.locator(`[data-egid-cancel="${cancelled}"]`).waitFor({ state: "detached", timeout: 30000 });
+  await page.getByText("ملغي").first().waitFor({ state: "visible" });
+  results.checks.push({ name: "client_cancels_unreviewed_request", passed: true });
+
+  // A viewing request about a real asset is stored against that asset and shown to its client.
+  await clientPage.evaluate(() => { closeAll(); window.go("opps"); });
+  await clientPage.waitForFunction(() => allAssets().some((row) => !row.example), undefined, { timeout: 30000 });
+  await clientPage.evaluate(() => window.go("opp", allAssets().find((row) => !row.example).id));
+  await page.locator("[data-add]").first().click();
+  await clientPage.locator("#egid-rq-window").selectOption("19:00–22:00");
+  const viewing = `Interface viewing ${Date.now()}`;
+  await clientPage.locator("#egid-rq-subject").fill(viewing);
+  await clientPage.locator("#egid-rq-name").fill("EGID Browser Test Client");
+  await clientPage.locator("#egid-rq-phone").fill("01000000001");
+  await clientPage.locator("#egid-rq-date").fill(new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10));
+  await clientPage.locator("#egid-rq-consent").check();
+  await clientPage.locator("#egid-rq-send").click();
+  await page.getByText(viewing).waitFor({ state: "visible", timeout: 30000 });
+  await page.getByText("19:00–22:00").first().waitFor({ state: "visible" });
+  await clientPage.screenshot({ path: "artifacts/egid-interface-viewing.png", fullPage: true });
+  results.checks.push({ name: "asset_viewing_request_saved_on_server", passed: true });
+
+  await clientPage.evaluate(() => { document.getElementById("sheetBody").replaceChildren(); window.go("services"); });
   await page.locator(".v23-scope").first().check();
   await page.locator("#v23-submit").click();
   await clientPage.locator("#egid-rq-subject").waitFor({ state: "visible" });
   // Empty the closed sheet, so the booking below cannot be typed into it.
   await clientPage.evaluate(() => { closeAll(); document.getElementById("sheetBody").replaceChildren(); });
-  for (const [view, selector] of [["opps", '[data-go="opp"]'], ["supply", ".v23-scope"], ["rooms", "[data-room]"], ["deal", "[data-deal]"]]) {
+  for (const [view, selector] of [["opps", '[data-go="opp"]:has-text("🧪")'], ["supply", ".v23-scope"], ["rooms", "[data-room]"], ["deal", "[data-deal]"]]) {
     await clientPage.evaluate((name) => window.go(name), view);
     await page.locator(selector).first().waitFor({ state: "visible", timeout: 30000 });
     if (view !== "deal") assert.match(await page.locator(selector).first().evaluate((node) => (node.closest(".cell") || node).textContent), /🧪/, `${view} shows an example without its label`);
   }
+  // Every example carries the label, and a real asset never does.
+  assert.ok(await clientPage.evaluate(() => allAssets().every((row) => /🧪/.test(row.name) === Boolean(row.example))), "Example labels do not match the records");
   results.checks.push({ name: "rc1_sections_show_labelled_examples", passed: true });
 
   // The booking card must carry the chosen date and time to the server.

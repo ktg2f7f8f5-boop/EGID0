@@ -18,6 +18,18 @@ EXAMPLE_FIELDS = [
 ]
 
 
+ITEM_FIELDS = [
+    "name", "kind", "item_key", "title_ar", "title_en", "details_ar", "details_en", "points_ar", "points_en",
+    "link_url", "availability", "review_status",
+]
+
+
+def refuse_unfinished(*texts):
+    """Square brackets mark the parts that a lawyer or the company still has to fill in."""
+    if any(re.search(r"\[[^\]]*\]", str(text or "")) for text in texts):
+        frappe.throw(_("This text still has unfinished parts between square brackets."))
+
+
 def require_content_editor(action):
     from egid_core.security import require_owner_approver, require_project_manager, require_system_manager
 
@@ -62,12 +74,16 @@ def build_payload():
     examples = frappe.get_all(
         "EGID Site Example", filters={"published": 1}, fields=EXAMPLE_FIELDS,
         order_by="sort_order asc, creation asc", limit=0)
-    for row in hidden + sections + examples:
+    listed = frappe.get_all(
+        "EGID Site Item", filters={"published": 1}, fields=ITEM_FIELDS,
+        order_by="sort_order asc, creation asc", limit=0)
+    for row in hidden + sections + examples + listed:
         for field, value in row.items():
             if field.endswith(("_ar", "_en")):
                 row[field] = unescape(value or "")
     from egid_core.classification import items
-    return {"texts": texts, "hidden": hidden, "sections": sections, "examples": examples, "classification": items()}
+    return {"texts": texts, "hidden": hidden, "sections": sections, "examples": examples, "items": listed,
+            "classification": items()}
 
 
 def add_missing_examples():
@@ -90,3 +106,22 @@ def seed_examples_once():
     finally:
         frappe.flags.egid_seed_examples = False
     frappe.db.set_default("egid_site_examples_seeded", "1")
+
+
+def seed_items_once():
+    """Move each built-in list into editable records, once. A list that staff empty later stays empty."""
+    done = set(filter(None, (frappe.db.get_default("egid_site_item_kinds_seeded") or "").split(",")))
+    rows = [row for row in frappe.get_file_json(frappe.get_app_path("egid_core", "egid_core", "site_items.json")) if row["kind"] not in done]
+    if not rows:
+        return
+    frappe.flags.egid_seed_site_items = True
+    try:
+        for kind in dict.fromkeys(row["kind"] for row in rows):
+            if not frappe.db.exists("EGID Site Item", {"kind": kind}):
+                for row in rows:
+                    if row["kind"] == kind:
+                        frappe.get_doc({"doctype": "EGID Site Item", "published": 1, **row}).insert()
+            done.add(kind)
+    finally:
+        frappe.flags.egid_seed_site_items = False
+    frappe.db.set_default("egid_site_item_kinds_seeded", ",".join(sorted(done)))

@@ -86,3 +86,19 @@ def remove_examples():
     for name in names:
         frappe.delete_doc("EGID Site Example", name)
     return {"deleted": len(names)}
+
+
+@frappe.whitelist(methods=["POST"])
+def approve_item(name):
+    """The owner confirms the text, so the site stops showing it as under review."""
+    from egid_core.governance import refuse_self_approval
+    from egid_core.security import require_owner_approver
+    from egid_core.workflow_flags import preserve_workflow_flags
+    require_owner_approver("site_item_approval")
+    doc = frappe.get_doc("EGID Site Item", name)
+    refuse_self_approval(doc)
+    site_content.refuse_unfinished(doc.details_ar, doc.details_en)
+    doc.review_status = "Approved"
+    with preserve_workflow_flags("egid_site_item_approval"):
+        doc.save()
+    return {"name": doc.name, "review_status": doc.review_status}
