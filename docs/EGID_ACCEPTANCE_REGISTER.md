@@ -67,10 +67,12 @@ R1 to R4 have a fix that is TESTED. They close when someone independent has read
 | R5. The live part needs Frappe's Node server | OPEN | The optional Python server has no EGID handler. Do not run it |
 | R6. `egid_proxy_hops` has to match the real servers | OPEN | Can only be checked there |
 | R7. No outside penetration test | OPEN | outside specialist |
-| M1. A supplier is paid through an account that nobody approved, or through none | TESTED: refused on every payment document, [with proof](security/PAYMENTS_AND_JOBS.md) | A direct expense entry that names no supplier is not recognised. Payments are not in use yet |
+| M1. A supplier is paid through an account that nobody approved, or through none | TESTED: refused on every payment document, [with proof](security/PAYMENTS_AND_JOBS.md) | See M5. Payments are not in use yet |
 | M2. The database password goes around every guard of the application | OPEN | Two people hold it on the real server, and it is changed after use |
 | M3. Supplier accounts from before the guards were never approved | TESTED: they cannot be paid, and a report lists them | Each needs its own supplier change. Customers from before the guards still need one review |
-| M4. The finance officer cannot read the ledger, and `Accounts User` alone is refused, so nobody pays with one role | OPEN | The owner decides who pays |
+| M4. One person could record a payment, or needed rights on the whole ledger for it | TESTED: a finance officer asks, a second one reviews, the owner decides, and only the server books. Nobody needs the ledger. Checked over HTTP by session and by key, and in the Desk | The owner names two finance officers |
+| M5. Money leaves in another way: direct expense, clearing account, another party type | TESTED for the second person only | Nothing recognises the real receiver |
+| M6. Our own bank accounts are added and changed without an approval | OPEN | a request like the one for suppliers, if the owner wants it |
 | L1. The security logs on the disk stayed empty outside development, and their files were open to every account of the server | TESTED: S12 causes a known event, reads it back, checks the file's rights and looks for keys | Nobody watches them yet: there is no server |
 | J1. Queued work outlives a stop, or runs twice | TESTED, [with proof](security/PAYMENTS_AND_JOBS.md) | EGID's own scheduler work belongs to no person |
 | G1. `main` has no protection | OPEN | the owner's setting on GitHub |

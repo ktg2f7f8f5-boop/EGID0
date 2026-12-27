@@ -64,3 +64,4 @@ A client and a company have almost no row here on purpose: they work through the
 | EGID Site Text | RCWD | RCWD | RCWD | · | · | · | R | · | · | · | · | · | · |
 | EGID Store Product | R | R | RCWD | R | R | · | R | · | · | · | · | · | · |
 | EGID Supplier Change | R | · | R | R | · | RCWD | R | · | · | · | · | · | · |
+| EGID Supplier Payment | R | · | · | · | · | RCWD | · | · | · | · | · | · | · |

@@ -12,7 +12,7 @@ A test fails when one says TESTED without proof, or names a file that is not the
 | Core | industrial asset, inquiry, classification, control center, site texts, sections, items and examples, document template |
 | Governance | client onboarding, client company, company member, shared access, governance log, log seal |
 | Brokerage | case, mandate, viewing, offer, deal, deal link, commission, payment receipt |
-| Finance | finance policy, customer request, supplier change |
+| Finance | finance policy, customer request, supplier change, supplier payment |
 | Projects | project, stage and workflow templates, contractor, bill, bid, drawing, handover |
 | Services | service catalogue, request, messages, consultation receipt, experts, sessions, reviews, client requirement, store product, partner company, its assignments and messages |
 | Compliance | licence record |

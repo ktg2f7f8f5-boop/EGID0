@@ -2384,10 +2384,29 @@ Account Name,اسم الحساب
 The account behind this job was stopped.,تم إيقاف الحساب صاحب هذه المهمة.
 This bank account is not an approved account of this supplier.,هذا الحساب البنكي ليس حسابًا معتمدًا لهذا المورد.
 A payment to a supplier needs the supplier and its approved bank account.,الدفع لمورد يحتاج المورد وحسابه البنكي المعتمد.
-Pay a supplier through a payment entry that names its approved bank account.,ادفع للمورد من خلال سند دفع فيه حسابه البنكي المعتمد.
 EGID Supplier Accounts,حسابات الموردين البنكية
 Never Approved,لم يُعتمد
 Changed After Approval,تغيّر بعد الاعتماد
 Created On,تاريخ الإنشاء
 Supplier bank accounts with no valid approval,حسابات موردين بنكية بلا موافقة سارية
 This API key was taken back. Nothing was saved.,أُلغي مفتاح الـAPI هذا. لم يُحفظ أي شيء.
+EGID Supplier Payment,دفعة لمورد
+Pay From,الدفع من حساب
+Supplier's Approved Account,حساب المورد المعتمد
+Supplier Bank Account,حساب المورد البنكي
+Payment Made By,نفّذ الدفع
+Closing Note,ملاحظة الإغلاق
+Reversed,أُلغي قيده
+Pay Now,ادفع الآن
+Reverse Payment,إلغاء الدفعة
+Supplier payments,دفعات الموردين
+Write an amount above zero.,اكتب مبلغًا أكبر من صفر.
+Choose an open bank account of our own company.,اختر حسابًا بنكيًا مفتوحًا لشركتنا.
+Only payments in the company's currency are supported.,المتاح الدفع بعملة الشركة فقط.
+"Choose a submitted invoice of this supplier and this company, in the company's currency.",اختر فاتورة مرحّلة لهذا المورد وهذه الشركة وبعملة الشركة.
+The amount is more than what is still owed on this invoice.,المبلغ أكبر من المتبقي على هذه الفاتورة.
+There is already a payment for the same paper: {0}.,توجد دفعة لنفس المستند: {0}.
+The supplier's bank account changed after this payment was approved. Withdraw it and write a new one.,تغيّر حساب المورد البنكي بعد اعتماد هذه الدفعة. اسحبها واكتب دفعة جديدة.
+"Only the owner can reverse this payment, in its EGID Supplier Payment.",إلغاء هذه الدفعة للمالك فقط، من سجل دفعة المورد الخاص بها.
+"Money leaves our accounts with this entry, so somebody other than its writer has to submit it.",هذا القيد يُخرج مالًا من حساباتنا، فلا بد أن يرحّله شخص غير كاتبه.
+Pay a supplier through an EGID Supplier Payment. The server writes the payment entry after its approval.,ادفع للمورد من خلال سجل دفعة لمورد. الخادم يكتب سند الدفع بعد الاعتماد.

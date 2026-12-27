@@ -18,7 +18,8 @@ One rule: each fact is written in one place. The others only link to it.
 | Product in the store | text and publication: `EGID Store Product` | project manager | verification | client portal |
 | Item and supplier behind that product | ERPNext `Item`, `Supplier` | project manager | purchasing; bank and tax data: the owner | `EGID Store Product`, `EGID Partner Company` |
 | Customer in the accounts | ERPNext `Customer` | project manager, `EGID Customer Request` | finance officer | commission record |
-| Invoice, payment, ledger | ERPNext | finance officer | finance officer | project reference. **EGID issues no commission invoice yet** |
+| Payment to a supplier | `EGID Supplier Payment`; the server writes the ERPNext `Payment Entry` | finance officer | a second finance officer, then the owner | ledger |
+| Invoice, other entries, ledger | ERPNext | finance officer | finance officer; a second person when money leaves | project reference. **EGID issues no commission invoice yet** |
 | Sales lead before it is a client | Frappe CRM `CRM Lead`, `CRM Deal` | sales staff | sales staff | project reference |
 | Site texts, sections, examples | `EGID Site *` records | management | management | public pages |
 | Assistants and ready answers | `EGID AI Assistant`, `EGID AI Answer` | AI operations manager | the owner | portal |

@@ -28,16 +28,32 @@ supplier, and the bank, IBAN, account number and branch of the account must stil
 | Changed After Approval | The account no longer says what was approved | no |
 | Closed | Replaced by a newer account | no |
 
-**Where it runs.** On every save, again on submitting, and on a change after submitting. This covers the forms, the API, file import and code that switches
-the checks of a save off.
+**Three people, and the server writes.** A supplier is paid through an `EGID Supplier Payment`. Nobody can write the ERPNext payment entry by hand, whatever ERPNext rights they have.
 
-| Way | Rule |
+| Step | Who | What the server checks |
+|---|---|---|
+| Write and submit | a finance officer | our own open bank account, an approved account of the supplier, the invoice and what is still owed, no second request for the same paper |
+| Review | a second finance officer, never the writer | |
+| Decide | the owner, who took no earlier step | |
+| Pay | a finance officer | everything again, under locks, at the moment of booking. The account must still be the one that was approved |
+| Withdraw | finance, before it is paid | |
+| Reverse | the owner | ERPNext keeps the entry and its reversal |
+
+**No right on the chart of accounts.** The finance officer cannot read, list or open ledger accounts, and cannot create a payment entry. The ledgers come from our bank account and from the
+supplier. The server books as itself for those lines of code only, and the entry names the person who paid. Reading the ledger is tested apart from asking and from approving.
+
+**Asked twice.** Paying again answers with the payment that is already there. Two people who pay at the same moment book one entry. If the process dies after the entry was written and
+before it was stored, nothing is left, and a new try books it once.
+
+| Other way for money to leave | Rule |
 |---|---|
-| Payment Entry that pays | an approved account is required |
-| Payment Request | an approved account is required. Bank data typed by hand is refused, or replaced by the approved data |
-| Payment Order | each row needs its supplier and an approved account. The journal entry that it writes takes the account from the row |
-| Journal Entry | required when a supplier's row is debited and a bank or cash account is credited |
-| Purchase Invoice marked as paid | refused. It would pay with no bank account at all |
+| Payment Entry to a supplier, written by hand | refused |
+| Journal Entry that debits a supplier and credits a bank or cash account | refused |
+| Purchase Invoice marked as paid | refused |
+| Payment Request, Payment Order | an approved account is required. They move no money in the books |
+| Any other Payment Entry that pays or moves money, and any other Journal Entry that credits a bank or cash account | somebody other than its writer has to submit it |
+
+The guard runs on every save, again on submitting, and on a change after submitting. This covers the forms, the API, file import and code that switches the checks of a save off.
 
 **Two at the same moment.** The payment locks the row of the bank account (`select … for update`) until it is stored, and an approved change locks the same row.
 If the change comes first, the payment waits, sees the closed account and is refused. If the payment comes first, the change waits and closes the
@@ -49,15 +65,17 @@ account and opens an approved one.
 
 ### What stays open
 
-Each of these is a way that the rule above does **not** cover: a direct expense, a clearing account, another party type, our own bank accounts, and the database password.
+| Way | What protects it now | What is left |
+|---|---|---|
+| Direct expense that names no supplier | a second person has to submit it | nothing recognises that the money really goes to a supplier |
+| Two entries through a clearing account | the entry that takes the money out needs a second person | the two entries are not connected |
+| The supplier entered as another party type | a second person | the same person or company under two names is not recognised |
+| Our own bank accounts | only an ERPNext right protects them | no approval step for adding or changing one |
+| Password of the database | nothing in the application | who holds it, and changing it after use, belongs to the hosting work |
+| Money received | ERPNext's own rights, as before | no EGID step |
+| The bank transfer itself | EGID sends no money | whoever makes it reads the account from the booked payment |
 
-- **The finance officer cannot record a payment alone.** The role may submit payments but cannot read the ledger accounts, and ERPNext's `Accounts User` alone
-  is refused by EGID. A person needs both. This is closed and safe, but the owner has to decide who pays.
-- A direct expense entry that names no supplier (debit an expense, credit the bank) cannot be recognised as a payment to a supplier. The same goes for
-  two entries through a clearing account, and for a supplier who is paid under another party type.
-- EGID sends no money. The bank transfer itself happens outside, so whoever makes it has to read the account from the submitted payment.
-- The password of the database goes around all of this.
-- Our own company's bank accounts have no approval step.
+A company needs **two finance officers and an owner** to pay a supplier. The owner has to name them.
 
 ## Queued and repeated work
 
