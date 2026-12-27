@@ -49,6 +49,7 @@ A client and a company have almost no row here on purpose: they work through the
 | EGID Industrial Asset | R | RCW | R | RCW | R | · | R | · | · | · | · | · | · |
 | EGID License Compliance Record | · | · | RCW | RCW | · | · | · | · | · | · | · | · | · |
 | EGID Log Seal | R | R | · | · | · | · | R | · | · | · | · | · | · |
+| EGID Money Seat | R | · | · | · | · | · | R | · | · | · | · | · | · |
 | EGID Operating Workflow Template | · | RCW | RCW | R | · | · | R | · | · | · | · | · | · |
 | EGID Partner Company | R | R | RCWD | R | R | · | R | · | · | · | · | · | · |
 | EGID Payment Release | R | · | · | · | · | RCWD | · | · | · | · | · | · | · |

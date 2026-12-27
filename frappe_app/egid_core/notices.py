@@ -170,6 +170,13 @@ def on_master_data(doc, method=None):
         _send(doc, {doc.owner, doc.submitted_by, checked_by}, "{0} {1}: {2}", doc.doctype, doc.name, doc.status)
 
 
+def on_money_seat(doc, method=None):
+    if _changed(doc, "status") and doc.status == "Awaiting Owner":
+        _send(doc, _staff("EGID Owner") - {doc.account}, "{0} {1} awaits your decision", doc.doctype, doc.name)
+    elif _changed(doc, "status") and doc.status != "Closed":
+        _send(doc, {doc.account}, "{0} {1}: {2}", doc.doctype, doc.name, doc.status)
+
+
 def on_asset(doc, method=None):
     role = {"Awaiting Supervisor": "EGID Project Manager", "Awaiting Owner": "EGID Owner"}.get(doc.approval_status)
     if role and _changed(doc, "approval_status"):

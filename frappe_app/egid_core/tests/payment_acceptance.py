@@ -11,6 +11,7 @@ from unittest.mock import patch
 import frappe
 from frappe.utils import add_days, now_datetime, nowdate
 
+from egid_core import money_seats
 from egid_core.api.v1 import company_accounts
 from egid_core.api.v1 import master_data as api
 from egid_core.api.v1 import payment_releases as releases
@@ -79,7 +80,13 @@ class Payments:
         name = _new(doctype="User", email=f"pay-{frappe.generate_hash(length=8)}@egid.test", first_name=roles[0], send_welcome_email=0,
                     user_type="System User", roles=[{"role": role} for role in roles]).name
         update_password(name, self.password)
+        self.seat(name)
         return name
+
+    def seat(self, account):
+        """As the owner confirmed it. How that happens is tested in takeover_acceptance."""
+        if money_seats.money_roles(account):
+            money_seats.store(account, "Confirmed", decided_by="test")
 
     def _supplier(self, number):
         name = _new(doctype="Supplier", supplier_name=f"Pay {self.key} {number}", supplier_group=frappe.db.get_value("Supplier Group", {"is_group": 0})).name
@@ -478,6 +485,7 @@ class Payments:
         key, secret = frappe.generate_hash(length=15), frappe.generate_hash(length=15)
         frappe.db.set_value("User", self.people[role], "api_key", key)
         set_encrypted_password("User", self.people[role], secret, "api_secret")
+        self.seat(self.people[role])  # a key made later breaks the seat
         frappe.db.commit()
         program = Actor(role)
         program.http.headers["Authorization"] = f"token {key}:{secret}"

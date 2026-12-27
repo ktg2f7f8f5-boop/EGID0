@@ -41,3 +41,11 @@ The list of ways that are still open is empty after this package.
 | The number of a refused new document goes to the next one, so the record seemed to be about that one | `(not stored)` |
 | Administrator could add a false record to the governance log | only the code that writes the log can |
 | Some attacks of package 1 were refused at an earlier step after package 2, so they proved nothing any more | each attack has to reach its own step, and the rule that must refuse is named for each |
+
+## Package 4: the person behind the account
+
+**Attack:** somebody who only administers accounts, alone, over HTTP. **Before the repair seven of nine ways ended with the owner's approval of a payment:** the owner's password set in two ways, the owner role given in three ways,
+the owner's account renamed, and acting as the owner. A key and a token were refused already.
+**Repair:** [money seats](../security/MONEY_SEATS.md). A role is not enough any more. The holder sets a password of their own, tells the owner a code, and the owner confirms.
+Whatever changes the password, key, roles, address or name afterwards breaks the seat, in whichever way it was changed.
+**Also tested:** a link from an e-mail, a seat written or moved by the administrator, two puppets that confirm each other, wrong codes, a change between asking and deciding, work in the queue, and the lawful way.

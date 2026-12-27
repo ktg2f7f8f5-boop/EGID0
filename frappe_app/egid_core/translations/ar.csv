@@ -2478,3 +2478,26 @@ Target Account,الحساب المستهدف
 Channel,القناة
 Request ID,معرّف الطلب
 Journal Entry,قيد يومية
+Money Seat,مقعد الصرف
+EGID Money Seat,مقعد صرف EGID
+Name of the Person,اسم الشخص
+Has an API Key,له مفتاح API
+A key works only for accounts that are listed on the server.,يعمل المفتاح للحسابات المدرجة على الخادم فقط.
+Asked On,تاريخ الطلب
+Wrong Codes,أكواد خاطئة
+Fingerprint of the Account,بصمة الحساب
+Accounts to confirm for money,حسابات بانتظار التأكيد للصرف
+Code for the Owner,كود للمالك
+Confirm My Account for Money,تأكيد حسابي للصرف
+Money: {0},الصرف: {0}
+Not Confirmed,غير مؤكد
+"Tell the owner this code yourself, by phone or face to face. Do not write it in a message. It is not shown again.","قل هذا الكود للمالك بنفسك، بالهاتف أو وجهًا لوجه. لا تكتبه في رسالة. لن يظهر مرة أخرى."
+"Ask the person for the code by phone or face to face. Do not accept it from anybody else.","اطلب الكود من صاحب الحساب نفسه بالهاتف أو وجهًا لوجه. لا تقبله من أي شخص آخر."
+Choose a password that nobody else knows and that was not used before.,اختر كلمة مرور لا يعرفها غيرك ولم تُستخدم من قبل.
+"Your account is not confirmed for money, or its password, key or roles changed since. Sign in with your password and ask for the confirmation from your user page.","حسابك غير مؤكد للصرف، أو تغيّرت كلمة مروره أو مفتاحه أو أدواره بعد التأكيد. سجّل الدخول بكلمة مرورك واطلب التأكيد من صفحة حسابك."
+This account has no role that approves or pays money.,ليس لهذا الحساب دور يعتمد الأموال أو يصرفها.
+This runs on the server only.,يعمل هذا على الخادم فقط.
+The account changed after this request. Its holder has to ask again.,تغيّر الحساب بعد هذا الطلب. على صاحبه أن يطلب من جديد.
+"This is not the code of this request. Ask its holder again, by phone or face to face.","هذا ليس كود هذا الطلب. اسأل صاحبه مرة أخرى بالهاتف أو وجهًا لوجه."
+Code,الكود
+Account,الحساب

@@ -169,6 +169,14 @@ def _deny(action, user, roles, reason):
     )
 
 
+def _seated(action):
+    """The steps of a payment also need an account that the owner confirmed. See egid_core.money_seats."""
+    from egid_core.money_seats import STEPS, require_seat
+
+    if str(action).startswith(STEPS):
+        require_seat(action)
+
+
 def require_finance_operator(action="finance_operation"):
     """Only a dedicated Finance Officer account may execute finance operations."""
     user = frappe.session.user
@@ -179,6 +187,7 @@ def require_finance_operator(action="finance_operation"):
         or has_conflicted_egid_roles(roles)
     ):
         _deny(action, user, roles, "finance_role_missing_or_conflicted")
+    _seated(action)
     return user
 
 
@@ -192,6 +201,7 @@ def require_owner_approver(action="owner_approval"):
         or has_conflicted_egid_roles(roles)
     ):
         _deny(action, user, roles, "owner_role_missing_or_conflicted")
+    _seated(action)
     return user
 
 def require_project_manager(action="project_management"):
@@ -227,6 +237,7 @@ def require_verification_officer(action="independent_verification"):
         or has_conflicted_egid_roles(roles)
     ):
         _deny(action, user, roles, "verification_role_missing_or_conflicted")
+    _seated(action)
     return user
 
 def require_compliance_operator(action="license_compliance"):
