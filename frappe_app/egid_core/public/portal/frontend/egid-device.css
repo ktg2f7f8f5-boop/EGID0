@@ -1,0 +1,115 @@
+/* Layout for every screen: self-hosted type, one owner per screen edge (notch, home bar, rotation), and cards that share the width. */
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-display:swap;font-weight:400;src:url('../../fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2') format('woff2');unicode-range:U+0,U+D,U+20,U+A0,U+600-604,U+606-61B,U+61E-6A1,U+6A3-6FF,U+750-77F,U+8A0,U+8A2-8AC,U+8B3,U+8E4-8FE,U+2010,U+FB51,U+FB53-FB55,U+FB57-FB59,U+FB5B-FB5D,U+FB5F-FB61,U+FB63-FB65,U+FB67-FB69,U+FB6B-FB6D,U+FB6F-FB71,U+FB73-FB75,U+FB77-FB79,U+FB7B-FB7D,U+FB7F-FB81,U+FB83,U+FB85,U+FB87,U+FB89,U+FB8B,U+FB8D,U+FB8F-FB91,U+FB93-FB95,U+FB97-FB99,U+FB9B-FB9D,U+FB9F,U+FBA1,U+FBA5,U+FBA7-FBA9,U+FBAB-FBAD,U+FBAF,U+FBB1-FBC1,U+FBD4-FBD6,U+FBD8,U+FBDA,U+FBDC,U+FBDF,U+FBE1,U+FBE3,U+FBE5-FBE9,U+FBFD-FBFF,U+FC03-FC04,U+FC09-FC0A,U+FC0F-FC10,U+FC13-FC14,U+FC31-FC32,U+FC35-FC36,U+FC3D-FC3E,U+FC42-FC44,U+FC4F-FC50,U+FC59-FC5D,U+FC64-FC65,U+FC67-FC6B,U+FC6D-FC71,U+FC73-FC77,U+FC79-FC7B,U+FC83-FC84,U+FC8A-FC8B,U+FC8D-FC92,U+FC94-FC96,U+FCCC,U+FCD9,U+FCF2-FCF4,U+FCFB-FCFE,U+FD05-FD08,U+FD0D-FD10,U+FD17-FD1A,U+FD21-FD24,U+FD29-FD2C,U+FD3C-FD3F,U+FDF1-FDF2,U+FDF4,U+FDFA-FDFD,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-display:swap;font-weight:400;src:url('../../fonts/ibm-plex-sans-arabic-latin-400-normal.woff2') format('woff2');unicode-range:U+0,U+D,U+20-7E,U+A0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-display:swap;font-weight:500;src:url('../../fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2') format('woff2');unicode-range:U+0,U+D,U+20,U+A0,U+600-604,U+606-61B,U+61E-6A1,U+6A3-6FF,U+750-77F,U+8A0,U+8A2-8AC,U+8B3,U+8E4-8FE,U+2010,U+FB51,U+FB53-FB55,U+FB57-FB59,U+FB5B-FB5D,U+FB5F-FB61,U+FB63-FB65,U+FB67-FB69,U+FB6B-FB6D,U+FB6F-FB71,U+FB73-FB75,U+FB77-FB79,U+FB7B-FB7D,U+FB7F-FB81,U+FB83,U+FB85,U+FB87,U+FB89,U+FB8B,U+FB8D,U+FB8F-FB91,U+FB93-FB95,U+FB97-FB99,U+FB9B-FB9D,U+FB9F,U+FBA1,U+FBA5,U+FBA7-FBA9,U+FBAB-FBAD,U+FBAF,U+FBB1-FBC1,U+FBD4-FBD6,U+FBD8,U+FBDA,U+FBDC,U+FBDF,U+FBE1,U+FBE3,U+FBE5-FBE9,U+FBFD-FBFF,U+FC03-FC04,U+FC09-FC0A,U+FC0F-FC10,U+FC13-FC14,U+FC31-FC32,U+FC35-FC36,U+FC3D-FC3E,U+FC42-FC44,U+FC4F-FC50,U+FC59-FC5D,U+FC64-FC65,U+FC67-FC6B,U+FC6D-FC71,U+FC73-FC77,U+FC79-FC7B,U+FC83-FC84,U+FC8A-FC8B,U+FC8D-FC92,U+FC94-FC96,U+FCCC,U+FCD9,U+FCF2-FCF4,U+FCFB-FCFE,U+FD05-FD08,U+FD0D-FD10,U+FD17-FD1A,U+FD21-FD24,U+FD29-FD2C,U+FD3C-FD3F,U+FDF1-FDF2,U+FDF4,U+FDFA-FDFD,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-display:swap;font-weight:500;src:url('../../fonts/ibm-plex-sans-arabic-latin-500-normal.woff2') format('woff2');unicode-range:U+0,U+D,U+20-7E,U+A0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-display:swap;font-weight:600;src:url('../../fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2') format('woff2');unicode-range:U+0,U+D,U+20,U+A0,U+600-604,U+606-61B,U+61E-6A1,U+6A3-6FF,U+750-77F,U+8A0,U+8A2-8AC,U+8B3,U+8E4-8FE,U+2010,U+FB51,U+FB53-FB55,U+FB57-FB59,U+FB5B-FB5D,U+FB5F-FB61,U+FB63-FB65,U+FB67-FB69,U+FB6B-FB6D,U+FB6F-FB71,U+FB73-FB75,U+FB77-FB79,U+FB7B-FB7D,U+FB7F-FB81,U+FB83,U+FB85,U+FB87,U+FB89,U+FB8B,U+FB8D,U+FB8F-FB91,U+FB93-FB95,U+FB97-FB99,U+FB9B-FB9D,U+FB9F,U+FBA1,U+FBA5,U+FBA7-FBA9,U+FBAB-FBAD,U+FBAF,U+FBB1-FBC1,U+FBD4-FBD6,U+FBD8,U+FBDA,U+FBDC,U+FBDF,U+FBE1,U+FBE3,U+FBE5-FBE9,U+FBFD-FBFF,U+FC03-FC04,U+FC09-FC0A,U+FC0F-FC10,U+FC13-FC14,U+FC31-FC32,U+FC35-FC36,U+FC3D-FC3E,U+FC42-FC44,U+FC4F-FC50,U+FC59-FC5D,U+FC64-FC65,U+FC67-FC6B,U+FC6D-FC71,U+FC73-FC77,U+FC79-FC7B,U+FC83-FC84,U+FC8A-FC8B,U+FC8D-FC92,U+FC94-FC96,U+FCCC,U+FCD9,U+FCF2-FCF4,U+FCFB-FCFE,U+FD05-FD08,U+FD0D-FD10,U+FD17-FD1A,U+FD21-FD24,U+FD29-FD2C,U+FD3C-FD3F,U+FDF1-FDF2,U+FDF4,U+FDFA-FDFD,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-display:swap;font-weight:600;src:url('../../fonts/ibm-plex-sans-arabic-latin-600-normal.woff2') format('woff2');unicode-range:U+0,U+D,U+20-7E,U+A0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-display:swap;font-weight:700;src:url('../../fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2') format('woff2');unicode-range:U+0,U+D,U+20,U+A0,U+600-604,U+606-61B,U+61E-6A1,U+6A3-6FF,U+750-77F,U+8A0,U+8A2-8AC,U+8B3,U+8E4-8FE,U+2010,U+FB51,U+FB53-FB55,U+FB57-FB59,U+FB5B-FB5D,U+FB5F-FB61,U+FB63-FB65,U+FB67-FB69,U+FB6B-FB6D,U+FB6F-FB71,U+FB73-FB75,U+FB77-FB79,U+FB7B-FB7D,U+FB7F-FB81,U+FB83,U+FB85,U+FB87,U+FB89,U+FB8B,U+FB8D,U+FB8F-FB91,U+FB93-FB95,U+FB97-FB99,U+FB9B-FB9D,U+FB9F,U+FBA1,U+FBA5,U+FBA7-FBA9,U+FBAB-FBAD,U+FBAF,U+FBB1-FBC1,U+FBD4-FBD6,U+FBD8,U+FBDA,U+FBDC,U+FBDF,U+FBE1,U+FBE3,U+FBE5-FBE9,U+FBFD-FBFF,U+FC03-FC04,U+FC09-FC0A,U+FC0F-FC10,U+FC13-FC14,U+FC31-FC32,U+FC35-FC36,U+FC3D-FC3E,U+FC42-FC44,U+FC4F-FC50,U+FC59-FC5D,U+FC64-FC65,U+FC67-FC6B,U+FC6D-FC71,U+FC73-FC77,U+FC79-FC7B,U+FC83-FC84,U+FC8A-FC8B,U+FC8D-FC92,U+FC94-FC96,U+FCCC,U+FCD9,U+FCF2-FCF4,U+FCFB-FCFE,U+FD05-FD08,U+FD0D-FD10,U+FD17-FD1A,U+FD21-FD24,U+FD29-FD2C,U+FD3C-FD3F,U+FDF1-FDF2,U+FDF4,U+FDFA-FDFD,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-display:swap;font-weight:700;src:url('../../fonts/ibm-plex-sans-arabic-latin-700-normal.woff2') format('woff2');unicode-range:U+0,U+D,U+20-7E,U+A0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
+@font-face{font-family:'Amiri';font-style:normal;font-display:swap;font-weight:700;src:url('../../fonts/amiri-arabic-700-normal.woff2') format('woff2');unicode-range:U+20,U+A0,U+600-604,U+606-6FF,U+750-77F,U+890-891,U+8A0,U+8AC,U+8B6-8BD,U+8D1,U+8E4-8FE,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FBC1,U+FBD3-FD3F,U+FD50-FD8F,U+FD92-FDC7,U+FDF0-FDFD,U+FE70-FE72,U+FE74,U+FE76-FEFC}
+@font-face{font-family:'Amiri';font-style:normal;font-display:swap;font-weight:700;src:url('../../fonts/amiri-latin-700-normal.woff2') format('woff2');unicode-range:U+20-7E,U+A0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308,U+323,U+2002,U+2009,U+200B,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2212,U+2215,U+FEFF}
+
+/* ---- Clear type: full-weight strokes, stronger grey, open lines. */
+body { -webkit-font-smoothing: auto; text-rendering: optimizeLegibility; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+:where(button, input, select, textarea) { font-family: var(--font-ui); }
+html[data-theme="dark"]:root { --sec: #BEC3CD; --cream-sec: #BEC3CD; --ter: #9AA1AE; }
+html[data-theme="light"]:root { --sec: #3D424B; --cream-sec: #3D424B; --ter: #5A606B; }
+#main .hdr, #main .v24-title { font-family: var(--font-art) !important; font-size: 21px; font-weight: 700; line-height: 1.5; letter-spacing: 0; }
+html[data-theme="light"] #main .hdr { color: var(--gold) !important; }
+
+/* ---- Screen edges. The notice (or the header) keeps the top one, the bottom bar keeps the bottom one, and each block keeps its own sides. */
+:root {
+  --safe-t: env(safe-area-inset-top, 0px); --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px);
+  --bar-h: 62px; --column: 1180px;
+  --side: max(14px, var(--safe-l), var(--safe-r), calc((100vw - var(--column)) / 2));
+}
+@media screen {
+  body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0; padding: 0 !important; }
+  /* The dark notice runs behind the notch, so the clock and battery stay readable. */
+  #egid-preview-banner { flex: none; padding: calc(4px + var(--safe-t)) var(--side) 4px !important; line-height: 1.5; }
+  body:not(:has(> #egid-preview-banner)) .topbar { padding-top: calc(5px + var(--safe-t)) !important; }
+  .app { position: relative !important; inset: auto !important; flex: 1 1 auto; width: 100%; min-height: 0; }
+  .topbar { padding: 5px var(--side) !important; }
+  .page { padding: 12px var(--side) 0 !important; }
+  #main > .page { padding-bottom: calc(var(--bar-h) + var(--safe-b) + 64px) !important; }
+  .tabs { min-height: calc(var(--bar-h) + var(--safe-b)); padding: 3px var(--side) calc(3px + var(--safe-b)) !important; }
+  .fab-edge { bottom: calc(var(--bar-h) + var(--safe-b) + 12px) !important; }
+  #contactFab { inset-inline-start: var(--side); }
+  #scrollTopBtn { inset-inline-end: var(--side); }
+  .toast { bottom: calc(var(--bar-h) + var(--safe-b) + 14px) !important; }
+  .scrim { inset: 0 !important; }
+  .drawer { top: 0 !important; bottom: 0 !important; padding: calc(18px + var(--safe-t)) 14px calc(18px + var(--safe-b)) !important; padding-inline-start: max(14px, var(--safe-l), var(--safe-r)) !important; width: min(84vw, 340px); }
+  .sheet { bottom: 0 !important; padding-inline: max(16px, var(--safe-l), var(--safe-r)) !important; padding-bottom: calc(14px + var(--safe-b)) !important; }
+  /* A closed window leaves nothing on the screen and nothing for the keyboard to reach. */
+  .sheet:not(.show), .drawer:not(.show) { visibility: hidden; transition: transform .26s var(--ease), visibility 0s .26s; }
+}
+#back[style*="hidden"] { display: none; }
+
+/* The shortcuts sit in the page instead of floating over the cards. */
+#egid-portal-links { display: none !important; }
+.egid-home-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.egid-home-links a { flex: 1 1 100px; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 6px 14px; border: 1px solid var(--gold); border-radius: 999px; background: var(--card); color: var(--text); font-size: 14px; font-weight: 700; text-decoration: none; }
+.egid-home-links a[hidden] { display: none; }
+
+/* ---- Cards share the width: one column on a phone, more when there is room. */
+@media screen and (min-width: 680px) {
+  .page:has(> .card + .card), .page :not(.sheet):has(> .card + .card) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); grid-auto-rows: max-content; column-gap: 12px; align-content: start; }
+  .page:has(> .card + .card) > *, .page :not(.sheet):has(> .card + .card) > * { grid-column: 1 / -1; min-width: 0; }
+  .page .card:is(:has(+ .card:not(.v24-banner-card)), .card:not(.v24-banner-card) + .card):not(.v24-banner-card, :has(table, form, .leaflet-container, .card)) { grid-column: auto; }
+}
+/* A long list becomes two columns on a wide screen. */
+@media screen and (min-width: 900px) {
+  .page .group:has(> .cell:nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; }
+  .page .group:has(> .cell:nth-child(4)) > :last-child:nth-child(odd), .page .group:has(> .cell:nth-child(4)) > :not(.cell) { grid-column: 1 / -1; }
+}
+.grid3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr)); }
+
+/* Cards answer the pointer, the finger and the keyboard in the same way. */
+.page :is(.tile, .os-tile, .os-core, .hero, .prog, .card[data-go], .card[data-opp], .card[role="button"]) { transition: transform .18s var(--ease), border-color .18s, box-shadow .18s; }
+@media (hover: hover) and (pointer: fine) {
+  .page :is(.tile, .os-tile, .os-core, .hero, .prog, .card[data-go], .card[data-opp], .card[role="button"]):hover { transform: translateY(-3px); border-color: var(--gold) !important; box-shadow: 0 10px 26px rgba(0, 0, 0, .22); }
+}
+@media (hover: none) { .tile:hover, .os-tile:hover, .fab-edge:hover { transform: none; } }
+.page :is(.tile, .os-tile, .os-core, .hero, .prog, .card[data-go], .card[data-opp], .card[role="button"]):active { transform: scale(.985); }
+
+/* The project steps can show only the finished, current or next ones. */
+.egid-step-filter { display: inline-flex; flex-wrap: wrap; max-width: 100%; margin-top: 10px; }
+.egid-line[data-show="done"] > li:not(.done), .egid-line[data-show="now"] > li:not(.now), .egid-line[data-show="next"] > li:is(.done, .now) { display: none; }
+
+/* ---- Phones, folds and rotation. */
+@media (max-width: 440px) {
+  .ios-nav-strip .crumb-mid { white-space: normal; line-height: 1.4; }
+  .page :is(.prog, .ai-banner) { flex-wrap: wrap; }
+  .page :is(.prog, .ai-banner) > .btn-g { flex: 1 0 100%; justify-content: center; min-height: 42px; }
+}
+.v13-act-btn, .page .chip { min-height: 36px; }
+@media (max-width: 560px), (orientation: landscape) and (max-height: 580px) {
+  #contactFab { width: 46px; height: 46px; padding: 0; justify-content: center; font-size: 20px; }
+  #contactFabLbl { display: none; }
+}
+@media (max-width: 340px) {
+  .topbar .tools { max-width: calc(100vw - 104px); }
+  .topbar .tools .ib { width: 27px; }
+  /* The menu holds these. */
+  #aiBtn, #cartBtn { display: none !important; }
+}
+@media (pointer: coarse) {
+  :where(.page, .sheet) :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) { font-size: 16px !important; }
+  .page :is(.btn, .chip, .btn-g) { min-height: 40px; }
+  .ios-nav-strip button { min-height: 38px; }
+}
+@media (orientation: landscape) and (max-height: 580px) {
+  :root { --bar-h: 46px; }
+  #egid-preview-banner { padding-block: calc(1px + var(--safe-t)) 1px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar { padding-block: 2px !important; }
+  .tabs { height: auto !important; }
+  .tab { min-height: 38px; }
+  .page { padding-top: 8px !important; }
+}
+@media (min-width: 1024px) {
+  .page { font-size: 16px; }
+  .topbar .ib { width: 38px; height: 38px; font-size: 17px; }
+}
+@media (min-width: 1800px) { :root { --column: 1440px; } }
