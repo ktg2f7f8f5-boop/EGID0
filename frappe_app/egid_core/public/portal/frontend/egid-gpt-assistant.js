@@ -154,7 +154,7 @@
         thread.pop();
         if (status) status.textContent = tr("يلزم تسجيل الدخول إلى حساب EGID لاستخدام المساعد الشخصي.","Sign in to your EGID account to use the personal assistant.");
         const base = String(window.EGID_API_BASE).replace(/\/+$/, "");
-        window.location.assign(base + "/login?redirect-to=" + encodeURIComponent(window.location.pathname + window.location.search + window.location.hash));
+        (window.EGID_PREVIEW_STOP || ((path) => window.location.assign(path)))(base + "/login?redirect-to=" + encodeURIComponent(window.location.pathname + window.location.search + window.location.hash));
         return;
       }
       const result = await api.askAssistant({

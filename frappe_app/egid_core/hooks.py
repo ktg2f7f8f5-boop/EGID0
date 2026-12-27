@@ -95,6 +95,8 @@ scheduler_events = {
 doc_events = {
     # Covers every upload route, including Frappe's own upload_file endpoint.
     "File": {"before_insert": "egid_core.security.restrict_file_upload"},
+    # A new language for the site dictionary reaches visitors at once.
+    "Translation": {"on_update": "egid_core.site_content.on_translation", "after_delete": "egid_core.site_content.on_translation"},
     "User": {"validate": "egid_core.account_phone.normalize_user_phone"},
     # Every EGID record writes its steps to the append-only governance log.
     **{

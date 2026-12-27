@@ -100,3 +100,12 @@ class TestSiteContent(FrappeTestCase):
             self.assertTrue(row["link_url"].startswith("https://"), key)
             self.assertIn("المصدر:", row["details_ar"], key)
             self.assertIn("Source:", row["details_en"], key)
+
+    def test_a_new_language_is_added_from_desk_for_public_titles_only(self):
+        title = next(row["title_en"] for row in store.build_payload()["items"] if row["kind"] == "Glossary Term")
+        for source, text in ((title, f"Terme {self.tag} <b>"), (f"Internal {self.tag}", "Interne")):
+            frappe.get_doc({"doctype": "Translation", "language": "fr", "source_text": source, "translated_text": text}).insert()
+        added = {row["code"]: row for row in store.get_payload()["languages"]}["fr"]
+        self.assertIn(self.tag, added["words"][store.normalize(title)])
+        self.assertNotIn(f"Internal {self.tag}", added["words"])
+        self.assertFalse(added["rtl"])

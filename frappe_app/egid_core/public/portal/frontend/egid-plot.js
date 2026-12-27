@@ -2,6 +2,8 @@
    It never sends a file anywhere and never decides that a boundary is approved: the server does. */
 (function () {
   "use strict";
+  // The static preview keeps these files in another folder.
+  const assets = () => window.EGID_ASSET_BASE || "/assets/egid_core/";
   const esc = (value) => String(value == null ? "" : value).replace(/[&<>"']/g, (mark) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[mark]));
   const words = (lang) => (ar, en) => (lang === "en" ? en : ar);
   const show = (value, digits) => Number(value).toLocaleString("en-US", { maximumFractionDigits: digits == null ? 2 : digits });
@@ -146,8 +148,8 @@
     if (window.L && window.L.map) return Promise.resolve(window.L);
     loading = loading || new Promise((resolve, reject) => {
       const style = document.createElement("link"), script = document.createElement("script");
-      style.rel = "stylesheet"; style.href = "/assets/egid_core/vendor/leaflet/leaflet.css";
-      script.src = "/assets/egid_core/vendor/leaflet/leaflet.js";
+      style.rel = "stylesheet"; style.href = assets() + "vendor/leaflet/leaflet.css";
+      script.src = assets() + "vendor/leaflet/leaflet.js";
       script.onload = () => resolve(window.L); script.onerror = () => { loading = null; reject(new Error("map")); };
       document.head.append(style, script);
     });
@@ -237,21 +239,77 @@
     return "R-" + hash.toString(36).toUpperCase().padStart(7, "0");
   }
 
-  function print({ title, body, lang, footer }) {
-    const tr = words(lang), frame = document.createElement("iframe");
+  // Add a language here and every print dialog offers it. "words" must also know its texts.
+  const LANGUAGES = { ar: { name: "العربية", only: "عربي فقط", dir: "rtl", locale: "ar-EG" }, en: { name: "English", only: "English only", dir: "ltr", locale: "en-GB" } };
+  const FONT = () => [["arabic", "U+600-6FF,U+750-77F,U+FB50-FDFF,U+FE70-FEFC"], ["latin", "U+0-24F,U+2000-206F,U+2190-2193,U+2212"]].flatMap(([script, range]) => [400, 700].map((weight) =>
+    `@font-face{font-family:"IBM Plex Sans Arabic";font-weight:${weight};src:url("${assets()}fonts/ibm-plex-sans-arabic-${script}-${weight}-normal.woff2") format("woff2");unicode-range:${range}}`)).join("");
+
+  // "parts" holds the same document once per language. Each language starts on its own page, under one report number.
+  function print({ parts, title, body, lang, footer }) {
+    const pages = parts || [{ lang, title, body }], frame = document.createElement("iframe");
+    const number = reportNumber(pages.map((part) => part.title + part.body).join("")), now = new Date();
     document.querySelectorAll("#egid-print-frame").forEach((old) => old.remove());
     frame.id = "egid-print-frame"; frame.setAttribute("aria-hidden", "true"); frame.tabIndex = -1;
     frame.style.cssText = "position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none";
-    frame.onload = () => { frame.contentWindow.focus(); frame.contentWindow.print(); };
-    frame.srcdoc = `<!DOCTYPE html><html lang="${lang === "en" ? "en" : "ar"}" dir="${lang === "en" ? "ltr" : "rtl"}"><head><meta charset="UTF-8"><title>EGID - ${esc(title)}</title><style>
-      @page{size:A4 portrait;margin:12mm}*{box-sizing:border-box}body{font-family:Cairo,system-ui,sans-serif;color:#111827;background:#fff;margin:0;font-size:11pt;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-      .wrap{width:100%;max-width:186mm;margin:0 auto}header,footer{display:flex;justify-content:space-between;gap:10mm}header{border-bottom:2.5px solid #8f6d34;padding-bottom:8px;margin-bottom:14px}h1{margin:0;font-size:15pt;color:#705324}
-      h2{font-size:12pt;color:#705324;border-bottom:1px solid #e4e4e7;margin:14px 0 8px}h2{break-after:avoid}table{width:100%;border-collapse:collapse;margin-bottom:10px;font-size:9.5pt;table-layout:fixed;overflow-wrap:anywhere}th,td{border:1px solid #d4d4d8;padding:5px 6px;text-align:start}th{background:#f4f4f6;color:#705324}
-      tr,svg,.card,.group{break-inside:avoid}.card,.group{border:1px solid #d4d4d8;border-radius:8px;padding:10px;margin-bottom:10px}.cell{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #e4e4e7}.cell:last-child{border:0}.val{font-weight:700}
-      footer{margin-top:16px;border-top:1px solid #d4d4d8;padding-top:6px;font-size:8.5pt;color:#52525b}.leaflet-container,[data-plot-tools]{display:none}</style></head><body><div class="wrap">
-      <header><div><h1>EGID — ${tr("بوابة مصر للتنمية الصناعية", "Egypt Gate for Industrial Development")}</h1><div>${esc(title)}</div></div><div><bdi>${esc(new Date().toLocaleString(lang === "en" ? "en-GB" : "ar-EG"))}</bdi></div></header>
-      ${body}<footer><span>EGID · ${tr("رقم التقرير", "Report No.")} <bdi>${reportNumber(title + body)}</bdi></span><span>${esc(footer || "")}</span></footer></div></body></html>`;
+    frame.onload = async () => {
+      const fonts = frame.contentDocument.fonts;
+      // The paper waits for its font, but never more than 3 seconds.
+      if (fonts) await Promise.race([fonts.ready, new Promise((done) => setTimeout(done, 3000))]);
+      if (frame.isConnected) { frame.contentWindow.focus(); frame.contentWindow.print(); }
+    };
+    const paper = (part) => {
+      const language = LANGUAGES[part.lang] ? part.lang : "ar", tr = words(language);
+      return `<section class="wrap" lang="${language}" dir="${LANGUAGES[language].dir}">
+      <header><div><h1>EGID — ${tr("بوابة مصر للتنمية الصناعية", "Egypt Gate for Industrial Development")}</h1><div>${esc(part.title)}</div></div><div><bdi>${esc(now.toLocaleString(LANGUAGES[language].locale))}</bdi></div></header>
+      ${part.body}<footer><span>EGID · ${tr("رقم التقرير", "Report No.")} <bdi>${number}</bdi></span><span>${esc(footer || "")}</span></footer></section>`;
+    };
+    const first = LANGUAGES[pages[0].lang] ? pages[0].lang : "ar";
+    frame.srcdoc = `<!DOCTYPE html><html lang="${first}" dir="${LANGUAGES[first].dir}"><head><meta charset="UTF-8"><title>EGID - ${esc(pages[0].title)}</title><style>${FONT()}
+      @page{size:A4 portrait;margin:12mm}*{box-sizing:border-box}body{font-family:"IBM Plex Sans Arabic",Cairo,system-ui,sans-serif;color:#111827;background:#fff;margin:0;font-size:11pt;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      .wrap{width:100%;max-width:186mm;margin:0 auto}.wrap+.wrap{break-before:page}header,footer{display:flex;justify-content:space-between;gap:10mm}header{border-bottom:2.5px solid #8f6d34;padding-bottom:8px;margin-bottom:14px}h1{margin:0;font-size:15pt;color:#705324}
+      h2,.hdr{font-size:12pt;font-weight:700;color:#705324;border-bottom:1px solid #e4e4e7;margin:14px 0 8px;break-after:avoid}a{color:#1d4ed8}table{width:100%;border-collapse:collapse;margin-bottom:10px;font-size:9.5pt;table-layout:fixed;overflow-wrap:anywhere}th,td{border:1px solid #d4d4d8;padding:5px 6px;text-align:start}th{background:#f4f4f6;color:#705324}
+      tr,svg,.card,.cell{break-inside:avoid}.card,.group{border:1px solid #d4d4d8;border-radius:8px;padding:10px;margin-bottom:10px}.cell{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #e4e4e7}.cell:last-child{border:0}.val{font-weight:700}
+      footer{margin-top:16px;border-top:1px solid #d4d4d8;padding-top:6px;font-size:8.5pt;color:#52525b}.leaflet-container,[data-plot-tools]{display:none}</style></head><body>${pages.map(paper).join("")}</body></html>`;
     document.body.append(frame);
+  }
+
+  /* Asks for the print language every time: all languages together, or one alone.
+     "render" returns { title, body } for one language and may take its time; "done" runs when all are ready. */
+  function printChoice({ lang, render, footer, done }) {
+    const tr = words(lang), codes = Object.keys(LANGUAGES), dialog = document.createElement("dialog");
+    document.querySelectorAll("#egid-print-choice").forEach((old) => old.remove());
+    dialog.id = "egid-print-choice"; dialog.dir = lang === "en" ? "ltr" : "rtl";
+    dialog.setAttribute("aria-label", tr("لغة الطباعة", "Print language"));
+    dialog.style.cssText = "margin:auto;width:min(92vw,380px);padding:18px;border:1px solid var(--line,#d4d4d8);border-radius:16px;background:var(--card,#fff);color:var(--text,#111827);font:inherit";
+    const look = "display:block;width:100%;min-height:46px;margin-top:10px;padding:8px 12px;border:1px solid var(--gold,#8f6d34);border-radius:12px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer";
+    dialog.innerHTML = `<b style="font-size:17px">🖨️ ${tr("اختر لغة الطباعة", "Choose the print language")}</b>
+      <button type="button" style="${look}" data-print-languages="${codes.join(",")}">${codes.map((code) => LANGUAGES[code].name).join(" + ")}</button>
+      ${codes.map((code) => `<button type="button" style="${look}" lang="${code}" data-print-languages="${code}">${LANGUAGES[code].only}</button>`).join("")}
+      <button type="button" style="${look};border-color:transparent;font-weight:400" data-print-cancel>${tr("إلغاء", "Cancel")}</button><p role="status" style="margin:8px 0 0"></p>`;
+    const status = dialog.querySelector("[role=status]");
+    dialog.addEventListener("close", () => dialog.remove());
+    dialog.addEventListener("click", async (event) => {
+      if (event.target === dialog || event.target.closest("[data-print-cancel]")) return dialog.close();
+      const choice = event.target.closest("[data-print-languages]");
+      if (!choice) return;
+      dialog.querySelectorAll("button").forEach((button) => { button.disabled = true; });
+      status.textContent = tr("جارٍ تجهيز الورق…", "Preparing the pages…");
+      const parts = [];
+      let failed = false;
+      try {
+        for (const code of choice.dataset.printLanguages.split(",")) parts.push({ lang: code, ...await render(code) });
+      } catch (error) { failed = true; console.error(error); }
+      if (done) done();
+      if (failed) {
+        status.textContent = tr("تعذر تجهيز الطباعة. حاول مرة أخرى.", "The print could not be prepared. Try again.");
+        dialog.querySelectorAll("button").forEach((button) => { button.disabled = false; });
+        return;
+      }
+      dialog.close();
+      print({ parts, footer });
+    });
+    document.body.append(dialog);
+    dialog.showModal();
   }
 
   const table = (plot) => {
@@ -345,8 +403,11 @@
       <p style="font-size:8.5pt">${plot.geo.length ? "" : `${tr("نقطة مرجعية فقط، وليست حدود القطعة.", "A reference point only, not the plot boundary.")} `}<bdi dir="ltr">© Esri, Maxar, Earthstar Geographics</bdi></p>`;
   }
   function printPlot(plot) {
-    const tr = words(plot.lang);
-    return print({ title: `${tr("بطاقة القطعة", "Plot sheet")} — ${plot.code}`, lang: plot.lang, footer: plot.code, body: sheet(plot) });
+    const page = (lang) => {
+      const copy = plot.asset && fromAsset(plot.asset, { lang, drawing: plot.raw }) || { ...plot, lang };
+      return { title: `${words(lang)("بطاقة القطعة", "Plot sheet")} — ${copy.code}`, body: sheet(copy) };
+    };
+    return printChoice({ lang: plot.lang, footer: plot.code, render: page });
   }
   function sheet(plot) {
     const tr = words(plot.lang);
@@ -388,7 +449,7 @@
     empty: ["لم نجد حدودًا مغلقة من 3 نقاط على الأقل.", "No closed boundary of at least 3 points was found."] };
   const problem = (error, lang) => words(lang)(...(PROBLEMS[error && error.message] || PROBLEMS.empty));
 
-  const api = { readPoints, readControls, sides, svg, links, measureOn, files, print, printPlot, sheet, fromAsset, html, mount, problem };
+  const api = { readPoints, readControls, sides, svg, links, measureOn, files, print, printChoice, printPlot, sheet, fromAsset, html, mount, problem };
   if (typeof window !== "undefined") window.EGIDPlot = api;
   if (typeof module !== "undefined") module.exports = api;
 })();
