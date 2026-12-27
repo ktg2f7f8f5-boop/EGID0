@@ -34,7 +34,9 @@ frappe.pages["egid-ai-operations"].on_page_load = function (wrapper) {
     page.add_inner_button(__("Refresh"), () => refresh());
 
     function call(method, args) {
-        return frappe.call({ method: "egid_core.api.v1.ai_operations." + method, args: args || {} });
+        // The server accepts reading only as GET and saving only as POST.
+        const type = /^(assign|review)_/.test(method) ? "POST" : "GET";
+        return frappe.call({ method: "egid_core.api.v1.ai_operations." + method, type, args: args || {} });
     }
 
     function assignManager(agent) {
