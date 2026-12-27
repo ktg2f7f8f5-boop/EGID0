@@ -14,7 +14,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
-CODE_SECONDS = 120
+CODE_SECONDS = 600  # longer than any code lives: an app code 30 seconds, one by mail or message five minutes
 
 
 def _valid(address):

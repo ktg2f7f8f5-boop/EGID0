@@ -1,4 +1,4 @@
-"""A stopped account keeps no open session. The same rules run over real HTTP sessions in tenant_acceptance.py (S01-S07)."""
+"""A stopped account keeps no open session. The same rules run over real HTTP sessions in tenant_acceptance.py (S01-S08)."""
 import json
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
@@ -52,6 +52,7 @@ class TestAccountSessions(FrappeTestCase):
             for key, value in local.items():
                 setattr(frappe.local, key, value)
             sessions.guard_session()
+            manager.keeps_alive = frappe.local.session_obj is not None
         finally:
             for key, value in before.items():
                 setattr(frappe.local, key, value) if value is not None else delattr(frappe.local, key)
@@ -64,6 +65,13 @@ class TestAccountSessions(FrappeTestCase):
         frappe.db.after_commit.run()
         self.assertEqual(self._stored(*mine), 0)
         self.assertEqual(self._stored(kept), 1)
+
+    def test_the_live_server_does_not_keep_an_idle_session_alive(self):
+        mine = self._open(self.user)
+        self.assertTrue(self._request(self.user, mine).keeps_alive)
+        live = self._request(self.user, mine, sessions.LIVE_ACCOUNT_PATH)
+        self.assertFalse(live.keeps_alive)
+        live.login_as_guest.assert_not_called()
 
     def test_a_change_that_rolls_back_ends_nothing(self):
         mine = self._open(self.user)

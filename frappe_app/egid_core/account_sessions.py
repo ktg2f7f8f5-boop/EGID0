@@ -17,6 +17,8 @@ from frappe.sessions import delete_session
 from frappe.utils import cint
 
 # A page may still open as a visitor. These answer with data, so an ended session gets a refusal.
+# Frappe answers this one also for an account that may only sign in from some addresses.
+LIVE_ACCOUNT_PATH = "/api/method/frappe.realtime.get_user_info"
 DATA_PATHS = ("/api", "/private", "/backups")
 
 
@@ -43,7 +45,7 @@ def _delete(rows):
         if not left:
             return
         rows = left
-    frappe.log_error(title="Sessions of a stopped account are still stored", message=f"{len(rows)} left")
+    frappe.log_error(title="Sessions of a stopped account are still stored", message=f"{len(rows)} left", defer_insert=True)
 
 
 def end_sessions(user):
@@ -116,6 +118,8 @@ def guard_session():
         opened_by = _impersonator(row[0].sessiondata)
         stopped = next((user for user in (session.user, opened_by) if user and not _enabled(user)), None)
         if not stopped:
+            if frappe.local.request.path == LIVE_ACCOUNT_PATH:
+                frappe.local.session_obj = None  # the live-updates server asks this by itself, so it is no sign of a person
             return
     if stopped and not frappe.flags.read_only:
         end_sessions(stopped)  # someone stopped the account in the database itself, so nothing ended them yet
@@ -135,11 +139,3 @@ def guard_token():
         return
     frappe.set_user("Guest")
     raise frappe.AuthenticationError(_("Your session has ended. Sign in again."))
-
-
-@frappe.whitelist(allow_guest=True, methods=["GET"])
-def live_account():
-    """Who an open live-updates connection belongs to now. Asking must not keep an idle session alive."""
-    user = frappe.session.user
-    frappe.local.session_obj = None
-    return {"user": user}

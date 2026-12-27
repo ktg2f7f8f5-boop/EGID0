@@ -1,4 +1,4 @@
-"""Isolation T01-T15 and T15-06, ended sessions S01-S07, client role V01, two companies C01 and sign-in L01, over real HTTP sessions, on a disposable site only.
+"""Isolation T01-T15 and T15-06, ended sessions S01-S08, client role V01, two companies C01 and sign-in L01, over real HTTP sessions, on a disposable site only.
 
 Run with: bench --site <site> execute egid_core.tests.tenant_acceptance.run
 Each case signs in as real accounts, and compares the database before and after every refused write.
@@ -346,6 +346,11 @@ class Acceptance:
         actor.sid = {"sid": actor.http.cookies.get("sid")}
         return actor
 
+    def live_account(self, actor):
+        answer = self.copy(actor).http.get(f"{BASE}/api/method/frappe.realtime.get_user_info", timeout=30,
+                                           headers={"X-Frappe-Socket-Secret": get_socketio_secret()})
+        return answer.status_code, (answer.json().get("message") or {}).get("user") if answer.status_code == 200 else None
+
     def ended(self, label, actor):
         """No server route may serve the old session: reads, writes, the generic API, private files, and the desk page."""
         routes = {
@@ -362,10 +367,8 @@ class Acceptance:
             answer = attempt(self.copy(actor))
             self.check(f"{label}: {route} is refused", answer.status_code in (401, 403), answer.status_code)
         # The live-updates server asks this open route who the cookie belongs to. It must hear "a visitor".
-        answer = self.copy(actor).http.get(f"{BASE}/api/method/frappe.realtime.get_user_info", timeout=30,
-                                           headers={"X-Frappe-Socket-Secret": get_socketio_secret()})
-        known = (answer.json().get("message") or {}).get("user") if answer.status_code == 200 else None
-        self.check(f"{label}: live updates see no account", answer.status_code == 401 or known == "Guest", answer.status_code)
+        status, known = self.live_account(actor)
+        self.check(f"{label}: live updates see no account", status == 401 or known == "Guest", status)
         page = self.copy(actor).http.get(f"{BASE}/app", timeout=30)
         self.check(f"{label}: the desk page does not know the account", actor.email not in page.text, page.status_code)
         frappe.db.rollback()
@@ -587,6 +590,9 @@ class Acceptance:
                      for doctype, name in (company, work, message)]
             frappe.db.commit()
             kept[key] = {"actor": self.sign_in("EGID Company", email, password), "records": (company, work, message), "files": files}
+        for file in kept["one"]["files"] + kept["two"]["files"]:
+            answer = self.admin.http.get(BASE + file.file_url, timeout=30)
+            self.check("staff open the same file", answer.status_code == 200 and SECRET in answer.text, answer.status_code)
         for mine, other in (("one", "two"), ("two", "one")):
             who = f"company_{mine}"
             actor = self.actors[who] = kept[mine]["actor"]
@@ -647,6 +653,19 @@ class Acceptance:
         finally:
             settings(before)
 
+    def s08(self):
+        """Staff who may sign in only from some addresses keep live updates: the live server asks from its own address."""
+        email, password = self.account("EGID Project Manager")
+        actor = self.sign_in("EGID Project Manager", email, password)
+        account = frappe.get_doc("User", email)
+        account.restrict_ip = "203.0.113.7"
+        account.save(ignore_permissions=True)
+        frappe.db.commit()
+        refused = self.copy(actor).call("frappe.auth.get_logged_user", "GET").status_code
+        self.check("a request from another address is refused", refused in (401, 403), refused)
+        status, known = self.live_account(actor)
+        self.check("live updates still know the account", status == 200 and known == email, status)
+
 
 def run():
     if not (frappe.conf.allow_tests or frappe.conf.developer_mode):
@@ -657,7 +676,7 @@ def run():
     for number in range(1, 17):
         suite.case = f"T{number:02d}" if number < 16 else "T15-06"
         getattr(suite, suite.case.lower().replace("-", "_"))()
-    for case in [f"S{number:02d}" for number in range(1, 8)] + ["V01", "C01", "L01"]:
+    for case in [f"S{number:02d}" for number in range(1, 9)] + ["V01", "C01", "L01"]:
         suite.case = case
         getattr(suite, suite.case.lower())()
     summary = {case: {"checks": len(rows), "failed": [row for row in rows if not row["passed"]]} for case, rows in suite.results.items()}
