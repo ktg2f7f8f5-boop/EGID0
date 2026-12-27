@@ -754,10 +754,28 @@
       mountPanel(name, page);
       if (name === "store") mountStore(page);
       if (name === "consult") mountExperts(page);
+      if (name === "opp") {
+        const plot = window.egidAssetPlot(allAssets().find((asset) => asset.id === arg)), box = page.querySelector("[data-egid-plot]");
+        if (plot && box) window.EGIDPlot.mount(box, plot);
+        mountSources(page, arg);
+      }
       if (closed) page.insertAdjacentHTML("afterbegin", closedCard(closed, true));
     }
     return result;
   };
+
+  // Where each published detail came from, and when EGID checked it.
+  const DATUM = { Area: "المساحة", Price: "السعر", Location: "الموقع", Ownership: "الملكية", Buildings: "المباني", Electricity: "الكهرباء", "Natural Gas": "الغاز الطبيعي",
+    Water: "المياه", Drainage: "الصرف", "Industrial Licence": "الرخصة الصناعية", "Building Permit": "رخصة البناء", "Fire Safety": "الحماية من الحريق" };
+  const SOURCE = { "Owner Statement": "إفادة المالك", "Official Document": "مستند رسمي", "EGID Site Visit": "معاينة EGID", "Survey Measurement": "رفع مساحي", "Utility Company": "شركة المرافق" };
+  function mountSources(page, id) {
+    const rows = ((allAssets().find((asset) => asset.id === id) || {}).specs || {}).data_sources || [];
+    if (!rows.length || page.querySelector("#egid-sources")) return;
+    page.insertAdjacentHTML("beforeend", `<div class="card" id="egid-sources" data-egid-fixed><h3>🔎 ${tr("مصدر البيانات وتاريخها", "Sources and dates of the details")}</h3>
+      <div style="overflow-x:auto"><table class="v9-tbl"><thead><tr><th>${tr("البيان", "Detail")}</th><th>${tr("المصدر", "Source")}</th><th>${tr("تاريخ المراجعة", "Checked on")}</th></tr></thead>
+      <tbody>${rows.map((row) => `<tr><td>${esc(tr(DATUM[row.datum] || row.datum, row.datum))}</td><td>${esc(tr(SOURCE[row.source] || row.source, row.source))}</td><td><bdi>${esc(row.checked_on)}</bdi></td></tr>`).join("")}</tbody></table></div>
+      <p class="note">${tr("أي بيان غير مذكور هنا لم تُسجل له مراجعة بعد.", "A detail that is not listed here has no recorded check yet.")}</p></div>`);
+  }
 
   // Up to three opportunities side by side. A value nobody recorded shows as missing, never as a guess.
   const SERVICE = { Connected: ["موصل", "Connected"], Available: ["متاح", "Available"], "Not Available": ["غير متاح", "Not available"], Pending: ["قيد التوصيل", "Pending"] };

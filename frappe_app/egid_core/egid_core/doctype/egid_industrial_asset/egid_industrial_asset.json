@@ -217,6 +217,14 @@
       "description": "Derived WGS84 map coordinates from the target projected CRS. Exposed publicly only after calibration and boundary approval."
     },
     {
+      "fieldname": "cad_calculated_by",
+      "label": "Boundary Calculated By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
       "fieldname": "cad_boundary_review_status",
       "label": "Parcel Boundary Review",
       "fieldtype": "Select",
@@ -416,6 +424,18 @@
       "label": "Licence Expiry Date",
       "fieldtype": "Date",
       "description": "Reported date from submitted evidence; it remains unverified until an EGID reviewer checks it."
+    },
+    {
+      "fieldname": "data_sources_section",
+      "label": "Sources of the Details",
+      "fieldtype": "Section Break",
+      "description": "Where each important detail came from and when it was checked. Shown to visitors on a published opportunity."
+    },
+    {
+      "fieldname": "data_sources",
+      "label": "Sources",
+      "fieldtype": "Table",
+      "options": "EGID Asset Data Source"
     },
     {
       "fieldname": "technical_legal_section",

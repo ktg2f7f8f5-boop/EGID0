@@ -59,6 +59,8 @@ class EGIDIndustrialAsset(Document):
             if not math.isfinite(numeric_value) or numeric_value < 0:
                 frappe.throw("%s must be a valid positive number when supplied." % fieldname.replace("_", " ").title())
 
+        if any(row.checked_on and frappe.utils.getdate(row.checked_on) > frappe.utils.getdate() for row in self.get("data_sources") or []):
+            frappe.throw(_("A detail cannot be checked on a future date."))
         if self.payment_method not in ("Installments", "Cash or Installments"):
             self.down_payment_percent = self.installment_months = 0
         if not 0 <= float(self.down_payment_percent or 0) <= 100:
@@ -125,6 +127,10 @@ class EGIDIndustrialAsset(Document):
             "publication_status", "published_on", "license_status", "license_expiry_date",
             "latitude", "longitude", "coordinate_source", "coordinate_status",
             "coordinate_reviewed_by", "coordinate_reviewed_on", "coordinate_review_note",
+            "cad_target_crs", "cad_control_points_json", "cad_affine_parameters_json", "cad_calibration_status",
+            "cad_control_points_count", "cad_control_residuals_json", "cad_rms_error_m", "cad_max_residual_m",
+            "cad_measured_area_sqm", "cad_perimeter_m", "cad_transformed_vertices_json", "cad_map_vertices_json",
+            "cad_calculated_by", "cad_boundary_review_status",
         )
         if getattr(frappe.flags, "egid_asset_seed_action", False):
             if frappe.session.user != "Administrator":
@@ -159,7 +165,7 @@ class EGIDIndustrialAsset(Document):
         else:
             previous = self.get_doc_before_save()
             if previous and not getattr(frappe.flags, "egid_asset_workflow_action", False):
-                changed = [field for field in workflow_fields if self.get(field) != previous.get(field)]
+                changed = [field for field in workflow_fields if (self.get(field) or None) != (previous.get(field) or None)]
                 if changed:
                     frappe.throw(
                         _("Verification and publication fields can only be changed through EGID workflow actions.")

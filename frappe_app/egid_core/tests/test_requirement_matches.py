@@ -87,3 +87,29 @@ class TestRequirementMatches(FrappeTestCase):
         frappe.set_user("Administrator")
         site_content.seed_items_once()
         self.assertFalse(frappe.db.exists("EGID Site Item", {"item_key": "partners"}))
+
+    def test_a_published_asset_shows_sources_and_dates_but_not_the_internal_note(self):
+        name = self._asset()
+        frappe.set_user(self.verifier)
+        doc = frappe.get_doc("EGID Industrial Asset", name)
+        doc.append("data_sources", {"datum": "Area", "source": "Survey Measurement", "checked_on": frappe.utils.nowdate(), "reference_note": "Private"})
+        doc.save()
+        frappe.set_user("Guest")
+        row = next(row for row in assets.list_published(city="Match City", page_length=50)["items"] if row["name"] == name)
+        self.assertEqual([(item.datum, item.source) for item in row["data_sources"]], [("Area", "Survey Measurement")])
+        self.assertNotIn("Private", frappe.as_json(row))
+        frappe.set_user(self.verifier)
+        doc.data_sources[0].checked_on = frappe.utils.add_days(frappe.utils.nowdate(), 1)
+        self.assertRaises(frappe.ValidationError, doc.save)
+
+    def test_a_boundary_that_crosses_itself_is_refused(self):
+        from egid_core.api.v1.cad import transform_polygon
+
+        same = {"x": [1, 0, 0], "y": [0, 1, 0]}
+        points = lambda *pairs: [{"x": x, "y": y} for x, y in pairs]
+        self.assertEqual(transform_polygon(points((0, 0), (4, 0), (4, 3), (0, 3)), same)["area_sqm"], 12)
+        self.assertEqual(transform_polygon(points((0, 0), (4, 0), (4, 3), (0, 3), (0, 0)), same)["area_sqm"], 12)
+        self.assertEqual(transform_polygon(points((0, 0), (4, 0), (4, 4), (2, 1), (0, 4)), same)["area_sqm"], 10)
+        for crossed in (points((0, 0), (4, 3), (4, 0), (0, 2)), points((0, 0), (4, 0), (4, 4), (2, 0), (0, 4))):
+            with self.assertRaisesRegex(ValueError, "crosses itself"):
+                transform_polygon(crossed, same)

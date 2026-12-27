@@ -50,6 +50,9 @@ class TestStage4AssetsGIS(FrappeTestCase):
             cls.verifier_user = _ensure_test_user(
                 "stage4.verifier@egid.test", "Stage4 Verifier", "EGID Verification Officer"
             )
+            cls.second_verifier = _ensure_test_user(
+                "stage4.verifier2@egid.test", "Stage4 Second Verifier", "EGID Verification Officer"
+            )
             cls.broker_user = _ensure_test_user(
                 "stage4.broker@egid.test", "Stage4 Broker", "EGID Brokerage Officer"
             )
@@ -122,11 +125,17 @@ class TestStage4AssetsGIS(FrappeTestCase):
             control_points_json=json.dumps(control_points),
             vertices_json=json.dumps(vertices),
         )
-        assets_api.review_asset_cad_boundary(
-            asset_name=asset_name,
-            decision="Approved",
-            note="Stage4 4-point calibration verified",
-        )
+        decision = {"asset_name": asset_name, "decision": "Approved", "note": "Stage4 4-point calibration verified"}
+        # Whoever calculated the boundary cannot approve it, and nobody can write the result by hand.
+        with self.assertRaises(frappe.PermissionError):
+            assets_api.review_asset_cad_boundary(**decision)
+        for field, value in (("cad_boundary_review_status", "Verified"), ("cad_calculated_by", ""), ("cad_map_vertices_json", "[]"), ("cad_measured_area_sqm", 9000)):
+            by_hand = frappe.get_doc("EGID Industrial Asset", asset_name)
+            by_hand.set(field, value)
+            self.assertRaises(frappe.ValidationError, by_hand.save)
+        frappe.set_user(self.second_verifier)
+        assets_api.review_asset_cad_boundary(**decision)
+        frappe.set_user(self.verifier_user)
         assets_api.review_asset(
             asset=asset_name,
             decision="Verified",

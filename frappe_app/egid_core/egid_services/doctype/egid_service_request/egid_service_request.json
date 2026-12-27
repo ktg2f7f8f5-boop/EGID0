@@ -61,7 +61,8 @@
     {
       "fieldname": "project_reference",
       "label": "Related Project Reference",
-      "fieldtype": "Data"
+      "fieldtype": "Link",
+      "options": "EGID Project"
     },
     {
       "fieldname": "contact_section",

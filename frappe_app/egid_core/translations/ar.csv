@@ -20,6 +20,7 @@ A counter-offer must belong to the same case and mandate.,يجب أن ينتمي
 A deal can only be opened under an active approved mandate.,لا يمكن فتح صفقة إلا بموجب تفويض معتمد ونشط.
 A deal must reference an accepted offer.,يجب أن تشير الصفقة إلى عرض مقبول.
 A demo product cannot be turned into a real product. Create a new product.,لا يمكن تحويل المنتج التجريبي إلى منتج حقيقي. أنشئ منتجًا جديدًا.
+A detail cannot be checked on a future date.,لا يمكن أن يكون تاريخ المراجعة في المستقبل.
 A file is required.,يلزم إرفاق ملف.
 A finished project cannot receive a path.,لا يمكن إضافة مسار إلى مشروع منتهٍ.
 A finished project cannot receive sub-projects.,لا يمكن إضافة مشروعات فرعية إلى مشروع منتهٍ.
@@ -172,6 +173,8 @@ As written on the membership certificate.,كما هي مكتوبة في شهاد
 Asking Price,السعر المطلوب
 Asking price,السعر المطلوب
 Asset,الأصل
+Asset Detail,البيان
+Asset Review,مراجعة الأصول
 Asset Title,عنوان الأصل
 Asset Type,نوع الأصل
 Asset reference seed flag is restricted to Frappe migration.,علامة تهيئة مرجع الأصل مقصورة على ترحيل Frappe.
@@ -239,6 +242,7 @@ Both accounts must be active EGID customer accounts.,يجب أن يكون الح
 Both valid coordinates are required before verification.,يلزم إدخال الإحداثيين معًا بشكل صالح قبل التحقق.
 Bottom,أسفل
 Boundary,الحدود
+Boundary Calculated By,من حسب الحدود
 Brokerage & Finance,الوساطة والمالية
 Brokerage Case,حالة الوساطة
 Brokerage Cases,حالات الوساطة
@@ -256,6 +260,7 @@ Building Permit,رخصة البناء
 Building Permit Reference,مرجع رخصة البناء
 Building Permit Status,حالة رخصة البناء
 Building Structure Type,نوع إنشاء المبنى
+Buildings,المباني
 Built Area (m²),المساحة المبنية (م²)
 Built area,المساحة المبنية
 Button Link,رابط الزر
@@ -309,6 +314,7 @@ Change manager,تغيير المدير
 Change step dependencies,تغيير اعتماديات خطوة
 "Check the ownership papers, any required proof of seriousness, and the operating period that Decision 358 of 2025 asks for.",راجع مستندات الملكية وإثبات الجدية إن كان مطلوبًا ومدة التشغيل التي يشترطها القرار 358 لسنة 2025.
 "Check the right to sell or lease this asset, and write what was checked, before submitting the mandate.",تحقق من حق بيع أو إيجار هذا الأصل واكتب ما تمت مراجعته قبل إرسال التفويض.
+Checked On,تاريخ المراجعة
 Checking private runtime…,جارٍ فحص بيئة التشغيل الخاصة…
 Checksum verified,تم التحقق من البصمة
 Choose a complete and valid bid from a qualified contractor.,اختر عرضًا كاملًا وساريًا من مقاول مؤهل.
@@ -322,6 +328,7 @@ Choose one of the listed decisions.,اختر قرارًا من القائمة.
 Choose publish or hide.,اختر النشر أو الإخفاء.
 Choose the governorate of this city.,اختر محافظة هذه المدينة.
 Choose the last day of the qualification.,اختر آخر يوم لصلاحية التأهيل.
+Choose the plot boundary,اختر حدود القطعة
 Choose two different accounts.,اختر حسابين مختلفين.
 Circuit breaker,قاطع الدائرة
 City,المدينة
@@ -535,6 +542,7 @@ Does not match,غير مطابق
 Down Payment (%),المقدم (%)
 Down payment must be between 0 and 100 percent.,المقدم لازم يكون بين 0 و100 في المية.
 Draft,مسودة
+Drainage,الصرف
 Drainage Status,حالة الصرف
 Drawing File,ملف الرسم
 Drawing Number,رقم الرسم
@@ -549,6 +557,7 @@ EGID AI Operations Manager,مدير عمليات الذكاء الاصطناعي
 EGID Arabic service catalog seed file is missing.,ملف بيانات كتالوج الخدمات العربي لـ EGID غير موجود.
 EGID Arabic service catalog seed has an invalid services list.,قائمة الخدمات في ملف كتالوج EGID العربي غير صالحة.
 EGID Asset & CAD Review,مراجعة الأصول وCAD في EGID
+EGID Asset Data Source,مصدر بيان الأصل
 EGID Asset Inquiry,استفسار أصل EGID
 EGID BOQ,جدول الكميات
 EGID BOQ Item,بند جدول كميات
@@ -618,6 +627,7 @@ EGID Site Example,مثال على الموقع
 EGID Site Item,عنصر موقع EGID
 EGID Site Section,قسم في الموقع
 EGID Site Text,نص الموقع
+EGID Site Visit,معاينة EGID
 EGID Steps,خطوات EGID
 EGID Store Product,منتج متجر EGID
 EGID Verification Officer,مسؤول التحقق في EGID
@@ -652,6 +662,7 @@ Effective To,سارية حتى
 Electrical,كهرباء
 Electrical Capacity (kVA),القدرة الكهربائية (kVA)
 Electrical Connection Status,حالة توصيل الكهرباء
+Electricity,الكهرباء
 Email,البريد الإلكتروني
 Employee Account,حساب الموظف
 Empty means the whole project.,الفارغ يعني المشروع كله.
@@ -697,6 +708,7 @@ Enter a valid HTTPS Google Maps share link.,أدخل رابط مشاركة HTTPS
 Enter a valid mobile number.,اكتب رقم هاتف محمول صحيح.
 Enter a valid provider email address.,أدخل بريدًا إلكترونيًا صالحًا لمقدم الخدمة.
 Enter a valid provider phone number.,أدخل رقم هاتف صالحًا لمقدم الخدمة.
+"Enter at least four control points, each with four numbers.",أدخل أربع نقاط تحكم على الأقل، لكل نقطة أربعة أرقام.
 Enter the CRS or explicitly identify the local CAD grid. Do not guess.,أدخل نظام الإحداثيات أو حدد شبكة CAD المحلية بوضوح. لا تخمّن.
 Enter the email of an active staff account.,اكتب بريد حساب موظف نشط.
 Environmental Approval,الموافقة البيئية
@@ -771,6 +783,7 @@ Financing,التمويل
 Financing Required,يحتاج تمويلًا
 Finish the sub-projects first: {0},أنهِ المشروعات الفرعية أولًا: {0}
 Fire Fighting,مكافحة الحريق
+Fire Safety,الحماية من الحريق
 Fire Safety Evidence Notes,ملاحظات أدلة السلامة من الحريق
 Fire Safety Evidence Status,حالة أدلة السلامة من الحريق
 Fixed,ثابت
@@ -880,6 +893,7 @@ Internal Finance Review Note,ملاحظة المراجعة المالية الد
 Internal Follow-up Event,حدث المتابعة الداخلي
 Internal Location Notes,ملاحظات الموقع الداخلية
 Internal Notes,ملاحظات داخلية
+Internal Reference,مرجع داخلي
 Internal Review Note,ملاحظة مراجعة داخلية
 Internal Review Notes,ملاحظات المراجعة الداخلية
 Internal licence review notes,ملاحظات مراجعة الرخصة الداخلية
@@ -1029,6 +1043,7 @@ More Details,تفاصيل أخرى
 Must be a projected CRS whose first two axes use metres. Enter an authoritative EPSG or CRS definition.,يجب أن يكون نظام إحداثيات مسقطًا يستخدم أول محورين فيه المتر. أدخل كود EPSG أو تعريفًا موثوقًا.
 Must be a public file. Use only images EGID may publish.,يجب أن يكون ملفًا عامًا. استخدم فقط الصور التي يحق لـEGID نشرها.
 Naming Series,سلسلة الترقيم
+Natural Gas,الغاز الطبيعي
 Natural Gas Status,حالة الغاز الطبيعي
 Navigation link to the submitted reference pin. It is not evidence of a verified parcel boundary.,رابط ملاحة إلى النقطة المرجعية المقدَّمة. لا يُعد دليلًا على حدود قطعة مُتحقق منها.
 Negotiable,قابل للتفاوض
@@ -1125,6 +1140,7 @@ Offer acceptance and status changes must use the EGID brokerage workflow.,يجب
 Offer amount must be greater than zero.,يجب أن يكون مبلغ العرض أكبر من صفر.
 "Offer, mandate and case must refer to the same asset and case.",يجب أن يشير العرض والتفويض والحالة إلى الأصل والحالة أنفسهما.
 Offers can only be submitted under an active mandate.,لا يمكن تقديم العروض إلا بموجب تفويض نشط.
+Official Document,مستند رسمي
 Official GIS reference,مرجع رسمي لنظم المعلومات الجغرافية
 Official Link,الرابط الرسمي
 Official Reference,مرجع رسمي
@@ -1135,7 +1151,9 @@ Official outgoing email,البريد الرسمي للإرسال
 Official replies to clients,الردود الرسمية على العملاء
 On Hold,معلّق
 On Special Request,بطلب خاص
+"One corner on each line: name, X, Y, in the order of the boundary. A DXF or CSV file fills this for you.",ركن في كل سطر: الاسم، X، Y بترتيب الحدود. ملف DXF أو CSV يملأ هذا الحقل تلقائيًا.
 "One person per line: name, then capacity.",شخص واحد في كل سطر: الاسم ثم الصفة.
+"One point on each line: name, drawing X, drawing Y, survey E, survey N. At least four surveyed points spread around the plot. Never use a Google or Apple pin.",نقطة في كل سطر: الاسم، X الرسم، Y الرسم، E المساحي، N المساحي. أربع نقاط مرفوعة مساحيًا على الأقل وموزعة حول القطعة. لا تستخدم دبوس Google أو Apple.
 One point per line.,نقطة واحدة في كل سطر.
 Online,عبر الإنترنت
 Only EGID AI Operations Managers may assign or change agent managers.,يمكن لمديري عمليات الذكاء الاصطناعي في EGID فقط تعيين مديري الوكلاء أو تغييرهم.
@@ -1208,11 +1226,13 @@ Owner Confirmed the Conditions,أكد المالك استيفاء الشروط
 Owner Decision,قرار المالك
 Owner Mandate,تفويض المالك
 Owner Reference (Unverified),مرجع المسؤول (غير مُتحقق منه)
+Owner Statement,إفادة المالك
 Owner decision must be Approved or Rejected.,يجب أن يكون قرار المالك «معتمد» أو «مرفوض».
 Owner decision must remain pending until Finance review is complete.,يجب أن يبقى قرار المالك قيد الانتظار حتى تكتمل المراجعة المالية.
 Owner or Lessor,المالك أو المؤجر
 Owner supplied pin,نقطة قدّمها المالك
 Owner-approved receipts cannot exceed the commission amount.,لا يمكن أن تتجاوز الإيصالات التي اعتمدها المالك مبلغ العمولة.
+Ownership,الملكية
 Ownership Evidence Reference,مرجع أدلة الملكية
 Ownership Evidence Status,حالة أدلة الملكية
 Ownership and Workflow,الملكية وسير العمل
@@ -1255,9 +1275,11 @@ Photo,الصورة
 Planned Cost,التكلفة المخططة
 Planned Start,البداية المخططة
 Please wait a moment before sending another message.,انتظر لحظة قبل إرسال رسالة أخرى.
+Plot Drawing and Map,رسم القطعة والخريطة
 Plot Length (m),طول القطعة (م)
 Plot Number,رقم القطعة
 Plot Width (m),عرض القطعة (م)
+Plot corners,أركان القطعة
 Plumbing,صحي
 Point,النقطة
 Policy Code,كود السياسة
@@ -1278,6 +1300,7 @@ Preliminary,ابتدائي
 Preparing,قيد التجهيز
 Previous Offer,العرض السابق
 Previous Work,الأعمال السابقة
+Price,السعر
 Price Weight,وزن السعر
 Prices,الأسعار
 "Prices, duration and warranty cannot be negative, and the duration cannot be zero.",لا تكون الأسعار أو المدة أو الضمان بالسالب، ولا تكون المدة صفرًا.
@@ -1380,6 +1403,8 @@ Ratings change only through their own actions.,التقييمات تتغير م�
 Raw Materials,خامات صناعية
 Raw source drawing coordinates. Never interpret as GPS until calibrated against survey controls.,إحداثيات الرسم الأصلي الخام. لا تُفسَّر كإحداثيات GPS قبل معايرتها على نقاط ضبط مساحية.
 Read,مقروءة
+Read the boundary from a file,قراءة الحدود من ملف
+Read the control points from a file,قراءة نقاط التحكم من ملف
 Readiness to Operate,الجاهزية للتشغيل
 Ready,جاهز
 Reason,السبب
@@ -1552,6 +1577,7 @@ Send for review,إرسال للمراجعة
 Sent,مُرسل
 Sent On,تاريخ الإرسال
 Sequence,الترتيب
+Server-side CAD calibration,معايرة رسم CAD
 Server-side CAD calibration ·,معايرة CAD على الخادم ·
 Service,خدمة
 Service Area,مجال الخدمة
@@ -1614,6 +1640,7 @@ Site Sections,أقسام الموقع
 Site Selection,اختيار الموقع
 Site content,محتوى الموقع
 Snags,ملاحظات التسليم
+Source,المصدر
 Source CAD CRS,نظام إحداثيات CAD المصدر
 Source CAD CRS / local grid,نظام إحداثيات CAD المصدر / الشبكة المحلية
 Source CAD X/Y,س/ص في CAD المصدر
@@ -1622,12 +1649,15 @@ Source Evidence,دليل المصدر
 Source Inquiry,الاستفسار الأصلي
 Source Label,اسم المصدر
 Source URL,رابط المصدر
+Sources,المصادر
+Sources of the Details,مصادر البيانات
 Spare Parts & Supplies,قطع غيار ومستلزمات
 Specialties,التخصصات
 Specialty,التخصص
 Stable EGID reference for controlled imports and duplicate prevention.,مرجع EGID ثابت لضبط الاستيراد ومنع التكرار.
 Staff Email,بريد الموظف
 Staff only. Required to close a section.,للفريق فقط، ومطلوب لقفل أي قسم.
+"Staff only. Visitors see the source and the date, never this note.",للموظفين فقط. يرى الزائر المصدر والتاريخ، ولا يرى هذه الملاحظة.
 Stage,المرحلة
 Start Date,تاريخ البداية
 Started On,تاريخ البدء
@@ -1684,6 +1714,8 @@ Supporting Documents,المستندات المؤيدة
 Supporting Record,سجل مؤيد
 Supporting document,مستند مؤيد
 Survey Control Point Pairs (JSON),أزواج نقاط الضبط المساحي (JSON)
+Survey Measurement,رفع مساحي
+Survey control points,نقاط التحكم المساحية
 Survey control-point pairs (JSON),أزواج نقاط الضبط المساحي (JSON)
 Survey target X/Y,س/ص المساحية المستهدفة
 Survey-grade CAD evidence and controlled coordinate calibration. No geometry is publishable until reviewed.,أدلة CAD بدقة مساحية ومعايرة إحداثيات مضبوطة. لا يُنشر أي شكل هندسي قبل المراجعة.
@@ -1753,8 +1785,10 @@ The comparison weights must add up to 100.,مجموع أوزان المقارن�
 The configured Gemini model identifier is invalid.,معرّف نموذج Gemini المضبوط غير صالح.
 The contract text comes only from an approved template.,نص العقد يأتي فقط من نموذج معتمد.
 The contract text must be approved before the mandate.,يجب اعتماد نص العقد قبل اعتماد التفويض.
+"The drawing has more than one closed boundary, listed from the largest to the smallest.",يحتوي الرسم على أكثر من حدود مغلقة، مرتبة من الأكبر إلى الأصغر.
 The employee account must be an active EGID customer account.,يجب أن يكون حساب الموظف حساب عميل نشطًا في EGID.
 The end date has already passed.,تاريخ الانتهاء مضى بالفعل.
+The file is larger than 5 MB. Export only the plot boundary.,الملف أكبر من 5 ميجابايت. صدّر حدود القطعة فقط.
 The four weights must add up to 100. They cannot change after the bill is issued.,مجموع الأوزان الأربعة يجب أن يساوي 100. ولا تتغير بعد إصدار الجدول.
 The hidden block needs a title.,يلزم عنوان للعنصر المخفي.
 The image must be a public file uploaded to EGID.,يجب أن تكون الصورة ملفًا عامًا مرفوعًا على EGID.
@@ -1769,6 +1803,7 @@ The list of sections is fixed. Change the state of a section instead of adding o
 The manager and the owner must be two different people.,يجب أن يكون المدير والمالك شخصين مختلفين.
 The original text is required.,النص الأصلي مطلوب.
 The owner approver must be independent from the Finance reviewer.,يجب أن يكون معتمِد المالك مستقلًا عن المراجع المالي.
+The person who calculated this boundary cannot decide it. Another verification officer must review it.,من حسب الحدود لا يعتمدها. يجب أن يراجعها مسؤول تحقق آخر.
 The person who prepared this record cannot also decide on it.,من أعدّ السجل لا يمكنه اتخاذ القرار فيه.
 The person who prepared this record cannot approve it. Another authorized person must do it.,لا يمكن لمن أعد هذا السجل اعتماده. يجب أن يعتمده شخص آخر مخوّل.
 "The photo must be a public file, so visitors can see it.",يجب أن تكون الصورة ملفًا عامًا حتى يراها الزوار.
@@ -1806,6 +1841,7 @@ These steps wait for each other. Remove one of the dependencies.,هذه الخط
 This account already has a record in the company. Revoke it first to change its access.,لهذا الحساب سجل في الشركة بالفعل. ألغه أولًا لتغيير صلاحيته.
 This action is not available in the current status.,هذا الإجراء غير متاح في الحالة الحالية.
 This action is not available in the product's current status.,هذا الإجراء غير متاح في حالة المنتج الحالية.
+This asset has no calculated boundary yet. Calibrate it from the asset review page.,لا توجد حدود محسوبة لهذا الأصل بعد. أجرِ المعايرة من صفحة مراجعة الأصول.
 This asset is not available for inquiry.,هذا الأصل غير متاح للاستفسار.
 This changes sign-in for every staff account. Continue?,هذا يغيّر الدخول لكل حسابات الموظفين. هل تريد المتابعة؟
 This classification already exists: {0},هذا التصنيف موجود بالفعل: {0}
@@ -1904,6 +1940,7 @@ User,المستخدم
 Usufruct,حق انتفاع
 Utilities,طاقة ومرافق
 Utilities Connection,توصيل المرافق
+Utility Company,شركة المرافق
 V16 Stage Mapping Review,مراجعة الربط بمراحل V16
 Valid From,صالح من
 Valid Until,صالح حتى
@@ -1941,6 +1978,7 @@ Warranty (Months),الضمان (بالشهور)
 Warranty Verified,تم التحقق من الضمان
 Warranty Weight,وزن الضمان
 Warranty in Months,الضمان بالشهور
+Water,المياه
 Water Service Status,حالة خدمة المياه
 We received your request {0}.,استلمنا طلبك {0}.
 Wednesday,الأربعاء
@@ -1948,6 +1986,7 @@ Weekday,يوم الأسبوع
 What Changed,ما الذي تغيّر
 What Was Checked,ما تم التحقق منه
 WhatsApp,واتساب
+Where each important detail came from and when it was checked. Shown to visitors on a published opportunity.,مصدر كل بيان مهم وتاريخ مراجعته. يظهر للزوار في الفرصة المنشورة.
 Where the checked papers are kept. Do not copy identity numbers or bank details here.,مكان حفظ الأوراق التي تمت مراجعتها. لا تكتب هنا أرقام هوية أو بيانات بنكية.
 Whole Site,الموقع كله
 Withdraw,سحب
@@ -1995,6 +2034,7 @@ Your viewing {0}: {1},معاينتك {0}: {1}
 Zero means the contractor did not price this item.,الصفر يعني أن المقاول لم يسعّر هذا البند.
 drawing units,وحدات الرسم
 expired,منتهية
+points,نقاط
 renewal_required,تحتاج تجديدًا
 renewed,مجددة
 service_cost_confirmation_file must remain permlevel 2.,يجب أن يبقى الحقل service_cost_confirmation_file على مستوى الصلاحية 2.

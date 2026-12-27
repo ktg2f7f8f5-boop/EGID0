@@ -1,0 +1,41 @@
+{
+ "doctype": "DocType",
+ "name": "EGID Asset Data Source",
+ "module": "EGID Core",
+ "custom": 0,
+ "istable": 1,
+ "track_changes": 0,
+ "fields": [
+  {
+   "fieldname": "datum",
+   "label": "Asset Detail",
+   "fieldtype": "Select",
+   "options": "Area\nPrice\nLocation\nOwnership\nBuildings\nElectricity\nNatural Gas\nWater\nDrainage\nIndustrial Licence\nBuilding Permit\nFire Safety",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "source",
+   "label": "Source",
+   "fieldtype": "Select",
+   "options": "Owner Statement\nOfficial Document\nEGID Site Visit\nSurvey Measurement\nUtility Company",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "checked_on",
+   "label": "Checked On",
+   "fieldtype": "Date",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "reference_note",
+   "label": "Internal Reference",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "description": "Staff only. Visitors see the source and the date, never this note."
+  }
+ ],
+ "permissions": []
+}
