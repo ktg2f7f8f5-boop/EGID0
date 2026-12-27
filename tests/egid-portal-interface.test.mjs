@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import vm from "node:vm";
 import { access, readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -114,4 +115,19 @@ test("site editing never offers customer or staff records", async () => {
   assert.match(page, /id="egid-request-list"/);
   assert.match(workflows, /target\.dataset\.egidFixed = ""/);
   assert.doesNotMatch(editor, /innerHTML = (?!view\()/);
+});
+
+test("the site shows every published asset, not only the first fifty", async () => {
+  const stored = Array.from({ length: 120 }, (_row, index) => ({ name: `A-${index}` }));
+  const asked = [];
+  const window = { location: { origin: "https://egid.test" } };
+  vm.runInNewContext(client, { window, URL, AbortController, setTimeout, clearTimeout, document: { documentElement: { lang: "ar" } }, localStorage: { getItem: () => null },
+    fetch: async (address) => {
+      const query = new URL(address).searchParams, start = Number(query.get("start"));
+      asked.push(start);
+      return { ok: true, json: async () => ({ message: { items: stored.slice(start, start + Number(query.get("page_length"))) } }) };
+    } });
+  const { items } = await window.EGIDFrappeClient.create({ basePath: "https://egid.test" }).listPublishedAssets();
+  assert.equal(items.length, 120);
+  assert.deepEqual(asked, [0, 50, 100]);
 });

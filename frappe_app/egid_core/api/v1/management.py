@@ -43,8 +43,15 @@ DECISIONS = {
 OPEN_REQUEST = ["in", ["Received", "Under Review", "Contacting", "Qualified", "Assigned", "In Progress"]]
 
 
+def _sold_and_published():
+    """An opportunity that visitors still see although a deal on it was completed after its publication."""
+    return frappe.db.sql("""select count(distinct a.name) from `tabEGID Industrial Asset` a join `tabEGID Brokerage Deal` d on d.industrial_asset = a.name and d.status = 'Completed'
+        where a.publication_status = 'Published' and d.closed_on >= a.published_on""")[0][0]
+
+
 def _numbers():
     today = nowdate()
+    sold = frappe.get_all("EGID Brokerage Deal", {"status": "Completed"}, pluck="name", limit=0)
     running = {"project_status": ["in", ["Active", "Under Review", "On Hold"]]}
     projects = frappe.get_all("EGID Project", filters=running, pluck="name", limit=0)
     late = frappe.db.count("EGID Project Milestone", {
@@ -67,6 +74,8 @@ def _numbers():
             ("Completed deals", "EGID Brokerage Deal", {"status": "Completed"}, False),
             ("Supplier bank accounts with no valid approval", None, sum(approval_state(row) != "Approved" for row in accounts), True),
             ("Our bank accounts with no valid approval", None, sum(our_state(row) != "Approved" for row in ours), True),
+            ("Completed deals without a commission record", None, len(set(sold) - set(frappe.get_all("EGID Brokerage Commission", pluck="deal", limit=0))), True),
+            ("Published opportunities that are already sold", None, _sold_and_published(), True),
             ("Commissions not fully paid", "EGID Brokerage Commission", {"status": ["in", ["Pending", "Invoiced", "Partially Paid"]]}, False),
         )),
         ("Projects and Execution", (

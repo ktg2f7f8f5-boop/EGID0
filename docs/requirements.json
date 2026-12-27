@@ -40,7 +40,8 @@
    ],
    "test_evidence": [
     "frappe_app/egid_core/tests/test_asset_steps.py",
-    "frappe_app/egid_core/tests/test_egid_full_project_lifecycle.py"
+    "frappe_app/egid_core/tests/test_egid_full_project_lifecycle.py",
+    "frappe_app/egid_core/tests/deal_attack_acceptance.py"
    ],
    "dependencies": [],
    "risk": "Every asset on the site today is synthetic",
@@ -77,7 +78,8 @@
    "test_evidence": [
     "frappe_app/egid_core/tests/test_egid_brokerage_workflow.py",
     "frappe_app/egid_core/tests/test_day_one_brokerage.py",
-    "frappe_app/egid_core/tests/tenant_acceptance.py"
+    "frappe_app/egid_core/tests/tenant_acceptance.py",
+    "frappe_app/egid_core/tests/deal_attack_acceptance.py"
    ],
    "dependencies": [
     "REQ-035"
@@ -293,11 +295,13 @@
    "category": "Finance",
    "status": "TESTED",
    "implementation_evidence": [
-    "frappe_app/egid_core/api/v1/finance_approvals.py"
+    "frappe_app/egid_core/api/v1/finance_approvals.py",
+    "frappe_app/egid_core/api/v1/brokerage.py"
    ],
    "test_evidence": [
     "frappe_app/egid_core/tests/test_egid_brokerage_owner_approval.py",
-    "frappe_app/egid_core/tests/test_egid_finance_approval_gate.py"
+    "frappe_app/egid_core/tests/test_egid_finance_approval_gate.py",
+    "frappe_app/egid_core/tests/deal_attack_acceptance.py"
    ],
    "dependencies": [
     "REQ-035"

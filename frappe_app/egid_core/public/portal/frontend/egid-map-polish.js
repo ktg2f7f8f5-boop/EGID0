@@ -120,7 +120,7 @@
         : 'The server client could not be initialized; the base map remains available.', false);
       return;
     }
-    Promise.resolve(client.listPublishedAssets({ page_length: 50 })).then(function(result){
+    Promise.resolve(client.listPublishedAssets()).then(function(result){
       const map = window._egidMap;
       if (!map || !window.L) return;
       if (window._egidLiveAssetLayer) map.removeLayer(window._egidLiveAssetLayer);

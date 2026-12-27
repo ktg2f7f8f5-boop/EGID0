@@ -28,9 +28,11 @@ class EGIDBrokerageCommission(Document):
         self.commission_amount = expected_amount
 
     def validate(self):
-        from egid_core.security import require_finance_operator
-        require_finance_operator("brokerage_commission_document_update")
+        from egid_core.security import require_finance_operator, require_owner_approver
         previous = self.get_doc_before_save() if not self.is_new() else None
+        settles = bool(previous and getattr(frappe.flags, "egid_brokerage_payment_settlement", False))
+        # The owner's decision on a receipt is what settles the commission, so this one change is the owner's.
+        (require_owner_approver if settles else require_finance_operator)("brokerage_commission_document_update")
         if previous:
             immutable_snapshot_fields = (
                 "deal", "base_amount", "commission_basis",
@@ -71,6 +73,11 @@ class EGIDBrokerageCommission(Document):
             )
             if not payment_settlement and not invoice_transition:
                 frappe.throw(_("Commission status changes must use the finance workflow."))
+
+        invoice = ("invoice_reference", "paid_on", *(field.fieldname for field in self.meta.fields if field.fieldname.startswith("erpnext_") or field.fieldname.startswith("invoice_")))
+        if not settles and not getattr(frappe.flags, "egid_brokerage_invoice_action", False) and any(
+                self.has_value_changed(field) if previous else self.get(field) for field in invoice):
+            frappe.throw(_("Payment and invoice details of a commission are written by the finance workflow only."))
 
         # Only owner/Finance-reconciled external settlement records count toward
         # accounting settlement. Unreviewed evidence never changes the commission status.

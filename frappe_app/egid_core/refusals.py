@@ -20,8 +20,15 @@ from egid_core.governance import LOG
 MONEY = {
     "Payment Entry", "Journal Entry", "Payment Request", "Payment Order", "Purchase Invoice", "Sales Invoice", "POS Invoice", "GL Entry", "Payment Ledger Entry", "Bank Account", "Bank", "Account",
     "Bank Transaction", "Supplier", "Company", "Transaction Deletion Record", "Payment Reconciliation", "Process Payment Reconciliation", "Unreconcile Payment", "Repost Accounting Ledger",
-    "Repost Payment Ledger", "Auto Repeat", "EGID Supplier Payment", "EGID Payment Release", "EGID Company Bank Change", "EGID Supplier Change", "EGID Money Seat"}
-STEPS = {"supplier_payments": "EGID Supplier Payment", "payment_releases": "EGID Payment Release", "company_accounts": "EGID Company Bank Change", "master_data": "EGID Supplier Change", "money_seats": "EGID Money Seat"}
+    "Repost Payment Ledger", "Auto Repeat", "EGID Supplier Payment", "EGID Payment Release", "EGID Company Bank Change", "EGID Supplier Change", "EGID Money Seat",
+    "EGID Brokerage Case", "EGID Brokerage Mandate", "EGID Brokerage Offer", "EGID Brokerage Deal", "EGID Brokerage Commission", "EGID Brokerage Payment Receipt", "EGID Consultation Payment Receipt", "EGID Industrial Asset"}
+# The method of our own interface, or the start of its name, and the kind of record that it works on.
+STEPS = {"supplier_payments": "EGID Supplier Payment", "payment_releases": "EGID Payment Release", "company_accounts": "EGID Company Bank Change", "master_data": "EGID Supplier Change", "money_seats": "EGID Money Seat",
+    **dict.fromkeys(("brokerage.submit_mandate", "brokerage.return_mandate", "brokerage.approve_mandate"), "EGID Brokerage Mandate"), "brokerage.transition_offer": "EGID Brokerage Offer", "brokerage.complete_deal": "EGID Brokerage Deal",
+    **dict.fromkeys(("assets.publish_asset", "assets.pause_asset", "assets.review_asset", "asset_steps"), "EGID Industrial Asset"),
+    **dict.fromkeys(("brokerage.issue_commission", "brokerage.record_commission"), "EGID Brokerage Commission"), **dict.fromkeys(("brokerage.reconcile_commission", "brokerage.review_commission"), "EGID Brokerage Payment Receipt"),
+    **dict.fromkeys(("brokerage.transition_brokerage_case", "brokerage.assign_brokerage_case", "brokerage.qualify_brokerage_case"), "EGID Brokerage Case"),
+    **dict.fromkeys(("finance_approvals", "requests.record_consultation_payment", "requests.review_consultation_payment", "requests.set_consultation_fee", "requests.confirm_service_cost", "requests.approve_service_request_financial"), "EGID Service Request")}
 AIM = ("payee_account", "our_account", "party_bank_account", "bank_account", "paid_from", "paid_to", "account", "receiver_account", "new_iban", "iban", "bank_account_no")
 COLUMNS = ("rule", "reason", "operation", "channel", "target_account", "request_id")
 ACCOUNT_NUMBER = re.compile(r"\b[A-Za-z]{2}\d{2}(?:[A-Za-z0-9]{11,30}|(?: [A-Za-z0-9]{1,4}){3,8})\b|\d(?: ?\d){9,}")  # an IBAN or ten digits in a row, but not the number of a document
@@ -158,7 +165,7 @@ def after_request(response=None, request=None):
     doctype, name, doc = _aimed_at(request.path, form)
     if response.status_code < 400:
         _hidden(doctype, name, _answer(response).get("message"), request.path)
-    elif not getattr(frappe.local, "egid_refusals", None) and (request.method not in ("GET", "HEAD", "OPTIONS")) and doctype in MONEY:
+    elif not getattr(frappe.local, "egid_refusals", None) and (request.method not in ("GET", "HEAD", "OPTIONS")) and (doctype in MONEY or _step(form.get("cmd") or request.path)):
         answer = _answer(response)
         record(f"HTTP {response.status_code}", _said(answer) or response.status, record_type=doctype, record_name=name, doc=doc)
     if getattr(frappe.local, "egid_refusals", None):
@@ -172,8 +179,15 @@ def after_job(method=None, kwargs=None, result=None, transaction_type=None):
 
 def _hidden(doctype, name, result, method):
     """Frappe's bulk actions answer "done" and name what failed. What a guard of ours refused among them is recorded already."""
+    done = getattr(frappe.local, "egid_refusals", [])
+    if isinstance(result, dict) and isinstance(result.get("failed_docs"), list):  # frappe.client.bulk_update
+        for failed in result["failed_docs"]:
+            doc = failed.get("doc") if isinstance(failed, dict) else None
+            kind, number = (doc.get("doctype"), doc.get("docname") or doc.get("name")) if isinstance(doc, dict) else (None, None)
+            if kind in MONEY and (kind, _plain(number, 140)) not in done:
+                lines = [line for line in str(failed.get("exc") or "").splitlines() if line.strip()]
+                record("bulk action", lines[-1] if lines else "failed inside a bulk action", record_type=kind, record_name=number)
     if doctype in MONEY and isinstance(result, list) and str(method).rstrip("/").endswith(("submit_cancel_or_update_docs", "_bulk_action")):
-        done = getattr(frappe.local, "egid_refusals", [])
         for failed in result:
             if (doctype, _plain(failed, 140)) not in done:
                 record("bulk action", "failed inside a bulk action", record_type=doctype, record_name=failed)
@@ -225,12 +239,16 @@ def _aimed_at(path, form):
         doctype, name = rest[0] if rest else None, rest[1] if len(rest) > 1 else None
         return doctype, name, frappe._dict(form, doctype=doctype, name=name)
     method = form.get("cmd") or (parts[-1] if "method" in parts[:3] else "")
-    step = next((STEPS[module] for module in STEPS if f"egid_core.api.v1.{module}." in method), None)
+    step = _step(method)
     doctype = doc.get("doctype") or next((form.get(field) for field in ("doctype", "dt", "reference_doctype") if form.get(field)), None) or step
     if doctype not in MONEY and method.startswith(("erpnext.accounts.", "erpnext.buying.")):
         doctype = next((name for name in MONEY if f".{frappe.scrub(name)}." in method), "Journal Entry" if "journal" in method else "Payment Entry")
-    name = doc.get("name") or next((form.get(field) for field in ("name", "docname", "dn") if form.get(field)), None)
+    name = doc.get("name") or next((form.get(field) for field in ("name", "docname", "dn", "commission", "service_request", "asset") if form.get(field)), None)
     return doctype, name, frappe._dict({**form, **doc}, doctype=doctype, name=name)
+
+
+def _step(method):
+    return next((STEPS[start] for start in STEPS if f"egid_core.{start}" in method.replace(".api.v1.", ".")), None)
 
 
 def _unquoted(part):

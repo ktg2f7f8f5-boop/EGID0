@@ -88,7 +88,7 @@ def list_published(start=0, page_length=20, city=None, asset_type=None, governor
             "cad_transformed_vertices_json", "cad_map_vertices_json",
             "verification_status", "publication_status", "modified",
         ],
-        order_by="modified desc",
+        order_by="modified desc, name desc",
         start=start,
         page_length=page_length,
     )

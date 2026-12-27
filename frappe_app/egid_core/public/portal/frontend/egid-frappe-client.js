@@ -119,7 +119,17 @@
       getReferenceCatalog: () => request("egid_core.api.v1.rc7_catalog.get_reference_catalog"),
       getPublishedServiceCatalog: (filters) => request("egid_core.api.v1.rc7_catalog.get_published_service_catalog", filters || {}),
       listPublishedServiceCatalog: (filters) => request("egid_core.api.v1.rc7_catalog.get_published_service_catalog", filters || {}),
-      listPublishedAssets: (filters) => request("egid_core.api.v1.assets.list_published", filters || {}),
+      // The server gives fifty at a time. The site shows them all, so an older asset does not vanish behind the fiftieth.
+      listPublishedAssets: async (filters) => {
+        const found = new Map();
+        for (let start = 0; start < 2000; start += 50) {
+          const page = await request("egid_core.api.v1.assets.list_published", { ...filters, start, page_length: 50 });
+          const rows = (page && page.items) || [];
+          rows.forEach((row) => found.set(row.name, row));
+          if (rows.length < 50) break;
+        }
+        return { items: [...found.values()] };
+      },
       listStoreProducts: (filters) => request("egid_core.api.v1.store.list_products", filters || {}),
       submitIndustrialAsset: (input) => request("egid_core.api.v1.assets.submit_asset", input, "POST"),
       submitAssetInquiry: (input) => request("egid_core.api.v1.assets.submit_inquiry", input, "POST"),
