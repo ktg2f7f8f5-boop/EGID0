@@ -13,7 +13,7 @@ from frappe.utils import nowdate
 from egid_core.api.v1 import company_accounts as banks
 from egid_core.api.v1 import supplier_payments as payments
 from egid_core.egid_finance.doctype.egid_company_bank_change.egid_company_bank_change import is_iban
-from egid_core.master_data import FLAG, our_state
+from egid_core.master_data import FLAG, needs_release, our_state
 from egid_core.tests.payment_acceptance import NO, OK, Payments, _new, _outcome, _processes, _raw
 from egid_core.workflow_flags import preserve_workflow_flags
 
@@ -79,8 +79,11 @@ class CompanyBanks(Payments):
         return doc.save(ignore_permissions=True)
 
     def second_person(self, values, role="Reviewer"):
-        """Money that leaves needs another person to submit it. That rule is met here, so that only the account decides."""
+        """Money that leaves needs the owner's release, or another person between our own accounts. Those rules are met here, so that only the account decides."""
         doc = self.make(values)
+        if needs_release(doc):
+            self.release(doc)
+            return doc
         doc = frappe.get_doc(doc.doctype, doc.name)
         doc.flags.ignore_permissions = True
         self.as_person(role, doc.submit)

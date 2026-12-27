@@ -9,7 +9,7 @@ widest accounting rights, and no permission check is switched off for them.
 | Point | Code | What passes here |
 |---|---|---|
 | Role of the person | `security.require_*`, permission hooks | each step of an EGID request, each read and write of a financial document |
-| The request | `EGID Supplier Payment`, `EGID Company Bank Change`, `EGID Supplier Change` | who asks, who reviews, who decides |
+| The request | `EGID Supplier Payment`, `EGID Payment Release`, `EGID Company Bank Change`, `EGID Supplier Change` | who asks, who reviews, who decides |
 | The document | `guard_payment` on Payment Entry, Journal Entry, Payment Request, Payment Order, Purchase Invoice | saving, submitting, a change after submitting |
 | Cancelling | `guard_payment_cancel` | Payment Entry, Journal Entry |
 | The ledger entry | `guard_ledger_entry` on GL Entry | **every** document that books, also one that nobody thought of |
@@ -19,21 +19,24 @@ widest accounting rights, and no permission check is switched off for them.
 
 | Way | One person | Two accountants, no owner | Changing the receiver |
 |---|---|---|---|
-| Payment to a supplier | refused | refused, only through the request | the approved account is compared again at the payment |
-| Expense without a supplier, by journal | refused | **open**, see below | contents changed in the submitting call: refused |
-| Clearing account: a supplier's debt moved there | refused | **open** for the money that leaves later | the same |
-| Party type changed to customer, shareholder or employee | refused | **open** | the same |
+| Payment to a supplier | refused | refused, only through its request | the approved account is compared again at the payment |
+| Expense without a supplier, by journal or payment entry | refused | refused, only through a release | the draft is sealed, and compared at each step |
+| Clearing account: a supplier's debt moved there | refused | possible, and moves no money; the money that leaves later needs a release | the same |
+| Party type changed to customer, shareholder or employee | refused | refused; a release refuses a receiver that is a supplier | the same |
 | Payment Request, Bank Reconciliation Tool, file import, Auto Repeat | refused | they end in the documents above | the same |
 | Returned sale paid out, change given on a sale | refused | refused: only a payment entry or a journal entry takes money out | |
 | Purchase invoice marked as paid | refused | refused | |
 | Payment Reconciliation, credit note, debit note | they match, and move no money | | receiver, ledgers and amounts of a booked payment cannot change |
-| Cancel | not by the person who booked it | | |
-| Cancel and amend | refused | **open** for an expense | |
+| Cancel | a released or requested payment: the owner only. Others: not by the person who booked it | | |
+| Cancel and amend | refused | refused, the amended draft needs its own release | |
 | Ledger of a cash account given another kind | refused once it holds entries | refused | |
 | Wiping or joining the books of a company | refused for everybody | refused | |
 | Database password | **open** (M2) | | the state of an account shows it afterwards |
 
-## Open after this package
+## What no software here can stop
 
-Seven attacks still succeed with **two** accountants and without the owner. The run prints each as `STILL OPEN` and does not count it as passed. They need an approval by the owner for every
-payment that is not for a supplier, which is the next package.
+- Three people who agree with each other, one of them the owner.
+- A supplier under a new name, a new account and no tax number. The reviewer and the owner have to notice it.
+- Money received in cash and never written down. Only counting and the bank's own statement show it.
+- A transfer between our accounts whose two amounts do not fit, in two currencies. A second person submits it, and the bank's statement shows it.
+- Whoever has the database password or the server.

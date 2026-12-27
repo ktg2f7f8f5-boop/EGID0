@@ -2453,3 +2453,21 @@ Money leaves our accounts only with a payment entry or a journal entry that name
 "This payment is booked. Its receiver, accounts and amounts stay as they were approved.",تم قيد هذه الدفعة. يبقى المستفيد والحسابات والمبالغ كما اعتُمدت.
 Somebody other than the person who booked this money has to cancel it.,يجب أن يلغي هذا القيد شخص غير الذي قيّده.
 "A supplier is owed less after this entry, so somebody other than its writer has to submit it.",يقلل هذا القيد المستحق للمورد، لذلك يجب أن يعتمده شخص غير كاتبه.
+EGID Payment Release,اعتماد صرف
+Payment Document,مستند الدفع
+Document Number,رقم المستند
+Who Receives the Money,المستفيد من المبلغ
+IBAN or Account Number of the Receiver,رقم الحساب الدولي أو رقم حساب المستفيد
+Write Cash when the money is handed over in cash.,اكتب Cash إذا كان المبلغ يُسلّم نقدًا.
+The draft that an accountant prepared. It is not submitted by hand.,المسودة التي أعدها المحاسب. لا تُعتمد يدويًا.
+Number of the bill or decision. One paper is paid once.,رقم الفاتورة أو القرار. كل ورقة تُصرف مرة واحدة.
+What Is Approved,ما الذي يتم اعتماده
+Fingerprint of the Contents,بصمة المحتوى
+Choose a draft of this company that is not submitted.,اختر مسودة لهذه الشركة لم تُعتمد بعد.
+"No money leaves our accounts with this document, or it is a transfer between them. It needs no release.",لا تخرج أموال من حساباتنا بهذا المستند، أو هو تحويل بينها، فلا يحتاج إلى اعتماد صرف.
+This receiver is a supplier. Pay a supplier through an EGID Supplier Payment.,هذا المستفيد مورد. ادفع للمورد من خلال سجل دفعة لمورد.
+Money leaves our accounts with this entry. It is submitted only through an EGID Payment Release that the owner approved.,تخرج أموال من حساباتنا بهذا القيد. لا يُعتمد إلا من خلال اعتماد صرف وافق عليه المالك.
+"Only the owner can reverse this payment, in its EGID Payment Release.",إلغاء هذه الدفعة للمالك فقط، من سجل اعتماد الصرف الخاص بها.
+The document of this release does not exist any more. Withdraw the release.,مستند هذا الاعتماد لم يعد موجودًا. اسحب الطلب.
+The payment document changed after this request. Withdraw it and write a new one.,تغيّر مستند الدفع بعد هذا الطلب. اسحبه واكتب طلبًا جديدًا.
+Payments that wait for a release,مدفوعات بانتظار الاعتماد

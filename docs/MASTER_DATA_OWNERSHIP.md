@@ -19,6 +19,7 @@ One rule: each fact is written in one place. The others only link to it.
 | Item and supplier behind that product | ERPNext `Item`, `Supplier` | project manager | purchasing; bank and tax data: the owner | `EGID Store Product`, `EGID Partner Company` |
 | Customer in the accounts | ERPNext `Customer` | project manager, `EGID Customer Request` | finance officer | commission record |
 | Payment to a supplier | `EGID Supplier Payment`; the server writes the ERPNext `Payment Entry` | finance officer | a second finance officer, then the owner | ledger |
+| Payment to anybody but a supplier | the ERPNext draft; `EGID Payment Release` approves exactly that draft | an accountant writes the draft, a finance officer asks | another finance officer, then the owner | ledger |
 | Our own bank account | `EGID Company Bank Change`; the server writes the ERPNext `Bank Account` and its ledger | finance officer | verification officer, then the owner | supplier payment, ledger |
 | Invoice, other entries, ledger | ERPNext | finance officer | finance officer; a second person when money leaves | project reference. **EGID issues no commission invoice yet** |
 | Sales lead before it is a client | Frappe CRM `CRM Lead`, `CRM Deal` | sales staff | sales staff | project reference |

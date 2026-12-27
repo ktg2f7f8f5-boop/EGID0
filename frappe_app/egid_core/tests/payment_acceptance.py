@@ -13,8 +13,9 @@ from frappe.utils import add_days, now_datetime, nowdate
 
 from egid_core.api.v1 import company_accounts
 from egid_core.api.v1 import master_data as api
+from egid_core.api.v1 import payment_releases as releases
 from egid_core.api.v1 import supplier_payments as payments
-from egid_core.master_data import PAYING
+from egid_core.master_data import PAYING, needs_release
 from egid_core.workflow_flags import preserve_workflow_flags
 
 IBAN, OTHER_IBAN = "EG380019000500000000263180002", "EG800002000156789012345180002"
@@ -118,6 +119,20 @@ class Payments:
             if frappe.db.get_value(company_accounts.CHANGE, name, "status") == status != until:
                 self.as_person(role, step, name, *args)
         return frappe.db.get_value(company_accounts.CHANGE, name, "applied_account") if until == "Applied" else name
+
+    def release(self, doc, until="Paid", **more):
+        """Money for somebody who is no supplier, through the real steps. Answers with the release."""
+        values = {"doctype": releases.RELEASE, "company": self.company, "voucher_type": doc.doctype, "voucher_no": doc.name, "receiver_name": "Water company", "receiver_account": "Cash",
+                  "reason": "Bill", "evidence_reference": frappe.generate_hash(length=8), **more}
+        name = self.as_person("Finance Officer", lambda: frappe.get_doc(values).insert().name)
+        return self.move_release(name, until)
+
+    def move_release(self, name, until="Paid"):
+        for status, role, step, args in (("Draft", "Finance Officer", releases.submit_payment_release, ()), ("Awaiting Review", "Reviewer", releases.review_payment_release, ("Approved", "Checked")),
+                                         ("Awaiting Owner", "Owner", releases.decide_payment_release, ("Approved", "ok")), ("Approved", "Finance Officer", releases.pay_release, ())):
+            if frappe.db.get_value(releases.RELEASE, name, "status") == status != until:
+                self.as_person(role, step, name, *args)
+        return name
 
     def approve(self, name):
         frappe.set_user(self.people["Owner"])
@@ -310,7 +325,8 @@ class Payments:
         # Money that leaves without a supplier needs a second person.
         yield "expense paid by journal, submitted by its writer", NO, lambda: self.expense_entry("Finance Officer", "Finance Officer")
         yield "expense paid by journal, submitted by its last editor", NO, lambda: self.expense_entry("Finance Officer", "Reviewer", editor="Reviewer")
-        yield "expense paid by journal, submitted by a second person", OK, lambda: self.expense_entry("Finance Officer", "Reviewer")
+        yield "expense paid by journal, submitted by a second person without the owner", NO, lambda: self.expense_entry("Finance Officer", "Reviewer")
+        yield "expense paid by journal, released by the owner", OK, lambda: self.expense_entry("Finance Officer", "release")
         yield "transfer between our accounts, submitted by its writer", NO, lambda: self.submit(self.entry(None, payment_type="Internal Transfer", party_type=None, party=None, paid_to=self.bank_ledger))
         yield from self.request_cases()
 
@@ -320,6 +336,8 @@ class Payments:
         if editor:
             doc.user_remark = "edited"
             self.as_person(editor, lambda: doc.save(ignore_permissions=True))
+        if submitter == "release":
+            return self.release(doc)
         doc = frappe.get_doc("Journal Entry", doc.name)
         doc.flags.ignore_permissions = True
         self.as_person(submitter, doc.submit)

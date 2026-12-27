@@ -52,7 +52,8 @@ before it was stored, nothing is left, and a new try books it once.
 | Journal Entry that debits a supplier and credits a bank or cash account | refused |
 | Purchase Invoice marked as paid | refused |
 | Payment Request, Payment Order | an approved account is required. They move no money in the books |
-| Any other Payment Entry that pays or moves money, and any other Journal Entry that credits a bank or cash account | somebody other than its writer has to submit it, without changing its contents |
+| Any other Payment Entry that pays, and any other Journal Entry that credits a bank or cash account | only the server submits it, after an `EGID Payment Release` |
+| Transfer into an approved bank account of ours | somebody other than its writer has to submit it, without changing its contents |
 | Journal Entry that lowers what we owe a supplier | the same |
 | Any other document that would credit a bank or cash account, such as a returned sale paid out | refused |
 
@@ -82,6 +83,25 @@ account and opens an approved one.
 A company needs **two finance officers and an owner** to pay a supplier. The owner has to name them.
 
 All ways together, with what stops each: [MONEY_MAP.md](MONEY_MAP.md).
+
+## Money for anybody but a supplier
+
+Expenses, wages, refunds to customers, owners' drawings and cash taken from the bank.
+
+| Step of an `EGID Payment Release` | Who |
+|---|---|
+| Write the Journal Entry or Payment Entry as a draft | an accountant |
+| Ask, naming the receiver, the receiver's account, the reason and the paper | a finance officer |
+| Compare draft and paper | another finance officer, who neither wrote nor changed the draft |
+| Decide | the owner, who took no earlier step |
+| Submit that draft, once | the server, when finance presses "Pay Now" |
+| Reverse a wrong booking | the owner |
+
+- What is approved is the draft itself. Receiver, ledgers and amounts are sealed when finance asks and compared at the review, the decision and the payment, and once more after ERPNext submitted.
+- The reviewer and the owner read the entries as the server takes them from the draft.
+- A receiver that is a supplier, by name, bank account or tax number, is refused: suppliers are paid through their own request, where the account was approved.
+- One paper is paid once in a company.
+- Between our own approved accounts nothing leaves the company, so there a second person is enough.
 
 ## Our own bank accounts
 

@@ -13,6 +13,6 @@ Raw results and backups are not in this public repository. Each file here names 
 | [04](STAGE-04.md) | Live connections while the web server or Redis is really down | TESTED |
 | [05](STAGE-05.md) | Restore in a second environment with the key carried apart | TESTED here, DEFERRED on an independent server |
 | [06](STAGE-06.md) | Our own bank accounts with three people, and no money on an unapproved one | TESTED |
-| [07](STAGE-07.md) | Attack on the way money leaves | package 1 TESTED, seven ways still open |
+| [07](STAGE-07.md) | Attack on the way money leaves | TESTED, not reviewed by anyone independent |
 
 Stage 8 is open. The project is not ready for production.

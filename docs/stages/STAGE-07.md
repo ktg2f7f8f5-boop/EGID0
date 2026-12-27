@@ -19,4 +19,11 @@ Each attack was written and run against the unrepaired code first. The list with
 | A refused attempt left no trace: the person saw a message and nothing else | the guards refused without writing it down, and a database entry would go with the rollback | one line in the security log: who, which record, which rule. No amounts and no account numbers |
 | **Lawful work was stopped:** an approved advance could not be matched with a later invoice | the guard refused every later change of a supplier payment | matching is allowed, because it changes neither receiver nor amount |
 
-The seven ways that are left are named in the map. They are not closed by this package.
+Package 1 left seven ways open, each printed as `STILL OPEN` by the run: an expense from the bank or from cash, money parked on a clearing account, a supplier paid as a customer, a payment to a
+shareholder or an employee, and an amended entry with another receiver. All seven had one cause.
+
+## Package 2: two accountants were enough, and the owner never saw it
+
+**Cause:** outside suppliers, ERPNext knows no approval by an owner. A second accountant submitted, and that was all.
+**Repair:** [`EGID Payment Release`](../security/PAYMENTS_AND_JOBS.md). The draft is sealed, a second finance officer and the owner decide on it, and only the server submits it.
+The list of ways that are still open is empty after this package.
