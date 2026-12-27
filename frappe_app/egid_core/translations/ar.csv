@@ -1885,7 +1885,6 @@ The settlement receipt commission link changed; reload and retry.,تغيّر ا�
 The signed paper certificate. EGID has no electronic signature yet.,المحضر الورقي الموقّع. لا يوجد توقيع إلكتروني في EGID حتى الآن.
 The stage must be between 1 and {0}.,يجب أن تكون المرحلة بين 1 و{0}.
 The survey and the current licence pass by themselves after their own approval. Enter them here only when they are not applicable.,المراجعة المساحية والتراخيص القائمة تُسجل تلقائيًا بعد اعتمادها. أدخلها هنا فقط لو لا تنطبق.
-The terms of an approved mandate cannot change. Prepare a new mandate.,لا يمكن تغيير شروط تفويض معتمد. جهّز تفويضًا جديدًا.
 The uploaded file exceeds the maximum allowed size of 10 MB.,يتجاوز الملف المرفوع الحد الأقصى المسموح وهو 10 ميجابايت.
 The uploaded file is empty.,الملف المرفوع فارغ.
 "The writer, the reviewer and the approver must be different people.",يجب أن يكون الكاتب والمراجع والمعتمد أشخاصًا مختلفين.
@@ -2501,3 +2500,17 @@ The account changed after this request. Its holder has to ask again.,تغيّر 
 "This is not the code of this request. Ask its holder again, by phone or face to face.","هذا ليس كود هذا الطلب. اسأل صاحبه مرة أخرى بالهاتف أو وجهًا لوجه."
 Code,الكود
 Account,الحساب
+A case is won only by its completed deal.,الحالة لا تُعد ناجحة إلا بصفقتها المكتملة.
+An accepted offer or a closed one cannot change. Write a new offer.,لا يمكن تغيير عرض مقبول أو مغلق. اكتب عرضًا جديدًا.
+Only mandates pending approval can be returned.,يمكن إرجاع التفويضات التي تنتظر الاعتماد فقط.
+Pause publication before you change what visitors see. The owner approves the new facts before they are published again.,أوقف النشر قبل تغيير ما يراه الزوار. يعتمد المالك البيانات الجديدة قبل نشرها مرة أخرى.
+Payment and invoice details of a commission are written by the finance workflow only.,بيانات سداد العمولة وفاتورتها يكتبها مسار المالية فقط.
+The mandate has ended. A new offer needs a new mandate.,انتهت مدة التفويض. العرض الجديد يحتاج تفويضًا جديدًا.
+"The terms of a mandate cannot change after it was sent for approval. Take it back first, or prepare a new mandate.",لا يمكن تغيير شروط التفويض بعد إرساله للاعتماد. اسحبه أولًا أو جهّز تفويضًا جديدًا.
+This asset was already sold in deal {0}.,هذا الأصل بيع بالفعل في الصفقة {0}.
+This mandate changed after you opened it. Load it again and read it before you approve.,تغيّر هذا التفويض بعد أن فتحته. أعد تحميله واقرأه قبل الاعتماد.
+"This payment is already recorded for another commission. If it pays for both, write the number {0} and the reason in the note.",هذه الدفعة مسجلة بالفعل لعمولة أخرى. إن كانت تسدد الاثنتين فاكتب الرقم {0} والسبب في الملاحظة.
+Return to Draft,إرجاع إلى مسودة
+Completed deals without a commission record,صفقات مكتملة بدون سجل عمولة
+Published opportunities that are already sold,فرص منشورة تم بيعها بالفعل
+Pause Publication,إيقاف النشر

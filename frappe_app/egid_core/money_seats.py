@@ -14,7 +14,8 @@ from frappe.utils import now_datetime
 
 SEAT = "EGID Money Seat"
 ROLES = ("EGID Owner", "EGID Finance Officer", "EGID Verification Officer")
-STEPS = ("supplier_change_", "supplier_payment_", "company_bank_change_", "payment_release_", "money_")  # actions of security.require_* that belong to the chain of a payment
+# Actions of finance and verification that belong to money. The owner needs the seat for every decision.
+STEPS = ("supplier_change_", "supplier_payment_", "company_bank_change_", "payment_release_", "money_", "brokerage_", "consultation_", "service_request_")
 MARK = "egid_signed_in_with_password"
 WRONG_CODES = 5
 

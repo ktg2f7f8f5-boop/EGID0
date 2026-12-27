@@ -6,6 +6,7 @@
 
 Somebody who administers accounts can set the owner's password or give the owner role to an account of their own. All approvals then come from one person.
 So each step of a payment also asks for an `EGID Money Seat`. This holds for owners, finance officers and verification officers.
+The owner needs it for **every** decision, and finance for commissions and consultations too.
 
 ## Getting a seat
 
@@ -19,7 +20,7 @@ The owner has to recognise the person. This step is what keeps an administrator 
 **The first owner**, or an only owner after a forgotten password, is confirmed by whoever holds the server:
 `bench --site <site> execute egid_core.money_seats.confirm_from_server --kwargs "{'account': '…', 'note': '…'}"`
 
-**After this version is installed nobody can pay until the seats are confirmed.** The owner comes first, then the others.
+**After this version is installed nobody can pay, and the owner cannot decide anything, until the seats are confirmed.** The owner comes first, then the others.
 
 ## What breaks it
 
@@ -36,4 +37,4 @@ A session counts only when it was opened with the password: not by acting as som
 
 - **An owner who confirms a code from somebody they do not know** gives the seat away.
 - **Whoever holds the server** can confirm a seat, change the code or read the key of the site. Such a seat says `server console`.
-- Seats cover the steps of payments, suppliers' bank data and our own bank accounts, and the submitting of entries that need a second person. Other decisions still depend on roles alone.
+- Decisions of the project manager, the broker, the system manager, and of verification outside money still depend on roles alone.

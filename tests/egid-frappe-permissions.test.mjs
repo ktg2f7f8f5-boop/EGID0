@@ -138,12 +138,26 @@ test("pause and publication operations are idempotent", () => {
 test("DocType controller blocks direct Desk bypass of verification and publication workflow", async () => {
   const { readFile } = await import("node:fs/promises");
   const controller = await readFile(new URL("../frappe_app/egid_core/egid_core/doctype/egid_industrial_asset/egid_industrial_asset.py", import.meta.url), "utf8");
-  assert.match(controller, /workflow_fields = \([\s\S]*?"verification_status"[\s\S]*?"publication_status"/);
+  assert.match(controller, /WORKFLOW = \([\s\S]*?"verification_status"[\s\S]*?"publication_status"/);
   assert.match(controller, /self\.is_new\(\)/);
   assert.match(controller, /self\.get_doc_before_save\(\)/);
   assert.match(controller, /egid_asset_workflow_action/);
   assert.match(controller, /can only be changed through EGID workflow actions/);
   assert.match(controller, /New assets cannot be pre-reviewed or pre-published/);
+});
+
+test("every step of a sale that the server offers has a button somewhere", async () => {
+  // Found on 27 December 2026: the owner could approve a commission receipt over HTTP only, and nobody could pause a published asset in the Desk.
+  const { readFile, readdir } = await import("node:fs/promises");
+  const app = new URL("../frappe_app/egid_core/", import.meta.url), files = (await readdir(app, { recursive: true })).filter((name) => /\.(js|html)$/.test(name) && !name.includes("node_modules"));
+  const screens = (await Promise.all(files.map((name) => readFile(new URL(name, app), "utf8")))).join("\n");
+  const frozen = ["issue_commission_invoice"]; // waits for approved rates
+  for (const module of ["brokerage", "assets", "supplier_payments", "payment_releases", "company_accounts"]) {
+    const code = await readFile(new URL(`api/v1/${module}.py`, app), "utf8");
+    const steps = [...code.matchAll(/@frappe\.whitelist\([^\n]*\)\n(?:@[^\n]*\n)*def (\w+)/g)].map((match) => match[1]);
+    assert.ok(steps.length, module);
+    assert.deepEqual(steps.filter((step) => !frozen.includes(step) && !new RegExp(`\\b${step}\\b`).test(screens)), [], module);
+  }
 });
 
 test("the shared workflow flag context restores prior state even when a save fails", async () => {

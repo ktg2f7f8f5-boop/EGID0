@@ -13,8 +13,11 @@ class EGIDBrokerageCase(Document):
             self.opened_by = frappe.session.user
         else:
             previous = self.get_doc_before_save()
-            if previous and any(previous.get(field) != self.get(field) for field in ("status", "assigned_broker")) and not getattr(frappe.flags, "egid_brokerage_workflow_action", False):
+            if previous and any(map(self.has_value_changed, ("status", "assigned_broker"))) and not getattr(frappe.flags, "egid_brokerage_workflow_action", False):
                 frappe.throw(_("Case assignment and status changes must use the EGID brokerage workflow."))
+
+            if self.status == "Won" and previous and previous.status != "Won" and not frappe.db.exists("EGID Brokerage Deal", {"brokerage_case": self.name, "status": "Completed"}):
+                frappe.throw(_("A case is won only by its completed deal."))
 
         inquiry = frappe.get_doc("EGID Asset Inquiry", self.source_inquiry)
         if inquiry.asset != self.industrial_asset:

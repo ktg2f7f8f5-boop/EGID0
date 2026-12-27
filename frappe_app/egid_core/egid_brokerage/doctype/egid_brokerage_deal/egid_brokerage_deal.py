@@ -16,7 +16,7 @@ class EGIDBrokerageDeal(Document):
         if self.is_new() and (self.status != "Pending" or self.closed_on):
             frappe.throw(_("New deals must start as Pending and cannot be pre-completed."))
         previous = self.get_doc_before_save() if not self.is_new() else None
-        if previous and any(previous.get(field) != self.get(field) for field in ("status", "closed_on")) and not getattr(frappe.flags, "egid_brokerage_workflow_action", False):
+        if previous and any(map(self.has_value_changed, ("status", "closed_on"))) and not getattr(frappe.flags, "egid_brokerage_workflow_action", False):
             frappe.throw(_("Deal completion and status changes must use the EGID brokerage workflow."))
         mandate = frappe.get_doc("EGID Brokerage Mandate", self.mandate)
         if mandate.brokerage_case != self.brokerage_case:

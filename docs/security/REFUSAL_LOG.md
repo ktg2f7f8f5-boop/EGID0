@@ -24,7 +24,8 @@ Amounts are not in it.
 |---|---|
 | One of our guards refuses, in a form, an API call, an import or a job | stored at that moment by a connection of its own. Undoing the request does not undo it, and neither does killing the process |
 | Frappe or ERPNext refuses a write on money by itself | stored when the request ends |
-| A bulk action answers "done" and hides what failed | each failed document is stored |
+| A bulk action answers "done" and hides what failed, also `frappe.client.bulk_update` | each failed document is stored |
+| A step or a record of a [sale](DEAL_CHAIN.md): asset, case, mandate, offer, deal, commission, receipt | the same as for payments |
 | A file import | each failed row is stored. The import's own log can be deleted by whoever imports |
 
 ## When the recording fails

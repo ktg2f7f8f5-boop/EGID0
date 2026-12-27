@@ -1,6 +1,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import getdate
 
 
 class EGIDBrokerageMandate(Document):
@@ -31,7 +32,7 @@ class EGIDBrokerageMandate(Document):
         if self.is_new() and (self.status != "Draft" or self.approved_by or self.approved_on):
             frappe.throw(_("New mandates must start as Draft and cannot be pre-approved."))
         previous = self.get_doc_before_save() if not self.is_new() else None
-        if previous and any(previous.get(field) != self.get(field) for field in ("status", "approved_by", "approved_on")) and not getattr(frappe.flags, "egid_brokerage_workflow_action", False):
+        if previous and any(map(self.has_value_changed, ("status", "approved_by", "approved_on"))) and not getattr(frappe.flags, "egid_brokerage_workflow_action", False):
             frappe.throw(_("Mandate approval and status changes must use the EGID brokerage workflow."))
         if self.contract_text and self.contract_text != (previous.contract_text if previous else None) and not (
                 frappe.flags.egid_brokerage_workflow_action and self.document_template and self.status == "Active"):
@@ -46,11 +47,11 @@ class EGIDBrokerageMandate(Document):
             frappe.throw(_("Check the right to sell or lease this asset, and write what was checked, before submitting the mandate."))
         if (self.protection_period_months or 0) < 0:
             frappe.throw(_("The protection period cannot be negative."))
-        terms = ("commission_payer", "commission_tax_treatment", "protection_period_months", "document_template", "contract_text",
-                 "disposal_right_checked", "disposal_right_note")
-        if previous and previous.status in ("Active", "Completed") and any(previous.get(field) != self.get(field) for field in terms):
-            frappe.throw(_("The terms of an approved mandate cannot change. Prepare a new mandate."))
-        if self.start_date and self.end_date and self.end_date < self.start_date:
+        # What was sent for approval stays as it was sent. Only the steps themselves and a note may still change.
+        steps = {"status", "approved_by", "approved_on", "internal_notes"} | ({"contract_text"} if self.status == "Active" and previous and previous.status == "Pending Approval" else set())
+        if previous and previous.status != "Draft" and any(self.has_value_changed(field.fieldname) for field in self.meta.fields if field.fieldname not in steps):
+            frappe.throw(_("The terms of a mandate cannot change after it was sent for approval. Take it back first, or prepare a new mandate."))
+        if self.start_date and self.end_date and getdate(self.end_date) < getdate(self.start_date):
             frappe.throw(_("Mandate end date cannot precede its start date."))
         if self.status == "Active" and not self.approved_by:
             frappe.throw(_("An approved mandate must identify its approver."))

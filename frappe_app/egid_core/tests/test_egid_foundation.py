@@ -457,6 +457,7 @@ class TestEGIDFoundation(FrappeTestCase):
             reconciliation_status="Reconciled",
             owner_approval_status="Pending Owner Approval",
             reconciled_by="finance@example.test",
+            recorded_by="first-finance@example.test",
             save=Mock(),
         )
         with (
@@ -669,7 +670,7 @@ class TestEGIDFoundation(FrappeTestCase):
         )
         with (
             patch.dict(frappe.session, {"user": "egid-finance-test@example.test"}),
-            patch("frappe.db.get_value", return_value=1),
+            patch("frappe.db.get_value", side_effect=lambda doctype, *args, **kwargs: 1 if doctype == "File" else None),  # private file, no twin
             patch("frappe.db.sql", side_effect=[
                 [frappe._dict(status="Invoiced", currency="EGP", commission_amount=100)],
                 [],

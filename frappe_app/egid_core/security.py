@@ -170,7 +170,7 @@ def _deny(action, user, roles, reason):
 
 
 def _seated(action):
-    """The steps of a payment also need an account that the owner confirmed. See egid_core.money_seats."""
+    """The steps of money also need an account that the owner confirmed. See egid_core.money_seats."""
     from egid_core.money_seats import STEPS, require_seat
 
     if str(action).startswith(STEPS):
@@ -201,7 +201,8 @@ def require_owner_approver(action="owner_approval"):
         or has_conflicted_egid_roles(roles)
     ):
         _deny(action, user, roles, "owner_role_missing_or_conflicted")
-    _seated(action)
+    from egid_core.money_seats import require_seat
+    require_seat(action)  # every decision of the owner, not only on money: a contract text or a published asset binds the company too
     return user
 
 def require_project_manager(action="project_management"):

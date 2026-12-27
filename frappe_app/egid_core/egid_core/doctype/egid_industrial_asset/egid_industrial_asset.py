@@ -3,7 +3,11 @@ import math
 
 import frappe
 from frappe import _
+from frappe.model import no_value_fields, table_fields
 from frappe.model.document import Document
+from frappe.utils.data import cast
+
+from egid_core.asset_steps import OWNER
 
 
 ALLOWED_MAP_HOSTS = {
@@ -13,6 +17,18 @@ ALLOWED_MAP_HOSTS = {
     "maps.app.goo.gl",
     "goo.gl",
 }
+
+# Written by the review, coordinate, licence, calibration and publication actions only.
+WORKFLOW = (
+    "submitted_by", "verification_status", "reviewed_by", "reviewed_on",
+    "publication_status", "published_on", "license_status", "license_expiry_date",
+    "latitude", "longitude", "coordinate_source", "coordinate_status",
+    "coordinate_reviewed_by", "coordinate_reviewed_on", "coordinate_review_note",
+    "cad_target_crs", "cad_control_points_json", "cad_affine_parameters_json", "cad_calibration_status",
+    "cad_control_points_count", "cad_control_residuals_json", "cad_rms_error_m", "cad_max_residual_m",
+    "cad_measured_area_sqm", "cad_perimeter_m", "cad_transformed_vertices_json", "cad_map_vertices_json",
+    "cad_calculated_by", "cad_boundary_review_status",
+)
 
 
 def validate_google_maps_url(value):
@@ -37,6 +53,12 @@ def validate_google_maps_url(value):
     )
     if not is_google_maps:
         frappe.throw(_("Enter a valid HTTPS Google Maps share link."))
+
+
+def _plain(doc, only=None, without=()):
+    """The values as text, so that a form that sends a date or a number as text has not changed it."""
+    return {field.fieldname: str(cast(field.fieldtype, doc.get(field.fieldname)) or "") for field in doc.meta.fields
+            if field.fieldtype not in (*no_value_fields, *table_fields) and field.fieldname not in without and (only is None or field.fieldname in only)}
 
 
 class EGIDIndustrialAsset(Document):
@@ -122,16 +144,6 @@ class EGIDIndustrialAsset(Document):
             if not has_latitude or not self.coordinate_source or not self.coordinate_reviewed_by:
                 frappe.throw(_("Verified coordinates require coordinates, a source and a reviewer."))
 
-        workflow_fields = (
-            "submitted_by", "verification_status", "reviewed_by", "reviewed_on",
-            "publication_status", "published_on", "license_status", "license_expiry_date",
-            "latitude", "longitude", "coordinate_source", "coordinate_status",
-            "coordinate_reviewed_by", "coordinate_reviewed_on", "coordinate_review_note",
-            "cad_target_crs", "cad_control_points_json", "cad_affine_parameters_json", "cad_calibration_status",
-            "cad_control_points_count", "cad_control_residuals_json", "cad_rms_error_m", "cad_max_residual_m",
-            "cad_measured_area_sqm", "cad_perimeter_m", "cad_transformed_vertices_json", "cad_map_vertices_json",
-            "cad_calculated_by", "cad_boundary_review_status",
-        )
         if getattr(frappe.flags, "egid_asset_seed_action", False):
             if frappe.session.user != "Administrator":
                 frappe.throw(_("Asset reference seed flag is restricted to Frappe migration."), frappe.PermissionError)
@@ -169,12 +181,18 @@ class EGIDIndustrialAsset(Document):
         else:
             previous = self.get_doc_before_save()
             if previous and not getattr(frappe.flags, "egid_asset_workflow_action", False):
-                changed = [field for field in workflow_fields if (self.get(field) or None) != (previous.get(field) or None)]
+                changed = _plain(self, WORKFLOW) != _plain(previous, WORKFLOW)
                 recorded = lambda doc: [[str(row.get(key) or "") for key in ("step", "result", "checked_by", "checked_on", "note")] for row in doc.get("review_steps") or []]
                 if changed or recorded(self) != recorded(previous):
                     frappe.throw(
                         _("Verification and publication fields can only be changed through EGID workflow actions.")
                     )
+
+            if previous and self._facts() != previous._facts():
+                if previous.publication_status == "Published":
+                    frappe.throw(_("Pause publication before you change what visitors see. The owner approves the new facts before they are published again."))
+                # The owner approved other facts, so that decision ends here.
+                self.set("review_steps", [row for row in self.get("review_steps") or [] if row.step != OWNER])
 
         from egid_core.asset_steps import approval_status
         self.approval_status = approval_status(self)
@@ -183,6 +201,10 @@ class EGIDIndustrialAsset(Document):
                 frappe.throw(_("Only verified industrial assets can be published."))
             if not self.reviewed_by:
                 frappe.throw(_("A reviewer is required before publication."))
+
+    def _facts(self):
+        """Everything the owner looks at, with the place on the map: the whole record except the state of its reviews, the sources that the verifier adds, and the internal note."""
+        return [_plain(self, without=("internal_notes", "approval_status", *WORKFLOW)), _plain(self, ("latitude", "longitude", "coordinate_source"))]
 
     def on_trash(self):
         frappe.throw(_("Industrial asset records are retained for verification and publication audit and cannot be deleted."), frappe.PermissionError)

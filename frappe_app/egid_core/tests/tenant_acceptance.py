@@ -15,6 +15,7 @@ import requests
 from frappe.realtime import get_socketio_secret
 from frappe.utils import cint
 
+from egid_core import money_seats
 from egid_core.bot_shield import REQUESTS_PER_MINUTE
 from egid_core.install import EGID_ROLES
 
@@ -97,6 +98,7 @@ class Acceptance:
             frappe.get_doc({"doctype": "User", "email": email, "first_name": f"Synthetic {key}", "user_type": user_type,
                             "send_welcome_email": 0, "roles": [{"role": role}]}).insert(ignore_permissions=True)
             update_password(email, password)
+            self.seat(email)
             self.users[key] = email
         self.requests = {}
         for key in ("org_a", "org_b"):
@@ -350,8 +352,15 @@ class Acceptance:
         frappe.get_doc({"doctype": "User", "email": email, "first_name": "Synthetic session", "user_type": kind,
                         "send_welcome_email": 0, "roles": [{"role": role}] if role else []}).insert(ignore_permissions=True)
         update_password(email, password)
+        self.seat(email)
         frappe.db.commit()
         return email, password
+
+    @staticmethod
+    def seat(email):
+        """As the owner confirmed the account. How that happens, and what happens without it, is tested in takeover_acceptance."""
+        if money_seats.money_roles(email):
+            money_seats.store(email, "Confirmed", decided_by="test")
 
     def set_enabled(self, email, value):
         """The way an administrator does it: over HTTP, from the account record."""

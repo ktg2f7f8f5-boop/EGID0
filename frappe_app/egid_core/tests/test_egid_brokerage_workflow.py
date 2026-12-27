@@ -147,8 +147,11 @@ class TestEGIDBrokerageWorkflow(FrappeTestCase):
                 with patch("egid_core.api.v1.brokerage.frappe.db.sql", return_value=[locked]) as sql:
                     with patch("egid_core.api.v1.brokerage.frappe.get_doc", side_effect=[deal, mandate, case]):
                         with patch("egid_core.api.v1.brokerage.frappe.utils.now_datetime", return_value="2026-12-14 20:00:00"):
-                            with patch("egid_core.api.v1.brokerage._save_workflow_action", return_value={"name": deal.name, "status": "Completed"}) as save_action:
+                            with (patch("egid_core.api.v1.brokerage._save_workflow_action", return_value={"name": deal.name, "status": "Completed"}) as save_action,
+                                  patch("egid_core.api.v1.brokerage._lock_asset_of"),
+                                  patch("egid_core.api.v1.brokerage._refuse_second_sale") as second_sale):  # needs real records: deal_attack_acceptance
                                 result = brokerage.complete_deal(deal.name, "AGREEMENT-001")
+        second_sale.assert_called_once_with(deal)
 
         self.assertEqual(result["status"], "Completed")
         self.assertEqual(deal.status, "Completed")
@@ -177,7 +180,7 @@ class TestEGIDBrokerageWorkflow(FrappeTestCase):
             with patch.dict(frappe.session, {"user": "brokerage-workflow-test@example.test"}):
                 with patch("egid_core.api.v1.brokerage.frappe.db.sql", return_value=[locked]) as sql:
                     with patch("egid_core.api.v1.brokerage.frappe.get_doc", return_value=deal):
-                        with patch("egid_core.api.v1.brokerage._save_workflow_action") as save_action:
+                        with patch("egid_core.api.v1.brokerage._save_workflow_action") as save_action, patch("egid_core.api.v1.brokerage._lock_asset_of"):
                             with self.assertRaises(frappe.ValidationError):
                                 brokerage.complete_deal(deal.name, "AGREEMENT-001")
 

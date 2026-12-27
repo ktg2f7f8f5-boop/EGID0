@@ -120,7 +120,7 @@ if (!window.egidRecordActions) {
         fields: () => [field("broker", "Assigned Broker", "Link", { options: "User" })] },
       move("brokerage.transition_brokerage_case", BROKER, {
         Qualified: ["On Hold", "Lost"], Assigned: ["Viewing", "Offer", "Negotiation", "On Hold", "Lost"], Viewing: ["Offer", "Negotiation", "On Hold", "Lost"],
-        Offer: ["Negotiation", "Won", "On Hold", "Lost"], Negotiation: ["Won", "On Hold", "Lost"], "On Hold": ["Qualified", "Assigned", "Lost"],
+        Offer: ["Negotiation", "On Hold", "Lost"], Negotiation: ["On Hold", "Lost"], "On Hold": ["Qualified", "Assigned", "Lost"],
       }, [field("transition_notes", "Note", "Small Text", optional)]),
       ...[["New Viewing", "EGID Brokerage Viewing"], ["New Mandate", "EGID Brokerage Mandate"]].map(([label, doctype]) => ({
         label, roles: BROKER, when: (doc) => !["New", "Lost", "On Hold"].includes(doc.status),
@@ -128,7 +128,9 @@ if (!window.egidRecordActions) {
     ],
     "EGID Brokerage Mandate": [
       { label: "Submit for Approval", method: "brokerage.submit_mandate", roles: BROKER, when: (doc) => doc.status === "Draft" },
-      { label: "Approve Mandate", method: "brokerage.approve_mandate", roles: SYSTEM, when: (doc) => doc.status === "Pending Approval" },
+      { label: "Approve Mandate", method: "brokerage.approve_mandate", roles: SYSTEM, sends: (doc) => ({ seen: doc.modified }), when: (doc) => doc.status === "Pending Approval" },
+      { label: "Return to Draft", method: "brokerage.return_mandate", roles: [...BROKER, ...SYSTEM], when: (doc) => doc.status === "Pending Approval",
+        fields: () => [field("note", "Reason", "Small Text")] },
       { label: "New Offer", roles: BROKER, when: (doc) => doc.status === "Active",
         run: (doc) => frappe.new_doc("EGID Brokerage Offer", { brokerage_case: doc.brokerage_case, mandate: doc.name, industrial_asset: doc.industrial_asset, currency: doc.currency }) },
     ],
@@ -153,6 +155,18 @@ if (!window.egidRecordActions) {
         fields: (doc) => [field("amount", "Amount", "Currency"), { ...CURRENCY, default: doc.currency }, pick("confirmation_type", "Confirmation Type", PROOF),
           field("evidence_file", "Evidence File", "Attach", optional), field("payment_reference", "Payment Reference", "Data", optional),
           field("confirmation_note", "Confirmation Note", "Small Text", optional)] },
+    ],
+    "EGID Brokerage Payment Receipt": [
+      ...[["Confirm Settlement", "Reconciled", optional], ["Reject Settlement", "Rejected", {}]].map(([label, reconciliation_status, extra]) => ({
+        label, method: "brokerage.reconcile_commission_receipt", roles: FINANCE, args: { reconciliation_status }, when: (doc) => doc.reconciliation_status === "Pending Reconciliation",
+        fields: () => [field("reconciliation_note", "Note", "Small Text", extra)] })),
+      { label: "Owner Decision", method: "brokerage.review_commission_receipt_owner_approval", roles: OWNER,
+        when: (doc) => doc.reconciliation_status === "Reconciled" && doc.owner_approval_status === "Pending Owner Approval",
+        fields: () => [decision, field("approval_note", "Note", "Small Text", optional)] },
+    ],
+    "EGID Industrial Asset": [
+      { label: "Pause Publication", method: "assets.pause_asset_publication", roles: VERIFIER, key: "asset", when: (doc) => doc.publication_status === "Published",
+        fields: () => [field("reason", "Reason", "Small Text")] },
     ],
     "EGID Service Request": [
       { label: "Follow the Conversation", roles: FOLLOWERS, run: (doc) => followConversation(doc.name) },
@@ -384,7 +398,7 @@ if (!window.egidRecordActions) {
             if (action.run) return action.run(frm.doc);
             const send = (values) => frappe.call({
               method: "egid_core.api.v1." + action.method, type: "POST", freeze: true,
-              args: { [action.key || "name"]: frm.doc.name, ...action.args, ...(action.payload ? { payload: JSON.stringify(values) } : values) },
+              args: { [action.key || "name"]: frm.doc.name, ...action.args, ...action.sends?.(frm.doc), ...(action.payload ? { payload: JSON.stringify(values) } : values) },
               callback: ({ message }) => action.opens && message && message.name ? frappe.set_route("Form", action.opens, message.name) : frm.reload_doc(),
             });
             if (!action.fields) return frappe.confirm(__("{0}?", [__(action.label)]), () => send({}));

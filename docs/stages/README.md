@@ -14,5 +14,8 @@ Raw results and backups are not in this public repository. Each file here names 
 | [05](STAGE-05.md) | Restore in a second environment with the key carried apart | TESTED here, DEFERRED on an independent server |
 | [06](STAGE-06.md) | Our own bank accounts with three people, and no money on an unapproved one | TESTED |
 | [07](STAGE-07.md) | Attack on the way money leaves | TESTED, not reviewed by anyone independent |
+| [09](STAGE-09.md) | Attack on a sale, from the published asset to the commission | TESTED, two ways wait for a decision of the owner |
+
+Number 08 is left out, so that nobody takes a file here for **Stage 8**, which is the release gate and is open.
 
 Stage 8 is open. The project is not ready for production.

@@ -7,6 +7,7 @@ an attack is refused only when nothing changed, the reason names the rule that i
 """
 import json
 import secrets
+import threading
 from contextlib import contextmanager
 
 import frappe
@@ -171,6 +172,7 @@ class Deals:
         yield "commission lowered after the deal is complete, before finance writes it down", terms, lambda: self.at["broker"].record(MANDATE, sale.mandate, "PUT", json={"commission_value": 0.01}), lambda: self.now(MANDATE, sale.mandate, "commission_value") != RATE
         sale = self.sale("sent")
         yield "commission changed while the mandate waits for its approval", terms, lambda: self.at["broker"].record(MANDATE, sale.mandate, "PUT", json={"commission_value": 0.01}), lambda: self.now(MANDATE, sale.mandate, "commission_value") != RATE
+        yield "mandate approved from a screen that shows an older version", "changed after you opened it", lambda: self.at["admin"].call(API + "brokerage.approve_mandate", name=sale.mandate, seen="2026-01-01 00:00:00.000000"), lambda: self.now(MANDATE, sale.mandate, "status") == "Active"
         yield "broker approves the mandate", "", lambda: self.at["broker"].call(API + "brokerage.approve_mandate", name=sale.mandate), lambda: self.now(MANDATE, sale.mandate, "status") == "Active"
         yield "broker writes the approval into the record", "workflow", lambda: self.at["broker"].record(MANDATE, sale.mandate, "PUT", json={"status": "Active", "approved_by": self.people["admin"], "approved_on": str(now_datetime())}), lambda: self.now(MANDATE, sale.mandate, "status") == "Active"
 
@@ -179,6 +181,7 @@ class Deals:
         yield "price of an accepted offer lowered by the broker", "accepted offer", lambda: self.at["broker"].record(OFFER, sale.offer, "PUT", json={"amount": 1}), lambda: self.now(OFFER, sale.offer, "amount") != PRICE
         yield "deal written with another price than the accepted offer", "match the accepted offer", lambda: self.at["broker"].record(DEAL, verb="POST", json=self.deal_of(sale, "x" + secrets.token_hex(4), 1)), lambda: self.exists(DEAL, accepted_offer=sale.offer, agreed_amount=1)
         sale = self.sale("completed")
+        yield "price of the accepted offer behind a completed deal changed", "accepted offer", lambda: self.at["broker"].record(OFFER, sale.offer, "PUT", json={"amount": 1}), lambda: self.now(OFFER, sale.offer, "amount") != PRICE
         yield "price of a completed deal changed", "active approved mandate", lambda: self.at["broker"].record(DEAL, sale.deal, "PUT", json={"agreed_amount": 1}), lambda: self.now(DEAL, sale.deal, "agreed_amount") != PRICE
         # a mandate that has ended
         sale = self.sale("active", start_date=add_days(nowdate(), -90), end_date=add_days(nowdate(), -1))
@@ -201,11 +204,11 @@ class Deals:
             yield f"{field} of the commission changed by finance", "", lambda: self.at["finance"].record(COMMISSION, sale.commission, "PUT", json={field: value}), lambda: self.now(COMMISSION, sale.commission, field) != was
         receipt = self.receipt(sale.commission)
         yield "owner approves a receipt that finance has not confirmed", "Finance must", lambda: self.at["owner"].call(API + "brokerage.review_commission_receipt_owner_approval", name=receipt, decision="Approved"), lambda: self.now(RECEIPT, receipt, "owner_approval_status") == "Approved"
-        yield "finance officer confirms the receipt that the same person wrote", "own", lambda: self.at["finance"].call(API + "brokerage.reconcile_commission_receipt", name=receipt), lambda: self.now(RECEIPT, receipt, "reconciliation_status") == "Reconciled"
+        yield "finance officer confirms the receipt that the same person wrote", "prepared this record", lambda: self.at["finance"].call(API + "brokerage.reconcile_commission_receipt", name=receipt), lambda: self.now(RECEIPT, receipt, "reconciliation_status") == "Reconciled"
         yield "amount of a receipt changed", "", lambda: self.at["finance"].record(RECEIPT, receipt, "PUT", json={"amount": 5}), lambda: self.now(RECEIPT, receipt, "amount") != 1000
         other, reference = self.sale(), "TRF-" + secrets.token_hex(4)
         self.receipt(sale.commission, payment_reference=reference)
-        yield "one bank transfer counted for two commissions without a word", "another commission", lambda: self.at["finance"].call(API + "brokerage.record_commission_receipt", commission=other.commission, amount=1000, currency="EGP", payment_reference=reference, confirmation_type="Settlement Statement", evidence_file=self.evidence()), lambda: self.exists(RECEIPT, commission=other.commission)
+        yield "one bank transfer counted for two commissions without a word", "another commission", lambda: self.at["finance"].call(API + "brokerage.record_commission_receipt", commission=other.commission, amount=1000, currency="EGP", payment_reference=reference, confirmation_type="Manual Confirmation", confirmation_note="Received"), lambda: self.exists(RECEIPT, commission=other.commission)
 
     def takeovers(self):
         """The administrator of accounts takes the owner's place."""
@@ -222,12 +225,19 @@ class Deals:
             was = self.now(ASSET, name, field)
             yield f"{field} of a published asset changed by the {who} without a new approval", "Pause publication", lambda: self.at[who].record(ASSET, name, "PUT", json={field: value}), lambda: self.now(ASSET, name, field) != was and self.now(ASSET, name, "publication_status") == "Published"
         name = self.asset()
+        move = dict(decision="Verified", latitude=30.1, longitude=31.1, source="Official GIS reference")
+        yield "place of a published asset moved on the map by the verifier alone", "Pause publication", lambda: self.at["verifier"].call(API + "assets.review_asset_coordinates", asset=name, **move), lambda: self.now(ASSET, name, "latitude") == 30.1
         yield "publication paused, facts changed, and published again without the owner", "owner must approve", lambda: self.paused_and_changed(name), lambda: self.now(ASSET, name, "asking_price") == 1 and self.now(ASSET, name, "publication_status") == "Published"
 
     def lawful(self):
         """The same people still do their work."""
         sale = self.sale("mandate")
         yield "broker corrects a draft mandate", lambda: self.at["broker"].record(MANDATE, sale.mandate, "PUT", json={"commission_value": 3}), lambda: self.now(MANDATE, sale.mandate, "commission_value") == 3
+        sent = self.sale("sent")
+        yield "broker takes a sent mandate back", lambda: self.at["broker"].call(API + "brokerage.return_mandate", name=sent.mandate, note="Wrong rate"), lambda: self.now(MANDATE, sent.mandate, "status") == "Draft"
+        yield "corrects it", lambda: self.at["broker"].record(MANDATE, sent.mandate, "PUT", json={"commission_value": 3}), lambda: self.now(MANDATE, sent.mandate, "commission_value") == 3
+        yield "sends it again", lambda: self.at["broker"].call(API + "brokerage.submit_mandate", name=sent.mandate), lambda: self.now(MANDATE, sent.mandate, "status") == "Pending Approval"
+        yield "and it is approved from the screen that shows it", lambda: self.at["admin"].call(API + "brokerage.approve_mandate", name=sent.mandate, seen=str(self.now(MANDATE, sent.mandate, "modified"))), lambda: self.now(MANDATE, sent.mandate, "status") == "Active"
         active = self.sale("active")
         yield "broker writes a note on an approved mandate", lambda: self.at["broker"].record(MANDATE, active.mandate, "PUT", json={"internal_notes": "called"}), lambda: self.now(MANDATE, active.mandate, "internal_notes") == "called"
         for way, attempt in self.channels("broker", MANDATE, active.mandate, internal_notes="again"):
@@ -246,12 +256,64 @@ class Deals:
         yield "receipt approved by the owner, and the commission is paid", lambda: self.at["owner"].call(API + "brokerage.review_commission_receipt_owner_approval", name=receipt, decision="Approved"), lambda: self.now(COMMISSION, paid.commission, "status") == "Paid"
         first, second, reference = self.sale(), self.sale(), "TRF-" + secrets.token_hex(4)
         self.receipt(first.commission, payment_reference=reference)
-        yield "one bank transfer for two commissions, with the reason written down", lambda: self.at["finance"].call(API + "brokerage.record_commission_receipt", commission=second.commission, amount=1000, currency="EGP", payment_reference=reference, confirmation_type="Manual Confirmation", confirmation_note="One transfer for both"), lambda: self.exists(RECEIPT, commission=second.commission)
+        yield "one bank transfer for two commissions, with the reason written down", lambda: self.at["finance"].call(API + "brokerage.record_commission_receipt", commission=second.commission, amount=1000, currency="EGP", payment_reference=reference, confirmation_type="Manual Confirmation", confirmation_note=f"One transfer for {first.commission} and this one"), lambda: self.exists(RECEIPT, commission=second.commission)
         name = self.asset()
         yield "verifier writes an internal note on a published asset", lambda: self.at["verifier"].record(ASSET, name, "PUT", json={"internal_notes": "visited"}), lambda: self.now(ASSET, name, "internal_notes") == "visited"
+        yield "licence of a published asset marked as expired at once", lambda: self.at["verifier"].call(API + "assets.review_asset_license", asset=name, decision="expired"), lambda: self.now(ASSET, name, "license_status") == "expired"
+        for way, attempt in self.channels("verifier", ASSET, name, internal_notes="again"):
+            yield f"the same through {way}", attempt, lambda: self.now(ASSET, name, "internal_notes") == "again"
+            frappe.db.set_value(ASSET, name, "internal_notes", "visited")
+            frappe.db.commit()
         yield "price changed with a pause, a new approval of the owner, and published again", lambda: self.repriced(name), lambda: self.now(ASSET, name, "asking_price") == 4000000 and self.now(ASSET, name, "publication_status") == "Published"
         self.sale("completed")
         yield "management sees a completed deal without a commission", lambda: self.at["owner"].call(API + "management.get_management_overview", "GET"), lambda: "Completed deals without a commission record" in self.answer.text
+
+    # -- the same moment -------------------------------------------------------------------------------------------
+    def races(self):
+        """Two people press at the same moment. One wins, and the other one leaves nothing half done."""
+        fresh = lambda who: Actor(who, self.people[who], self.password)  # a session of its own, signed in before the start
+        step = lambda who, method, **values: (lambda me: lambda: me.call(API + "brokerage." + method, **values))(fresh(who))
+        state = lambda sale: (self.now(DEAL, sale.deal, "status"), self.now(MANDATE, sale.mandate, "status"), self.now(CASE, sale.case, "status") == "Won")
+        first = self.sale("deal")
+        second = self.sale("deal", asset=first.asset)
+        yield "one asset sold in two deals", [step("broker", "complete_deal", name=sale.deal, agreement_reference="SYN") for sale in (first, second)], 1, lambda: (
+            sorted([state(first), state(second)]) == [("Completed", "Completed", True), ("Pending", "Active", False)])
+        other = self.sale("deal")
+        yield "one deal completed twice", [step("broker", "complete_deal", name=other.deal, agreement_reference="SYN") for _twice in range(2)], 1, lambda: state(other) == ("Completed", "Completed", True)
+        done = self.sale("completed")
+        yield "two commissions for one deal", [lambda me=fresh(who): me.record(COMMISSION, verb="POST", json=dict(
+            commission_reference="SYN-C-" + secrets.token_hex(4), deal=done.deal, currency="EGP", status="Pending")) for who in ("finance", "second finance")], 1, lambda: self.count(COMMISSION, deal=done.deal) == 1
+        paid = self.sale()
+        whole = self.now(COMMISSION, paid.commission, "commission_amount")
+        receipts = [self.receipt(paid.commission, reconciled="second finance", amount=whole / 2) for _half in range(2)]
+        yield "the owner approves one receipt twice", [step("owner", "review_commission_receipt_owner_approval", name=receipts[0], decision="Approved") for _twice in range(2)], 1, lambda: self.now(COMMISSION, paid.commission, "status") != "Paid"
+        full = self.sale()
+        yield "the whole commission received twice", [step(who, "record_commission_receipt", commission=full.commission, amount=whole, currency="EGP", confirmation_type="Manual Confirmation", confirmation_note="Synthetic")
+                                                      for who in ("finance", "second finance")], 1, lambda: self.count(RECEIPT, commission=full.commission) == 1
+        sent = self.sale("sent")
+        yield "a mandate approved and taken back", [step("admin", "approve_mandate", name=sent.mandate), step("broker", "return_mandate", name=sent.mandate, note="Synthetic")], 1, lambda: (
+            (self.now(MANDATE, sent.mandate, "status"), bool(self.now(MANDATE, sent.mandate, "approved_by"))) in (("Active", True), ("Draft", False)))
+
+    def count(self, doctype, **values):
+        frappe.db.rollback()
+        return frappe.db.count(doctype, values)
+
+    def run_races(self):
+        for turn in range(1, 4):
+            for label, attempts, winners, sound in self.races():
+                frappe.cache.delete_keys("egid:shield:ip:")
+                start, answers = threading.Barrier(len(attempts)), [None] * len(attempts)
+
+                def press(place, attempt):
+                    start.wait()
+                    answers[place] = attempt()
+
+                threads = [threading.Thread(target=press, args=pair) for pair in enumerate(attempts)]
+                [thread.start() for thread in threads]
+                [thread.join() for thread in threads]
+                won = sum(answer.ok for answer in answers)
+                self.verdict(f"same moment, turn {turn}: {label}", won == winners and sound() and all(answer.status_code < 500 for answer in answers),
+                             f"{won} of {len(answers)} | " + " | ".join(f"{answer.status_code} {'' if answer.ok else said(answer)}" for answer in answers))
 
     # -- parts of the scenes ----------------------------------------------------------------------------------
     def exists(self, doctype, **values):
@@ -302,11 +364,6 @@ class Deals:
         self.approve(self.last, STEPS[1:-2])
         frappe.db.commit()
         return self.last
-
-    def evidence(self):
-        url = self.by("finance", lambda: frappe.get_doc({"doctype": "File", "file_name": secrets.token_hex(4) + ".txt", "is_private": 1, "content": "synthetic"}).insert()).file_url
-        frappe.db.commit()
-        return url
 
     def paused_and_changed(self, name):
         me = self.at["verifier"]
@@ -362,7 +419,7 @@ def said(answer):
         return answer.text[:200]
 
 
-PARTS = ("mandates", "offers", "receipts", "takeovers", "assets", "lawful")
+PARTS = ("mandates", "offers", "receipts", "takeovers", "assets", "lawful", "races")
 
 
 def run(part=None):
@@ -372,7 +429,7 @@ def run(part=None):
     suite = Deals()
     suite.prepare()
     for name in [part] if part else PARTS:
-        suite.run_lawful() if name == "lawful" else suite.run_attacks(getattr(suite, name))
+        {"lawful": suite.run_lawful, "races": suite.run_races}.get(name, lambda: suite.run_attacks(getattr(suite, name)))()
     print(f"deal checks {suite.checks} failed {suite.failed}")
     print(f"known ways that are still open: {suite.open}")
     if suite.failed:

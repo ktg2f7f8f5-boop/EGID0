@@ -96,6 +96,10 @@ class Refusals(Attacks):
             answer = actor.call("frappe.desk.doctype.bulk_update.bulk_update.submit_cancel_or_update_docs", doctype="Journal Entry", docnames=json.dumps([doc.name]), action="submit")
             rows = [row for row in self.records() if row.record_name == doc.name]
             self.check(f"HTTP bulk action by {name}: Frappe answers {answer.status_code}, and it is recorded", (rules, 1), ({row.rule for row in rows}, len(rows)))
+        self.records()
+        answer = first.call("frappe.client.bulk_update", docs=json.dumps([{"doctype": "Journal Entry", "docname": doc.name, "voucher_type": "No Such Kind"}, {"doctype": "Journal Entry", "docname": "No Such Entry"}]))
+        rows = [(row.rule, row.record_name) for row in self.records()]
+        self.check(f"HTTP many records in one call: Frappe answers {answer.status_code}, and each refusal is recorded", True, len(rows) == 2 and any(name == doc.name for _rule, name in rows), rows)
         frappe.db.rollback()
         self.check("HTTP nothing of all this is in the books", (0, 0), self.booked(doc))
         self._said("somebody with ERPNext's widest rights but no role for payments", 403, books.call("egid_core.api.v1.payment_releases.pay_release", name=self._waiting()))

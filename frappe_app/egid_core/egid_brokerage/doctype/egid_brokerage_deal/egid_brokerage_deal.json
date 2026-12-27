@@ -42,6 +42,7 @@
     },
     {
       "fieldname": "industrial_asset",
+      "search_index": 1,
       "label": "Industrial Asset",
       "fieldtype": "Link",
       "reqd": 1,
