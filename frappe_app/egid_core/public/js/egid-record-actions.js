@@ -38,6 +38,37 @@ if (!window.egidRecordActions) {
       </tbody></table></div><p class="text-muted">${__("✓ marks the lowest price of an item. The score advises only; the manager proposes and the owner decides.")}</p>` });
   });
 
+  // Both sides of a request in one window. Staff read everything here and pass a waiting message on without leaving it.
+  const followConversation = (request) => {
+    const dialog = new frappe.ui.Dialog({ title: `${__("Follow the Conversation")} · ${request}`, size: "large", fields: [{ fieldname: "thread", fieldtype: "HTML" }] });
+    const safe = (value) => frappe.utils.escape_html(String(value ?? ""));
+    const box = dialog.fields_dict.thread.$wrapper;
+    const load = () => frappe.call({ method: "egid_core.api.v1.partners.get_conversation", type: "GET", args: { service_request: request } }).then(({ message }) => {
+      const open = message.assignments.filter((row) => row.status === "Open");
+      const act = (row, index, action, label) => `<button type="button" class="btn btn-xs btn-default" data-row="${index}" data-act="${action}">${__(label)}</button>`;
+      box.html(`<p class="text-muted">${message.assignments.map((row) => `${safe(row.company)} · ${safe(row.title)} · ${__(row.status)}`).join("<br>") || __("No company is assigned to this request.")}</p>
+        ${message.messages.map((row, index) => `<div style="margin:0 0 8px;padding:10px 12px;border:1px solid ${row.status === "Blocked" ? "var(--red-500)" : "var(--border-color)"};border-radius:10px">
+          <small class="text-muted"><b>${row.side === "Client" ? __("Client") : safe(row.side)}</b> · ${__(row.status)} · <bdi>${safe(String(row.creation).slice(0, 16))}</bdi></small>
+          <div style="white-space:pre-wrap;margin:4px 0">${safe(row.body)}</div>
+          ${row.blocked_for ? `<small class="text-danger">${row.blocked_for.split(", ").map((kind) => __(kind)).join(" · ")}</small>` : ""}
+          ${message.can_pass && row.kind === "From Company" && row.status === "New" ? act(row, index, "client", "Pass to the Client") + " " + act(row, index, "return", "Return to the Company") : ""}
+          ${message.can_pass && row.kind === "Client Message" && ["New", "Read"].includes(row.status) && open.length ? act(row, index, "company", "Pass to the Company") : ""}
+        </div>`).join("") || `<p>${__("No messages yet.")}</p>`}`);
+      const text = (row) => field("body", __("Message Text"), "Text", { default: row.body });
+      const send = (method, args) => frappe.call({ method: "egid_core.api.v1.partners." + method, type: "POST", args, freeze: true }).then(load);
+      box.find("[data-act]").on("click", (event) => {
+        const { act: action, row: index } = event.currentTarget.dataset, row = message.messages[Number(index)], name = row.name;
+        if (action === "client") frappe.prompt([text(row)], ({ body }) => send("pass_to_client", { name, body }), __("Pass to the Client"));
+        if (action === "return") frappe.prompt([field("reason", __("Reason"), "Small Text")], ({ reason }) => send("return_to_company", { name, reason }), __("Return to the Company"));
+        if (action === "company") frappe.prompt([pick("assignment", __("Company Assignment"), open.map((item) => ({ value: item.name, label: `${item.company} · ${item.title}` })), { default: open[0].name }), text(row)],
+          ({ assignment, body }) => send("pass_to_company", { name, assignment, body }), __("Pass to the Company"));
+      });
+    });
+    dialog.show();
+    load();
+  };
+  const FOLLOWERS = [...MANAGER, ...BROKER, ...OWNER, ...VERIFIER, "EGID Read Only Auditor"];
+
   const ACTIONS = {
     "EGID Asset Inquiry": [
       { label: "Open Brokerage Case", method: "brokerage.open_case_from_inquiry", roles: BROKER, key: "inquiry", opens: "EGID Brokerage Case",
@@ -85,6 +116,13 @@ if (!window.egidRecordActions) {
           field("confirmation_note", "Confirmation Note", "Small Text", optional)] },
     ],
     "EGID Service Request": [
+      { label: "Follow the Conversation", roles: FOLLOWERS, run: (doc) => followConversation(doc.name) },
+      { label: "Assign to a Company", method: "partners.assign_request", roles: MANAGER, key: "service_request", opens: "EGID Company Assignment",
+        when: (doc) => !["Completed", "Closed", "Rejected", "Excluded", "Cancelled"].includes(doc.status),
+        fields: (doc) => [field("partner_company", "Company", "Link", { options: "EGID Partner Company", get_query: () => ({ filters: { status: "Active" } }), ...optional,
+          description: __("Leave it empty to use the supplier of the requested product.") }),
+        field("title", "Title for the Company", "Data", { default: doc.subject }), field("brief", "What the Company Sees", "Text", { default: doc.request_details,
+          description: __("Write the need only. The client's name, phone, email and address stay with EGID.") })] },
       { ...move("requests.transition_service_request", [...MANAGER, ...SYSTEM], {}), when: (doc) => !["Closed", "Rejected"].includes(doc.status),
         fields: () => [pick("status", "Status", ["Under Review", "Contacting", "Qualified", "Assigned", "In Progress", "Completed", "Closed", "Rejected"]),
           field("assigned_to", "Assigned To", "Link", { options: "User", ...optional })] },
@@ -192,7 +230,7 @@ if (!window.egidRecordActions) {
       { label: "Decide Assignment", method: "partners.decide_assignment", roles: [...OWNER, ...MANAGER], when: (doc) => doc.status === "Awaiting Approval", fields: ruling },
       { label: "Write to the Company", method: "partners.write_to_company", roles: [...MANAGER, ...BROKER], when: (doc) => doc.status === "Open",
         fields: () => [field("body", "Message Text", "Text")] },
-      { label: "Show messages", roles: [...MANAGER, ...BROKER, ...OWNER, ...VERIFIER], run: (doc) => frappe.set_route("List", "EGID Company Message", { assignment: doc.name }) },
+      { label: "Follow the Conversation", roles: FOLLOWERS, run: (doc) => followConversation(doc.service_request) },
       { label: "Close Assignment", method: "partners.close_assignment", roles: MANAGER, when: (doc) => doc.status === "Open", fields: () => [field("note", "Reason", "Small Text")] },
     ],
     "EGID Company Message": [

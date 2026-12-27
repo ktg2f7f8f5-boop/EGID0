@@ -1,8 +1,10 @@
 """The company and the client never meet: staff read both directions, and contact details are stopped on the way."""
+from unittest.mock import patch
+
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-from egid_core.api.v1 import messages, partners
+from egid_core.api.v1 import messages, partners, requests
 from egid_core.contact_filter import find_contacts
 
 
@@ -177,3 +179,59 @@ class TestPartners(FrappeTestCase):
         self._as(self.manager, partners.close_assignment, self.assignment, "Done")
         self._refused(self.account, partners.send_company_message, self.assignment, "Late")
         self.assertFalse(self._as(self.account, partners.get_company_messages, self.assignment)["open"])
+
+    def test_a_store_request_goes_to_the_company_of_its_supplier(self):
+        frappe.set_user("Administrator")
+        supplier = f"Synthetic Supplier {frappe.generate_hash(length=6)}"
+        product = f"EGID-PRD-{frappe.generate_hash(length=6)}"
+        frappe.db.set_value("EGID Partner Company", self.company, "supplier", supplier)
+        doc = frappe.new_doc("EGID Store Product")
+        doc.update({"supplier": supplier, "title_ar": "منتج"})
+        doc.name = product
+        doc.db_insert()
+        frappe.db.set_value("EGID Service Request", self.request, "store_product", product)
+        self._as(self.manager, partners.close_assignment, self.assignment, "Replaced")
+        self._denied(self.broker, partners.assign_request, self.request, "Supply", "Ten units")
+        with patch("frappe.model.document.Document._validate_links"):
+            result = self._as(self.manager, partners.assign_request, self.request, "Supply", "Ten units")
+        row = frappe.db.get_value("EGID Company Assignment", result["name"], ["partner_company", "status"])
+        self.assertEqual(row, (self.company, "Awaiting Approval"))
+        frappe.db.set_value("EGID Service Request", self.request, "store_product", None)
+        self._refused(self.manager, partners.assign_request, self.request, "Supply", "Ten units")
+
+    def test_staff_follow_both_sides_in_one_window(self):
+        self._as(self.client, messages.send_message, self.request, "First question")
+        name = self._as(self.account, partners.send_company_message, self.assignment, "The answer")["name"]
+        self._as(self.account, partners.send_company_message, self.assignment, "www.example.com")
+        self._as(self.manager, partners.pass_to_client, name)
+        for user in (self.manager, self.broker, self.owner, self.verifier):
+            rows = self._as(user, partners.get_conversation, self.request)["messages"]
+            self.assertEqual([(row["body"], row["status"]) for row in rows],
+                             [("First question", "New"), ("The answer", "Passed On"), ("www.example.com", "Blocked")])
+        for user in (self.client, self.account, self.rival):
+            self._denied(user, partners.get_conversation, self.request)
+
+    def test_a_company_asks_for_a_product_or_a_service_for_itself(self):
+        def ask(user, kind, **values):
+            return self._as(user, requests.create_service_request, kind, "Ten thousand units", "Contact Person", contact_email="a@example.test",
+                            contact_data_consent=1, **values)["name"]
+
+        name = ask(self.account, "Contract Manufacturing", company_name="Another Name", buyer_type="Individual")
+        row = frappe.db.get_value("EGID Service Request", name, ["requested_by", "company_name", "buyer_type"])
+        # The reviewed name is used, whatever the browser sends.
+        self.assertEqual(row, (self.account, frappe.db.get_value("EGID Partner Company", self.company, "company_name"), "Company"))
+        self.assertEqual([item.name for item in self._as(self.account, partners.get_my_assignments)["requests"]], [name])
+        self._as(self.account, messages.send_message, name, "When can it start?")
+        self._denied(self.client, messages.get_messages, name)
+        self._refused(self.account, requests.create_service_request, "Industrial Opportunity", "x", "x", contact_email="a@example.test", contact_data_consent=1)
+        self._denied(self.rival, requests.create_service_request, "Supply Request", "x", "x", contact_email="a@example.test", contact_data_consent=1)
+        # It is the client of this request, so another company answers it.
+        self._refused(self.manager, partners.assign_request, name, "Units", "Ten thousand units", self.company)
+        other = self._company()
+        self.assertTrue(self._as(self.manager, partners.assign_request, name, "Units", "Ten thousand units", other)["name"])
+
+        personal = ask(self.client, "Supply Request", buyer_type="Individual")
+        self.assertEqual(frappe.db.get_value("EGID Service Request", personal, "buyer_type"), "Individual")
+        frappe.set_user(self.client)
+        with self.assertRaises(frappe.ValidationError):
+            ask(self.client, "Supply Request", buyer_type="Company")

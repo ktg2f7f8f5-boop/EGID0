@@ -268,5 +268,43 @@
    "7% (نسبة خاصة)",
    "7% (special ratio)"
   ]
- ]
+ ],
+  "licence_types": [
+      [
+          "رخصة التشغيل الصناعي",
+          "Industrial Operating License"
+      ],
+      [
+          "السجل الصناعي",
+          "Industrial Registry"
+      ],
+      [
+          "الموافقة البيئية",
+          "Environmental Approval"
+      ],
+      [
+          "موافقة الحماية المدنية والحريق",
+          "Civil Defense / Fire Approval"
+      ],
+      [
+          "رخصة البناء",
+          "Building Permit"
+      ],
+      [
+          "توصيل المرافق",
+          "Utilities Connection"
+      ],
+      [
+          "تخصيص الأرض وموافقة جهة الولاية",
+          "Land Allocation / Industrial Authority"
+      ],
+      [
+          "سجل المستوردين أو المصدرين",
+          "Import / Export Registration"
+      ],
+      [
+          "السجل التجاري والبطاقة الضريبية",
+          "Tax / Commercial Registration"
+      ]
+  ]
 }

@@ -10,8 +10,10 @@ class EGIDServiceRequest(Document):
         user = frappe.session.user
         roles = set(frappe.get_roles(user))
         if self.is_new():
-            from egid_core.security import require_egid_client
-            require_egid_client("service_request_document_create")
+            from egid_core.security import require_requester
+            require_requester("service_request_document_create")
+            if self.buyer_type == "Company" and not (self.company_name or "").strip():
+                frappe.throw(_("Write the company name."))
         else:
             from egid_core.security import (
                 require_brokerage_operator, require_finance_operator,

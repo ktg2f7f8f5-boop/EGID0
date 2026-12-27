@@ -16,7 +16,7 @@
       "fieldname": "kind",
       "label": "Classification Type",
       "fieldtype": "Select",
-      "options": "Governorate\nIndustrial City\nIndustrial Activity\nBuilding Ratio",
+      "options": "Governorate\nIndustrial City\nIndustrial Activity\nBuilding Ratio\nLicence Type",
       "reqd": 1,
       "in_list_view": 1,
       "in_standard_filter": 1

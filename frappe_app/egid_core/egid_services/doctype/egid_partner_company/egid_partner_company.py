@@ -14,3 +14,5 @@ class EGIDPartnerCompany(ControlledRecord):
         self.representative_email = (self.representative_email or "").strip().lower()
         if frappe.db.exists("EGID Partner Company", {"representative_email": self.representative_email, "name": ["!=", self.name]}):
             frappe.throw(_("This email already belongs to another company."))
+        if self.supplier and frappe.db.exists("EGID Partner Company", {"supplier": self.supplier, "name": ["!=", self.name]}):
+            frappe.throw(_("This supplier is already linked to another company."))

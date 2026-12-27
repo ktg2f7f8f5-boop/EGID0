@@ -83,7 +83,8 @@ def build_payload():
                 row[field] = unescape(value or "")
     from egid_core.classification import items
     from egid_core.control_center import closed_sections
-    classification = items()
+    # Licence types serve the staff records only.
+    classification = [row for row in items() if row.kind != "Licence Type"]
     return {"texts": texts, "hidden": hidden, "sections": sections, "examples": examples, "items": listed,
             "classification": classification, "closed": closed_sections(), "languages": added_languages(listed + classification)}
 

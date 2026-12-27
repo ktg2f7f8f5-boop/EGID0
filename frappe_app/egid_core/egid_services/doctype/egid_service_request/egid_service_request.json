@@ -21,7 +21,7 @@
       "fieldname": "request_type",
       "label": "Request Type",
       "fieldtype": "Select",
-      "options": "Service Request\nConsultation\nIndustrial Opportunity\nProduct Quotation\nComplaint\nPersonal Data Request\nExpert or Supplier Application\nPartnership or Investment",
+      "options": "Service Request\nConsultation\nIndustrial Opportunity\nProduct Quotation\nComplaint\nPersonal Data Request\nExpert or Supplier Application\nPartnership or Investment\nContract Manufacturing\nSupply Request",
       "reqd": 1,
       "in_list_view": 1
     },
@@ -74,6 +74,14 @@
       "label": "Contact Name",
       "fieldtype": "Data",
       "reqd": 1
+    },
+    {
+      "fieldname": "buyer_type",
+      "label": "Requested For",
+      "fieldtype": "Select",
+      "options": "\nIndividual\nCompany",
+      "in_standard_filter": 1,
+      "description": "Company: business to business (B2B). Individual: business to consumer (B2C)."
     },
     {
       "fieldname": "company_name",

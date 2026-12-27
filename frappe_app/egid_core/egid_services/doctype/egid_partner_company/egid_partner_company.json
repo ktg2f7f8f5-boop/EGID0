@@ -40,6 +40,13 @@
    "in_list_view": 1
   },
   {
+   "fieldname": "supplier",
+   "label": "ERPNext Supplier",
+   "fieldtype": "Link",
+   "options": "Supplier",
+   "description": "Store and supply requests for this supplier's products are offered to this company."
+  },
+  {
    "fieldname": "commercial_register",
    "label": "Commercial Register Number",
    "fieldtype": "Data"

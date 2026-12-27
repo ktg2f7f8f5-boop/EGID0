@@ -56,9 +56,9 @@ def _require_approver(action):
 
 
 def _own_request(service_request, action):
-    from egid_core.security import require_egid_client
+    from egid_core.security import require_requester
 
-    user = require_egid_client(action)
+    user = require_requester(action)
     row = frappe.db.get_value("EGID Service Request", str(service_request or ""), ["requested_by", "status"], as_dict=True)
     if not row or (row.requested_by != user and not _company_reply(user, row.requested_by)):
         frappe.throw(_("This request was not found in your account."), frappe.PermissionError)

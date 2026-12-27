@@ -13,14 +13,17 @@ ALWAYS_OPEN = ("Complaint", "Personal Data Request")
 REQUEST_SECTIONS = {"Consultation": "Consulting and Experts", "Product Quotation": "Company Store", "Industrial Opportunity": "Opportunities"}
 
 
+COMPANY_REQUESTS = ("Service Request", "Product Quotation", "Contract Manufacturing", "Supply Request", "Complaint", "Personal Data Request")
+
+
 def _temporary_flag(flag_name, value=True):
     """Temporarily set one workflow flag and restore its exact prior state."""
     return preserve_workflow_flags(flag_name, values={flag_name: value})
 
 
 def _require_client():
-    from egid_core.security import require_egid_client
-    return require_egid_client("service_request_submission")
+    from egid_core.security import require_requester
+    return require_requester("service_request_submission")
 
 
 def _require_service_request_staff(action):
@@ -78,8 +81,15 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
                            contact_email=None, company_name=None, preferred_channel="Phone",
                            preferred_contact_window="Flexible", service_catalog_item=None,
                            project_reference=None, request_details=None, contact_data_consent=0,
-                           store_product=None, requested_quantity=None, preferred_expert=None):
+                           store_product=None, requested_quantity=None, preferred_expert=None, buyer_type=None):
     _require_client()
+    from egid_core.api.v1.partners import requesting_company
+    # A company account always asks in its own reviewed name.
+    own_company = requesting_company()
+    if own_company:
+        if request_type not in COMPANY_REQUESTS:
+            frappe.throw(_("A company account can ask for a product, a service, supply or contract manufacturing."))
+        company_name, buyer_type = own_company, "Company"
     from egid_core.control_center import require_open
     # A complaint or a personal data request is a right of the client, so no closing stops it.
     if request_type not in ALWAYS_OPEN:
@@ -90,7 +100,7 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
         frappe.throw(_("يلزم قبول موافقة الخصوصية قبل إرسال الطلب."))
     if request_type not in ("Service Request", "Consultation", "Industrial Opportunity", "Product Quotation",
                             "Complaint", "Personal Data Request", "Expert or Supplier Application",
-                            "Partnership or Investment"):
+                            "Partnership or Investment", "Contract Manufacturing", "Supply Request"):
         frappe.throw(_("نوع الطلب غير صحيح."))
     if project_reference and frappe.db.get_value(
         "EGID Project", project_reference, "client_user"
@@ -113,6 +123,7 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
         "contact_phone": contact_phone,
         "contact_email": contact_email,
         "company_name": company_name,
+        "buyer_type": buyer_type if buyer_type in ("Individual", "Company") else None,
         "preferred_channel": preferred_channel,
         "preferred_contact_window": preferred_contact_window,
         "service_catalog_item": service_catalog_item,

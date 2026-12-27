@@ -81,6 +81,11 @@ def require_egid_company(action="company_portal"):
     return user
 
 
+def require_requester(action="service_request"):
+    """A client account, or a partner company that asks for a product or a service for itself."""
+    return require_egid_company(action) if "EGID Company" in _roles_for(frappe.session.user) else require_egid_client(action)
+
+
 SYSTEM_MANAGER_CONFLICT_ROLES = {
     "EGID Owner", "EGID Finance Officer", "EGID Project Manager",
     "EGID Verification Officer", "EGID Brokerage Officer",
