@@ -113,3 +113,15 @@ html[data-theme="light"] #main .hdr { color: var(--gold) !important; }
   .topbar .ib { width: 38px; height: 38px; font-size: 17px; }
 }
 @media (min-width: 1800px) { :root { --column: 1440px; } }
+
+/* ---- The dictionary window and the cover shown while the other print language is drawn. */
+.egid-word-filter { display: flex; gap: 6px; padding: 2px 0 8px; overflow-x: auto; }
+.egid-word-filter .chip { flex: none; min-height: 38px; }
+.egid-word-filter .chip[aria-pressed="true"] { background: var(--gold) !important; color: #121316 !important; }
+html[data-theme="light"] .egid-word-filter .chip[aria-pressed="true"] { color: #FFFFFF !important; }
+.egid-dictionary .hdr { margin: 14px 0 6px; font-family: var(--font-art); font-size: 20px; color: var(--gold); }
+.egid-word-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 8px; }
+.egid-word { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text); font-size: 14.5px; }
+.egid-word > div:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; }
+.egid-word small { color: var(--sec); font-size: 13px; line-height: 1.6; }
+.egid-print-cover { position: fixed; inset: 0; z-index: 200; background: var(--bg); }
