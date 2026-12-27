@@ -11,7 +11,7 @@ from frappe.utils import flt, now, now_datetime, nowdate
 from egid_core.api.v1.contracting import _decision, _different, _load, _reason
 from egid_core.api.v1.master_data import _save, _wait_for
 from egid_core.master_data import PAYING, approved_account
-from egid_core.security import require_finance_operator, require_owner_approver
+from egid_core.security import record_refusal, require_finance_operator, require_owner_approver
 from egid_core.workflow_flags import preserve_workflow_flags
 
 PAYMENT = "EGID Supplier Payment"
@@ -67,6 +67,7 @@ def pay_supplier(name):
         return {"name": doc.name, "status": doc.status, "payment_entry": doc.payment_entry, "already_paid": True}
     doc.check(for_update=True)
     if approved_account(doc.supplier).name != doc.payee_account:
+        record_refusal("pay_supplier", "the approved account changed", doc)
         frappe.throw(_("The supplier's bank account changed after this payment was approved. Withdraw it and write a new one."), frappe.PermissionError)
     with _server_books():
         entry = _entry(doc, user)

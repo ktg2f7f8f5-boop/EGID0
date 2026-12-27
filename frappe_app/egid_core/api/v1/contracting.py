@@ -4,7 +4,7 @@ from frappe import _
 from frappe.utils import cint, flt, getdate, now_datetime, nowdate
 
 from egid_core.egid_projects.doctype.egid_boq.egid_boq import WEIGHTS
-from egid_core.security import require_owner_approver, require_project_manager, require_verification_officer
+from egid_core.security import record_refusal, require_owner_approver, require_project_manager, require_verification_officer
 from egid_core.workflow_flags import preserve_workflow_flags
 
 CONTRACTOR, BOQ, BID = "EGID Contractor", "EGID BOQ", "EGID Contractor Bid"
@@ -35,6 +35,7 @@ def _reason(text):
 
 def _different(user, *others):
     if user in others:
+        record_refusal("decide_on_own_record", "own record")
         frappe.throw(_("The person who prepared this record cannot also decide on it."), frappe.PermissionError)
 
 

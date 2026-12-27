@@ -116,7 +116,7 @@ doc_events = {
     "Company": {"before_rename": "egid_core.master_data.guard_company_merge"},
     "Transaction Deletion Record": dict.fromkeys(("before_insert", "validate", "before_submit", "before_update_after_submit"), "egid_core.master_data.guard_books_wipe"),
     **{doctype: {**dict.fromkeys(("validate", "on_submit", "before_update_after_submit"), "egid_core.master_data.guard_payment"),
-                 **({"before_cancel": "egid_core.master_data.guard_payment_cancel"} if doctype == "Payment Entry" else {})}
+                 **({"before_cancel": "egid_core.master_data.guard_payment_cancel"} if doctype in ("Payment Entry", "Journal Entry") else {})}
        for doctype in ("Payment Entry", "Payment Request", "Payment Order", "Journal Entry", "Purchase Invoice")},
     # Every EGID record writes its steps to the append-only governance log.
     **{

@@ -52,7 +52,9 @@ before it was stored, nothing is left, and a new try books it once.
 | Journal Entry that debits a supplier and credits a bank or cash account | refused |
 | Purchase Invoice marked as paid | refused |
 | Payment Request, Payment Order | an approved account is required. They move no money in the books |
-| Any other Payment Entry that pays or moves money, and any other Journal Entry that credits a bank or cash account | somebody other than its writer has to submit it |
+| Any other Payment Entry that pays or moves money, and any other Journal Entry that credits a bank or cash account | somebody other than its writer has to submit it, without changing its contents |
+| Journal Entry that lowers what we owe a supplier | the same |
+| Any other document that would credit a bank or cash account, such as a returned sale paid out | refused |
 
 The guard runs on every save, again on submitting, and on a change after submitting. This covers the forms, the API, file import and code that switches the checks of a save off.
 
@@ -78,6 +80,8 @@ account and opens an approved one.
 | The bank transfer itself | EGID sends no money | whoever makes it reads the account from the booked payment |
 
 A company needs **two finance officers and an owner** to pay a supplier. The owner has to name them.
+
+All ways together, with what stops each: [MONEY_MAP.md](MONEY_MAP.md).
 
 ## Our own bank accounts
 

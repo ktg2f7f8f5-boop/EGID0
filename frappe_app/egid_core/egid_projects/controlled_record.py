@@ -3,6 +3,8 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
+from egid_core.security import record_refusal
+
 
 class ControlledRecord(Document):
     WORKFLOW_FIELDS = ()
@@ -29,6 +31,7 @@ class ControlledRecord(Document):
                 self.set(field, None)
         elif self.WORKFLOW_FIELDS and (previous.status not in self.EDITABLE or any(
                 self.has_value_changed(field) and (self.get(field) or None) != (previous.get(field) or None) for field in self.WORKFLOW_FIELDS)):
+            record_refusal("controlled_record", "changed outside its approval actions", self)
             frappe.throw(_("This record can only change through its approval actions."), frappe.PermissionError)
         self.check()
 

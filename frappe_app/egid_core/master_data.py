@@ -4,7 +4,9 @@ The guards run on every save, whoever makes it and from wherever: a form, the AP
 """
 import frappe
 from frappe import _
-from frappe.utils import cint, flt
+from frappe.utils import cint, cstr, flt
+
+from egid_core.security import recorded
 
 FLAG = "egid_master_data_action"
 PAYING = "egid_supplier_payment_action"  # set by the server while it books an approved payment
@@ -13,23 +15,29 @@ BANK_IDENTITY = ("account_name", "bank", "iban", "bank_account_no", "branch_code
 PAYEE = ("bank", "iban", "bank_account_no", "branch_code")
 OURS = (*BANK_IDENTITY, "company", "account")
 LEDGER = ("account_currency", "account_type", "company", "is_group")
+MONEY = ("Bank", "Cash")
+SAYS = ("company", "posting_date", "voucher_type", "payment_type", "mode_of_payment", "party_type", "party", "party_name", "pay_to_recd_from", "bank_account", "party_bank_account",
+        "paid_from", "paid_to", "reference_no", "cheque_no")
 
 
 def _approved():
     return bool(frappe.flags.get(FLAG))
 
 
+@recorded
 def guard_customer(doc, method=None):
     if not _approved():
         frappe.throw(_("An ERPNext customer is created only from an approved EGID Customer Request."), frappe.PermissionError)
 
 
+@recorded
 def guard_supplier(doc, method=None):
     before = doc.get_doc_before_save()
     if not _approved() and (doc.tax_id or "") != ((before and before.tax_id) or ""):
         _refuse()
 
 
+@recorded
 def guard_bank_account(doc, method=None):
     before = doc.get_doc_before_save()
     if _approved():
@@ -41,6 +49,7 @@ def guard_bank_account(doc, method=None):
         _refuse()
 
 
+@recorded
 def guard_bank_account_delete(doc, method=None):
     if _approved():
         return
@@ -50,6 +59,7 @@ def guard_bank_account_delete(doc, method=None):
         _refuse()
 
 
+@recorded
 def guard_merge(doc, method=None, old=None, new=None, merge=False):
     """Joining two records moves the bank accounts of one to the other. A new name for one of ours would also stand on every old payment."""
     pair = [doc, frappe.db.get_value("Bank Account", new, ["party_type", "is_company_account"], as_dict=True)] if doc.doctype == "Bank Account" else []
@@ -59,31 +69,40 @@ def guard_merge(doc, method=None, old=None, new=None, merge=False):
         frappe.throw(_("These records cannot be merged."), frappe.PermissionError)
 
 
+@recorded
 def guard_bank(doc, method=None, old=None, new=None, merge=False):
     """Bank, before_rename: the name of a bank is part of what was approved."""
     if frappe.db.exists("Bank Account", {"bank": ["in", [doc.name, new]], "is_company_account": 1}) or frappe.db.exists("Bank Account", {"bank": ["in", [doc.name, new]], "party_type": "Supplier"}):
         frappe.throw(_("Approved bank accounts name this bank, so its name stays."), frappe.PermissionError)
 
 
+@recorded
 def guard_ledger(doc, method=None):
     """Account, validate: the currency and kind of the ledger behind one of our bank accounts are part of what was approved."""
     before = doc.get_doc_before_save()
-    if before and not _approved() and any((doc.get(field) or "") != (before.get(field) or "") for field in LEDGER) and _account_of(doc.name):
+    if not before or _approved() or not any((doc.get(field) or "") != (before.get(field) or "") for field in LEDGER):
+        return
+    if _account_of(doc.name):
         _refuse_ours()
+    if before.account_type in MONEY and frappe.db.exists("GL Entry", {"account": doc.name}):
+        frappe.throw(_("This ledger already holds entries of a bank or cash account, so its kind stays."), frappe.PermissionError)
 
 
+@recorded
 def guard_ledger_merge(doc, method=None, old=None, new=None, merge=False):
     """Account, before_rename: joining two ledgers rewrites the entries of one."""
     if merge and (_account_of(doc.name) or _account_of(new)):
         _refuse_ours()
 
 
+@recorded
 def guard_company_merge(doc, method=None, old=None, new=None, merge=False):
     """Company, before_rename: joining two companies would carry the approvals and the books of one over to the other."""
     if merge:
         frappe.throw(_("The books of a company are never deleted or joined with another company's."), frappe.PermissionError)
 
 
+@recorded
 def guard_books_wipe(doc, method=None):
     """ERPNext's Transaction Deletion Record deletes the ledger, the bank accounts and their approvals past every check of a record."""
     frappe.throw(_("The books of a company are never deleted or joined with another company's."), frappe.PermissionError)
@@ -159,19 +178,23 @@ def _guard_our_accounts(doc):
             require_our_account(name)
 
 
+@recorded
 def guard_ledger_entry(doc, method=None):
     """GL Entry, validate: the last gate. Whatever document writes to a bank ledger passes here, also one that the guards above do not know."""
     if doc.is_cancelled or doc.flags.from_reversal:
         return
+    leaves = flt(doc.credit_in_account_currency) > flt(doc.debit_in_account_currency)
+    if leaves and not doc.flags.from_repost and frappe.db.get_value("Account", doc.account, "account_type") in MONEY and not _says_so(doc):
+        frappe.throw(_("Money leaves our accounts only with a payment entry or a journal entry that names the account. A sale is refunded with a payment entry."), frappe.PermissionError)
     state = ledger_state(doc.account)
-    if state in (None, "Approved") or (state == "Closed" and (doc.flags.from_repost or _empties(doc))):
+    if state in (None, "Approved") or (state == "Closed" and (doc.flags.from_repost or leaves)):
         return
     _unapproved()
 
 
-def _empties(entry):
-    """Money that leaves a closed account, by a document that says so itself. That document was checked when it was submitted."""
-    if entry.voucher_type not in ("Payment Entry", "Journal Entry") or flt(entry.credit) <= flt(entry.debit):
+def _says_so(entry):
+    """The document behind the entry says itself that money leaves this ledger. It was checked when it was submitted."""
+    if entry.voucher_type not in ("Payment Entry", "Journal Entry"):
         return False
     return any(leaves and ledger == entry.account for ledger, leaves, _name in _moves(frappe.get_doc(entry.voucher_type, entry.voucher_no)))
 
@@ -215,10 +238,16 @@ def approved_account(supplier):
     return frappe.db.get_value("Bank Account", name, ["name", *PAYEE], as_dict=True)
 
 
+@recorded
 def guard_payment(doc, method=None):
     """Money goes to a supplier only through an approved EGID Supplier Payment, and moves only through approved accounts of ours.
     Runs on every save, on submitting, and on a change after it."""
-    if method != "before_update_after_submit":  # what is booked stays as it was, also when its account has closed since
+    if method == "before_update_after_submit" and doc.doctype in ("Payment Entry", "Journal Entry"):
+        # What is booked keeps its receiver, ledgers and amounts. Matching it with invoices changes none of them.
+        if _substance(doc, "title") != _substance(doc.get_doc_before_save(), "title"):
+            frappe.throw(_("This payment is booked. Its receiver, accounts and amounts stay as they were approved."), frappe.PermissionError)
+        return
+    if method != "before_update_after_submit":  # its account may have closed since
         _guard_our_accounts(doc)
     if doc.doctype == "Purchase Invoice":
         if doc.is_paid and not doc.is_return:
@@ -243,33 +272,63 @@ def guard_payment(doc, method=None):
             _second_person(doc, method)
 
 
+def _substance(doc, *more):
+    """Everything in a payment document that decides who receives how much from where."""
+    if not doc:
+        return None
+    rows = {}
+    for row in doc.get("accounts") or []:
+        key = (row.account, row.party_type or "", row.party or "", row.bank_account or "")
+        rows[key] = flt(rows.get(key, 0) + flt(row.debit_in_account_currency) - flt(row.credit_in_account_currency), 6)
+    for row in doc.get("deductions") or []:
+        rows[row.account] = flt(rows.get(row.account, 0) + flt(row.amount), 6)
+    amounts = [flt(doc.get(field), 6) for field in ("paid_amount", "received_amount", "source_exchange_rate", "target_exchange_rate")]
+    return [cstr(doc.get(field)) for field in (*SAYS, *more)], amounts, {key: amount for key, amount in rows.items() if amount}
+
+
+@recorded
 def guard_payment_cancel(doc, method=None):
-    """before_cancel: what a request has booked is reversed only through that request."""
-    if doc.payment_type == "Pay" and doc.party_type == "Supplier" and not frappe.flags.get(PAYING) and frappe.db.exists("EGID Supplier Payment", {"payment_entry": doc.name}):
+    """before_cancel: what a request has booked is reversed only through that request, and nobody hides an own booking of money."""
+    booked_by = frappe.get_all("GL Entry", {"voucher_type": doc.doctype, "voucher_no": doc.name}, pluck="owner", distinct=True)
+    if frappe.session.user in booked_by and not frappe.flags.get(PAYING) and _money_ledgers([ledger for ledger, _leaves, _name in _moves(doc)]):
+        frappe.throw(_("Somebody other than the person who booked this money has to cancel it."), frappe.PermissionError)
+    if doc.doctype == "Payment Entry" and doc.payment_type == "Pay" and doc.party_type == "Supplier" and not frappe.flags.get(PAYING) and frappe.db.exists("EGID Supplier Payment", {"payment_entry": doc.name}):
         frappe.throw(_("Only the owner can reverse this payment, in its EGID Supplier Payment."), frappe.PermissionError)
 
 
 def _guard_journal(doc, method):
     """Money leaves when a bank or cash account is credited. Never to a supplier in a journal entry; to others only with a second person."""
     amounts = [flt(row.debit_in_account_currency) - flt(row.credit_in_account_currency) for row in doc.accounts]
-    money = set(frappe.get_all("Account", {"name": ["in", [row.account for row in doc.accounts]], "account_type": ["in", ["Bank", "Cash"]]}, pluck="name"))
+    money = _money_ledgers([row.account for row in doc.accounts])
+    owed_less = {}
     leaves = any(row.account in money and amount < 0 for row, amount in zip(doc.accounts, amounts, strict=True))
     for row, amount in zip(doc.accounts, amounts, strict=True):
         if row.party_type != "Supplier":
             if row.bank_account and not frappe.db.get_value("Bank Account", row.bank_account, "is_company_account"):
                 frappe.throw(_("This bank account is not an approved account of this supplier."), frappe.PermissionError)
             continue
+        owed_less[row.party] = owed_less.get(row.party, 0) + amount
         if leaves and amount > 0:
             _only_by_request()
         if row.bank_account:
             _check_payee(row.party, row.bank_account)
     if leaves:
         _second_person(doc, method)
+    elif any(flt(amount, 6) > 0 for amount in owed_less.values()):
+        _second_person(doc, method, _("A supplier is owed less after this entry, so somebody other than its writer has to submit it."))
 
 
-def _second_person(doc, method):
-    if method == "on_submit" and frappe.session.user in (doc.owner, doc.get_doc_before_save() and doc.get_doc_before_save().modified_by):
-        frappe.throw(_("Money leaves our accounts with this entry, so somebody other than its writer has to submit it."), frappe.PermissionError)
+def _money_ledgers(names):
+    return set(frappe.get_all("Account", {"name": ["in", names or [""]], "account_type": ["in", MONEY]}, pluck="name"))
+
+
+def _second_person(doc, method, why=None):
+    """Whoever changes the contents in the call that submits is its writer. A program that submits by itself (Auto Repeat, as Administrator) is no second person."""
+    if method != "on_submit":
+        return
+    before = doc.get_doc_before_save()
+    if not before or frappe.session.user in (doc.owner, before.modified_by, "Administrator") or _substance(before) != _substance(doc):
+        frappe.throw(why or _("Money leaves our accounts with this entry, so somebody other than its writer has to submit it."), frappe.PermissionError)
 
 
 def _only_by_request():

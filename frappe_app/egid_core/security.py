@@ -1,4 +1,6 @@
 """Centralized separation-of-duties guards and security-denial audit events."""
+from functools import wraps
+
 import frappe
 from frappe import _
 
@@ -108,7 +110,24 @@ def require_system_manager(action="system_manager_operation"):
     return user
 
 
-def _record_denial(action, user, roles, reason):
+def recorded(guard):
+    """A guard that refuses leaves a line in the security log: who, which record, which rule. It outlives the rollback. Never amounts or account numbers."""
+    @wraps(guard)
+    def runs(doc, *args, **kwargs):
+        try:
+            return guard(doc, *args, **kwargs)
+        except frappe.PermissionError as error:
+            record_refusal(guard.__name__, str(error), doc)
+            raise
+    return runs
+
+
+def record_refusal(action, reason, doc=None):
+    user = frappe.session.user
+    _record_denial(action, user, _roles_for(user), frappe.utils.strip_html(reason), f"{doc.doctype} {doc.name or '(new)'}" if doc else None)
+
+
+def _record_denial(action, user, roles, reason, record=None):
     """Persist a minimal security event; never include financial payloads or secrets."""
     event = {
         "event": "authorization_denied",
@@ -116,6 +135,7 @@ def _record_denial(action, user, roles, reason):
         "actor": str(user or "Guest")[:140],
         "roles": sorted(str(role) for role in roles),
         "reason": str(reason or "policy_denied")[:160],
+        **({"record": str(record)[:280]} if record else {}),
         "occurred_at": str(frappe.utils.now_datetime()),
     }
     # Write to the application security log first: a database Error Log may be

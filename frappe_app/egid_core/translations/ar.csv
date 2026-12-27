@@ -2448,3 +2448,8 @@ This is the default bank account already.,هذا هو الحساب البنكي 
 Changes to our bank accounts,تغييرات حسابات الشركة البنكية
 Our bank accounts with no valid approval,حسابات الشركة البنكية بدون اعتماد صالح
 The books of a company are never deleted or joined with another company's.,لا تُحذف دفاتر الشركة أبدًا ولا تُدمج مع دفاتر شركة أخرى.
+"This ledger already holds entries of a bank or cash account, so its kind stays.",يحتوي هذا الحساب الدفتري على قيود حساب بنكي أو نقدي، لذلك لا يتغير نوعه.
+Money leaves our accounts only with a payment entry or a journal entry that names the account. A sale is refunded with a payment entry.,لا تخرج الأموال من حساباتنا إلا بسند دفع أو قيد يومية يذكر الحساب. رد قيمة البيع يكون بسند دفع.
+"This payment is booked. Its receiver, accounts and amounts stay as they were approved.",تم قيد هذه الدفعة. يبقى المستفيد والحسابات والمبالغ كما اعتُمدت.
+Somebody other than the person who booked this money has to cancel it.,يجب أن يلغي هذا القيد شخص غير الذي قيّده.
+"A supplier is owed less after this entry, so somebody other than its writer has to submit it.",يقلل هذا القيد المستحق للمورد، لذلك يجب أن يعتمده شخص غير كاتبه.
