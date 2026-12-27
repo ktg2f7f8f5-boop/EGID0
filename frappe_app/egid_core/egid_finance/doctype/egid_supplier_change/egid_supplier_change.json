@@ -1,0 +1,314 @@
+{
+ "doctype": "DocType",
+ "name": "EGID Supplier Change",
+ "module": "EGID Finance",
+ "custom": 0,
+ "istable": 0,
+ "track_changes": 1,
+ "autoname": "format:EGID-SUP-{#####}",
+ "title_field": "supplier",
+ "show_title_field_in_link": 1,
+ "search_fields": "status,change_type",
+ "fields": [
+  {
+   "fieldname": "supplier",
+   "label": "Supplier",
+   "fieldtype": "Link",
+   "options": "Supplier",
+   "reqd": 1,
+   "search_index": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "options": "Draft\nAwaiting Review\nAwaiting Second Review\nAwaiting Owner\nApplied\nRejected",
+   "default": "Draft",
+   "reqd": 1,
+   "in_standard_filter": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "change_type",
+   "label": "What Changes",
+   "fieldtype": "Select",
+   "options": "Bank Account\nTax Number",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "reason",
+   "label": "Reason",
+   "fieldtype": "Small Text",
+   "reqd": 1
+  },
+  {
+   "fieldname": "evidence_reference",
+   "label": "Evidence Reference",
+   "fieldtype": "Small Text",
+   "reqd": 1,
+   "description": "Where the supplier's letter is kept. Never write passwords, codes or card numbers here."
+  },
+  {
+   "fieldname": "new_section",
+   "label": "New Data",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "new_bank",
+   "label": "Bank",
+   "fieldtype": "Link",
+   "options": "Bank",
+   "depends_on": "eval:doc.change_type=='Bank Account'",
+   "mandatory_depends_on": "eval:doc.change_type=='Bank Account'"
+  },
+  {
+   "fieldname": "new_account_name",
+   "label": "Account Name",
+   "fieldtype": "Data",
+   "depends_on": "eval:doc.change_type=='Bank Account'",
+   "mandatory_depends_on": "eval:doc.change_type=='Bank Account'"
+  },
+  {
+   "fieldname": "new_iban",
+   "label": "IBAN",
+   "fieldtype": "Data",
+   "depends_on": "eval:doc.change_type=='Bank Account'"
+  },
+  {
+   "fieldname": "new_account_no",
+   "label": "Account Number",
+   "fieldtype": "Data",
+   "depends_on": "eval:doc.change_type=='Bank Account'"
+  },
+  {
+   "fieldname": "new_branch_code",
+   "label": "Branch Code",
+   "fieldtype": "Data",
+   "depends_on": "eval:doc.change_type=='Bank Account'"
+  },
+  {
+   "fieldname": "new_tax_id",
+   "label": "Tax Number",
+   "fieldtype": "Data",
+   "depends_on": "eval:doc.change_type=='Tax Number'",
+   "mandatory_depends_on": "eval:doc.change_type=='Tax Number'"
+  },
+  {
+   "fieldname": "old_section",
+   "label": "Old Data",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "old_account",
+   "label": "Old Bank Account",
+   "fieldtype": "Data",
+   "description": "As it was when the request was submitted.",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "old_bank",
+   "label": "Old Bank",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "old_iban",
+   "label": "Old IBAN",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "old_account_no",
+   "label": "Old Account Number",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "old_branch_code",
+   "label": "Old Branch Code",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "old_tax_id",
+   "label": "Old Tax Number",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "check_section",
+   "label": "Check with the Supplier",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "verified_through",
+   "label": "Checked Through",
+   "fieldtype": "Select",
+   "options": "\nRecorded Number\nException",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "trusted_contact",
+   "label": "Recorded Contact",
+   "fieldtype": "Link",
+   "options": "Contact",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "trusted_number",
+   "label": "Recorded Number",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "exception_reason",
+   "label": "Why the Recorded Number Failed",
+   "fieldtype": "Small Text",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "exception_evidence",
+   "label": "Other Evidence",
+   "fieldtype": "Small Text",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "reviewed_by",
+   "label": "Reviewed By",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "reviewed_on",
+   "label": "Reviewed On",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "review_note",
+   "label": "Review Note",
+   "fieldtype": "Small Text",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "second_reviewed_by",
+   "label": "Second Reviewer",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "second_reviewed_on",
+   "label": "Second Review On",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "second_review_note",
+   "label": "Second Review Note",
+   "fieldtype": "Small Text",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "decision_section",
+   "label": "Decision",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "submitted_by",
+   "label": "Submitted By",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "submitted_on",
+   "label": "Submitted On",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "decided_by",
+   "label": "Decided By",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "decided_on",
+   "label": "Decided On",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "decision_note",
+   "label": "Decision Note",
+   "fieldtype": "Small Text",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "applied_account",
+   "label": "Applied Bank Account",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "no_copy": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "EGID Finance Officer",
+   "read": 1,
+   "report": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "EGID Verification Officer",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "EGID Project Manager",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "EGID Owner",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "EGID Read Only Auditor",
+   "read": 1,
+   "report": 1
+  }
+ ]
+}

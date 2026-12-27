@@ -262,6 +262,31 @@ class TestAccountSessions(FrappeTestCase):
         sessions.end_sessions(self.user)
         self.assertIsNone(frappe.local.egid_access)
 
+    # -- work that waits in the queue ------------------------------------------------------
+    def _job(self, method, **kwargs):
+        from frappe.utils.background_jobs import execute_job
+
+        with patch.object(frappe.db, "rollback"):
+            return execute_job(frappe.local.site, method, None, method, kwargs, user=self.user, is_async=False)
+
+    def test_a_queued_job_of_a_stopped_account_does_not_run(self):
+        self.addCleanup(frappe.set_user, "Administrator")
+        run = "frappe.utils.now"
+        self.assertTrue(self._job(run))
+        self.assertIsNone(frappe.local.egid_access)
+        frappe.db.set_value("User", self.user, "enabled", 0)
+        with patch(run) as work:
+            self.assertRaises(frappe.PermissionError, self._job, run)
+        work.assert_not_called()
+
+    def test_a_running_job_stores_nothing_once_its_account_is_stopped(self):
+        frappe.local.job = frappe._dict(user=self.user)
+        sessions.guard_job("demo")
+        frappe.db.set_value("User", self.user, "enabled", 0)
+        with patch.object(frappe.db, "rollback") as rollback:
+            self.assertRaises(sessions.AccessEnded, sessions._confirm, frappe.local.egid_access)
+        rollback.assert_called_once()
+
     # -- the question of the live-updates server -------------------------------------------
     def test_only_the_live_server_may_ask_which_sessions_ended(self):
         mine, other = self._open(self.user), self._open(self.other)

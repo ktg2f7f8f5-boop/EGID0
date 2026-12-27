@@ -1,5 +1,5 @@
 from egid_core.governance import GOVERNED
-from egid_core.notices import CONTRACTING
+from egid_core.notices import CONTRACTING, MASTER_DATA
 
 app_name = "egid_core"
 app_title = "EGID Core"
@@ -104,6 +104,11 @@ doc_events = {
     "User": {"validate": ["egid_core.account_phone.normalize_user_phone", "egid_core.account_sessions.before_account_enabled"],
              "on_update": "egid_core.account_sessions.after_account_change",
              "after_delete": "egid_core.account_sessions.after_account_delete"},
+    # ERPNext customers and the bank and tax data of suppliers change only through their approved EGID record.
+    "Customer": {"before_insert": "egid_core.master_data.guard_customer", "before_rename": "egid_core.master_data.guard_merge"},
+    "Supplier": {"validate": "egid_core.master_data.guard_supplier", "before_rename": "egid_core.master_data.guard_merge"},
+    "Bank Account": {"validate": "egid_core.master_data.guard_bank_account", "on_trash": "egid_core.master_data.guard_bank_account_delete",
+                     "before_rename": "egid_core.master_data.guard_merge"},
     # Every EGID record writes its steps to the append-only governance log.
     **{
         doctype: {"on_update": "egid_core.governance.record_save", "after_delete": "egid_core.governance.record_delete"}
@@ -118,7 +123,7 @@ doc_events = {
                                  "EGID Brokerage Viewing": "on_viewing", "EGID Industrial Asset": "on_asset",
                                  "EGID Partner Company": "on_partner_company", "EGID Company Assignment": "on_company_assignment",
                                  "EGID Company Message": "on_company_message",
-                                 **dict.fromkeys(CONTRACTING, "on_contracting")}.items()
+                                 **dict.fromkeys(CONTRACTING, "on_contracting"), **dict.fromkeys(MASTER_DATA, "on_master_data")}.items()
     },
 }
 
@@ -132,6 +137,8 @@ on_login = ["egid_core.sign_in_guard.use_code_once"]
 on_session_creation = ["egid_core.account_sessions.after_sign_in"]
 before_request = ["egid_core.sign_in_guard.set_visitor_address", "egid_core.bot_shield.guard_request", "egid_core.account_sessions.guard_session"]
 auth_hooks = ["egid_core.bot_shield.guard_api_keys", "egid_core.account_sessions.guard_token"]
+before_job = ["egid_core.account_sessions.guard_job"]
+after_job = ["egid_core.account_sessions.after_job"]
 after_request = ["egid_core.http_headers.apply", "egid_core.account_sessions.after_request"]
 
 standard_portal_menu_items = [
@@ -180,6 +187,6 @@ doctype_js = {
         "EGID Brokerage Commission", "EGID Expert Session", "EGID License Compliance Record",
         "EGID Service Catalog Item", "EGID Finance Policy", "EGID Document Template",
         "EGID Site Item", "EGID Session Review", "EGID Project Stage Template", "EGID Operating Workflow Template",
-        "EGID Partner Company", "EGID Company Assignment", "EGID Company Message", "EGID AI Assistant", "EGID AI Answer", *CONTRACTING,
+        "EGID Partner Company", "EGID Company Assignment", "EGID Company Message", "EGID AI Assistant", "EGID AI Answer", *CONTRACTING, *MASTER_DATA,
     )},
 }

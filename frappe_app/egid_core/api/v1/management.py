@@ -9,6 +9,7 @@ VIEWERS = ("EGID Owner", "System Manager", "EGID Project Manager", "EGID Read On
 DECISIONS = {
     "EGID Owner": (
         ("Bid awards", "EGID BOQ", {"status": "Awaiting Owner"}),
+        ("Supplier data changes", "EGID Supplier Change", {"status": "Awaiting Owner"}),
         ("Handover certificates", "EGID Handover Certificate", {"status": "Awaiting Owner"}),
         ("Company employees", "EGID Company Member", {"status": "Awaiting Owner"}),
         ("Shared access between colleagues", "EGID Shared Access", {"status": "Awaiting Owner"}),
@@ -29,6 +30,7 @@ DECISIONS = {
         ("Shared access between colleagues", "EGID Shared Access", {"status": "Draft"}),
         ("Opportunities awaiting supervisor review", "EGID Industrial Asset", {"approval_status": "Awaiting Supervisor"}),
         ("Bills open for bids", "EGID BOQ", {"status": "Issued"}),
+        ("Supplier data changes", "EGID Supplier Change", {"status": "Awaiting Second Review"}),
     ),
     "System Manager": (("Brokerage mandates", "EGID Brokerage Mandate", {"status": "Pending Approval"}),),
 }

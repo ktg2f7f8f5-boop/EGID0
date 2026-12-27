@@ -224,6 +224,23 @@ def _confirm(access):
         raise AccessEnded(403, "PermissionError", _("Your permissions changed while this was being saved. Nothing was saved. Open the page again."))
 
 
+def guard_job(method=None, kwargs=None, transaction_type=None):
+    """before_job: work that a stopped account left in the queue does not run, and what is running is not stored."""
+    user = frappe.local.job.user
+    if user in (None, "", "Guest", "Administrator"):
+        return
+    if not _enabled(user):
+        frappe.log_error(title="A queued job of a stopped account was refused", message=method)
+        frappe.db.commit()
+        raise frappe.PermissionError(_("The account behind this job was stopped."))
+    _watch_writes(user, {user})
+    frappe.local.egid_access.roles = None
+
+
+def after_job(method=None, kwargs=None, result=None, transaction_type=None):
+    frappe.local.egid_access = None
+
+
 def after_request(response=None, request=None):
     """The answer is ready and its work is stored. What Frappe notes after it (last seen) is not a step of the person."""
     frappe.local.egid_access = None

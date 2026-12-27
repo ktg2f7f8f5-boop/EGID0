@@ -30,7 +30,7 @@ Every record here is synthetic. A passing test proves the case that it checks.
 | Governance log and its seal | TESTED | `test_governance.py`, D01 | acceptance |
 | Checks on pull requests to `main` | TESTED | run on the open pull request to `main` | branch protection, which is the owner's setting |
 | Assistants inside the site | TESTED | `test_assistant.py` | acceptance |
-| Which system owns each record | IMPLEMENTED | `MASTER_DATA_OWNERSHIP.md` | three decisions of the owner |
+| ERPNext customers, supplier bank and tax data, linked deals | TESTED | `test_master_data.py`, `MASTER_DATA_OWNERSHIP.md` | acceptance |
 
 ## Off on purpose
 
@@ -60,7 +60,7 @@ R1 to R4 have a fix that is TESTED. They close when someone independent has read
 
 | Risk | State | What is left |
 |---|---|---|
-| R1. A request that is running when its account is stopped can finish | TESTED: nothing is stored | Reading is not stopped. A background job that was already queued still runs |
+| R1. A request that is running when its account is stopped can finish | TESTED: nothing is stored, and a queued job does not run | Reading is not stopped |
 | R2. A live connection outlives its account | TESTED: closes at once, or within seconds after a stop in the database | The database cannot send a message, so that case waits for the next question (every 2 seconds) |
 | R3. Stopped and opened again in the database, with no request in between | TESTED: the database ends the session in the same transaction | Someone who switches off foreign keys in the database goes around it |
 | R4. A session opened through several users | TESTED: every account behind it counts | Only Administrator can open such a session today |

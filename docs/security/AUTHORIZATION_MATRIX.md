@@ -35,6 +35,8 @@ A client and a company have almost no row here on purpose: they work through the
 | EGID Contractor | R | · | RCWD | R | · | · | R | · | · | · | · | · | · |
 | EGID Contractor Bid | R | · | RCWD | R | · | · | R | · | · | · | · | · | · |
 | EGID Control Center | RW | RW | RW | · | · | · | R | · | · | · | · | · | · |
+| EGID Customer Request | R | · | RCWD | · | · | R | R | · | · | · | · | · | · |
+| EGID Deal Link | R | · | R | · | RCWD | · | R | · | · | · | · | · | · |
 | EGID Document Template | RCWD | RCWD | RCWD | · | R | R | R | · | · | · | · | · | · |
 | EGID Expert Availability | RCW | RCW | RCW | · | · | · | · | · | RCW | · | · | · | · |
 | EGID Expert Profile | RCW | RCW | RCW | RCW | · | · | · | R | · | · | · | · | · |
@@ -61,3 +63,4 @@ A client and a company have almost no row here on purpose: they work through the
 | EGID Site Section | RCWD | RCWD | RCWD | · | · | · | R | · | · | · | · | · | · |
 | EGID Site Text | RCWD | RCWD | RCWD | · | · | · | R | · | · | · | · | · | · |
 | EGID Store Product | R | R | RCWD | R | R | · | R | · | · | · | · | · | · |
+| EGID Supplier Change | R | · | R | R | · | RCWD | R | · | · | · | · | · | · |
