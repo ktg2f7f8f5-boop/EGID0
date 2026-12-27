@@ -185,29 +185,77 @@ class TestMasterData(MasterDataCase):
         supplier_doc.save(ignore_permissions=True)
         self.assertEqual(self._accounts(supplier), {OLD_IBAN: 0})
 
+    def _approved(self, supplier):
+        """A bank account that passed the three people."""
+        name = self._change(supplier)
+        self._as(self.verifier, api.review_supplier_change, name, "Confirmed", "Called", number="+20 100 000 0001")
+        self._as(self.owner, api.decide_supplier_change, name, "Approved", "ok")
+        return frappe.db.get_value(api.SUPPLIER, name, "applied_account")
+
+    def _payments(self, supplier, account):
+        party = {"party_type": "Supplier", "party": supplier}
+        cash = frappe._dict(name="Demo Cash " + self.key)
+        if not frappe.db.exists("Account", cash.name):
+            doc = frappe.new_doc("Account")
+            doc.update({"name": cash.name, "account_name": cash.name, "account_type": "Cash"})
+            doc.db_insert()
+        yield frappe.get_doc({"doctype": "Payment Entry", **party, "payment_type": "Pay", "party_bank_account": account})
+        yield frappe.get_doc({"doctype": "Payment Request", **party, "payment_request_type": "Outward", "bank_account": account})
+        yield frappe.get_doc({"doctype": "Payment Order", "references": [{"supplier": supplier, "bank_account": account}]})
+        yield frappe.get_doc({"doctype": "Journal Entry", "accounts": [
+            {**party, "bank_account": account, "debit_in_account_currency": 5}, {"account": cash.name, "credit_in_account_currency": 5}]})
+
+    def _all_refused(self, supplier, account):
+        for doc in self._payments(supplier, account):
+            with self.subTest(doc.doctype), self.assertRaises(frappe.PermissionError):
+                guard_payment(doc)
+
     def test_a_payment_names_only_an_approved_account_of_that_supplier(self):
         supplier, other = self._supplier(), self._supplier()
-        mine, theirs = (frappe.db.get_value("Bank Account", {"party": name}) for name in (supplier, other))
+        old = frappe.db.get_value("Bank Account", {"party": supplier})
+        self._all_refused(supplier, old)  # on file since before the guards, and nobody approved it
+        mine, theirs = self._approved(supplier), self._approved(other)
         loose = frappe.get_doc({"doctype": "Bank Account", "account_name": "Loose " + self.key, "bank": "EGID Test Bank", "iban": IBAN}).insert(ignore_permissions=True).name
-
-        def payments(account):
-            party = {"party_type": "Supplier", "party": supplier}
-            yield frappe.get_doc({"doctype": "Payment Entry", **party, "party_bank_account": account})
-            yield frappe.get_doc({"doctype": "Payment Request", **party, "payment_request_type": "Outward", "bank_account": account})
-            yield frappe.get_doc({"doctype": "Payment Order", "references": [{"supplier": supplier, "bank_account": account}]})
-            yield frappe.get_doc({"doctype": "Journal Entry", "accounts": [{**party, "bank_account": account}]})
-
-        for doc in payments(mine):
+        for doc in self._payments(supplier, mine):
             guard_payment(doc)
-            self.assertIn("egid_core.master_data.guard_payment", frappe.get_doc_hooks()[doc.doctype]["validate"])
-        frappe.db.set_value("Bank Account", theirs, "disabled", 0)
-        for account in (theirs, loose):
-            for doc in payments(account):
-                with self.subTest(doc.doctype), self.assertRaises(frappe.PermissionError):
-                    guard_payment(doc)
-        frappe.db.set_value("Bank Account", mine, "disabled", 1)
-        for doc in payments(mine):
-            self.assertRaises(frappe.PermissionError, guard_payment, doc)
+            for moment in ("validate", "on_submit", "before_update_after_submit"):
+                self.assertIn("egid_core.master_data.guard_payment", frappe.get_doc_hooks()[doc.doctype][moment])
+        for account in (old, theirs, loose, None, "", "No such account"):
+            self._all_refused(supplier, account)
+        self._all_refused(None, mine)
+        for field, value in (("iban", OLD_IBAN), ("bank_account_no", "9"), ("party", other), ("disabled", 1)):
+            before = frappe.db.get_value("Bank Account", mine, field)
+            frappe.db.set_value("Bank Account", mine, field, value)
+            self._all_refused(supplier, mine)
+            frappe.db.set_value("Bank Account", mine, field, before)
+        for doc in self._payments(supplier, mine):
+            guard_payment(doc)
+
+    def test_other_ways_to_pay_a_supplier(self):
+        supplier = self._supplier()
+        account = self._approved(supplier)
+        request = frappe.get_doc({"doctype": "Payment Request", "party_type": "Supplier", "party": supplier, "bank_account": account, "bank_account_no": "typed"})
+        guard_payment(request)
+        self.assertFalse(request.bank_account_no)
+        self.assertRaises(frappe.PermissionError, guard_payment, frappe.get_doc({"doctype": "Purchase Invoice", "supplier": supplier, "is_paid": 1}))
+        guard_payment(frappe.get_doc({"doctype": "Purchase Invoice", "supplier": supplier}))
+        guard_payment(frappe.get_doc({"doctype": "Payment Entry", "party_type": "Supplier", "party": supplier, "payment_type": "Receive"}))
+        entry = list(self._payments(supplier, None))[3]
+        entry.accounts[1].account = None  # no money leaves, so no bank account is needed
+        guard_payment(entry)
+
+    def test_the_report_tells_which_supplier_accounts_nobody_approved(self):
+        from egid_core.egid_finance.report.egid_supplier_accounts.egid_supplier_accounts import execute
+
+        supplier = self._supplier()
+        old = frappe.db.get_value("Bank Account", {"party": supplier})
+        states = lambda: {row["account"]: row["state"] for row in execute()[1] if row["supplier"] == supplier}
+        with patch("egid_core.egid_finance.report.egid_supplier_accounts.egid_supplier_accounts._", lambda text: text):
+            self.assertEqual(states(), {old: "Never Approved"})
+            new = self._approved(supplier)
+            self.assertEqual(states(), {old: "Closed", new: "Approved"})
+            frappe.db.set_value("Bank Account", new, "iban", OLD_IBAN)
+            self.assertEqual(states()[new], "Changed After Approval")
 
     def test_a_decision_on_old_data_is_refused(self):
         supplier = self._supplier()

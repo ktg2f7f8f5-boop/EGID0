@@ -2383,3 +2383,10 @@ Brokerage Deal,صفقة وساطة
 Account Name,اسم الحساب
 The account behind this job was stopped.,تم إيقاف الحساب صاحب هذه المهمة.
 This bank account is not an approved account of this supplier.,هذا الحساب البنكي ليس حسابًا معتمدًا لهذا المورد.
+A payment to a supplier needs the supplier and its approved bank account.,الدفع لمورد يحتاج المورد وحسابه البنكي المعتمد.
+Pay a supplier through a payment entry that names its approved bank account.,ادفع للمورد من خلال سند دفع فيه حسابه البنكي المعتمد.
+EGID Supplier Accounts,حسابات الموردين البنكية
+Never Approved,لم يُعتمد
+Changed After Approval,تغيّر بعد الاعتماد
+Created On,تاريخ الإنشاء
+Supplier bank accounts with no valid approval,حسابات موردين بنكية بلا موافقة سارية

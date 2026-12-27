@@ -10,12 +10,14 @@ Frappe checks that an account is enabled only at sign-in, so an open session out
 """
 import json
 from contextlib import suppress
+from datetime import timezone
 
 import frappe
 import redis
 from frappe import _
 from frappe.sessions import delete_session
 from frappe.utils import cint
+from rq import Queue, get_current_job
 from werkzeug.exceptions import HTTPException
 
 from egid_core import session_permits as permits
@@ -24,6 +26,7 @@ from egid_core import session_permits as permits
 # Frappe answers this one also for an account that may only sign in from some addresses.
 LIVE_ACCOUNT_PATH = "/api/method/frappe.realtime.get_user_info"
 DATA_PATHS = ("/api", "/private", "/backups")
+ORIGIN = "egid_origin"
 READING = ("GET", "HEAD", "OPTIONS")
 
 
@@ -114,6 +117,8 @@ def before_account_enabled(doc, method=None):
 def after_account_change(doc, method=None):
     """User on_update: a disabled account keeps no session."""
     previous = doc.get_doc_before_save()
+    if cint(doc.enabled) and doc.name not in ("Administrator", "Guest") and (not previous or not cint(previous.enabled)):
+        permits.renew_account_permit(doc.name)
     if not previous:
         return
     stopped = bool(cint(previous.enabled) and not cint(doc.enabled))
@@ -147,6 +152,8 @@ def after_sign_in(login_manager=None):
     if access:
         _confirm(access)
     permits.grant(current.sid_hash, {user, *(access.accounts if access else ())})
+    if user != "Administrator":
+        permits.renew_account_permit(user)
     # Frappe has just stored the session by itself. Until this is stored too, the session cannot be used.
     frappe.db.commit()
 
@@ -185,7 +192,12 @@ def guard_token():
     if user in ("", "Guest"):
         return
     if _enabled(user):
+        permit = None if user == "Administrator" else permits.account_permit(user)
+        if not (permit and permit.account) and user != "Administrator" and not frappe.flags.read_only:
+            permit = permits.renew_account_permit(user)  # opened again in the database, and a key never signs in
+            frappe.db.commit()
         _watch_writes(user, {user})
+        frappe.local.egid_access.permits = {user: permit.id} if permit and permit.account else None
         return
     frappe.set_user("Guest")
     raise frappe.AuthenticationError(_("Your session has ended. Sign in again."))
@@ -216,7 +228,8 @@ def _watch_writes(user, accounts, sid_hash=None):
 def _confirm(access):
     """Inside the transaction that is about to be stored. The locks last until it is, so nothing changes in between."""
     open_accounts = permits.hold_accounts(access.accounts)
-    if not access.own_stop and (open_accounts != access.accounts or (access.sid and permits.hold_permits(access.sid) != access.accounts)):
+    if not access.own_stop and (open_accounts != access.accounts or (access.sid and permits.hold_permits(access.sid) != access.accounts)
+                                or (access.permits and not _same_permits(access))):
         frappe.db.rollback()
         raise AccessEnded(401, "SessionExpired", _("Your session has ended. Sign in again."))
     if access.roles and not access.roles <= _roles(access.user, "lock in share mode"):
@@ -224,17 +237,74 @@ def _confirm(access):
         raise AccessEnded(403, "PermissionError", _("Your permissions changed while this was being saved. Nothing was saved. Open the page again."))
 
 
-def guard_job(method=None, kwargs=None, transaction_type=None):
-    """before_job: work that a stopped account left in the queue does not run, and what is running is not stored."""
-    user = frappe.local.job.user
-    if user in (None, "", "Guest", "Administrator"):
+def _queued():
+    """When this job was queued, and the person behind it."""
+    job = get_current_job()
+    return (job.created_at.replace(tzinfo=job.created_at.tzinfo or timezone.utc).timestamp(), job.meta.get(ORIGIN)) if job else (None, None)
+
+
+def _same_permits(access):
+    for user, permit in access.permits.items():
+        current = permits.account_permit(user, "lock in share mode")
+        if not current or not current.account or current.id != permit:
+            return False
+    return True
+
+
+def _stamp_origin():
+    """Frappe notes on a job only the user of that moment. Code that switched to Administrator would hide the person who asked,
+    so the person of the request or job that queued it is noted too, and passes on to the jobs that this job queues."""
+    store = Queue.enqueue_call
+    if getattr(store, "egid", False):
         return
-    if not _enabled(user):
+
+    def enqueue_call(self, *args, meta=None, **kwargs):
+        access = getattr(frappe.local, "egid_access", None)
+        if access:
+            meta = {**(meta or {}), ORIGIN: access.user}
+        return store(self, *args, meta=meta, **kwargs)
+
+    enqueue_call.egid = True
+    Queue.enqueue_call = enqueue_call
+
+
+_stamp_origin()
+
+
+def _stopped_since(user, queued):
+    permit = permits.account_permit(user)
+    return not _enabled(user) or bool(permit and (not permit.account or (queued and permit.since > queued)))
+
+
+def guard_job(method=None, kwargs=None, transaction_type=None):
+    """before_job: work belongs to the account that queued it, as that account was then. A stop ends it, also when the account
+    is opened again before the job starts. What is running is not stored."""
+    user = frappe.local.job.user
+    if user == "Administrator" and (kwargs or {}).get("scheduled_job_type"):
+        _pause_repeated_work()
+    queued, origin = _queued()
+    people = sorted({user, origin} - {None, "", "Guest", "Administrator"})
+    if not people:
+        return  # the scheduler's own work, or a visitor's: no account to stop
+    if any(_stopped_since(person, queued) for person in people):
         frappe.log_error(title="A queued job of a stopped account was refused", message=method)
         frappe.db.commit()
         raise frappe.PermissionError(_("The account behind this job was stopped."))
-    _watch_writes(user, {user})
-    frappe.local.egid_access.roles = None
+    held = {person: permits.renew_account_permit(person).id for person in people}
+    frappe.db.commit()
+    _watch_writes(origin or user, set(people))
+    frappe.local.egid_access.update(roles=None, permits=held)
+
+
+def _pause_repeated_work():
+    """The scheduler runs as Administrator, also for work that a person set up. When that person's account is stopped, the work pauses
+    until somebody turns it on again."""
+    for doctype, person, field, on, off in (("Auto Repeat", "owner", "disabled", 0, 1), ("Auto Email Report", "user", "enabled", 1, 0)):
+        for name in frappe.db.sql_list(f"""select r.name from `tab{doctype}` r join `tabUser` u on u.name = r.`{person}`
+                where r.`{field}` = %s and u.enabled = 0 and u.name != 'Administrator'""", on):
+            frappe.db.set_value(doctype, name, {field: off, **({"status": "Disabled"} if doctype == "Auto Repeat" else {})})
+            frappe.log_error(title="Repeated work of a stopped account was paused", message=f"{doctype} {name}")
+    frappe.db.commit()
 
 
 def after_job(method=None, kwargs=None, result=None, transaction_type=None):

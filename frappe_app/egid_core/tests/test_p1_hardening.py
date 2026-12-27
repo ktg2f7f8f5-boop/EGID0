@@ -122,6 +122,10 @@ class TestAssetInquiryCombinedStaffRoles(unittest.TestCase):
 
 
 class TestPrivateRequestUpload(unittest.TestCase):
+    def setUp(self):
+        # Texts are read once here, so that a mock below never meets a cold cache.
+        frappe._("Not permitted")
+
     def test_finance_field_requires_finance_guard_before_file_save(self):
         for role in ("EGID Project Manager", "EGID Client"):
             with self.subTest(role=role):

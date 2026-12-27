@@ -109,7 +109,8 @@ doc_events = {
     "Supplier": {"validate": "egid_core.master_data.guard_supplier", "before_rename": "egid_core.master_data.guard_merge"},
     "Bank Account": {"validate": "egid_core.master_data.guard_bank_account", "on_trash": "egid_core.master_data.guard_bank_account_delete",
                      "before_rename": "egid_core.master_data.guard_merge"},
-    **{doctype: {"validate": "egid_core.master_data.guard_payment"} for doctype in ("Payment Entry", "Payment Request", "Payment Order", "Journal Entry")},
+    **{doctype: dict.fromkeys(("validate", "on_submit", "before_update_after_submit"), "egid_core.master_data.guard_payment")
+       for doctype in ("Payment Entry", "Payment Request", "Payment Order", "Journal Entry", "Purchase Invoice")},
     # Every EGID record writes its steps to the append-only governance log.
     **{
         doctype: {"on_update": "egid_core.governance.record_save", "after_delete": "egid_core.governance.record_delete"}
@@ -140,7 +141,7 @@ before_request = ["egid_core.sign_in_guard.set_visitor_address", "egid_core.bot_
 auth_hooks = ["egid_core.bot_shield.guard_api_keys", "egid_core.account_sessions.guard_token"]
 before_job = ["egid_core.account_sessions.guard_job"]
 after_job = ["egid_core.account_sessions.after_job"]
-after_request = ["egid_core.http_headers.apply", "egid_core.account_sessions.after_request"]
+after_request = ["egid_core.http_headers.apply", "egid_core.bot_shield.record_key_use", "egid_core.account_sessions.after_request"]
 
 standard_portal_menu_items = [
     {

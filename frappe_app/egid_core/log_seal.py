@@ -30,7 +30,9 @@ def _seals():
 
 def seal_log(until=None):
     """One hour stays open, so an action that is still being saved is never sealed out."""
-    last = next(reversed(_seals()), None)
+    # One at a time: two seals over the same hours would look like a broken log.
+    frappe.db.sql("select name from `tabDocType` where name = %s for update", SEAL)
+    last = next(iter(frappe.db.sql(f"select sealed_until, digest from `tab{SEAL}` order by sealed_until desc limit 1 for update", as_dict=True)), None)
     start = last.sealed_until if last else get_datetime("2000-01-01")
     end = get_datetime(until) if until else add_to_date(now_datetime(), hours=-1)
     if end <= start:

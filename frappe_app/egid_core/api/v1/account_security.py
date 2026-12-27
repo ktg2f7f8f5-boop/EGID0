@@ -9,6 +9,7 @@ from frappe.rate_limiter import rate_limit
 from egid_core.account_phone import normalize_phone
 
 CODE_SECONDS = 600
+TICKET_SECONDS = 8 * 86400  # longer than a failed job stays in the queue
 MAX_TRIES = 5
 CODES_PER_HOUR = 3
 # Staff accounts reset by email only: a stolen SIM card must never open an internal account.
@@ -63,11 +64,14 @@ def request_phone_code(phone):
     if not _sms_ready():
         frappe.throw(_("Recovery by phone is not active yet. Use your email or contact EGID."))
     if _count(f"egid:phone-recovery-sent:{phone}", 3600) <= CODES_PER_HOUR:
-        frappe.enqueue(send_phone_code, queue="short", phone=phone)
+        frappe.enqueue(send_phone_code, queue="short", phone=phone, ticket=frappe.generate_hash())
     return {"message": _("If this phone belongs to an account, a code was sent to it. The code works for 10 minutes.")}
 
 
-def send_phone_code(phone):
+def send_phone_code(phone, ticket):
+    """One message for each request. A job that runs again, after a crash or by hand, finds its ticket used; the person asks again."""
+    if not frappe.cache.set(frappe.cache.make_key(f"egid:phone-code-ticket:{ticket}"), 1, nx=True, ex=TICKET_SECONDS):
+        return
     user = _account(phone)
     if not user:
         return

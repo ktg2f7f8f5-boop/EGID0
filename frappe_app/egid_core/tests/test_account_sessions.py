@@ -1,5 +1,6 @@
 """A stopped account keeps no open session. The same rules run over real HTTP sessions in tenant_acceptance.py (S01-S11)."""
 import json
+import time
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
@@ -291,6 +292,74 @@ class TestAccountSessions(FrappeTestCase):
         with patch("frappe.utils.now", work), patch("time.sleep"):
             self.assertRaises(frappe.PermissionError, self._job, "frappe.utils.now")
         self.assertEqual(len(tries), 1)
+
+    def test_work_queued_before_a_stop_stays_ended_when_the_account_opens_again(self):
+        self.addCleanup(frappe.set_user, "Administrator")
+        run = "frappe.utils.now"
+        permits.renew_account_permit(self.user)
+        for stop in (lambda on: frappe.db.set_value("User", self.user, "enabled", on), self._switch):
+            queued = time.time()
+            stop(0)
+            stop(1)
+            for _again in range(2):
+                with patch.object(sessions, "_queued", return_value=(queued, None)):
+                    self.assertRaises(frappe.PermissionError, self._job, run)
+                permits.renew_account_permit(self.user)  # as a new sign-in does
+            with patch.object(sessions, "_queued", return_value=(time.time(), None)):
+                self.assertTrue(self._job(run))
+
+    def _switch(self, on):
+        doc = frappe.get_doc("User", self.user)
+        doc.enabled = on
+        doc.save(ignore_permissions=True)
+
+    def test_a_running_job_does_not_outlive_a_stop_that_was_taken_back(self):
+        frappe.local.job = frappe._dict(user=self.user)
+        sessions.guard_job("demo")
+        access = frappe.local.egid_access
+        sessions._confirm(access)
+        frappe.local.egid_access = None  # the stop comes from somebody else's request
+        self._switch(0)
+        self._switch(1)
+        with patch.object(frappe.db, "rollback"):
+            self.assertRaises(sessions.AccessEnded, sessions._confirm, access)
+
+    def test_a_job_under_another_name_keeps_the_person_who_asked(self):
+        self.addCleanup(frappe.set_user, "Administrator")
+        frappe.local.egid_access = frappe._dict(user=self.user)
+        with patch("rq.Queue.create_job", side_effect=RuntimeError) as create:
+            self.assertRaises(RuntimeError, sessions.Queue.enqueue_call, sessions.Queue("demo", connection=MagicMock()), "demo")
+        self.assertIn({sessions.ORIGIN: self.user}, [*create.call_args.args, *create.call_args.kwargs.values()])
+        frappe.local.egid_access = None
+        frappe.local.job = frappe._dict(user="Administrator")
+        with patch.object(sessions, "_queued", return_value=(time.time(), self.user)):
+            sessions.guard_job("demo")
+            self.assertEqual(frappe.local.egid_access.accounts, {self.user})
+            frappe.db.set_value("User", self.user, "enabled", 0)
+            self.assertRaises(frappe.PermissionError, sessions.guard_job, "demo")
+
+    def test_tidying_up_keeps_the_permit_of_the_account(self):
+        permit = permits.renew_account_permit(self.user)
+        permits.forget_signed_out()
+        self.assertEqual(permits.account_permit(self.user).id, permit.id)
+
+    def test_repeated_work_of_a_stopped_account_pauses(self):
+        def report(user):
+            doc = frappe.new_doc("Auto Email Report")
+            doc.update({"name": frappe.generate_hash(), "user": user, "enabled": 1})
+            doc.db_insert()
+            return doc.name
+
+        mine, other = report(self.user), report(self.other)
+        repeat = frappe.new_doc("Auto Repeat")
+        repeat.update({"name": frappe.generate_hash(), "reference_doctype": "ToDo", "status": "Active"})
+        repeat.db_insert()
+        frappe.db.set_value("Auto Repeat", repeat.name, "owner", self.user)
+        frappe.db.set_value("User", self.user, "enabled", 0)
+        frappe.local.job = frappe._dict(user="Administrator")
+        sessions.guard_job("run", kwargs={"scheduled_job_type": "demo"})
+        self.assertEqual([frappe.db.get_value("Auto Email Report", name, "enabled") for name in (mine, other)], [0, 1])
+        self.assertEqual(frappe.db.get_value("Auto Repeat", repeat.name, ["disabled", "status"]), (1, "Disabled"))
 
     def test_a_running_job_stores_nothing_once_its_account_is_stopped(self):
         frappe.local.job = frappe._dict(user=self.user)

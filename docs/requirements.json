@@ -353,11 +353,12 @@
     "frappe_app/egid_core/egid_finance/doctype/egid_supplier_change"
    ],
    "test_evidence": [
-    "frappe_app/egid_core/tests/test_master_data.py"
+    "frappe_app/egid_core/tests/test_master_data.py",
+    "frappe_app/egid_core/tests/payment_acceptance.py"
    ],
    "dependencies": [],
-   "risk": "Accounts from before the guards need one review before the first payment",
-   "next_action": "Owner tries it on a running site and accepts it",
+   "risk": "Each account from before the guards needs its own approval before it can be paid",
+   "next_action": "Owner decides who pays, tries it on a running site and accepts it",
    "acceptance_criteria": "No one person can change where a supplier is paid"
   },
   {

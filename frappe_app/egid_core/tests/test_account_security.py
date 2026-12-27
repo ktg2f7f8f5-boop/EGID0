@@ -34,7 +34,7 @@ class TestAccountSecurity(FrappeTestCase):
 
     def _code(self):
         with patch(SEND) as sent:
-            api.send_phone_code(self.phone)
+            api.send_phone_code(self.phone, frappe.generate_hash())
         return sent.call_args.args[1]["text"].split(": ", 1)[1][:6] if sent.called else None
 
     def test_every_way_to_write_a_phone_gives_one_form(self):
@@ -56,6 +56,17 @@ class TestAccountSecurity(FrappeTestCase):
         self.assertTrue(link.startswith("/update-password?key="))
         self.assertEqual(frappe.db.get_value("User", user.name, "reset_password_key"), frappe.utils.sha256_hash(link.split("key=")[1]))
         self.assertRaises(frappe.ValidationError, api.confirm_phone_code, self.phone, code)
+
+    def test_the_same_job_sends_its_code_once(self):
+        self._user("EGID Client", mobile_no=self.phone)
+        self._sms()
+        ticket = frappe.generate_hash()
+        with patch(SEND) as sent:
+            for _again in range(3):
+                api.send_phone_code(self.phone, ticket)
+            self.assertEqual(sent.call_count, 1)
+            api.send_phone_code(self.phone, frappe.generate_hash())
+            self.assertEqual(sent.call_count, 2)
 
     def test_guessing_stops_the_code(self):
         self._user("EGID Client", mobile_no=self.phone)
@@ -81,7 +92,10 @@ class TestAccountSecurity(FrappeTestCase):
         client.save()
         with patch.object(frappe, "enqueue") as again:
             self.assertEqual(api.request_phone_code(self.phone), unknown)
+        tickets = [call.call_args.kwargs.pop("ticket") for call in (queued, again)]
         self.assertEqual(queued.call_args, again.call_args)
+        self.assertNotEqual(*tickets)  # each request has its own, and nothing in it tells the two apart
+        self.assertEqual(*map(len, tickets))
         with patch.object(frappe, "enqueue") as limited:
             for _attempt in range(3):
                 api.request_phone_code(self.phone)

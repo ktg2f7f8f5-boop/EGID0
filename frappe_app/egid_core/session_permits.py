@@ -8,6 +8,8 @@ Opening the account again does not fill it, so a session that was open before st
 Why not a trigger: a trigger is stored with the name of its database user, and a backup that holds one cannot be restored
 under another database user. A foreign key can.
 """
+import time
+
 import frappe
 from frappe import _
 from frappe.utils import add_to_date, now_datetime
@@ -23,6 +25,7 @@ def ensure_table():
     if not frappe.db.sql("show index from `tabUser` where Key_name=%s", ACCOUNT_INDEX):
         frappe.db.sql_ddl(f"alter table `tabUser` add index `{ACCOUNT_INDEX}` (`name`, `enabled`)")
     if frappe.db.sql("show tables like %s", TABLE.replace("_", r"\_")):
+        frappe.db.sql_ddl(f"alter table `{TABLE}` add column if not exists since double null")
         return
     kind = {row.Field: row for row in frappe.db.sql("show full columns from `tabUser` where Field in ('name', 'enabled')", as_dict=True)}
     # Both sides of a foreign key need exactly the same column types.
@@ -31,6 +34,7 @@ def ensure_table():
         sid varchar(255) not null,
         account {kind["name"].Type} collate {kind["name"].Collation} null,
         enabled {kind["enabled"].Type} null,
+        since double null,
         key sid (sid),
         constraint `egid_permit_account` foreign key (account, enabled) references `tabUser` (`name`, `enabled`)
             on update set null on delete set null
@@ -47,6 +51,27 @@ def grant(sid_hash, accounts):
     frappe.db.sql(f"""insert into `{TABLE}` (sid, account, enabled)
         select %s, name, enabled from `tabUser` where name in %s and (enabled = 1 or name = 'Administrator') order by name""",
         (sid_hash, tuple(accounts)))
+
+
+def _account_key(user):
+    return "account:" + user  # never a session: those are hashes
+
+
+def account_permit(user, lock=""):
+    """The permit of the account itself, which its queued work depends on. Any stop empties it, as it empties those of sessions."""
+    rows = frappe.db.sql(f"select id, account, since from `{TABLE}` where sid = %s order by id desc limit 1 {lock}", _account_key(user), as_dict=True)
+    return rows[0] if rows else None
+
+
+def renew_account_permit(user):
+    """The account is open. Work that was queued before an earlier stop is older than this new permit."""
+    current = account_permit(user, "for update")
+    if current and current.account:
+        return current
+    frappe.db.sql(f"delete from `{TABLE}` where sid = %s", _account_key(user))
+    frappe.db.sql(f"insert into `{TABLE}` (sid, account, enabled, since) select %s, name, enabled, %s from `tabUser` where name = %s and enabled = 1",
+                  (_account_key(user), time.time(), user))
+    return account_permit(user, "for update")
 
 
 def read(sid_hash):
@@ -103,4 +128,4 @@ def forget(sid_hashes):
 
 def forget_signed_out():
     """Rows of sessions that ended by signing out or by time."""
-    frappe.db.sql(f"delete p from `{TABLE}` p left join `tabSessions` s on s.sid = p.sid where s.sid is null")
+    frappe.db.sql(f"delete p from `{TABLE}` p left join `tabSessions` s on s.sid = p.sid where s.sid is null and p.sid not like 'account:%'")
