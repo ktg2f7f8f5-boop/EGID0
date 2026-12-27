@@ -7,10 +7,12 @@ import frappe
 from frappe import _
 from frappe.utils import add_to_date, get_datetime, now_datetime
 
+from egid_core.egid_governance.doctype.egid_governance_log.egid_governance_log import WRITER
 from egid_core.governance import LOG
 
 SEAL = "EGID Log Seal"
 FIELDS = ("name", "creation", "logged_at", "action", "record_type", "record_name", "user", "roles", "changes", "edited_fields", "reason_recorded")
+REFUSED = ("rule", "reason", "operation", "channel", "target_account", "request_id")  # sealed for refusals only, so that older seals still match
 
 
 def _digest(start, end, previous):
@@ -18,9 +20,10 @@ def _digest(start, end, previous):
     from frappe.utils.password import get_encryption_key
 
     seal = hmac.new(get_encryption_key().encode(), (previous or "").encode(), hashlib.sha256)
-    rows = frappe.get_all(LOG, filters=[["creation", ">", start], ["creation", "<=", end]], fields=list(FIELDS), order_by="creation asc, name asc", limit=0)
+    rows = frappe.get_all(LOG, filters=[["creation", ">", start], ["creation", "<=", end]], fields=[*FIELDS, *REFUSED], order_by="creation asc, name asc", limit=0)
     for row in rows:
-        seal.update(json.dumps([str(row[field] or "") for field in FIELDS], ensure_ascii=False).encode())
+        fields = (*FIELDS, *REFUSED) if row.action == "Refused" else FIELDS
+        seal.update(json.dumps([str(row[field] or "") for field in fields], ensure_ascii=False).encode())
     return seal.hexdigest(), len(rows)
 
 
@@ -40,7 +43,9 @@ def seal_log(until=None):
     digest, entries = _digest(start, end, last and last.digest)
     if not entries:
         return None
-    return frappe.get_doc({"doctype": SEAL, "sealed_from": start, "sealed_until": end, "entries": entries, "digest": digest}).insert(ignore_permissions=True).name
+    seal = frappe.get_doc({"doctype": SEAL, "sealed_from": start, "sealed_until": end, "entries": entries, "digest": digest})
+    seal.flags.writer = WRITER
+    return seal.insert(ignore_permissions=True).name
 
 
 @frappe.whitelist(methods=["GET"])

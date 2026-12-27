@@ -123,7 +123,10 @@ def recorded(guard):
 
 
 def record_refusal(action, reason, doc=None):
+    from egid_core import refusals
+
     user = frappe.session.user
+    refusals.record(action, reason, doc)
     _record_denial(action, user, _roles_for(user), frappe.utils.strip_html(reason), f"{doc.doctype} {doc.name or '(new)'}" if doc else None)
 
 
@@ -156,6 +159,9 @@ def _record_denial(action, user, roles, reason, record=None):
 
 
 def _deny(action, user, roles, reason):
+    from egid_core import refusals
+
+    refusals.record(action, reason, user=user, roles=roles)
     _record_denial(action, user, roles, reason)
     frappe.throw(
         _("غير مصرح بتنفيذ هذا الإجراء وفق ضوابط فصل المهام في EGID."),
