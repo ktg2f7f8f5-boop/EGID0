@@ -926,6 +926,7 @@ Invalid brokerage case status transition.,انتقال حالة الوساطة �
 Invalid content change.,تعديل المحتوى غير صالح.
 Invalid offer status transition.,انتقال حالة العرض غير صالح.
 Invalid request details.,بيانات الطلب غير صحيحة.
+Invalid request.,الطلب غير صالح.
 Invalid requirement details.,بيانات الاحتياج غير صالحة.
 Invalid review queue limit.,حد قائمة المراجعة غير صالح.
 Invalid viewing status transition.,انتقال حالة المعاينة غير صالح.
@@ -2302,3 +2303,5 @@ Stopped: {0},تم إيقاف: {0}
 These words go to an outside engine. Remove contact details and the names of clients and companies first.,هذا النص يخرج إلى محرك خارجي. احذف منه أولًا بيانات التواصل وأسماء العملاء والشركات.
 Your session has ended. Sign in again.,انتهت جلستك. سجّل الدخول مرة أخرى.
 This code was already used. Wait for the next one.,هذا الكود استُخدم من قبل. انتظر الكود التالي.
+"Your permissions changed while this was being saved. Nothing was saved. Open the page again.",تغيّرت صلاحياتك أثناء الحفظ. لم يُحفظ شيء. افتح الصفحة مرة أخرى.
+EGID needs a MariaDB database.,يحتاج نظام EGID إلى قاعدة بيانات MariaDB.

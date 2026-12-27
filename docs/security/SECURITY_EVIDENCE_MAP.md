@@ -14,7 +14,7 @@ A passing test proves the case that it checks, not the absence of every weakness
 | Client uploads are refused by default | `hooks.py`, `privacy.py` | `test_external_upload_denied.py` |
 | Evidence files are private | record controllers | `test_egid_compliance.py`, `test_egid_project.py` |
 | Two-step sign-in and single-use recovery codes | `api/v1/account_security.py` | `test_account_security.py` |
-| A stopped account keeps no open session, also after it is enabled again | `account_sessions.py`, `hooks.py`, `frappe_app/realtime/handlers.js` | `test_account_sessions.py`, `tests/egid-live-updates.test.mjs`, `tests/tenant_acceptance.py` (S01–S08, real HTTP sessions) |
+| A stopped account keeps no open session, also after it is enabled again | `account_sessions.py`, `session_permits.py`, `hooks.py`, `frappe_app/realtime/handlers.js` | `test_account_sessions.py`, `tests/egid-live-updates.test.mjs`, `tests/tenant_acceptance.py` (S01–S11, real HTTP sessions) |
 | A two-step code signs in once, and a visitor cannot forge an address | `sign_in_guard.py` | `test_sign_in_guard.py`, `tests/tenant_acceptance.py` (L01) |
 | Only a verification officer or the system manager gives, suspends and returns the client role | `api/v1/onboarding.py` | `test_egid_client_onboarding.py`, `tests/tenant_acceptance.py` (V01) |
 | One company never reads another company's records or files | `permissions.py` | `tests/tenant_acceptance.py` (C01) |

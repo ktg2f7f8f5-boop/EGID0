@@ -7,7 +7,7 @@ One row for each part of the system, with the highest state that has evidence:
 - **IMPLEMENTED**: the code exists.
 - **TESTED**: its automated tests pass on the approved branch.
 - **VERIFIED**: someone who did not write it also read the code and the results. That reader was a second AI session, not an outside specialist.
-- **ACCEPTED**: the owner accepted it on a running site. Merging a change is not acceptance.
+- **ACCEPTED_BY_OWNER**: the owner accepted it on a running site. Merging a change is not acceptance. Nothing has this state yet.
 
 Every record here is synthetic. A passing test proves the case that it checks.
 
@@ -16,7 +16,7 @@ Every record here is synthetic. A passing test proves the case that it checks.
 | Part | State | Evidence | What is missing |
 |---|---|---|---|
 | Client registration, review, suspension, return | TESTED | `test_egid_client_onboarding.py`, V01 | acceptance |
-| Ending the sessions of a stopped account | VERIFIED | `test_account_sessions.py`, S01–S08. Read by a separate automated reviewer at `bc3fed7f` | see "Open risks" |
+| Ending the sessions of a stopped account | TESTED | `test_account_sessions.py`, S01–S11, `egid-live-updates.test.mjs`, [`security/SESSION_RISKS_R1_R4.md`](security/SESSION_RISKS_R1_R4.md). The version before this one was read by a separate automated reviewer; this one was not yet | independent review, see "Open risks" |
 | A two-step code signs in once; the address of a visitor | VERIFIED | `test_sign_in_guard.py`, L01. Read by the same reviewer at `ae3065bc` | a check of `egid_proxy_hops` on the live server |
 | Two-step sign-in and recovery codes | TESTED | `test_account_security.py` | switched on for staff on the live server |
 | Separation between clients, companies and roles | TESTED | T01–T15, C01, `security/AUTHORIZATION_MATRIX.md` | outside penetration test |
@@ -55,9 +55,15 @@ Every record here is synthetic. A passing test proves the case that it checks.
 
 ## Open risks
 
-1. A request that is already running when an account is stopped can finish.
-2. A live connection that opens at the same moment, or was opened as another user, can last up to five minutes.
-3. An account that is stopped and opened again by direct database writes, with no request in between, keeps its session.
-4. If C was opened from B, and B from A, and A is stopped by a direct database write, C works until a session of A or B is used.
-5. The live part needs Frappe's Node server. The optional Python server has no EGID handler.
-6. `egid_proxy_hops` has to match the real servers, and can only be checked there.
+R1 to R4 have a fix that is TESTED. They close when someone independent has read it and the owner accepts it.
+[`security/SESSION_RISKS_R1_R4.md`](security/SESSION_RISKS_R1_R4.md) shows each one before and after.
+
+| Risk | State | What is left |
+|---|---|---|
+| R1. A request that is running when its account is stopped can finish | TESTED: nothing is stored | Reading is not stopped. A background job that was already queued still runs |
+| R2. A live connection outlives its account | TESTED: closes at once, or within seconds after a stop in the database | The database cannot send a message, so that case waits for the next question (every 2 seconds) |
+| R3. Stopped and opened again in the database, with no request in between | TESTED: the database ends the session in the same transaction | Someone who switches off foreign keys in the database goes around it |
+| R4. A session opened through several users | TESTED: every account behind it counts | Only Administrator can open such a session today |
+| R5. The live part needs Frappe's Node server | OPEN | The optional Python server has no EGID handler. Do not run it |
+| R6. `egid_proxy_hops` has to match the real servers | OPEN | Can only be checked there |
+| R7. No outside penetration test | OPEN | outside specialist |

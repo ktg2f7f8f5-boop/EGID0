@@ -4,6 +4,7 @@ from pathlib import Path
 import frappe
 from frappe import _
 
+from egid_core.session_permits import ensure_table
 from egid_core.workflow_flags import preserve_workflow_flags
 
 
@@ -280,12 +281,14 @@ def before_install():
 
 
 def after_install():
+    ensure_table()
     ensure_roles()
     ensure_cairo_time()
 
 
 def after_migrate():
     """Restore EGID roles, seed missing unpublished service drafts and AST-18, then sync portal."""
+    ensure_table()
     ensure_cairo_time()
     ensure_phone_sign_in()
     ensure_egyptian_currency()

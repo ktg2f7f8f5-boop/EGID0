@@ -1,4 +1,4 @@
-"""Isolation T01-T15 and T15-06, ended sessions S01-S08, client role V01, two companies C01, sign-in L01 and a whole sale D01, over real HTTP sessions, on a disposable site only.
+"""Isolation T01-T15 and T15-06, ended sessions S01-S11, client role V01, two companies C01, sign-in L01 and a whole sale D01, over real HTTP sessions, on a disposable site only.
 
 Run with: bench --site <site> execute egid_core.tests.tenant_acceptance.run
 Each case signs in as real accounts, and compares the database before and after every refused write.
@@ -530,6 +530,109 @@ class Acceptance:
                 self.ended(f"{way}, enabled={value}", old)
             self.check(f"{way}: no session is stored", self.stored_sessions(email) == 0)
 
+    # -- a write that is already running, and the database as the only witness --------------
+    @staticmethod
+    def another_connection():
+        from frappe.database import get_db
+
+        conf = frappe.conf
+        other = get_db(socket=conf.db_socket, host=conf.db_host, port=conf.db_port, user=conf.db_user or conf.db_name,
+                       password=conf.db_password, cur_db_name=conf.db_name)
+        other.connect()
+        return other
+
+    @staticmethod
+    def in_database(email, *values):
+        for value in values:
+            frappe.db.set_value("User", email, "enabled", value)
+            frappe.db.commit()
+
+    def while_running(self, actor, change):
+        """The request passes every check and then waits for a record that another transaction holds. Meanwhile the account changes."""
+        record = ("ToDo", frappe.get_doc({"doctype": "ToDo", "description": "before", "allocated_to": actor.email}).insert(ignore_permissions=True).name)
+        frappe.db.commit()
+        holder, answers = self.another_connection(), []
+        holder.sql("begin")
+        holder.sql("select name from `tabToDo` where name = %s for update", record[1])
+        program = self.copy(actor)
+        request = threading.Thread(target=lambda: answers.append(program.record(*record, "PUT", json={"description": "written late"})))
+        request.start()
+        time.sleep(1)
+        waited = request.is_alive()
+        change()
+        holder.sql("rollback")
+        holder.close()
+        request.join()
+        frappe.db.rollback()
+        return waited, answers[0], frappe.db.get_value(*record, "description") == "written late"
+
+    def act_as(self, actor, email):
+        """Frappe lets only Administrator do this. The synthetic account gets the right for this one target."""
+        frappe.get_doc({"doctype": "DocShare", "user": actor.email, "share_doctype": "User", "share_name": email, "read": 1,
+                        "impersonate": 1}).insert(ignore_permissions=True)
+        frappe.db.commit()
+        inside = self.copy(actor)
+        answer = inside.call("frappe.core.doctype.user.user.impersonate", user=email, reason="Synthetic")
+        self.check("the session opens as another user", answer.status_code == 200, answer.text)
+        inside.email, inside.sid = email, {"sid": inside.http.cookies.get("sid", domain=answer.cookies.list_domains()[0])}
+        fresh = self.copy(inside)
+        fresh.sid = inside.sid
+        fresh.http.headers["X-Frappe-CSRF-Token"] = fresh.call("egid_core.api.v1.bootstrap.get_context", "GET").json()["message"]["csrf_token"] or ""
+        return fresh
+
+    def s09(self):
+        """Nothing is stored for a person who lost access while the request was running."""
+        from egid_core.account_sessions import end_sessions
+
+        def drop_role(email):
+            frappe.db.delete("Has Role", {"parent": email, "role": "System Manager"})
+            frappe.db.commit()
+
+        ways = {"stopped by an administrator": (lambda email: self.set_enabled(email, 0), 401),
+                "stopped in the database": (lambda email: self.in_database(email, 0), 401),
+                "stopped and opened again in the database": (lambda email: self.in_database(email, 0, 1), 401),
+                "signed out everywhere": (lambda email: end_sessions(email), 401),
+                "a role was taken": (drop_role, 403)}
+        for label, (change, code) in ways.items():
+            email, password = self.account("System Manager")
+            waited, answer, stored = self.while_running(self.sign_in("System Manager", email, password), lambda: change(email))
+            self.check(f"{label}: the request was running", waited)
+            self.check(f"{label}: it is refused", answer.status_code == code, answer.status_code)
+            self.check(f"{label}: nothing is stored", not stored)
+        waited, answer, stored = self.while_running(self.sign_in("System Manager", *self.account("System Manager")), lambda: None)
+        self.check("nothing changed: the same request is stored", waited and stored and answer.status_code == 200, answer.status_code)
+
+    def s10(self):
+        """Stopped and opened again in the database, with no request in between: the database alone already refuses the session."""
+        from frappe.sessions import hash_sid
+
+        from egid_core import session_permits as permits
+
+        email, password = self.account("EGID Project Manager")
+        old = [self.sign_in("EGID Project Manager", email, password) for _ in range(3)]
+        hashes = {hash_sid(actor.sid["sid"]) for actor in old}
+        self.check("all three sessions are usable", not permits.ended(hashes))
+        self.in_database(email, 0, 1)
+        self.check("all three have ended before any request", permits.ended(hashes) == hashes)
+        for number, actor in enumerate(old, 1):
+            self.ended(f"session {number}", actor)
+        self.works("the person signs in again", self.sign_in("EGID Project Manager", email, password))
+
+    def s11(self):
+        """A opened B, and B opened C. Whoever of them is stopped, however briefly, C ends. What B and C opened themselves stays."""
+        for label, position, values in (("the first is stopped", 0, (0,)), ("the first is stopped and opened again", 0, (0, 1)),
+                                        ("the second is stopped and opened again", 1, (0, 1))):
+            people = [self.account("System Manager") for _ in range(3)]
+            first = self.sign_in("System Manager", *people[0])
+            second = self.act_as(first, people[1][0])
+            third = self.act_as(second, people[2][0])
+            own = self.sign_in("System Manager", *people[2])
+            self.works(f"{label}: works before", third)
+            self.in_database(people[position][0], *values)
+            self.ended(f"{label}: the session as the third", third)
+            self.ended(f"{label}: the session as the second", second)
+            self.works(f"{label}: the third person's own session stays", own)
+
     def v01(self):
         """A verification officer approves, suspends and returns a client, and gets no other hold on accounts."""
         api, officer = "egid_core.api.v1.onboarding.", self.actors["verifier"]
@@ -782,7 +885,7 @@ def run():
     for number in range(1, 17):
         suite.case = f"T{number:02d}" if number < 16 else "T15-06"
         getattr(suite, suite.case.lower().replace("-", "_"))()
-    for case in [f"S{number:02d}" for number in range(1, 9)] + ["V01", "C01", "L01", "D01"]:
+    for case in [f"S{number:02d}" for number in range(1, 12)] + ["V01", "C01", "L01", "D01"]:
         suite.case = case
         getattr(suite, suite.case.lower())()
     summary = {case: {"checks": len(rows), "failed": [row for row in rows if not row["passed"]]} for case, rows in suite.results.items()}

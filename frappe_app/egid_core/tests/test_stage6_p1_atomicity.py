@@ -163,9 +163,12 @@ class TestStage6P1Atomicity(FrappeTestCase):
     def _create_session_cookie(self, user):
         from frappe.sessions import Session
 
+        from egid_core import session_permits
+
         original_user = frappe.session.user
         try:
             sess = Session(user=user)
+            session_permits.grant(sess.sid_hash, {user})  # signing in does this
             return sess.sid
         finally:
             frappe.set_user(original_user)

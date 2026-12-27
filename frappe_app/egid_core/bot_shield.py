@@ -16,6 +16,8 @@ from frappe.utils import cint
 from frappe.website.page_renderers.base_renderer import BaseRenderer
 from werkzeug.wrappers import Response
 
+from egid_core.api.v1 import live_sessions
+
 AI_AGENTS = (
     "GPTBot", "ChatGPT-User", "OAI-SearchBot", "ClaudeBot", "Claude-User", "Claude-SearchBot", "Claude-Web", "anthropic-ai",
     "CCBot", "PerplexityBot", "Perplexity-User", "Bytespider", "Amazonbot", "meta-externalagent", "meta-externalfetcher",
@@ -54,6 +56,8 @@ def guard_request():
         if not (reading_page and cint(frappe.conf.get("egid_allow_ai_crawlers"))):
             _log("ai_agent_refused", agent)
             frappe.throw(_("Automated AI programs may not use this site."), frappe.PermissionError)
+    if path == live_sessions.PATH and live_sessions.from_live_server():
+        return  # the live-updates server on this machine, not a visitor
     if path.startswith("/api") or path == "/login":
         limit = cint(frappe.conf.get("egid_requests_per_minute")) or REQUESTS_PER_MINUTE
         user = getattr(getattr(frappe.local, "session", None), "user", None) or "Guest"
