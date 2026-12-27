@@ -81,8 +81,6 @@
 (function(){
   'use strict';
   const originalInit = window.egidInitMap;
-  /* Do not expose static or owner-submitted sample coordinates in the public preview. */
-  window.EGID_GEO = {};
 
   function isArabic(){
     return (document.documentElement.lang || 'ar').toLowerCase().startsWith('ar');
@@ -142,6 +140,9 @@
         const state = document.createElement('small');
         state.textContent = isArabic() ? 'بيانات موقع/حدود راجعتها EGID' : 'EGID-reviewed location / boundary evidence';
         popup.appendChild(state);
+        const apps = document.createElement('div');
+        apps.innerHTML = hasPin ? window.EGIDPlot.links(lat, lng, asset.asset_title || asset.name, isArabic() ? 'ar' : 'en') : '';
+        popup.appendChild(apps);
         if (hasPin) {
           const marker = window.L.marker([lat,lng]);
           marker.bindPopup(popup.cloneNode(true));

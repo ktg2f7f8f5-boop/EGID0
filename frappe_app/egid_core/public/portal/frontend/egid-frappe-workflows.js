@@ -67,6 +67,8 @@
     if (button) button.hidden = !allowed;
   }
 
+  const LICENCES = { under_review: ["قيد المراجعة", "Under review"], valid: ["سارية", "Valid"], renewed: ["مجددة", "Renewed"],
+    renewal_required: ["تحتاج تجديد", "Renewal required"], expired: ["منتهية", "Expired"], unavailable: ["غير متاحة", "Unavailable"] };
   const STRUCTURES = { Steel: ["هيكل معدني (جمالون)", "Steel"], "Reinforced Concrete": ["خرساني", "Reinforced concrete"], Mixed: ["مختلط", "Mixed"], Other: ["أخرى", "Other"] };
   function mapAsset(row) {
     const typeAr = {
@@ -122,7 +124,7 @@
       struct: (STRUCTURES[row.building_structure_type] || ["غير محدد", "Not specified"])[0],
       structEn: (STRUCTURES[row.building_structure_type] || ["غير محدد", "Not specified"])[1],
       specs: row,
-      license: row.license_status || tr("حالة الترخيص غير متاحة","Licence status unavailable"),
+      license: (LICENCES[row.license_status] || ["غير مسجلة", ""])[0], licenseEn: (LICENCES[row.license_status] || ["", "Not recorded"])[1],
       desc: row.description_ar || row.description || "",
       descEn: row.description_en || row.description || "",
       locationAddress: row.location_address || "",
@@ -145,7 +147,7 @@
       cadBoundaryReviewStatus: row.cad_boundary_review_status || "Not Submitted",
       cadTransformedVertices: cadVertices,
       cadMapVertices: cadMapVertices,
-      verificationStage: 14,
+      verificationStage: (row.review_steps || []).filter((step) => ["Passed", "Not Applicable"].includes(step.result)).length,
       live: true
     };
   }
@@ -364,7 +366,7 @@
                 <p class="note">${tr("الدبوس مرجعي فقط ولا يثبت حدود القطعة.","The pin is a location reference only; it does not establish parcel boundaries.")}</p>
               </div>` : ""}
             ${renderCadSourceSketch(item)}
-            ${item.cad_source_vertices_json ? `
+            ${ctx.capabilities.review_assets ? `
               <div class="card" style="margin:10px 0;background:var(--bg)">
                 <b>📐 ${tr("معايرة أبعاد القطعة من ملف CAD","CAD parcel dimensions & calibration")}</b>
                 <p class="note">${tr("الحالة: ","Status: ")}${esc(item.cad_calibration_status || "Evidence Required")} · ${tr("الحدود: ","Boundary: ")}${esc(item.cad_boundary_review_status || "Not Submitted")}</p>
@@ -377,9 +379,9 @@
                   </select>
                 </div>
                 <label>${tr("رؤوس CAD الأصلية (للمراجعة فقط)","Raw CAD vertices (review only)")}</label>
-                <textarea rows="4" id="egid-cad-vertices-${esc(item.name)}">${esc(item.cad_source_vertices_json || "[]")}</textarea>
+                <textarea rows="4" id="egid-cad-vertices-${esc(item.name)}">${esc(item.cad_source_vertices_json || "")}</textarea><p class="note">${tr("سطر لكل ركن: الاسم، X، Y بترتيب الحدود. ينفع كمان تلصق محتوى ملف DXF أو CSV.","One corner on each line: name, X, Y in boundary order. You can also paste the content of a DXF or CSV file.")}</p>
                 <label>${tr("أزواج نقاط التحكم المساحية — أدخل 4 نقاط موثقة على الأقل","Survey control point pairs — enter at least 4 documented points")}</label>
-                <textarea rows="5" id="egid-cad-controls-${esc(item.name)}" placeholder='[{"source_x":0,"source_y":0,"target_x":0,"target_y":0}]'></textarea>
+                <textarea rows="5" id="egid-cad-controls-${esc(item.name)}" placeholder="CP1, X, Y, E, N"></textarea>
                 <p class="note">${tr("كل نقطة يجب أن تربط إحداثيات CAD بإحداثيات مساحية موثقة في النظام المستهدف. لا تستخدم دبوس Google وحده كمرجع معايرة.","Each pair must link CAD coordinates to surveyed coordinates in the target CRS. A Google pin alone is not a calibration control.")}</p>
                 <button class="pill" data-egid-cad-calibrate data-id="${esc(item.name)}">${tr("حساب المعايرة والأبعاد","Calculate calibration & dimensions")}</button>
                 ${item.cad_calibration_status === "Calculated - Pending Review" ? `
@@ -697,13 +699,15 @@
           const controls = (document.getElementById("egid-cad-controls-" + id)?.value || "").trim();
           const vertices = (document.getElementById("egid-cad-vertices-" + id)?.value || "").trim();
           if (!controls || !vertices) throw new Error(tr("أدخل رؤوس القطعة وأزواج نقاط التحكم المساحية أولاً.","Enter parcel vertices and survey control point pairs first."));
+          let corners;
+          try { corners = window.EGIDPlot.readPoints(vertices).shapes[0]; } catch (error) { throw new Error(window.EGIDPlot.problem(error, tr("ar", "en"))); }
           await client().calculateAssetCadCalibration({
             asset_name: id,
             source_crs: document.getElementById("egid-cad-source-crs-" + id)?.value || "",
             target_crs: document.getElementById("egid-cad-target-crs-" + id)?.value || "",
             source_units: document.getElementById("egid-cad-units-" + id)?.value || "",
-            control_points_json: controls,
-            vertices_json: vertices
+            control_points_json: JSON.stringify(window.EGIDPlot.readControls(controls)),
+            vertices_json: JSON.stringify(corners)
           });
           notify(tr("تم حساب المعايرة. النتيجة معلقة لمراجعة الحدود ولا تُنشر تلقائيًا.","Calibration calculated. Boundary review is pending; nothing was auto-published."));
           await mountAdmin();

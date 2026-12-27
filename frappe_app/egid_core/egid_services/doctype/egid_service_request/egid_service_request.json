@@ -61,7 +61,8 @@
     {
       "fieldname": "project_reference",
       "label": "Related Project Reference",
-      "fieldtype": "Data"
+      "fieldtype": "Link",
+      "options": "EGID Project"
     },
     {
       "fieldname": "contact_section",
@@ -131,7 +132,7 @@
       "fieldname": "status",
       "label": "Status",
       "fieldtype": "Select",
-      "options": "Received\nUnder Review\nContacting\nQualified\nAssigned\nIn Progress\nCompleted\nClosed\nRejected\nCancelled",
+      "options": "Received\nUnder Review\nContacting\nQualified\nAssigned\nIn Progress\nCompleted\nClosed\nRejected\nExcluded\nCancelled",
       "default": "Received",
       "reqd": 1,
       "in_list_view": 1

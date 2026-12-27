@@ -87,7 +87,8 @@ add_to_apps_screen = [
 ]
 
 scheduler_events = {
-    "daily": ["egid_core.reminders.licence_expiry", "egid_core.reminders.late_steps"],
+    "daily": ["egid_core.reminders.licence_expiry", "egid_core.reminders.late_steps", "egid_core.reminders.recovery_codes", "egid_core.log_seal.daily"],
+    "weekly": ["egid_core.reminders.weekly_summary"],
     "cron": {"*/5 * * * *": ["egid_core.reminders.consultation_start"]},
 }
 
@@ -106,7 +107,7 @@ doc_events = {
                   "after_delete": "egid_core.governance.record_delete"}
         for doctype, handler in {"EGID Service Request": "on_service_request", "EGID Request Message": "on_request_message",
                                  "EGID Project": "on_project", "EGID Asset Inquiry": "on_asset_inquiry",
-                                 "EGID Brokerage Viewing": "on_viewing",
+                                 "EGID Brokerage Viewing": "on_viewing", "EGID Industrial Asset": "on_asset",
                                  **dict.fromkeys(CONTRACTING, "on_contracting")}.items()
     },
 }
@@ -136,6 +137,8 @@ web_include_js = [
 web_include_css = ["/assets/egid_core/css/egid-portal-rc7-catalog.css"]
 
 doctype_list_js = {
+    "EGID Governance Log": "public/js/egid-governance-log-list.js",
+    "EGID Log Seal": "public/js/egid-governance-log-list.js",
     "EGID Store Product": "public/js/egid-store-product-list.js",
     "EGID Site Example": "public/js/egid-site-example-list.js",
 }

@@ -12,6 +12,8 @@ frappe.pages["egid-asset-review"].on_page_load = function (wrapper) {
         type: method === "list_review_queue" ? "GET" : "POST",
         args: args || {}
     });
+    const lang = frappe.boot.lang === "en" ? "en" : "ar";
+    const plotOf = (asset) => window.EGIDPlot.fromAsset(asset, {lang, button: "btn btn-default btn-sm"});
     const mapUrl = (value) => {
         try {
             const url = new URL(String(value || ""));
@@ -33,28 +35,12 @@ frappe.pages["egid-asset-review"].on_page_load = function (wrapper) {
         );
     }
 
-    function parseArray(value, label, minimum) {
-        let parsed;
-        try { parsed = JSON.parse(value || "[]"); }
-        catch (_) { frappe.throw(__(label + " must be valid JSON.")); }
-        if (!Array.isArray(parsed) || parsed.length < minimum) {
-            frappe.throw(__(label + " must contain at least " + minimum + " records."));
-        }
-        return parsed;
-    }
-
     function sourceSketch(asset) {
         let points = [];
         try { points = JSON.parse(asset.cad_source_vertices_json || "[]"); } catch (_) { points = []; }
         if (!Array.isArray(points) || points.length < 3 || points.some(p => !Number.isFinite(Number(p.x)) || !Number.isFinite(Number(p.y)))) {
             return '<p class="text-muted small">' + __("No valid CAD source vertices supplied.") + '</p>';
         }
-        const xs = points.map(p => Number(p.x)), ys = points.map(p => Number(p.y));
-        const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-        const scale = Math.min(240 / Math.max(maxX - minX, 0.001), 140 / Math.max(maxY - minY, 0.001));
-        const mapped = points.map(p => ({x: 35 + (Number(p.x) - minX) * scale, y: 15 + (maxY - Number(p.y)) * scale}));
-        const path = mapped.map((p,i) => (i ? "L" : "M") + p.x.toFixed(2) + "," + p.y.toFixed(2)).join(" ") + " Z";
-        const labels = mapped.map((p,i) => '<circle cx="' + p.x + '" cy="' + p.y + '" r="3" fill="#bd9650"/><text x="' + (p.x + 5) + '" y="' + (p.y - 5) + '" font-size="10" fill="currentColor">' + esc(points[i].id || ("P" + (i + 1))) + '</text>').join("");
         const sides = points.map((p,i) => {
             const n = points[(i + 1) % points.length];
             return '<span class="label label-default">' + esc(points[i].id || ("P" + (i + 1))) + ' → ' +
@@ -62,78 +48,92 @@ frappe.pages["egid-asset-review"].on_page_load = function (wrapper) {
                 Math.hypot(Number(n.x) - Number(p.x), Number(n.y) - Number(p.y)).toFixed(3) + ' ' +
                 esc(asset.cad_source_units || __("drawing units")) + '</span>';
         }).join(" ");
-        return '<div class="egid-cad-source-sketch"><svg viewBox="0 0 320 180" role="img" aria-label="' +
-            esc(__("Indicative CAD source sketch; not a verified boundary")) +
-            '" style="width:100%;max-height:210px;border:1px dashed var(--border-color);border-radius:8px;background:var(--card-bg)">' +
-            '<path d="' + path + ' Z" fill="rgba(189,150,80,.08)" stroke="#bd9650" stroke-width="2" stroke-dasharray="6 4"/>' +
-            labels + '</svg><div class="small text-muted">' + sides + '</div></div>';
+        return '<div class="egid-cad-source-sketch">' + window.EGIDPlot.svg(points, {lang, unit: "", draft: true, title: __("Indicative CAD source sketch; not a verified boundary")}) +
+            '<div class="small text-muted">' + sides + '</div></div>';
     }
 
     function calibrationEvidence(asset) {
         if (!asset.cad_transformed_vertices_json) return "";
-        let points = [], controls = [], residuals = [], mapPoints = [];
+        let points = [], controls = [], residuals = [];
         try { points = JSON.parse(asset.cad_transformed_vertices_json || "[]"); } catch (_) { points = []; }
         try { controls = JSON.parse(asset.cad_control_points_json || "[]"); } catch (_) { controls = []; }
         try { residuals = JSON.parse(asset.cad_control_residuals_json || "[]"); } catch (_) { residuals = []; }
-        try { mapPoints = JSON.parse(asset.cad_map_vertices_json || "[]"); } catch (_) { mapPoints = []; }
         if (!Array.isArray(points) || points.length < 3 || points.some(p => !Number.isFinite(Number(p.x)) || !Number.isFinite(Number(p.y)))) {
             return '<div class="alert alert-warning">' + __("Calibration result is incomplete; inspect the server record.") + '</div>';
         }
-        const xs = points.map(p => Number(p.x)), ys = points.map(p => Number(p.y));
-        const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-        const scale = Math.min(240 / Math.max(maxX-minX,0.001),140 / Math.max(maxY-minY,0.001));
-        const mapped = points.map(p => ({x:35+(Number(p.x)-minX)*scale,y:15+(maxY-Number(p.y))*scale}));
-        const path = mapped.map((p,i)=>(i?"L":"M")+p.x.toFixed(2)+","+p.y.toFixed(2)).join(" ")+" Z";
-        const labels = mapped.map((p,i)=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="3" fill="#16a34a"/><text x="'+(p.x+5)+'" y="'+(p.y-5)+'" font-size="10" fill="currentColor">P'+(i+1)+'</text>').join("");
-        const sides = points.map((p,i)=>{
-            const n=points[(i+1)%points.length];
-            return '<span class="label label-success">P'+(i+1)+' → P'+(((i+1)%points.length)+1)+': '+Math.hypot(Number(n.x)-Number(p.x),Number(n.y)-Number(p.y)).toFixed(3)+' m</span>';
-        }).join(" ");
         const controlRows = controls.map((p,i)=>{
             const residual = Number(residuals[i]);
             return '<tr><td>'+esc(p.id || ("CP"+(i+1)))+'</td><td>'+esc(p.source_x)+', '+esc(p.source_y)+'</td><td>'+esc(p.target_x)+', '+esc(p.target_y)+'</td><td>'+(Number.isFinite(residual)?residual.toFixed(4):"—")+' m</td></tr>';
         }).join("");
-        const wgsRows = mapPoints.map((p,i)=>'<span>P'+(i+1)+': '+esc(p.latitude)+', '+esc(p.longitude)+'</span>').join("");
         return '<div class="panel panel-success egid-cad-calibration-evidence"><div class="panel-heading"><strong>'+__("Calculated CAD geometry — pending human decision")+'</strong></div><div class="panel-body">' +
             '<p>'+__("Area")+': <b>'+esc(asset.cad_measured_area_sqm)+' m²</b> · '+__("Perimeter")+': <b>'+esc(asset.cad_perimeter_m)+' m</b></p>' +
             '<p>'+__("Target CRS")+': <b>'+esc(asset.cad_target_crs)+'</b> · '+__("Method")+': '+esc(asset.cad_calibration_method)+'</p>' +
             '<p>RMS: <b>'+esc(asset.cad_rms_error_m)+' m</b> · '+__("Maximum residual")+': <b>'+esc(asset.cad_max_residual_m)+' m</b> · '+__("Control points")+': '+esc(asset.cad_control_points_count)+'</p>' +
-            '<svg viewBox="0 0 320 180" role="img" aria-label="'+esc(__("Transformed parcel geometry preview"))+'" style="width:100%;max-height:210px;border:1px solid var(--border-color);border-radius:8px;background:var(--card-bg)"><path d="'+path+'" fill="rgba(22,163,74,.10)" stroke="#16a34a" stroke-width="2"/>'+labels+'</svg>' +
-            '<div class="small text-muted">'+sides+'</div>' +
+            window.EGIDPlot.html(plotOf(asset)) +
             '<details><summary>'+__("Control-point residual evidence")+'</summary><div class="table-responsive"><table class="table table-bordered table-condensed"><thead><tr><th>'+__("Point")+'</th><th>'+__("Source CAD X/Y")+'</th><th>'+__("Survey target X/Y")+'</th><th>'+__("Residual")+'</th></tr></thead><tbody>'+controlRows+'</tbody></table></div></details>' +
-            (wgsRows ? '<details><summary>'+__("Transformed WGS84 vertices")+'</summary><div class="small">'+wgsRows+'</div></details>' : '') +
             '<p class="text-warning small">'+__("Calculation is not approval. Approve only after checking the CAD source, CRS, units, control distribution and residuals.")+'</p></div></div>';
     }
 
     function openCalibration(asset) {
-        const blankControls = [
-            {id:"CP1",source_x:null,source_y:null,target_x:null,target_y:null},
-            {id:"CP2",source_x:null,source_y:null,target_x:null,target_y:null},
-            {id:"CP3",source_x:null,source_y:null,target_x:null,target_y:null},
-            {id:"CP4",source_x:null,source_y:null,target_x:null,target_y:null}
-        ];
+        const table = (rows, keys) => rows.map((row, index) => [row.id || keys[0] + (index + 1), ...keys.slice(1).map((key) => row[key])].join(", ")).join("\n");
+        let saved = [], corners = [];
+        try { saved = JSON.parse(asset.cad_control_points_json || "[]"); corners = JSON.parse(asset.cad_source_vertices_json || "[]"); } catch (_) { saved = []; }
+        const preview = () => {
+            const box = dialog.fields_dict.preview.$wrapper;
+            try {
+                const found = window.EGIDPlot.readPoints(dialog.get_value("vertices_json"));
+                box.html(window.EGIDPlot.svg(found.shapes[0], {lang, unit: "", draft: true}));
+            } catch (error) { box.html(dialog.get_value("vertices_json") ? '<p class="text-warning">' + esc(window.EGIDPlot.problem(error, lang)) + "</p>" : ""); }
+        };
+        // The file is read on this computer only. It is not uploaded or stored.
+        const openFile = (target) => {
+            const input = $('<input type="file" accept=".dxf,.csv,.txt,.json,.geojson">')[0];
+            input.onchange = async () => {
+                const file = input.files[0];
+                if (!file) return;
+                if (file.size > 5 * 1024 * 1024) return frappe.msgprint(__("The file is larger than 5 MB. Export only the plot boundary."));
+                const text = await file.text();
+                if (target === "control_points_json") return dialog.set_value(target, table(window.EGIDPlot.readControls(text), ["CP", "source_x", "source_y", "target_x", "target_y"]));
+                let found;
+                try { found = window.EGIDPlot.readPoints(text); }
+                catch (error) { return frappe.msgprint(esc(window.EGIDPlot.problem(error, lang))); }
+                const use = (points) => dialog.set_value(target, table(points, ["P", "x", "y"])).then(preview);
+                if (found.units) dialog.set_value("source_units", found.units);
+                if (found.shapes.length === 1) return use(found.shapes[0]);
+                const names = found.shapes.slice(0, 20).map((points, index) => `${index + 1}: ${points.length} ${__("points")}`);
+                frappe.prompt([{fieldname:"shape",label:__("Boundary"),fieldtype:"Select",options:names,default:names[0],reqd:1,
+                    description:__("The drawing has more than one closed boundary, listed from the largest to the smallest.")}],
+                    ({shape}) => use(found.shapes[names.indexOf(shape)]), __("Choose the plot boundary"));
+            };
+            input.click();
+        };
         const dialog = new frappe.ui.Dialog({
-            title: __("Server-side CAD calibration · ") + asset.name,
+            title: __("Server-side CAD calibration") + " · " + asset.name,
             size: "large",
             fields: [
-                {fieldname:"source_crs",label:__("Source CAD CRS / local grid"),fieldtype:"Data",reqd:1,
+                {fieldname:"source_crs",label:__("Source CAD CRS / local grid"),fieldtype:"Data",reqd:1,default:asset.cad_source_crs,
                     description:__("Enter the CRS or explicitly identify the local CAD grid. Do not guess.")},
-                {fieldname:"target_crs",label:__("Target projected CRS"),fieldtype:"Data",reqd:1,
+                {fieldname:"target_crs",label:__("Target projected CRS"),fieldtype:"Autocomplete",reqd:1,default:asset.cad_target_crs,
+                    options:[["EPSG:32636","UTM 36N (WGS 84)"],["EPSG:32635","UTM 35N (WGS 84)"],["EPSG:22992","Egypt 1907 / Red Belt"],["EPSG:22991","Egypt 1907 / Blue Belt"],
+                        ["EPSG:22993","Egypt 1907 / Purple Belt"],["EPSG:22994","Egypt 1907 / Extended Purple Belt"]].map(([value,description]) => ({value,label:value + " · " + description})),
                     description:__("Must be a projected CRS whose first two axes use metres. Enter an authoritative EPSG or CRS definition.")},
                 {fieldname:"source_units",label:__("Original CAD drawing units"),fieldtype:"Select",options:"Meters\nMillimeters\nFeet",reqd:1},
-                {fieldname:"control_points_json",label:__("Survey control-point pairs (JSON)"),fieldtype:"Code",options:"JSON",
-                    default:JSON.stringify(blankControls,null,2),reqd:1,
-                    description:__("At least four well-distributed, independently surveyed control pairs. Each row needs id, source_x, source_y, target_x and target_y. Do not use the Google/Apple pin as a control point.")},
-                {fieldname:"vertices_json",label:__("CAD parcel vertices (JSON)"),fieldtype:"Code",options:"JSON",
-                    default:asset.cad_source_vertices_json || "[]",reqd:1,
-                    description:__("Use the CAD source vertex list P1–P4 from the supplied drawing. Confirm units and point order before submitting.")}
+                {fieldname:"read_corners",label:__("Read the boundary from a file"),fieldtype:"Button",click:() => openFile("vertices_json")},
+                {fieldname:"vertices_json",label:__("Plot corners"),fieldtype:"Code",reqd:1,default:table(corners, ["P", "x", "y"]),
+                    description:__("One corner on each line: name, X, Y, in the order of the boundary. A DXF or CSV file fills this for you.")},
+                {fieldname:"preview",fieldtype:"HTML"},
+                {fieldname:"read_controls",label:__("Read the control points from a file"),fieldtype:"Button",click:() => openFile("control_points_json")},
+                {fieldname:"control_points_json",label:__("Survey control points"),fieldtype:"Code",reqd:1,default:table(saved, ["CP", "source_x", "source_y", "target_x", "target_y"]),
+                    description:__("One point on each line: name, drawing X, drawing Y, survey E, survey N. At least four surveyed points spread around the plot. Never use a Google or Apple pin.")}
             ],
             primary_action_label: __("Calculate calibration"),
             primary_action(values) {
                 let controls, vertices;
                 try {
-                    controls = parseArray(values.control_points_json, "Control points", 4);
-                    vertices = parseArray(values.vertices_json, "CAD vertices", 3);
+                    controls = window.EGIDPlot.readControls(values.control_points_json);
+                    if (controls.length < 4) throw new Error(__("Enter at least four control points, each with four numbers."));
+                    try { vertices = window.EGIDPlot.readPoints(values.vertices_json).shapes[0]; }
+                    catch (error) { throw new Error(window.EGIDPlot.problem(error, lang)); }
                     controls.forEach((point, index) => {
                         ["source_x","source_y","target_x","target_y"].forEach(key => {
                             if (!Number.isFinite(Number(point[key])) || point[key] === null || point[key] === "") {
@@ -175,6 +175,8 @@ frappe.pages["egid-asset-review"].on_page_load = function (wrapper) {
             }
         });
         dialog.show();
+        dialog.fields_dict.vertices_json.df.onchange = preview;
+        preview();
     }
 
     function decideBoundary(asset, decision) {
@@ -204,9 +206,12 @@ frappe.pages["egid-asset-review"].on_page_load = function (wrapper) {
         const google = mapUrl(asset.google_maps_url), apple = mapUrl(asset.apple_maps_url);
         if (google) links.append($('<a target="_blank" rel="noopener noreferrer"></a>').attr("href",google).text("Google Maps"));
         if (apple) links.append($('<a target="_blank" rel="noopener noreferrer"></a>').attr("href",apple).text("Apple Maps"));
+        links.append(" " + window.EGIDPlot.links(asset.latitude, asset.longitude, title, lang, "btn btn-default btn-xs"));
         node.append(links);
         node.append($(sourceSketch(asset)));
         node.append($(calibrationEvidence(asset)));
+        // The map needs its place on the page before it starts.
+        setTimeout(() => { const box = node.find("[data-egid-plot]")[0], plot = box && plotOf(asset); if (plot) window.EGIDPlot.mount(box, plot); }, 0);
         const evidence = $('<div class="small text-muted"></div>').text(
             __("Source CRS") + ": " + (asset.cad_source_crs || __("Unknown")) +
             " · " + __("Units") + ": " + (asset.cad_source_units || __("Unknown")) +
@@ -242,5 +247,5 @@ frappe.pages["egid-asset-review"].on_page_load = function (wrapper) {
         });
     }
 
-    refresh();
+    frappe.require("/assets/egid_core/portal/frontend/egid-plot.js", refresh);
 };

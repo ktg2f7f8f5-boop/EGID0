@@ -2,7 +2,7 @@
 import frappe
 from frappe import _
 
-LINKED = ("EGID Service Request", "EGID Request Message", "EGID Project", "EGID Asset Inquiry", "EGID Brokerage Viewing")
+LINKED = ("EGID Service Request", "EGID Request Message", "EGID Project", "EGID Asset Inquiry", "EGID Brokerage Viewing", "EGID Industrial Asset")
 CONTRACTING = ("EGID Contractor", "EGID BOQ", "EGID Project Drawing", "EGID Handover Certificate")
 REQUEST_STAFF = ("EGID Project Manager", "EGID Brokerage Officer")
 
@@ -103,3 +103,9 @@ def on_contracting(doc, method=None):
         _send(doc, _staff("EGID Verification Officer" if doc.status == "Awaiting Review" else "EGID Owner"), "{0} {1} awaits your decision", doc.doctype, doc.name)
     elif doc.get("decided_by"):
         _send(doc, {doc.owner, doc.get("submitted_by"), doc.get("proposed_by")}, "{0} {1}: {2}", doc.doctype, doc.name, doc.status)
+
+
+def on_asset(doc, method=None):
+    role = {"Awaiting Supervisor": "EGID Project Manager", "Awaiting Owner": "EGID Owner"}.get(doc.approval_status)
+    if role and _changed(doc, "approval_status"):
+        _send(doc, _staff(role), "Asset {0} awaits your approval.", doc.name)

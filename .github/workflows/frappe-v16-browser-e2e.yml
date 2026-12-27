@@ -36,8 +36,15 @@ jobs:
             --collation-server=utf8mb4_unicode_ci \
             --skip-character-set-client-handshake \
             --innodb-snapshot-isolation=OFF
-          docker run -d --name egid-redis-cache --network egid-browser-test public.ecr.aws/docker/library/redis:7-alpine
-          docker run -d --name egid-redis-queue --network egid-browser-test public.ecr.aws/docker/library/redis:7-alpine
+          # Public registries sometimes refuse a download, so try a second source before failing.
+          for attempt in 1 2 3; do
+            for image in public.ecr.aws/docker/library/redis:7-alpine mirror.gcr.io/library/redis:7-alpine docker.io/library/redis:7-alpine; do
+              docker pull -q "$image" && docker tag "$image" egid-redis:7 && break 2
+            done
+            sleep $((attempt * 10))
+          done
+          docker run -d --name egid-redis-cache --network egid-browser-test egid-redis:7
+          docker run -d --name egid-redis-queue --network egid-browser-test egid-redis:7
           for attempt in $(seq 1 60); do
             if docker exec egid-db mariadb-admin ping -h 127.0.0.1 -uroot -pegid_ci_root --silent >/dev/null 2>&1; then break; fi
             if [ "$attempt" -eq 60 ]; then docker logs egid-db; exit 1; fi
