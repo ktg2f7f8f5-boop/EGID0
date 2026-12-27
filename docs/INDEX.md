@@ -6,6 +6,7 @@ Use this index as the entry point for current Frappe architecture, implementatio
 
 - [Project register](PROJECT_REGISTER.md) — what exists, which test proves it, and what is left; every requirement is in [`requirements.json`](requirements.json).
 - [Operations runbook](OPERATIONS_RUNBOOK.md) — server needs, release, going back, backup, monitoring and the launch checklist.
+- [What needs somebody outside](EXTERNAL_DEPENDENCIES.md) — independent restore, R5, R6, R7 and WhatsApp: what each needs, and whose step is next.
 - [Frappe runtime lock](frappe-runtime-lock.md) — pinned framework, ERPNext and CRM references used by all disposable setup workflows.
 
 - [Repository layout and naming standard](repository-layout.md) — authoritative ownership of paths, file types, naming conventions, deployment boundaries and safe path-change procedure.

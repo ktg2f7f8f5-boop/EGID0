@@ -61,12 +61,12 @@ R1 to R4 have a fix that is TESTED. They close when someone independent has read
 | Risk | State | What is left |
 |---|---|---|
 | R1. A request that is running when its account is stopped can finish | TESTED: nothing is stored, and a queued job does not run | Reading is not stopped |
-| R2. A live connection outlives its account | TESTED: closes at once, or within seconds after a stop in the database | The database cannot send a message, so that case waits for the next question (every 2 seconds). When the web server or Redis is down, connections close after 60 seconds, not at once |
+| R2. A live connection outlives its account | TESTED: closes at once, or within seconds after a stop in the database | The database cannot send a message, so that case waits for the next question (every 2 seconds). When the web server or Redis is down or hangs, connections close after about a minute, not at once ([tried](stages/STAGE-04.md)) |
 | R3. Stopped and opened again in the database, with no request in between | TESTED: the database ends the session in the same transaction | Someone who switches off foreign keys in the database goes around it |
 | R4. A session opened through several users | TESTED: every account behind it counts | Only Administrator can open such a session today |
-| R5. The live part needs Frappe's Node server | OPEN | The optional Python server has no EGID handler. Do not run it |
-| R6. `egid_proxy_hops` has to match the real servers | OPEN | Can only be checked there |
-| R7. No outside penetration test | OPEN | outside specialist |
+| R5. The live part needs Frappe's Node server | OPEN, [outside](EXTERNAL_DEPENDENCIES.md) | The optional Python server has no EGID handler. Do not run it |
+| R6. `egid_proxy_hops` has to match the real servers | OPEN, [outside](EXTERNAL_DEPENDENCIES.md) | Can only be checked there |
+| R7. No outside penetration test | OPEN, [outside](EXTERNAL_DEPENDENCIES.md) | outside specialist |
 | M1. A supplier is paid through an account that nobody approved, or through none | TESTED: refused on every payment document, [with proof](security/PAYMENTS_AND_JOBS.md) | See M5. Payments are not in use yet |
 | M2. The database password goes around every guard of the application | OPEN | Two people hold it on the real server, and it is changed after use |
 | M3. Supplier accounts from before the guards were never approved | TESTED: they cannot be paid, and a report lists them | Each needs its own supplier change. Customers from before the guards still need one review |

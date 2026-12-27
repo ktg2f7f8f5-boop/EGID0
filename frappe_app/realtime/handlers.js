@@ -14,6 +14,7 @@ const CHECK_MS = 2000;
 // A server that is busy or restarting proves nothing about an account. After this long without an answer the connections
 // close all the same: pages connect again by themselves, and then sign in is checked.
 const SILENCE_MS = 60 * 1000;
+const ANSWER_MS = 10 * 1000;
 const MOST = 5000;
 
 // Site -> its open connections. Our own list: the server drops a site's room when its last connection leaves, and one that
@@ -52,13 +53,25 @@ function listen() {
   return listening;
 }
 
-async function secret() {
+async function readSecret() {
   if (!secrets) {
     secrets = get_redis_subscriber();
     secrets.on("error", (error) => warn("redis error", error));
   }
   if (!secrets.isOpen) await secrets.connect();
   return secrets.get("socketio_auth_secret");
+}
+
+// A frozen Redis keeps the line open and never answers, so the wait needs an end of its own.
+function secret() {
+  let timer;
+  const late = new Promise((_resolve, reject) => { timer = setTimeout(reject, ANSWER_MS, new Error("Redis does not answer")); timer.unref(); });
+  return Promise.race([readSecret(), late]).finally(() => clearTimeout(timer));
+}
+
+// Runs by the clock and not at the end of a question, because a question can hang.
+function closeUnanswered(state) {
+  for (const socket of [...state.sockets]) if (Date.now() - socket.egid_since > SILENCE_MS) socket.disconnect(true);
 }
 
 async function ask(url, site, sockets) {
@@ -69,7 +82,7 @@ async function ask(url, site, sockets) {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Frappe-Site-Name": site, "X-Frappe-Socket-Secret": (await secret()) || "" },
       body: JSON.stringify({ sessions: sessions.slice(from, from + MOST), accounts: accounts.slice(from, from + MOST) }),
-      signal: AbortSignal.timeout(10 * 1000),
+      signal: AbortSignal.timeout(ANSWER_MS),
     });
     if (!answer.ok) throw new Error("answer " + answer.status);
     const { message } = await answer.json();
@@ -97,7 +110,6 @@ async function check(state) {
           for (const socket of sockets) socket.egid_since = asked;
         } catch (error) {
           warn("could not check", error);
-          for (const socket of sockets) if (Date.now() - socket.egid_since > SILENCE_MS) socket.disconnect(true);
         }
       }));
     } while (state.again);
@@ -116,7 +128,7 @@ module.exports = async function egidHandlers(socket) {
   let state = watched.get(site);
   if (!state) {
     state = { site, sockets: new Set(), busy: false, again: false };
-    state.timer = setInterval(() => check(state), CHECK_MS);
+    state.timer = setInterval(() => { closeUnanswered(state); check(state); }, CHECK_MS);
     state.timer.unref();
     watched.set(site, state);
   }
