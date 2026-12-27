@@ -1,0 +1,75 @@
+# Operations runbook
+
+**State:** written and tried on a local bench only. No server exists yet. Nothing here allows a deployment: the owner approves each one.
+
+## Environments
+
+| | Staging | Production |
+|---|---|---|
+| Data | synthetic only | real, after the owner's approval |
+| Site, database, Redis, secrets | its own | its own, shared with nothing |
+| Address | closed to the public by a password or an address list | public |
+| Mail | to a catcher, never to real people | the approved mail service |
+
+## What the server needs
+
+1. Frappe, ERPNext, CRM and MariaDB in the versions of [`frappe-runtime-lock.md`](frappe-runtime-lock.md).
+   MariaDB takes [`deploy/mariadb/90-egid.cnf`](../deploy/mariadb/90-egid.cnf), above all `innodb_snapshot_isolation = OFF`: all tests run with it, and 11.8 starts with `ON`. Every
+   `bench migrate` prints a warning when the server differs. Check by hand: `select @@global.innodb_snapshot_isolation` answers 0.
+2. In front of it, a proxy with TLS. Only ports 80 and 443 are open to the internet. MariaDB, Redis, the application port and the live-updates port are not.
+3. Processes under a supervisor: web, the **Node** live-updates server (`bench socketio`), the scheduler, and workers for `short`, `default` and `long`. Never `frappe.realtime.server`.
+4. `site_config.json`, owned by the bench user, mode 600: `encryption_key`, `egid_owner_user`, `egid_proxy_hops`. It is never in git, in a ticket or in a chat.
+5. Two-step sign-in for every staff account, and no daily work as Administrator.
+
+## Release
+
+1. Take the exact commit whose four checks passed. Note its SHA.
+2. Back up with files, and keep the backup outside the server.
+3. `bench get-app` or `git checkout <SHA>`, then `bench build --app egid_core`, `bench --site <site> migrate`, `bench --site <site> clear-cache`, restart every process.
+4. Smoke test: sign in as each role, open one asset, send one request, see it arrive live, sign out.
+5. Write down the SHA, the time, who approved and who did it.
+
+## Going back
+
+Check out the SHA from before, `bench clear-cache`, restart. If the migration changed data that the older code cannot read, restore the backup from step 2. Everything written since then is lost, so decide within the first hour.
+
+## Backup and restore
+
+- Every day the database with its files, encrypted, to another provider. Keep the binary log as well when less than a day may be lost.
+- `*-site_config_backup.json` beside each backup holds `encryption_key` and the database password in plain text. Encrypt it and keep it apart from the database file. Keep the key in the owner's password manager as well.
+- A restore does not put the key back. Copy it by hand into the new site's `site_config.json`. Without it, saved passwords and two-step codes are lost.
+- Each month restore the newest backup into a new site and compare the counts. A backup that nobody restored is not a backup.
+- Proven locally: [`PROJECT_STRUCTURE_AND_RELEASE_GATES.md`](PROJECT_STRUCTURE_AND_RELEASE_GATES.md), "Restore drill record".
+
+## Watching it
+
+| Watch | How | Call someone when |
+|---|---|---|
+| The site answers | `GET /api/method/egid_core.api.v1.health.get_health` from outside, each minute | 3 misses |
+| Errors | `Error Log` | more than 20 in an hour, or a new title |
+| Queue | `RQ Job`, failed and waiting | a job waits longer than 10 minutes |
+| Scheduler | `Scheduled Job Log` | nothing for 15 minutes |
+| Refused programs and addresses | `logs/egid_shield.log` | a jump |
+| Governance seal | "check the seals" on `EGID Governance Log` | any difference, at once |
+| Disk, memory, database connections | the host's own tool | 80% |
+| TLS certificate | outside check | 14 days before its end |
+
+## When something goes wrong
+
+1. Stop the account first: `User`, clear **Enabled**. Its sessions, live connections, running writes and queued jobs end.
+2. If it spreads: `bench --site <site> set-maintenance-mode on`.
+3. Keep the logs and a backup before anything is repaired.
+4. The owner decides what clients are told. The lawyer decides about the authorities.
+
+## Checklist before the first real client
+
+- [ ] The owner approved the launch in writing
+- [ ] Penetration test done, critical and high findings closed
+- [ ] Restore tried on another server, with its time written down
+- [ ] `egid_proxy_hops` checked from two networks
+- [ ] Two-step sign-in on for all staff
+- [ ] Legal texts and rates approved
+- [ ] Deletion periods for personal data approved
+- [ ] No synthetic record is left on the production site
+- [ ] iPhone trial done
+- [ ] Alerts reach a person, tried once

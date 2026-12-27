@@ -1,0 +1,760 @@
+{
+ "updated": "2026-12-27",
+ "states": [
+  "NOT_STARTED",
+  "IN_PROGRESS",
+  "IMPLEMENTED",
+  "TESTED",
+  "VERIFIED",
+  "BLOCKED",
+  "DEFERRED",
+  "NOT_REQUIRED",
+  "ACCEPTED_BY_OWNER"
+ ],
+ "requirements": [
+  {
+   "id": "REQ-001",
+   "description": "Client registration, consent, review, suspension and return",
+   "category": "Accounts",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/api/v1/onboarding.py",
+    "frappe_app/egid_core/egid_governance/doctype/egid_client_onboarding"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_egid_client_onboarding.py",
+    "frappe_app/egid_core/tests/tenant_acceptance.py"
+   ],
+   "dependencies": [],
+   "risk": "No journey was accepted by a real user yet",
+   "next_action": "Owner tries it on a running site and accepts it",
+   "acceptance_criteria": "A new client is reviewed, admitted, stopped and admitted again"
+  },
+  {
+   "id": "REQ-002",
+   "description": "Industrial asset record, 14 review steps, owner approval, publication",
+   "category": "Assets",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/egid_core/doctype/egid_industrial_asset"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_asset_steps.py",
+    "frappe_app/egid_core/tests/test_egid_full_project_lifecycle.py"
+   ],
+   "dependencies": [],
+   "risk": "Every asset on the site today is synthetic",
+   "next_action": "Enter the first real asset with its documents",
+   "acceptance_criteria": "Nothing shows before all steps and the owner's approval"
+  },
+  {
+   "id": "REQ-003",
+   "description": "Boundary of a plot from CAD, with calibration by one person and approval by another",
+   "category": "Assets",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/api/v1/cad.py"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_requirement_matches.py",
+    "frappe_app/egid_core/tests/test_stage4_assets_gis.py"
+   ],
+   "dependencies": [
+    "REQ-037"
+   ],
+   "risk": "No real boundary is verified",
+   "next_action": "Survey points for plot 18",
+   "acceptance_criteria": "An approved boundary matches an independent survey"
+  },
+  {
+   "id": "REQ-004",
+   "description": "Inquiry, case, mandate, viewing, offer and deal",
+   "category": "Brokerage",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/api/v1/brokerage.py"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_egid_brokerage_workflow.py",
+    "frappe_app/egid_core/tests/test_day_one_brokerage.py",
+    "frappe_app/egid_core/tests/tenant_acceptance.py"
+   ],
+   "dependencies": [
+    "REQ-035"
+   ],
+   "risk": "Contract texts are not approved",
+   "next_action": "Owner tries it on a running site and accepts it",
+   "acceptance_criteria": "One synthetic deal passes from inquiry to completion with every step logged"
+  },
+  {
+   "id": "REQ-005",
+   "description": "Matching a client's need with published assets, with reasons",
+   "category": "Brokerage",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/api/v1/requirements.py"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_requirement_matches.py"
+   ],
+   "dependencies": [],
+   "risk": "No journey was accepted by a real user yet",
+   "next_action": "Owner tries it on a running site and accepts it",
+   "acceptance_criteria": "A match shows why, and stays inside until staff send it"
+  },
+  {
+   "id": "REQ-006",
+   "description": "A brokerage deal and a CRM deal are two linked records",
+   "category": "Brokerage",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/egid_brokerage/doctype/egid_deal_link"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_master_data.py"
+   ],
+   "dependencies": [],
+   "risk": "Staff may forget to link them",
+   "next_action": "Owner tries it on a running site and accepts it",
+   "acceptance_criteria": "Neither deal changes the other, and each has one link at most"
+  },
+  {
+   "id": "REQ-007",
+   "description": "Project, stages, responsibilities, stops, sub-projects and prerequisites",
+   "category": "Projects",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/api/v1/projects.py"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_egid_project.py",
+    "frappe_app/egid_core/tests/test_project_flow.py"
+   ],
+   "dependencies": [],
+   "risk": "No journey was accepted by a real user yet",
+   "next_action": "Owner tries it on a running site and accepts it",
+   "acceptance_criteria": "A project passes its stages with the right approver each time"
+  },
+  {
+   "id": "REQ-008",
+   "description": "Contractors, bills, bids, award, drawings and handover",
+   "category": "Projects",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/api/v1/contracting.py"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_contracting.py"
+   ],
+   "dependencies": [],
+   "risk": "No journey was accepted by a real user yet",
+   "next_action": "Owner tries it on a running site and accepts it",
+   "acceptance_criteria": "The preparer cannot decide"
+  },
+  {
+   "id": "REQ-009",
+   "description": "Licences and approvals with expiry reminders",
+   "category": "Compliance",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/api/v1/compliance.py",
+    "frappe_app/egid_core/reminders.py"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_egid_compliance.py"
+   ],
+   "dependencies": [],
+   "risk": "Needs the scheduler switched on",
+   "next_action": "Owner tries it on a running site and accepts it",
+   "acceptance_criteria": "A reminder arrives 30 and 7 days before the end"
+  },
+  {
+   "id": "REQ-010",
+   "description": "Service catalogue, requests, consultations and experts",
+   "category": "Services",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/api/v1/requests.py",
+    "frappe_app/egid_core/api/v1/experts.py",
+    "frappe_app/egid_core/api/v1/expert_sessions.py"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_experts.py",
+    "frappe_app/egid_core/tests/test_egid_consultation_booking_locks.py"
+   ],
+   "dependencies": [],
+   "risk": "No journey was accepted by a real user yet",
+   "next_action": "Owner tries it on a running site and accepts it",
+   "acceptance_criteria": "A client books one free time and nobody else gets it"
+  },
+  {
+   "id": "REQ-011",
+   "description": "Partner companies answer only their own work, through EGID staff",
+   "category": "Services",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/api/v1/partners.py"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_partners.py"
+   ],
+   "dependencies": [],
+   "risk": "No journey was accepted by a real user yet",
+   "next_action": "Owner tries it on a running site and accepts it",
+   "acceptance_criteria": "Contact details never pass between client and company"
+  },
+  {
+   "id": "REQ-012",
+   "description": "Company store without checkout",
+   "category": "Services",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/api/v1/store.py"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_company_store.py"
+   ],
+   "dependencies": [],
+   "risk": "No real product yet",
+   "next_action": "Real products from the owner",
+   "acceptance_criteria": "An order becomes a request, never a payment"
+  },
+  {
+   "id": "REQ-013",
+   "description": "Official replies: writer, reviewer, approver",
+   "category": "Communication",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/api/v1/messages.py"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_request_messages.py"
+   ],
+   "dependencies": [],
+   "risk": "No journey was accepted by a real user yet",
+   "next_action": "Owner tries it on a running site and accepts it",
+   "acceptance_criteria": "No reply reaches a client before approval by another person"
+  },
+  {
+   "id": "REQ-014",
+   "description": "Site texts, sections, images and examples are editable",
+   "category": "Content",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/api/v1/site_content.py"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_site_content.py",
+    "tests/e2e/frappe-portal-browser.mjs"
+   ],
+   "dependencies": [],
+   "risk": "Final texts are missing",
+   "next_action": "Final texts from the owner",
+   "acceptance_criteria": "A change shows on the site after its approval"
+  },
+  {
+   "id": "REQ-015",
+   "description": "Arabic and English, right to left and left to right",
+   "category": "Languages",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/translations/ar.csv"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_translations.py",
+    "tests/e2e/frappe-portal-browser.mjs"
+   ],
+   "dependencies": [
+    "REQ-036"
+   ],
+   "risk": "Not tried on a real iPhone",
+   "next_action": "Trial on a real iPhone",
+   "acceptance_criteria": "No screen is cut on a phone, in either language"
+  },
+  {
+   "id": "REQ-016",
+   "description": "Decision screen, reminders, weekly summary",
+   "category": "Management",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/api/v1/management.py"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_management.py"
+   ],
+   "dependencies": [],
+   "risk": "No journey was accepted by a real user yet",
+   "next_action": "Owner tries it on a running site and accepts it",
+   "acceptance_criteria": "Each role sees only what it can decide"
+  },
+  {
+   "id": "REQ-017",
+   "description": "Commission record and receipts: finance, then owner",
+   "category": "Finance",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/api/v1/finance_approvals.py"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_egid_brokerage_owner_approval.py",
+    "frappe_app/egid_core/tests/test_egid_finance_approval_gate.py"
+   ],
+   "dependencies": [
+    "REQ-035"
+   ],
+   "risk": "Rates are not approved",
+   "next_action": "Approved rates",
+   "acceptance_criteria": "Finance cannot approve for the owner"
+  },
+  {
+   "id": "REQ-018",
+   "description": "Commission invoice in ERPNext",
+   "category": "Finance",
+   "status": "DEFERRED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/api/v1/brokerage.py"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_egid_foundation.py"
+   ],
+   "dependencies": [
+    "REQ-035"
+   ],
+   "risk": "Tax and accounts are not checked",
+   "next_action": "Accountant checks company, tax and accounts",
+   "acceptance_criteria": "The accountant accepts one synthetic invoice"
+  },
+  {
+   "id": "REQ-019",
+   "description": "An ERPNext customer needs a dealing, an accounting need and an approval, once per client",
+   "category": "Finance",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/api/v1/master_data.py",
+    "frappe_app/egid_core/master_data.py",
+    "frappe_app/egid_core/egid_finance/doctype/egid_customer_request"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_master_data.py"
+   ],
+   "dependencies": [],
+   "risk": "Customers made before this change have no request",
+   "next_action": "Owner tries it on a running site and accepts it",
+   "acceptance_criteria": "No other way creates a customer"
+  },
+  {
+   "id": "REQ-020",
+   "description": "Bank and tax data of a supplier: entry, call to the old number, owner",
+   "category": "Finance",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/api/v1/master_data.py",
+    "frappe_app/egid_core/master_data.py",
+    "frappe_app/egid_core/egid_finance/doctype/egid_supplier_change"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_master_data.py",
+    "frappe_app/egid_core/tests/payment_acceptance.py"
+   ],
+   "dependencies": [],
+   "risk": "Each account from before the guards needs its own approval before it can be paid",
+   "next_action": "Owner decides who pays, tries it on a running site and accepts it",
+   "acceptance_criteria": "No one person can change where a supplier is paid"
+  },
+  {
+   "id": "REQ-021",
+   "description": "Clients, companies and roles are kept apart",
+   "category": "Security",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "docs/security/AUTHORIZATION_MATRIX.md",
+    "frappe_app/egid_core/permissions.py"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/tenant_acceptance.py",
+    "tests/egid-authorization-matrix.test.mjs"
+   ],
+   "dependencies": [
+    "REQ-034"
+   ],
+   "risk": "Not tested from outside",
+   "next_action": "Independent penetration test",
+   "acceptance_criteria": "The outside report has no open critical or high finding"
+  },
+  {
+   "id": "REQ-022",
+   "description": "R1: a running write of a stopped account",
+   "category": "Security",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/account_sessions.py"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_account_sessions.py",
+    "frappe_app/egid_core/tests/tenant_acceptance.py"
+   ],
+   "dependencies": [
+    "REQ-034"
+   ],
+   "risk": "Reading that already started is not stopped",
+   "next_action": "Independent review of the code",
+   "acceptance_criteria": "The reviewer cannot store anything after the stop"
+  },
+  {
+   "id": "REQ-023",
+   "description": "R2: live connections of a stopped account",
+   "category": "Security",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/realtime/handlers.js",
+    "frappe_app/egid_core/api/v1/live_sessions.py"
+   ],
+   "test_evidence": [
+    "tests/egid-live-updates.test.mjs",
+    "frappe_app/egid_core/tests/tenant_acceptance.py"
+   ],
+   "dependencies": [
+    "REQ-034"
+   ],
+   "risk": "About 2 seconds when the stop is made in the database",
+   "next_action": "Independent review of the code",
+   "acceptance_criteria": "No connection outlives its account by more than the agreed time"
+  },
+  {
+   "id": "REQ-024",
+   "description": "R3: stopped and opened again directly in the database",
+   "category": "Security",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/session_permits.py"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_account_sessions.py",
+    "frappe_app/egid_core/tests/tenant_acceptance.py"
+   ],
+   "dependencies": [
+    "REQ-034"
+   ],
+   "risk": "Someone who holds the database password can switch foreign keys off",
+   "next_action": "Independent review of the code",
+   "acceptance_criteria": "The old session never works again"
+  },
+  {
+   "id": "REQ-025",
+   "description": "R4: a session opened through several users",
+   "category": "Security",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/session_permits.py",
+    "frappe_app/egid_core/account_sessions.py"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_account_sessions.py",
+    "frappe_app/egid_core/tests/tenant_acceptance.py"
+   ],
+   "dependencies": [
+    "REQ-034"
+   ],
+   "risk": "Only Administrator can open one today",
+   "next_action": "Independent review of the code",
+   "acceptance_criteria": "Stopping any account of the chain ends the session"
+  },
+  {
+   "id": "REQ-026",
+   "description": "R5: live updates only through the Node server",
+   "category": "Security",
+   "status": "IMPLEMENTED",
+   "implementation_evidence": [
+    "SECURITY_BASELINE.md"
+   ],
+   "test_evidence": [],
+   "dependencies": [
+    "REQ-033"
+   ],
+   "risk": "The optional Python server has no EGID check",
+   "next_action": "Check the process list on the real server",
+   "acceptance_criteria": "Only the Node server runs"
+  },
+  {
+   "id": "REQ-027",
+   "description": "R6: the visitor's address behind real proxies",
+   "category": "Security",
+   "status": "IMPLEMENTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/sign_in_guard.py"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_sign_in_guard.py"
+   ],
+   "dependencies": [
+    "REQ-033"
+   ],
+   "risk": "A wrong number lets a visitor forge an address, or locks everyone out",
+   "next_action": "Sign in from two networks on the real server",
+   "acceptance_criteria": "The Activity Log shows both real addresses"
+  },
+  {
+   "id": "REQ-028",
+   "description": "Two-step sign-in and recovery codes",
+   "category": "Security",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/api/v1/account_security.py"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_account_security.py"
+   ],
+   "dependencies": [
+    "REQ-033"
+   ],
+   "risk": "Off until the live server",
+   "next_action": "Switch on for staff at launch",
+   "acceptance_criteria": "No staff account signs in with a password alone"
+  },
+  {
+   "id": "REQ-029",
+   "description": "Client uploads stay closed, private files stay private",
+   "category": "Security",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/security.py"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_external_upload_denied.py",
+    "frappe_app/egid_core/tests/tenant_acceptance.py"
+   ],
+   "dependencies": [],
+   "risk": "Opening uploads needs quarantine and a malware check",
+   "next_action": "Decide after the first launch",
+   "acceptance_criteria": "No stranger opens a private file"
+  },
+  {
+   "id": "REQ-030",
+   "description": "Append-only log of every step, with a daily seal",
+   "category": "Security",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/governance.py",
+    "frappe_app/egid_core/log_seal.py"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_governance.py"
+   ],
+   "dependencies": [
+    "REQ-033"
+   ],
+   "risk": "The seal is stored on the same server",
+   "next_action": "Keep a copy of the seal elsewhere",
+   "acceptance_criteria": "A change in the database shows in the seal check"
+  },
+  {
+   "id": "REQ-031",
+   "description": "How long personal data stays, and how it is deleted",
+   "category": "Security",
+   "status": "BLOCKED",
+   "implementation_evidence": [],
+   "test_evidence": [],
+   "dependencies": [
+    "REQ-035"
+   ],
+   "risk": "Required before real client data",
+   "next_action": "Lawyer and owner set the periods",
+   "acceptance_criteria": "A deletion request is answered inside the period"
+  },
+  {
+   "id": "REQ-032",
+   "description": "Backup, restore under another database user, going back a version",
+   "category": "Operations",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "docs/PROJECT_STRUCTURE_AND_RELEASE_GATES.md",
+    "docs/OPERATIONS_RUNBOOK.md"
+   ],
+   "test_evidence": [
+    "docs/PROJECT_STRUCTURE_AND_RELEASE_GATES.md"
+   ],
+   "dependencies": [
+    "REQ-033"
+   ],
+   "risk": "Only on a local bench",
+   "next_action": "Repeat it on the real host",
+   "acceptance_criteria": "Restored inside the agreed time on another server"
+  },
+  {
+   "id": "REQ-033",
+   "description": "Hosting, domain, TLS, outgoing mail, firewall and monitoring",
+   "category": "Outside",
+   "status": "BLOCKED",
+   "implementation_evidence": [
+    "docs/OPERATIONS_RUNBOOK.md"
+   ],
+   "test_evidence": [],
+   "dependencies": [],
+   "risk": "Nothing can launch without it",
+   "next_action": "Owner chooses the host",
+   "acceptance_criteria": "The checklist of the runbook is complete"
+  },
+  {
+   "id": "REQ-034",
+   "description": "Independent penetration test (R7)",
+   "category": "Outside",
+   "status": "BLOCKED",
+   "implementation_evidence": [],
+   "test_evidence": [],
+   "dependencies": [
+    "REQ-033"
+   ],
+   "risk": "Our own tests are not independent",
+   "next_action": "Owner hires a specialist",
+   "acceptance_criteria": "Report delivered, critical and high findings closed"
+  },
+  {
+   "id": "REQ-035",
+   "description": "Legal texts, contracts, commission rates, taxes",
+   "category": "Outside",
+   "status": "BLOCKED",
+   "implementation_evidence": [],
+   "test_evidence": [],
+   "dependencies": [],
+   "risk": "No contract or invoice can be used",
+   "next_action": "Lawyer and accountant",
+   "acceptance_criteria": "Signed approval of each text and rate"
+  },
+  {
+   "id": "REQ-036",
+   "description": "Trial on a real iPhone with Safari",
+   "category": "Outside",
+   "status": "BLOCKED",
+   "implementation_evidence": [],
+   "test_evidence": [],
+   "dependencies": [
+    "REQ-033"
+   ],
+   "risk": "Browser tests imitate a phone only",
+   "next_action": "Owner or a tester",
+   "acceptance_criteria": "The main journeys pass on the device"
+  },
+  {
+   "id": "REQ-037",
+   "description": "Survey points for plot 18",
+   "category": "Outside",
+   "status": "BLOCKED",
+   "implementation_evidence": [],
+   "test_evidence": [],
+   "dependencies": [],
+   "risk": "The boundary stays hidden",
+   "next_action": "Survey by an authorised office",
+   "acceptance_criteria": "An independent reviewer approves the boundary"
+  },
+  {
+   "id": "REQ-038",
+   "description": "Stage 8 closure",
+   "category": "Outside",
+   "status": "BLOCKED",
+   "implementation_evidence": [],
+   "test_evidence": [],
+   "dependencies": [],
+   "risk": "The evidence of commit binding is not complete",
+   "next_action": "Owner opens the Pre-Audit gate",
+   "acceptance_criteria": "An independent reviewer accepts the evidence pack"
+  },
+  {
+   "id": "REQ-039",
+   "description": "`main` updated and protected",
+   "category": "Outside",
+   "status": "BLOCKED",
+   "implementation_evidence": [],
+   "test_evidence": [],
+   "dependencies": [],
+   "risk": "`main` has no protection today",
+   "next_action": "Owner approves #137 and sets the protection",
+   "acceptance_criteria": "Only reviewed pull requests with passing checks reach `main`"
+  },
+  {
+   "id": "REQ-040",
+   "description": "Outside AI helpers and the 17 agents",
+   "category": "Later",
+   "status": "DEFERRED",
+   "implementation_evidence": [],
+   "test_evidence": [],
+   "dependencies": [],
+   "risk": "None while it is off",
+   "next_action": "Owner decides after launch",
+   "acceptance_criteria": "A new approved requirement"
+  },
+  {
+   "id": "REQ-041",
+   "description": "Voice messages",
+   "category": "Later",
+   "status": "DEFERRED",
+   "implementation_evidence": [],
+   "test_evidence": [],
+   "dependencies": [],
+   "risk": "None while it is off",
+   "next_action": "Needs a consent text and a deletion period",
+   "acceptance_criteria": "A new approved requirement"
+  },
+  {
+   "id": "REQ-042",
+   "description": "Client uploads",
+   "category": "Later",
+   "status": "DEFERRED",
+   "implementation_evidence": [],
+   "test_evidence": [],
+   "dependencies": [],
+   "risk": "None while it is off",
+   "next_action": "After the first launch",
+   "acceptance_criteria": "A new approved requirement"
+  },
+  {
+   "id": "REQ-043",
+   "description": "Masked calls",
+   "category": "Later",
+   "status": "DEFERRED",
+   "implementation_evidence": [],
+   "test_evidence": [],
+   "dependencies": [],
+   "risk": "None while it is off",
+   "next_action": "A telephone provider",
+   "acceptance_criteria": "A new approved requirement"
+  },
+  {
+   "id": "REQ-044",
+   "description": "Market intelligence reports",
+   "category": "Later",
+   "status": "DEFERRED",
+   "implementation_evidence": [],
+   "test_evidence": [],
+   "dependencies": [],
+   "risk": "None while it is off",
+   "next_action": "After real data exists",
+   "acceptance_criteria": "A new approved requirement"
+  },
+  {
+   "id": "REQ-045",
+   "description": "Online payment",
+   "category": "Later",
+   "status": "DEFERRED",
+   "implementation_evidence": [],
+   "test_evidence": [],
+   "dependencies": [],
+   "risk": "None while it is off",
+   "next_action": "Not in the approved scope",
+   "acceptance_criteria": "A new approved requirement"
+  },
+  {
+   "id": "REQ-046",
+   "description": "React or Supabase as part of the platform",
+   "category": "Later",
+   "status": "NOT_REQUIRED",
+   "implementation_evidence": [
+    "docs/ADR-002-FRAPPE-V16-PRIMARY-ARCHITECTURE.md"
+   ],
+   "test_evidence": [],
+   "dependencies": [],
+   "risk": "Two sources of truth",
+   "next_action": "None: ADR-002 replaced it",
+   "acceptance_criteria": "No such file in the application"
+  }
+ ]
+}

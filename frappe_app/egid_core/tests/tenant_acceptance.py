@@ -1,8 +1,9 @@
-"""Isolation T01-T15 and T15-06, ended sessions S01-S11, client role V01, two companies C01, sign-in L01 and a whole sale D01, over real HTTP sessions, on a disposable site only.
+"""Isolation T01-T15 and T15-06, ended sessions, API keys and the request limit S01-S13, client role V01, two companies C01, sign-in L01 and a whole sale D01, over real HTTP sessions, on a disposable site only.
 
 Run with: bench --site <site> execute egid_core.tests.tenant_acceptance.run
 Each case signs in as real accounts, and compares the database before and after every refused write.
 """
+import base64
 import json
 import os
 import secrets
@@ -12,7 +13,9 @@ import time
 import frappe
 import requests
 from frappe.realtime import get_socketio_secret
+from frappe.utils import cint
 
+from egid_core.bot_shield import REQUESTS_PER_MINUTE
 from egid_core.install import EGID_ROLES
 
 BASE = os.environ.get("EGID_ACCEPTANCE_URL", "http://127.0.0.1:8000")
@@ -54,6 +57,32 @@ class Acceptance:
 
     def check(self, label, passed, detail=""):
         self.results.setdefault(self.case, []).append({"check": label, "passed": bool(passed), "detail": str(detail)[:160]})
+
+    def s13(self):
+        """Too many requests is a refusal of its own. It says 429 and when to come back, and it never stands in for the refusal of a key."""
+        def wrong():
+            program = Actor("wrong key")
+            program.http.headers["Authorization"] = "token " + ":".join(secrets.token_hex(8) for _part in range(2))
+            return program.call("frappe.auth.get_logged_user", "GET")
+
+        limit = max((cint(frappe.conf.get("egid_requests_per_minute")) or REQUESTS_PER_MINUTE) // 2, 1)
+        first = wrong()
+        self.check("below the limit a wrong key is refused for what it is", first.status_code == 401 and "Retry-After" not in first.headers, first.status_code)
+        visitor, answers = Actor("visitor"), []
+        while len(answers) <= limit and 429 not in answers:
+            last = visitor.http.get(BASE + "/api/method/ping", timeout=60)
+            answers.append(last.status_code)
+        self.check("a visitor is served up to the limit and then gets 429", answers[-1] == 429 and set(answers[:-1]) == {200} and len(answers) == limit, (len(answers), limit, answers[-1]))
+        self.check("the answer says how many seconds to wait", 1 <= int(last.headers.get("Retry-After") or 0) <= 60, last.headers.get("Retry-After"))
+        self.check("above the limit a wrong key gets 429, which proves nothing about the key", wrong().status_code == 429)
+        self.works("a signed-in person at the same address goes on", self.actors["org_a"])
+        self.fresh_minute()
+        self.check("in a fresh minute the same refusal is 401 again", wrong().status_code == 401)
+
+    @staticmethod
+    def fresh_minute():
+        """All cases come from one address, and a refused key counts as a visitor. A quick machine passes the shield's limit for visitors, which has its own test."""
+        frappe.cache.delete_keys("egid:shield:ip:")
 
     # -- synthetic records ------------------------------------------------------------------
     def prepare(self):
@@ -547,6 +576,12 @@ class Acceptance:
             frappe.db.set_value("User", email, "enabled", value)
             frappe.db.commit()
 
+    @staticmethod
+    def drop_role(email):
+        frappe.db.delete("Has Role", {"parent": email, "role": "System Manager"})
+        frappe.db.commit()
+        frappe.clear_cache(user=email)
+
     def while_running(self, actor, change):
         """The request passes every check and then waits for a record that another transaction holds. Meanwhile the account changes."""
         record = ("ToDo", frappe.get_doc({"doctype": "ToDo", "description": "before", "allocated_to": actor.email}).insert(ignore_permissions=True).name)
@@ -584,15 +619,11 @@ class Acceptance:
         """Nothing is stored for a person who lost access while the request was running."""
         from egid_core.account_sessions import end_sessions
 
-        def drop_role(email):
-            frappe.db.delete("Has Role", {"parent": email, "role": "System Manager"})
-            frappe.db.commit()
-
         ways = {"stopped by an administrator": (lambda email: self.set_enabled(email, 0), 401),
                 "stopped in the database": (lambda email: self.in_database(email, 0), 401),
                 "stopped and opened again in the database": (lambda email: self.in_database(email, 0, 1), 401),
                 "signed out everywhere": (lambda email: end_sessions(email), 401),
-                "a role was taken": (drop_role, 403)}
+                "a role was taken": (self.drop_role, 403)}
         for label, (change, code) in ways.items():
             email, password = self.account("System Manager")
             waited, answer, stored = self.while_running(self.sign_in("System Manager", email, password), lambda: change(email))
@@ -632,6 +663,126 @@ class Acceptance:
             self.ended(f"{label}: the session as the third", third)
             self.ended(f"{label}: the session as the second", second)
             self.works(f"{label}: the third person's own session stays", own)
+
+    def with_key(self, email, scheme="token", cookies=None):
+        """A program with an API key of this account, and with the session cookie of a person if one is given."""
+        from frappe.utils.password import set_encrypted_password
+
+        if email not in self.keys:
+            key, secret = frappe.generate_hash(length=15), frappe.generate_hash(length=15)
+            frappe.db.set_value("User", email, "api_key", key)
+            set_encrypted_password("User", email, secret, "api_secret")
+            frappe.db.commit()
+            self.keys[email] = f"{key}:{secret}"
+        pair, program = self.keys[email], Actor("program")
+        program.email = email
+        program.http.headers["Authorization"] = "token " + pair if scheme == "token" else "Basic " + base64.b64encode(pair.encode()).decode()
+        program.sid = cookies or {}
+        program.http.cookies.update(program.sid)
+        return program
+
+    def refused_key(self, label, program):
+        for method, path in (("GET", "/api/method/frappe.auth.get_logged_user"), ("GET", "/api/resource/ToDo"), ("POST", "/api/resource/ToDo"), ("GET", "/api/v2/document/ToDo")):
+            answer = program.http.request(method, BASE + path, json={"description": "written with a stopped key"} if method == "POST" else None, timeout=60)
+            self.check(f"{label}: {method} {path}", answer.status_code in (401, 403), answer.status_code)
+
+    def s12(self):
+        """An API key ends with its account: at the next request, with a filled cache, beside an open session, and in the middle of a request."""
+        from frappe.installer import update_site_config
+
+        people = {name: self.account("System Manager") for name in ("app", "database", "again", "busy", "busy again", "many", "not named", "revoked", "roles", "roles busy")}
+        email, password = ({name: pair[part] for name, pair in people.items()} for part in (0, 1))
+        before = frappe.conf.get("egid_api_users")
+        self.keys = {}
+        update_site_config("egid_api_users", [address for name, address in email.items() if name != "not named"])
+        try:
+            end = time.time() + 75  # the web server reads its settings again within a minute
+            while self.with_key(email["app"]).call("frappe.auth.get_logged_user", "GET").status_code != 200 and time.time() < end:
+                time.sleep(3)
+            self.key_cases(email, password)
+        finally:
+            update_site_config("egid_api_users", "None" if before is None else before)
+        log = ""
+        for path in {frappe.get_site_path("logs", "egid_shield.log"), os.path.join(frappe.utils.get_bench_path(), "logs", "egid_shield.log")}:
+            if os.path.exists(path):
+                with open(path, encoding="utf-8") as file:
+                    log += file.read()
+        lines = [line for line in log.splitlines() if email["app"] in line]
+        for result in ("api_key_accepted", "api_key_refused"):
+            self.check(f"the log names the account: {result}", any(result in line for line in lines), len(lines))
+        self.check("the log holds no part of any key", not any(part in log for pair in self.keys.values() for part in pair.split(":")))
+
+    def key_cases(self, email, password):
+        for scheme in ("token", "basic"):
+            self.works(f"a key of an open account works ({scheme})", self.with_key(email["app"], scheme))
+        self.refused_key("a key of an account that the server does not name", self.with_key(email["not named"]))
+        wrong = self.with_key(email["app"])
+        wrong.http.headers["Authorization"] += "x"
+        self.refused_key("a wrong secret", wrong)
+        for name, stop in (("app", lambda: self.set_enabled(email["app"], 0)), ("database", lambda: self.in_database(email["database"], 0))):
+            person = self.sign_in("System Manager", email[name], password[name])
+            both = self.with_key(email[name], cookies=dict(person.http.cookies))
+            for _again in range(3):  # fills every cache of the account
+                self.works(f"{name}: key and session work together", both)
+            stop()
+            for scheme in ("token", "basic"):
+                self.refused_key(f"{name}: the same key after the stop ({scheme})", self.with_key(email[name], scheme))
+            self.refused_key(f"{name}: the same key beside the old session", both)
+            self.check(f"{name}: nothing was written", not frappe.db.exists("ToDo", {"owner": email[name]}))
+        self.in_database(email["again"], 0, 1)
+        self.works("opened again: its key works", self.with_key(email["again"]))
+        for name, values in (("busy", (0,)), ("busy again", (0, 1))):
+            self.works(f"{name}: its key works", self.with_key(email[name]))
+            waited, answer, stored = self.while_running(self.with_key(email[name]), lambda values=values, name=name: self.in_database(email[name], *values))
+            self.check(f"{name}: the request was running", waited)
+            self.check(f"{name}: it is refused and nothing is stored", answer.status_code == 401 and not stored, answer.status_code)
+        # The key itself is taken back, while its account stays open.
+        old = self.with_key(email["revoked"])
+        self.works("revoked: the key works before", old)
+        del self.keys[email["revoked"]]
+        new = self.with_key(email["revoked"])
+        self.refused_key("revoked: the old key after a new one was made", old)
+        self.works("revoked: the new key works", new)
+        frappe.db.set_value("User", email["revoked"], "api_key", None)
+        frappe.db.commit()
+        self.refused_key("revoked: the key was removed", new)
+        self.check("revoked: nothing was written", not frappe.db.exists("ToDo", {"owner": email["revoked"]}))
+        # The account loses its role.
+        program = self.with_key(email["roles"])
+        self.check("roles: the key changes the record before", program.record("User", email["again"], "PUT", json={"last_name": "allowed"}).status_code == 200)
+        self.drop_role(email["roles"])
+        answer = program.record("User", email["again"], "PUT", json={"last_name": "refused"})
+        frappe.db.rollback()
+        self.check("roles: the same key without the role is refused", answer.status_code == 403, answer.status_code)
+        self.check("roles: nothing was written", frappe.db.get_value("User", email["again"], "last_name") == "allowed")
+        waited, answer, stored = self.while_running(self.with_key(email["roles busy"]), lambda: self.drop_role(email["roles busy"]))
+        self.check("roles: taken while the request runs", waited and answer.status_code == 403 and not stored, answer.status_code)
+        # Many writes at once while the account is stopped: each stored one was answered with success, and nothing is stored after the stop.
+        answers, stopped = [], threading.Event()
+        programs = [self.with_key(email["many"]) for _ in range(6)]
+
+        def write(program):
+            while not stopped.is_set():
+                answers.append(program.record("ToDo", verb="POST", json={"description": "many"}).status_code)
+                time.sleep(0.05)
+            answers.append(("after", program.record("ToDo", verb="POST", json={"description": "many"}).status_code))
+
+        threads = [threading.Thread(target=write, args=(program,)) for program in programs]
+        for one in threads:
+            one.start()
+        time.sleep(2)
+        self.in_database(email["many"], 0)
+        frozen = frappe.db.count("ToDo", {"owner": email["many"]})
+        time.sleep(1)
+        self.fresh_minute()  # "too many requests" would hide the answer that matters
+        stopped.set()
+        for one in threads:
+            one.join()
+        frappe.db.rollback()
+        stored = frappe.db.count("ToDo", {"owner": email["many"]})
+        self.check("many at once: some were stored before the stop", frozen > 0, frozen)
+        self.check("many at once: not one was stored after it", stored == frozen == answers.count(200), (stored, frozen, answers.count(200)))
+        self.check("many at once: every later request is refused", all(row[1] == 401 for row in answers if isinstance(row, tuple)), answers[-6:])
 
     def v01(self):
         """A verification officer approves, suspends and returns a client, and gets no other hold on accounts."""
@@ -885,8 +1036,9 @@ def run():
     for number in range(1, 17):
         suite.case = f"T{number:02d}" if number < 16 else "T15-06"
         getattr(suite, suite.case.lower().replace("-", "_"))()
-    for case in [f"S{number:02d}" for number in range(1, 12)] + ["V01", "C01", "L01", "D01"]:
+    for case in [f"S{number:02d}" for number in range(1, 14)] + ["V01", "C01", "L01", "D01"]:
         suite.case = case
+        suite.fresh_minute()
         getattr(suite, suite.case.lower())()
     summary = {case: {"checks": len(rows), "failed": [row for row in rows if not row["passed"]]} for case, rows in suite.results.items()}
     print(json.dumps(summary, indent=1))

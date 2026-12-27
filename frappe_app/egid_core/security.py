@@ -2,6 +2,8 @@
 import frappe
 from frappe import _
 
+from egid_core.logs import security_log
+
 
 FINANCE_CONFLICT_ROLES = {
     "EGID Owner", "System Manager", "EGID Project Manager",
@@ -119,7 +121,7 @@ def _record_denial(action, user, roles, reason):
     # Write to the application security log first: a database Error Log may be
     # rolled back with the denied request's transaction.
     try:
-        frappe.logger("egid_security").warning(frappe.as_json(event))
+        security_log("egid_security").warning(frappe.as_json(event))
     except Exception:
         pass
     # Keep a searchable Desk Error Log copy as a secondary audit surface.

@@ -38,6 +38,23 @@ if (!window.egidRecordActions) {
       </tbody></table></div><p class="text-muted">${__("✓ marks the lowest price of an item. The score advises only; the manager proposes and the owner decides.")}</p>` });
   });
 
+  // The officer calls a number that was here before the request. The server lists those numbers and checks the choice again.
+  const recordCall = (doc) => frappe.call({ method: "egid_core.api.v1.master_data.trusted_numbers", type: "GET", args: { name: doc.name } }).then(({ message }) => {
+    const numbers = message || [], none = "eval:doc.result=='Number Unreachable'";
+    const dialog = new frappe.ui.Dialog({ title: __("Record the Call"), fields: [
+      { fieldtype: "HTML", options: `<p>${numbers.length ? __("Call one of these numbers. Never call a number that came with the request.") : __("No number was recorded long enough before this request. Record it as an exception.")}</p>
+        <ul>${numbers.map((row) => `<li>${frappe.utils.escape_html(row.person || row.contact)} · <bdi>${frappe.utils.escape_html(row.number)}</bdi></li>`).join("")}</ul>` },
+      pick("result", __("Result"), [...(numbers.length ? ["Confirmed"] : []), "Refused", "Number Unreachable"]),
+      { ...pick("number", __("Recorded Number"), numbers.map((row) => row.number)), reqd: 0, depends_on: "eval:doc.result=='Confirmed'", mandatory_depends_on: "eval:doc.result=='Confirmed'" },
+      field("exception_reason", __("Why the Recorded Number Failed"), "Small Text", { reqd: 0, depends_on: none, mandatory_depends_on: none }),
+      field("exception_evidence", __("Other Evidence"), "Small Text", { reqd: 0, depends_on: none, mandatory_depends_on: none }),
+      field("note", __("Note"), "Small Text")],
+    primary_action_label: __("Save"),
+    primary_action: (values) => frappe.call({ method: "egid_core.api.v1.master_data.review_supplier_change", type: "POST", freeze: true, args: { name: doc.name, ...values } })
+      .then(() => { dialog.hide(); cur_frm.reload_doc(); }) });
+    dialog.show();
+  });
+
   // Both sides of a request in one window. Staff read everything here and pass a waiting message on without leaving it.
   const followConversation = (request) => {
     const dialog = new frappe.ui.Dialog({ title: `${__("Follow the Conversation")} · ${request}`, size: "large", fields: [{ fieldname: "thread", fieldtype: "HTML" }] });
@@ -265,6 +282,22 @@ if (!window.egidRecordActions) {
       { label: "Pass to the Company", method: "partners.pass_to_company", roles: [...MANAGER, ...BROKER], when: (doc) => doc.kind === "Client Message" && ["New", "Read"].includes(doc.status),
         fields: (doc) => [field("assignment", "Company Assignment", "Link", { options: "EGID Company Assignment",
           get_query: () => ({ filters: { service_request: doc.service_request, status: "Open" } }) }), field("body", "Message Text", "Text", { default: doc.body })] },
+    ],
+    "EGID Customer Request": [
+      { label: "Submit for Approval", method: "master_data.submit_customer", roles: MANAGER, when: (doc) => ["Draft", "Rejected"].includes(doc.status) },
+      { label: "Decide", method: "master_data.decide_customer", roles: FINANCE, when: (doc) => doc.status === "Awaiting Review",
+        fields: (doc) => [decision, field("note", "Note", "Small Text"),
+          field("existing_customer", "Existing Customer", "Link", { options: "Customer", ...optional, description: __("Choose it when this client is already an ERPNext customer."),
+            get_query: () => ({ filters: { customer_name: ["like", `%${doc.customer_name}%`] } }) }),
+          field("not_the_same", "A customer with the same name is someone else", "Check", optional)] },
+    ],
+    "EGID Supplier Change": [
+      { label: "Submit for Approval", method: "master_data.submit_supplier_change", roles: FINANCE, when: (doc) => doc.status === "Draft" },
+      { label: "Record the Call", roles: VERIFIER, when: (doc) => doc.status === "Awaiting Review", run: recordCall },
+      { label: "Decide Exception", method: "master_data.confirm_supplier_exception", roles: MANAGER, when: (doc) => doc.status === "Awaiting Second Review",
+        fields: () => [decision, field("note", "Note", "Small Text")] },
+      { label: "Decide", method: "master_data.decide_supplier_change", roles: OWNER, when: (doc) => doc.status === "Awaiting Owner",
+        fields: () => [decision, field("note", "Note", "Small Text")] },
     ],
     "EGID Site Item": [
       { label: "Approve Content", method: "site_content.approve_item", roles: OWNER, when: (doc) => doc.review_status === "Under Review" },

@@ -10,9 +10,11 @@ LICENCE_DAYS = (30, 7, 0)
 
 def _remind(doc, users, message, *values):
     """Send each person the same reminder once, however often or late the scheduler runs."""
+    # One at a time, and read past the start of this transaction: two runs at the same moment must not both find nothing.
+    frappe.db.sql("select name from `tabDocType` where name = 'Notification Log' for update")
     titles = [_(message, lang=language).format(*values) for language in ("ar", "en")]
-    told = frappe.get_all("Notification Log", {"document_type": doc.doctype, "document_name": doc.name, "title": ["in", titles]},
-                          pluck="for_user")
+    told = frappe.db.sql_list("""select for_user from `tabNotification Log`
+        where document_name = %s and document_type = %s and title in %s lock in share mode""", (doc.name, doc.doctype, titles))
     _send(doc, set(filter(None, users)) - set(told), message, *values, include_actor=True)
 
 

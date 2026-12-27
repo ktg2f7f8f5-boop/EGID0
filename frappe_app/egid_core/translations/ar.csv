@@ -2305,3 +2305,88 @@ Your session has ended. Sign in again.,انتهت جلستك. سجّل الدخ�
 This code was already used. Wait for the next one.,هذا الكود استُخدم من قبل. انتظر الكود التالي.
 "Your permissions changed while this was being saved. Nothing was saved. Open the page again.",تغيّرت صلاحياتك أثناء الحفظ. لم يُحفظ شيء. افتح الصفحة مرة أخرى.
 EGID needs a MariaDB database.,يحتاج نظام EGID إلى قاعدة بيانات MariaDB.
+Accounting Need,الاحتياج المحاسبي
+Applied Bank Account,الحساب البنكي المعتمد
+A cancelled deal cannot be linked.,لا يمكن ربط صفقة ملغاة.
+A customer with the same name is someone else,عميل آخر يحمل الاسم نفسه
+"A customer with this name exists. Choose it, or confirm that it is someone else.",يوجد عميل بهذا الاسم. اختره، أو أكّد أنه شخص آخر.
+An ERPNext customer is created only from an approved EGID Customer Request.,لا يُنشأ عميل في ERPNext إلا من طلب عميل معتمد في EGID.
+Another change for this supplier is waiting: {0}.,يوجد تغيير آخر لهذا المورد قيد الانتظار: {0}.
+As it was when the request was submitted.,كما كانت وقت تقديم الطلب.
+Awaiting Second Review,بانتظار المراجعة الثانية
+Bank Account,حساب بنكي
+Branch Code,رمز الفرع
+Call one of these numbers. Never call a number that came with the request.,اتصل بأحد هذه الأرقام. لا تتصل أبدًا برقم جاء مع الطلب.
+Check with the Supplier,التحقق مع المورد
+Checked Through,طريقة التحقق
+Choose a number that was recorded well before this request.,اختر رقمًا كان مسجلًا قبل هذا الطلب بمدة كافية.
+Choose it when this client is already an ERPNext customer.,اختره إذا كان هذا العميل مسجلًا بالفعل في ERPNext.
+"Choose the deal, request or project that this customer comes from.",اختر الصفقة أو الطلب أو المشروع الذي نشأ عنه هذا العميل.
+Client Account,حساب العميل
+Commercial Dealing,التعامل التجاري
+Customer Name,اسم العميل
+Customer Type,نوع العميل
+Dealing,التعامل
+Dealing Type,نوع التعامل
+Decide Exception,البت في الاستثناء
+EGID Customer Request,طلب إنشاء عميل
+EGID Deal Link,ربط صفقتين
+EGID Supplier Change,تغيير بيانات مورد
+ERPNext Customer,عميل ERPNext
+Existing Customer,عميل مسجل
+Exception,استثناء
+IBAN,رقم الحساب الدولي (IBAN)
+New Data,البيانات الجديدة
+No number was recorded long enough before this request. Record it as an exception.,لا يوجد رقم مسجل قبل هذا الطلب بمدة كافية. سجّله كاستثناء.
+Number Unreachable,الرقم لا يرد
+Old Account Number,رقم الحساب القديم
+Old Bank,البنك القديم
+Old Bank Account,الحساب البنكي القديم
+Old Branch Code,رمز الفرع القديم
+Old Data,البيانات القديمة
+Old IBAN,رقم الحساب الدولي القديم
+Old Tax Number,الرقم الضريبي القديم
+One ERPNext customer for each client. An account alone is not a reason to create one.,عميل واحد في ERPNext لكل عميل. وجود الحساب وحده ليس سببًا لإنشائه.
+Other Evidence,دليل آخر
+Record the Call,تسجيل الاتصال
+Recorded Contact,جهة الاتصال المسجلة
+Recorded Number,الرقم المسجل
+Refused,مرفوض من المورد
+Review Note,ملاحظة المراجعة
+Second Review Note,ملاحظة المراجعة الثانية
+Second Review On,تاريخ المراجعة الثانية
+Second Reviewer,المراجع الثاني
+Supplier data changes,تغييرات بيانات الموردين
+Tax Number,الرقم الضريبي
+The bank and tax data of a supplier change only through an approved EGID Supplier Change.,لا تتغير البيانات البنكية والضريبية للمورد إلا من خلال طلب تغيير معتمد في EGID.
+The client's account is not active.,حساب العميل غير نشط.
+"The deal, request or project that belongs to this client.",الصفقة أو الطلب أو المشروع الخاص بهذا العميل.
+The supplier's data changed after this request. Reject it and write a new one.,تغيرت بيانات المورد بعد هذا الطلب. ارفضه واكتب طلبًا جديدًا.
+These records cannot be merged.,لا يمكن دمج هذين السجلين.
+This client already has an ERPNext customer through {0}.,لهذا العميل عميل مسجل في ERPNext بالفعل من خلال {0}.
+This customer already belongs to another client.,هذا العميل مرتبط بعميل آخر.
+This customer was not found.,هذا العميل غير موجود.
+This deal is already linked.,هذه الصفقة مرتبطة بالفعل.
+This dealing does not belong to the chosen client.,هذا التعامل لا يخص العميل المختار.
+This IBAN is not correct. Check every digit.,رقم الحساب الدولي غير صحيح. راجع كل خانة.
+This record only links the two deals. Neither one changes the other.,هذا السجل يربط الصفقتين فقط، ولا تغيّر إحداهما الأخرى.
+What Changes,ما الذي سيتغير
+"What has to be recorded in the accounts, and why now.",ما الذي يجب تسجيله في الحسابات، ولماذا الآن.
+"Where the supplier's letter is kept. Never write passwords, codes or card numbers here.",مكان حفظ خطاب المورد. لا تكتب هنا كلمات مرور أو رموزًا أو أرقام بطاقات.
+Why the Recorded Number Failed,لماذا لم يفد الرقم المسجل
+Why these two describe the same sale.,لماذا يصف السجلان عملية البيع نفسها.
+"Write the bank, the account name, and the IBAN or the account number.",اكتب البنك واسم الحساب ورقم الحساب الدولي أو رقم الحساب.
+Write the new tax number.,اكتب الرقم الضريبي الجديد.
+Bank,البنك
+Account Number,رقم الحساب
+Brokerage Deal,صفقة وساطة
+Account Name,اسم الحساب
+The account behind this job was stopped.,تم إيقاف الحساب صاحب هذه المهمة.
+This bank account is not an approved account of this supplier.,هذا الحساب البنكي ليس حسابًا معتمدًا لهذا المورد.
+A payment to a supplier needs the supplier and its approved bank account.,الدفع لمورد يحتاج المورد وحسابه البنكي المعتمد.
+Pay a supplier through a payment entry that names its approved bank account.,ادفع للمورد من خلال سند دفع فيه حسابه البنكي المعتمد.
+EGID Supplier Accounts,حسابات الموردين البنكية
+Never Approved,لم يُعتمد
+Changed After Approval,تغيّر بعد الاعتماد
+Created On,تاريخ الإنشاء
+Supplier bank accounts with no valid approval,حسابات موردين بنكية بلا موافقة سارية

@@ -173,6 +173,22 @@ jobs:
             bench --site egid.local execute egid_core.tests.tenant_acceptance.run
           '
 
+      - name: Verify queued and repeated work with real workers
+        run: |
+          docker exec -u frappe egid-backend bash -lc '
+            export PATH=/usr/local/bin:$PATH
+            cd /home/frappe/frappe-bench
+            bench --site egid.local execute egid_core.tests.queue_acceptance.run
+          '
+
+      - name: Verify every way to pay a supplier, over HTTP and with two processes
+        run: |
+          docker exec -u frappe egid-backend bash -lc '
+            export PATH=/usr/local/bin:$PATH
+            cd /home/frappe/frappe-bench
+            bench --site egid.local execute egid_core.tests.payment_acceptance.run
+          '
+
       - name: Install Playwright Chromium
         run: |
           npm install --no-save playwright@1.52.0

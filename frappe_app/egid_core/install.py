@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+import click
 import frappe
 from frappe import _
 
@@ -196,11 +197,17 @@ def ensure_erpnext_finance_doc_permissions():
 
 def ensure_store_master_permissions():
     """Let store staff link ERPNext items and suppliers without wider purchasing access."""
-    grants = {
+    store = {
         "EGID Project Manager": {"select": 1, "read": 1, "create": 1},
         "EGID Verification Officer": {"select": 1, "read": 1},
     }
-    for doctype in ("Item", "Supplier"):
+    finance = {"EGID Finance Officer": {"select": 1, "read": 1}}
+    for doctype, grants in {
+        "Item": store, "Supplier": {**store, **finance}, "Customer": finance,
+        "Bank": {"EGID Finance Officer": {"select": 1, "read": 1, "create": 1}},
+        # Names only: enough to say that a CRM deal and a brokerage deal are the same sale.
+        "CRM Deal": {"EGID Brokerage Officer": {"select": 1}},
+    }.items():
         frappe.permissions.setup_custom_perms(doctype)
         for role, permissions in grants.items():
             key = {"parent": doctype, "role": role, "permlevel": 0, "if_owner": 0}
@@ -286,9 +293,19 @@ def after_install():
     ensure_cairo_time()
 
 
+def warn_about_database_setting():
+    """All tests run with OFF. MariaDB 11.8 starts with ON, and older versions do not know the setting."""
+    row = frappe.db.sql("show global variables like 'innodb_snapshot_isolation'")
+    if row and row[0][1] == "ON":
+        click.secho("EGID: MariaDB runs with innodb_snapshot_isolation=ON. Set it to OFF (deploy/mariadb/90-egid.cnf).", fg="red")
+        return True
+    return False
+
+
 def after_migrate():
     """Restore EGID roles, seed missing unpublished service drafts and AST-18, then sync portal."""
     ensure_table()
+    warn_about_database_setting()
     ensure_cairo_time()
     ensure_phone_sign_in()
     ensure_egyptian_currency()

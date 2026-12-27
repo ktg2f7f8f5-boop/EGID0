@@ -35,4 +35,6 @@ The foreign key could.
 - If a later Frappe version changes the type of `User.name` or `User.enabled`, its migration stops with a clear error. Run
   `egid_core.session_permits.drop_table`, migrate, and the table comes back by itself.
 - `set foreign_key_checks = 0` goes around it. Only someone with the database password can do that. An account that stays stopped is still refused.
+- Queued and repeated work: see [PAYMENTS_AND_JOBS.md](PAYMENTS_AND_JOBS.md).
+- A live connection does not always close at once. When the web server or Redis is down, it closes after 60 seconds.
 - What a request sends outside before it stores (a mail server, another system) is not taken back. EGID queues mail in the same transaction.

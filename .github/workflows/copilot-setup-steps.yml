@@ -121,6 +121,8 @@ jobs:
 
             if [ "$mariadb_ready" = true ] && [ "$redis_ready" = true ]; then
               echo "MariaDB and Redis are ready."
+              # A service container takes no server options, so the setting of the other workflows is made here.
+              mariadb --protocol=tcp -h 127.0.0.1 -P 3306 -uroot -proot -e "set global innodb_snapshot_isolation=OFF"
               exit 0
             fi
             sleep 2

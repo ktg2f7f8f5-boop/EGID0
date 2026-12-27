@@ -1,0 +1,67 @@
+{
+ "doctype": "DocType",
+ "name": "EGID Deal Link",
+ "module": "EGID Brokerage",
+ "custom": 0,
+ "istable": 0,
+ "track_changes": 1,
+ "autoname": "format:EGID-DLK-{#####}",
+ "title_field": "brokerage_deal",
+ "show_title_field_in_link": 1,
+ "search_fields": "crm_deal",
+ "fields": [
+  {
+   "fieldname": "brokerage_deal",
+   "label": "Brokerage Deal",
+   "fieldtype": "Link",
+   "options": "EGID Brokerage Deal",
+   "reqd": 1,
+   "unique": 1,
+   "set_only_once": 1,
+   "in_list_view": 1,
+   "description": "This record only links the two deals. Neither one changes the other."
+  },
+  {
+   "fieldname": "crm_deal",
+   "label": "CRM Deal",
+   "fieldtype": "Link",
+   "options": "CRM Deal",
+   "reqd": 1,
+   "unique": 1,
+   "set_only_once": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "note",
+   "label": "Note",
+   "fieldtype": "Small Text",
+   "reqd": 1,
+   "description": "Why these two describe the same sale."
+  }
+ ],
+ "permissions": [
+  {
+   "role": "EGID Brokerage Officer",
+   "read": 1,
+   "report": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "EGID Project Manager",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "EGID Owner",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "EGID Read Only Auditor",
+   "read": 1,
+   "report": 1
+  }
+ ]
+}

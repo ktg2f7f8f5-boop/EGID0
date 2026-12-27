@@ -51,7 +51,11 @@ class TestGovernance(FrappeTestCase):
         allowed = {("install.py", "db.set_value("): 2, ("requests.py", "INSERT IGNORE INTO `tabEGID Consultation Day Lock`"): 1,
                    # The permits of open sessions: a technical table, not a record of anyone's work.
                    ("session_permits.py", "insert into `{TABLE}` (sid, account, enabled)"): 1,
-                   ("session_permits.py", 'delete from `{TABLE}` where sid in %s", (tuple(sid_hashes),))'): 1}
+                   ("session_permits.py", 'delete from `{TABLE}` where sid in %s", (tuple(sid_hashes),))'): 1,
+                   ("session_permits.py", 'delete from `{TABLE}` where sid = %s", _account_key(user))'): 1,
+                   ("session_permits.py", 'insert into `{TABLE}` (sid, account, enabled, since) select %s, name, enabled, %s from `tabUser` where name = %s and enabled = 1",'): 1,
+                   # Pauses the repeated work of a stopped account: Frappe's own records.
+                   ("account_sessions.py", "db.set_value("): 1}
         found = {}
         for path in root.rglob("*.py"):
             if "tests" in path.relative_to(root).parts:

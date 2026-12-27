@@ -1,0 +1,12 @@
+# Stage log
+
+One file for each stage. A stage's own final commit cannot name itself, so its merge commit and the checks on it are written in the next stage's change.
+
+States, never mixed: IMPLEMENTED, TESTED, VERIFIED, ACCEPTED_BY_OWNER, DEFERRED, BLOCKED, NOT_STARTED.
+Raw results and backups are not in this public repository. Each file here names them with their SHA-256.
+
+| Stage | Subject | State |
+|---|---|---|
+| [01](STAGE-01.md) | Ended sessions, master data, supplier payments, queued work, API keys | TESTED |
+
+Stage 8 is open. The project is not ready for production.
