@@ -38,8 +38,10 @@ Check out the SHA from before, `bench clear-cache`, restart. If the migration ch
 - Every day the database with its files, encrypted, to another provider. Keep the binary log as well when less than a day may be lost.
 - `*-site_config_backup.json` beside each backup holds `encryption_key` and the database password in plain text. Encrypt it and keep it apart from the database file. Keep the key in the owner's password manager as well.
 - A restore does not put the key back. Copy it by hand into the new site's `site_config.json`. Without it, saved passwords and two-step codes are lost.
+- **A restore into a new site leaves the scheduler off**, also when it was on before, and says so in one line only. Then reminders, the log seal, the clearing of ended sessions and the backups stop
+  without an error. After every restore: `bench --site <site> enable-scheduler`, then look for a new row in `Scheduled Job Log`.
 - Each month restore the newest backup into a new site and compare the counts. A backup that nobody restored is not a backup.
-- Proven locally: [`PROJECT_STRUCTURE_AND_RELEASE_GATES.md`](PROJECT_STRUCTURE_AND_RELEASE_GATES.md), "Restore drill record".
+- Proven locally: [`PROJECT_STRUCTURE_AND_RELEASE_GATES.md`](PROJECT_STRUCTURE_AND_RELEASE_GATES.md), "Restore drill record", and [between two separate environments](stages/STAGE-05.md).
 
 ## Watching it
 
@@ -65,7 +67,7 @@ Check out the SHA from before, `bench clear-cache`, restart. If the migration ch
 
 - [ ] The owner approved the launch in writing
 - [ ] Penetration test done, critical and high findings closed
-- [ ] Restore tried on another server, with its time written down
+- [ ] Restore tried on another server, with its time written down, and the scheduler on again after it
 - [ ] `egid_proxy_hops` checked from two networks
 - [ ] Two-step sign-in on for all staff
 - [ ] Legal texts and rates approved

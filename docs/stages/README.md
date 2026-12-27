@@ -11,5 +11,6 @@ Raw results and backups are not in this public repository. Each file here names 
 | [02](STAGE-02.md) | A key taken back while its request runs, rights and proof of the security logs | TESTED |
 | [03](STAGE-03.md) | A payment to a supplier with three people, booked by the server | TESTED |
 | [04](STAGE-04.md) | Live connections while the web server or Redis is really down | TESTED |
+| [05](STAGE-05.md) | Restore in a second environment with the key carried apart | TESTED here, DEFERRED on an independent server |
 
 Stage 8 is open. The project is not ready for production.

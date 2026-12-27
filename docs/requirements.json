@@ -594,7 +594,8 @@
     "docs/OPERATIONS_RUNBOOK.md"
    ],
    "test_evidence": [
-    "docs/PROJECT_STRUCTURE_AND_RELEASE_GATES.md"
+    "docs/PROJECT_STRUCTURE_AND_RELEASE_GATES.md",
+    "docs/stages/STAGE-05.md"
    ],
    "dependencies": [
     "REQ-033"
