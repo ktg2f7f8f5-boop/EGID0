@@ -312,6 +312,13 @@ if (!window.egidRecordActions) {
       { label: "Reverse Payment", method: "supplier_payments.reverse_supplier_payment", roles: OWNER, when: (doc) => doc.status === "Paid",
         fields: () => [field("note", "Note", "Small Text")] },
     ],
+    "EGID Company Bank Change": [
+      { label: "Submit for Approval", method: "company_accounts.submit_company_bank_change", roles: FINANCE, when: (doc) => doc.status === "Draft" },
+      { label: "Review", method: "company_accounts.review_company_bank_change", roles: VERIFIER, when: (doc) => doc.status === "Awaiting Review",
+        fields: () => [decision, field("note", "Note", "Small Text")] },
+      { label: "Decide", method: "company_accounts.decide_company_bank_change", roles: OWNER, when: (doc) => doc.status === "Awaiting Owner",
+        fields: () => [decision, field("note", "Note", "Small Text")] },
+    ],
     "EGID Site Item": [
       { label: "Approve Content", method: "site_content.approve_item", roles: OWNER, when: (doc) => doc.review_status === "Under Review" },
     ],
@@ -327,6 +334,19 @@ if (!window.egidRecordActions) {
       { label: "Publish", method: "rc7_catalog.publish_rc7_reference_template", roles: SYSTEM, args: { doctype }, when: (doc) => doc.publication_status === "Approved",
         fields: () => [field("allow_indexing", "Show in Search Engines", "Check", optional)] });
   }
+
+  const freeLedgers = async (frm) => {
+    if (frm.doc.status !== "Draft" || !frm.doc.company || !FINANCE.some((role) => frappe.user_roles.includes(role))) return;
+    const { message } = await frappe.call({ method: "egid_core.api.v1.company_accounts.free_ledgers", type: "GET", args: { company: frm.doc.company } });
+    frm.fields_dict.use_ledger.set_data(message || []);
+  };
+  frappe.ui.form.on("EGID Company Bank Change", {
+    setup(frm) {
+      frm.set_query("bank_account", () => ({ filters: { company: frm.doc.company, is_company_account: 1, include_disabled: 1 } }));
+    },
+    refresh: freeLedgers,
+    company: freeLedgers,
+  });
 
   for (const [doctype, actions] of Object.entries(ACTIONS)) {
     frappe.ui.form.on(doctype, {

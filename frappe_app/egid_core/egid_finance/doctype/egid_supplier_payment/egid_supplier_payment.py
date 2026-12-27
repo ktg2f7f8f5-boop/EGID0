@@ -3,6 +3,7 @@ from frappe import _
 from frappe.utils import flt
 
 from egid_core.egid_projects.controlled_record import ControlledRecord
+from egid_core.master_data import require_our_account
 
 
 class EGIDSupplierPayment(ControlledRecord):
@@ -24,6 +25,7 @@ class EGIDSupplierPayment(ControlledRecord):
         currency = frappe.db.get_value("Company", self.company, "default_currency")
         if not ours or not ours.is_company_account or ours.company != self.company or ours.disabled or not ours.account:
             frappe.throw(_("Choose an open bank account of our own company."))
+        require_our_account(self.our_account)
         if frappe.db.get_value("Account", ours.account, "account_currency") != currency:
             frappe.throw(_("Only payments in the company's currency are supported."))
         if self.purchase_invoice:

@@ -1,16 +1,18 @@
-"""ERPNext customers, and the bank and tax data of suppliers, change only through their approved EGID record.
+"""ERPNext customers, the bank and tax data of suppliers, and our own bank accounts change only through their approved EGID record.
 
 The guards run on every save, whoever makes it and from wherever: a form, the API, an import, or another app.
 """
 import frappe
 from frappe import _
-from frappe.utils import flt
+from frappe.utils import cint, flt
 
 FLAG = "egid_master_data_action"
 PAYING = "egid_supplier_payment_action"  # set by the server while it books an approved payment
 BANK_IDENTITY = ("account_name", "bank", "iban", "bank_account_no", "branch_code", "party_type", "party", "is_company_account", "is_default", "disabled")
 
 PAYEE = ("bank", "iban", "bank_account_no", "branch_code")
+OURS = (*BANK_IDENTITY, "company", "account")
+LEDGER = ("account_currency", "account_type", "company", "is_group")
 
 
 def _approved():
@@ -30,21 +32,137 @@ def guard_supplier(doc, method=None):
 
 def guard_bank_account(doc, method=None):
     before = doc.get_doc_before_save()
-    if _approved() or "Supplier" not in (doc.party_type, before and before.party_type):
+    if _approved():
         return
-    if before is None or any((doc.get(field) or "") != (before.get(field) or "") for field in BANK_IDENTITY):
+    changed = lambda fields: before is None or any((doc.get(field) or "") != (before.get(field) or "") for field in fields)
+    if (cint(doc.is_company_account) or (before and before.is_company_account)) and changed(OURS):
+        _refuse_ours()
+    if "Supplier" in (doc.party_type, before and before.party_type) and changed(BANK_IDENTITY):
         _refuse()
 
 
 def guard_bank_account_delete(doc, method=None):
-    if doc.party_type == "Supplier" and not _approved():
+    if _approved():
+        return
+    if doc.is_company_account:
+        _refuse_ours()
+    if doc.party_type == "Supplier":
         _refuse()
 
 
 def guard_merge(doc, method=None, old=None, new=None, merge=False):
-    """Joining two records moves the bank accounts of one to the other."""
-    if merge and (doc.doctype != "Bank Account" or "Supplier" in (doc.party_type, frappe.db.get_value("Bank Account", new, "party_type"))):
+    """Joining two records moves the bank accounts of one to the other. A new name for one of ours would also stand on every old payment."""
+    pair = [doc, frappe.db.get_value("Bank Account", new, ["party_type", "is_company_account"], as_dict=True)] if doc.doctype == "Bank Account" else []
+    if any(row and row.is_company_account for row in pair):
+        _refuse_ours()
+    if merge and (not pair or any(row and row.party_type == "Supplier" for row in pair)):
         frappe.throw(_("These records cannot be merged."), frappe.PermissionError)
+
+
+def guard_bank(doc, method=None, old=None, new=None, merge=False):
+    """Bank, before_rename: the name of a bank is part of what was approved."""
+    if frappe.db.exists("Bank Account", {"bank": ["in", [doc.name, new]], "is_company_account": 1}) or frappe.db.exists("Bank Account", {"bank": ["in", [doc.name, new]], "party_type": "Supplier"}):
+        frappe.throw(_("Approved bank accounts name this bank, so its name stays."), frappe.PermissionError)
+
+
+def guard_ledger(doc, method=None):
+    """Account, validate: the currency and kind of the ledger behind one of our bank accounts are part of what was approved."""
+    before = doc.get_doc_before_save()
+    if before and not _approved() and any((doc.get(field) or "") != (before.get(field) or "") for field in LEDGER) and _account_of(doc.name):
+        _refuse_ours()
+
+
+def guard_ledger_merge(doc, method=None, old=None, new=None, merge=False):
+    """Account, before_rename: joining two ledgers rewrites the entries of one."""
+    if merge and (_account_of(doc.name) or _account_of(new)):
+        _refuse_ours()
+
+
+def _account_of(ledger):
+    return frappe.db.get_value("Bank Account", {"account": ledger, "is_company_account": 1}, "name")
+
+
+def our_state(account):
+    """The last applied EGID Company Bank Change about this account decides, if the account still says what was approved."""
+    change = frappe.db.sql("""select change_type, applied_account, company, new_bank, new_iban, new_account_no, new_branch_code, new_ledger, new_currency
+        from `tabEGID Company Bank Change` where status = 'Applied' and %(name)s in (applied_account, bank_account)
+        order by decided_on desc, name desc limit 1""", {"name": account.name}, as_dict=True)
+    if not change:
+        return "Never Approved"
+    change = change[0]
+    closed = change.change_type in ("Disable", "Delete") or change.applied_account != account.name
+    currency = frappe.db.get_value("Account", account.account, "account_currency") or frappe.db.get_value("Company", account.company, "default_currency")
+    same = (change.new_bank or "", change.new_iban or "", change.new_account_no or "", change.new_branch_code or "", change.new_ledger, change.new_currency, change.company) == (
+        account.bank or "", account.iban or "", account.bank_account_no or "", account.branch_code or "", account.account, currency, account.company)
+    if closed != bool(account.disabled) or not account.is_company_account or not (same or closed):
+        return "Changed After Approval"
+    return "Closed" if closed else "Approved"
+
+
+def _locked(name):
+    """The account as it is now, held until this payment is stored. A change of it comes wholly before or wholly after."""
+    row = frappe.db.sql("select * from `tabBank Account` where name = %s lock in share mode", name, as_dict=True)
+    return row[0] if row else None
+
+
+def ledger_state(ledger):
+    """None for a ledger that is not a bank's. A bank ledger without one of our approved accounts moves no money."""
+    name = ledger and _account_of(ledger)
+    if name:
+        account = _locked(name)
+        return our_state(account) if account and account.account == ledger else "Changed After Approval"
+    return "No Bank Account" if ledger and frappe.db.get_value("Account", ledger, "account_type") == "Bank" else None
+
+
+def require_our_account(name):
+    account = _locked(name)
+    if not account or not account.is_company_account or our_state(account) != "Approved":
+        _unapproved()
+
+
+def _moves(doc):
+    """The ledgers that a payment document moves money on: ledger, whether money leaves it, and the bank account that the document names for it."""
+    if doc.doctype == "Payment Entry":
+        moves = [(doc.paid_from, True, doc.bank_account)] if doc.payment_type != "Receive" else []
+        return moves + ([(doc.paid_to, False, None if moves else doc.bank_account)] if doc.payment_type != "Pay" else [])
+    if doc.doctype == "Journal Entry":
+        ours = lambda name: name if name and frappe.db.get_value("Bank Account", name, "is_company_account") else None
+        return [(row.account, flt(row.debit_in_account_currency) < flt(row.credit_in_account_currency), ours(row.bank_account)) for row in doc.accounts]
+    return []
+
+
+def _guard_our_accounts(doc):
+    """Money in or out, in the documents that move it or announce it."""
+    if doc.doctype == "Payment Order":
+        require_our_account(doc.company_bank_account)
+    if doc.doctype == "Payment Request" and doc.bank_account and frappe.db.get_value("Bank Account", doc.bank_account, "is_company_account"):
+        require_our_account(doc.bank_account)
+    moves = _moves(doc)
+    states = [(ledger_state(ledger), leaves) for ledger, leaves, _name in moves]
+    # A closed account may still hold money. It leaves only for approved accounts of ours, and nothing comes in.
+    emptied = all(state == "Approved" or (state == "Closed" and leaves) for state, leaves in states) and any(not leaves for _state, leaves in states)
+    if not emptied and any(state not in (None, "Approved") for state, _leaves in states):
+        _unapproved()
+    for (state, _leaves), (ledger, _out, name) in zip(states, moves, strict=True):
+        if name and not (emptied and state == "Closed" and name == _account_of(ledger)):
+            require_our_account(name)
+
+
+def guard_ledger_entry(doc, method=None):
+    """GL Entry, validate: the last gate. Whatever document writes to a bank ledger passes here, also one that the guards above do not know."""
+    if doc.is_cancelled or doc.flags.from_reversal:
+        return
+    state = ledger_state(doc.account)
+    if state in (None, "Approved") or (state == "Closed" and (doc.flags.from_repost or _empties(doc))):
+        return
+    _unapproved()
+
+
+def _empties(entry):
+    """Money that leaves a closed account, by a document that says so itself. That document was checked when it was submitted."""
+    if entry.voucher_type not in ("Payment Entry", "Journal Entry") or flt(entry.credit) <= flt(entry.debit):
+        return False
+    return any(leaves and ledger == entry.account for ledger, leaves, _name in _moves(frappe.get_doc(entry.voucher_type, entry.voucher_no)))
 
 
 def approval_state(account):
@@ -87,7 +205,10 @@ def approved_account(supplier):
 
 
 def guard_payment(doc, method=None):
-    """Money goes to a supplier only through an approved EGID Supplier Payment. Runs on every save, on submitting, and on a change after it."""
+    """Money goes to a supplier only through an approved EGID Supplier Payment, and moves only through approved accounts of ours.
+    Runs on every save, on submitting, and on a change after it."""
+    if method != "before_update_after_submit":  # what is booked stays as it was, also when its account has closed since
+        _guard_our_accounts(doc)
     if doc.doctype == "Purchase Invoice":
         if doc.is_paid and not doc.is_return:
             _only_by_request()
@@ -142,6 +263,14 @@ def _second_person(doc, method):
 
 def _only_by_request():
     frappe.throw(_("Pay a supplier through an EGID Supplier Payment. The server writes the payment entry after its approval."), frappe.PermissionError)
+
+
+def _unapproved():
+    frappe.throw(_("Money moves only through a bank account of ours that the owner approved. See EGID Company Bank Change."), frappe.PermissionError)
+
+
+def _refuse_ours():
+    frappe.throw(_("Our own bank accounts change only through an approved EGID Company Bank Change."), frappe.PermissionError)
 
 
 def _refuse():

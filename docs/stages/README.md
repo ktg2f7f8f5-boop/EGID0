@@ -12,5 +12,6 @@ Raw results and backups are not in this public repository. Each file here names 
 | [03](STAGE-03.md) | A payment to a supplier with three people, booked by the server | TESTED |
 | [04](STAGE-04.md) | Live connections while the web server or Redis is really down | TESTED |
 | [05](STAGE-05.md) | Restore in a second environment with the key carried apart | TESTED here, DEFERRED on an independent server |
+| [06](STAGE-06.md) | Our own bank accounts with three people, and no money on an unapproved one | TESTED |
 
 Stage 8 is open. The project is not ready for production.

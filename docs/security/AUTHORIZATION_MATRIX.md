@@ -28,6 +28,7 @@ A client and a company have almost no row here on purpose: they work through the
 | EGID Client Onboarding | · | RCW | · | RCW | · | · | · | · | · | · | · | · | · |
 | EGID Client Requirement | R | R | R | · | R | · | R | · | · | · | · | · | · |
 | EGID Company Assignment | R | R | RCWD | R | R | · | R | · | · | · | · | · | · |
+| EGID Company Bank Change | R | · | · | R | · | RCWD | R | · | · | · | · | · | · |
 | EGID Company Member | R | · | RCWD | · | · | · | R | · | · | · | · | · | · |
 | EGID Company Message | R | R | R | R | R | · | R | · | · | · | · | · | · |
 | EGID Consultation Day Lock | · | R | · | · | · | · | · | · | · | · | · | · | · |

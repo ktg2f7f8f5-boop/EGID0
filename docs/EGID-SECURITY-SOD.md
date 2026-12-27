@@ -25,6 +25,7 @@ Frappe's effective role set (`frappe.get_roles`) is evaluated, so roles inherite
 - EGID License Compliance Record cost values and cost evidence are restricted to Owner read-only and Finance at the protected field-permission level. Direct Desk writes remain disabled; a dedicated finance mutation API is still required before cost maintenance is considered complete.
 - Brokerage commission and receipt records are Owner read-only / Finance operational.
 - A supplier is paid through an `EGID Supplier Payment`: a finance officer writes, a second one reviews, the owner decides, the server books. The Payment Entry itself is read-only for Finance, and no role gets rights on the chart of accounts for it.
+- Our own bank accounts change only through an `EGID Company Bank Change`: a finance officer writes, a verification officer reviews, the owner decides, the server writes. No role edits the ERPNext Bank Account itself.
 - ERPNext Sales/Purchase Invoices, Payment Entries, Journal Entries, GL Entries, bank transactions, payment requests, expense claims, orders, and quotations use the same Owner-read-only / Finance-only access boundary. GL and payment ledger entries are read-only even for Finance.
 - Conflicting role combinations are denied by query and document permission hooks on service requests, projects, licensing records, and financial records.
 - Commercial offer/deal amounts remain available to the brokerage workflow because they are required to negotiate and complete industrial deals; they are not the internal commission/payment ledger.
