@@ -203,10 +203,12 @@ frappe.pages["egid-asset-review"].on_page_load = function (wrapper) {
             (asset.latitude != null && asset.longitude != null ? asset.latitude + ", " + asset.longitude : __("Not provided")) +
             " · " + __("Coordinate status") + ": " + (asset.coordinate_status || __("Not reviewed"))));
         const links = $('<div class="egid-review-links"></div>');
-        const google = mapUrl(asset.google_maps_url), apple = mapUrl(asset.apple_maps_url);
-        if (google) links.append($('<a target="_blank" rel="noopener noreferrer"></a>').attr("href",google).text("Google Maps"));
-        if (apple) links.append($('<a target="_blank" rel="noopener noreferrer"></a>').attr("href",apple).text("Apple Maps"));
-        links.append(" " + window.EGIDPlot.links(asset.latitude, asset.longitude, title, lang, "btn btn-default btn-xs"));
+        // Links the owner sent are evidence to check, so they stay apart from the links made from the recorded coordinates.
+        [[asset.google_maps_url, "Google Maps"], [asset.apple_maps_url, "Apple Maps"]].forEach(([value, name]) => {
+            const url = mapUrl(value);
+            if (url) links.append($('<a class="btn btn-default btn-xs" target="_blank" rel="noopener noreferrer"></a>').attr("href", url).text(__("Submitted link: {0}", [name])), " ");
+        });
+        links.append(window.EGIDPlot.links(asset.latitude, asset.longitude, title, lang, "btn btn-default btn-xs"));
         node.append(links);
         node.append($(sourceSketch(asset)));
         node.append($(calibrationEvidence(asset)));
