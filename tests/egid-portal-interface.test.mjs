@@ -20,7 +20,7 @@ const localFile = (url) => url === "/" ? "www/index.html"
 
 test("Frappe serves the EGID interface and its manifest", () => {
   assert.match(hooks, /^home_page = "index"$/m);
-  assert.match(hooks, /page_renderer = \["egid_core\.manifest_renderer\.ManifestRenderer", "egid_core\.seo\.SitemapRenderer"\]/);
+  assert.match(hooks, /page_renderer = \["egid_core\.manifest_renderer\.ManifestRenderer", "egid_core\.seo\.SitemapRenderer", "egid_core\.bot_shield\.RobotsRenderer"\]/);
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.start_url, "/");
   assert.equal(manifest.scope, "/");

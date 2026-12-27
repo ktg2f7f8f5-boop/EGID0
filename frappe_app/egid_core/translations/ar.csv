@@ -2122,3 +2122,7 @@ West Neighbour,الحد الغربي
 "Next plot, street or land on this side, as written in the deed or survey. Do not write people's names; this appears on the public listing.","القطعة أو الشارع أو الأرض المجاورة من هذه الجهة، كما في العقد أو الرفع المساحي. لا تكتب أسماء أشخاص، فالبيان يظهر في الإعلان العام."
 Building Ratio,النسبة البنائية
 "Start both titles with the same ratio from 1 to 100, such as 70%.","ابدأ العنوانين بنفس النسبة من 1 إلى 100، مثل 70%."
+Automated AI programs may not use this site.,غير مسموح لبرامج الذكاء الاصطناعي الآلية باستخدام هذا الموقع.
+"Too many requests. Wait a minute, then try again.",طلبات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.
+API keys are closed on this site.,مفاتيح الربط البرمجي مغلقة على هذا الموقع.
+You have used all your assistant questions for today.,استخدمت كل أسئلة المساعد المتاحة لك اليوم.

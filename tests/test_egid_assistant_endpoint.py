@@ -59,6 +59,8 @@ class AssistantEndpointTests(unittest.TestCase):
         self.frappe.cache = lambda: self.cache
         self.frappe.logger = lambda name: types.SimpleNamespace(error=Mock())
         self.frappe.utils = types.ModuleType("frappe.utils")
+        self.frappe.utils.cint = lambda value: int(value or 0)
+        self.frappe.utils.nowdate = lambda: "2026-01-01"
         self.frappe.utils.strip_html = lambda value: re.sub(r"<[^>]*>", "", value)
 
         self.requests = types.ModuleType("requests")
@@ -221,6 +223,16 @@ class AssistantEndpointTests(unittest.TestCase):
         self.assertEqual(result["code"], "upstream_timeout")
         self.assertEqual(self.frappe.local.response["http_status_code"], 504)
         self.assertNotIn("answer", result)
+
+    def test_both_assistants_stop_at_the_daily_limit(self):
+        self.frappe.conf.update(openai_api_key="server-secret", gemini_api_key="server-secret", egid_assistant_daily_limit=1)
+        self.requests.post.return_value = FakeResponse(payload={"output_text": "Safe answer"})
+        self.assertTrue(self.endpoint.ask("Question")["ok"])
+        for ask in (self.endpoint.ask, self.endpoint.ask_gemini):
+            for key in [key for key in self.cache.values if "daily" not in key]:
+                del self.cache.values[key]
+            self.assertEqual(ask("Question")["code"], "daily_limit")
+        self.assertEqual(self.requests.post.call_count, 1)
 
     def test_gemini_requires_server_secret_and_never_accepts_a_client_key(self):
         result = self.endpoint.ask_gemini("Explain EGID")
