@@ -1,4 +1,4 @@
-"""Isolation acceptance T01-T15 and T15-06, and ended sessions S01-S08, over real HTTP sessions, on a disposable site only.
+"""Isolation T01-T15 and T15-06, ended sessions S01-S08, client role V01, two companies C01 and sign-in L01, over real HTTP sessions, on a disposable site only.
 
 Run with: bench --site <site> execute egid_core.tests.tenant_acceptance.run
 Each case signs in as real accounts, and compares the database before and after every refused write.
@@ -317,9 +317,9 @@ class Acceptance:
         from frappe.utils.password import update_password
 
         email, password = f"session-{frappe.generate_hash(length=10)}@example.test", secrets.token_hex(24)
-        kind = "Website User" if role in PORTAL_ROLES else "System User"
+        kind = "Website User" if not role or role in PORTAL_ROLES else "System User"
         frappe.get_doc({"doctype": "User", "email": email, "first_name": "Synthetic session", "user_type": kind,
-                        "send_welcome_email": 0, "roles": [{"role": role}]}).insert(ignore_permissions=True)
+                        "send_welcome_email": 0, "roles": [{"role": role}] if role else []}).insert(ignore_permissions=True)
         update_password(email, password)
         frappe.db.commit()
         return email, password
@@ -530,6 +530,129 @@ class Acceptance:
                 self.ended(f"{way}, enabled={value}", old)
             self.check(f"{way}: no session is stored", self.stored_sessions(email) == 0)
 
+    def v01(self):
+        """A verification officer approves, suspends and returns a client, and gets no other hold on accounts."""
+        api, officer = "egid_core.api.v1.onboarding.", self.actors["verifier"]
+        email, password = self.account(None)
+        name = f"T-{frappe.generate_hash(length=12)}"
+        frappe.get_doc({"doctype": "EGID Client Onboarding", "name": name, "applicant_name": "Synthetic", "email": email,
+                        "privacy_consent": 1, "consent_text": "Synthetic", "consent_timestamp": frappe.utils.now(),
+                        "policy_version": "Synthetic", "status_token_hash": secrets.token_hex(32), "status": "Pending Review"}).db_insert()
+        frappe.db.commit()
+        steps = (
+            ("starts", "review_client_onboarding", {"application_id": name, "decision": "Under Verification"}, False),
+            ("approves", "review_client_onboarding", {
+                "application_id": name, "decision": "Approve", "identity_verified": 1, "target_user": email,
+                "verification_method": "Official company email", "verification_reference": "Synthetic"}, True),
+            ("suspends", "suspend_egid_client", {"target_user": email, "reason": "Synthetic"}, False),
+            ("returns", "reinstate_egid_client", {"target_user": email, "reason": "Synthetic"}, True),
+        )
+        account, application = ("User", email), ("EGID Client Onboarding", name)
+        for step, method, args, holds in steps:
+            for who in ("org_a", "company", "guest", "finance", "owner", "expert", "manager"):
+                before = self.roles_of(email)
+                self.refused_unchanged(f"{who} {step}", lambda: self.actors[who].call(api + method, **args), application)
+                self.check(f"{who} {step}: the roles are the same", self.roles_of(email) == before)
+            answer = officer.call(api + method, **args)
+            self.check(f"the officer {step}", answer.status_code == 200, answer.text)
+            self.check(f"after the officer {step}: only the client role changed", self.roles_of(email) == ({"EGID Client"} if holds else set()))
+        self.refused_unchanged("the officer writing an account", lambda: officer.record(*account, "PUT", json={"first_name": "x"}), account)
+        self.refused_unchanged("the officer giving a role", lambda: officer.record(
+            *account, "PUT", json={"roles": [{"role": "EGID Finance Officer"}]}), account)
+        self.check("the officer gave no role", self.roles_of(email) == {"EGID Client"})
+        staff, _password = self.account("EGID Finance Officer")
+        self.refused("the officer suspending staff", officer.call(api + "suspend_egid_client", target_user=staff, reason="Synthetic"))
+        self.check("the staff role stays", self.roles_of(staff) == {"EGID Finance Officer"})
+
+    @staticmethod
+    def roles_of(email):
+        frappe.db.rollback()
+        return set(frappe.get_all("Has Role", {"parenttype": "User", "parent": email}, pluck="role"))
+
+    def c01(self):
+        """Two companies: neither reads the company, the assignments, the messages or the private files of the other."""
+        kept = {}
+        for key in ("one", "two"):
+            email, password = self.account("EGID Company")
+
+            def add(doctype, **values):
+                doc = frappe.get_doc({"doctype": doctype, "name": f"T-{frappe.generate_hash(length=12)}", **values})
+                doc.db_insert()
+                return doctype, doc.name
+
+            company = add("EGID Partner Company", company_name=f"Synthetic {email}", status="Active", account_user=email,
+                          services="Synthetic", representative_name="Synthetic", representative_email=email)
+            work = add("EGID Company Assignment", assignment_title=f"{SECRET} {key}", status="Open", partner_company=company[1],
+                       service_request=self.requests["org_b"], brief=f"{SECRET} {key}")
+            message = add("EGID Company Message", assignment=work[1], kind="To Company", status="Sent", body=f"{SECRET} {key}")
+            files = [frappe.get_doc({"doctype": "File", "file_name": f"company-{key}-{frappe.generate_hash(length=8)}.txt", "is_private": 1,
+                                     "content": f"{SECRET} {key} {email}", "attached_to_doctype": doctype, "attached_to_name": name}).insert()
+                     for doctype, name in (company, work, message)]
+            frappe.db.commit()
+            kept[key] = {"actor": self.sign_in("EGID Company", email, password), "records": (company, work, message), "files": files}
+        for file in kept["one"]["files"] + kept["two"]["files"]:
+            answer = self.admin.http.get(BASE + file.file_url, timeout=30)
+            self.check("staff open the same file", answer.status_code == 200 and SECRET in answer.text, answer.status_code)
+        for mine, other in (("one", "two"), ("two", "one")):
+            who = f"company_{mine}"
+            actor = self.actors[who] = kept[mine]["actor"]
+            for record in kept[other]["records"]:
+                self.hidden(who, record)
+                self.refused_unchanged(f"{who} writing {record[0]}", lambda: actor.record(*record, "PUT", json={"status": "Closed"}), record)
+            for file in kept[other]["files"]:
+                self.hidden(who, ("File", file.name))
+                for route, answer in {
+                    "address": actor.http.get(BASE + file.file_url, timeout=30),
+                    "file id": actor.http.get(BASE + file.file_url, params={"fid": file.name}, timeout=30),
+                    "download": actor.call("frappe.handler.download_file", "GET", file_url=file.file_url),
+                }.items():
+                    self.check(f"{who} gets no file by {route}", SECRET not in answer.text and answer.status_code != 200, answer.status_code)
+            portal = actor.call("egid_core.api.v1.partners.get_my_assignments", "GET")
+            self.check(f"{who} portal shows its own work", kept[mine]["records"][1][1] in portal.text, portal.status_code)
+            self.check(f"{who} portal hides the other", f"{SECRET} {other}" not in portal.text, portal.status_code)
+
+    def l01(self):
+        """A two-step code signs in once, and an address that the visitor writes is not believed."""
+        import pyotp
+
+        from frappe.twofactor import get_otpsecret_for_, set_default
+
+        role = frappe.get_doc({"doctype": "Role", "role_name": f"Synthetic Two Step {frappe.generate_hash(length=6)}", "two_factor_auth": 1}).insert()
+        email, password = self.account("EGID Project Manager")
+        frappe.get_doc({"doctype": "Has Role", "parent": email, "parenttype": "User", "parentfield": "roles", "role": role.name}).db_insert()
+        set_default(email + "_otplogin", 1)
+        totp = pyotp.TOTP(get_otpsecret_for_(email))
+        fields = ("enable_two_factor_auth", "two_factor_method")
+        before = {field: frappe.db.get_single_value("System Settings", field) for field in fields}
+
+        def settings(values):
+            for field, value in values.items():
+                frappe.db.set_single_value("System Settings", field, value)
+            frappe.db.commit()
+            frappe.clear_cache()
+
+        def post(**data):
+            return requests.post(f"{BASE}/api/method/login", data=data, timeout=30, headers={
+                "Host": frappe.local.site, "X-Forwarded-For": "1.1.1.1, 203.0.113.7"})
+
+        settings({"enable_two_factor_auth": 1, "two_factor_method": "OTP App"})
+        try:
+            first, second = (post(usr=email, pwd=password).json().get("tmp_id") for _ in range(2))
+            self.check("the password alone asks for the code", first and second and not self.stored_sessions(email))
+            if time.time() % 30 > 20:  # both tries must fall in the life of one code
+                time.sleep(31 - time.time() % 30)
+            code = totp.now()
+            answer = post(tmp_id=first, otp=code)
+            self.check("the code signs in", answer.status_code == 200 and self.stored_sessions(email) == 1, answer.status_code)
+            for label, tmp_id in (("another sign-in", second), ("the same sign-in", first)):
+                answer = post(tmp_id=tmp_id, otp=code)
+                self.check(f"the used code is refused for {label}", answer.status_code == 401 and self.stored_sessions(email) == 1, answer.status_code)
+            self.check("the test ran inside the life of one code", totp.verify(code))
+            address = frappe.db.get_value("User", email, "last_ip")
+            self.check("the address is the one that the proxy saw", address == "203.0.113.7", address)
+        finally:
+            settings(before)
+
     def s08(self):
         """Staff who may sign in only from some addresses keep live updates: the live server asks from its own address."""
         email, password = self.account("EGID Project Manager")
@@ -553,8 +676,8 @@ def run():
     for number in range(1, 17):
         suite.case = f"T{number:02d}" if number < 16 else "T15-06"
         getattr(suite, suite.case.lower().replace("-", "_"))()
-    for number in range(1, 9):
-        suite.case = f"S{number:02d}"
+    for case in [f"S{number:02d}" for number in range(1, 9)] + ["V01", "C01", "L01"]:
+        suite.case = case
         getattr(suite, suite.case.lower())()
     summary = {case: {"checks": len(rows), "failed": [row for row in rows if not row["passed"]]} for case, rows in suite.results.items()}
     print(json.dumps(summary, indent=1))

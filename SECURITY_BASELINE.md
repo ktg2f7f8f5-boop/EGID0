@@ -35,7 +35,8 @@
 - A stopped account loses every session and live connection (`account_sessions.py`, `frappe_app/realtime/handlers.js`). The live part works with the Node server that `bench socketio` starts. Do not run Frappe's optional Python live server (`frappe.realtime.server`) until EGID has a handler for it.
 - Refusals are written to `logs/egid_shield.log` in the site folder.
 - A program that hides its name and uses a real browser passes the name list. A firewall with bot detection in front of the server, two-step sign-in and an independent penetration test are still required.
-- The proxy in front of the server must replace `X-Forwarded-For`, or a visitor can forge an address and avoid the address limit.
+- The address of a visitor is counted from the end of `X-Forwarded-For` (`sign_in_guard.py`). Set `egid_proxy_hops` in `site_config.json` to the number of our own proxies: 1 by default, 2 behind a cloud firewall and the server's proxy. A number that is too high lets a visitor forge an address again. A number that is too low gives every visitor the address of a proxy, and a few wrong passwords then lock everyone out. Before launch, sign in from two networks and compare the addresses in the Activity Log. The application port must not be open to the internet.
+- A two-step code signs in once.
 
 ## Required security tests
 - Anonymous access to every protected endpoint is denied.
