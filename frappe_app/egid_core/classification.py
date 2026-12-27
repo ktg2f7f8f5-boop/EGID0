@@ -116,6 +116,39 @@ def seed_building_ratios_once():
     frappe.db.set_default("egid_building_ratios_seeded", "1")
 
 
+def seed_licence_types_once():
+    """Add the starting licence types once. An older record joins the list on its next save, so the change is logged."""
+    if frappe.db.get_default("egid_licence_types_seeded"):
+        return
+    data = frappe.get_file_json(frappe.get_app_path("egid_core", "egid_core", "classification_seed.json"))
+    frappe.flags.egid_seed_classification = True
+    try:
+        for order, (title_ar, title_en) in enumerate(data["licence_types"], 1):
+            _add("Licence Type", title_ar, title_en, order)
+    finally:
+        frappe.flags.egid_seed_classification = False
+    frappe.db.set_default("egid_licence_types_seeded", "1")
+
+
+def set_licence_type(doc):
+    """The managed type decides. A record that gives only the older type name is matched to the list."""
+    if not doc.license_class:
+        wanted = doc.other_license_type if doc.license_type == "Other" else doc.license_type
+        row = find("Licence Type", wanted) if wanted else None
+        doc.license_class = row.name if row else None
+    if not doc.license_class:
+        if not doc.license_type:
+            frappe.throw(_("Choose a licence type from the list."))
+        return
+    row = frappe.db.get_value(DOCTYPE, doc.license_class, ["kind", "enabled", "title_ar", "title_en"], as_dict=True)
+    # A type that was switched off stays on the records that already use it.
+    if not row or row.kind != "Licence Type" or (not row.enabled and (doc.is_new() or doc.has_value_changed("license_class"))):
+        frappe.throw(_("Choose a licence type from the list."))
+    known = doc.meta.get_field("license_type").options.split("\n")
+    doc.license_type = row.title_en if row.title_en in known else "Other"
+    doc.other_license_type = row.title_ar if doc.license_type == "Other" else None
+
+
 def _add(kind, title_ar, title_en, order, governorate=None):
     existing = find(kind, title_ar, enabled_only=False)
     if existing:

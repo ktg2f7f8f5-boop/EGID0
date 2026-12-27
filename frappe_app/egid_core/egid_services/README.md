@@ -20,6 +20,13 @@ Service catalogue, client requests, conversations, experts, sessions, the store 
 4. A client's message reaches the company the same way: staff read it, then pass it on.
 5. Suspending the company removes its role and ends its sessions. Closing the request or the assignment stops the conversation.
 
+The same path serves every request: store quotations, supply, contract manufacturing and services. `assign_request` prepares the assignment
+from the request itself; a store request goes to the active company that is linked to the product's ERPNext supplier.
+"Follow the Conversation" on the request shows staff both sides in one window, with the buttons to pass a waiting message on.
+
+A request says who it is for: an individual (B2C) or a company (B2B). A partner company can also ask for a product, supply, contract
+manufacturing or a service for itself, always in its reviewed name, and it is never assigned its own request.
+
 `contact_filter.py` stops phone numbers, email addresses, links and postal addresses in both directions, on the server. A blocked message is not
 delivered; it is kept for staff, the sender is told why, and staff are alerted. From the third blocked message by one person in a day, the owner is alerted too.
 Text that staff pass on is checked again, and it may not contain the name, phone or email of the other side.

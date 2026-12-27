@@ -12,6 +12,7 @@ from egid_core.workflow_flags import preserve_workflow_flags
 
 COMPANY, ASSIGNMENT, MESSAGE = "EGID Partner Company", "EGID Company Assignment", "EGID Company Message"
 ROLE = "EGID Company"
+FOLLOWERS = {"EGID Project Manager", "EGID Brokerage Officer", "EGID Verification Officer", "EGID Owner", "EGID Read Only Auditor"}
 
 
 def _save_message(doc, **values):
@@ -102,6 +103,47 @@ def suspend_company(name, note):
 
 
 @frappe.whitelist(methods=["POST"])
+def assign_request(service_request, title, brief, partner_company=None):
+    """Prepare the assignment from any request: store, supply or service. A store request goes to the supplier of the product."""
+    user = require_project_manager("company_assignment_prepare")
+    if not frappe.db.exists("EGID Service Request", service_request) or not _request_open(service_request):
+        frappe.throw(_("This request is closed. Send a new request instead."))
+    if not partner_company:
+        product = frappe.db.get_value("EGID Service Request", service_request, "store_product")
+        supplier = frappe.db.get_value("EGID Store Product", product, "supplier") if product else None
+        partner_company = frappe.db.get_value(COMPANY, {"supplier": supplier, "status": "Active"}) if supplier else None
+    if not partner_company:
+        frappe.throw(_("Choose the company. No active company is linked to the supplier of this product."))
+    if frappe.db.get_value(COMPANY, partner_company, "status") != "Active":
+        frappe.throw(_("The company account is not active."))
+    doc = frappe.get_doc({"doctype": ASSIGNMENT, "service_request": service_request, "partner_company": partner_company,
+                          "assignment_title": title, "brief": brief}).insert()
+    return _save(doc, status="Awaiting Approval", submitted_by=user)
+
+
+@frappe.whitelist(methods=["GET"])
+def get_conversation(service_request):
+    """Both sides of one request in one window for EGID staff: what came in, what was passed on and what was blocked."""
+    from egid_core.security import _deny, has_conflicted_egid_roles
+
+    user, roles = frappe.session.user, set(frappe.get_roles())
+    if not roles.intersection(FOLLOWERS) or has_conflicted_egid_roles(roles):
+        _deny("company_conversation_read", user, roles, "staff_role_required")
+    assignments = {row.name: row for row in frappe.get_all(ASSIGNMENT, {"service_request": service_request},
+                                                           ["name", "assignment_title", "partner_company", "status"], limit=100)}
+    companies = dict(frappe.get_all(COMPANY, {"name": ["in", [row.partner_company for row in assignments.values()] or [""]]}, ["name", "company_name"], as_list=True))
+    fields = ["name", "kind", "status", "body", "blocked_for", "creation", "author"]
+    client = frappe.get_all(REQUEST_MESSAGE, {"service_request": service_request}, fields, order_by="creation desc", limit=200)
+    # A message that was only passed on is shown once, with the side that wrote it.
+    company = frappe.get_all(MESSAGE, {"assignment": ["in", list(assignments) or [""]]}, [*fields, "assignment", "request_message"], order_by="creation desc", limit=200)
+    rows = [{**row, "side": "Client" if row.kind == "Client Message" else "EGID", "doctype": REQUEST_MESSAGE} for row in client if row.kind != "Company Reply"]
+    rows += [{**row, "side": companies[assignments[row.assignment].partner_company] if row.kind == "From Company" else "EGID", "doctype": MESSAGE}
+             for row in company if row.kind == "From Company" or not row.request_message]
+    return {"messages": sorted(rows, key=lambda row: row["creation"]), "can_pass": bool(roles.intersection({"EGID Project Manager", "EGID Brokerage Officer"})),
+            "assignments": [{"name": row.name, "title": row.assignment_title, "company": companies.get(row.partner_company), "status": row.status} for row in assignments.values()]}
+
+
+@frappe.whitelist(methods=["POST"])
 def submit_assignment(name):
     user = require_project_manager("company_assignment_submit")
     doc = _load(ASSIGNMENT, name, "Draft", "Returned")
@@ -131,6 +173,13 @@ def close_assignment(name, note):
 # The company's side
 
 
+def requesting_company():
+    """The reviewed name of the signed-in company, or None for any other account."""
+    if ROLE not in frappe.get_roles():
+        return None
+    return frappe.db.get_value(COMPANY, _my_company("company_request")[1], "company_name")
+
+
 def _my_company(action):
     user = require_egid_company(action)
     company = frappe.db.get_value(COMPANY, {"account_user": user, "status": "Active"})
@@ -150,11 +199,13 @@ def _my_assignment(name, action):
 
 @frappe.whitelist(methods=["GET"])
 def get_my_assignments():
-    """The company's own assignments. The client and the request number are never included."""
-    _user, company = _my_company("company_assignments_read")
+    """The company's own assignments, without the client or the request number, and the requests that it made for itself."""
+    user, company = _my_company("company_assignments_read")
     return {"company": frappe.db.get_value(COMPANY, company, "company_name"), "items": frappe.get_all(
         ASSIGNMENT, {"partner_company": company, "status": ["in", ["Open", "Closed"]]},
-        ["name", "assignment_title", "brief", "status", "decided_on"], order_by="modified desc", limit=100)}
+        ["name", "assignment_title", "brief", "status", "decided_on"], order_by="modified desc", limit=100),
+        "requests": frappe.get_all("EGID Service Request", {"requested_by": user}, ["name", "subject", "request_type", "status", "creation"],
+                                   order_by="creation desc", limit=100)}
 
 
 @frappe.whitelist(methods=["GET"])

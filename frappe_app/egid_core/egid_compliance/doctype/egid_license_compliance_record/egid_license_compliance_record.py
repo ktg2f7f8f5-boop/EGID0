@@ -2,6 +2,8 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
+from egid_core.classification import set_licence_type
+
 
 PRIVATE_EVIDENCE_FIELDS = (
     "cost_confirmation_file",
@@ -27,6 +29,7 @@ class EGIDLicenseComplianceRecord(Document):
             if not getattr(frappe.flags, "egid_license_workflow_action", False):
                 frappe.throw(_("تغيير حالة الترخيص يتم حصرياً من خلال مسار المراجعة المعتمد."), frappe.PermissionError)
 
+        set_licence_type(self)
         if self.license_type == "Other" and not self.other_license_type:
             frappe.throw(_("يرجى تحديد نوع الترخيص أو الموافقة."))
         if self.service_request and not frappe.db.exists("EGID Service Request", self.service_request):

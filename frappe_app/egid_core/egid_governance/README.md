@@ -1,5 +1,16 @@
 # EGID Governance
 
-Audit, dictionaries, policies, human approvals and AI-agent supervision.
+Client accounts, company members, shared access and the governance log.
 
-**Status:** scaffold only. Add DocTypes, controllers, permissions, workflows, Desk workspaces and tests in the relevant delivery phase. Do not duplicate existing DocTypes before a migration plan and compatibility tests are approved.
+## Records
+
+`EGID Client Onboarding`, `EGID Client Company`, `EGID Company Member`, `EGID Shared Access`, `EGID Governance Log`, `EGID Log Seal`.
+
+## Rules
+
+- `governance.py` records every change on the governed records. The log cannot be edited or deleted, and `log_seal.py` seals it daily.
+- `security.py` refuses accounts that combine conflicting duties.
+
+## Tests
+
+`test_governance.py`, `test_shared_access.py`, `test_company_members.py`, `test_egid_client_onboarding.py`, `test_egid_security_controls.py`

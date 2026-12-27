@@ -2178,3 +2178,50 @@ Link,رابط
 Address,عنوان
 Company assignments,إسنادات الشركات
 Company messages,رسائل الشركات
+Licence Type,نوع الترخيص
+Licence Type (Managed List),نوع الترخيص (من القائمة)
+The list is managed under EGID Classification. A new type needs no programming.,تُدار القائمة من تصنيفات EGID، وإضافة نوع جديد لا تحتاج إلى برمجة.
+Choose a licence type from the list.,اختر نوع الترخيص من القائمة.
+Choose a period of one year or less.,اختر فترة لا تزيد على سنة.
+Complaints received,شكاوى واردة
+Client accounts approved,حسابات عملاء معتمدة
+Opportunities published,فرص منشورة خلال الفترة
+Deals completed,صفقات مكتملة خلال الفترة
+Projects started,مشروعات بدأت
+Projects completed,مشروعات اكتملت
+Handover certificates approved,محاضر تسليم معتمدة
+Expert sessions held,جلسات خبراء تمت
+Messages blocked for contact details,رسائل محظورة لوجود بيانات تواصل
+Commissions paid by clients,عمولات سددها العملاء
+Consultation fees paid by clients,أتعاب استشارات سددها العملاء
+Management Report,تقرير الإدارة العليا
+Print Period Report,طباعة تقرير الفترة
+Period,الفترة
+Activity in the Period,النشاط خلال الفترة
+This Period,هذه الفترة
+Previous Period,الفترة السابقة
+Recorded Money,المبالغ المسجلة
+Nothing recorded,لا يوجد مسجل
+EGID records payments made outside the system. This is not an accounting statement.,تسجل EGID المدفوعات التي تتم خارج المنظومة. هذا ليس بيانًا محاسبيًا.
+Now,الآن
+Count,العدد
+Made on,أُعد في
+From Date,من تاريخ
+To Date,إلى تاريخ
+Allow pop-up windows to print the report.,اسمح بالنوافذ المنبثقة لطباعة التقرير.
+Print,طباعة
+ERPNext Supplier,المورد في ERPNext
+Store and supply requests for this supplier's products are offered to this company.,طلبات المتجر والتوريد لمنتجات هذا المورد تُعرض على هذه الشركة.
+This supplier is already linked to another company.,هذا المورد مرتبط بشركة أخرى.
+Choose the company. No active company is linked to the supplier of this product.,اختر الشركة. لا توجد شركة مفعّلة مرتبطة بمورد هذا المنتج.
+Follow the Conversation,متابعة المحادثة
+No company is assigned to this request.,لا توجد شركة مسندة لهذا الطلب.
+No messages yet.,لا توجد رسائل بعد.
+Assign to a Company,إسناد إلى شركة
+Leave it empty to use the supplier of the requested product.,اتركه فارغًا لاختيار مورد المنتج المطلوب.
+Requested For,الطلب لصالح
+Company: business to business (B2B). Individual: business to consumer (B2C).,شركة: تعامل بين الشركات (B2B). فرد: تعامل مع المستهلك (B2C).
+Supply Request,طلب توريد
+Write the company name.,اكتب اسم الشركة.
+"A company account can ask for a product, a service, supply or contract manufacturing.",حساب الشركة يطلب منتجًا أو خدمة أو توريدًا أو تصنيعًا لدى الغير.
+A company cannot be assigned its own request.,لا يُسند إلى الشركة طلبها هي.

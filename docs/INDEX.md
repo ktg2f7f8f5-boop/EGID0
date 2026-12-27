@@ -37,6 +37,7 @@ Use this index as the entry point for current Frappe architecture, implementatio
 - [AI agent quality gates](AI_AGENT_EVALUATION_AND_QUALITY_GATES.md).
 - [AI operations center MVP](EGID_AI_OPERATIONS_CENTER_MVP_2026-12-12.md).
 - [Security baseline](../SECURITY_BASELINE.md) — required privacy, security, AI and release controls.
+- [Security evidence map](security/SECURITY_EVIDENCE_MAP.md) — each control with its code and test; draft for the reviewer.
 - [Backup and disaster recovery plan](EGID_BACKUP_AND_DISASTER_RECOVERY_PLAN_2026-12-12.md).
 - [Runtime backup/restore drill runbook](EGID_RUNTIME_BACKUP_RESTORE_DRILL_RUNBOOK_2026-12-12.md).
 

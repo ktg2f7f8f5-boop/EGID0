@@ -1,5 +1,16 @@
 # EGID Operations
 
-Procurement, labor, logistics, marketing, distribution and operating tasks.
+Contracting and daily operation.
 
-**Status:** scaffold only. Add DocTypes, controllers, permissions, workflows, Desk workspaces and tests in the relevant delivery phase. Do not duplicate existing DocTypes before a migration plan and compatibility tests are approved.
+## Records
+
+This module owns no records yet. Contractors, bills of quantities, bids and handover certificates are in EGID Projects.
+
+## Rules
+
+- Reserved for procurement, labour and logistics work orders. Add a record here only after a decision in `DECISIONS.md`; reuse ERPNext for buying, stock and accounting.
+- Not started. Nothing on the site presents it as working.
+
+## Tests
+
+none: there is no code in this module

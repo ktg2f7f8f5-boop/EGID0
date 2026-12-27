@@ -155,6 +155,7 @@ doctype_js = {
     "EGID Request Message": ["public/js/egid-request-message.js", STEPS],
     "EGID Service Request": ["public/js/egid-service-request.js", STEPS],
     "EGID Project": "public/js/egid-project.js",
+    "EGID License Compliance Record": "public/js/egid-license-compliance-record.js",
     "EGID Industrial Asset": "public/js/egid-industrial-asset.js",
     "EGID Classification": "public/js/egid-classification.js",
     "EGID Control Center": "public/js/egid-control-center.js",
