@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+import click
 import frappe
 from frappe import _
 
@@ -294,9 +295,19 @@ def after_install():
     ensure_cairo_time()
 
 
+def warn_about_database_setting():
+    """All tests run with OFF. MariaDB 11.8 starts with ON, and older versions do not know the setting."""
+    row = frappe.db.sql("show global variables like 'innodb_snapshot_isolation'")
+    if row and row[0][1] == "ON":
+        click.secho("EGID: MariaDB runs with innodb_snapshot_isolation=ON. Set it to OFF (deploy/mariadb/90-egid.cnf).", fg="red")
+        return True
+    return False
+
+
 def after_migrate():
     """Restore EGID roles, seed missing unpublished service drafts and AST-18, then sync portal."""
     ensure_table()
+    warn_about_database_setting()
     ensure_cairo_time()
     ensure_phone_sign_in()
     ensure_egyptian_currency()

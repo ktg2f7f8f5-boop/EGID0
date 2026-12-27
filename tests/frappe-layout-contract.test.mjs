@@ -218,3 +218,12 @@ test("The static preview uses the real interface, says what it is, and its stage
   const names = [...interfacePage.matchAll(/\{\{\s*([\s\S]*?)\s*\}\}/g)].map((found) => found[1]).filter((name) => !/^seo\.|^_\(/.test(name));
   for (const name of new Set(names)) assert.ok(script.includes(`"${name}"`), "the preview does not fill " + name);
 });
+
+test("every workflow and the server's own file run MariaDB with the same snapshot setting", async () => {
+  assert.match(await readFile(path.join(root, "deploy/mariadb/90-egid.cnf"), "utf8"), /^innodb_snapshot_isolation = OFF$/m);
+  const folder = path.join(root, ".github/workflows");
+  for (const name of await readdir(folder)) {
+    const text = await readFile(path.join(folder, name), "utf8");
+    if (/mariadb:11/.test(text)) assert.match(text, /innodb[-_]snapshot[-_]isolation=OFF/, name);
+  }
+});
