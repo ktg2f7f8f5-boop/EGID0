@@ -840,8 +840,7 @@ const DATA = {
   finance: [
     { desc: 'دراسة جدوى وتقييم أصل (ضريبة القيمة المضافة وفق القانون)', amount: 25000, status: 'مدفوعة ✓' },
     { desc: 'عمولة وساطة صناعية وفق الاتفاق المعتمد', amount: 246250, status: 'قيد التسوية' }
-  ],
-  glossary: siteItems('Glossary Term').map(g => ({ ar: g.title_ar, en: g.title_en, desc: g.details_ar, descEn: g.details_en }))
+  ]
 };
 
 function sha256Hex(str) {
@@ -1594,7 +1593,7 @@ function onClick(e) {
     const b = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'egid-v9-backup.json'; a.click();
     toastM(LANG==='ar'?'💾 تم تنزيل النسخة الاحتياطية JSON':'💾 JSON backup downloaded'); return;
   }
-  if (e.target.closest('#doPrintReport')) { window.print(); return; }
+  if (e.target.closest('#doPrintReport')) { window.printA4PdfReport('full'); return; }
   if (e.target.closest('#btn-reset-demo')) { localStorage.removeItem(STORAGE_KEY); location.reload(); return; }
   if (e.target.closest('#btn-switch-auth')) { requireAuth('تبديل الحساب', () => {}); return; }
   if (e.target.closest('#btn-logout')) { state.role = 'guest'; saveState(); go('home'); toastM(LANG==='ar'?'تم الخروج لوضع الزائر':'Signed out to guest mode'); return; }
@@ -1634,10 +1633,6 @@ function showSheet(title, body) {
   document.getElementById('sheetBody').innerHTML = `<div class="sh"><span>${title}</span><button data-close>${LANG==='ar'?'تم':'Done'}</button></div>${body}`;
   sheet.classList.add('show'); scrim.classList.add('show');
 }
-function openGloss() {
-  showSheet(t('gloss') + (LANG==='ar'?' (الصفحة الحالية)':' (Current Page)'), DATA.glossary.map(g => `<div class="cell"><div style="flex:1"><div><b>${esc(LANG==='ar'?g.ar:g.en)}</b> · ${esc(LANG==='ar'?g.en:g.ar)}</div><div class="s">${esc(LANG==='ar'?g.desc:g.descEn)}</div></div></div>`).join(''));
-}
-document.getElementById('glossBtn').onclick = openGloss;
 document.getElementById('searchBtn').onclick = () => showSheet(t('search'), `<input id="q" placeholder="${LANG==='ar'?'ابحث بالقطعة أو المدينة أو الخدمة':'Search plot, city or service'}"/><div id="res"></div>`);
 document.getElementById('aiBtn').onclick = () => showSheet(t('ai'), `
   <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;">
@@ -2141,25 +2136,6 @@ Object.assign(L.en, {
 function getAllCmsKeys() {
   return Array.from(new Set([...Object.keys(L.ar), ...Object.keys(L.en)])).sort();
 }
-
-// Fix openGloss to translate ONLY current visible page without navigating away
-openGloss = function() {
-  LANG = LANG === 'ar' ? 'en' : 'ar';
-  document.documentElement.lang = LANG;
-  document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
-  document.getElementById('langBtn').textContent = t('lang');
-  renderTabs();
-  buildDrawer();
-  rerender();
-  chrome();
-  const isAr = LANG === 'ar';
-  showSheet(
-    t('gloss') + (isAr ? ' (ترجمة الصفحة الحالية فقط)' : ' (Current Page Only)'),
-    DATA.glossary.map(g =>
-      `<div class="cell"><div style="flex:1"><div><b>${esc(g.ar)}</b> · ${esc(g.en)}</div><div class="s">${esc(isAr ? g.desc : (g.descEn || g.desc))}</div></div></div>`
-    ).join('')
-  );
-};
 
 // Upgrade Global Search Sheet with explicit Send / Search button + Clear button
 document.getElementById('searchBtn').onclick = () => {
@@ -3173,48 +3149,41 @@ const GEMINI_SESSION_KEY = 'egid_v15_gemini_key';
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
 
-  window.printA4PdfReport = function(mode) {
+  // The body of a print, in the language that is on at this moment.
+  window.egidPrintBody = function(mode) {
     const isAr = LANG === 'ar';
     const curView = (hist[hi] && hist[hi].view) || 'home';
-    const pg = document.getElementById('main')?.lastElementChild;
-    let bodyHtml = '';
-
     if (mode === 'full') {
       const assets = allAssets();
-      bodyHtml = `
-        <h2>1. ${isAr ? 'ملخص الأصول والفرص الصناعية التجريبية' : 'Verified Industrial Assets'}</h2>
-        <table><thead><tr><th>ID</th><th>${isAr?'الاسم':'Name'}</th><th>${isAr?'المدينة':'City'}</th><th>${isAr?'المساحة':'Area'}</th><th>${isAr?'السعر':'Price'}</th><th>${isAr?'الاعتماد':'Verify'}</th></tr></thead>
-        <tbody>${assets.map(a=>`<tr><td>${esc(a.id)}</td><td>${esc(isAr?a.name:(a.nameEn||a.name))}</td><td>${esc(isAr?a.city:(a.cityEn||a.city))}</td><td>${esc(a.area)}</td><td>${esc(a.price)}</td><td>${a.verificationStage ? a.verificationStage + '/14' : '—'}</td></tr>`).join('')}</tbody></table>
-        <h2>2. ${isAr ? 'القواعد التجارية والمالية (ضريبة القيمة المضافة وفق القانون)' : 'Commercial & Financial Rules (Statutory VAT)'}</h2>
-        <table><thead><tr><th>${isAr?'البند':'Item'}</th><th>${isAr?'القيمة':'Amount / Rate'}</th></tr></thead>
+      return { title: isAr ? 'التقرير الشامل' : 'Full report', body: `
+        <h2>1. ${isAr ? 'الأصول والفرص الصناعية' : 'Industrial assets and opportunities'}</h2>
+        <table><thead><tr><th>ID</th><th>${isAr?'الاسم':'Name'}</th><th>${isAr?'المدينة':'City'}</th><th>${isAr?'المساحة':'Area'}</th><th>${isAr?'السعر':'Price'}</th><th>${isAr?'التحقق':'Checks'}</th></tr></thead>
+        <tbody>${assets.map(a=>`<tr><td>${esc(a.id)}</td><td>${a.example?(isAr?'مثال: ':'Example: '):''}${esc(isAr?a.name:(a.nameEn||a.name))}</td><td>${esc(isAr?a.city:(a.cityEn||a.city))}</td><td>${esc(a.area)}</td><td>${esc(a.price)}</td><td>${a.verificationStage ? a.verificationStage + '/14' : '—'}</td></tr>`).join('')}</tbody></table>
+        <h2>2. ${isAr ? 'القواعد التجارية (ضريبة القيمة المضافة وفق القانون)' : 'Commercial rules (statutory VAT)'}</h2>
+        <table><thead><tr><th>${isAr?'البند':'Item'}</th><th>${isAr?'القاعدة':'Rule'}</th></tr></thead>
         <tbody>
           <tr><td>${isAr?'وساطة البيع / الإيجار / الاستشارات':'Sale / Lease / Consulting'}</td><td>${isAr?'حسب التفويض / حسب الاتفاق / تُؤكد قبل الحجز':'Per mandate / per agreement / confirmed before booking'}</td></tr>
           <tr><td>${isAr?'النسبة البنائية / الردود':'Buildable / Setbacks'}</td><td>${isAr?'حسب اشتراطات المنطقة (القاعدة العامة 40–60%)':'Per zone rules (general rule 40–60%)'}</td></tr>
-          ${DATA.finance.map(f=>`<tr><td>${esc(isAr?f.desc:(f.descEn||f.desc))}</td><td>${f.amount.toLocaleString()} EGP (${esc(isAr?f.status:(f.statusEn||f.status))})</td></tr>`).join('')}
         </tbody></table>
-        <h2>3. ${isAr ? 'تقدم المشروع الصناعي (14 مرحلة)' : 'Project Execution (14 Stages)'}</h2>
-        <table><thead><tr><th>#</th><th>${isAr?'المرحلة':'Stage'}</th><th>${isAr?'الحالة':'Status'}</th></tr></thead>
-        <tbody>${DATA.stages.map((s,i)=>`<tr><td>${i+1}</td><td>${esc(isAr?s.titleAr:s.titleEn)}</td><td>${i<(state.prjIdx||0)?'✓ مكتمل':'قيد المتابعة'}</td></tr>`).join('')}</tbody></table>
-      `;
-    } else if (pg) {
-      const clone = pg.cloneNode(true);
-      clone.querySelectorAll('.no-print, .v13-page-actions, .ios-nav-strip, .print-only-hdr, button.btn, button.btn.sec, input, textarea, select').forEach(el => {
-        if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') {
-          const span = document.createElement('span');
-          span.textContent = el.value || el.options?.[el.selectedIndex]?.text || '';
-          span.style.fontWeight = '700';
-          el.replaceWith(span);
-        } else {
-          el.remove();
-        }
-      });
-      bodyHtml = clone.innerHTML;
+        <h2>3. ${isAr ? `مراحل المشروع الصناعي (${DATA.stages.length} مرحلة)` : `Industrial project stages (${DATA.stages.length})`}</h2>
+        <table><tbody>${DATA.stages.map(s=>`<tr><td>${esc(isAr?s.titleAr:s.titleEn)}</td></tr>`).join('')}</tbody></table>` };
     }
-
-    const support = (window.EGID_CONFIG && window.EGID_CONFIG.support) || {};
-    const title = mode === 'full' ? (isAr ? 'التقرير الشامل' : 'Full report') : (t(curView) || curView);
-    window.EGIDPlot.print({ title, body: bodyHtml, lang: LANG, footer: [support.email, support.phone].filter(Boolean).join(' · ') });
-    toastM(isAr ? '🖨️ تم فتح معاينة الطباعة / حفظ PDF بحجم A4' : '🖨️ A4 PDF Print preview opened');
+    const pg = document.getElementById('main').lastElementChild;
+    const clone = pg.cloneNode(true);
+    const controls = 'input, textarea, select';
+    const live = pg.querySelectorAll(controls);
+    clone.querySelectorAll(controls).forEach((el, index) => {
+      // A copied list forgets its choice, so read the value from the page itself.
+      const source = live[index];
+      if (/^(password|hidden|file|submit|button)$/.test(source.type)) return el.remove();
+      const span = document.createElement('span');
+      span.textContent = /^(checkbox|radio)$/.test(source.type) ? (source.checked ? '☑ ' : '☐ ')
+        : source.tagName === 'SELECT' ? (source.options[source.selectedIndex] || {}).text || '' : source.value;
+      span.style.fontWeight = '700';
+      el.replaceWith(span);
+    });
+    clone.querySelectorAll('.no-print, .v13-page-actions, .ios-nav-strip, .print-only-hdr, button, script, [hidden]').forEach(el => el.remove());
+    return { title: t(curView) || curView, body: clone.innerHTML };
   };
 
   const _v15OnClick = onClick;
@@ -4180,7 +4149,7 @@ window.egidSetBase = function(which){
     const ml=e.target.closest('[data-v24-mail]');
     if(ml){ const r=load().find(x=>x.id===ml.getAttribute('data-v24-mail')); if(r) location.href='mailto:?subject='+encodeURIComponent('EGID: '+r.serviceName)+'&body='+encodeURIComponent(shareTextFor(r)); return; }
     const pr=e.target.closest('[data-v24-print]');
-    if(pr){ window.print(); return; }
+    if(pr){ window.printCurrentEgidPage(); return; }
     const adv=e.target.closest('[data-v24-adv]');
     if(adv){
       const id=adv.getAttribute('data-v24-adv');
@@ -4542,6 +4511,7 @@ window.egidSetBase = function(which){
 <script src="/assets/egid_core/portal/frontend/egid-navigation-polish.js"></script>
 <script src="/assets/egid_core/portal/frontend/egid-map-polish.js" defer></script>
 <script src="/assets/egid_core/portal/frontend/egid-experience.js" defer></script>
+<script src="/assets/egid_core/portal/frontend/egid-languages.js" defer></script>
 
 <div id="egid-portal-links" style="position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 76px);left:12px;z-index:30;display:flex;gap:8px;font-family:var(--font-ui, 'IBM Plex Sans Arabic', 'Cairo', system-ui, sans-serif);font-size:13px;"><a href="/egid-portal" style="background:var(--cd,#131519);color:var(--gd,#cbb082);border:1px solid var(--gd,#cbb082);padding:6px 12px;border-radius:999px;text-decoration:none;font-weight:700;" data-ar="بوابة العملاء" data-en="Client portal">بوابة العملاء</a><a href="/egid-register" style="background:var(--nv,#282b33);color:var(--text,#f6f6f8);border:1px solid var(--line,rgba(203,176,130,0.18));padding:6px 12px;border-radius:999px;text-decoration:none;font-weight:600;" data-ar="تسجيل حساب" data-en="Register">تسجيل حساب</a></div>
 <script id="egid-static-language">

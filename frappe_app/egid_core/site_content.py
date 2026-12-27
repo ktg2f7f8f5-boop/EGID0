@@ -83,8 +83,29 @@ def build_payload():
                 row[field] = unescape(value or "")
     from egid_core.classification import items
     from egid_core.control_center import closed_sections
+    classification = items()
     return {"texts": texts, "hidden": hidden, "sections": sections, "examples": examples, "items": listed,
-            "classification": items(), "closed": closed_sections()}
+            "classification": classification, "closed": closed_sections(), "languages": added_languages(listed + classification)}
+
+
+def added_languages(items):
+    """Languages beyond Arabic and English. Staff add them in Desk as Translation records of the listed titles."""
+    sources = {normalize(row[field]) for row in items for field in ("title_ar", "title_en") if row.get(field)}
+    found = {}
+    # The public site shows a translation only of a title that it already shows.
+    for row in frappe.get_all("Translation", filters={"language": ("not in", ["ar", "en"])},
+                              fields=["language", "source_text", "translated_text"], order_by="modified asc", limit=0):
+        source, text = normalize(row.source_text), normalize(row.translated_text)
+        if source in sources and text:
+            found.setdefault(row.language, {})[source] = text
+    names = dict(frappe.get_all("Language", filters={"name": ("in", list(found) or [""])},
+                                fields=["name", "language_name"], as_list=True, limit=0))
+    return [{"code": code, "name": names.get(code) or code, "rtl": code.split("-")[0] in ("fa", "he", "ps", "ur"), "words": words}
+            for code, words in sorted(found.items())]
+
+
+def on_translation(doc, method=None):
+    clear_payload()
 
 
 def add_missing_examples():

@@ -193,8 +193,16 @@ try {
   assert.equal(await page.locator("#v23-submit").count(), 0, "A service that is coming soon must not open a booking");
   await clientPage.evaluate(() => window.go("legal", "privacy"));
   await page.getByText("تحت المراجعة").waitFor({ state: "visible" });
+  // The dictionary covers every section, opens over the page, and never moves it or changes its language.
+  const before = await clientPage.evaluate(() => [location.hash, document.documentElement.lang, document.querySelector("#main").lastElementChild.innerText]);
   await clientPage.evaluate(() => document.getElementById("glossBtn").click());
-  assert.ok(await clientPage.locator("#sheetBody .cell").count() >= 20, "The glossary list did not load");
+  assert.ok(await clientPage.locator("#egid-words .egid-word").count() >= 120, "The dictionary list did not load");
+  for (const section of ["المصطلحات", "أقسام الموقع", "الخدمات", "مراحل المشروع", "الجهات الرسمية"]) assert.equal(await clientPage.locator("#egid-words .hdr", { hasText: section }).count(), 1, section);
+  await clientPage.locator("#egid-word-search").fill("رخصه البناء");
+  assert.match(await clientPage.locator("#egid-words").innerText(), /رخصة البناء/);
+  await clientPage.locator("#egid-words .egid-word").first().click();
+  assert.deepEqual(await clientPage.evaluate(() => [location.hash, document.documentElement.lang, document.querySelector("#main").lastElementChild.innerText]), before);
+  results.checks.push({ name: "dictionary_covers_the_site_without_leaving_the_page", passed: true });
   results.checks.push({ name: "editable_lists_and_service_availability", passed: true });
 
   // Official bodies come from the editable list, with secure links only.
@@ -255,11 +263,19 @@ try {
   }
   await clientPage.screenshot({ path: "artifacts/egid-interface-plot.png", fullPage: true });
   await plotBox.locator('[data-plot-do="print"]').click();
+  // Printing asks for the language first: both, Arabic only or English only.
+  await clientPage.locator('[data-print-languages="ar"]').click();
   const printed = clientPage.frameLocator("#egid-print-frame");
   await printed.locator("svg polygon").first().waitFor({ state: "attached" });
   assert.equal(await printed.locator("[data-paper-map] polygon").count(), 1);
   assert.match(await printed.locator("body").innerText(), /بيانات القطعة[\s\S]*المعايرة[\s\S]*حالة المعايرة/);
   assert.match(await printed.locator("footer").innerText(), /R-[0-9A-Z]{7}/);
+  assert.equal(await printed.locator("section.wrap").count(), 1);
+  await plotBox.locator('[data-plot-do="print"]').click();
+  await clientPage.locator('[data-print-languages="ar,en"]').click();
+  await printed.locator('section.wrap[lang="en"] svg polygon').first().waitFor({ state: "attached" });
+  assert.match(await printed.locator('section.wrap[lang="en"]').innerText(), /Plot sheet[\s\S]*Sides and points/);
+  assert.match(await printed.locator('section.wrap[lang="ar"]').innerText(), /بطاقة القطعة/);
   results.checks.push({ name: "approved_plot_drawn_measured_exported_printed", passed: true });
 
   // The 14 steps come from the record, and the client's priorities change the order of the compared opportunities.
@@ -274,6 +290,17 @@ try {
   await clientPage.screenshot({ path: "artifacts/egid-interface-priorities.png", fullPage: true });
   await clientPage.evaluate(() => { state.compareIds = []; });
   results.checks.push({ name: "recorded_steps_and_client_priorities", passed: true });
+
+  // Any page prints in the chosen language, then stays as the client left it.
+  await clientPage.evaluate(() => window.go("lic"));
+  await clientPage.locator(".v13-act-btn.gold").last().click();
+  await clientPage.locator('[data-print-languages="en"]').click();
+  await printed.locator('section.wrap[lang="en"] > header', { hasText: "Licences" }).waitFor({ state: "attached" });
+  assert.equal(await printed.locator("section.wrap").count(), 1);
+  assert.doesNotMatch(await printed.locator("h1").innerText(), /[\u0621-\u064a]/);
+  assert.deepEqual(await clientPage.evaluate(() => [LANG, document.documentElement.dir, location.hash]), ["ar", "rtl", "#/lic"]);
+  assert.equal(await clientPage.locator(".egid-print-cover").count(), 0);
+  results.checks.push({ name: "print_in_arabic_english_or_both", passed: true });
 
   await clientPage.evaluate(() => window.go("opp", allAssets().find((row) => !row.example).id));
   await page.locator("[data-add]").first().click();
