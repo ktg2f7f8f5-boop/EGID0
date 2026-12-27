@@ -2390,3 +2390,4 @@ Never Approved,لم يُعتمد
 Changed After Approval,تغيّر بعد الاعتماد
 Created On,تاريخ الإنشاء
 Supplier bank accounts with no valid approval,حسابات موردين بنكية بلا موافقة سارية
+This API key was taken back. Nothing was saved.,أُلغي مفتاح الـAPI هذا. لم يُحفظ أي شيء.

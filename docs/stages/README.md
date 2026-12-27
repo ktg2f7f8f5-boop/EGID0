@@ -8,5 +8,6 @@ Raw results and backups are not in this public repository. Each file here names 
 | Stage | Subject | State |
 |---|---|---|
 | [01](STAGE-01.md) | Ended sessions, master data, supplier payments, queued work, API keys | TESTED |
+| [02](STAGE-02.md) | A key taken back while its request runs, rights and proof of the security logs | TESTED |
 
 Stage 8 is open. The project is not ready for production.

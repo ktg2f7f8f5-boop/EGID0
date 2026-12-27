@@ -71,6 +71,6 @@ R1 to R4 have a fix that is TESTED. They close when someone independent has read
 | M2. The database password goes around every guard of the application | OPEN | Two people hold it on the real server, and it is changed after use |
 | M3. Supplier accounts from before the guards were never approved | TESTED: they cannot be paid, and a report lists them | Each needs its own supplier change. Customers from before the guards still need one review |
 | M4. The finance officer cannot read the ledger, and `Accounts User` alone is refused, so nobody pays with one role | OPEN | The owner decides who pays |
-| L1. The security logs on the disk stayed empty outside development | TESTED: S12 reads the file | Nobody watches them yet: there is no server |
+| L1. The security logs on the disk stayed empty outside development, and their files were open to every account of the server | TESTED: S12 causes a known event, reads it back, checks the file's rights and looks for keys | Nobody watches them yet: there is no server |
 | J1. Queued work outlives a stop, or runs twice | TESTED, [with proof](security/PAYMENTS_AND_JOBS.md) | EGID's own scheduler work belongs to no person |
 | G1. `main` has no protection | OPEN | the owner's setting on GitHub |

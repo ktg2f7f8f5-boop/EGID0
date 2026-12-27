@@ -8,6 +8,7 @@ Frappe checks that an account is enabled only at sign-in, so an open session out
   4. Live-updates connections close at once when EGID ends a session, and within seconds when the database did
      (realtime/handlers.js beside this package).
 """
+import base64
 import json
 from contextlib import suppress
 from datetime import timezone
@@ -17,6 +18,7 @@ import redis
 from frappe import _
 from frappe.sessions import delete_session
 from frappe.utils import cint
+from frappe.utils.password import decrypt
 from rq import Queue, get_current_job
 from werkzeug.exceptions import HTTPException
 
@@ -198,9 +200,32 @@ def guard_token():
             frappe.db.commit()
         _watch_writes(user, {user})
         frappe.local.egid_access.permits = {user: permit.id} if permit and permit.account else None
+        frappe.local.egid_access.key = _presented_key()
         return
     frappe.set_user("Guest")
     raise frappe.AuthenticationError(_("Your session has ended. Sign in again."))
+
+
+def _presented_key():
+    """What this request came with, kept in memory only, to ask again just before its work is stored."""
+    kind, value = frappe.get_request_header("Authorization").split(" ")
+    if kind.lower() == "bearer":
+        return frappe._dict(token=value)
+    if kind.lower() not in ("token", "basic"):
+        return None
+    public, secret = (base64.b64decode(value).decode() if kind.lower() == "basic" else value).split(":")
+    source = frappe.get_request_header("Frappe-Authorization-Source") or "User"
+    return frappe._dict(source=source, name=frappe.db.get_value(source, {"api_key": public}), public=public, secret=secret)
+
+
+def _key_holds(key):
+    """The key or token was not taken back or replaced since the request began. The locks last until its work is stored."""
+    if key.token:
+        rows = frappe.db.sql("select status from `tabOAuth Bearer Token` where name = %s lock in share mode", key.token)
+        return bool(rows) and rows[0][0] == "Active"
+    rows = frappe.db.sql(f"select api_key from `tab{frappe.get_meta(key.source).name}` where name = %s lock in share mode", key.name)
+    kept = frappe.db.sql("select password from `__Auth` where doctype = %s and name = %s and fieldname = 'api_secret' lock in share mode", (key.source, key.name))
+    return bool(rows and kept) and rows[0][0] == key.public and decrypt(kept[0][0]) == key.secret
 
 
 def _roles(user, lock=""):
@@ -232,6 +257,9 @@ def _confirm(access):
                                 or (access.permits and not _same_permits(access))):
         frappe.db.rollback()
         raise AccessEnded(401, "SessionExpired", _("Your session has ended. Sign in again."))
+    if access.key and not _key_holds(access.key):
+        frappe.db.rollback()
+        raise AccessEnded(401, "AuthenticationError", _("This API key was taken back. Nothing was saved."))
     if access.roles and not access.roles <= _roles(access.user, "lock in share mode"):
         frappe.db.rollback()
         raise AccessEnded(403, "PermissionError", _("Your permissions changed while this was being saved. Nothing was saved. Open the page again."))
