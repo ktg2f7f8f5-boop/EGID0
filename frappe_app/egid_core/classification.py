@@ -117,16 +117,14 @@ def seed_building_ratios_once():
 
 
 def seed_licence_types_once():
-    """Add the starting licence types once, then point the older records at them."""
+    """Add the starting licence types once. An older record joins the list on its next save, so the change is logged."""
     if frappe.db.get_default("egid_licence_types_seeded"):
         return
     data = frappe.get_file_json(frappe.get_app_path("egid_core", "egid_core", "classification_seed.json"))
     frappe.flags.egid_seed_classification = True
     try:
         for order, (title_ar, title_en) in enumerate(data["licence_types"], 1):
-            name = _add("Licence Type", title_ar, title_en, order)
-            frappe.db.set_value("EGID License Compliance Record", {"license_type": title_en, "license_class": ["is", "not set"]},
-                                "license_class", name, update_modified=False)
+            _add("Licence Type", title_ar, title_en, order)
     finally:
         frappe.flags.egid_seed_classification = False
     frappe.db.set_default("egid_licence_types_seeded", "1")
