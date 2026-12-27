@@ -13,7 +13,7 @@
 
 ## What the server needs
 
-1. Frappe, ERPNext, CRM and MariaDB in the versions of [`frappe-runtime-lock.md`](frappe-runtime-lock.md).
+1. Frappe, ERPNext, CRM and MariaDB in the versions of [`frappe-runtime-lock.md`](frappe-runtime-lock.md). MariaDB runs with `innodb_snapshot_isolation=OFF`, the setting that all tests use (11.8 starts with `ON`).
 2. In front of it, a proxy with TLS. Only ports 80 and 443 are open to the internet. MariaDB, Redis, the application port and the live-updates port are not.
 3. Processes under a supervisor: web, the **Node** live-updates server (`bench socketio`), the scheduler, and workers for `short`, `default` and `long`. Never `frappe.realtime.server`.
 4. `site_config.json`, owned by the bench user, mode 600: `encryption_key`, `egid_owner_user`, `egid_proxy_hops`. It is never in git, in a ticket or in a chat.

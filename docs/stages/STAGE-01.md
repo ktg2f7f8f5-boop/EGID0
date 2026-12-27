@@ -23,6 +23,25 @@
 | The security logs were empty outside development | Frappe drops everything below an error | the level is set by EGID | S12 reads the file |
 | Six tests failed alone on an empty cache | mocks met a cold cache | the cache is filled first | 598 of 598, each file on an empty cache |
 
+## The failed GitHub runs on `7b394310`
+
+| Run | Result |
+|---|---|
+| Core checks 52139000788, CodeQL 52139000766 | success |
+| Runtime 52139000770, Browser 52139000819 | **failure**, both in the step that runs all Frappe tests. The later steps (HTTP, tenants, queue, payments, browser) did not run |
+
+- **Message:** `RecursionError: maximum recursion depth exceeded`, first in `test_stage7_payment_integration`, then in every later test that creates an account.
+- **Cause:** a change of #144, not the runner and not Frappe's installation. A new test in `test_account_sessions.py` left its job (`frappe.local.job`) in the process, with an
+  account that no longer existed. Frappe then looked for that account's language to translate "not found", did not find the account, and started again.
+- **Why it was missed here:** the local run started a new process for each file. GitHub runs all files in one process.
+- **Repair:** each test puts the job back. The guard for queued work also answers plainly when the account of a job was deleted, where Frappe itself would loop.
+- **Second fault, found while repairing:** on a site with no payment yet, the payment check kept a database lock and made the web server wait for it (`QueryTimeoutError`). It now ends its
+  transaction first.
+- **Third:** the queue check emptied its queues without asking whose they are. It now removes only jobs of its own site, and stops when a worker runs or another site's jobs wait there.
+- **A setting that matters:** MariaDB 11.8 starts with `innodb_snapshot_isolation=ON`, while GitHub's workflow switches it off. With `ON`, two decisions at the same moment still make one
+  customer, but the second person sees a database conflict and not the plain message, so one test fails. A server has to run with `OFF`, as the workflow does.
+- **From now on** the tests also run in one process, in a second environment with its own network, database and Redis, before a push.
+
 Repairs of the checks themselves, kept apart from the above: a refusal by `PermissionError` was counted as a breakage, results were read from an old database
 snapshot, a key was tried before the web server had read its settings, and the synthetic accounts passed Frappe's limit for new accounts.
 

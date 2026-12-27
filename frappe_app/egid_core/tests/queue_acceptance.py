@@ -12,7 +12,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import frappe
 from frappe.utils import add_days, nowdate
-from frappe.utils.background_jobs import get_queue
+from frappe.utils.background_jobs import get_queue, get_redis_conn
+from rq import Worker
 
 SELF = "egid_core.tests.queue_acceptance."
 SEND = "egid_core.api.v1.account_security.send_phone_code"
@@ -258,12 +259,28 @@ class Queues:
         self.check("log seal: the log matches its seal", [], log_seal.verify_log()["broken"])
 
 
+def _clear_own_queue():
+    """Earlier checks leave jobs that no worker ran. They go only when nobody else can be using this Redis: no worker, and no job of another site."""
+    workers = Worker.all(connection=get_redis_conn())
+    if workers:
+        raise SystemExit(f"Queue acceptance needs a queue of its own: {len(workers)} worker(s) are running here.")
+    jobs = [(queue, job) for queue in map(get_queue, ("short", "default", "long")) for job in queue.jobs]
+    others = {job.kwargs.get("site") for _queue, job in jobs} - {frappe.local.site}
+    if others:
+        raise SystemExit(f"Queue acceptance needs a queue of its own: jobs of {len(others)} other site(s) wait here. Nothing was removed.")
+    left = {}
+    for queue, job in jobs:
+        label = f"{queue.name.split(':')[-1]} {job.kwargs.get('method')}"
+        left[label] = left.get(label, 0) + 1
+        job.delete()
+    print("left by earlier checks on this site, now removed:", left or "nothing")
+
+
 def run():
     _only_on_a_test_site()
     frappe.local.conf.throttle_user_limit = 10000
     frappe.set_user("Administrator")
-    for name in ("short", "default", "long"):  # what earlier checks on this test site left, with no worker to run it
-        get_queue(name).empty()
+    _clear_own_queue()
     suite = Queues()
     try:
         for part in (suite.messages, suite.accounts, suite.original_person, suite.reminders):

@@ -272,6 +272,7 @@ class Payments:
                 frappe.clear_messages()
                 frappe.clear_document_cache("Bank Account", self.mine)
             self.check(label, wanted, got, why)
+        frappe.db.rollback()  # going back to a savepoint keeps the locks, and the web server would wait for them
 
     def over_http(self):
         from egid_core.tests.tenant_acceptance import Actor

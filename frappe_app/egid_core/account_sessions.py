@@ -287,6 +287,7 @@ def guard_job(method=None, kwargs=None, transaction_type=None):
     if not people:
         return  # the scheduler's own work, or a visitor's: no account to stop
     if any(_stopped_since(person, queued) for person in people):
+        frappe.local.job.lang_resolved = True  # Frappe looks for the language of an account that may be deleted, and would never stop looking
         frappe.log_error(title="A queued job of a stopped account was refused", message=method)
         frappe.db.commit()
         raise frappe.PermissionError(_("The account behind this job was stopped."))

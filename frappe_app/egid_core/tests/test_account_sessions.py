@@ -22,6 +22,7 @@ class TestAccountSessions(FrappeTestCase):
         self.addCleanup(frappe.db.after_commit.reset)
         self.addCleanup(frappe.set_user, "Administrator")
         self.addCleanup(setattr, frappe.local, "egid_access", None)
+        self.addCleanup(setattr, frappe.local, "job", getattr(frappe.local, "job", None))  # else later tests run as this job
         frappe.set_user("Administrator")
         sessions.end_sessions()  # the site may still hold some that ended before
         self.user, self.other = self._user(), self._user()
@@ -360,6 +361,10 @@ class TestAccountSessions(FrappeTestCase):
         sessions.guard_job("run", kwargs={"scheduled_job_type": "demo"})
         self.assertEqual([frappe.db.get_value("Auto Email Report", name, "enabled") for name in (mine, other)], [0, 1])
         self.assertEqual(frappe.db.get_value("Auto Repeat", repeat.name, ["disabled", "status"]), (1, "Disabled"))
+
+    def test_the_job_of_a_deleted_account_gets_a_plain_refusal(self):
+        frappe.local.job = frappe._dict(user=f"gone-{frappe.generate_hash(length=8)}@example.test")
+        self.assertRaises(frappe.PermissionError, sessions.guard_job, "demo")
 
     def test_a_running_job_stores_nothing_once_its_account_is_stopped(self):
         frappe.local.job = frappe._dict(user=self.user)

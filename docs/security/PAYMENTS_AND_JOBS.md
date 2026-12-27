@@ -49,6 +49,8 @@ account and opens an approved one.
 
 ### What stays open
 
+Each of these is a way that the rule above does **not** cover: a direct expense, a clearing account, another party type, our own bank accounts, and the database password.
+
 - **The finance officer cannot record a payment alone.** The role may submit payments but cannot read the ledger accounts, and ERPNext's `Accounts User` alone
   is refused by EGID. A person needs both. This is closed and safe, but the owner has to decide who pays.
 - A direct expense entry that names no supplier (debit an expense, credit the bank) cannot be recognised as a payment to a supplier. The same goes for
