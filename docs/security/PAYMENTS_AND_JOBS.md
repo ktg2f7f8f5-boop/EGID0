@@ -80,10 +80,13 @@ After a stop and a new start in the database itself, queued work stays refused u
 
 Keys are closed unless the server names the account (`egid_api_users`). Every request with a key passes the same place before anything runs:
 Frappe checks the key, then `bot_shield.guard_api_keys`, then `account_sessions.guard_token`. The account is checked again inside the transaction, just
-before a write is stored. `egid_shield.log` gets the account, the address, the path and the result of each such request, and no part of the key.
+before a write is stored. In that same place the key itself is asked about again, under a lock: a key that was replaced or removed, or an OAuth token that was
+revoked, while its request ran, gets 401 and stores nothing. `egid_shield.log` gets the account, the address, the path and the result of each such request, and no part of the key.
 
 **Found on the way:** outside development Frappe keeps errors only, so `egid_shield.log` and `egid_security.log` stayed empty on a real server although the code
-wrote to them. `logs.py` now sets their level itself, and S12 reads the file to prove it.
+wrote to them. `logs.py` now sets their level itself. S12 causes a known harmless event and reads it back from the right file, because an empty log proves nothing.
+The files are readable for the server's own account and its group only (`0640`; they took the machine's default before), each event is one line, and S12 looks for every key
+it made in all log files of the server and in seven log tables of the site.
 
 ## Live connections
 

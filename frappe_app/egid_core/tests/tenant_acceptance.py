@@ -662,7 +662,9 @@ class Acceptance:
         """An API key ends with its account: at the next request, with a filled cache, beside an open session, and in the middle of a request."""
         from frappe.installer import update_site_config
 
-        people = {name: self.account("System Manager") for name in ("app", "database", "again", "busy", "busy again", "many", "not named", "revoked", "roles", "roles busy")}
+        since = frappe.utils.add_to_date(None, minutes=-1, as_datetime=True)
+        people = {name: self.account("System Manager") for name in ("app", "database", "again", "busy", "busy again", "many", "not named", "revoked", "roles", "roles busy",
+                                                                 "key replaced", "key removed", "key many", "bearer")}
         email, password = ({name: pair[part] for name, pair in people.items()} for part in (0, 1))
         before = frappe.conf.get("egid_api_users")
         self.keys = {}
@@ -674,17 +676,47 @@ class Acceptance:
             self.key_cases(email, password)
         finally:
             update_site_config("egid_api_users", "None" if before is None else before)
-        log = ""
-        for path in {frappe.get_site_path("logs", "egid_shield.log"), os.path.join(frappe.utils.get_bench_path(), "logs", "egid_shield.log")}:
-            if os.path.exists(path):
-                with open(path, encoding="utf-8") as file:
-                    log += file.read()
-        lines = [line for line in log.splitlines() if email["app"] in line]
+        self.log_cases(email, since)
+
+    def log_cases(self, email, since):
+        """An empty log proves nothing: a known, harmless event has to arrive in the right file, readable for the server's account only, and without secrets."""
+        from frappe.utils.password import get_decrypted_password
+
+        event = "synthetic-" + frappe.generate_hash(length=10)
+        guest = Actor("guest")
+        self.check("log: an AI program is refused", guest.http.get(BASE + "/api/method/ping", headers={"User-Agent": "GPTBot " + event}, timeout=30).status_code == 403)
+        self.refused("log: a client decides a finance request", self.actors["org_a"].call("egid_core.api.v1.master_data.decide_customer", name=event, decision="Approved", note="synthetic"))
+        text, folder = {}, frappe.get_site_path("logs")
+        for name in ("egid_shield", "egid_security"):
+            path = os.path.join(folder, name + ".log")
+            with open(path, encoding="utf-8") as file:
+                text[name] = file.read()
+            self.check(f"log: {name} is closed to other accounts of the server", os.stat(path).st_mode & 0o007 == 0, oct(os.stat(path).st_mode & 0o777))
+        self.check("log: the known event is in egid_shield", event in text["egid_shield"] and "ai_agent_refused" in text["egid_shield"])
+        self.check("log: the known refusal is in egid_security", any(self.users["org_a"] in line and "customer_request_decision" in line for line in text["egid_security"].splitlines()))
+        lines = [line for line in text["egid_shield"].splitlines() if email["app"] in line]
         for result in ("api_key_accepted", "api_key_refused"):
             self.check(f"the log names the account: {result}", any(result in line for line in lines), len(lines))
-        self.check("the log holds no part of any key", not any(part in log for pair in self.keys.values() for part in pair.split(":")))
+        # No key, in whole or in part, in any log file of the server or any log table of the site.
+        secrets_ = {part for pair in self.keys.values() for part in pair.split(":")}
+        secrets_ |= {get_decrypted_password("User", address, "api_secret", raise_exception=False) for address in email.values()} | set(frappe.get_all("OAuth Bearer Token", {"user": email["bearer"]}, pluck="name"))
+        secrets_ -= {None}
+        found, files = set(), 0
+        for place in (folder, os.path.join(frappe.utils.get_bench_path(), "logs")):
+            for name in os.listdir(place):
+                with open(os.path.join(place, name), encoding="utf-8", errors="replace") as file:
+                    body, files = file.read(), files + 1
+                found |= {f"file {name}" for secret in secrets_ if secret in body}
+        frappe.db.rollback()
+        for table in ("Error Log", "Activity Log", "Access Log", "Version", "Comment", "EGID Governance Log", "Deleted Document"):
+            # the keys were made in this run, so a row that holds one was written since then
+            body = "\n".join(str(row) for row in frappe.db.sql(f"select * from `tab{table}` where creation >= %s", since))
+            found |= {f"table {table}" for secret in secrets_ if secret in body}
+        self.check(f"log: none of {len(secrets_)} keys is in {files} log files or 7 log tables", len(secrets_) > 12 and files > 3 and not found, sorted(found))
 
     def key_cases(self, email, password):
+        from frappe.utils.password import set_encrypted_password
+
         for scheme in ("token", "basic"):
             self.works(f"a key of an open account works ({scheme})", self.with_key(email["app"], scheme))
         self.refused_key("a key of an account that the server does not name", self.with_key(email["not named"]))
@@ -729,9 +761,35 @@ class Acceptance:
         self.check("roles: nothing was written", frappe.db.get_value("User", email["again"], "last_name") == "allowed")
         waited, answer, stored = self.while_running(self.with_key(email["roles busy"]), lambda: self.drop_role(email["roles busy"]))
         self.check("roles: taken while the request runs", waited and answer.status_code == 403 and not stored, answer.status_code)
-        # Many writes at once while the account is stopped: each stored one was answered with success, and nothing is stored after the stop.
+        # The key is taken back in the middle of a request that it has already opened.
+        replace = lambda name: (set_encrypted_password("User", email[name], frappe.generate_hash(length=15), "api_secret"), frappe.db.commit())
+        remove = lambda name: (frappe.db.set_value("User", email[name], "api_key", None), frappe.db.commit())
+        for name, take in (("key replaced", replace), ("key removed", remove)):
+            waited, answer, stored = self.while_running(self.with_key(email[name]), lambda take=take, name=name: take(name))
+            self.check(f"{name} while the request runs", waited and answer.status_code == 401 and not stored, (waited, answer.status_code, stored))
+        program, token = Actor("bearer"), self.bearer(email["bearer"])
+        program.email, program.sid = email["bearer"], {}
+        program.http.headers["Authorization"] = "Bearer " + token
+        self.works("bearer: the token works before", program)
+        waited, answer, stored = self.while_running(program, lambda: (frappe.db.set_value("OAuth Bearer Token", token, "status", "Revoked"), frappe.db.commit()))
+        self.check("bearer: revoked while the request runs", waited and answer.status_code == 401 and not stored, (waited, answer.status_code, stored))
+        self.refused_key("bearer: the revoked token", program)
+        self.many_at_once("key many", email["key many"], lambda: replace("key many"))
+        self.many_at_once("many", email["many"], lambda: self.in_database(email["many"], 0))
+
+    @staticmethod
+    def bearer(email):
+        client = frappe.get_doc({"doctype": "OAuth Client", "app_name": "Synthetic", "default_redirect_uri": "https://example.test", "redirect_uris": "https://example.test",
+                                 "scopes": "all openid"}).insert(ignore_permissions=True)
+        token = frappe.get_doc({"doctype": "OAuth Bearer Token", "client": client.name, "user": email, "scopes": "all openid", "access_token": frappe.generate_hash(length=30),
+                                "refresh_token": frappe.generate_hash(length=30), "expires_in": 3600, "status": "Active"}).insert(ignore_permissions=True)
+        frappe.db.commit()
+        return token.name
+
+    def many_at_once(self, label, email, take):
+        """Many writes with one key while it loses its right: each stored one was answered with success, and nothing is stored afterwards."""
         answers, stopped = [], threading.Event()
-        programs = [self.with_key(email["many"]) for _ in range(6)]
+        programs = [self.with_key(email) for _ in range(6)]
 
         def write(program):
             while not stopped.is_set():
@@ -743,17 +801,18 @@ class Acceptance:
         for one in threads:
             one.start()
         time.sleep(2)
-        self.in_database(email["many"], 0)
-        frozen = frappe.db.count("ToDo", {"owner": email["many"]})
+        take()
+        frozen = frappe.db.count("ToDo", {"owner": email})
         time.sleep(1)
+        frappe.cache.delete_keys("egid:shield:ip:")  # refused keys count as a visitor, and "too many requests" would hide the answer that matters
         stopped.set()
         for one in threads:
             one.join()
         frappe.db.rollback()
-        stored = frappe.db.count("ToDo", {"owner": email["many"]})
-        self.check("many at once: some were stored before the stop", frozen > 0, frozen)
-        self.check("many at once: not one was stored after it", stored == frozen == answers.count(200), (stored, frozen, answers.count(200)))
-        self.check("many at once: every later request is refused", all(row[1] == 401 for row in answers if isinstance(row, tuple)), answers[-6:])
+        stored = frappe.db.count("ToDo", {"owner": email})
+        self.check(f"{label} at once: some were stored before", frozen > 0, frozen)
+        self.check(f"{label} at once: not one was stored afterwards", stored == frozen == answers.count(200), (stored, frozen, answers.count(200)))
+        self.check(f"{label} at once: every later request is refused", all(row[1] == 401 for row in answers if isinstance(row, tuple)), answers[-6:])
 
     def v01(self):
         """A verification officer approves, suspends and returns a client, and gets no other hold on accounts."""
