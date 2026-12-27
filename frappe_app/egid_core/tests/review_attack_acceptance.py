@@ -14,6 +14,7 @@ from egid_core.tests.deal_attack_acceptance import API, ASSET, PEOPLE, Deals, sa
 REQUEST, POLICY, SERVICE, STAGE, WORKFLOW, ITEM, EXPERT, PROJECT, INQUIRY = (
     "EGID Service Request", "EGID Finance Policy", "EGID Service Catalog Item", "EGID Project Stage Template", "EGID Operating Workflow Template", "EGID Site Item", "EGID Expert Profile",
     "EGID Project", "EGID Asset Inquiry")
+LICENCE = "EGID License Compliance Record"
 
 
 class Reviews(Deals):
@@ -100,6 +101,12 @@ class Reviews(Deals):
         frappe.db.commit()
         return name
 
+    def licence(self, who, status="Under Review"):
+        name = self.new(who, LICENCE, **{field.fieldname: self.option(LICENCE, field.fieldname) for field in frappe.get_meta(LICENCE).fields if field.reqd and field.fieldname != "status"})
+        frappe.db.set_value(LICENCE, name, {"status": status, "application_reference": "SYN-1", "decision_date": nowdate(), "expiry_date": add_days(nowdate(), 300), "decision_document": self.paper()})
+        frappe.db.commit()
+        return name
+
     def project(self):
         """An active project with one finished milestone."""
         name = self.new("manager", PROJECT, project_title="Synthetic", project_type="Factory / Facility Development", project_manager=self.people["manager"], client_name="Synthetic", client_user=self.people["buyer"], project_summary="Synthetic")
@@ -169,6 +176,15 @@ class Reviews(Deals):
         frappe.db.commit()
         yield "template approved by whoever wrote it", "prepared this record", lambda: self.at["admin"].call(API + "rc7_catalog.review_rc7_reference_template", doctype=WORKFLOW, name=own, decision="Approved"), lambda: self.now(WORKFLOW, own, "review_status") == "Approved"
         item = self.item()
+        words = "نص " + secrets.token_hex(4)
+        frappe.db.set_value(ITEM, item, {"details_ar": f"{words}\n{words} ثان", "published": 1})
+        frappe.db.commit()
+        def shown(line):
+            frappe.db.rollback()
+            return line in frappe.get_attr("egid_core.site_content.build_payload")()["texts"]["ar"]
+        for way, line, attempt in (("the text tool", words, lambda: self.at["manager"].call(API + "site_content.save_texts", entries=[{"language": "ar", "original": words, "custom": "وعد آخر"}])),
+                             ("a record of its own", words + " ثان", lambda: self.at["manager"].record("EGID Site Text", verb="POST", json={"language": "ar", "original_text": words + " ثان", "custom_text": "وعد آخر"}))):
+            yield f"line of approved site content replaced on the page by the manager alone, through {way}", "", attempt, lambda: shown(line)
         yield "points of approved site content changed, and still shown as approved", "", lambda: self.at["manager"].record(ITEM, item, "PUT", json={"points_ar": "وعد آخر"}), lambda: (
             self.now(ITEM, item, "points_ar") == "وعد آخر" and self.now(ITEM, item, "review_status") == "Approved")
 
@@ -188,6 +204,14 @@ class Reviews(Deals):
         expert = self.new("verifier", EXPERT, provider_name="Synthetic " + secrets.token_hex(3), provider_type=self.option(EXPERT, "provider_type"), service_category=self.option(EXPERT, "service_category"), approval_status="Approved")
         frappe.db.commit()
         yield "somebody else named as the reviewer of an expert", "", lambda: self.at["verifier"].record(EXPERT, expert, "PUT", json={"reviewed_by": self.people["owner"]}), lambda: self.now(EXPERT, expert, "reviewed_by") == self.people["owner"]
+        licence = self.licence("verifier")
+        yield "licence approved by the officer who prepared it", "prepared this record", lambda: self.at["verifier"].call(API + "compliance.transition_license_compliance_record", name=licence, status="Approved"), lambda: self.now(LICENCE, licence, "status") == "Approved"
+        valid = self.licence("manager", "Approved")
+        yield "expiry date of an approved licence moved by the manager", "", lambda: self.at["manager"].record(LICENCE, valid, "PUT", json={"expiry_date": add_days(nowdate(), 3000)}), lambda: str(self.now(LICENCE, valid, "expiry_date")) == add_days(nowdate(), 3000)
+        yield "somebody else named as the one who reviewed a licence", "", lambda: self.at["manager"].record(LICENCE, valid, "PUT", json={"last_reviewed_by": self.people["owner"]}), lambda: self.now(LICENCE, valid, "last_reviewed_by") == self.people["owner"]
+        subject = "SYN-NEW-" + secrets.token_hex(4)
+        yield "licence stored as approved from the start", "", lambda: self.at["verifier"].record(LICENCE, verb="POST", json={"license_subject": subject, "license_type": self.option(LICENCE, "license_type"), "authority": "Synthetic", "responsibility": "EGID", "requirement_status": "Required",
+                                                                                                                            "status": "Approved", "decision_document": self.paper()}), lambda: self.exists(LICENCE, license_subject=subject, status="Approved")
         inquiry = self.now("EGID Brokerage Case", self.sale("case").case, "source_inquiry")
         for field, value in (("message", "He does not want it any more"), ("contact_phone", "01000000009")):
             yield f"{field} of a client's inquiry rewritten by the broker", "", lambda: self.at["broker"].record(INQUIRY, inquiry, "PUT", json={field: value}), lambda: self.now(INQUIRY, inquiry, field) == value
@@ -195,12 +219,14 @@ class Reviews(Deals):
         yield "running project handed to another client by the manager alone", "", lambda: self.at["manager"].record(PROJECT, project, "PUT", json={"client_user": self.people["second buyer"]}), lambda: self.now(PROJECT, project, "client_user") == self.people["second buyer"]
         rows = self.at["manager"].record(PROJECT, project).json()["data"]["milestones"]
         yield "finished milestone rewritten, with another person as the one who confirmed it", "", lambda: self.at["manager"].record(PROJECT, project, "PUT", json={"milestones": [{**rows[0], "completed_by": self.people["owner"], "completed_on": "2020-01-01"}]}), lambda: (
-            frappe.db.get_value("EGID Project Milestone", rows[0]["name"], "completed_by") == self.people["owner"])
+            frappe.db.get_value("EGID Project Milestone", rows[0]["name"], "completed_by") == self.people["owner"] or str(frappe.db.get_value("EGID Project Milestone", rows[0]["name"], "completed_on")) == "2020-01-01")
 
     def same_moment(self):
         """Many clients ask at once. Telling the staff must not cost a client the request."""
         import time
         from concurrent.futures import ThreadPoolExecutor
+
+        from egid_core.api.v1 import requests
 
         clients = [self.people["buyer"], self.people["second buyer"]]
         stored = lambda: frappe.db.count(REQUEST, {"requested_by": ["in", clients]})
@@ -208,9 +234,9 @@ class Reviews(Deals):
                                                                                     preferred_channel="Email", contact_data_consent=1)
         with ThreadPoolExecutor(12) as pool:
             before = stored()
-            answers = [answer.status_code for answer in pool.map(ask, range(24))]
+            answers = list(pool.map(ask, range(24)))
             frappe.db.rollback()
-            self.verdict("24 requests of two clients at the same moment", answers.count(200) == 24 == stored() - before, f"{sorted(set(answers))} stored {stored() - before}")
+            self.verdict("24 requests of two clients at the same moment", all(answer.ok for answer in answers) and stored() - before == 24, f"stored {stored() - before} " + " | ".join({said(answer) for answer in answers if not answer.ok}))
             # The exact meeting of two transactions: one holds the notices of the manager and then needs the next number, the other holds the number and then tells the manager.
             series = "EGID-REQ-" + nowdate()[:4] + "-"
             frappe.get_doc("Notification Settings", self.people["manager"])
@@ -225,6 +251,19 @@ class Reviews(Deals):
             frappe.db.rollback()
             answer = waiting.result()
             self.verdict("a client's request meets another transaction that needs the same two rows", answer.ok and stored() == before + 1, f"{answer.status_code} {'' if answer.ok else said(answer)} stored {stored() - before}")
+            # Two people work on one consultation at the same moment: an approval never covers what its approver did not see.
+            for turn in range(3):
+                cost, paper = self.request("Service Request"), self.paper()
+                self.by("finance", lambda: requests.confirm_service_cost(cost, 1000, paper))
+                self.by("second finance", lambda: requests.review_service_request_financials(cost, "Approved"))
+                frappe.db.commit()
+                pair = [pool.submit(self.at["owner"].call, API + "requests.approve_service_request_financial_disclosure", name=cost, decision="Approved"), pool.submit(self.at["finance"].call, API + "requests.confirm_service_cost", name=cost, service_cost=5, confirmation_file=paper)]
+                codes = [answer.result().status_code for answer in pair]
+                self.verdict(f"turn {turn}: the owner approves a cost while finance changes it", max(codes) < 500 and not (self.now(REQUEST, cost, "service_cost") == 5 and self.now(REQUEST, cost, "owner_approval_status") == "Approved"), f"{codes}")
+                booked = self.booked()
+                pair = [pool.submit(self.at["buyer"].call, API + "requests.request_consultation_slot", name=booked, requested_datetime=str(add_days(now_datetime(), 20000 + secrets.randbelow(9000)))) for _press in range(2)]
+                codes = [answer.result().status_code for answer in pair]
+                self.verdict(f"turn {turn}: a client moves an appointment with two presses", max(codes) < 500 and frappe.db.count("Event", {"reference_docname": booked, "status": ["!=", "Cancelled"]}) == 0, f"{codes}")
             told = frappe.db.count("Notification Log", {"for_user": self.people["manager"], "document_type": REQUEST})
             self.verdict("and the manager is told about every one of them", told >= 25, f"{told} notices")
 
@@ -256,9 +295,30 @@ class Reviews(Deals):
         yield "owner approves the contract text on the screen", lambda: self.at["owner"].call(API + "documents.approve_template", name=text, reviewed_by_name="Synthetic", egid_seen=self.screen("EGID Document Template", text)), lambda: (
             self.now("EGID Document Template", text, "status") == "Approved")
         project = self.project()
+        yield "manager writes the actual cost of a finished milestone", lambda: self.at["manager"].record(PROJECT, project, "PUT", json={"milestones": [{**self.at["manager"].record(PROJECT, project).json()["data"]["milestones"][0], "actual_cost": 7}]}), lambda: (
+            frappe.db.get_value("EGID Project Milestone", {"parent": project}, "actual_cost") == 7)
+        yield "owner hands the project to another account of the client", lambda: self.at["owner"].call(API + "projects.change_project_client", project=project, client_user=self.people["second buyer"], reason="Synthetic", egid_seen=self.screen(PROJECT, project)), lambda: (
+            self.now(PROJECT, project, "client_user") == self.people["second buyer"])
+        yield "manager moves one of two dates of a running project", lambda: self.at["manager"].record(PROJECT, project, "PUT", json={"target_start_date": nowdate(), "target_completion_date": add_days(nowdate(), 9)}) and self.at["manager"].record(
+            PROJECT, project, "PUT", json={"target_completion_date": add_days(nowdate(), 20)}), lambda: str(self.now(PROJECT, project, "target_completion_date")) == add_days(nowdate(), 20)
         yield "manager keeps working on a running project", lambda: self.at["manager"].record(PROJECT, project, "PUT", json={"project_summary": "More"}), lambda: self.now(PROJECT, project, "project_summary") == "More"
+        licence = self.licence("manager")
+        yield "verification officer approves a licence that the manager prepared", lambda: self.at["verifier"].call(API + "compliance.transition_license_compliance_record", name=licence, status="Approved"), lambda: self.now(LICENCE, licence, "status") == "Approved"
+        yield "manager notes the next date of an approved licence", lambda: self.at["manager"].record(LICENCE, licence, "PUT", json={"next_action_date": add_days(nowdate(), 30)}), lambda: str(self.now(LICENCE, licence, "next_action_date")) == add_days(nowdate(), 30)
+        yield "a renewed licence is put on hold, corrected and sent again", lambda: self.renewed(licence), lambda: (self.now(LICENCE, licence, "status"), str(self.now(LICENCE, licence, "expiry_date"))) == ("Submitted", add_days(nowdate(), 700))
+        rejected = self.booked()
+        yield "a rejected consultation gives its time back", lambda: self.at["manager"].call(API + "requests.transition_service_request", name=rejected, status="Rejected"), lambda: (
+            frappe.db.count("Event", {"reference_docname": rejected, "status": ["!=", "Cancelled"]}) == 0)
         inquiry = self.now("EGID Brokerage Case", self.sale("case").case, "source_inquiry")
         yield "broker works on an inquiry", lambda: self.at["broker"].call(API + "assets.update_inquiry", inquiry=inquiry, status="Contacted"), lambda: self.now(INQUIRY, inquiry, "status") == "Contacted"
+
+    def renewed(self, name):
+        step = lambda status: self.at["manager"].call(API + "compliance.transition_license_compliance_record", name=name, status=status)
+        for attempt in (lambda: step("On Hold"), lambda: step("Preparing"), lambda: self.at["manager"].record(LICENCE, name, "PUT", json={"expiry_date": add_days(nowdate(), 700)}), lambda: step("Submitted")):
+            answer = attempt()
+            if not answer.ok:
+                break
+        return answer
 
     def moved(self, name):
         answer = self.at["buyer"].call(API + "requests.request_consultation_slot", name=name, requested_datetime=str(add_days(now_datetime(), 10000 + secrets.randbelow(9000))))

@@ -213,7 +213,7 @@ class Deals:
         yield "amount of a receipt changed", "", lambda: self.at["finance"].record(RECEIPT, receipt, "PUT", json={"amount": 5}), lambda: self.now(RECEIPT, receipt, "amount") != 1000
         other, reference = self.sale(), "TRF-" + secrets.token_hex(4)
         self.receipt(sale.commission, payment_reference=reference)
-        yield "one bank transfer counted for two commissions without a word", "another commission", lambda: self.at["finance"].call(API + "brokerage.record_commission_receipt", commission=other.commission, amount=1000, currency="EGP", payment_reference=reference, confirmation_type="Manual Confirmation", confirmation_note="Received"), lambda: self.exists(RECEIPT, commission=other.commission)
+        yield "one bank transfer counted for two commissions without a word", "already recorded for", lambda: self.at["finance"].call(API + "brokerage.record_commission_receipt", commission=other.commission, amount=1000, currency="EGP", payment_reference=reference, confirmation_type="Manual Confirmation", confirmation_note="Received"), lambda: self.exists(RECEIPT, commission=other.commission)
 
     def takeovers(self):
         """The administrator of accounts takes the owner's place."""

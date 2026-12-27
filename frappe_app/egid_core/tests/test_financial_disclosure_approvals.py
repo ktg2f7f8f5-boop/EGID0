@@ -17,6 +17,10 @@ class TestFinancialDisclosureApprovals(unittest.TestCase):
         actor = patch.dict(requests.frappe.session, {"user": "disclosure-actor@example.test"})
         actor.start()
         self.addCleanup(actor.stop)
+        # Who entered the amount is checked against the database in review_attack_acceptance.
+        entered = patch.object(requests, "refuse_own_money_review")
+        entered.start()
+        self.addCleanup(entered.stop)
         self.doc = SimpleNamespace(
             name="SR-TEST-0001",
             finance_review_status="Pending Review",
