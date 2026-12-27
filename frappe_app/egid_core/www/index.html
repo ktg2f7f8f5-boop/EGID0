@@ -1072,7 +1072,7 @@ function view(name, arg) {
   if (name === 'calc') {
     const c = state.calc || { area: 2181, kva: 300, sector: 'food', eia: 'B', op: 'buy' };
     const area = Math.max(100, Number(c.area) || 2181);
-    const ratio = Math.min(85, Math.max(20, Number(c.buildPct) || 60));
+    const ratio = Math.min(100, Math.max(1, Number(c.buildPct) || 70));
     const buildable = Math.round(area * ratio / 100);
     const setbacks = Math.round(area) - buildable;
     const water = Math.round(area * 0.012);
@@ -3163,7 +3163,7 @@ const GEMINI_SESSION_KEY = 'egid_v15_gemini_key';
         <table><thead><tr><th>${isAr?'البند':'Item'}</th><th>${isAr?'القاعدة':'Rule'}</th></tr></thead>
         <tbody>
           <tr><td>${isAr?'وساطة البيع / الإيجار / الاستشارات':'Sale / Lease / Consulting'}</td><td>${isAr?'حسب التفويض / حسب الاتفاق / تُؤكد قبل الحجز':'Per mandate / per agreement / confirmed before booking'}</td></tr>
-          <tr><td>${isAr?'النسبة البنائية / الردود':'Buildable / Setbacks'}</td><td>${isAr?'حسب اشتراطات المنطقة (القاعدة العامة 40–60%)':'Per zone rules (general rule 40–60%)'}</td></tr>
+          <tr><td>${isAr?'النسبة البنائية / الردود':'Buildable / Setbacks'}</td><td>${isAr?'حسب اشتراطات المنطقة (القاعدة العامة 40–70%، والمباني القديمة حسب رخصتها)':'Per zone rules (general rule 40–70%; older buildings follow their permit)'}</td></tr>
         </tbody></table>
         <h2>3. ${isAr ? `مراحل المشروع الصناعي (${DATA.stages.length} مرحلة)` : `Industrial project stages (${DATA.stages.length})`}</h2>
         <table><tbody>${DATA.stages.map(s=>`<tr><td>${esc(isAr?s.titleAr:s.titleEn)}</td></tr>`).join('')}</tbody></table>` };
@@ -3921,7 +3921,7 @@ window.egidSetBase = function(which){
     const c=(typeof state!=='undefined'&&state.calc)||{};
     return {
       area: Math.max(50, Number(c.area)||2181),
-      buildPct: Math.min(85, Math.max(20, Number(c.buildPct)||60)),
+      buildPct: Math.min(100, Math.max(1, Number(c.buildPct)||70)),
       landPrice: Math.max(100, Number(c.landPrice)||4516),
       buildCostM2: Math.max(500, Number(c.buildCostM2)||8500),
       leaseM2Mo: Math.max(10, Number(c.leaseM2Mo)||110),
@@ -3929,6 +3929,14 @@ window.egidSetBase = function(which){
       sector: c.sector||'food',
       city: c.city||'10th'
     };
+  }
+
+  // Staff keep this list in Desk (EGID Classification, "Building Ratio").
+  function ratioOptions(ar, current){
+    const rows=((window.EGID_SITE_CONTENT||{}).classification||[]).filter(r=>r.kind==='Building Ratio').map(r=>[parseFloat(r.title_en), ar?r.title_ar:r.title_en]);
+    const listed=rows.some(r=>r[0]===current);
+    return rows.map(r=>'<option value="'+r[0]+'"'+(r[0]===current?' selected':'')+'>'+esc(r[1])+'</option>').join('')+
+      '<option value=""'+(listed?'':' selected')+'>'+(ar?'نسبة مكتوبة يدويًا':'Typed ratio')+'</option>';
   }
 
   function calcInteractiveHtml(){
@@ -3962,12 +3970,14 @@ window.egidSetBase = function(which){
       '<h3 style="margin-bottom:8px">🧮 '+(ar?'إدخال المعطيات يدوياً':'Manual Feasibility Inputs')+'</h3>'+
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px">'+
         '<label style="font-size:13px;color:var(--sec)">'+(ar?'المساحة الإجمالية (م²)':'Total Area (m²)')+'<input class="v24-calc-in" data-k="area" type="number" min="50" value="'+v.area+'" style="width:100%;margin-top:4px;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text)"></label>'+
-        '<label style="font-size:13px;color:var(--sec)">'+(ar?'النسبة البنائية (%)':'Buildable Ratio (%)')+'<input class="v24-calc-in" data-k="buildPct" type="number" min="20" max="85" value="'+v.buildPct+'" style="width:100%;margin-top:4px;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text)"></label>'+
+        '<label style="font-size:13px;color:var(--sec)">'+(ar?'النسبة البنائية: اختيار جاهز':'Building ratio: ready choice')+'<select class="v24-calc-in" data-k="buildPct" id="egid-ratio-list" style="width:100%;margin-top:4px;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text)">'+ratioOptions(ar,v.buildPct)+'</select></label>'+
+        '<label style="font-size:13px;color:var(--sec)">'+(ar?'أو اكتب النسبة بنفسك (%)':'Or type the ratio (%)')+'<input class="v24-calc-in" data-k="buildPct" id="egid-ratio-typed" type="number" inputmode="decimal" min="1" max="100" step="any" value="'+v.buildPct+'" style="width:100%;margin-top:4px;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text)"></label>'+
         '<label style="font-size:13px;color:var(--sec)">'+(ar?'سعر متر الأرض ('+cur+')':'Land Price / m² ('+cur+')')+'<input class="v24-calc-in" data-k="landPrice" type="number" min="100" value="'+v.landPrice+'" style="width:100%;margin-top:4px;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text)"></label>'+
         '<label style="font-size:13px;color:var(--sec)">'+(ar?'تكلفة بناء المتر ('+cur+')':'Build Cost / m² ('+cur+')')+'<input class="v24-calc-in" data-k="buildCostM2" type="number" min="500" value="'+v.buildCostM2+'" style="width:100%;margin-top:4px;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text)"></label>'+
         '<label style="font-size:13px;color:var(--sec)">'+(ar?'الإيجار الشهري/م² ('+cur+')':'Monthly Lease / m² ('+cur+')')+'<input class="v24-calc-in" data-k="leaseM2Mo" type="number" min="10" value="'+v.leaseM2Mo+'" style="width:100%;margin-top:4px;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text)"></label>'+
         '<label style="font-size:13px;color:var(--sec)">'+(ar?'القدرة الكهربائية (kVA)':'Power Capacity (kVA)')+'<input class="v24-calc-in" data-k="kva" type="number" min="10" value="'+v.kva+'" style="width:100%;margin-top:4px;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text)"></label>'+
       '</div>'+
+      '<p class="note" id="egid-ratio-note">'+(ar?'الحد العام الحالي 70%. المباني القديمة والنسب الخاصة تتبع الرخصة واشتراطات المنطقة. نسبة أعلى من 70% أو ارتفاع أكثر من 15 مترًا قد يحتاج موافقات خاصة.':'The current general limit is 70%. Older buildings and special ratios follow the permit and the zone rules. A ratio above 70% or a height above 15 m may need special approvals.')+'</p>'+
       '<div id="v24-calc-chart-out">'+
         '<h3 style="margin:6px 0 10px">📊 '+(ar?'الرسم البياني التفاعلي للجدوى والمساحة':'Interactive Feasibility & Space Chart')+'</h3>'+
         '<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:14px">'+
@@ -4108,6 +4118,13 @@ window.egidSetBase = function(which){
   document.addEventListener('input', function(e){
     if(e.target && e.target.classList && e.target.classList.contains('v24-calc-in')){
       const k=e.target.getAttribute('data-k');
+      if(k==='buildPct'){
+        // The ready choice and the typed ratio always show the same number.
+        const list=document.getElementById('egid-ratio-list'), typed=document.getElementById('egid-ratio-typed');
+        if(e.target===list && !list.value){ typed.focus(); typed.select(); return; }
+        if(e.target===list) typed.value=list.value;
+        else { const match=[...list.options].find(o=>o.value && Number(o.value)===Number(typed.value)); list.value=match?match.value:''; }
+      }
       if(typeof state!=='undefined'){
         state.calc=state.calc||{};
         state.calc[k]=Number(e.target.value)||0;

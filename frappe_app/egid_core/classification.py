@@ -15,6 +15,13 @@ def _key(text):
     return re.sub(r"^al[- ]", "", text)
 
 
+def ratio_value(title):
+    """The number that a building ratio starts with, or None when it is not a real percentage."""
+    found = re.match(r"\s*(\d+(?:\.\d+)?)\s*[%٪]", str(title or ""))
+    value = float(found.group(1)) if found else 0
+    return value if 1 <= value <= 100 else None
+
+
 def items(enabled_only=True):
     rows = frappe.get_all(DOCTYPE, filters={"enabled": 1} if enabled_only else {}, fields=FIELDS + ZONE,
                           order_by="sort_order asc, creation asc", limit=0)
@@ -93,6 +100,20 @@ def seed_added_activities_once():
     finally:
         frappe.flags.egid_seed_classification = False
     frappe.db.set_default("egid_added_activities_seeded", "1")
+
+
+def seed_building_ratios_once():
+    """Add the starting building ratios of the calculator, once. Staff then add, change or delete them."""
+    if frappe.db.get_default("egid_building_ratios_seeded"):
+        return
+    data = frappe.get_file_json(frappe.get_app_path("egid_core", "egid_core", "classification_seed.json"))
+    frappe.flags.egid_seed_classification = True
+    try:
+        for order, (title_ar, title_en) in enumerate(data["building_ratios"], 1):
+            _add("Building Ratio", title_ar, title_en, order)
+    finally:
+        frappe.flags.egid_seed_classification = False
+    frappe.db.set_default("egid_building_ratios_seeded", "1")
 
 
 def _add(kind, title_ar, title_en, order, governorate=None):

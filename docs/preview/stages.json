@@ -127,12 +127,16 @@
   "docs": [
    "عقد التخصيص أو الملكية ومحضر الاستلام",
    "شهادة صلاحية الأعمال للترخيص",
+   "الموافقة البيئية قبل بدء البناء",
+   "وثيقة تأمين المجمعة العشرية حسب قيمة الأعمال أو الأدوار",
    "الرسومات الهندسية المطلوبة",
    "طلبات المرافق الإنشائية وإخطارات التنفيذ"
   ],
   "docsEn": [
    "Allocation or ownership contract and handover record",
    "Works validity certificate for the permit",
+   "Environmental approval before building starts",
+   "Decennial insurance policy, by value of works or number of floors",
    "Required engineering drawings",
    "Construction utility requests and execution notices"
   ],
@@ -218,12 +222,14 @@
    "مستند الملكية أو الإيجار ورخصة البناء عند اللزوم",
    "السجل التجاري والبطاقة الضريبية",
    "مستندات البيئة والحماية المدنية والسلامة",
+   "عضوية سارية في اتحاد الصناعات المصرية",
    "تقارير المعاينة والاعتماد"
   ],
   "docsEn": [
    "Ownership or lease document, and building permit where required",
    "Commercial register and tax card",
    "Environmental, civil protection and safety documents",
+   "Valid membership of the Federation of Egyptian Industries",
    "Inspection and accreditation reports"
   ],
   "tasks": [

@@ -19,7 +19,7 @@
     const cities = lists.governorates.flatMap(([, , rows], index) => named(rows.map((row) => ({ ...pair(row), governorate: governorates[index].name })), "Industrial City"));
     const content = {
       texts: { ar: {}, en: {} }, hidden: [], sections: [], closed: [], languages: [], examples: named(examples), items: named(items),
-      classification: [...governorates, ...cities, ...named([...lists.activities, ...lists.added_activities].map(pair), "Industrial Activity")]
+      classification: [...governorates, ...cities, ...named([...lists.activities, ...lists.added_activities].map(pair), "Industrial Activity"), ...named(lists.building_ratios.map(pair), "Building Ratio")]
     };
 
     // The same page that Frappe fills on the server is filled here.
