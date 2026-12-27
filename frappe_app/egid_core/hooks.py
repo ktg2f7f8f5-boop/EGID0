@@ -1,4 +1,5 @@
 from egid_core.governance import GOVERNED
+from egid_core.notices import CONTRACTING
 
 app_name = "egid_core"
 app_title = "EGID Core"
@@ -105,7 +106,8 @@ doc_events = {
                   "after_delete": "egid_core.governance.record_delete"}
         for doctype, handler in {"EGID Service Request": "on_service_request", "EGID Request Message": "on_request_message",
                                  "EGID Project": "on_project", "EGID Asset Inquiry": "on_asset_inquiry",
-                                 "EGID Brokerage Viewing": "on_viewing"}.items()
+                                 "EGID Brokerage Viewing": "on_viewing",
+                                 **dict.fromkeys(CONTRACTING, "on_contracting")}.items()
     },
 }
 
@@ -145,6 +147,7 @@ doctype_js = {
     "EGID Industrial Asset": "public/js/egid-industrial-asset.js",
     "EGID Classification": "public/js/egid-classification.js",
     "EGID Control Center": "public/js/egid-control-center.js",
+    "User": "public/js/egid-user.js",
     "EGID Client Requirement": "public/js/egid-client-requirement.js",
     "EGID Store Product": "public/js/egid-store-product.js",
     "EGID Shared Access": "public/js/egid-shared-access.js",
@@ -157,5 +160,6 @@ doctype_js = {
         "EGID Brokerage Commission", "EGID Expert Session", "EGID License Compliance Record",
         "EGID Service Catalog Item", "EGID Finance Policy", "EGID Document Template",
         "EGID Site Item", "EGID Session Review", "EGID Project Stage Template", "EGID Operating Workflow Template",
+        *CONTRACTING,
     )},
 }

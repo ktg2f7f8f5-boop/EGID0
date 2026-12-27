@@ -1,0 +1,130 @@
+{
+ "doctype": "DocType",
+ "name": "EGID Contractor Bid",
+ "module": "EGID Projects",
+ "custom": 0,
+ "istable": 0,
+ "track_changes": 1,
+ "autoname": "format:EGID-BID-{#####}",
+ "search_fields": "boq,contractor",
+ "fields": [
+  {
+   "fieldname": "boq",
+   "label": "Bill of Quantities",
+   "fieldtype": "Link",
+   "options": "EGID BOQ",
+   "reqd": 1,
+   "set_only_once": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "contractor",
+   "label": "Contractor",
+   "fieldtype": "Link",
+   "options": "EGID Contractor",
+   "reqd": 1,
+   "set_only_once": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "bid_reference",
+   "label": "Contractor's Bid Reference",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "received_on",
+   "label": "Received On",
+   "fieldtype": "Date",
+   "default": "Today",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "valid_until",
+   "label": "Valid Until",
+   "fieldtype": "Date"
+  },
+  {
+   "fieldname": "duration_days",
+   "label": "Duration in Days",
+   "fieldtype": "Int",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "warranty_months",
+   "label": "Warranty in Months",
+   "fieldtype": "Int",
+   "reqd": 1
+  },
+  {
+   "fieldname": "technical_score",
+   "label": "Technical Score",
+   "fieldtype": "Int",
+   "description": "From 0 to 100, with the reason below."
+  },
+  {
+   "fieldname": "technical_note",
+   "label": "Technical Note",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "prices_section",
+   "label": "Prices",
+   "fieldtype": "Section Break",
+   "description": "The items come from the bill of quantities after the first save."
+  },
+  {
+   "fieldname": "prices",
+   "label": "Prices",
+   "fieldtype": "Table",
+   "options": "EGID Bid Price"
+  },
+  {
+   "fieldname": "total",
+   "label": "Total",
+   "fieldtype": "Float",
+   "precision": "2",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "unpriced_items",
+   "label": "Unpriced Items",
+   "fieldtype": "Int",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "EGID Project Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "EGID Verification Officer",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "EGID Owner",
+   "read": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "EGID Read Only Auditor",
+   "read": 1,
+   "report": 1
+  }
+ ]
+}

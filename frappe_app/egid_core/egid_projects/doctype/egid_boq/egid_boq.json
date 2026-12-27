@@ -1,0 +1,174 @@
+{
+ "doctype": "DocType",
+ "name": "EGID BOQ",
+ "module": "EGID Projects",
+ "custom": 0,
+ "istable": 0,
+ "track_changes": 1,
+ "autoname": "format:EGID-BOQ-{#####}",
+ "title_field": "boq_title",
+ "search_fields": "boq_title,project",
+ "fields": [
+  {
+   "fieldname": "boq_title",
+   "label": "Title",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "project",
+   "label": "Project",
+   "fieldtype": "Link",
+   "options": "EGID Project",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "options": "Draft\nIssued\nAwaiting Owner\nAwarded\nCancelled",
+   "default": "Draft",
+   "reqd": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "currency",
+   "label": "Currency",
+   "fieldtype": "Select",
+   "options": "EGP\nUSD\nEUR",
+   "default": "EGP",
+   "reqd": 1
+  },
+  {
+   "fieldname": "bids_due_on",
+   "label": "Bids Due On",
+   "fieldtype": "Date",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "items_section",
+   "label": "Bill of Quantities",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "items",
+   "label": "Items",
+   "fieldtype": "Table",
+   "options": "EGID BOQ Item",
+   "reqd": 1
+  },
+  {
+   "fieldname": "weights_section",
+   "label": "Comparison Weights",
+   "fieldtype": "Section Break",
+   "description": "The four weights must add up to 100. They cannot change after the bill is issued."
+  },
+  {
+   "fieldname": "price_weight",
+   "label": "Price Weight",
+   "fieldtype": "Int",
+   "default": "60"
+  },
+  {
+   "fieldname": "technical_weight",
+   "label": "Technical Weight",
+   "fieldtype": "Int",
+   "default": "20"
+  },
+  {
+   "fieldname": "duration_weight",
+   "label": "Duration Weight",
+   "fieldtype": "Int",
+   "default": "10"
+  },
+  {
+   "fieldname": "warranty_weight",
+   "label": "Warranty Weight",
+   "fieldtype": "Int",
+   "default": "10"
+  },
+  {
+   "fieldname": "award_section",
+   "label": "Award",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "proposed_bid",
+   "label": "Proposed Bid",
+   "fieldtype": "Link",
+   "options": "EGID Contractor Bid",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "award_reason",
+   "label": "Award Reason",
+   "fieldtype": "Small Text",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "proposed_by",
+   "label": "Proposed By",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "decided_by",
+   "label": "Decided By",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "decided_on",
+   "label": "Decided On",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "decision_note",
+   "label": "Decision Note",
+   "fieldtype": "Small Text",
+   "read_only": 1,
+   "no_copy": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "EGID Project Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "EGID Verification Officer",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "EGID Owner",
+   "read": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "EGID Read Only Auditor",
+   "read": 1,
+   "report": 1
+  }
+ ]
+}

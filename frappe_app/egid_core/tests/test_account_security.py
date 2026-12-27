@@ -13,6 +13,10 @@ SEND = "frappe.core.doctype.sms_settings.sms_settings.send_request"
 
 class TestAccountSecurity(FrappeTestCase):
     def setUp(self):
+        # Frappe commits when it creates an authenticator secret; nothing from these tests may stay on the site.
+        commit = patch.object(frappe.db, "commit")
+        commit.start()
+        self.addCleanup(commit.stop)
         self.addCleanup(frappe.set_user, "Administrator")
         frappe.set_user("Administrator")
         self.phone = f"010{secrets.randbelow(10**8):08d}"
@@ -105,3 +109,69 @@ class TestAccountSecurity(FrappeTestCase):
         frappe.set_user("Administrator")
         self.assertTrue(two_factor_is_enabled(self._user("EGID Finance Officer", "System User").name))
         self.assertFalse(two_factor_is_enabled(self._user("EGID Client").name))
+
+    def _staff(self):
+        user = self._user("EGID Finance Officer", "System User").name
+        frappe.set_user(self._user("EGID Owner", "System User").name)
+        with patch.object(api, "_email_ready", return_value=True):
+            api.set_two_step(1)
+        frappe.set_user("Administrator")
+        return user
+
+    def _password_step(self, user):
+        """What Frappe keeps between a correct password and the authenticator code."""
+        tmp_id = frappe.generate_hash(length=8)
+        frappe.cache.set_value(tmp_id + "_usr", user, expires_in_sec=60)
+        self.addCleanup(frappe.cache.delete_value, tmp_id + "_usr")
+        self.addCleanup(frappe.cache.delete_value, f"egid:recovery-code-tries:{user}")
+        return tmp_id
+
+    def test_a_recovery_code_works_once_and_only_after_the_password(self):
+        from frappe.twofactor import get_default, get_otpsecret_for_, set_default
+
+        user = self._staff()
+        frappe.set_user(user)
+        first = api.create_recovery_codes()["codes"]
+        codes = api.create_recovery_codes()["codes"]
+        self.assertEqual(len(set(codes)), 8)
+        self.assertNotIn(codes[0].replace("-", ""), get_default(user + "_recovery"))
+        old_secret = get_otpsecret_for_(user)
+        set_default(user + "_otplogin", 1)
+        frappe.set_user("Guest")
+        for tmp_id, code in (("", codes[0]), ("missing", codes[0]), (self._password_step(user), first[0])):
+            self.assertRaises(frappe.ValidationError, api.use_recovery_code, tmp_id, code)
+        step = self._password_step(user)
+        self.assertEqual(api.use_recovery_code(step, codes[0])["left"], 7)
+        self.assertEqual(frappe.session.user, "Guest")
+        self.assertIsNone(get_default(user + "_otplogin"))
+        self.assertNotEqual(get_otpsecret_for_(user), old_secret)
+        self.assertRaises(frappe.ValidationError, api.use_recovery_code, step, codes[1])
+        self.assertRaises(frappe.ValidationError, api.use_recovery_code, self._password_step(user), codes[0])
+
+    def test_guessing_recovery_codes_stops(self):
+        user = self._staff()
+        frappe.set_user(user)
+        codes = api.create_recovery_codes()["codes"]
+        step = self._password_step(user)
+        for _try in range(api.MAX_TRIES):
+            self.assertRaises(frappe.ValidationError, api.use_recovery_code, step, "0000")
+        self.assertRaises(frappe.ValidationError, api.use_recovery_code, step, codes[0])
+
+    def test_another_authorized_person_resets_a_lost_authenticator(self):
+        from frappe.twofactor import get_default
+
+        user = self._staff()
+        client, owner = self._user("EGID Client").name, self._user("EGID Owner", "System User").name
+        frappe.set_user(user)
+        api.create_recovery_codes()
+        self.assertRaises(frappe.PermissionError, api.reset_staff_authenticator, owner, "Mine")
+        frappe.set_user(client)
+        self.assertRaises(frappe.PermissionError, api.create_recovery_codes)
+        frappe.set_user(owner)
+        self.assertRaises(frappe.PermissionError, api.reset_staff_authenticator, owner, "Mine")
+        for account, reason in ((user, " "), (client, "Lost"), ("Administrator", "Lost")):
+            self.assertRaises(frappe.ValidationError, api.reset_staff_authenticator, account, reason)
+        api.reset_staff_authenticator(user, "Lost phone, identity checked by call")
+        self.assertIsNone(get_default(user + "_recovery"))
+        frappe.set_user("Administrator")
+        self.assertTrue(frappe.db.exists("Comment", {"reference_doctype": "User", "reference_name": user, "content": ["like", f"%{owner}%"]}))

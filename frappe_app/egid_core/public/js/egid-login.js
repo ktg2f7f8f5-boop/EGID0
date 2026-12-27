@@ -10,7 +10,36 @@
   };
   const call = (method, args) => window.frappe.call({ method: "egid_core.api.v1.account_security." + method, args, type: args ? "POST" : "GET" }).then((reply) => reply.message);
 
+  // Someone who lost the authenticator uses a one-time code, then signs in again to set up a new one.
+  function offerRecoveryCode() {
+    const step = document.getElementById("otp_div");
+    if (!step || document.getElementById("egid-lost-device")) return;
+    const open = Object.assign(document.createElement("button"), { type: "button", id: "egid-lost-device", className: "es-button w-full", textContent: tr("فقدت تطبيق المصادقة؟", "Lost your authenticator?") });
+    open.style.marginTop = "12px";
+    step.parentElement.append(open);
+    open.addEventListener("click", () => {
+      const code = Object.assign(document.createElement("input"), { className: "form-control", id: "egid-lost-code", autocomplete: "off", dir: "ltr", placeholder: tr("كود الاسترداد", "Recovery code") });
+      const send = Object.assign(document.createElement("button"), { type: "button", className: "es-button w-full", textContent: tr("استخدم الكود", "Use the code") });
+      code.setAttribute("aria-label", code.placeholder);
+      code.style.margin = "12px 0";
+      open.replaceWith(code, send);
+      code.focus();
+      send.addEventListener("click", () => {
+        send.disabled = true;
+        call("use_recovery_code", { tmp_id: window.frappe.get_cookie("tmp_id") || "", code: code.value }).then((reply) => {
+          const done = document.createElement("p");
+          done.setAttribute("role", "status");
+          done.textContent = reply.message;
+          send.replaceWith(done);
+          code.remove();
+          setTimeout(() => window.location.assign("/login"), 4000);
+        }, () => { send.disabled = false; });
+      });
+    });
+  }
+
   function setup() {
+    new MutationObserver(offerRecoveryCode).observe(document.body, { childList: true, subtree: true });
     const signIn = document.getElementById("login_email");
     if (signIn) signIn.addEventListener("change", () => { signIn.value = phoneForm(signIn.value.trim()); });
     const forgot = document.querySelector(".form-forgot");

@@ -11,6 +11,14 @@ await mkdir("artifacts", { recursive: true });
 const browser = await chromium.launch({ headless: true });
 const results = { baseUrl, checks: [], startedAt: new Date().toISOString() };
 let clientPage;
+// Playwright's own waitForFunction needs eval, which the site's content policy rightly blocks.
+async function until(page, condition) {
+  const end = Date.now() + 30000;
+  while (!(await page.evaluate(condition).catch(() => false))) {
+    if (Date.now() > end) throw new Error(`Timed out waiting for ${condition}`);
+    await page.waitForTimeout(100);
+  }
+}
 
 try {
   // Anonymous visitors must never receive the authenticated customer portal.
@@ -63,13 +71,13 @@ try {
   results.checks.push({ name: "cairo_font_loaded_from_frappe_package", passed: true, family: cairoFontState.family });
   assert.equal(await clientPage.locator("#egid-portal").getAttribute("dir"), "rtl");
   assert.match(await clientPage.locator("h1[data-i18n='welcome']").innerText(), /مرحباً/);
-  await clientPage.waitForFunction(() => {
+  await until(clientPage, () => {
     const status = document.querySelector("#egid-portal-status");
     return status && (
       status.textContent.trim() === "" ||
       status.classList.contains("egid-portal__error")
     );
-  }, undefined, { timeout: 30000 });
+  });
   const portalStatus = await clientPage.locator("#egid-portal-status").innerText();
   assert.equal(portalStatus, "", `Portal data API did not complete successfully: ${portalStatus}; page errors: ${results.pageErrors.join(" | ")}`);
   const requestsCount = await clientPage.locator("#egid-requests-count").innerText();
@@ -83,7 +91,7 @@ try {
   // RC7 guide/catalog must mount and render from the live Frappe APIs, not merely exist in hooks.
   const rc7 = clientPage.locator(".egid-portal__rc7-content");
   await rc7.waitFor({ state: "visible", timeout: 30000 });
-  await clientPage.waitForFunction(() => {
+  await until(clientPage, () => {
     const stages = document.querySelector("#egid-v16-project-stages");
     const workflows = document.querySelector("#egid-v16-workflows");
     const services = document.querySelector("#egid-v16-services");
@@ -91,7 +99,7 @@ try {
     const loading = value => value && /جارٍ تحميل|Loading/.test(value.textContent || "");
     return stages && workflows && services && opportunities &&
       !loading(stages) && !loading(workflows) && !loading(services) && !loading(opportunities);
-  }, undefined, { timeout: 30000 });
+  });
   assert.ok(await rc7.locator("#egid-customer-guide").isVisible(), "RC7 customer guide did not render");
   assert.ok(await rc7.locator("#egid-v16-project-stages .egid-portal__stage-card").count() > 0,
     "RC7 project stages did not render from the reference catalog API");
@@ -128,8 +136,8 @@ try {
   results.checks.push({ name: "rc7_guide_navigation_target_works", passed: true });
 
   await clientPage.locator("#egid-portal-language").click();
-  await clientPage.waitForFunction(() => document.querySelector("#egid-portal")?.getAttribute("dir") === "ltr", undefined, { timeout: 30000 });
-  await clientPage.waitForFunction(() => document.querySelector("#egid-customer-guide h2")?.textContent.includes("EGID Personal Guide"), undefined, { timeout: 30000 });
+  await until(clientPage, () => document.querySelector("#egid-portal")?.getAttribute("dir") === "ltr");
+  await until(clientPage, () => document.querySelector("#egid-customer-guide h2")?.textContent.includes("EGID Personal Guide"));
   assert.match(await clientPage.locator("h1[data-i18n='welcome']").innerText(), /^Welcome,/);
   assert.ok((await clientPage.locator("#egid-customer-guide h2").innerText()).includes("EGID Personal Guide"),
     "RC7 guide heading did not switch to English");
@@ -140,8 +148,8 @@ try {
   results.checks.push({ name: "english_ltr_toggle", passed: true });
 
   await clientPage.locator("#egid-portal-language").click();
-  await clientPage.waitForFunction(() => document.querySelector("#egid-portal")?.getAttribute("dir") === "rtl", undefined, { timeout: 30000 });
-  await clientPage.waitForFunction(() => document.querySelector("#egid-customer-guide h2")?.textContent.includes("المساعد الشخصي ودليل EGID"), undefined, { timeout: 30000 });
+  await until(clientPage, () => document.querySelector("#egid-portal")?.getAttribute("dir") === "rtl");
+  await until(clientPage, () => document.querySelector("#egid-customer-guide h2")?.textContent.includes("المساعد الشخصي ودليل EGID"));
   assert.match(await clientPage.locator("h1[data-i18n='welcome']").innerText(), /^مرحباً/);
   assert.ok((await clientPage.locator("#egid-customer-guide h2").innerText()).includes("دليل EGID"),
     "RC7 guide heading did not restore Arabic");
@@ -150,7 +158,7 @@ try {
   // The public interface shows the same account data and saves requests through the server.
   await clientPage.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
   const page = clientPage.locator("#main .page").last();
-  await clientPage.waitForFunction(() => document.querySelector('.tabs .tab[data-v="projects"]'), undefined, { timeout: 30000 });
+  await until(clientPage, () => document.querySelector('.tabs .tab[data-v="projects"]'));
   await clientPage.evaluate(() => window.go("workspace"));
   await page.getByText(/^Browser acceptance opportunity/).waitFor({ state: "visible", timeout: 30000 });
   await page.getByText(/^Browser acceptance project/).waitFor({ state: "visible", timeout: 30000 });
@@ -167,7 +175,7 @@ try {
   await clientPage.locator("#egid-rq-send").click();
   await page.getByText(subject).waitFor({ state: "visible", timeout: 30000 });
   await clientPage.reload({ waitUntil: "domcontentloaded" });
-  await clientPage.waitForFunction(() => typeof window.go === "function");
+  await until(clientPage, () => typeof window.go === "function");
   await clientPage.evaluate(() => window.go("workspace"));
   await page.getByText(subject).waitFor({ state: "visible", timeout: 30000 });
   results.checks.push({ name: "interface_request_saved_on_server_after_consent", passed: true });
@@ -209,7 +217,7 @@ try {
   await clientPage.locator("#sheetBody").getByText(/^\d+%$/).first().waitFor({ state: "visible", timeout: 30000 });
   await clientPage.screenshot({ path: "artifacts/egid-interface-matches.png" });
   await clientPage.evaluate(() => { closeAll(); document.getElementById("sheetBody").replaceChildren(); window.go("opps"); });
-  await clientPage.waitForFunction(() => allAssets().some((row) => !row.example), undefined, { timeout: 30000 });
+  await until(clientPage, () => allAssets().some((row) => !row.example));
   await page.locator('[data-pick="licensed"]').check();
   await page.getByText("لا توجد فرص بهذه المواصفات").waitFor({ state: "visible" });
   await page.locator('[data-pick="licensed"]').uncheck();
@@ -228,7 +236,7 @@ try {
 
   // A viewing request about a real asset is stored against that asset and shown to its client.
   await clientPage.evaluate(() => { closeAll(); window.go("opps"); });
-  await clientPage.waitForFunction(() => allAssets().some((row) => !row.example), undefined, { timeout: 30000 });
+  await until(clientPage, () => allAssets().some((row) => !row.example));
   await clientPage.evaluate(() => window.go("opp", allAssets().find((row) => !row.example).id));
   await page.locator("[data-add]").first().click();
   await clientPage.locator("#egid-rq-window").selectOption("19:00–22:00");
@@ -293,15 +301,15 @@ try {
   assert.equal(await clientPage.evaluate(() => new Promise((done) => setTimeout(() => done(hist[hi].view), 300))), "projects");
   await page.locator('[data-egid-step="workspace"]').click();
   await clientPage.reload({ waitUntil: "domcontentloaded" });
-  await clientPage.waitForFunction(() => typeof hist !== "undefined" && hist[hi]?.view === "workspace", undefined, { timeout: 30000 });
+  await until(clientPage, () => typeof hist !== "undefined" && hist[hi]?.view === "workspace");
   results.checks.push({ name: "back_button_page_links_and_journey_path", passed: true });
 
   // The theme follows the device until the person chooses, and the choice stays after a reload.
   const shown = () => clientPage.evaluate(() => document.documentElement.dataset.theme);
   await clientPage.emulateMedia({ colorScheme: "light" });
-  await clientPage.waitForFunction(() => document.documentElement.dataset.theme === "light");
+  await until(clientPage, () => document.documentElement.dataset.theme === "light");
   await clientPage.emulateMedia({ colorScheme: "dark" });
-  await clientPage.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+  await until(clientPage, () => document.documentElement.dataset.theme === "dark");
   await clientPage.locator("#themeBtn").click();
   await clientPage.reload({ waitUntil: "domcontentloaded" });
   assert.equal(await shown(), "light", "The chosen theme was not kept");

@@ -1,6 +1,6 @@
 {
  "creation": "2026-12-26 00:00:00.000000",
- "modified": "2026-12-26 00:00:00.000000",
+ "modified": "2026-12-27 07:00:00.000000",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "docstatus": 0,
@@ -18,15 +18,44 @@
  "for_user": "",
  "parent_page": "",
  "sequence_id": 1.0,
- "content": "[{\"id\": \"egid-h\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\">EGID</span>\", \"col\": 12}}, {\"id\": \"egid-c0\", \"type\": \"card\", \"data\": {\"card_name\": \"Requests\", \"col\": 4}}, {\"id\": \"egid-c1\", \"type\": \"card\", \"data\": {\"card_name\": \"Assets and Brokerage\", \"col\": 4}}, {\"id\": \"egid-c2\", \"type\": \"card\", \"data\": {\"card_name\": \"Projects and Licences\", \"col\": 4}}, {\"id\": \"egid-c3\", \"type\": \"card\", \"data\": {\"card_name\": \"Finance\", \"col\": 4}}, {\"id\": \"egid-c4\", \"type\": \"card\", \"data\": {\"card_name\": \"Site Content\", \"col\": 4}}, {\"id\": \"egid-c5\", \"type\": \"card\", \"data\": {\"card_name\": \"Governance\", \"col\": 4}}]",
+ "content": "[{\"id\": \"egid-h\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\">EGID</span>\", \"col\": 12}}, {\"id\": \"egid-cm\", \"type\": \"card\", \"data\": {\"card_name\": \"Management\", \"col\": 4}}, {\"id\": \"egid-c0\", \"type\": \"card\", \"data\": {\"card_name\": \"Requests\", \"col\": 4}}, {\"id\": \"egid-c1\", \"type\": \"card\", \"data\": {\"card_name\": \"Assets and Brokerage\", \"col\": 4}}, {\"id\": \"egid-c2\", \"type\": \"card\", \"data\": {\"card_name\": \"Projects and Licences\", \"col\": 4}}, {\"id\": \"egid-c3\", \"type\": \"card\", \"data\": {\"card_name\": \"Finance\", \"col\": 4}}, {\"id\": \"egid-c4\", \"type\": \"card\", \"data\": {\"card_name\": \"Site Content\", \"col\": 4}}, {\"id\": \"egid-c5\", \"type\": \"card\", \"data\": {\"card_name\": \"Governance\", \"col\": 4}}]",
  "links": [
+  {
+   "type": "Card Break",
+   "label": "Management",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 2,
+   "link_type": "DocType"
+  },
+  {
+   "type": "Link",
+   "label": "Management Dashboard",
+   "link_to": "egid-management",
+   "link_type": "Page",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Control Center",
+   "link_to": "EGID Control Center",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
   {
    "type": "Card Break",
    "label": "Requests",
    "hidden": 0,
    "is_query_report": 0,
    "onboard": 0,
-   "link_count": 5,
+   "link_count": 8,
    "link_type": "DocType"
   },
   {
@@ -184,7 +213,7 @@
    "hidden": 0,
    "is_query_report": 0,
    "onboard": 0,
-   "link_count": 4,
+   "link_count": 6,
    "link_type": "DocType"
   },
   {
@@ -294,16 +323,6 @@
    "onboard": 0,
    "link_count": 9,
    "link_type": "DocType"
-  },
-  {
-   "type": "Link",
-   "label": "EGID Control Center",
-   "link_to": "EGID Control Center",
-   "link_type": "DocType",
-   "hidden": 0,
-   "is_query_report": 0,
-   "onboard": 0,
-   "link_count": 0
   },
   {
    "type": "Link",

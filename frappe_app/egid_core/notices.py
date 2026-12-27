@@ -3,6 +3,7 @@ import frappe
 from frappe import _
 
 LINKED = ("EGID Service Request", "EGID Request Message", "EGID Project", "EGID Asset Inquiry", "EGID Brokerage Viewing")
+CONTRACTING = ("EGID Contractor", "EGID BOQ", "EGID Project Drawing", "EGID Handover Certificate")
 REQUEST_STAFF = ("EGID Project Manager", "EGID Brokerage Officer")
 
 
@@ -93,3 +94,12 @@ def on_asset_inquiry(doc, method=None):
 def on_viewing(doc, method=None):
     if doc.get_doc_before_save() is None or _changed(doc, "status") or _changed(doc, "scheduled_at"):
         _send(doc, [doc.client], "Your viewing {0}: {1}", doc.name, doc.status)
+
+
+def on_contracting(doc, method=None):
+    if not _changed(doc, "status"):
+        return
+    if doc.status in ("Awaiting Review", "Awaiting Owner"):
+        _send(doc, _staff("EGID Verification Officer" if doc.status == "Awaiting Review" else "EGID Owner"), "{0} {1} awaits your decision", doc.doctype, doc.name)
+    elif doc.get("decided_by"):
+        _send(doc, {doc.owner, doc.get("submitted_by"), doc.get("proposed_by")}, "{0} {1}: {2}", doc.doctype, doc.name, doc.status)

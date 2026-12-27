@@ -19,6 +19,12 @@ frappe.ui.form.on("EGID Control Center", {
             });
           },
         });
+        if (now.two_step) dialog.set_secondary_action_label(__("Reset a staff authenticator"));
+        if (now.two_step) dialog.set_secondary_action(() => frappe.prompt([
+          { fieldname: "account", label: __("Staff Email"), fieldtype: "Data", options: "Email", reqd: 1 },
+          { fieldname: "reason", label: __("Reason"), fieldtype: "Small Text", reqd: 1, description: __("Confirm the person's identity by a call or in person first.") },
+        ], (values) => frappe.call({ method: method + "reset_staff_authenticator", args: values })
+          .then(() => frappe.show_alert({ message: __("The authenticator was reset. A new setup code is sent at the next sign-in."), indicator: "green" })), __("Reset a staff authenticator")));
         dialog.show();
       });
     });

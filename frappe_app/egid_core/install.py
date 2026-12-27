@@ -255,6 +255,25 @@ def ensure_phone_sign_in():
     frappe.db.set_default("egid_phone_sign_in_set", "1")
 
 
+def ensure_egyptian_currency():
+    """New records start in Egyptian pounds. Runs once, and never changes the currency of a registered company."""
+    if frappe.db.get_default("egid_currency_set"):
+        return
+    if not frappe.db.exists("DocType", "Company") or not frappe.get_all("Company", limit=1):
+        currency = frappe.get_doc("Currency", "EGP")
+        if not currency.enabled:
+            currency.enabled = 1
+            currency.save(ignore_permissions=True)
+        for doctype, field in (("Global Defaults", "default_currency"), ("System Settings", "currency"), ("FCRM Settings", "currency")):
+            if frappe.db.exists("DocType", doctype) and frappe.get_meta(doctype).has_field(field):
+                settings = frappe.get_single(doctype)
+                settings.set(field, "EGP")
+                settings.flags.ignore_mandatory = True
+                settings.save(ignore_permissions=True)
+        frappe.db.set_default("currency", "EGP")
+    frappe.db.set_default("egid_currency_set", "1")
+
+
 def before_install():
     ensure_roles()
 
@@ -268,6 +287,7 @@ def after_migrate():
     """Restore EGID roles, seed missing unpublished service drafts and AST-18, then sync portal."""
     ensure_cairo_time()
     ensure_phone_sign_in()
+    ensure_egyptian_currency()
     ensure_roles()
     ensure_configured_owner_roles()
     ensure_erpnext_finance_doc_permissions()

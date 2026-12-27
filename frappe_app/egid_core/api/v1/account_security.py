@@ -141,3 +141,74 @@ def set_two_step(enabled):
     toggle_two_factor_auth(enabled, roles=[role for role in STAFF_ROLES if frappe.db.exists("Role", role)])
     settings.add_comment("Info", (_("Two-step sign-in was turned on by {0}.") if enabled else _("Two-step sign-in was turned off by {0}.")).format(user or frappe.session.user))
     return get_security_status()
+
+
+RECOVERY_CODES = 8
+
+
+def _forget_authenticator(user):
+    """The next sign-in sends a new setup code to the account's own email. Every open session ends."""
+    from frappe.sessions import clear_sessions
+    from frappe.twofactor import clear_default
+
+    clear_default(user + "_otplogin")
+    clear_default(user + "_otpsecret")
+    clear_sessions(user=user, force=True)
+
+
+def _recovery_hash(user, code):
+    return frappe.utils.sha256_hash(f"{user}:{str(code or '').replace('-', '').strip().lower()}")
+
+
+@frappe.whitelist(methods=["POST"])
+def create_recovery_codes():
+    """One-time codes for a lost authenticator. Shown once, stored as hashes; a new set cancels the old one."""
+    from frappe.twofactor import set_default, two_factor_is_enabled
+
+    user = frappe.session.user
+    if user in ("Guest", "Administrator") or not two_factor_is_enabled(user):
+        frappe.throw(_("Two-step sign-in is not active for your account."), frappe.PermissionError)
+    codes = [secrets.token_hex(8) for _index in range(RECOVERY_CODES)]
+    set_default(user + "_recovery", frappe.as_json([_recovery_hash(user, code) for code in codes]))
+    frappe.get_doc("User", user).add_comment("Info", _("New two-step recovery codes were created."))
+    return {"codes": ["-".join(code[index:index + 4] for index in range(0, 16, 4)) for code in codes]}
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@rate_limit(limit=10, seconds=3600)
+def use_recovery_code(tmp_id, code):
+    """Only after a correct password in this same sign-in. It never signs in: it lets the person set up a new authenticator."""
+    from frappe.twofactor import get_default, set_default
+
+    tmp_id = str(tmp_id or "")
+    user = frappe.cache.get_value(tmp_id + "_usr", use_local_cache=False) if tmp_id else None
+    given = _recovery_hash(user, code)
+    allowed = bool(user) and _count(f"egid:recovery-code-tries:{user}", 3600) <= MAX_TRIES
+    saved = frappe.parse_json(get_default(user + "_recovery") or "[]") if allowed else []
+    if not any([hmac.compare_digest(item, given) for item in saved]):
+        frappe.throw(_("The code is wrong or was already used. Sign in again, or ask the system manager to reset your authenticator."))
+    set_default(user + "_recovery", frappe.as_json([item for item in saved if item != given]))
+    for suffix in ("_usr", "_pwd", "_otp_secret", "_token"):
+        frappe.cache.delete_value(tmp_id + suffix)
+    _forget_authenticator(user)
+    frappe.get_doc("User", user).add_comment("Info", _("A two-step recovery code was used. The old authenticator no longer works."))
+    return {"message": _("Sign in again. A new setup code will be sent to your email."), "left": len(saved) - 1}
+
+
+@frappe.whitelist(methods=["POST"])
+def reset_staff_authenticator(account, reason):
+    """For someone who lost both the phone and the codes. Never for one's own account."""
+    actor = _require_account_manager() or frappe.session.user
+    account, reason = str(account or "").strip().lower(), str(reason or "").strip()
+    if account == actor:
+        frappe.throw(_("Another authorized person must reset your authenticator."), frappe.PermissionError)
+    if not reason:
+        frappe.throw(_("A reason is required."))
+    if account == "administrator" or not frappe.db.exists("User", {"name": account, "enabled": 1, "user_type": "System User"}):
+        frappe.throw(_("Enter the email of an active staff account."))
+    from frappe.twofactor import clear_default
+
+    clear_default(account + "_recovery")
+    _forget_authenticator(account)
+    frappe.get_doc("User", account).add_comment("Info", _("The authenticator was reset by {0}. Reason: {1}").format(actor, frappe.utils.escape_html(reason)))
+    return {"account": account}
