@@ -98,9 +98,10 @@ def _require_internal_assistant_access():
 def _daily_questions_used():
     """Count one more question. A stolen session or a script cannot run up the bill without end."""
     limit = frappe.utils.cint(frappe.conf.get("egid_assistant_daily_limit")) or DAILY_QUESTIONS
+    cache = frappe.cache()
     key = f"egid_assistant_daily:{frappe.utils.nowdate()}:{frappe.session.user}"
-    used = frappe.utils.cint(frappe.cache.get_value(key))
-    frappe.cache.set_value(key, used + 1, expires_in_sec=86400)
+    used = frappe.utils.cint(cache.get_value(key))
+    cache.set_value(key, used + 1, expires_in_sec=86400)
     return used >= limit
 
 
