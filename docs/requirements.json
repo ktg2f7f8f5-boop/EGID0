@@ -358,8 +358,29 @@
    ],
    "dependencies": [],
    "risk": "Each account from before the guards needs its own approval before it can be paid",
-   "next_action": "Owner decides who pays, tries it on a running site and accepts it",
+   "next_action": "Owner tries it on a running site and accepts it",
    "acceptance_criteria": "No one person can change where a supplier is paid"
+  },
+  {
+   "id": "REQ-047",
+   "description": "A supplier is paid by request: finance writes, a second officer reviews, the owner decides, the server books once",
+   "category": "Finance",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/api/v1/supplier_payments.py",
+    "frappe_app/egid_core/master_data.py",
+    "frappe_app/egid_core/egid_finance/doctype/egid_supplier_payment"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/payment_acceptance.py",
+    "frappe_app/egid_core/tests/test_master_data.py"
+   ],
+   "dependencies": [
+    "REQ-020"
+   ],
+   "risk": "A direct expense, a clearing account or another party type is held by a second person only",
+   "next_action": "Owner names two finance officers, tries it on a running site and accepts it",
+   "acceptance_criteria": "Nobody pays a supplier alone, and one approval gives one booking"
   },
   {
    "id": "REQ-021",

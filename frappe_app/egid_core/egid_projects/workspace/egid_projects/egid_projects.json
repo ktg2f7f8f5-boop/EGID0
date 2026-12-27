@@ -108,7 +108,7 @@
       "hidden": 0,
       "is_query_report": 0,
       "label": "Brokerage & Finance",
-      "link_count": 9,
+      "link_count": 10,
       "onboard": 0,
       "type": "Card Break"
     },
@@ -168,6 +168,16 @@
       "label": "EGID Supplier Change",
       "link_count": 0,
       "link_to": "EGID Supplier Change",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "EGID Supplier Payment",
+      "link_count": 0,
+      "link_to": "EGID Supplier Payment",
       "link_type": "DocType",
       "onboard": 0,
       "type": "Link"

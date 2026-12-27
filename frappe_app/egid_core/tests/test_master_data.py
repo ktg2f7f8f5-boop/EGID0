@@ -8,7 +8,8 @@ from frappe.utils import add_days, now_datetime
 
 from egid_core.api.v1 import master_data as api
 from egid_core.egid_finance.doctype.egid_supplier_change.egid_supplier_change import is_iban
-from egid_core.master_data import guard_payment
+from egid_core.master_data import PAYING, guard_payment
+from egid_core.workflow_flags import preserve_workflow_flags
 
 IBAN = "EG380019000500000000263180002"
 OLD_IBAN = "EG800002000156789012345180002"
@@ -202,13 +203,17 @@ class TestMasterData(MasterDataCase):
         yield frappe.get_doc({"doctype": "Payment Entry", **party, "payment_type": "Pay", "party_bank_account": account})
         yield frappe.get_doc({"doctype": "Payment Request", **party, "payment_request_type": "Outward", "bank_account": account})
         yield frappe.get_doc({"doctype": "Payment Order", "references": [{"supplier": supplier, "bank_account": account}]})
-        yield frappe.get_doc({"doctype": "Journal Entry", "accounts": [
-            {**party, "bank_account": account, "debit_in_account_currency": 5}, {"account": cash.name, "credit_in_account_currency": 5}]})
+
+    def _journal(self, supplier, account):
+        return frappe.get_doc({"doctype": "Journal Entry", "accounts": [
+            {"party_type": "Supplier", "party": supplier, "bank_account": account, "debit_in_account_currency": 5},
+            {"account": "Demo Cash " + self.key, "credit_in_account_currency": 5}]})
 
     def _all_refused(self, supplier, account):
-        for doc in self._payments(supplier, account):
-            with self.subTest(doc.doctype), self.assertRaises(frappe.PermissionError):
-                guard_payment(doc)
+        with preserve_workflow_flags(PAYING):  # as the server books an approved payment
+            for doc in self._payments(supplier, account):
+                with self.subTest(doc.doctype), self.assertRaises(frappe.PermissionError):
+                    guard_payment(doc)
 
     def test_a_payment_names_only_an_approved_account_of_that_supplier(self):
         supplier, other = self._supplier(), self._supplier()
@@ -216,8 +221,10 @@ class TestMasterData(MasterDataCase):
         self._all_refused(supplier, old)  # on file since before the guards, and nobody approved it
         mine, theirs = self._approved(supplier), self._approved(other)
         loose = frappe.get_doc({"doctype": "Bank Account", "account_name": "Loose " + self.key, "bank": "EGID Test Bank", "iban": IBAN}).insert(ignore_permissions=True).name
-        for doc in self._payments(supplier, mine):
-            guard_payment(doc)
+        with preserve_workflow_flags(PAYING):
+            for doc in self._payments(supplier, mine):
+                guard_payment(doc)
+        for doc in (*self._payments(supplier, mine), self._journal(supplier, mine)):
             for moment in ("validate", "on_submit", "before_update_after_submit"):
                 self.assertIn("egid_core.master_data.guard_payment", frappe.get_doc_hooks()[doc.doctype][moment])
         for account in (old, theirs, loose, None, "", "No such account"):
@@ -228,8 +235,32 @@ class TestMasterData(MasterDataCase):
             frappe.db.set_value("Bank Account", mine, field, value)
             self._all_refused(supplier, mine)
             frappe.db.set_value("Bank Account", mine, field, before)
-        for doc in self._payments(supplier, mine):
-            guard_payment(doc)
+
+    def test_only_the_server_writes_a_payment_to_a_supplier(self):
+        supplier = self._supplier()
+        account = self._approved(supplier)
+        entry = next(self._payments(supplier, account))
+        self.assertRaises(frappe.PermissionError, guard_payment, entry)
+        entry.flags[PAYING] = entry.flags.ignore_validate = True
+        entry.set(PAYING, 1)
+        self.assertRaises(frappe.PermissionError, guard_payment, entry)
+        self.assertRaises(frappe.PermissionError, guard_payment, self._journal(supplier, account))
+        with preserve_workflow_flags(PAYING):
+            self.assertRaises(frappe.PermissionError, guard_payment, self._journal(supplier, account))
+        granted = {row.role: row for row in frappe.get_all("Custom DocPerm", {"parent": "Payment Entry", "permlevel": 0, "role": ["like", "EGID %"]}, ["role", "read", "write", "create", "submit", "cancel"])}
+        for role, row in granted.items():
+            self.assertEqual([row.write, row.create, row.submit, row.cancel], [0, 0, 0, 0], role)
+        self.assertFalse(frappe.get_all("Custom DocPerm", {"parent": "Account", "role": ["like", "EGID %"]}))
+
+    def test_money_that_leaves_needs_a_second_person(self):
+        supplier = self._supplier()
+        list(self._payments(supplier, None))
+        entry = self._journal(None, None)
+        entry.accounts[0].party_type = None
+        entry.update({"owner": self.finance})
+        self._as(self.finance, guard_payment, entry, "validate")
+        self._refused(self.finance, guard_payment, entry, "on_submit")
+        self._as(self.verifier, guard_payment, entry, "on_submit")
 
     def test_other_ways_to_pay_a_supplier(self):
         supplier = self._supplier()
@@ -240,7 +271,8 @@ class TestMasterData(MasterDataCase):
         self.assertRaises(frappe.PermissionError, guard_payment, frappe.get_doc({"doctype": "Purchase Invoice", "supplier": supplier, "is_paid": 1}))
         guard_payment(frappe.get_doc({"doctype": "Purchase Invoice", "supplier": supplier}))
         guard_payment(frappe.get_doc({"doctype": "Payment Entry", "party_type": "Supplier", "party": supplier, "payment_type": "Receive"}))
-        entry = list(self._payments(supplier, None))[3]
+        list(self._payments(supplier, None))
+        entry = self._journal(supplier, None)
         entry.accounts[1].account = None  # no money leaves, so no bank account is needed
         guard_payment(entry)
 

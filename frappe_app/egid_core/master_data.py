@@ -7,6 +7,7 @@ from frappe import _
 from frappe.utils import flt
 
 FLAG = "egid_master_data_action"
+PAYING = "egid_supplier_payment_action"  # set by the server while it books an approved payment
 BANK_IDENTITY = ("account_name", "bank", "iban", "bank_account_no", "branch_code", "party_type", "party", "is_company_account", "is_default", "disabled")
 
 PAYEE = ("bank", "iban", "bank_account_no", "branch_code")
@@ -78,40 +79,69 @@ def _show_payee(doc):
         _refuse()
 
 
+def approved_account(supplier):
+    """The one open account of the supplier, locked, if it was approved and still says what was approved."""
+    name = frappe.db.get_value("Bank Account", {"party_type": "Supplier", "party": supplier, "disabled": 0}, order_by="is_default desc, creation desc", for_update=True)
+    _check_payee(supplier, name)
+    return frappe.db.get_value("Bank Account", name, ["name", *PAYEE], as_dict=True)
+
+
 def guard_payment(doc, method=None):
-    """Money goes to a supplier only through its approved account. Runs on every save, on submitting, and on a change after it."""
+    """Money goes to a supplier only through an approved EGID Supplier Payment. Runs on every save, on submitting, and on a change after it."""
     if doc.doctype == "Purchase Invoice":
         if doc.is_paid and not doc.is_return:
-            frappe.throw(_("Pay a supplier through a payment entry that names its approved bank account."), frappe.PermissionError)
+            _only_by_request()
     elif doc.doctype == "Payment Order":
         for row in doc.references:
             _check_payee(row.supplier, row.bank_account)
     elif doc.doctype == "Journal Entry":
-        _guard_journal(doc)
-    elif doc.party_type == "Supplier" and doc.doctype == "Payment Request":
-        _check_payee(doc.party, doc.bank_account)
-        _show_payee(doc)
-    elif doc.party_type == "Supplier" and (doc.payment_type == "Pay" or doc.party_bank_account):
+        _guard_journal(doc, method)
+    elif doc.doctype == "Payment Request":
+        if doc.party_type == "Supplier":
+            _check_payee(doc.party, doc.bank_account)
+            _show_payee(doc)
+    elif doc.payment_type == "Pay" and doc.party_type == "Supplier":
+        if not frappe.flags.get(PAYING):
+            _only_by_request()
         _check_payee(doc.party, doc.party_bank_account)
+    else:
+        if doc.party_type == "Supplier" and doc.party_bank_account:
+            _check_payee(doc.party, doc.party_bank_account)
+        if doc.payment_type != "Receive":
+            _second_person(doc, method)
 
 
-def _guard_journal(doc):
-    """A journal entry pays when a supplier's row is debited and a bank or cash account is credited. Others need no bank account."""
-    if not any(row.party_type == "Supplier" for row in doc.accounts):
-        return
+def guard_payment_cancel(doc, method=None):
+    """before_cancel: what a request has booked is reversed only through that request."""
+    if doc.payment_type == "Pay" and doc.party_type == "Supplier" and not frappe.flags.get(PAYING) and frappe.db.exists("EGID Supplier Payment", {"payment_entry": doc.name}):
+        frappe.throw(_("Only the owner can reverse this payment, in its EGID Supplier Payment."), frappe.PermissionError)
+
+
+def _guard_journal(doc, method):
+    """Money leaves when a bank or cash account is credited. Never to a supplier in a journal entry; to others only with a second person."""
     amounts = [flt(row.debit_in_account_currency) - flt(row.credit_in_account_currency) for row in doc.accounts]
     money = set(frappe.get_all("Account", {"name": ["in", [row.account for row in doc.accounts]], "account_type": ["in", ["Bank", "Cash"]]}, pluck="name"))
-    pays = any(row.account in money and amount < 0 for row, amount in zip(doc.accounts, amounts, strict=True))
+    leaves = any(row.account in money and amount < 0 for row, amount in zip(doc.accounts, amounts, strict=True))
     for row, amount in zip(doc.accounts, amounts, strict=True):
         if row.party_type != "Supplier":
             if row.bank_account and not frappe.db.get_value("Bank Account", row.bank_account, "is_company_account"):
                 frappe.throw(_("This bank account is not an approved account of this supplier."), frappe.PermissionError)
             continue
-        if not row.bank_account and doc.get("payment_order"):  # ERPNext leaves it out when it writes the entry of a payment order
-            row.bank_account = frappe.db.get_value("Payment Order Reference", {
-                "parent": doc.payment_order, "supplier": row.party, "reference_doctype": row.reference_type, "reference_name": row.reference_name}, "bank_account")
-        if row.bank_account or (pays and amount > 0):
+        if leaves and amount > 0:
+            _only_by_request()
+        if row.bank_account:
             _check_payee(row.party, row.bank_account)
+    if leaves:
+        _second_person(doc, method)
+
+
+def _second_person(doc, method):
+    if method == "on_submit" and frappe.session.user in (doc.owner, doc.get_doc_before_save() and doc.get_doc_before_save().modified_by):
+        frappe.throw(_("Money leaves our accounts with this entry, so somebody other than its writer has to submit it."), frappe.PermissionError)
+
+
+def _only_by_request():
+    frappe.throw(_("Pay a supplier through an EGID Supplier Payment. The server writes the payment entry after its approval."), frappe.PermissionError)
 
 
 def _refuse():

@@ -72,6 +72,7 @@ has_permission = {
     "EGID Client Requirement": "egid_core.permissions.staff_record_has_permission",
     "EGID Expert Session": "egid_core.permissions.expert_session_has_permission",
     "EGID Expert Availability": "egid_core.permissions.expert_availability_has_permission",
+    "EGID Supplier Payment": "egid_core.permissions.egid_finance_record_has_permission",
     "EGID Brokerage Commission": "egid_core.permissions.egid_finance_record_has_permission",
     "EGID Brokerage Payment Receipt": "egid_core.permissions.egid_finance_record_has_permission",
     "EGID Consultation Payment Receipt": "egid_core.permissions.egid_finance_record_has_permission",
@@ -109,7 +110,8 @@ doc_events = {
     "Supplier": {"validate": "egid_core.master_data.guard_supplier", "before_rename": "egid_core.master_data.guard_merge"},
     "Bank Account": {"validate": "egid_core.master_data.guard_bank_account", "on_trash": "egid_core.master_data.guard_bank_account_delete",
                      "before_rename": "egid_core.master_data.guard_merge"},
-    **{doctype: dict.fromkeys(("validate", "on_submit", "before_update_after_submit"), "egid_core.master_data.guard_payment")
+    **{doctype: {**dict.fromkeys(("validate", "on_submit", "before_update_after_submit"), "egid_core.master_data.guard_payment"),
+                 **({"before_cancel": "egid_core.master_data.guard_payment_cancel"} if doctype == "Payment Entry" else {})}
        for doctype in ("Payment Entry", "Payment Request", "Payment Order", "Journal Entry", "Purchase Invoice")},
     # Every EGID record writes its steps to the append-only governance log.
     **{

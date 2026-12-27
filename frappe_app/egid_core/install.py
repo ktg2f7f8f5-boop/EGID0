@@ -143,7 +143,8 @@ def ensure_erpnext_finance_doc_permissions():
             continue
 
         frappe.permissions.setup_custom_perms(doctype)
-        finance_can_operate = doctype not in ERP_READ_ONLY_LEDGER_DOCTYPES
+        # The server alone writes payment entries, from an approved EGID Supplier Payment.
+        finance_can_operate = doctype not in ERP_READ_ONLY_LEDGER_DOCTYPES | {"Payment Entry"}
         permission_rows = {
             "EGID Owner": {
                 "read": 1, "write": 0, "create": 0, "delete": 0,
@@ -204,6 +205,7 @@ def ensure_store_master_permissions():
     for doctype, grants in {
         "Item": store, "Supplier": {**store, **finance}, "Customer": finance,
         "Bank": {"EGID Finance Officer": {"select": 1, "read": 1, "create": 1}},
+        "Bank Account": {"EGID Finance Officer": {"select": 1}},  # to choose which of our accounts pays
         # Names only: enough to say that a CRM deal and a brokerage deal are the same sale.
         "CRM Deal": {"EGID Brokerage Officer": {"select": 1}},
     }.items():

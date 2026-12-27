@@ -5,7 +5,7 @@ from frappe import _
 LINKED = ("EGID Service Request", "EGID Request Message", "EGID Project", "EGID Asset Inquiry", "EGID Brokerage Viewing", "EGID Industrial Asset",
           "EGID Company Assignment", "EGID Company Message")
 CONTRACTING = ("EGID Contractor", "EGID BOQ", "EGID Project Drawing", "EGID Handover Certificate")
-MASTER_DATA = ("EGID Customer Request", "EGID Supplier Change")
+MASTER_DATA = ("EGID Customer Request", "EGID Supplier Change", "EGID Supplier Payment")
 REQUEST_STAFF = ("EGID Project Manager", "EGID Brokerage Officer")
 
 
@@ -160,8 +160,9 @@ def on_contracting(doc, method=None):
 def on_master_data(doc, method=None):
     if not _changed(doc, "status"):
         return
-    waiting = {"Awaiting Review": "EGID Finance Officer" if doc.doctype == "EGID Customer Request" else "EGID Verification Officer",
-               "Awaiting Second Review": "EGID Project Manager", "Awaiting Owner": "EGID Owner"}.get(doc.status)
+    waiting = {"Awaiting Review": "EGID Verification Officer" if doc.doctype == "EGID Supplier Change" else "EGID Finance Officer",
+               "Awaiting Second Review": "EGID Project Manager", "Awaiting Owner": "EGID Owner",
+               **({"Approved": "EGID Finance Officer"} if doc.doctype == "EGID Supplier Payment" else {})}.get(doc.status)
     if waiting:
         _send(doc, _staff(waiting), "{0} {1} awaits your decision", doc.doctype, doc.name)
     else:

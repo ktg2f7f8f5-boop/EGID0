@@ -12,6 +12,7 @@ DECISIONS = {
     "EGID Owner": (
         ("Bid awards", "EGID BOQ", {"status": "Awaiting Owner"}),
         ("Supplier data changes", "EGID Supplier Change", {"status": "Awaiting Owner"}),
+        ("Supplier payments", "EGID Supplier Payment", {"status": "Awaiting Owner"}),
         ("Handover certificates", "EGID Handover Certificate", {"status": "Awaiting Owner"}),
         ("Company employees", "EGID Company Member", {"status": "Awaiting Owner"}),
         ("Shared access between colleagues", "EGID Shared Access", {"status": "Awaiting Owner"}),
