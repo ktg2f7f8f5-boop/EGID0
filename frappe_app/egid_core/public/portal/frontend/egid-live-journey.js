@@ -838,7 +838,7 @@
     box.innerHTML = ranking(comparedNow());
   });
   const priorities = (assets) => `<h4 style="margin-top:14px">🎯 ${tr("رتّب حسب أولوياتك", "Rank by your priorities")}</h4>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px">${PRIORITY.map(([key, arabic, english]) => `<label>${tr(arabic, english)}<select data-egid-weight="${key}">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px">${PRIORITY.map(([key, arabic, english]) => `<label style="display:block">${tr(arabic, english)}<select data-egid-weight="${key}" style="display:block;width:100%;margin-top:4px">
       ${[["غير مهم", "Not important"], ["عادي", "Normal"], ["مهم", "Important"], ["مهم جدًا", "Very important"]].map((level, index) => `<option value="${index}" ${weights[key] === index ? "selected" : ""}>${tr(...level)}</option>`).join("")}</select></label>`).join("")}</div>
     <div id="egid-ranking" style="margin-top:8px">${ranking(assets)}</div>
     <p class="note">${tr("النسبة تقارن بين الفرص المختارة فقط، وليست تقييمًا أو توصية بالشراء.", "The percentage compares only the chosen opportunities. It is not a valuation or a recommendation to buy.")}</p>`;
