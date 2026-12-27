@@ -242,5 +242,31 @@
    "المخازن والخدمات اللوجستية",
    "Warehouses & Logistics"
   ]
+ ],
+ "building_ratios": [
+  [
+   "70% (الحد العام الحالي)",
+   "70% (current general limit)"
+  ],
+  [
+   "65% (مبانٍ قديمة)",
+   "65% (older buildings)"
+  ],
+  [
+   "60% (مبانٍ قديمة)",
+   "60% (older buildings)"
+  ],
+  [
+   "50% (مبانٍ قديمة)",
+   "50% (older buildings)"
+  ],
+  [
+   "10% (نسبة خاصة)",
+   "10% (special ratio)"
+  ],
+  [
+   "7% (نسبة خاصة)",
+   "7% (special ratio)"
+  ]
  ]
 }

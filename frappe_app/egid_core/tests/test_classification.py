@@ -83,3 +83,20 @@ class TestClassification(FrappeTestCase):
             rows = [row for row in frappe.get_meta("EGID Classification").permissions if row.role == role]
             self.assertEqual([row.write for row in rows], [allowed], role)
         self.assertFalse(any(row.role in ("EGID Client", "Guest", "All") for row in frappe.get_meta("EGID Classification").permissions))
+
+    def test_building_ratios_are_a_list_that_staff_can_change(self):
+        ratios = [classification.ratio_value(row.title_en) for row in classification.items() if row.kind == "Building Ratio"]
+        for value in (70, 65, 60, 50, 10, 7):
+            self.assertIn(value, ratios)
+        # The list belongs to the project manager and the owner; Administrator is refused.
+        manager = frappe.get_doc({
+            "doctype": "User", "email": f"ratio-{frappe.generate_hash(length=8)}@example.test", "first_name": "Ratio Test",
+            "send_welcome_email": 0, "roles": [{"role": "EGID Project Manager"}]}).insert(ignore_permissions=True)
+        frappe.set_user(manager.name)
+        for title_ar, title_en in (("كبيرة", "Large"), ("130%", "130%"), ("0%", "0%"), ("40%", "45%")):
+            with self.assertRaises(frappe.ValidationError):
+                frappe.get_doc({"doctype": "EGID Classification", "kind": "Building Ratio", "title_ar": title_ar, "title_en": title_en}).insert()
+        row = frappe.get_doc({"doctype": "EGID Classification", "kind": "Building Ratio", "title_ar": "12.5%", "title_en": "12.5%"}).insert()
+        self.assertIn("12.5%", [item.title_en for item in classification.items()])
+        row.delete()
+        self.assertNotIn("12.5%", [item.title_en for item in classification.items()])

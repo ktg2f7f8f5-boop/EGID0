@@ -36,3 +36,10 @@ test("native Frappe Desk page uses server methods and never embeds runtime secre
   assert.match(page, /egid_core\.api\.v1\.ai_operations\./);
   assert.doesNotMatch(page, /egid_agent_admin_token|egid_agent_proxy_secret|EGID_AGENT_ADMIN_TOKEN|Bearer\s+[A-Za-z0-9_-]+/);
 });
+
+test("the Desk page calls every method with the request type the server accepts", () => {
+  const rule = new RegExp(page.match(/const type = \/(.+?)\/\.test\(method\) \? "POST" : "GET"/)[1]);
+  const methods = [...api.matchAll(/@frappe\.whitelist\(methods=\["(GET|POST)"\]\)\ndef (\w+)/g)];
+  assert.ok(methods.length >= 9);
+  for (const [, type, name] of methods) assert.equal(rule.test(name) ? "POST" : "GET", type, name);
+});
