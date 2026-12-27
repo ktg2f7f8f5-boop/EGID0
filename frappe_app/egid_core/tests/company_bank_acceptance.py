@@ -24,7 +24,7 @@ REASONS = (
     "Another open bank account has this IBAN", "This bank account ", "This IBAN is not correct", "The currency of the ledger is", "The bank account changed after this request",
     "Only an approved bank account", "Nothing changes", "Another change for this bank account is waiting", "A reason is required", "Money leaves our accounts with this entry", ": reason", ": evidence_reference",
     # ERPNext's own rules, which stop these before ours is asked
-    "Company is mandatory for company account", "Cannot delete or cancel because Account", "Account with existing transaction can not be deleted", "because Account Type is selected", "is missing or disabled", "Please check Multi Currency option")
+    "Company is mandatory for company account", "You can disable this Account instead of deleting it", "Account with existing transaction can not be deleted", "because Account Type is selected", "is missing or disabled", "Please check Multi Currency option")
 SAID = "EGID Company Bank Change"  # each refusal of a guard names the record to use instead
 
 
