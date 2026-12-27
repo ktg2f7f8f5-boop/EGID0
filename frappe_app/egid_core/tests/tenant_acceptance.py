@@ -1,4 +1,4 @@
-"""Isolation T01-T15 and T15-06, ended sessions S01-S08, client role V01, two companies C01 and sign-in L01, over real HTTP sessions, on a disposable site only.
+"""Isolation T01-T15 and T15-06, ended sessions S01-S08, client role V01, two companies C01, sign-in L01 and a whole sale D01, over real HTTP sessions, on a disposable site only.
 
 Run with: bench --site <site> execute egid_core.tests.tenant_acceptance.run
 Each case signs in as real accounts, and compares the database before and after every refused write.
@@ -667,6 +667,112 @@ class Acceptance:
         self.check("live updates still know the account", status == 200 and known == email, status)
 
 
+    def d01(self):
+        """One synthetic sale from the owner's asset to the project: each step by its own role, over HTTP, and refused to the others."""
+        from egid_core.tests.asset_approval import approve
+
+        tag, today = frappe.generate_hash(length=6), frappe.utils.nowdate()
+        assets, brokerage = "egid_core.api.v1.assets.", "egid_core.api.v1.brokerage."
+        self.actors["broker"] = self.sign_in("EGID Brokerage Officer", *self.account("EGID Brokerage Officer"))
+        self.actors["system"] = self.sign_in("System Manager", *self.account("System Manager"))
+        everyone = ("org_a", "org_b", "company", "guest", "finance", "owner", "expert", "verifier", "manager", "broker", "system")
+
+        def state(record, field="status"):
+            frappe.db.rollback()
+            return frappe.db.get_value(*record, field)
+
+        def sale():
+            frappe.db.rollback()
+            return [frappe.db.count(kind) for kind in (
+                "EGID Industrial Asset", "EGID Asset Inquiry", "EGID Brokerage Case", "EGID Brokerage Mandate", "EGID Brokerage Offer",
+                "EGID Brokerage Deal", "EGID Brokerage Commission", "EGID Project")]
+
+        def step(label, who, attempt, others, record=None, expected=None, field="status"):
+            """`others` try first and must change nothing. Then the right role does it once."""
+            for other in others:
+                if record:
+                    self.refused_unchanged(f"{label} by {other}", lambda: attempt(self.actors[other]), record)
+                else:
+                    before = sale()
+                    self.refused(f"{label} by {other}", attempt(self.actors[other]))
+                    self.check(f"{label} by {other} left no record", sale() == before)
+            answer = attempt(self.actors[who])
+            self.check(f"{label} by {who}", answer.status_code == 200, f"{answer.status_code} {answer.text}")
+            if expected:
+                self.check(f"{label}: the record is {expected}", state(record, field) == expected, state(record, field))
+            return answer.json().get("data") or answer.json().get("message") or {}
+
+        def new(doctype, **values):
+            return lambda actor: actor.record(doctype, verb="POST", json=values)
+
+        def act(method, **values):
+            return lambda actor: actor.call(method, **values)
+
+        asset = ("EGID Industrial Asset", step("the asset is sent", "org_b", act(
+            assets + "submit_asset", asset_title=f"Synthetic factory {tag}", asset_type="Factory", city="Synthetic", governorate="Synthetic",
+            industrial_zone="Synthetic", area_sqm=1000, land_area_sqm=1000, transaction_type="Sale", asking_price=5000000, currency="EGP"),
+            ("guest", "company", "finance"))["name"])
+        step("the asset is verified", "verifier", act(assets + "review_asset", asset=asset[1], decision="Verified", notes="Synthetic"),
+             ("org_b", "broker", "finance", "manager"), asset, "Verified", "verification_status")
+        self.refused_unchanged("publishing before the review steps", lambda: self.actors["verifier"].call(
+            assets + "publish_asset", asset=asset[1]), asset)
+        approve(asset[1])  # the review steps have their own tests; here they are filled in directly
+        frappe.db.commit()
+        step("the asset is published", "verifier", act(assets + "publish_asset", asset=asset[1]),
+             ("org_a", "org_b", "company", "guest", "finance", "owner", "expert", "manager", "broker"), asset, "Published", "publication_status")
+        buyer = self.users["org_a"]
+        inquiry = step("the buyer asks", "org_a", act(
+            assets + "submit_inquiry", asset=asset[1], subject=f"Synthetic {tag}", contact_name="Synthetic", contact_phone="01000000001",
+            contact_email=buyer, message="Synthetic", contact_data_consent=1), ("guest", "finance"))["name"]
+        self.hidden("org_b", ("EGID Asset Inquiry", inquiry))
+        outside = tuple(who for who in everyone if who != "broker")
+        case = ("EGID Brokerage Case", step("the case opens", "broker", new(
+            "EGID Brokerage Case", subject=f"Synthetic {tag}", source_inquiry=inquiry, industrial_asset=asset[1], client=buyer,
+            request_type="Purchase", status="New"), outside)["name"])
+        step("the case is qualified", "broker", act(brokerage + "qualify_brokerage_case", name=case[1], qualification_notes="Synthetic"),
+             outside, case, "Qualified")
+        mandate = ("EGID Brokerage Mandate", step("the mandate is written", "broker", new(
+            "EGID Brokerage Mandate", mandate_reference=f"SYN-M-{tag}", brokerage_case=case[1], industrial_asset=asset[1], client=buyer,
+            mandate_type="Purchase", exclusivity="Non-exclusive", commission_basis="Percentage", commission_payer="Owner or Lessor",
+            disposal_right_checked=1, disposal_right_note="Synthetic", commission_value=2, currency="EGP", start_date=today,
+            end_date=frappe.utils.add_days(today, 90), status="Draft"), outside)["name"])
+        step("the mandate is sent for approval", "broker", act(brokerage + "submit_mandate", name=mandate[1]), outside, mandate, "Pending Approval")
+        step("the mandate is approved", "system", act(brokerage + "approve_mandate", name=mandate[1]),
+             tuple(who for who in everyone if who != "system"), mandate, "Active")
+        offer = ("EGID Brokerage Offer", step("the offer is written", "broker", new(
+            "EGID Brokerage Offer", offer_reference=f"SYN-O-{tag}", brokerage_case=case[1], mandate=mandate[1], industrial_asset=asset[1],
+            submitted_by=buyer, amount=5000000, currency="EGP", status="Submitted"), outside)["name"])
+        step("the offer is accepted", "broker", act(brokerage + "transition_offer", name=offer[1], status="Accepted"), outside, offer, "Accepted")
+        deal = ("EGID Brokerage Deal", step("the deal is written", "broker", new(
+            "EGID Brokerage Deal", deal_reference=f"SYN-D-{tag}", brokerage_case=case[1], mandate=mandate[1], accepted_offer=offer[1],
+            industrial_asset=asset[1], client=buyer, agreed_amount=5000000, currency="EGP", status="Pending"), outside)["name"])
+        commission = new("EGID Brokerage Commission", commission_reference=f"SYN-C-{tag}", deal=deal[1], currency="EGP", status="Pending")
+        self.refused("a commission before the deal is complete", commission(self.actors["finance"]))
+        step("the deal is completed", "broker", act(brokerage + "complete_deal", name=deal[1], agreement_reference=f"SYN-A-{tag}"),
+             outside, deal, "Completed")
+        self.check("the mandate and the case end with the deal", (state(mandate), state(case)) == ("Completed", "Won"))
+        made = step("the commission is recorded", "finance", commission, tuple(who for who in everyone if who != "finance"))
+        record = ("EGID Brokerage Commission", made["name"])
+        self.check("the commission is 2% of the deal", (made["base_amount"], made["commission_amount"]) == (5000000, 100000), made)
+        self.refused("a second commission for the deal", commission(self.actors["finance"]))
+        for who in ("finance", "owner"):
+            self.refused_unchanged(f"an invoice by {who} while it is not enabled", lambda: self.actors[who].call(
+                brokerage + "issue_commission_invoice", name=record[1]), record)
+            self.refused_unchanged(f"marking it paid by {who}", lambda: self.actors[who].record(*record, "PUT", json={"status": "Paid"}), record)
+        project = step("the project starts", "manager", act(
+            "egid_core.api.v1.projects.create_project_from_brokerage_deal", brokerage_deal=deal[1], project_title=f"Synthetic {tag}",
+            project_type="Factory / Facility Development", project_summary="Synthetic"),
+            ("org_a", "org_b", "company", "guest", "finance", "owner", "expert", "broker"))
+        project = ("EGID Project", project["name"])
+        self.check("the project belongs to the buyer", state(project, "client_user") == buyer)
+        self.hidden("org_b", project)
+        for private in (case, mandate, offer, deal, record):
+            for who in ("org_a", "org_b", "company", "guest"):
+                self.hidden(who, private)
+        steps = frappe.get_all("EGID Governance Log", {"record_name": ["in", [case[1], mandate[1], offer[1], deal[1], record[1]]]}, "record_name", distinct=True)
+        self.check("each record of the sale is in the governance log", len(steps) == 5, len(steps))
+
+
 def run():
     if not (frappe.conf.allow_tests or frappe.conf.developer_mode):
         frappe.throw("Tenant acceptance creates synthetic accounts and runs on disposable test sites only.")
@@ -676,7 +782,7 @@ def run():
     for number in range(1, 17):
         suite.case = f"T{number:02d}" if number < 16 else "T15-06"
         getattr(suite, suite.case.lower().replace("-", "_"))()
-    for case in [f"S{number:02d}" for number in range(1, 9)] + ["V01", "C01", "L01"]:
+    for case in [f"S{number:02d}" for number in range(1, 9)] + ["V01", "C01", "L01", "D01"]:
         suite.case = case
         getattr(suite, suite.case.lower())()
     summary = {case: {"checks": len(rows), "failed": [row for row in rows if not row["passed"]]} for case, rows in suite.results.items()}
