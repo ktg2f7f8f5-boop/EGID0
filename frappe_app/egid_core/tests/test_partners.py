@@ -34,6 +34,10 @@ class TestContactFilter(FrappeTestCase):
 class TestPartners(FrappeTestCase):
     def setUp(self):
         self.addCleanup(frappe.set_user, "Administrator")
+        # The whole suite makes more accounts than Frappe allows in one hour; the live limit stays as it is.
+        limit = patch.dict(frappe.local.conf, {"throttle_user_limit": 10000})
+        limit.start()
+        self.addCleanup(limit.stop)
         frappe.set_user("Administrator")
         for name, role in (("client", "EGID Client"), ("rival", "EGID Company"), ("manager", "EGID Project Manager"), ("second", "EGID Project Manager"),
                            ("verifier", "EGID Verification Officer"), ("owner", "EGID Owner"), ("broker", "EGID Brokerage Officer")):
