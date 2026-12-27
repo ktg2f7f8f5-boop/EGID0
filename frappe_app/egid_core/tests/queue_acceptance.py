@@ -85,7 +85,7 @@ def _children(parent):
 
 class Queues:
     def __init__(self):
-        self.failed, self.count, self.key, self.workers = [], 0, frappe.generate_hash(length=6), []
+        self.failed, self.count, self.key, self.workers, self.before = [], 0, frappe.generate_hash(length=6), [], {}
 
     def check(self, label, wanted, got):
         self.count += 1
@@ -109,6 +109,13 @@ class Queues:
                 except subprocess.TimeoutExpired:
                     os.killpg(worker.pid, signal.SIGKILL)
         self.workers = []
+
+    def put_back(self):
+        """The site keeps its own message settings. With ours left there, the sign-in page would offer recovery by a phone company that does not exist."""
+        frappe.db.rollback()
+        for field, value in self.before.items():
+            frappe.db.set_single_value("SMS Settings", field, value)
+        frappe.db.commit()
 
     def person(self, role):
         name = f"queue-{frappe.generate_hash(length=8)}@egid.test"
@@ -144,6 +151,7 @@ class Queues:
         gateway = ThreadingHTTPServer(("127.0.0.1", 0), Gateway)
         threading.Thread(target=gateway.serve_forever, daemon=True).start()
         settings = frappe.get_doc("SMS Settings")
+        self.before = {field: settings.get(field) for field in ("sms_gateway_url", "message_parameter", "receiver_parameter")}
         settings.update({"sms_gateway_url": f"http://127.0.0.1:{gateway.server_port}", "message_parameter": "text", "receiver_parameter": "to"})
         settings.save()
         phone = frappe.db.get_value("User", self.person("EGID Client"), "mobile_no")
@@ -287,6 +295,7 @@ def run():
             part()
     finally:
         suite.stop()
+        suite.put_back()
     print("queue checks", suite.count, "failed", len(suite.failed))
     if suite.failed:
         raise SystemExit("Queue acceptance failed: " + "; ".join(suite.failed))

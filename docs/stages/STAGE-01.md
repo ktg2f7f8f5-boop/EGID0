@@ -44,6 +44,9 @@
   shield's limit for visitors (300 a minute), and the refusals said 429 where the check expected 401 and 403. Nothing was stored. The check still accepts
   nothing but 401 and 403 there, and starts each case with a fresh minute. The limit has a case of its own, S13: 429, a new `Retry-After` header with the seconds to wait, and the same wrong key
   says 401 before and after. Seen here too with a lower limit: the same five checks failed on `8a19ecfc`, none after the repair.
+- **Fifth, on `5377c740`** (Browser 52145338977): the tests and the HTTP, tenant, queue and payment steps passed there for the first time, then the browser step failed. The queue check had
+  left its false message company in the site's settings, so the sign-in page offered recovery by phone where the browser test expects "not active yet". The check puts the settings back now,
+  and the browser step runs here as well before a push.
 - **From now on** the tests also run in one process, in a second environment with its own network, database and Redis, before a push.
 
 Repairs of the checks themselves, kept apart from the above: a refusal by `PermissionError` was counted as a breakage, results were read from an old database
