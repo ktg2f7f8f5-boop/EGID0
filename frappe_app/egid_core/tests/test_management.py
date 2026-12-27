@@ -1,4 +1,6 @@
 """The management dashboard: who opens it, what it counts, and what it never shows."""
+from unittest.mock import patch
+
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
@@ -9,6 +11,10 @@ class TestManagement(FrappeTestCase):
     def setUp(self):
         self.addCleanup(frappe.set_user, "Administrator")
         frappe.set_user("Administrator")
+        # The whole suite makes more accounts than Frappe allows in one hour; the live limit stays as it is.
+        limit = patch.dict(frappe.local.conf, {"throttle_user_limit": 10000})
+        limit.start()
+        self.addCleanup(limit.stop)
 
     def _as(self, *roles, user_type="System User"):
         frappe.set_user("Administrator")
