@@ -10,6 +10,12 @@ from egid_core.api.v1 import brokerage
 
 
 class TestEGIDBrokerageWorkflow(FrappeTestCase):
+    def setUp(self):
+        # Settings, texts and record types are read once here, so that a mock below never meets a cold cache.
+        frappe.utils.now_datetime()
+        frappe._("Not permitted")
+        frappe.get_meta("Error Log")
+
     def _offer(self):
         offer = MagicMock()
         offer.name = "EGID-OFR-TEST"
