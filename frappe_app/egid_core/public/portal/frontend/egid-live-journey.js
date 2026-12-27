@@ -162,6 +162,8 @@
       <b>⏸ ${stop.step_code ? tr("خطوة متوقفة", "Step stopped") : tr("المشروع متوقف", "Project stopped")}: ${esc(label(stop.cause))}</b>
       <div style="color:var(--sec);margin-top:2px">${tr("الجهة المسؤولة", "Responsible party")}: ${esc(label(stop.responsible_party))} · ${tr("موعد المتابعة", "Review date")}: ${esc(day(stop.review_date))}</div>
       ${stop.required_action ? `<div style="margin-top:3px">${tr("المطلوب منك", "Needed from you")}: ${esc(stop.required_action)}</div>` : ""}</div>`;
+    // The current step is the started one, or the first that is not finished.
+    const current = milestones.find((item) => ["In Progress", "Blocked"].includes(item.status)) || milestones.find((item) => item.status === "Not Started");
     const stops = project.stops || [];
     const cost = (number) => `${ltr(Number(number).toLocaleString())} ${esc(project.currency)}`;
     const small = (text) => `<small style="display:block;color:var(--sec);margin-inline-start:16px">${text}</small>`;
@@ -180,7 +182,7 @@
       <small style="display:block;color:var(--sec);margin-top:3px">${esc(project.name)} · ${tr("المرحلة", "Stage")}: ${esc(label(project.project_stage))}</small>
       ${stops.filter((stop) => !stop.step_code).map(stopNote).join("")}
       ${milestones.length ? `<small style="display:block;color:var(--gold);margin-top:4px">${tr("المراحل المكتملة", "Completed milestones")}: ${done}/${milestones.length}</small>` : ""}
-      ${milestones.map((item) => `<div style="display:flex;justify-content:space-between;gap:8px;margin-top:5px;font-size:12.5px"><span>${item.status === "Completed" ? "✓" : "○"} ${esc(ar() ? item.milestone_title : (item.title_en || item.milestone_title))}</span><span style="color:var(--sec)">${esc(label(item.status))}</span></div>${schedule(item)}${stops.filter((stop) => stop.step_code && stop.step_code === item.step_code).map(stopNote).join("")}`).join("")}
+      ${milestones.length ? `<ol class="egid-line">` : ""}${milestones.map((item) => `<li class="${item.status === "Completed" ? "done" : item === current ? "now" : ""}"><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(ar() ? item.milestone_title : (item.title_en || item.milestone_title))}</span><span style="color:var(--sec)">${esc(label(item.status))}</span></div>${schedule(item)}${stops.filter((stop) => stop.step_code && stop.step_code === item.step_code).map(stopNote).join("")}</li>`).join("")}${milestones.length ? "</ol>" : ""}
     </div>`;
   }
   const section = (title, rows, none) =>

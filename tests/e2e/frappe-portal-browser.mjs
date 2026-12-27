@@ -252,6 +252,37 @@ try {
   assert.ok(sessions.message.items.some((row) => row.asked_ar?.includes("خبير اختبار المتصفح")), "The chosen expert is not on the session");
   results.checks.push({ name: "published_expert_booked_from_interface", passed: true });
 
+  // Back returns one step inside the site, closes an open window first, and a page link opens its page.
+  await clientPage.evaluate(() => { closeAll(); document.getElementById("sheetBody").replaceChildren(); window.go("services"); window.go("projects"); window.go("egidstage", "2"); });
+  await page.locator('[data-egid-stage="3"]').click();
+  await page.getByText("المرحلة 4 من 14").waitFor({ state: "visible" });
+  await clientPage.goBack();
+  await page.getByText("المرحلة 3 من 14").waitFor({ state: "visible" });
+  await clientPage.evaluate(() => showSheet("Window", "<p>Open window</p>"));
+  await clientPage.goBack();
+  await clientPage.locator(".sheet.show").waitFor({ state: "hidden" });
+  assert.equal(await clientPage.evaluate(() => hist[hi].view), "egidstage", "Back left the page instead of closing the window");
+  await clientPage.goBack();
+  assert.equal(await clientPage.evaluate(() => new Promise((done) => setTimeout(() => done(hist[hi].view), 300))), "projects");
+  await page.locator('[data-egid-step="workspace"]').click();
+  await clientPage.reload({ waitUntil: "domcontentloaded" });
+  await clientPage.waitForFunction(() => typeof hist !== "undefined" && hist[hi]?.view === "workspace", undefined, { timeout: 30000 });
+  results.checks.push({ name: "back_button_page_links_and_journey_path", passed: true });
+
+  // The theme follows the device until the person chooses, and the choice stays after a reload.
+  const shown = () => clientPage.evaluate(() => document.documentElement.dataset.theme);
+  await clientPage.emulateMedia({ colorScheme: "light" });
+  await clientPage.waitForFunction(() => document.documentElement.dataset.theme === "light");
+  await clientPage.emulateMedia({ colorScheme: "dark" });
+  await clientPage.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+  await clientPage.locator("#themeBtn").click();
+  await clientPage.reload({ waitUntil: "domcontentloaded" });
+  assert.equal(await shown(), "light", "The chosen theme was not kept");
+  await clientPage.locator("#themeBtn").click();
+  await clientPage.locator("#themeBtn").click();
+  assert.equal(await clientPage.evaluate(() => window.EGIDTheme.mode()), "auto");
+  results.checks.push({ name: "theme_automatic_and_saved_choice", passed: true });
+
   // A section closed in the control center shows its message instead of its content.
   await clientPage.evaluate(() => { closeAll(); document.getElementById("sheetBody").replaceChildren(); window.go("calc"); });
   await page.getByText("قفل تجريبي للاختبار").first().waitFor({ state: "visible", timeout: 30000 });

@@ -25,7 +25,28 @@
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="stylesheet" href="/assets/egid_core/portal/frontend/egid-mobile-polish.css" />
 <link rel="stylesheet" href="/assets/egid_core/portal/frontend/egid-map-polish.css" />
+<link rel="stylesheet" href="/assets/egid_core/portal/frontend/egid-experience.css" />
 <meta name="theme-color" content="#08090b"/>
+<script>
+/* Before the first paint: the saved choice, or the device setting. */
+(function () {
+  var KEY = "egid_theme", device = matchMedia("(prefers-color-scheme: light)"), chosen = "auto";
+  try { chosen = localStorage.getItem(KEY) || "auto"; } catch (error) { /* Storage is blocked: follow the device. */ }
+  if (["auto", "light", "dark"].indexOf(chosen) < 0) chosen = "auto";
+  function apply() {
+    var light = chosen === "light" || (chosen === "auto" && device.matches);
+    document.documentElement.dataset.theme = light ? "light" : "dark";
+    document.documentElement.style.colorScheme = light ? "light" : "dark";
+    document.querySelector('meta[name="theme-color"]').content = light ? "#EFF0F3" : "#08090B";
+  }
+  window.EGIDTheme = {
+    mode: function () { return chosen; },
+    set: function (mode) { chosen = mode; try { localStorage.setItem(KEY, mode); } catch (error) { /* Kept for this visit only. */ } apply(); }
+  };
+  device.addEventListener("change", function () { if (chosen === "auto") { apply(); document.dispatchEvent(new Event("egid-theme")); } });
+  apply();
+})();
+</script>
 <style>
 html[dir="ltr"] #egid-portal-links{left:auto !important;right:12px}
 :root{
@@ -1640,7 +1661,7 @@ function buildDrawer() {
   document.getElementById('drawer').innerHTML = `<div class="group" style="margin:0 0 14px">${items.map(v => `<div class="cell" data-go="${v}"><span>${t(v)}</span><span class="chev">›</span></div>`).join('')}</div>`;
 }
 const scrim = document.getElementById('scrim'), drawer = document.getElementById('drawer'), sheet = document.getElementById('sheet');
-function openDrawer() { buildDrawer(); drawer.classList.add('show'); scrim.classList.add('show'); }
+function openDrawer() { window.buildDrawer(); drawer.classList.add('show'); scrim.classList.add('show'); }
 function closeAll() { drawer.classList.remove('show'); sheet.classList.remove('show'); scrim.classList.remove('show'); }
 scrim.onclick = closeAll;
 drawer.addEventListener('click', e => onClick(e));
@@ -1688,7 +1709,7 @@ sheet.addEventListener('click', e => { if (e.target.closest('[data-close]')) clo
 
 function toggleTheme() { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'dark' ? 'light' : 'dark'; document.getElementById('themeBtn').textContent = r.dataset.theme === 'dark' ? '☾' : '☀'; }
 function toggleLang() { closeAll(); LANG = LANG === 'ar' ? 'en' : 'ar'; const r = document.documentElement; r.lang = LANG; r.dir = LANG === 'ar' ? 'rtl' : 'ltr'; document.getElementById('langBtn').textContent = t('lang'); renderTabs(); buildDrawer(); rerender(); chrome(); document.dispatchEvent(new Event('egid:languagechange')); }
-document.getElementById('themeBtn').onclick = () => { toggleTheme(); rerender(); };
+document.getElementById('themeBtn').onclick = () => { window.toggleTheme(); rerender(); };
 document.getElementById('langBtn').onclick = toggleLang;
 
 function histGo(i) { if (i < 0 || i >= hist.length) return; hi = i; const h = hist[hi]; render(h.view, h.arg, false); chrome(); tabsMark(h.view); }
@@ -3415,11 +3436,11 @@ window.egidSetBase = function(which){
     const r = _render(name, arg, push);
     const m = document.getElementById('main'); const page = m && m.lastElementChild;
     if (name === 'map') setTimeout(window.egidInitMap, 60);
-    if ((name === 'opps' || name === 'more') && page && !page.querySelector('[data-egid-map-entry]')) {
+    if (name === 'opps' && page && !page.querySelector('[data-egid-map-entry]')) {
       const c = document.createElement('div'); c.className = 'card'; c.setAttribute('data-egid-map-entry', '1'); c.style.cssText = 'margin:8px 0;cursor:pointer';
       c.innerHTML = '<h3>🗺 ' + (LANG === 'ar' ? 'عرض الأصول على الخريطة' : 'View assets on the map') + '</h3><p>' + (LANG === 'ar' ? 'القمر الصناعي افتراضياً · مواقع موثقة فقط' : 'Satellite by default · verified locations only') + '</p>';
       c.addEventListener('click', function(){ go('map'); });
-      page.prepend(c);
+      const strip = page.querySelector('.ios-nav-strip'); if (strip) strip.after(c); else page.prepend(c);
     }
     return r;
   };
@@ -3434,7 +3455,6 @@ window.egidSetBase = function(which){
   const sw = function(key, on){ return '<button class="ios-sw' + (on ? ' on' : '') + '" data-sw="' + key + '" role="switch" aria-checked="' + (on?'true':'false') + '" aria-label="' + (LANG === 'ar' ? { theme:'الوضع الداكن', notif_offers:'عروض الفرص الجديدة', notif_stages:'تحديثات مراحل المشروع', notif_market:'تنبيهات السوق' } : { theme:'Dark mode', notif_offers:'New opportunity offers', notif_stages:'Project stage updates', notif_market:'Market alerts' })[key] + '"><i></i></button>'; };
   const row = function(label, right, act, sub){ return '<div class="ios-row" ' + (act ? 'data-act="' + act + '"' : '') + '><div class="ios-lbl"><span>' + label + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</div><div class="ios-right">' + (right || '') + '<span class="ios-chev">›</span></div></div>'; };
   window.egidSettingsView = function(isAr){
-    const dark = document.documentElement.dataset.theme !== 'light';
     const role = (state && state.role) || 'guest';
     const roleLbl = { guest: isAr ? 'زائر' : 'Visitor', investor: isAr ? 'مستثمر' : 'Investor', admin: isAr ? 'مالك النظام' : 'System owner' }[role] || role;
     const sup = (window.EGID_CONFIG && window.EGID_CONFIG.support) || {};
@@ -3444,7 +3464,7 @@ window.egidSetBase = function(which){
       '<div class="ios-profile"><div class="ios-avatar">👤</div><div><b>' + (isAr ? 'حساب EGID' : 'EGID account') + '</b><small>' + roleLbl + '</small></div></div>' +
       '<div class="ios-h">' + (isAr ? 'المظهر واللغة' : 'Appearance & language') + '</div>' +
       '<div class="ios-group">' +
-        row(isAr ? 'الوضع الداكن' : 'Dark mode', sw('theme', dark), null) +
+        row(isAr ? 'المظهر' : 'Appearance', window.EGIDThemeChoice(), null) +
         row(isAr ? 'اللغة' : 'Language', '<span class="ios-val">' + (LANG === 'ar' ? 'العربية' : 'English') + '</span>', 'lang') +
       '</div>' +
       '<div class="ios-h">' + (isAr ? 'الإشعارات' : 'Notifications') + '</div>' +
@@ -3475,8 +3495,7 @@ window.egidSetBase = function(which){
     const s = e.target.closest('[data-sw]');
     if (s) {
       const k = s.getAttribute('data-sw');
-      if (k === 'theme') { if (typeof toggleTheme === 'function') toggleTheme(); }
-      else { prefs[k] = !prefs[k]; savePrefs(); }
+      prefs[k] = !prefs[k]; savePrefs();
       rerenderCurrent(); return;
     }
     const a = e.target.closest('[data-act]');
@@ -3485,7 +3504,7 @@ window.egidSetBase = function(which){
     if (act === 'lang' && typeof toggleLang === 'function') { toggleLang(); rerenderCurrent(); }
     else if (act === 'support') { const s2 = (window.EGID_CONFIG && window.EGID_CONFIG.support) || {}; if (!(s2.email || s2.whatsapp || s2.phone)) toastM(LANG==='ar' ? 'القنوات المباشرة لم تُفعّل بعد' : 'Direct channels not configured yet'); else if (s2.email) location.href = 'mailto:' + s2.email; }
     else if (act === 'privacy') { toastM(LANG==='ar' ? 'سياسة الخصوصية قيد الاعتماد القانوني' : 'Privacy policy pending legal approval'); }
-    else if (act === 'signout') { state.role = 'guest'; if (typeof saveState === 'function') saveState(); toastM(LANG==='ar' ? 'تم تسجيل الخروج' : 'Signed out'); rerenderCurrent(); }
+    else if (act === 'signout') { state.role = 'guest'; if (typeof saveState === 'function') saveState(); window.location.assign('/logout'); }
   });
   function rerenderCurrent(){ const cur = hist[hi]; if (cur && cur.view === 'settings') render(cur.view, cur.arg, false); }
   // iOS styles
@@ -4417,8 +4436,7 @@ window.egidSetBase = function(which){
       journey: `<div class="prog" data-go="projects" style="cursor:pointer;margin:0 0 12px;gap:10px">
         <img src="${(window.V24_IMGS&&window.V24_IMGS.prj)||''}" alt="" style="width:68px;height:52px;object-fit:cover;border-radius:12px;border:1px solid var(--gold2);flex-shrink:0">
         <div class="pt" style="flex:1;min-width:0"><b>🏭 ${ar?'رحلتك الاستثمارية (مشروعي)':'Investment Journey (My Project)'}</b>
-        <small>${ar?'مراحل مشروعك · العرض':'Project Stages · Mode'}: ${state.prjView==='8'?'8':'14'}</small>
-        <div class="dots">${[1,2,3,4,5,6].map((d,i)=>`<i class="${i<state.prjIdx?'on':''}"></i>`).join('')}</div></div>
+        <small>${ar?`من الفكرة حتى التشغيل في ${(window.EGID_STAGES||[]).length} مرحلة`:`From the idea to operation in ${(window.EGID_STAGES||[]).length} stages`}</small></div>
         <span class="btn-g" style="flex-shrink:0">${ar?'متابعة الرحلة ←':'Continue →'}</span></div>`,
       tools: `<div class="grid3 v24-grid-3strict" style="margin-bottom:12px">
           <div class="tile v24-tile-img" data-go="calc"><img src="${(window.V24_IMGS&&window.V24_IMGS.calc)||''}" alt="" class="v24-tile-thumb"><b>${ar?'حاسبة الجدوى':'Feasibility'}</b><small>${ar?'المرافق والمقارنة':'65%/35% & ROI'}</small></div>
@@ -4642,6 +4660,7 @@ window.egidSetBase = function(which){
 <script src="/assets/egid_core/portal/frontend/egid-customer-guide.js"></script>
 <script src="/assets/egid_core/portal/frontend/egid-navigation-polish.js"></script>
 <script src="/assets/egid_core/portal/frontend/egid-map-polish.js" defer></script>
+<script src="/assets/egid_core/portal/frontend/egid-experience.js" defer></script>
 
 <div id="egid-portal-links" style="position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 76px);left:12px;z-index:30;display:flex;gap:8px;font-family:var(--font-ui, 'IBM Plex Sans Arabic', 'Cairo', system-ui, sans-serif);font-size:12px;"><a href="/egid-portal" style="background:var(--cd,#131519);color:var(--gd,#cbb082);border:1px solid var(--gd,#cbb082);padding:6px 12px;border-radius:999px;text-decoration:none;font-weight:700;" data-ar="بوابة العملاء" data-en="Client portal">بوابة العملاء</a><a href="/egid-register" style="background:var(--nv,#282b33);color:var(--text,#f6f6f8);border:1px solid var(--line,rgba(203,176,130,0.18));padding:6px 12px;border-radius:999px;text-decoration:none;font-weight:600;" data-ar="تسجيل حساب" data-en="Register">تسجيل حساب</a></div>
 <script id="egid-static-language">
