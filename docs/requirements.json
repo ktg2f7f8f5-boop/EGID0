@@ -484,7 +484,7 @@
    "id": "REQ-026",
    "description": "R5: live updates only through the Node server",
    "category": "Security",
-   "status": "IMPLEMENTED",
+   "status": "DEFERRED",
    "implementation_evidence": [
     "SECURITY_BASELINE.md"
    ],
@@ -494,13 +494,14 @@
    ],
    "risk": "The optional Python server has no EGID check",
    "next_action": "Check the process list on the real server",
-   "acceptance_criteria": "Only the Node server runs"
+   "acceptance_criteria": "Only the Node server runs",
+   "external_dependency": true
   },
   {
    "id": "REQ-027",
    "description": "R6: the visitor's address behind real proxies",
    "category": "Security",
-   "status": "IMPLEMENTED",
+   "status": "DEFERRED",
    "implementation_evidence": [
     "frappe_app/egid_core/sign_in_guard.py"
    ],
@@ -512,7 +513,8 @@
    ],
    "risk": "A wrong number lets a visitor forge an address, or locks everyone out",
    "next_action": "Sign in from two networks on the real server",
-   "acceptance_criteria": "The Activity Log shows both real addresses"
+   "acceptance_criteria": "The Activity Log shows both real addresses",
+   "external_dependency": true
   },
   {
    "id": "REQ-028",
@@ -602,6 +604,24 @@
    "acceptance_criteria": "Restored inside the agreed time on another server"
   },
   {
+   "id": "REQ-048",
+   "description": "Restore on an independent server, with the key carried apart",
+   "category": "Operations",
+   "status": "DEFERRED",
+   "implementation_evidence": [
+    "docs/OPERATIONS_RUNBOOK.md"
+   ],
+   "test_evidence": [],
+   "dependencies": [
+    "REQ-032",
+    "REQ-033"
+   ],
+   "risk": "Tried between two separate environments on one machine only",
+   "next_action": "Owner names a second server and a storage place",
+   "acceptance_criteria": "Restored there inside the agreed time, and a saved secret can be read",
+   "external_dependency": true
+  },
+  {
    "id": "REQ-033",
    "description": "Hosting, domain, TLS, outgoing mail, firewall and monitoring",
    "category": "Outside",
@@ -619,7 +639,7 @@
    "id": "REQ-034",
    "description": "Independent penetration test (R7)",
    "category": "Outside",
-   "status": "BLOCKED",
+   "status": "DEFERRED",
    "implementation_evidence": [],
    "test_evidence": [],
    "dependencies": [
@@ -627,7 +647,8 @@
    ],
    "risk": "Our own tests are not independent",
    "next_action": "Owner hires a specialist",
-   "acceptance_criteria": "Report delivered, critical and high findings closed"
+   "acceptance_criteria": "Report delivered, critical and high findings closed",
+   "external_dependency": true
   },
   {
    "id": "REQ-035",
@@ -776,6 +797,21 @@
    "risk": "Two sources of truth",
    "next_action": "None: ADR-002 replaced it",
    "acceptance_criteria": "No such file in the application"
+  },
+  {
+   "id": "REQ-049",
+   "description": "WhatsApp messages with a real account",
+   "category": "Later",
+   "status": "DEFERRED",
+   "implementation_evidence": [],
+   "test_evidence": [],
+   "dependencies": [
+    "REQ-033"
+   ],
+   "risk": "10 tests of the CRM's own suite need the WhatsApp application and count as not run",
+   "next_action": "Owner opens a business account with Meta",
+   "acceptance_criteria": "Those 10 tests pass, and a real message arrives and is answered",
+   "external_dependency": true
   }
  ]
 }

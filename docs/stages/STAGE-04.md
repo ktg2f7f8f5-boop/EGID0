@@ -23,5 +23,7 @@ Real containers. The web server's process is ended, and the Redis container is p
 | Web server stays away | all close after about a minute | the same |
 | Redis frozen | **nothing closed in 90 s** | all close after about a minute |
 
+**Also in this stage:** [what needs somebody outside](../EXTERNAL_DEPENDENCIES.md), so that it holds up nothing here.
+
 **What stays:** 10 seconds into an outage a stopped account still got a live message. Closing is at once in the ordinary case, within seconds after a stop in the database, and after about a
 minute when a part is down.
