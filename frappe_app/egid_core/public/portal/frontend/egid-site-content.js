@@ -199,10 +199,10 @@
 #egid-edit-bar button.quiet,#egid-editor button.quiet{background:#1b1e24;color:#f6f6f8}
 #egid-editor{width:min(560px,94vw);max-height:88vh;overflow:auto;border:1px solid #cbb082;border-radius:18px;background:#131519;color:#f6f6f8;padding:18px;font-family:inherit}
 #egid-editor::backdrop{background:rgba(0,0,0,.6)}
-#egid-editor label{display:block;margin:10px 0 4px;font-size:13px}
+#egid-editor label{display:block;margin:10px 0 4px;font-size:14px}
 #egid-editor textarea,#egid-editor input,#egid-editor select{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #555;background:#0b0c0e;color:#f6f6f8;font:15px/1.6 inherit;font-family:inherit}
 #egid-editor .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-#egid-editor p{font-size:13px;margin:6px 0;color:#c9ccd3}#egid-editor [role=alert]{color:#ff8a8a}`;
+#egid-editor p{font-size:14px;margin:6px 0;color:#c9ccd3}#egid-editor [role=alert]{color:#ff8a8a}`;
   document.head.append(style);
   if (document.body && document.readyState !== "loading") start();
   else document.addEventListener("DOMContentLoaded", start);

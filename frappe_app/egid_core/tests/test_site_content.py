@@ -91,3 +91,12 @@ class TestSiteContent(FrappeTestCase):
         body = page.removeprefix("<script>").removesuffix("</script>")
         self.assertNotIn("<", body)
         self.assertEqual(json.loads(body)["raw"], HOSTILE)
+
+    def test_authority_guide_is_sourced_editable_and_under_review(self):
+        rows = {row["item_key"]: row for row in store.build_payload()["items"] if row["kind"] == "Information Page"}
+        for key in ("company-setup", "land-allocation", "building-permit", "operating-licence", "activity-guide", "laws"):
+            row = rows[key]
+            self.assertEqual(row["review_status"], "Under Review", key)
+            self.assertTrue(row["link_url"].startswith("https://"), key)
+            self.assertIn("المصدر:", row["details_ar"], key)
+            self.assertIn("Source:", row["details_en"], key)

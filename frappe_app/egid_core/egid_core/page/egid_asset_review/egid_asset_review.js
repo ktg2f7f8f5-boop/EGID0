@@ -13,7 +13,7 @@ frappe.pages["egid-asset-review"].on_page_load = function (wrapper) {
         args: args || {}
     });
     const lang = frappe.boot.lang === "en" ? "en" : "ar";
-    const plotOf = (asset) => window.EGIDPlot.fromAsset(asset, {lang, button: "btn btn-default btn-sm"});
+    const plotOf = (asset) => window.EGIDPlot.fromAsset(asset, {lang, button: "btn btn-default btn-sm", drawing: true});
     const mapUrl = (value) => {
         try {
             const url = new URL(String(value || ""));
@@ -48,7 +48,8 @@ frappe.pages["egid-asset-review"].on_page_load = function (wrapper) {
                 Math.hypot(Number(n.x) - Number(p.x), Number(n.y) - Number(p.y)).toFixed(3) + ' ' +
                 esc(asset.cad_source_units || __("drawing units")) + '</span>';
         }).join(" ");
-        return '<div class="egid-cad-source-sketch">' + window.EGIDPlot.svg(points, {lang, unit: "", draft: true, title: __("Indicative CAD source sketch; not a verified boundary")}) +
+        const plot = plotOf(asset);
+        return '<div class="egid-cad-source-sketch">' + (plot && plot.raw ? window.EGIDPlot.html(plot) : window.EGIDPlot.svg(points, {lang, unit: "", draft: true, title: __("Indicative CAD source sketch; not a verified boundary")})) +
             '<div class="small text-muted">' + sides + '</div></div>';
     }
 

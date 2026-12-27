@@ -75,6 +75,26 @@ def seed_once():
     frappe.db.set_default("egid_classification_seeded", "1")
 
 
+def seed_added_activities_once():
+    """Add the official sectors that the first list lacked, once. A removed one never comes back."""
+    if frappe.db.get_default("egid_added_activities_seeded"):
+        return
+    data = frappe.get_file_json(frappe.get_app_path("egid_core", "egid_core", "classification_seed.json"))
+    frappe.flags.egid_seed_classification = True
+    try:
+        for order, (title_ar, title_en) in enumerate(data["added_activities"], 1):
+            # "Other" holds place 8 and stays last.
+            _add("Industrial Activity", title_ar, title_en, 100 + order)
+        other = find("Industrial Activity", "أخرى", enabled_only=False)
+        if other:
+            doc = frappe.get_doc(DOCTYPE, other.name)
+            doc.sort_order = 999
+            doc.save()
+    finally:
+        frappe.flags.egid_seed_classification = False
+    frappe.db.set_default("egid_added_activities_seeded", "1")
+
+
 def _add(kind, title_ar, title_en, order, governorate=None):
     existing = find(kind, title_ar, enabled_only=False)
     if existing:

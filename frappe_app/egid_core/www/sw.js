@@ -1,5 +1,5 @@
 // EGID Service Worker — Frappe v16 safe shell cache (served at /sw.js).
-const CACHE_VERSION = 'egid-38e9884714b0';
+const CACHE_VERSION = 'egid-d15aab1a2cdc';
 const CACHE_PREFIX = 'egid-';
 const SHELL = [
   '/',
@@ -16,11 +16,17 @@ const SHELL = [
   '/assets/egid_core/portal/frontend/egid-frappe-workflows.js',
   '/assets/egid_core/portal/frontend/egid-experience.js',
   '/assets/egid_core/portal/frontend/egid-experience.css',
+  '/assets/egid_core/portal/frontend/egid-device.css',
   '/assets/egid_core/portal/frontend/egid-live-journey.js',
   '/assets/egid_core/portal/frontend/egid-gpt-assistant.js',
   '/assets/egid_core/portal/frontend/egid-assistant-hub.js',
   '/assets/egid_core/portal/frontend/egid-customer-guide.js',
   '/assets/egid_core/portal/frontend/egid-navigation-polish.js',
+  '/assets/egid_core/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2',
+  '/assets/egid_core/fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2',
+  '/assets/egid_core/fonts/ibm-plex-sans-arabic-latin-400-normal.woff2',
+  '/assets/egid_core/fonts/ibm-plex-sans-arabic-latin-700-normal.woff2',
+  '/assets/egid_core/fonts/amiri-arabic-700-normal.woff2',
   '/assets/egid_core/fonts/cairo-arabic-400-normal.woff2',
   '/assets/egid_core/fonts/cairo-latin-400-normal.woff2',
   '/assets/egid_core/fonts/cairo-latin-ext-400-normal.woff2',

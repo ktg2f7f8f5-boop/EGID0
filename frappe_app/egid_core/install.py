@@ -293,8 +293,9 @@ def after_migrate():
     ensure_erpnext_finance_doc_permissions()
     ensure_store_master_permissions()
     seed_service_catalog_drafts()
-    from egid_core.classification import seed_once
+    from egid_core.classification import seed_added_activities_once, seed_once
     seed_once()
+    seed_added_activities_once()
     # Import lazily to avoid coupling app installation to API module initialization.
     from egid_core.api.v1.assets import ensure_plot18_reference_draft
     if frappe.db.exists("DocType", "EGID Industrial Asset"):

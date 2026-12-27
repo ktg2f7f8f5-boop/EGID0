@@ -2115,3 +2115,8 @@ valid,سارية
 ملاحظة المراجعة / Review note,ملاحظة المراجعة
 وسيلة التحقق / Verification method,وسيلة التحقق
 ✓ marks the lowest price of an item. The score advises only; the manager proposes and the owner decides.,علامة ✓ على أقل سعر للبند. الدرجة للاسترشاد فقط؛ المدير يقترح والمالك يقرر.
+North Neighbour,الحد البحري
+South Neighbour,الحد القبلي
+East Neighbour,الحد الشرقي
+West Neighbour,الحد الغربي
+"Next plot, street or land on this side, as written in the deed or survey. Do not write people's names; this appears on the public listing.","القطعة أو الشارع أو الأرض المجاورة من هذه الجهة، كما في العقد أو الرفع المساحي. لا تكتب أسماء أشخاص، فالبيان يظهر في الإعلان العام."

@@ -256,8 +256,9 @@ try {
   await clientPage.screenshot({ path: "artifacts/egid-interface-plot.png", fullPage: true });
   await plotBox.locator('[data-plot-do="print"]').click();
   const printed = clientPage.frameLocator("#egid-print-frame");
-  await printed.locator("svg polygon").waitFor({ state: "attached" });
-  assert.equal(await printed.locator("table").count(), 2);
+  await printed.locator("svg polygon").first().waitFor({ state: "attached" });
+  assert.equal(await printed.locator("[data-paper-map] polygon").count(), 1);
+  assert.match(await printed.locator("body").innerText(), /بيانات القطعة[\s\S]*المعايرة[\s\S]*حالة المعايرة/);
   assert.match(await printed.locator("footer").innerText(), /R-[0-9A-Z]{7}/);
   results.checks.push({ name: "approved_plot_drawn_measured_exported_printed", passed: true });
 
@@ -403,6 +404,47 @@ try {
   await clientPage.locator("#egid-rq-send").click();
   await page.getByText(quotation).waitFor({ state: "visible", timeout: 30000 });
   results.checks.push({ name: "store_quotation_request_sent", passed: true });
+
+  // Every screen: nothing under the notch or home bar, no sideways scroll, no text below 12px.
+  const deviceContext = await browser.newContext();
+  const devicePage = await deviceContext.newPage();
+  devicePage.on("pageerror", error => results.pageErrors.push(String(error)));
+  const devtools = await deviceContext.newCDPSession(devicePage);
+  await devicePage.goto(baseUrl, { waitUntil: "load" });
+  const devices = [
+    ["small phone", 360, 740, { top: 24 }], ["notch phone", 393, 852, { top: 59, bottom: 34 }],
+    ["notch phone rotated", 852, 393, { left: 59, right: 59, bottom: 21 }], ["folded phone", 280, 653, {}],
+    ["tablet", 820, 1180, { top: 24, bottom: 20 }], ["tablet rotated", 1180, 820, { top: 24, bottom: 20 }],
+    ["laptop", 1280, 720, {}], ["wide desktop", 1920, 1080, {}]
+  ];
+  for (const [device, width, height, edges] of devices) {
+    const insets = { top: 0, right: 0, bottom: 0, left: 0, ...edges };
+    await devicePage.setViewportSize({ width, height });
+    await devtools.send("Emulation.setSafeAreaInsetsOverride", { insets });
+    for (const view of ["home", "opps", "services", "projects", "acc"]) {
+      const faults = await devicePage.evaluate(async ([name, safe]) => {
+        window.render(name);
+        await new Promise(resolve => setTimeout(resolve, 60));
+        const found = [];
+        const current = document.getElementById("main").lastElementChild;
+        if (document.documentElement.scrollWidth > innerWidth || current.scrollWidth > current.clientWidth + 1) found.push("sideways scroll");
+        for (const node of document.querySelectorAll("#home, #drawerBtn, .tabs button, .tabs .tab, #contactFab")) {
+          const box = node.getBoundingClientRect();
+          if (box.width && (box.left < safe.left || box.right > innerWidth - safe.right || box.top < safe.top || box.bottom > innerHeight - safe.bottom + 1)) found.push(`${node.id || node.className} is under a screen edge`);
+        }
+        for (const node of current.querySelectorAll("*")) {
+          const box = node.getBoundingClientRect();
+          const text = [...node.childNodes].some(child => child.nodeType === 3 && child.textContent.trim());
+          if (text && box.width && parseFloat(getComputedStyle(node).fontSize) < 12) found.push(`small text: ${node.textContent.trim().slice(0, 30)}`);
+          if (node.matches(".card, .group") && box.width && node.scrollHeight > node.clientHeight + 2) found.push(`cut card: ${node.textContent.trim().slice(0, 30)}`);
+        }
+        return [...new Set(found)];
+      }, [view, insets]);
+      assert.deepEqual(faults, [], `${device} (${width}x${height}), ${view}`);
+    }
+  }
+  await deviceContext.close();
+  results.checks.push({ name: "every_screen_size_rotation_and_notch_fits", passed: true, devices: devices.length });
 
   const manifestResponse = await clientPage.request.get(`${baseUrl}/manifest.webmanifest`);
   assert.equal(manifestResponse.status(), 200);
