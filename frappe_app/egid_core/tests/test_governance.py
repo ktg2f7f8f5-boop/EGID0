@@ -55,7 +55,9 @@ class TestGovernance(FrappeTestCase):
                    ("session_permits.py", 'delete from `{TABLE}` where sid = %s", _account_key(user))'): 1,
                    ("session_permits.py", 'insert into `{TABLE}` (sid, account, enabled, since) select %s, name, enabled, %s from `tabUser` where name = %s and enabled = 1",'): 1,
                    # Pauses the repeated work of a stopped account: Frappe's own records.
-                   ("account_sessions.py", "db.set_value("): 1}
+                   ("account_sessions.py", "db.set_value("): 1,
+                   # An ERPNext entry that the server submitted names the person who paid. The release itself is logged.
+                   ("payment_releases.py", ".db_set("): 1}
         found = {}
         for path in root.rglob("*.py"):
             if "tests" in path.relative_to(root).parts:

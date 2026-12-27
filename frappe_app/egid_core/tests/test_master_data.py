@@ -8,7 +8,7 @@ from frappe.utils import add_days, now_datetime
 
 from egid_core.api.v1 import master_data as api
 from egid_core.egid_finance.doctype.egid_supplier_change.egid_supplier_change import is_iban
-from egid_core.master_data import PAYING, guard_payment
+from egid_core.master_data import PAYING, RELEASING, guard_payment
 from egid_core.workflow_flags import preserve_workflow_flags
 
 IBAN = "EG380019000500000000263180002"
@@ -258,17 +258,31 @@ class TestMasterData(MasterDataCase):
             self.assertEqual([row.write, row.create, row.submit, row.cancel], [0, 0, 0, 0], role)
         self.assertFalse(frappe.get_all("Custom DocPerm", {"parent": "Account", "role": ["like", "EGID %"]}))
 
-    def test_money_that_leaves_needs_a_second_person(self):
+    def test_money_that_leaves_needs_the_release_of_the_owner(self):
         supplier = self._supplier()
         list(self._payments(supplier, None))
         entry = self._journal(None, None)
-        entry.accounts[0].party_type = None
+        entry.name, entry.accounts[0].party_type = "JV-" + self.key, None
         entry.update({"owner": self.finance})
         entry._doc_before_save = frappe.copy_doc(entry)
         self._as(self.finance, guard_payment, entry, "validate")
+        for person in (self.finance, self.verifier):
+            self._refused(person, guard_payment, entry, "on_submit")
+        with preserve_workflow_flags(RELEASING, values={RELEASING: ("Journal Entry", "JV-another")}):  # the server submits another one
+            self._refused(self.verifier, guard_payment, entry, "on_submit")
+        with preserve_workflow_flags(RELEASING, values={RELEASING: ("Journal Entry", entry.name)}):
+            self._as(self.verifier, guard_payment, entry, "on_submit")
+
+    def test_what_lowers_a_suppliers_debt_needs_a_second_person(self):
+        supplier = self._supplier()
+        list(self._payments(supplier, None))
+        entry = self._journal(supplier, None)
+        entry.accounts[1].account = None  # no money leaves
+        entry.update({"owner": self.finance})
+        entry._doc_before_save = frappe.copy_doc(entry)
         self._refused(self.finance, guard_payment, entry, "on_submit")
         self._as(self.verifier, guard_payment, entry, "on_submit")
-        entry.accounts[0].debit_in_account_currency = entry.accounts[1].credit_in_account_currency = 900  # changed in the call that submits it
+        entry.accounts[0].debit_in_account_currency = 900  # changed in the call that submits it
         self._refused(self.verifier, guard_payment, entry, "on_submit")
 
     def test_a_refused_payment_leaves_a_line_that_outlives_the_rollback(self):
