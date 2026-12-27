@@ -10,7 +10,7 @@ Status: enforced in application APIs and DocType controllers; runtime verificati
 | Final owner approval of financial disclosure/settlement | EGID Owner | Finance Officer, System Manager, Project Manager, Verification Officer, Brokerage Officer, Read Only Auditor |
 | Project execution and ordinary project workflow | EGID Project Manager | System Manager, Owner, Finance Officer, Verification Officer, Brokerage Officer, Read Only Auditor |
 | Brokerage case, offer, viewing, and deal execution | EGID Brokerage Officer | System Manager, Owner, Finance Officer, Project Manager, Verification Officer, Read Only Auditor |
-| Brokerage mandate activation ([open question](security/DEAL_CHAIN.md#what-stays-open)) | System Manager (separate approver) | Brokerage Officer, Owner, Finance Officer, Project Manager, Verification Officer, Read Only Auditor |
+| Brokerage mandate activation. The broker who sent it needs an [account that the owner confirmed](security/MONEY_SEATS.md) | System Manager (separate approver) | Brokerage Officer, Owner, Finance Officer, Project Manager, Verification Officer, Read Only Auditor |
 | Independent verification and approval | EGID Verification Officer | System Manager, Owner, Finance Officer, Project Manager, Brokerage Officer, Read Only Auditor |
 | License preparation | Project Manager or Verification Officer | System Manager, Owner, Finance Officer; combined PM + Verifier is denied |
 | Expert certification, public listing, login linkage | Verification Officer only | System Manager, Owner, Finance Officer, Project Manager, Brokerage Officer, Read Only Auditor |

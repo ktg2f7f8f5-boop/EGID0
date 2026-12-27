@@ -10,7 +10,7 @@
 | Step | Writes | Decides | What is fixed from then on |
 |---|---|---|---|
 | Asset is published | verification officer | project manager, then the owner | everything the owner saw, with the place on the map |
-| Mandate | brokerage officer | system manager ([open](#what-stays-open)) | all its terms, from the moment it is sent |
+| Mandate | brokerage officer | system manager | all its terms, from the moment it is sent |
 | Offer | brokerage officer | the same person ([open](#what-stays-open)) | price and terms, once accepted |
 | Deal | brokerage officer | the same person ([open](#what-stays-open)) | the price is the accepted one |
 | Commission | finance officer | calculated from the mandate and the deal | amount, rate, invoice and payment details |
@@ -26,6 +26,7 @@
 - **Receipt.** Whoever wrote it does not confirm it. A payment that is already recorded for another commission needs that commission's number in the note.
 - **Published asset.** Price, area, texts and place change only after a pause. The owner approves again. Licence state, sources and the internal note can change at any time.
 - **The owner.** Every decision needs a [confirmed account](MONEY_SEATS.md), also on contract texts, awards and publications. So does every step of finance on commissions and consultations.
+- **The broker.** Sending a mandate, accepting an offer and completing a deal need a confirmed account too. The approver of mandates also administers accounts. Without this rule that person could make a broker and approve its mandate alone.
 
 The management page counts completed deals without a commission record, and published assets that are already sold.
 
@@ -33,6 +34,5 @@ The management page counts completed deals without a commission record, and publ
 
 | Way | Why it is open | Who decides |
 |---|---|---|
-| Somebody who administers accounts makes a broker account, writes a mandate with a low commission, and approves it alone | [EGID-SECURITY-SOD.md](../EGID-SECURITY-SOD.md) gives this approval to the system manager. The check shows this way on every run as STILL OPEN | the owner: should the owner approve mandates instead? |
 | One broker writes the offer, accepts it and completes the deal. Nobody else confirms that the price is the real one | the only proof is the agreement's reference, typed by hand | the owner: should a second person compare the signed contract? |
 | Broker and client agree outside EGID and close the case as lost | no software sees it | commission terms and protection period in the contract |

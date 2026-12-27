@@ -22,6 +22,7 @@ Each attack ran on the unrepaired code first. 29 of them changed the database. T
 | One finance officer confirms the receipt that the same person wrote | nobody compared them | another officer |
 | One transfer counts for two commissions, and nobody notices | the reference was compared within one commission only | the other commission's number has to be in the note |
 | An administrator who takes the owner's account approves contract texts and publications | seats covered payments only | every decision of the owner needs a seat |
+| An administrator of accounts makes a broker, or takes one over, and approves its mandate alone | the same person makes accounts and approves mandates | the owner confirms each broker's account once |
 | Price, area, texts and place of a published asset change without the owner | only the steps were guarded | a pause and a new approval |
 | Refusals in a sale left no record, and `frappe.client.bulk_update` hid refusals of payments too | the record covered payments, and one bulk action | both covered |
 
@@ -46,7 +47,7 @@ Now the asset is locked first, and the second one is told that it was already so
 
 ## What stays open
 
-- **Two decisions of the owner:** who approves mandates, and whether a second person compares the signed contract. The first is shown on every run as STILL OPEN.
+- **A decision of the owner:** whether a second person compares the signed contract before a deal counts as complete.
 - No outside penetration test. No journey was accepted by a real user.
 - Commission rates and contract texts wait for the lawyer and the owner.
 

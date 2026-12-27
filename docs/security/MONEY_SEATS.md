@@ -5,8 +5,9 @@
 **State:** TESTED by its own authors, on synthetic data. Not VERIFIED by anyone independent.
 
 Somebody who administers accounts can set the owner's password or give the owner role to an account of their own. All approvals then come from one person.
-So each step of a payment also asks for an `EGID Money Seat`. This holds for owners, finance officers and verification officers.
+So each step of a payment also asks for an `EGID Money Seat`. This holds for owners, finance officers, verification officers and brokers.
 The owner needs it for **every** decision, and finance for commissions and consultations too.
+A broker needs it to send a mandate, accept an offer and complete a deal, not for the daily work.
 
 ## Getting a seat
 
@@ -37,4 +38,4 @@ A session counts only when it was opened with the password: not by acting as som
 
 - **An owner who confirms a code from somebody they do not know** gives the seat away.
 - **Whoever holds the server** can confirm a seat, change the code or read the key of the site. Such a seat says `server console`.
-- Decisions of the project manager, the broker, the system manager, and of verification outside money still depend on roles alone.
+- Decisions of the project manager, the system manager, and of verification outside money still depend on roles alone.

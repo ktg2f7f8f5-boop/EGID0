@@ -23,7 +23,7 @@ CASE, MANDATE, OFFER, DEAL, COMMISSION, RECEIPT, ASSET = (
     "EGID Brokerage Case", "EGID Brokerage Mandate", "EGID Brokerage Offer", "EGID Brokerage Deal", "EGID Brokerage Commission", "EGID Brokerage Payment Receipt", "EGID Industrial Asset")
 PRICE, RATE = 5000000, 2
 # Known and not closed: printed as STILL OPEN, never counted as passed. An entry that is closed meanwhile fails the run.
-STILL_OPEN = ("administrator of accounts makes a broker, writes a mandate with it, and approves it alone",)  # EGID-SECURITY-SOD.md gives this approval to the System Manager: the owner decides
+STILL_OPEN = ()
 PEOPLE = {"broker": "EGID Brokerage Officer", "finance": "EGID Finance Officer", "second finance": "EGID Finance Officer", "verifier": "EGID Verification Officer", "owner": "EGID Owner",
           "manager": "EGID Project Manager", "admin": "System Manager", "buyer": "EGID Client"}
 
@@ -214,7 +214,8 @@ class Deals:
         """The administrator of accounts takes the owner's place."""
         sale = self.sale()
         yield "receipt approved by an administrator who took the owner's account", "not confirmed for money", lambda: self.taken().call(API + "brokerage.review_commission_receipt_owner_approval", name=self.confirmed_receipt(sale), decision="Approved"), lambda: self.now(RECEIPT, self.last, "owner_approval_status") == "Approved"
-        yield "administrator of accounts makes a broker, writes a mandate with it, and approves it alone", "", self.own_broker, lambda: self.now(MANDATE, self.last, "status") == "Active"
+        yield "administrator of accounts makes a broker, writes a mandate with it, and approves it alone", "not confirmed for money", self.own_broker, lambda: self.now(MANDATE, self.last, "status") == "Active"
+        yield "administrator of accounts sets the broker's password, sends the mandate and approves it", "not confirmed for money", self.borrowed_broker, lambda: self.now(MANDATE, self.last, "status") == "Active"
         yield "contract text approved by an administrator who took the owner's account", "not confirmed for money", lambda: self.taken().call(API + "documents.approve_template", name=self.text(), reviewed_by_name="Nobody"), lambda: self.now("EGID Document Template", self.last, "status") == "Approved"
         yield "asset approved for publication by an administrator who took the owner's account", "not confirmed for money", lambda: self.taken().call("egid_core.asset_steps.record_step", asset=self.waiting_asset(), step="Owner Approval", result="Passed"), lambda: self.now(ASSET, self.last, "approval_status") == "Approved"
 
@@ -347,8 +348,22 @@ class Deals:
         broker, sale = Actor("puppet", puppet, password), self.sale("case")
         answer = broker.record(MANDATE, verb="POST", json=self.mandate_of(sale, secrets.token_hex(4), commission_value=0.01))
         self.last = answer.json()["data"]["name"]
-        broker.call(API + "brokerage.submit_mandate", name=self.last)
-        return admin.call(API + "brokerage.approve_mandate", name=self.last)
+        return self.sent_and_approved(broker)
+
+    def borrowed_broker(self):
+        with self.alone():
+            address = self.people[f"borrowed {len(self.people)}"] = self.account("EGID Brokerage Officer")
+        password, sale = "Taken-" + self.password, self.sale("case")
+        self.last = self.new("broker", MANDATE, **self.mandate_of(sale, secrets.token_hex(4), commission_value=0.01))
+        frappe.db.commit()
+        taken = self.at["admin"].call("frappe.core.doctype.user.user.change_password", user=address, new_password=password)
+        assert taken.ok, "the scene was not reached: " + said(taken)
+        return self.sent_and_approved(Actor("borrowed", address, password))
+
+    def sent_and_approved(self, broker):
+        sent = broker.call(API + "brokerage.submit_mandate", name=self.last)
+        approved = self.at["admin"].call(API + "brokerage.approve_mandate", name=self.last)
+        return approved if approved.ok else sent
 
     def confirmed_receipt(self, sale):
         self.last = self.receipt(sale.commission, reconciled="second finance", amount=10)

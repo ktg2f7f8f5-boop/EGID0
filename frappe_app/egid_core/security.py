@@ -295,6 +295,9 @@ def require_brokerage_operator(action="brokerage_operation"):
         or has_conflicted_egid_roles(roles)
     ):
         _deny(action, user, roles, "brokerage_operator_role_missing_or_conflicted")
+    from egid_core.money_seats import BROKER_STEPS, require_seat
+    if action in BROKER_STEPS:
+        require_seat(action)
     return user
 
 
