@@ -43,6 +43,7 @@ Every role tried to change every field of each kind of record, in each state tha
 - A closed case could be changed, also who opened it.
 - The approver's own button "Return to Draft" was refused by the server. The first check had tried it as the broker only.
 - A case could not be closed as lost once its asset was paused.
+- **The public site showed only the fifty newest assets.** The fifty-first pushed the oldest one out of sight. The clean run and GitHub run 52185404445 found it on `be1eecb7`: the attacks had published 56 assets, and the browser test missed its plot. Every page of the site now loads all of them. The attacks themselves had passed (101 checks).
 
 ## Faults of the check itself
 
