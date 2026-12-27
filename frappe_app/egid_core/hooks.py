@@ -41,6 +41,7 @@ permission_query_conditions = {
     "EGID Asset Inquiry": "egid_core.permissions.asset_inquiry_query",
     "EGID Service Request": "egid_core.permissions.service_request_query",
     "EGID Request Message": "egid_core.permissions.staff_record_query",
+    "EGID Company Message": "egid_core.permissions.staff_record_query",
     "EGID Client Requirement": "egid_core.permissions.staff_record_query",
     "EGID Expert Session": "egid_core.permissions.expert_session_query",
     "EGID Expert Availability": "egid_core.permissions.expert_availability_query",
@@ -66,6 +67,7 @@ has_permission = {
     "EGID Asset Inquiry": "egid_core.permissions.asset_inquiry_has_permission",
     "EGID Service Request": "egid_core.permissions.service_request_has_permission",
     "EGID Request Message": "egid_core.permissions.staff_record_has_permission",
+    "EGID Company Message": "egid_core.permissions.staff_record_has_permission",
     "EGID Client Requirement": "egid_core.permissions.staff_record_has_permission",
     "EGID Expert Session": "egid_core.permissions.expert_session_has_permission",
     "EGID Expert Availability": "egid_core.permissions.expert_availability_has_permission",
@@ -110,6 +112,8 @@ doc_events = {
         for doctype, handler in {"EGID Service Request": "on_service_request", "EGID Request Message": "on_request_message",
                                  "EGID Project": "on_project", "EGID Asset Inquiry": "on_asset_inquiry",
                                  "EGID Brokerage Viewing": "on_viewing", "EGID Industrial Asset": "on_asset",
+                                 "EGID Partner Company": "on_partner_company", "EGID Company Assignment": "on_company_assignment",
+                                 "EGID Company Message": "on_company_message",
                                  **dict.fromkeys(CONTRACTING, "on_contracting")}.items()
     },
 }
@@ -148,7 +152,7 @@ doctype_list_js = {
 }
 STEPS = "public/js/egid-record-actions.js"
 doctype_js = {
-    "EGID Request Message": "public/js/egid-request-message.js",
+    "EGID Request Message": ["public/js/egid-request-message.js", STEPS],
     "EGID Service Request": ["public/js/egid-service-request.js", STEPS],
     "EGID Project": "public/js/egid-project.js",
     "EGID Industrial Asset": "public/js/egid-industrial-asset.js",
@@ -167,6 +171,6 @@ doctype_js = {
         "EGID Brokerage Commission", "EGID Expert Session", "EGID License Compliance Record",
         "EGID Service Catalog Item", "EGID Finance Policy", "EGID Document Template",
         "EGID Site Item", "EGID Session Review", "EGID Project Stage Template", "EGID Operating Workflow Template",
-        *CONTRACTING,
+        "EGID Partner Company", "EGID Company Assignment", "EGID Company Message", *CONTRACTING,
     )},
 }

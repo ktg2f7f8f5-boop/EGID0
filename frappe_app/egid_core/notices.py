@@ -2,7 +2,8 @@
 import frappe
 from frappe import _
 
-LINKED = ("EGID Service Request", "EGID Request Message", "EGID Project", "EGID Asset Inquiry", "EGID Brokerage Viewing", "EGID Industrial Asset")
+LINKED = ("EGID Service Request", "EGID Request Message", "EGID Project", "EGID Asset Inquiry", "EGID Brokerage Viewing", "EGID Industrial Asset",
+          "EGID Company Assignment", "EGID Company Message")
 CONTRACTING = ("EGID Contractor", "EGID BOQ", "EGID Project Drawing", "EGID Handover Certificate")
 REQUEST_STAFF = ("EGID Project Manager", "EGID Brokerage Officer")
 
@@ -53,7 +54,11 @@ def on_request_message(doc, method=None):
     if doc.get_doc_before_save() is not None and not _changed(doc, "status"):
         return
     request = doc.service_request
-    if doc.kind == "Client Message":
+    if doc.status == "Blocked":
+        _warn_about_contacts(doc, request)
+    elif doc.kind == "Company Reply":
+        _send(doc, [frappe.db.get_value("EGID Service Request", request, "requested_by")], "A company replied to your request {0} through EGID.", request)
+    elif doc.kind == "Client Message":
         if doc.status == "New":
             _send(doc, _staff(*REQUEST_STAFF), "New client message on request {0}", request)
     elif doc.status == "Pending Review":
@@ -66,6 +71,52 @@ def on_request_message(doc, method=None):
     elif doc.status == "Sent":
         owner = frappe.db.get_value("EGID Service Request", request, "requested_by")
         _send(doc, [owner], "EGID replied to your request {0}.", request)
+
+
+def _warn_about_contacts(doc, request):
+    """Staff learn of every blocked message. From the third one in a day by the same person, the owner does too."""
+    _send(doc, _staff(*REQUEST_STAFF), "A message on request {0} was blocked: it carried contact details", request)
+    since = frappe.utils.add_to_date(frappe.utils.now_datetime(), days=-1)
+    if frappe.db.count(doc.doctype, {"author": doc.author, "status": "Blocked", "creation": [">", since]}) >= 3:
+        _send(doc, _staff("EGID Owner"), "Repeated attempts to exchange contact details on request {0}", request)
+
+
+def on_partner_company(doc, method=None):
+    if not _changed(doc, "status"):
+        return
+    if doc.status == "Awaiting Review":
+        _send(doc, _staff("EGID Verification Officer"), "{0} {1} awaits your decision", doc.doctype, doc.name)
+    elif doc.decided_by:
+        _send(doc, {doc.owner, doc.submitted_by}, "{0} {1}: {2}", doc.doctype, doc.name, doc.status)
+
+
+def _company_account(company):
+    return frappe.db.get_value("EGID Partner Company", {"name": company, "status": "Active"}, "account_user")
+
+
+def on_company_assignment(doc, method=None):
+    if not _changed(doc, "status"):
+        return
+    if doc.status == "Awaiting Approval":
+        _send(doc, set(_staff("EGID Owner", "EGID Project Manager")) - {doc.owner, doc.submitted_by}, "{0} {1} awaits your decision", doc.doctype, doc.name)
+        return
+    _send(doc, {doc.owner, doc.submitted_by}, "{0} {1}: {2}", doc.doctype, doc.name, doc.status)
+    if doc.status in ("Open", "Closed"):
+        _send(doc, [_company_account(doc.partner_company)], "EGID assigned you a request: {0}." if doc.status == "Open" else "Assignment {0} was closed.", doc.name)
+
+
+def on_company_message(doc, method=None):
+    if doc.get_doc_before_save() is not None and not _changed(doc, "status"):
+        return
+    request, company = frappe.db.get_value("EGID Company Assignment", doc.assignment, ["service_request", "partner_company"])
+    if doc.status == "Blocked":
+        _warn_about_contacts(doc, request)
+    elif doc.status == "New":
+        _send(doc, _staff(*REQUEST_STAFF), "A company message on request {0} awaits your review", request)
+    elif doc.status == "Returned":
+        _send(doc, [doc.author], "Your message on assignment {0} was returned with a reason", doc.assignment)
+    elif doc.kind == "To Company":
+        _send(doc, [_company_account(company)], "EGID sent you a message on assignment {0}.", doc.assignment)
 
 
 def on_project(doc, method=None):

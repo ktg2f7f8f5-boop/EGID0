@@ -11,6 +11,7 @@ EGID_ROLE_DESCRIPTIONS = {
     "EGID Project Manager": "إدارة دورة المشروع وتنسيق الخدمات والاعتمادات",
     "EGID Consultant": "الخدمات والاستشارات ضمن نطاق الصلاحيات الممنوحة",
     "EGID Expert": "الوصول الخارجي المحدود وفق التكليف",
+    "EGID Company": "حساب شركة يرد على الطلبات المسندة إليه من خلال EGID فقط",
     "EGID Read Only Auditor": "الاطلاع والتدقيق دون صلاحيات تعديل",
     "EGID AI Operations Manager": "إدارة تشغيل وكلاء الذكاء الاصطناعي",
     "EGID AI Agent Supervisor": "الإشراف ومراجعة مهام الوكلاء",
@@ -144,6 +145,7 @@ def get_context():
         "view_asset_review_queue": verifier or system_manager,
         "manage_inquiries": brokerage or system_manager,
         "view_own_portal": client_only,
+        "view_company_portal": bool(active_actor and "EGID Company" in role_set and not has_conflicted_egid_roles(role_set)),
         "view_projects": (
             system_manager or project_manager or verifier or auditor or brokerage or finance or owner
         ),

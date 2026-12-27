@@ -12,7 +12,7 @@ CODE_SECONDS = 600
 MAX_TRIES = 5
 CODES_PER_HOUR = 3
 # Staff accounts reset by email only: a stolen SIM card must never open an internal account.
-PHONE_ROLES = {"EGID Client", "EGID Expert"}
+PHONE_ROLES = {"EGID Client", "EGID Expert", "EGID Company"}
 STAFF_ROLES = (
     "System Manager", "EGID Owner", "EGID Finance Officer", "EGID Project Manager", "EGID Verification Officer",
     "EGID Brokerage Officer", "EGID Consultant", "EGID Read Only Auditor", "EGID AI Operations Manager", "EGID AI Agent Supervisor",

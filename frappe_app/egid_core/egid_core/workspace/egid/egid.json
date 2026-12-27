@@ -55,7 +55,7 @@
    "hidden": 0,
    "is_query_report": 0,
    "onboard": 0,
-   "link_count": 8,
+   "link_count": 11,
    "link_type": "DocType"
   },
   {
@@ -72,6 +72,36 @@
    "type": "Link",
    "label": "EGID Request Message",
    "link_to": "EGID Request Message",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Partner Company",
+   "link_to": "EGID Partner Company",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Company Assignment",
+   "link_to": "EGID Company Assignment",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Company Message",
+   "link_to": "EGID Company Message",
    "link_type": "DocType",
    "hidden": 0,
    "is_query_report": 0,
