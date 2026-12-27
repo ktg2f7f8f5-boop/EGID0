@@ -126,7 +126,9 @@ doc_events = {
 home_page = "index"
 page_renderer = ["egid_core.manifest_renderer.ManifestRenderer", "egid_core.seo.SitemapRenderer", "egid_core.bot_shield.RobotsRenderer"]
 website_route_rules = [{"from_route": "/services/<service_code>", "to_route": "egid-service"}]
-before_request = ["egid_core.bot_shield.guard_request", "egid_core.account_sessions.guard_session"]
+before_login = ["egid_core.sign_in_guard.set_visitor_address"]
+on_login = ["egid_core.sign_in_guard.use_code_once"]
+before_request = ["egid_core.sign_in_guard.set_visitor_address", "egid_core.bot_shield.guard_request", "egid_core.account_sessions.guard_session"]
 auth_hooks = ["egid_core.bot_shield.guard_api_keys", "egid_core.account_sessions.guard_token"]
 after_request = ["egid_core.http_headers.apply"]
 

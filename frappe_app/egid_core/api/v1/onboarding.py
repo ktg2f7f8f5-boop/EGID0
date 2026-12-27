@@ -56,6 +56,11 @@ def _require_reviewer():
     frappe.throw(_("يلزم مسؤول تحقق مخوّل لتنفيذ هذا الإجراء."), frappe.PermissionError)
 
 
+def _allow_role_change(user):
+    """The reviewer has no permission on accounts. This one save, after every check of the step, may change the client role."""
+    user.flags.ignore_permissions = True
+
+
 def _normalise_contact(email=None, phone=None):
     email = (email or "").strip().lower()
     phone = (phone or "").strip()
@@ -309,6 +314,7 @@ def review_client_onboarding(
     if "EGID Client" in set(frappe.get_roles(target_user)):
         frappe.throw(_("الحساب يحمل صلاحية EGID Client بالفعل؛ يلزم فحص سجل الاعتماد السابق."))
 
+    _allow_role_change(user)
     user.add_roles("EGID Client")
     request.identity_verified = 1
     request.verification_method = verification_method
@@ -350,6 +356,7 @@ def suspend_egid_client(target_user, reason):
     user = frappe.get_doc("User", target_user)
     if "EGID Client" not in set(frappe.get_roles(target_user)):
         frappe.throw(_("الحساب لا يحمل صلاحية EGID Client حالياً."))
+    _allow_role_change(user)
     user.remove_roles("EGID Client")
     end_sessions_after_commit(target_user)
 
@@ -391,6 +398,7 @@ def reinstate_egid_client(target_user, reason):
     if "EGID Client" in set(frappe.get_roles(target_user)):
         frappe.throw(_("صلاحية EGID Client مفعّلة بالفعل."))
 
+    _allow_role_change(user)
     user.add_roles("EGID Client")
     request = frappe.get_doc("EGID Client Onboarding", suspended[0].name)
     request.status = "Approved"

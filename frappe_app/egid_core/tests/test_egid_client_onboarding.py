@@ -218,6 +218,7 @@ class TestEGIDClientOnboarding(FrappeTestCase):
             user_type="Website User",
             mobile_no="+201001234567",
             phone="",
+            flags=frappe._dict(),
             add_roles=MagicMock(),
         )
         with (

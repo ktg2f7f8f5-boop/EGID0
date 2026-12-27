@@ -34,7 +34,8 @@
 - The internal assistant answers 200 questions a day per account (`egid_assistant_daily_limit`).
 - Refusals are written to `logs/egid_shield.log` in the site folder.
 - A program that hides its name and uses a real browser passes the name list. A firewall with bot detection in front of the server, two-step sign-in and an independent penetration test are still required.
-- The proxy in front of the server must replace `X-Forwarded-For`, or a visitor can forge an address and avoid the address limit.
+- The address of a visitor is counted from the end of `X-Forwarded-For` (`sign_in_guard.py`). Set `egid_proxy_hops` in `site_config.json` to the number of our own proxies: 1 by default, 2 behind a cloud firewall and the server's proxy. A number that is too high lets a visitor forge an address again. The application port must not be open to the internet.
+- A two-step code signs in once.
 
 ## Required security tests
 - Anonymous access to every protected endpoint is denied.
