@@ -330,11 +330,12 @@ def ask(message, history=None, page_context=None):
             502,
         )
 
+    data = data if isinstance(data, dict) else {}
     answer = data.get("output_text")
     if not isinstance(answer, str) or not answer.strip():
         parts = []
-        for output in data.get("output", []):
-            for item in output.get("content", []):
+        for output in data.get("output") or []:
+            for item in output.get("content") or []:
                 if item.get("type") == "output_text" and isinstance(item.get("text"), str):
                     parts.append(item["text"])
         answer = "\n".join(parts)
@@ -462,9 +463,10 @@ def ask_gemini(message, history=None, page_context=None):
             502,
         )
 
+    data = data if isinstance(data, dict) else {}
     parts = []
-    for candidate in data.get("candidates", []):
-        for part in candidate.get("content", {}).get("parts", []):
+    for candidate in data.get("candidates") or []:
+        for part in (candidate.get("content") or {}).get("parts") or []:
             if isinstance(part.get("text"), str):
                 parts.append(part["text"])
     answer = "\n".join(parts).strip()

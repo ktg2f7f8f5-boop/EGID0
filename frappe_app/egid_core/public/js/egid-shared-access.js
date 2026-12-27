@@ -1,5 +1,5 @@
 /* Frappe Desk actions: the manager approves first, then the owner. */
-frappe.ui.form.on("EGID Shared Access", {
+if (!window.egidSharedAccessActions) for (const doctype of ["EGID Shared Access", "EGID Company Member"]) frappe.ui.form.on(doctype, {
   refresh(frm) {
     if (frm.is_new()) return;
     const manager = frappe.user.has_role("EGID Project Manager");
@@ -8,7 +8,7 @@ frappe.ui.form.on("EGID Shared Access", {
     if (status !== "Draft") frm.disable_form();
     const run = (method, args) => frappe.call({
       method: "egid_core.api.v1.shared_access." + method,
-      args: { name: frm.doc.name, ...args }, freeze: true, callback: () => frm.reload_doc(),
+      args: { name: frm.doc.name, doctype, ...args }, freeze: true, callback: () => frm.reload_doc(),
     });
     const button = (label, action) => frm.add_custom_button(__(label), action, __("EGID Review"));
     const withReason = (title, action) => () => frappe.prompt(
@@ -25,7 +25,9 @@ frappe.ui.form.on("EGID Shared Access", {
     }
     if (status === "Awaiting Owner" && owner) {
       button("Approve access", () => frappe.prompt([
-        { fieldtype: "HTML", options: `<p>${__("This colleague will see a summary of the other account's requests and projects. Approve?")}</p>` },
+        { fieldtype: "HTML", options: `<p>${doctype === "EGID Company Member"
+          ? __("This employee will see the requests and projects of the company, and colleagues will see theirs. Approve?")
+          : __("This colleague will see a summary of the other account's requests and projects. Approve?")}</p>` },
         { fieldname: "conditions_confirmed", label: __("I reviewed the reason and the manager's checks"), fieldtype: "Check", reqd: 1 },
       ], (values) => run("owner_decide", { decision: "Approved", ...values }), __("Approve access")));
       button("Reject access", withReason("Reject access", (reason) => run("owner_decide", { decision: "Rejected", reason })));
@@ -35,3 +37,5 @@ frappe.ui.form.on("EGID Shared Access", {
     }
   },
 });
+// Both forms load this file, so the buttons are registered once.
+window.egidSharedAccessActions = true;

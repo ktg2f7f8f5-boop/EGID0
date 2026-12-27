@@ -166,6 +166,8 @@ def get_context():
         "role_descriptions": {role: _(text) for role, text in EGID_ROLE_DESCRIPTIONS.items()},
         "permission_matrix": permission_matrix,
         "language": frappe.local.lang or "ar",
+        # The person's own details, to fill their request forms.
+        "contact": frappe.db.get_value("User", user, ["full_name", "mobile_no"], as_dict=True) if authenticated else None,
         "capabilities": capabilities,
         # Same-origin clients send this header on every write; guests have no session token.
         "csrf_token": get_csrf_token() if authenticated else None,

@@ -18,6 +18,26 @@ if (!window.egidRecordActions) {
     fields: (doc) => [pick("status", "Status", next[doc.status]), ...(extra || [])],
   });
 
+  const submit = (doctype, statuses) => ({ label: "Submit for Approval", method: "contracting.submit_for_review", roles: MANAGER, args: { doctype },
+    when: (doc) => statuses.includes(doc.status) });
+  const ruling = () => [pick("decision", "Decision", ["Approved", "Returned"]), field("note", "Note", "Small Text", optional)];
+  const compareBids = (doc) => frappe.call({ method: "egid_core.api.v1.contracting.compare_bids", type: "GET", args: { name: doc.name } }).then(({ message }) => {
+    const safe = (value) => frappe.utils.escape_html(String(value));
+    const bids = message.bids, number = (value) => format_number(value, null, 2);
+    const row = (title, cells) => `<tr><th>${title}</th>${cells.map((cell) => `<td>${cell}</td>`).join("")}</tr>`;
+    const lowest = (item) => Math.min(...Object.values(item.prices).filter(Boolean));
+    const why = (bid) => bid.unpriced_items ? __("{0} items not priced", [bid.unpriced_items]) : !bid.qualified ? __("Not qualified") : __("Bid expired");
+    frappe.msgprint({ title: __("Compare Bids"), wide: true, message: !bids.length ? __("No bids are recorded yet.") : `
+      <div class="table-responsive"><table class="table table-bordered table-sm"><thead>${row(__("Contractor"), bids.map((bid) => `<b>${safe(bid.contractor_name)}</b><br>${safe(bid.name)}`))}</thead><tbody>
+      ${row(__("Score out of 100"), bids.map((bid) => bid.score === null ? `<span class="text-danger">${why(bid)}</span>` : `<b>${bid.score}</b>`))}
+      ${row(`${__("Total")} (${safe(message.currency)})`, bids.map((bid) => number(bid.total)))}
+      ${row(__("Duration in Days"), bids.map((bid) => bid.duration_days))}${row(__("Warranty in Months"), bids.map((bid) => bid.warranty_months))}
+      ${row(__("Technical Score"), bids.map((bid) => bid.technical_score))}
+      ${message.items.map((item) => row(`${safe(item.item_code)} · ${safe(item.description)}<br><small>${item.quantity} ${safe(item.unit)}</small>`,
+    bids.map((bid) => item.prices[bid.name] ? (item.prices[bid.name] === lowest(item) ? `<b>${number(item.prices[bid.name])} ✓</b>` : number(item.prices[bid.name])) : "—"))).join("")}
+      </tbody></table></div><p class="text-muted">${__("✓ marks the lowest price of an item. The score advises only; the manager proposes and the owner decides.")}</p>` });
+  });
+
   const ACTIONS = {
     "EGID Asset Inquiry": [
       { label: "Open Brokerage Case", method: "brokerage.open_case_from_inquiry", roles: BROKER, key: "inquiry", opens: "EGID Brokerage Case",
@@ -98,6 +118,11 @@ if (!window.egidRecordActions) {
           field("scheduled_end", "Scheduled End", "Datetime", { default: doc.scheduled_end, ...optional }),
           pick("session_mode", "Session Mode", ["Online", "In Person", "Phone"], { default: doc.session_mode, ...optional })] },
     ],
+    "EGID Session Review": [
+      { label: "Publish", method: "experts.decide_review", roles: [...MANAGER, ...VERIFIER], args: { decision: "Published" }, when: (doc) => doc.status !== "Published" },
+      { label: "Hide", method: "experts.decide_review", roles: [...MANAGER, ...VERIFIER], args: { decision: "Hidden" }, when: (doc) => doc.status !== "Hidden",
+        fields: () => [field("reason", "Reason", "Small Text")] },
+    ],
     "EGID License Compliance Record": [
       move("compliance.transition_license_compliance_record", [...MANAGER, ...VERIFIER], {
         Identified: ["Preparing", "On Hold", "Not Required"], Preparing: ["Submitted", "On Hold", "Not Required"],
@@ -130,6 +155,31 @@ if (!window.egidRecordActions) {
       { label: "Approve", method: "documents.approve_template", roles: OWNER, when: (doc) => doc.status === "Draft",
         fields: () => [field("reviewed_by_name", "Reviewed by Lawyer", "Data")] },
       { label: "Retire", method: "documents.retire_template", roles: OWNER, when: (doc) => doc.status === "Approved" },
+    ],
+    "EGID Contractor": [
+      submit("EGID Contractor", ["Draft", "Rejected", "Suspended", "Qualified"]),
+      { label: "Review Contractor", method: "contracting.review_contractor", roles: VERIFIER, when: (doc) => doc.status === "Awaiting Review",
+        fields: () => [pick("decision", "Decision", ["Qualified", "Rejected"]), field("qualified_until", "Qualified Until", "Date", optional), field("note", "Note", "Small Text")] },
+      { label: "Suspend", method: "contracting.suspend_contractor", roles: MANAGER, when: (doc) => doc.status === "Qualified", fields: () => [field("note", "Reason", "Small Text")] },
+    ],
+    "EGID BOQ": [
+      { label: "Issue to Contractors", method: "contracting.issue_boq", roles: MANAGER, when: (doc) => doc.status === "Draft" },
+      { label: "New Bid", roles: MANAGER, when: (doc) => doc.status === "Issued", run: (doc) => frappe.new_doc("EGID Contractor Bid", { boq: doc.name }) },
+      { label: "Compare Bids", roles: [...MANAGER, ...OWNER, ...VERIFIER, "EGID Read Only Auditor"], when: (doc) => doc.status !== "Draft", run: compareBids },
+      { label: "Propose Award", method: "contracting.propose_award", roles: MANAGER, when: (doc) => doc.status === "Issued",
+        fields: (doc) => [field("bid", "Bid", "Link", { options: "EGID Contractor Bid", get_query: () => ({ filters: { boq: doc.name } }) }), field("reason", "Reason", "Small Text")] },
+      { label: "Decide Award", method: "contracting.decide_award", roles: OWNER, when: (doc) => doc.status === "Awaiting Owner", fields: ruling },
+      { label: "Cancel Bill", method: "contracting.cancel_boq", roles: MANAGER, when: (doc) => ["Draft", "Issued"].includes(doc.status), fields: () => [field("note", "Reason", "Small Text")] },
+    ],
+    "EGID Project Drawing": [
+      submit("EGID Project Drawing", ["Draft", "Returned"]),
+      { label: "Review Drawing", method: "contracting.review_drawing", roles: VERIFIER, when: (doc) => doc.status === "Awaiting Review", fields: ruling },
+      { label: "New Revision", roles: MANAGER, when: (doc) => ["Approved", "Superseded"].includes(doc.status), run: (doc) => frappe.new_doc("EGID Project Drawing", {
+        project: doc.project, drawing_number: doc.drawing_number, drawing_title: doc.drawing_title, discipline: doc.discipline }) },
+    ],
+    "EGID Handover Certificate": [
+      submit("EGID Handover Certificate", ["Draft", "Returned"]),
+      { label: "Decide Handover", method: "contracting.decide_handover", roles: OWNER, when: (doc) => doc.status === "Awaiting Owner", fields: ruling },
     ],
     "EGID Site Item": [
       { label: "Approve Content", method: "site_content.approve_item", roles: OWNER, when: (doc) => doc.review_status === "Under Review" },

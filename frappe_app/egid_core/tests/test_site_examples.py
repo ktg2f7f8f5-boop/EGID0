@@ -27,7 +27,7 @@ class TestSiteExamples(FrappeTestCase):
         added = api.restore_examples()["added"]
         rows = site_content.build_payload()["examples"]
         self.assertEqual(len(rows), added)
-        self.assertEqual({row.kind for row in rows}, {"Opportunity", "Supplier", "Room", "Deal", "Request"})
+        self.assertEqual({row.kind for row in rows}, {"Opportunity", "Supplier", "Room", "Deal", "Request", "Expert"})
         doc = frappe.get_doc("EGID Site Example", rows[0].name)
         doc.title_en = "Edited"
         doc.save()

@@ -58,10 +58,17 @@ def _own_request(service_request, action):
     from egid_core.security import require_egid_client
 
     user = require_egid_client(action)
-    status = frappe.db.get_value("EGID Service Request", {"name": str(service_request or ""), "requested_by": user}, "status")
-    if not status:
+    row = frappe.db.get_value("EGID Service Request", str(service_request or ""), ["requested_by", "status"], as_dict=True)
+    if not row or (row.requested_by != user and not _company_reply(user, row.requested_by)):
         frappe.throw(_("This request was not found in your account."), frappe.PermissionError)
-    return user, status
+    return user, row.status
+
+
+def _company_reply(user, owner):
+    """A colleague of the same company, approved by the manager and the owner to follow its conversations."""
+    from egid_core.api.v1.shared_access import colleagues
+
+    return bool(colleagues(user).get(owner, {}).get("reply"))
 
 
 @frappe.whitelist(methods=["GET"])

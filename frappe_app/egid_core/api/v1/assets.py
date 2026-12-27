@@ -123,7 +123,9 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
                  industrial_activity=None):
     """Authenticated client submission. New assets are always unpublished and pending review."""
     from egid_core.security import limit_submissions, require_egid_client
+    from egid_core.control_center import require_open
     require_egid_client("industrial_asset_submission")
+    require_open("Opportunities")
     limit_submissions("asset")
 
     asset_title = _clean_text(asset_title, _("Asset title"), MAX_TITLE_LENGTH, required=True)
@@ -149,12 +151,12 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
         "أرض": "Industrial Land", "أرض صناعية": "Industrial Land",
         "مشروع كامل": "Full Project", "فرصة متاحة": "Opportunity",
     }
-    transaction_type_map = {"بيع": "Sale", "إيجار": "Lease", "شراكة": "Investment"}
+    transaction_type_map = {"بيع": "Sale", "إيجار": "Lease", "شراكة": "Investment", "حق انتفاع": "Usufruct"}
     asset_type = asset_type_map.get(asset_type, asset_type)
     transaction_type = transaction_type_map.get(transaction_type, transaction_type)
     if asset_type not in ("Industrial Land", "Factory", "Warehouse", "Workshop", "Full Project", "Opportunity"):
         frappe.throw(_("Unsupported industrial asset type."))
-    if transaction_type and transaction_type not in ("Sale", "Lease", "Investment"):
+    if transaction_type and transaction_type not in ("Sale", "Lease", "Investment", "Usufruct"):
         frappe.throw(_("Unsupported transaction type."))
 
     try:
@@ -331,7 +333,9 @@ def submit_inquiry(asset, subject, contact_name, contact_phone, contact_email=No
                    contact_data_consent=0, inquiry_kind="Inquiry", preferred_date=None,
                    preferred_contact_window="Flexible"):
     from egid_core.security import limit_submissions, require_egid_client
+    from egid_core.control_center import require_open
     require_egid_client("industrial_asset_inquiry_submission")
+    require_open("Opportunities")
     limit_submissions("inquiry")
     if str(contact_data_consent).lower() not in ("1", "true", "yes"):
         frappe.throw(_("Consent to store contact details is required before submitting an inquiry."))

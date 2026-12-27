@@ -25,6 +25,14 @@
       "read_only": 1
     },
     {
+      "fieldname": "preferred_expert",
+      "label": "Preferred Expert",
+      "fieldtype": "Link",
+      "options": "EGID Expert Profile",
+      "fetch_from": "service_request.preferred_expert",
+      "read_only": 1
+    },
+    {
       "fieldname": "expert_profile",
       "label": "Approved Expert Profile",
       "fieldtype": "Link",

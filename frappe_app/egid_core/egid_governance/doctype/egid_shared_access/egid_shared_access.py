@@ -11,6 +11,8 @@ WORKFLOW_FIELDS = ("status", "manager_approved_by", "manager_approved_on", "owne
 class EGIDSharedAccess(Document):
     """One colleague may view another's requests and projects, once the manager and the owner both agree."""
 
+    ACCOUNT_FIELDS = ("records_account", "viewer_account")
+
     def validate(self):
         if getattr(frappe.flags, "egid_shared_access_action", False):
             return
@@ -24,7 +26,7 @@ class EGIDSharedAccess(Document):
                 self.set(field, None)
         elif previous.status != "Draft" or any((self.get(field) or None) != (previous.get(field) or None) and self.has_value_changed(field) for field in WORKFLOW_FIELDS):
             frappe.throw(_("Shared access can only change through its approval actions."), frappe.PermissionError)
-        for field in ("records_account", "viewer_account"):
+        for field in self.ACCOUNT_FIELDS:
             self.set(field, (self.get(field) or "").strip().lower())
         self.check_accounts()
 

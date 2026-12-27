@@ -1,4 +1,4 @@
-"""Scheduled in-app reminders: licences that are about to expire, and confirmed consultations that are about to start."""
+"""Scheduled in-app reminders: expiring licences, late project steps, and consultations about to start."""
 import frappe
 from frappe import _
 from frappe.utils import add_days, add_to_date, date_diff, getdate, now_datetime
@@ -42,3 +42,19 @@ def consultation_start(now=None):
         row.doctype = "EGID Service Request"
         _remind(row, [row.requested_by, row.assigned_to], "Your consultation {0} starts at {1}.", row.name,
                 row.requested_consultation_datetime.strftime("%Y-%m-%d %H:%M"))
+
+
+def late_steps(today=None):
+    """Tell the project manager once about each step that passed its date and is still open."""
+    today = getdate(today)
+    projects = {row.name: row for row in frappe.get_all(
+        "EGID Project", filters={"project_status": ["in", ["Active", "Under Review", "On Hold"]]}, fields=["name", "project_manager"], limit=0)}
+    rows = frappe.get_all("EGID Project Milestone", filters={
+        "parenttype": "EGID Project", "parent": ["in", list(projects) or [""]], "target_date": ["<", today],
+        "status": ["in", ["Not Started", "In Progress", "Blocked"]]}, fields=["parent", "step_code", "target_date"], limit=0)
+    staff = _staff("EGID Project Manager") if rows else []
+    for row in rows:
+        project = projects[row.parent]
+        project.doctype = "EGID Project"
+        _remind(project, [project.project_manager] if project.project_manager else staff,
+                "Step {0} in project {1} passed its date {2}.", row.step_code, project.name, str(row.target_date))

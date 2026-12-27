@@ -21,7 +21,7 @@
       "fieldname": "request_type",
       "label": "Request Type",
       "fieldtype": "Select",
-      "options": "Service Request\nConsultation\nIndustrial Opportunity\nProduct Quotation\nComplaint\nPersonal Data Request\nExpert or Supplier Application",
+      "options": "Service Request\nConsultation\nIndustrial Opportunity\nProduct Quotation\nComplaint\nPersonal Data Request\nExpert or Supplier Application\nPartnership or Investment",
       "reqd": 1,
       "in_list_view": 1
     },
@@ -37,6 +37,12 @@
       "label": "Requested Service",
       "fieldtype": "Link",
       "options": "EGID Service Catalog Item"
+    },
+    {
+      "fieldname": "preferred_expert",
+      "label": "Preferred Expert",
+      "fieldtype": "Link",
+      "options": "EGID Expert Profile"
     },
     {
       "fieldname": "store_product",

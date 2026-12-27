@@ -1,0 +1,16 @@
+{
+ "doctype": "Page",
+ "name": "egid-management",
+ "page_name": "egid-management",
+ "title": "Management Dashboard",
+ "module": "EGID Core",
+ "standard": "Yes",
+ "system_page": 0,
+ "roles": [
+  {"role": "EGID Owner"},
+  {"role": "System Manager"},
+  {"role": "EGID Project Manager"},
+  {"role": "EGID Read Only Auditor"}
+ ],
+ "icon": "chart-line"
+}

@@ -1,0 +1,40 @@
+{
+ "doctype": "DocType",
+ "name": "EGID Handover Snag",
+ "module": "EGID Projects",
+ "custom": 0,
+ "istable": 1,
+ "track_changes": 0,
+ "fields": [
+  {
+   "fieldname": "description",
+   "label": "Description",
+   "fieldtype": "Small Text",
+   "reqd": 1,
+   "columns": 5,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "due_on",
+   "label": "Due On",
+   "fieldtype": "Date",
+   "columns": 2,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "resolved",
+   "label": "Resolved",
+   "fieldtype": "Check",
+   "columns": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "resolution_note",
+   "label": "Resolution Note",
+   "fieldtype": "Small Text",
+   "columns": 2,
+   "in_list_view": 1
+  }
+ ],
+ "permissions": []
+}

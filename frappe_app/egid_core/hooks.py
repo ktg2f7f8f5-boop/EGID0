@@ -1,4 +1,5 @@
 from egid_core.governance import GOVERNED
+from egid_core.notices import CONTRACTING
 
 app_name = "egid_core"
 app_title = "EGID Core"
@@ -86,13 +87,14 @@ add_to_apps_screen = [
 ]
 
 scheduler_events = {
-    "daily": ["egid_core.reminders.licence_expiry"],
+    "daily": ["egid_core.reminders.licence_expiry", "egid_core.reminders.late_steps"],
     "cron": {"*/5 * * * *": ["egid_core.reminders.consultation_start"]},
 }
 
 doc_events = {
     # Covers every upload route, including Frappe's own upload_file endpoint.
     "File": {"before_insert": "egid_core.security.restrict_file_upload"},
+    "User": {"validate": "egid_core.account_phone.normalize_user_phone"},
     # Every EGID record writes its steps to the append-only governance log.
     **{
         doctype: {"on_update": "egid_core.governance.record_save", "after_delete": "egid_core.governance.record_delete"}
@@ -104,7 +106,8 @@ doc_events = {
                   "after_delete": "egid_core.governance.record_delete"}
         for doctype, handler in {"EGID Service Request": "on_service_request", "EGID Request Message": "on_request_message",
                                  "EGID Project": "on_project", "EGID Asset Inquiry": "on_asset_inquiry",
-                                 "EGID Brokerage Viewing": "on_viewing"}.items()
+                                 "EGID Brokerage Viewing": "on_viewing",
+                                 **dict.fromkeys(CONTRACTING, "on_contracting")}.items()
     },
 }
 
@@ -128,6 +131,7 @@ web_include_js = [
     "/assets/egid_core/js/egid-portal-rc7-catalog.js",
     "/assets/egid_core/portal/frontend/egid-frappe-client.js",
     "/assets/egid_core/portal/frontend/egid-site-content.js",
+    "/assets/egid_core/js/egid-login.js",
 ]
 web_include_css = ["/assets/egid_core/css/egid-portal-rc7-catalog.css"]
 
@@ -142,8 +146,12 @@ doctype_js = {
     "EGID Project": "public/js/egid-project.js",
     "EGID Industrial Asset": "public/js/egid-industrial-asset.js",
     "EGID Classification": "public/js/egid-classification.js",
+    "EGID Control Center": "public/js/egid-control-center.js",
+    "User": "public/js/egid-user.js",
+    "EGID Client Requirement": "public/js/egid-client-requirement.js",
     "EGID Store Product": "public/js/egid-store-product.js",
     "EGID Shared Access": "public/js/egid-shared-access.js",
+    "EGID Company Member": "public/js/egid-shared-access.js",
     "EGID Brokerage Payment Receipt": "public/js/egid-brokerage-payment-receipt.js",
     "EGID Client Onboarding": "public/js/egid-client-onboarding.js",
     **{doctype: STEPS for doctype in (
@@ -151,6 +159,7 @@ doctype_js = {
         "EGID Brokerage Viewing", "EGID Brokerage Offer", "EGID Brokerage Deal",
         "EGID Brokerage Commission", "EGID Expert Session", "EGID License Compliance Record",
         "EGID Service Catalog Item", "EGID Finance Policy", "EGID Document Template",
-        "EGID Site Item", "EGID Project Stage Template", "EGID Operating Workflow Template",
+        "EGID Site Item", "EGID Session Review", "EGID Project Stage Template", "EGID Operating Workflow Template",
+        *CONTRACTING,
     )},
 }

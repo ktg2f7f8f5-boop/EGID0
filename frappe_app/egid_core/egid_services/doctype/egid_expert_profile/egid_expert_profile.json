@@ -17,6 +17,11 @@
       "in_list_view": 1
     },
     {
+      "fieldname": "name_en",
+      "label": "English Name",
+      "fieldtype": "Data"
+    },
+    {
       "fieldname": "provider_type",
       "label": "Provider Type",
       "fieldtype": "Select",
@@ -64,6 +69,52 @@
       "fieldname": "governorate",
       "label": "Governorate",
       "fieldtype": "Data"
+    },
+    {
+      "fieldname": "public_section",
+      "label": "Public Page",
+      "fieldtype": "Section Break",
+      "description": "Visitors see this after the profile is approved and its public listing is turned on. Contact details stay hidden."
+    },
+    {
+      "fieldname": "photo",
+      "label": "Photo",
+      "fieldtype": "Attach Image"
+    },
+    {
+      "fieldname": "specialties_en",
+      "label": "English Specialties",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "profile_summary_en",
+      "label": "English Profile Summary",
+      "fieldtype": "Text"
+    },
+    {
+      "fieldname": "years_of_experience",
+      "label": "Years of Experience",
+      "fieldtype": "Int"
+    },
+    {
+      "fieldname": "hourly_rate",
+      "label": "Hourly Rate",
+      "fieldtype": "Float",
+      "precision": "2",
+      "description": "Empty shows that the price is given on request."
+    },
+    {
+      "fieldname": "rate_currency",
+      "label": "Rate Currency",
+      "fieldtype": "Select",
+      "options": "EGP\nUSD\nEUR",
+      "default": "EGP"
+    },
+    {
+      "fieldname": "works",
+      "label": "Previous Work",
+      "fieldtype": "Table",
+      "options": "EGID Expert Work"
     },
     {
       "fieldname": "provider_user",

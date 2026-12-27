@@ -1,0 +1,43 @@
+{
+ "doctype": "DocType",
+ "name": "EGID BOQ Item",
+ "module": "EGID Projects",
+ "custom": 0,
+ "istable": 1,
+ "track_changes": 0,
+ "fields": [
+  {
+   "fieldname": "item_code",
+   "label": "Item Code",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "columns": 2,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "description",
+   "label": "Description",
+   "fieldtype": "Small Text",
+   "reqd": 1,
+   "columns": 4,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "unit",
+   "label": "Unit",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "columns": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "quantity",
+   "label": "Quantity",
+   "fieldtype": "Float",
+   "reqd": 1,
+   "columns": 2,
+   "in_list_view": 1
+  }
+ ],
+ "permissions": []
+}
