@@ -148,6 +148,18 @@ class TestAccountSecurity(FrappeTestCase):
         self.assertRaises(frappe.ValidationError, api.use_recovery_code, step, codes[1])
         self.assertRaises(frappe.ValidationError, api.use_recovery_code, self._password_step(user), codes[0])
 
+    def test_two_requests_at_once_cannot_both_use_a_code(self):
+        from frappe import twofactor
+
+        user = self._staff()
+        frappe.set_user(user)
+        code = api.create_recovery_codes()["codes"][0]
+        stale = twofactor.get_default(user + "_recovery")
+        first, second = self._password_step(user), self._password_step(user)
+        api.use_recovery_code(first, code)
+        with patch.object(twofactor, "get_default", return_value=stale):
+            self.assertRaises(frappe.ValidationError, api.use_recovery_code, second, code)
+
     def test_guessing_recovery_codes_stops(self):
         user = self._staff()
         frappe.set_user(user)
@@ -175,3 +187,6 @@ class TestAccountSecurity(FrappeTestCase):
         self.assertIsNone(get_default(user + "_recovery"))
         frappe.set_user("Administrator")
         self.assertTrue(frappe.db.exists("Comment", {"reference_doctype": "User", "reference_name": user, "content": ["like", f"%{owner}%"]}))
+        entry = frappe.get_last_doc("EGID Governance Log", {"record_type": "User", "record_name": user})
+        self.assertEqual((entry.user, entry.reason_recorded), (owner, 1))
+        self.assertIn("Reset by another person", entry.changes)
