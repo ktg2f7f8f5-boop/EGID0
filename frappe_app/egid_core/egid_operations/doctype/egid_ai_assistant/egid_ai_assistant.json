@@ -1,0 +1,219 @@
+{
+ "doctype": "DocType",
+ "name": "EGID AI Assistant",
+ "module": "EGID Operations",
+ "custom": 0,
+ "istable": 0,
+ "track_changes": 1,
+ "autoname": "format:EGID-AI-{#####}",
+ "title_field": "title_ar",
+ "show_title_field_in_link": 1,
+ "search_fields": "title_en,kind,provider",
+ "sort_field": "sort_order",
+ "sort_order": "ASC",
+ "fields": [
+  {
+   "fieldname": "title_ar",
+   "label": "Arabic Title",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "title_en",
+   "label": "English Title",
+   "fieldtype": "Data",
+   "reqd": 1
+  },
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "options": "Draft\nAwaiting Approval\nEnabled\nReturned\nDisabled",
+   "default": "Draft",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "kind",
+   "label": "Kind",
+   "fieldtype": "Select",
+   "options": "Visitor Guide\nPersonal Assistant\nAgent",
+   "default": "Personal Assistant",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "provider",
+   "label": "Engine",
+   "fieldtype": "Select",
+   "options": "EGID Knowledge\nOpenAI\nGemini",
+   "default": "EGID Knowledge",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "EGID Knowledge answers from the ready answers only. The others need a key on the server."
+  },
+  {
+   "fieldname": "model",
+   "label": "Model Name",
+   "fieldtype": "Data",
+   "depends_on": "eval:doc.provider !== 'EGID Knowledge'",
+   "description": "Leave it empty to use the model set on the server."
+  },
+  {
+   "fieldname": "sort_order",
+   "label": "Order",
+   "fieldtype": "Int",
+   "default": "0"
+  },
+  {
+   "fieldname": "work_section",
+   "label": "Work",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "purpose_ar",
+   "label": "Arabic Purpose",
+   "fieldtype": "Small Text",
+   "reqd": 1
+  },
+  {
+   "fieldname": "purpose_en",
+   "label": "English Purpose",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "mission",
+   "label": "Mission",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "deliverables",
+   "label": "Deliverables",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "boundaries",
+   "label": "Boundaries",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "instructions",
+   "label": "Extra Instructions",
+   "fieldtype": "Text",
+   "description": "They add to the fixed safety rules and never replace them. Do not write passwords, keys or client data here."
+  },
+  {
+   "fieldname": "control_section",
+   "label": "Control",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "human_manager",
+   "label": "Human Manager",
+   "fieldtype": "Link",
+   "options": "User",
+   "description": "Required for an outside engine. The person answers for what the assistant writes."
+  },
+  {
+   "fieldname": "daily_limit",
+   "label": "Questions per Person per Day",
+   "fieldtype": "Int",
+   "default": "0",
+   "non_negative": 1,
+   "description": "0 keeps the general limit of the server."
+  },
+  {
+   "fieldname": "replaces",
+   "label": "Replaces",
+   "fieldtype": "Link",
+   "options": "EGID AI Assistant",
+   "no_copy": 1,
+   "description": "That one stops when this one is enabled."
+  },
+  {
+   "fieldname": "runtime_agent_id",
+   "label": "Agent Service ID",
+   "fieldtype": "Data",
+   "depends_on": "eval:doc.kind === 'Agent'",
+   "description": "The name of this agent on the separate agent service, if it has one."
+  },
+  {
+   "fieldname": "roles",
+   "label": "Who May Use It",
+   "fieldtype": "Table",
+   "options": "Has Role",
+   "description": "Empty means every EGID staff role."
+  },
+  {
+   "fieldname": "decision_section",
+   "label": "Decision",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "submitted_by",
+   "label": "Submitted By",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "decided_by",
+   "label": "Decided By",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "decided_on",
+   "label": "Decided On",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "decision_note",
+   "label": "Decision Note",
+   "fieldtype": "Small Text",
+   "read_only": 1,
+   "no_copy": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "EGID AI Operations Manager",
+   "read": 1,
+   "report": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "EGID AI Agent Supervisor",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "EGID Owner",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "EGID Read Only Auditor",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1
+  }
+ ]
+}

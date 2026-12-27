@@ -245,6 +245,11 @@ def assign_agent_task(task_id, agent_id, reason, substitute_for_agent_id=None):
     reason = str(reason or "").strip()
     if not task_id or not agent_id or len(reason) < 3:
         frappe.throw(_("Task, eligible agent and assignment reason are required."))
+    from egid_core.ai_team import agent_is_enabled
+
+    # The list in Desk is the switch: a stopped agent gets no new work, and its open work can still be reviewed.
+    if not agent_is_enabled(agent_id):
+        frappe.throw(_("This agent is not enabled in the assistants list."))
     return _runtime_request(
         "POST", "/v1/ops/tasks/" + quote(task_id, safe="") + "/assign",
         payload={

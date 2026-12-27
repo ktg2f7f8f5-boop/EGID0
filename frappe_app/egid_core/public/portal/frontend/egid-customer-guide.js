@@ -70,7 +70,7 @@
     {id:"optional",ar:"الإضافات الاختيارية",en:"Optional extensions",items:optional},
     {id:"workflows",ar:"مسارات التشغيل",en:"Operating workflows",items:workflows}
   ];
-  const general = [
+  let general = [
     {keys:"خريطة خرائط احداثيات معايرة ابعاد قطعة 18 CAD GIS map coordinates calibration dimensions plot 18",title:["الخرائط والمعايرة وأبعاد العقارات","Maps, calibration & property dimensions"],route:"opps",body:["تظهر روابط الخرائط كنقاط مرجعية للموقع، ولا تعني اعتماد حدود القطعة. لا تُعرض الأبعاد المساحية المحوّلة إلا بعد اعتماد معايرة CAD ومراجعة الحدود والتحقق من وحدات الرسم ونظام الإحداثيات ومصادر نقاط التحكم.","Map links are location references, not approved parcel boundaries. Survey dimensions are not exposed as verified measurements until CAD calibration, boundary review, drawing units, CRS and control-point evidence are approved."]},
     {keys:"مقارنة مقارنة العقارات compare properties three assets",title:["مقارنة الفرص","Compare opportunities"],route:"opps",body:["يمكن مراجعة الفرص المتاحة ومقارنة خصائصها ومستنداتها وفق البيانات المنشورة والمعتمدة فقط. لا تعتبر البيانات الناقصة أو غير المتحقق منها ميزة مؤكدة.","Compare opportunities using published, reviewed fields only. Missing or unverified values must not be treated as confirmed advantages."]},
     {keys:"خصوصية موافقة هاتف بيانات اتصال قانون 151 privacy consent phone contact data",title:["الخصوصية وموافقة التواصل","Privacy & contact consent"],route:"workspace",body:["يجب أن يوافق العميل صراحة على حفظ بيانات الاتصال لغرض الرد على طلبه وفق سياسة الخصوصية والقانون المصري لحماية البيانات الشخصية رقم 151 لسنة 2020. هذه ليست موافقة تسويقية.","The client must explicitly consent to retaining contact details to respond to the request under the privacy policy and Egypt's Personal Data Protection Law 151/2020. This is not marketing consent."]},
@@ -231,6 +231,22 @@
     });
     return button;
   }
+  // Staff change, add, delete and switch these from the management panel. Without a server the built-in answers stay.
+  let guideEnabled = true;
+  let guideTitle = null;
+  async function loadGuide() {
+    const basePath = String(window.EGID_API_BASE || "").trim();
+    if (!basePath || !window.EGIDFrappeClient) return;
+    try {
+      const guide = await window.EGIDFrappeClient.create({basePath,timeoutMs:6000}).getVisitorGuide();
+      if (!guide || !Array.isArray(guide.answers)) return;
+      guideEnabled = guide.enabled === true;
+      guideTitle = guide.title_ar ? [guide.title_ar,guide.title_en || guide.title_ar] : null;
+      general = guide.answers.map(row => ({keys:row.keywords,title:[row.title_ar,row.title_en],route:row.route || "home",body:[row.answer_ar,row.answer_en]}));
+      const button = document.getElementById("aiBtn");
+      if (button) button.style.display = guideEnabled ? "" : "none";
+    } catch (_error) { /* The built-in answers stay when the server does not reply. */ }
+  }
   function submitQuestion(value) {
     const query = String(value || "").trim();
     if (!query) return;
@@ -268,6 +284,10 @@
     if (typeof window.closeAll === "function") window.closeAll();
   }
   function openGuide() {
+    if (!guideEnabled) {
+      if (typeof window.toastM === "function") window.toastM(tr("المساعد متوقف الآن.","The assistant is off now."));
+      return;
+    }
     const page = currentRoute();
     const body = '<div class="egid-customer-guide">'+
       '<p class="note" role="status">'+tr("مساعد إرشادي يشرح أقسام EGID ويقترح مسارات الوصول. لا ينفذ طلبات أو يعتمد بيانات.","A guidance assistant for EGID sections and navigation. It does not submit requests or approve data.")+'</p>'+
@@ -279,7 +299,7 @@
       '<details class="egid-guide-details"><summary>'+tr("استعراض المنظومة كاملة","Browse the full EGID system")+'</summary><div id="egid-guide-catalog"></div></details>'+
       '<p class="egid-guide-foot">'+tr("المعلومات الإرشادية لا تعني أن الخدمة متاحة أو أن الفرصة منشورة. حالة كل سجل تُحدد من بيانات EGID المعتمدة.","Guidance does not imply that a service is available or an opportunity is published. Record status comes from approved EGID data.")+'</p>'+
       '</div>';
-    if (typeof window.showSheet === "function") window.showSheet(tr("المساعد الشخصي — EGID","EGID Personal Guide"),body);
+    if (typeof window.showSheet === "function") window.showSheet(guideTitle ? tr(guideTitle[0],guideTitle[1]) + " — EGID" : tr("المساعد الشخصي — EGID","EGID Personal Guide"),body);
     mount();
     const status = document.getElementById("egid-guide-data-status");
     if (status && remoteCatalog) status.textContent = tr("تم تحميل الأقسام والمراحل والمسارات؛ المحتوى المرجعي يظل غير معتمد حتى مراجعة EGID. الخدمات المنشورة المتاحة: "+remotePublishedServices.length,"Sections, stages and workflows loaded; reference content remains unapproved until EGID review. Published available services: "+remotePublishedServices.length) + (remoteCatalog.content_status ? " · " + remoteCatalog.content_status : "");
@@ -507,8 +527,10 @@
     window.EGIDCustomerGuide = Object.freeze({open:openGuide,navigate:navigate,search:renderResults});
   }
   install();
+  loadGuide();
   window.addEventListener("egid:backend-config-changed", () => {
     remoteLoadStarted = false;
+    loadGuide();
     loadRemoteCatalog();
   });
   document.addEventListener("egid:languagechange", () => {

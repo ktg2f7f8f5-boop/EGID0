@@ -306,6 +306,8 @@ def after_migrate():
     from egid_core.site_content import seed_examples_once, seed_items_once
     seed_examples_once()
     seed_items_once()
+    from egid_core.ai_team import seed_once as seed_ai_team_once
+    seed_ai_team_once()
     from egid_core.control_center import ensure_sections
     ensure_sections()
     if frappe.db.exists("DocType", "Portal Settings"):

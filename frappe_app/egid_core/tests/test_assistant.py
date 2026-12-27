@@ -23,6 +23,13 @@ class TestAssistant(FrappeTestCase):
             patcher = patch.dict(frappe.conf, {name: KEY})
             patcher.start()
             self.addCleanup(patcher.stop)
+        # The owner has enabled one assistant for each engine; test_ai_team.py covers how.
+        from egid_core.ai_team import ASSISTANT
+        from egid_core.workflow_flags import preserve_workflow_flags
+        with preserve_workflow_flags("egid_contracting_action"):
+            for provider in ("OpenAI", "Gemini"):
+                frappe.get_doc({"doctype": ASSISTANT, "title_ar": "تجربة", "title_en": "Trial", "purpose_ar": "تجربة", "kind": "Personal Assistant",
+                                "provider": provider, "status": "Enabled"}).insert(ignore_permissions=True)
 
     def _as(self, *roles, user_type="System User"):
         frappe.set_user("Administrator")

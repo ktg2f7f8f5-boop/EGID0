@@ -72,7 +72,16 @@ class AssistantEndpointTests(unittest.TestCase):
         self.knowledge.EGID_KNOWLEDGE_VERSION = "test-knowledge-v1"
         self.knowledge.get_assistant_knowledge = Mock(return_value="Approved EGID facts")
 
+        self.team = types.ModuleType("egid_core.ai_team")
+        self.team.pick = Mock(side_effect=lambda provider, name, roles: {"name": "A", "model": None, "daily_limit": 0, "instructions": "Role: Test"})
+        self.team.available = Mock(return_value=[])
+        self.team.ready_answers = Mock(return_value=[])
+        self.team.answers_text = Mock(return_value="Approved answers")
+
+        self.team.private_words = lambda: lambda text, earlier=(): "PRIVATE" in text
+
         self.modules_patch = patch.dict(sys.modules, {
+            "egid_core.ai_team": self.team,
             "frappe": self.frappe,
             "frappe.utils": self.frappe.utils,
             "requests": self.requests,
@@ -167,6 +176,12 @@ class AssistantEndpointTests(unittest.TestCase):
         self.assertNotIn("server-secret", repr(result))
         self.assertFalse(result["gemini_configured"])
 
+    def test_private_words_are_refused_before_upstream_call(self):
+        self.frappe.conf.update({"openai_api_key": "server-secret", "gemini_api_key": "server-secret"})
+        for ask in (self.endpoint.ask, self.endpoint.ask_gemini):
+            self.assertEqual(ask("Write to PRIVATE")["code"], "private_words")
+        self.requests.post.assert_not_called()
+
     def test_ask_rejects_guest_before_upstream_call(self):
         self.frappe.session.user = "Guest"
         result = self.endpoint.ask("Explain this page")
@@ -233,6 +248,13 @@ class AssistantEndpointTests(unittest.TestCase):
                 del self.cache.values[key]
             self.assertEqual(ask("Question")["code"], "daily_limit")
         self.assertEqual(self.requests.post.call_count, 1)
+
+    def test_without_an_enabled_assistant_nothing_leaves_the_server(self):
+        self.frappe.conf.update(openai_api_key="server-secret", gemini_api_key="server-secret")
+        self.team.pick.side_effect = lambda provider, name, roles: None
+        for ask in (self.endpoint.ask, self.endpoint.ask_gemini):
+            self.assertEqual(ask("Question")["code"], "assistant_disabled")
+        self.requests.post.assert_not_called()
 
     def test_gemini_requires_server_secret_and_never_accepts_a_client_key(self):
         result = self.endpoint.ask_gemini("Explain EGID")

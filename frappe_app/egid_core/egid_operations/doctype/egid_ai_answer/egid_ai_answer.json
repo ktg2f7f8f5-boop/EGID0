@@ -1,0 +1,155 @@
+{
+ "doctype": "DocType",
+ "name": "EGID AI Answer",
+ "module": "EGID Operations",
+ "custom": 0,
+ "istable": 0,
+ "track_changes": 1,
+ "autoname": "format:EGID-ANS-{#####}",
+ "title_field": "title_ar",
+ "show_title_field_in_link": 1,
+ "search_fields": "title_en,keywords",
+ "sort_field": "sort_order",
+ "sort_order": "ASC",
+ "fields": [
+  {
+   "fieldname": "title_ar",
+   "label": "Arabic Title",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "title_en",
+   "label": "English Title",
+   "fieldtype": "Data",
+   "reqd": 1
+  },
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "options": "Draft\nAwaiting Approval\nEnabled\nReturned\nDisabled",
+   "default": "Draft",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "audience",
+   "label": "Shown To",
+   "fieldtype": "Select",
+   "options": "Visitors\nStaff\nVisitors and Staff",
+   "default": "Visitors and Staff",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "keywords",
+   "label": "Keywords",
+   "fieldtype": "Small Text",
+   "reqd": 1,
+   "description": "Words of the question in Arabic and English, separated by commas."
+  },
+  {
+   "fieldname": "answer_ar",
+   "label": "Arabic Answer",
+   "fieldtype": "Text",
+   "reqd": 1
+  },
+  {
+   "fieldname": "answer_en",
+   "label": "English Answer",
+   "fieldtype": "Text",
+   "reqd": 1
+  },
+  {
+   "fieldname": "route",
+   "label": "Page to Open",
+   "fieldtype": "Select",
+   "options": "\nhome\nopps\nservices\nprojects\ndeal\nconsult\nlic\nfin\nexport\nworkspace"
+  },
+  {
+   "fieldname": "sort_order",
+   "label": "Order",
+   "fieldtype": "Int",
+   "default": "0"
+  },
+  {
+   "fieldname": "replaces",
+   "label": "Replaces",
+   "fieldtype": "Link",
+   "options": "EGID AI Answer",
+   "no_copy": 1,
+   "description": "That one stops when this one is enabled."
+  },
+  {
+   "fieldname": "decision_section",
+   "label": "Decision",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "submitted_by",
+   "label": "Submitted By",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "decided_by",
+   "label": "Decided By",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "decided_on",
+   "label": "Decided On",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "decision_note",
+   "label": "Decision Note",
+   "fieldtype": "Small Text",
+   "read_only": 1,
+   "no_copy": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "EGID AI Operations Manager",
+   "read": 1,
+   "report": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "EGID AI Agent Supervisor",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "EGID Owner",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "EGID Read Only Auditor",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1
+  }
+ ]
+}

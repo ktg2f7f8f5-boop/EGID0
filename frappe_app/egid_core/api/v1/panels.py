@@ -20,6 +20,11 @@ PENDING_CLIENTS = ("طلبات تسجيل عملاء جديدة", "New client re
 NEW_INQUIRIES = ("استفسارات جديدة", "New inquiries", "EGID Asset Inquiry", {"status": "New"})
 OPEN_CASES = ("ملفات وساطة مفتوحة", "Open brokerage cases", "EGID Brokerage Case", {"status": ["not in", ["Won", "Lost"]]})
 PUBLISHED_PRODUCTS = ("منتجات منشورة في المتجر", "Published store products", "EGID Store Product", {"publication_status": "Published"})
+AI_AWAITING = ("مساعدون ووكلاء ينتظرون التفعيل", "Assistants and agents awaiting approval", "EGID AI Assistant", {"status": "Awaiting Approval"})
+ANSWERS_AWAITING = ("ردود جاهزة تنتظر التفعيل", "Ready answers awaiting approval", "EGID AI Answer", {"status": "Awaiting Approval"})
+AI_ENABLED = ("مساعدون ووكلاء مفعّلون", "Enabled assistants and agents", "EGID AI Assistant", {"status": "Enabled"})
+AI_STAFF = (("مساعدون ووكلاء أعيدوا للتعديل", "Assistants and agents returned for changes", "EGID AI Assistant", {"status": "Returned"}),
+            AI_AWAITING, ANSWERS_AWAITING, AI_ENABLED)
 
 QUEUES = {
     "EGID Owner": (
@@ -30,7 +35,7 @@ QUEUES = {
         ("طلبات اطلاع مشترك تنتظر موافقتك", "Shared access awaiting your approval", "EGID Shared Access", {"status": "Awaiting Owner"}),
         REPLIES_TO_APPROVE, ASSIGNMENTS, BLOCKED_CLIENT, BLOCKED_COMPANY, ACTIVE_PROJECTS, STOPPED_PROJECTS, OPEN_SERVICE_REQUESTS,
         ("خبراء قيد المراجعة", "Experts under review", "EGID Expert Profile", {"approval_status": ["in", ["Applied", "Under Review"]]}),
-        PUBLISHED_PRODUCTS,
+        PUBLISHED_PRODUCTS, AI_AWAITING, ANSWERS_AWAITING, AI_ENABLED,
     ),
     "System Manager": (NEW_REQUESTS, PENDING_CLIENTS, PENDING_ASSETS, NEW_INQUIRIES),
     "EGID Project Manager": (
@@ -57,6 +62,8 @@ QUEUES = {
         ("عمولات معلقة", "Pending commissions", "EGID Brokerage Commission", {"status": "Pending"}),
     ),
     "EGID Read Only Auditor": (OPEN_SERVICE_REQUESTS, ACTIVE_PROJECTS, STOPPED_PROJECTS, OPEN_CASES, PUBLISHED_PRODUCTS),
+    "EGID AI Operations Manager": AI_STAFF,
+    "EGID AI Agent Supervisor": AI_STAFF,
 }
 
 
