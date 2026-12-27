@@ -57,7 +57,9 @@ class TestGovernance(FrappeTestCase):
                    # Pauses the repeated work of a stopped account: Frappe's own records.
                    ("account_sessions.py", "db.set_value("): 1,
                    # An ERPNext entry that the server submitted names the person who paid. The release itself is logged.
-                   ("payment_releases.py", ".db_set("): 1}
+                   ("payment_releases.py", ".db_set("): 1,
+                   # Writes the log itself, for what was refused.
+                   ("refusals.py", "insert into `tab{LOG}` (name, creation, modified, owner, modified_by, docstatus, idx, logged_at, action, record_type, record_name, user, roles, {', '.join(COLUMNS)})"): 1}
         found = {}
         for path in root.rglob("*.py"):
             if "tests" in path.relative_to(root).parts:

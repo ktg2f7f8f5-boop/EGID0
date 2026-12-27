@@ -71,6 +71,7 @@ def _edited_fields(doc, before, changes):
 
 
 def _write(doc, action, changes=None, fields=None, reason=False):
+    from egid_core.egid_governance.doctype.egid_governance_log.egid_governance_log import WRITER
     from egid_core.security import _roles_for
 
     user = frappe.session.user
@@ -81,6 +82,7 @@ def _write(doc, action, changes=None, fields=None, reason=False):
         "edited_fields": ", ".join(fields or [])[:1000], "reason_recorded": int(bool(reason)),
     })
     # A step that cannot be recorded does not happen: a failure here cancels the whole action.
+    entry.flags.writer = WRITER
     entry.insert(ignore_permissions=True)
 
 

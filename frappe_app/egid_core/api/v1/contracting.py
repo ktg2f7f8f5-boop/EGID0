@@ -13,6 +13,7 @@ DRAWING, HANDOVER = "EGID Project Drawing", "EGID Handover Certificate"
 
 def _load(doctype, name, *statuses):
     doc = frappe.get_doc(doctype, str(name or ""), for_update=True)
+    frappe.local.egid_loaded = doc
     doc.check_permission("read")
     if doc.status not in statuses:
         frappe.throw(_("This action is not available in the current status."))
@@ -35,7 +36,7 @@ def _reason(text):
 
 def _different(user, *others):
     if user in others:
-        record_refusal("decide_on_own_record", "own record")
+        record_refusal("decide_on_own_record", "own record", getattr(frappe.local, "egid_loaded", None))
         frappe.throw(_("The person who prepared this record cannot also decide on it."), frappe.PermissionError)
 
 

@@ -94,6 +94,7 @@ add_to_apps_screen = [
 scheduler_events = {
     "daily": ["egid_core.reminders.licence_expiry", "egid_core.reminders.late_steps", "egid_core.reminders.recovery_codes", "egid_core.log_seal.daily"],
     "weekly": ["egid_core.reminders.weekly_summary"],
+    "hourly": ["egid_core.refusals.store_waiting"],
     "cron": {"*/5 * * * *": ["egid_core.reminders.consultation_start", "egid_core.account_sessions.clear_ended_sessions"]},
 }
 
@@ -111,6 +112,7 @@ doc_events = {
     "Supplier": {"validate": "egid_core.master_data.guard_supplier", "before_rename": "egid_core.master_data.guard_merge"},
     "Bank Account": {"validate": "egid_core.master_data.guard_bank_account", "on_trash": "egid_core.master_data.guard_bank_account_delete",
                      "before_rename": "egid_core.master_data.guard_merge"},
+    "Data Import": {"on_change": "egid_core.refusals.import_ended"},
     "Bank": {"before_rename": "egid_core.master_data.guard_bank"},
     "Account": {"validate": "egid_core.master_data.guard_ledger", "before_rename": "egid_core.master_data.guard_ledger_merge"},
     "GL Entry": {"validate": "egid_core.master_data.guard_ledger_entry"},
@@ -148,8 +150,8 @@ on_session_creation = ["egid_core.account_sessions.after_sign_in"]
 before_request = ["egid_core.sign_in_guard.set_visitor_address", "egid_core.bot_shield.guard_request", "egid_core.account_sessions.guard_session"]
 auth_hooks = ["egid_core.bot_shield.guard_api_keys", "egid_core.account_sessions.guard_token"]
 before_job = ["egid_core.account_sessions.guard_job"]
-after_job = ["egid_core.account_sessions.after_job"]
-after_request = ["egid_core.http_headers.apply", "egid_core.bot_shield.record_key_use", "egid_core.account_sessions.after_request"]
+after_job = ["egid_core.refusals.after_job", "egid_core.account_sessions.after_job"]
+after_request = ["egid_core.http_headers.apply", "egid_core.bot_shield.record_key_use", "egid_core.refusals.after_request", "egid_core.account_sessions.after_request"]
 
 standard_portal_menu_items = [
     {

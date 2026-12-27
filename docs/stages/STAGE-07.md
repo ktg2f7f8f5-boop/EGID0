@@ -27,3 +27,17 @@ shareholder or an employee, and an amended entry with another receiver. All seve
 **Cause:** outside suppliers, ERPNext knows no approval by an owner. A second accountant submitted, and that was all.
 **Repair:** [`EGID Payment Release`](../security/PAYMENTS_AND_JOBS.md). The draft is sealed, a second finance officer and the owner decide on it, and only the server submits it.
 The list of ways that are still open is empty after this package.
+
+## Package 3: a refusal that nobody can find again is not proven
+
+**Asked by the owner:** each refused attempt on money leaves one lasting record, nobody can change it, and the tests look for the record and for the right rule, not only for the message.
+**Found on the way:**
+
+| Fault | Repair |
+|---|---|
+| Refusals by our guards were a line in a file that is replaced after a while. Refusals by Frappe itself, in bulk actions and in imports left nothing | [one record each](../security/REFUSAL_LOG.md) in the governance log, by a connection of its own |
+| Bulk actions answer 200 and hide what was refused | each failed document is recorded |
+| A refusal for lack of a role did not say which document it was about | it does |
+| The number of a refused new document goes to the next one, so the record seemed to be about that one | `(not stored)` |
+| Administrator could add a false record to the governance log | only the code that writes the log can |
+| Some attacks of package 1 were refused at an earlier step after package 2, so they proved nothing any more | each attack has to reach its own step, and the rule that must refuse is named for each |

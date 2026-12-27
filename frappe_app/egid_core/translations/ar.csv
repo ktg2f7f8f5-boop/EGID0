@@ -2471,4 +2471,10 @@ Money leaves our accounts with this entry. It is submitted only through an EGID 
 The document of this release does not exist any more. Withdraw the release.,مستند هذا الاعتماد لم يعد موجودًا. اسحب الطلب.
 The payment document changed after this request. Withdraw it and write a new one.,تغيّر مستند الدفع بعد هذا الطلب. اسحبه واكتب طلبًا جديدًا.
 Payments that wait for a release,مدفوعات بانتظار الاعتماد
+Refused Attempt,محاولة مرفوضة
+Rule That Refused,القاعدة التي رفضت
+Reason for the Refusal,سبب الرفض
+Target Account,الحساب المستهدف
+Channel,القناة
+Request ID,معرّف الطلب
 Journal Entry,قيد يومية

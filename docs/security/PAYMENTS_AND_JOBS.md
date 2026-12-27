@@ -82,7 +82,7 @@ account and opens an approved one.
 
 A company needs **two finance officers and an owner** to pay a supplier. The owner has to name them.
 
-All ways together, with what stops each: [MONEY_MAP.md](MONEY_MAP.md).
+All ways together, with what stops each: [MONEY_MAP.md](MONEY_MAP.md). What was refused, and by which rule: [REFUSAL_LOG.md](REFUSAL_LOG.md).
 
 ## Money for anybody but a supplier
 

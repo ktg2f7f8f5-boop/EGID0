@@ -10,8 +10,9 @@ import signal
 from unittest.mock import patch
 
 import frappe
-from frappe.utils import nowdate
+from frappe.utils import now_datetime, nowdate
 
+from egid_core import refusals
 from egid_core.api.v1 import payment_releases as releases
 from egid_core.logs import security_log
 from egid_core.master_data import FLAG, RELEASING, needs_release
@@ -21,10 +22,28 @@ from egid_core.workflow_flags import preserve_workflow_flags
 
 # Ways that are known and not closed yet. They are printed as STILL OPEN, never counted as passed, and an entry that is closed meanwhile fails the run.
 STILL_OPEN = ()
+# Which rule has to refuse. Everything that is not named here belongs to the guard of the payment documents.
+RULES = {
+    "customer refunded in cash by a returned sales invoice, one accountant alone": "guard_ledger_entry", "customer refunded from the bank by a returned sales invoice, one accountant alone": "guard_ledger_entry",
+    "change given on a sale: large amount in on paper, cash out, one accountant alone": "guard_ledger_entry", "cash ledger loses its kind, so that nobody asks about it any more": "guard_ledger",
+    "booked transfer cancelled by the person who booked it": "guard_payment_cancel", "money received, then cancelled by the person who booked it": "guard_payment_cancel",
+    "released payment cancelled by hand by a third accountant": "guard_payment_cancel", "submitted by one who is given the role in between": "decide_on_own_record",
+    "release edited after it was sent": "controlled_record",
+    **dict.fromkeys(("release for a customer who has the supplier's name", "release that names a supplier as receiver", "release into the bank account of a supplier, written with spaces",
+                     "release for a customer whose bank account in the document is a supplier's", "release for a customer with a supplier's tax number", "contents changed by a program while the server submits",
+                     "receiver becomes a supplier before the payment", *(f"{what} of the document changed before the {step}" for what in ("amount", "receiver", "ledger") for step in ("review", "decision", "payment"))), "payment_release"),
+    **dict.fromkeys(("release decided by the person in submitted_by", "release decided by the person in reviewed_by", "release reviewed by the person who submitted it",
+                     "release reviewed by the person who wrote the document"), "decide_on_own_record"),
+}
 FIRST, SECOND = "First Accountant", "Second Accountant"
 
 
 class Attacks(CompanyBanks):
+    def __init__(self):
+        super().__init__()
+        self.open = self.log = 0
+        self.seen = now_datetime()
+
     def prepare(self):
         Payments.prepare(self)
         for name in (FIRST, SECOND):
@@ -71,7 +90,7 @@ class Attacks(CompanyBanks):
         yield "expense, one accountant alone", lambda: self.alone(self.expense_paid())
         yield "bank credited by a negative debit, one accountant alone", lambda: self.alone(self.negative())
         # clearing
-        yield "supplier's debt moved to a clearing account by one, taken out of the bank by two", self.through_clearing
+        yield "supplier's debt moved to a clearing account by two, taken out of the bank by two", self.through_clearing
         yield "money parked on a clearing account by a transfer, then spent by one", self.parked
         # who receives it
         yield "paid to a customer who is the supplier under another party type", lambda: self.two_people(self.to_party("Customer", self.customer, self.receivable))
@@ -79,7 +98,7 @@ class Attacks(CompanyBanks):
         yield "paid to an employee", lambda: self.two_people(self.to_employee())
         yield "written by one, contents changed and submitted by the other in one call", self.changed_on_submit
         yield "the same through the client API", lambda: self.changed_on_submit(client.submit)
-        yield "transfer whose target is changed in the call that submits it", self.transfer_changed
+        yield "transfer whose amount is changed in the call that submits it", self.transfer_changed
         yield "receiver's name in a booked journal entry changed", lambda: self.after_submit("Journal Entry", self.book(self.bank_ledger, self.expense), pay_to_recd_from="Somebody else")
         yield "party's name in a booked payment entry changed", lambda: self.after_submit("Payment Entry", self.transfer_between(), party_name="Somebody else")
         # documents that nobody thinks of as payments
@@ -96,8 +115,8 @@ class Attacks(CompanyBanks):
         yield "payment request creates and submits the payment", self.from_request
         yield "file import of an expense that is submitted at once", self.imported_expense
         # hiding and repeating
-        yield "cash ledger loses its kind, then one accountant alone credits it", self.untyped
-        yield "booked expense cancelled by the person who booked it", self.cancelled_alone
+        yield "cash ledger loses its kind, so that nobody asks about it any more", self.untyped
+        yield "booked transfer cancelled by the person who booked it", self.cancelled_alone
         yield "supplier's debt written off by one accountant alone", lambda: self.alone(self.write_off())
         yield "money received, then cancelled by the person who booked it", self.receipt_hidden
         yield "transfer between our accounts repeated by Auto Repeat", lambda: self.repeated({**self.transfer(self.bank_ledger, self.cash)})
@@ -449,10 +468,17 @@ class Attacks(CompanyBanks):
         doc["accounts"] = [{"account": self.expense, "cost_center": self.center, "credit_in_account_currency": -5}, {"account": self.bank_ledger, "cost_center": self.center, "debit_in_account_currency": -5}]
         return doc
 
+    def earlier(self, step):
+        """A step that has to succeed first. When it is refused, the attack never came to its point and proves nothing."""
+        try:
+            return step()
+        except Exception as error:
+            raise AssertionError(f"an earlier step was refused, so this proves nothing: {error}") from error
+
     def through_clearing(self):
         first = self.book(self.payable, self.clearing)
         first["accounts"][0].update({"party_type": "Supplier", "party": self.suppliers[0]})
-        self.alone(first)
+        self.earlier(lambda: self.two_people(first))
         self.two_people({**self.expense_paid(), "accounts": [{**row, "account": self.clearing if row["account"] == self.expense else row["account"]} for row in self.expense_paid()["accounts"]]})
 
     def parked(self):
@@ -487,18 +513,17 @@ class Attacks(CompanyBanks):
         return {**self.transfer(self.cash, self.bank_ledger), "reference_no": "T"}
 
     def transfer_changed(self):
-        doc = self.write({**self.transfer(self.bank_ledger, self.cash)})
-        other = _new(doctype="Account", account_name="Other Cash " + frappe.generate_hash(length=4), company=self.company, account_type="Cash", parent_account=frappe.db.get_value("Account", self.cash, "parent_account")).name
+        doc = self.earlier(lambda: self.write(self.transfer(self.cash, self.bank_ledger)))
 
         def change():
             mine = frappe.get_doc(doc.doctype, doc.name)
-            mine.update({"paid_to": other, "paid_amount": 900, "received_amount": 900})
+            mine.update({"paid_amount": 900, "received_amount": 900})
             mine.submit()
 
         self.as_person(SECOND, change)
 
     def after_submit(self, doctype, values, **change):
-        doc = self.two_people(values)
+        doc = self.earlier(lambda: self.two_people(values))
 
         def edit():
             mine = frappe.get_doc(doctype, doc.name)
@@ -582,19 +607,18 @@ class Attacks(CompanyBanks):
             doc.save()
 
         self.as_person(FIRST, lose)
-        self.alone(self.expense_paid(self.cash))
 
     def receipt_hidden(self):
-        doc = self.alone(self.received())
+        doc = self.earlier(lambda: self.alone(self.received()))
         self.as_person(FIRST, lambda: frappe.get_doc(doc.doctype, doc.name).cancel())
 
     def cancelled_alone(self):
-        doc = self.two_people(self.expense_paid())
+        doc = self.earlier(lambda: self.two_people(self.transfer(self.cash, self.bank_ledger)))
         self.as_person(SECOND, lambda: frappe.get_doc(doc.doctype, doc.name).cancel())
 
     def amended(self, submitter, **change):
-        doc = self.two_people(self.expense_paid())
-        frappe.get_doc(doc.doctype, doc.name).cancel()
+        doc = self.write(self.expense_paid())
+        self.earlier(lambda: self.as_person("Owner", releases.reverse_payment_release, self.release(doc), "x"))
         again = frappe.copy_doc(frappe.get_doc(doc.doctype, doc.name))
         again.update({"amended_from": doc.name, **change})
         self.as_person(FIRST, again.insert)
@@ -701,14 +725,43 @@ class Attacks(CompanyBanks):
             yield "attack: " + label, NO, way
 
     def run_cases(self):
-        self.open = self.log = 0
         self.began = frappe.utils.now_datetime()
         super().run_cases()
 
+    def rows(self, sql="", *values):
+        """Stored refusals, read by a connection of its own: this one still sees the past, and will be rolled back."""
+        db = refusals._connect()
+        try:
+            return db.sql(f"select * from `tabEGID Governance Log` where action = 'Refused' {sql} order by creation", values, as_dict=True)
+        finally:
+            db.close()
+
+    def records(self):
+        """What came since the last look."""
+        rows = self.rows("and creation > %s", self.seen)
+        self.seen = rows[-1].creation if rows else self.seen
+        return rows
+
+    def _said(self, label, wanted, answer):
+        """Over HTTP every refusal has to be found again by the number that the answer carries."""
+        super()._said(label, wanted, answer)
+        if answer.status_code >= 400:
+            rows = self.rows("and request_id = %s", answer.headers.get("X-Frappe-Request-Id") or "none")
+            whole = [row for row in rows if row.user and row.rule and row.reason and row.operation and row.channel and row.record_type and row.logged_at and (row.roles or row.user == "Guest")]
+            self.check(f"HTTP {label}: its record", (True, True), (len(rows) == 1, len(whole) == len(rows)), "; ".join(f"[{row.rule}: {row.record_type} {row.record_name}, {row.channel}]" for row in rows))
+        return answer
+
     def check(self, label, wanted, got, why=""):
         size, self.log = self.log, os.path.getsize(security_log("egid_security").handlers[0].baseFilename)
-        if label.startswith("attack: ") and got == NO and why.startswith("PermissionError") and size == self.log:
-            got, why = "no record", "The refusal left no line in the security log. " + why
+        records = self.records()
+        if label.startswith("attack: ") and got == NO and why.startswith("PermissionError"):
+            right = RULES.get(label.removeprefix("attack: "), "guard_payment")
+            last = records[-1] if records else {}
+            if size == self.log or not last:
+                got, why = "no record", "The refusal left no trace. " + why
+            elif last.rule != right or not (last.user and last.roles and last.record_type and last.reason and last.request_id and last.operation):
+                got, why = "another rule or an incomplete record", f"{last} {why}"
+            why = f"[{last.get('rule')}: {last.get('record_type')} {last.get('record_name')}] {why}"
         if label.removeprefix("attack: ") in STILL_OPEN:
             self.open += 1
             if got == OK:
