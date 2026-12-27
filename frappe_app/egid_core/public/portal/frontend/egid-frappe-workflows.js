@@ -27,7 +27,7 @@
   const login = () => {
     const base = String(window.EGID_API_BASE || "").replace(/\/+$/, "");
     const returnTo = window.location.pathname + window.location.search + window.location.hash;
-    window.location.assign(base + "/login?redirect-to=" + encodeURIComponent(returnTo));
+    (window.EGID_PREVIEW_STOP || ((path) => window.location.assign(path)))(base + "/login?redirect-to=" + encodeURIComponent(returnTo));
   };
 
   let contextPromise = null;

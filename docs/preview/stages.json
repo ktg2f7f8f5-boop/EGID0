@@ -1,0 +1,410 @@
+[
+ {
+  "ar": "الفكرة، تحديد المدينة الصناعية والأرض المبدئية",
+  "en": "Idea, Industrial City & Initial Land",
+  "owner": "مستشار الاستثمار EGID",
+  "ownerEn": "EGID Investment Advisor",
+  "auth": "EGID / منصة مصر الصناعية الرقمية",
+  "authEn": "EGID / Egypt Digital Industrial Platform",
+  "docs": [
+   "نموذج تحديد النشاط الصناعي",
+   "بيان المساحة والقدرة الكهربائية المطلوبة",
+   "تحديد المستفيدين وهيكل الشركاء"
+  ],
+  "docsEn": [
+   "Industrial activity form",
+   "Required area and power statement",
+   "Beneficiaries and partner structure"
+  ],
+  "tasks": [
+   "تحديد المدينة الصناعية والنشاط",
+   "تقدير المساحة ومبلغ الاستثمار والمستفيدين",
+   "فتح ملف العميل الموحد"
+  ],
+  "tasksEn": [
+   "Choose the industrial city and activity",
+   "Estimate area, investment and beneficiaries",
+   "Open the unified client file"
+  ]
+ },
+ {
+  "ar": "تأسيس الكيان القانوني والشركة (GAFI)",
+  "en": "Company Incorporation (GAFI)",
+  "owner": "المختص القانوني والتأسيس",
+  "ownerEn": "Legal & Incorporation Specialist",
+  "auth": "الهيئة العامة للاستثمار (GAFI) والسجل التجاري والضرائب",
+  "authEn": "GAFI, Commercial Register and Tax Authority",
+  "docs": [
+   "مستندات الشركاء والهوية والتوكيلات اللازمة",
+   "مستند مقر الشركة",
+   "عقد التأسيس والنظام الأساسي",
+   "السجل التجاري والبطاقة الضريبية بعد الإصدار"
+  ],
+  "docsEn": [
+   "Partner identity documents and required powers of attorney",
+   "Company premises document",
+   "Articles of association and bylaws",
+   "Commercial register and tax card once issued"
+  ],
+  "tasks": [
+   "تحديد الشكل القانوني وهيكل الشركاء",
+   "مراجعة المستندات وتوثيق عقد التأسيس",
+   "استكمال التسجيلات وفتح الملف القانوني"
+  ],
+  "tasksEn": [
+   "Choose the legal form and partner structure",
+   "Review documents and notarise the articles",
+   "Complete registrations and open the legal file"
+  ]
+ },
+ {
+  "ar": "دراسة الفرص وتخصيص الأرض أو المصنع",
+  "en": "Asset Matching & Land Allocation",
+  "owner": "وسيط الأصول EGID",
+  "ownerEn": "EGID Asset Broker",
+  "auth": "الهيئة العامة للتنمية الصناعية (IDA) / جهاز المدينة / المطور الصناعي",
+  "authEn": "IDA / City Authority / Industrial Developer",
+  "docs": [
+   "السجل التجاري والبطاقة الضريبية عند اللزوم",
+   "دراسة جدوى متاحة للمراجعة",
+   "مستندات التخصيص أو الملكية",
+   "الخريطة المساحية ومصدر الإحداثيات"
+  ],
+  "docsEn": [
+   "Commercial register and tax card where required",
+   "Feasibility study available for review",
+   "Allocation or ownership documents",
+   "Survey map and coordinate source"
+  ],
+  "tasks": [
+   "تحديد شروط المستثمر الإلزامية والمفضلة",
+   "مطابقة ومقارنة حتى ثلاثة أصول",
+   "مراجعة المستندات القانونية والمساحية وجدولة المعاينة"
+  ],
+  "tasksEn": [
+   "Set the investor's mandatory and preferred conditions",
+   "Match and compare up to three assets",
+   "Review legal and survey documents and schedule a visit"
+  ]
+ },
+ {
+  "ar": "دراسة الجدوى التفصيلية والتصميم الهندسي",
+  "en": "Detailed Feasibility & Engineering Design",
+  "owner": "المكتب الهندسي واستشاري الجدوى",
+  "ownerEn": "Engineering Office & Feasibility Consultant",
+  "auth": "جهاز المدينة ونقابة المهندسين ومكتب الاعتماد حسب الاختصاص",
+  "authEn": "City Authority, Engineers Syndicate and accreditation office as applicable",
+  "docs": [
+   "بيان صلاحية الموقع",
+   "تقرير أبحاث التربة والأساسات",
+   "الرسومات الهندسية المعتمدة",
+   "دراسة الجدوى وCAPEX/OPEX"
+  ],
+  "docsEn": [
+   "Site validity statement",
+   "Soil and foundation report",
+   "Approved engineering drawings",
+   "Feasibility study with CAPEX/OPEX"
+  ],
+  "tasks": [
+   "طلب بيان صلاحية الموقع",
+   "إعداد تقرير التربة والمخططات الهندسية",
+   "مراجعة واعتماد دراسة الجدوى"
+  ],
+  "tasksEn": [
+   "Request the site validity statement",
+   "Prepare the soil report and engineering plans",
+   "Review and approve the feasibility study"
+  ]
+ },
+ {
+  "ar": "استخراج رخصة البناء والموافقات المبدئية",
+  "en": "Building Permit & Initial Approvals",
+  "owner": "مختص التراخيص الهندسية",
+  "ownerEn": "Engineering Permits Specialist",
+  "auth": "جهاز المدينة والجهات المختصة حسب الموقع والنشاط",
+  "authEn": "City Authority and competent bodies by location and activity",
+  "docs": [
+   "عقد التخصيص أو الملكية ومحضر الاستلام",
+   "شهادة صلاحية الأعمال للترخيص",
+   "الرسومات الهندسية المطلوبة",
+   "طلبات المرافق الإنشائية وإخطارات التنفيذ"
+  ],
+  "docsEn": [
+   "Allocation or ownership contract and handover record",
+   "Works validity certificate for the permit",
+   "Required engineering drawings",
+   "Construction utility requests and execution notices"
+  ],
+  "tasks": [
+   "استيفاء ملف الترخيص وشهادة الصلاحية",
+   "متابعة المراجعة واستكمال الملاحظات",
+   "حفظ الرخصة والموافقات في الملف الموحد"
+  ],
+  "tasksEn": [
+   "Complete the permit file and validity certificate",
+   "Follow the review and resolve comments",
+   "Store the permit and approvals in the unified file"
+  ]
+ },
+ {
+  "ar": "المقاولات والإنشاءات والبيئة والحماية المدنية",
+  "en": "Civil Construction, MEP, Environment & Civil Defense",
+  "owner": "إدارة المقاولات والسلامة",
+  "ownerEn": "Contracting & Safety Management",
+  "auth": "جهاز شؤون البيئة والحماية المدنية وجهاز المدينة حسب النشاط",
+  "authEn": "Environmental Affairs Agency, Civil Protection and City Authority by activity",
+  "docs": [
+   "عقود المقاولات وجداول الكميات",
+   "موافقات البيئة المطلوبة",
+   "موافقات الحماية المدنية وأنظمة الإطفاء",
+   "محاضر الاستلام وشهادات الإشغال عند اللزوم"
+  ],
+  "docsEn": [
+   "Construction contracts and bills of quantities",
+   "Required environmental approvals",
+   "Civil protection approvals and firefighting systems",
+   "Handover records and occupancy certificates where required"
+  ],
+  "tasks": [
+   "مراجعة المقايسة والعقود وخطة التنفيذ",
+   "متابعة الأعمال المدنية والكهروميكانيكية",
+   "استيفاء البيئة والحماية المدنية والاستلام"
+  ],
+  "tasksEn": [
+   "Review the BOQ, contracts and execution plan",
+   "Follow civil and electromechanical works",
+   "Complete environmental, civil protection and handover requirements"
+  ]
+ },
+ {
+  "ar": "استيراد وتوريد المعدات والسجل الصناعي المؤقت",
+  "en": "Equipment Supply & Temporary Industrial Registry",
+  "owner": "إدارة المشتريات والهندسة",
+  "ownerEn": "Procurement & Engineering",
+  "auth": "IDA والجمارك والجهات ذات الصلة حسب نوع المعدات",
+  "authEn": "IDA, Customs and related bodies by equipment type",
+  "docs": [
+   "فواتير وكتالوجات الآلات والمعدات",
+   "عروض الأسعار والمواصفات والكميات",
+   "عقود التوريد والتركيب والضمان",
+   "تقارير الاختبار والتشغيل"
+  ],
+  "docsEn": [
+   "Machinery and equipment invoices and catalogues",
+   "Quotations, specifications and quantities",
+   "Supply, installation and warranty contracts",
+   "Test and commissioning reports"
+  ],
+  "tasks": [
+   "إصدار طلبات عروض أسعار ومقارنتها",
+   "مراجعة المواصفات والاعتماد التعاقدي",
+   "متابعة التوريد والتركيب والاختبار"
+  ],
+  "tasksEn": [
+   "Issue and compare requests for quotation",
+   "Review specifications and contract approval",
+   "Follow supply, installation and testing"
+  ]
+ },
+ {
+  "ar": "رخصة التشغيل الصناعية",
+  "en": "Industrial Operating License",
+  "owner": "مختص التراخيص والجودة",
+  "ownerEn": "Licensing & Quality Specialist",
+  "auth": "الهيئة العامة للتنمية الصناعية (IDA) / مكاتب الاعتماد المعتمدة",
+  "authEn": "IDA / accredited offices",
+  "docs": [
+   "مستند الملكية أو الإيجار ورخصة البناء عند اللزوم",
+   "السجل التجاري والبطاقة الضريبية",
+   "مستندات البيئة والحماية المدنية والسلامة",
+   "تقارير المعاينة والاعتماد"
+  ],
+  "docsEn": [
+   "Ownership or lease document, and building permit where required",
+   "Commercial register and tax card",
+   "Environmental, civil protection and safety documents",
+   "Inspection and accreditation reports"
+  ],
+  "tasks": [
+   "تحديد مسار الترخيص والتحقق من المتطلبات الحالية",
+   "تقديم الملف واستيفاء الملاحظات",
+   "حفظ الرخصة وبيانات التجديد"
+  ],
+  "tasksEn": [
+   "Choose the licensing route and verify current requirements",
+   "Submit the file and resolve comments",
+   "Store the licence and renewal data"
+  ]
+ },
+ {
+  "ar": "السجل الصناعي الدائم وعضوية الغرفة المختصة",
+  "en": "Permanent Industrial Registry & Industry Chamber",
+  "owner": "المختص القانوني والتراخيص",
+  "ownerEn": "Legal & Licensing Specialist",
+  "auth": "IDA واتحاد الصناعات والجهات التجارية حسب النشاط",
+  "authEn": "IDA, Federation of Industries and trade bodies by activity",
+  "docs": [
+   "رخصة التشغيل السارية",
+   "بيانات الطاقة الإنتاجية والعمالة",
+   "مستندات القيد والعضوية المطلوبة"
+  ],
+  "docsEn": [
+   "Valid operating licence",
+   "Production capacity and workforce data",
+   "Required registration and membership documents"
+  ],
+  "tasks": [
+   "تحديد القيد المناسب ومتطلباته",
+   "تقديم مستندات التسجيل والعضوية",
+   "حفظ المستندات وتواريخ التجديد"
+  ],
+  "tasksEn": [
+   "Identify the right registration and its requirements",
+   "Submit registration and membership documents",
+   "Store documents and renewal dates"
+  ]
+ },
+ {
+  "ar": "التوظيف والموارد البشرية والتشغيل التجريبي",
+  "en": "Workforce Hiring, HR & Pilot Production",
+  "owner": "الموارد البشرية والتشغيل",
+  "ownerEn": "Human Resources & Operations",
+  "auth": "مكتب العمل والتأمينات وإدارة الجودة حسب المتطلبات",
+  "authEn": "Labour Office, Social Insurance and quality management as required",
+  "docs": [
+   "الهيكل التنظيمي والوصف الوظيفي",
+   "عقود العمل والتأمينات عند اللزوم",
+   "إجراءات التشغيل القياسية وخطة السلامة",
+   "تقارير اختبارات التشغيل التجريبي"
+  ],
+  "docsEn": [
+   "Organisation chart and job descriptions",
+   "Employment contracts and insurance where required",
+   "Standard operating procedures and safety plan",
+   "Trial operation test reports"
+  ],
+  "tasks": [
+   "تحديد الوظائف والعدد والمهارات",
+   "التوظيف والتدريب وإعداد SOP",
+   "تنفيذ اختبار التشغيل التجريبي وتوثيق النتائج"
+  ],
+  "tasksEn": [
+   "Define jobs, headcount and skills",
+   "Recruit, train and prepare SOPs",
+   "Run the trial operation and record results"
+  ]
+ },
+ {
+  "ar": "الإنتاج الفعلي والجودة وسلاسل التوريد",
+  "en": "Commercial Production, Quality & Supply Chain",
+  "owner": "مدير المصنع والجودة",
+  "ownerEn": "Factory & Quality Manager",
+  "auth": "جهات الجودة وسلامة الغذاء والاعتماد حسب النشاط",
+  "authEn": "Quality, food safety and accreditation bodies by activity",
+  "docs": [
+   "عقود توريد الخامات",
+   "سجلات مراقبة الجودة",
+   "شهادات الجودة والسلامة المطلوبة"
+  ],
+  "docsEn": [
+   "Raw material supply contracts",
+   "Quality control records",
+   "Required quality and safety certificates"
+  ],
+  "tasks": [
+   "إطلاق الإنتاج ومراقبة الأداء",
+   "تثبيت سلسلة التوريد",
+   "متابعة الجودة والامتثال"
+  ],
+  "tasksEn": [
+   "Launch production and monitor performance",
+   "Secure the supply chain",
+   "Follow quality and compliance"
+  ]
+ },
+ {
+  "ar": "التسويق والمبيعات والتصنيع للغير والتصدير",
+  "en": "Marketing, Sales, Contract Manufacturing & Export",
+  "owner": "إدارة المبيعات والتصدير",
+  "ownerEn": "Sales & Export Management",
+  "auth": "الجهات المختصة بالتصدير والاستيراد حسب المنتج والسوق",
+  "authEn": "Export and import authorities by product and market",
+  "docs": [
+   "خطة التسويق والعملاء المستهدفون",
+   "عقود التوزيع والتصنيع للغير",
+   "مستندات التصدير والمنشأ والمطابقة"
+  ],
+  "docsEn": [
+   "Marketing plan and target customers",
+   "Distribution and contract manufacturing agreements",
+   "Export, origin and conformity documents"
+  ],
+  "tasks": [
+   "تفعيل قنوات البيع والموزعين",
+   "تحديد متطلبات التصدير",
+   "إبرام عقود التوريد أو التصنيع لدى الغير"
+  ],
+  "tasksEn": [
+   "Activate sales channels and distributors",
+   "Identify export requirements",
+   "Conclude supply or contract manufacturing agreements"
+  ]
+ },
+ {
+  "ar": "التوسع وإضافة خطوط جديدة والتطوير المستدام",
+  "en": "Expansion, New Lines & Sustainable Growth",
+  "owner": "الإدارة التنفيذية والتطوير",
+  "ownerEn": "Executive & Development Management",
+  "auth": "EGID والجهات التمويلية والتنظيمية حسب الحالة",
+  "authEn": "EGID, financing and regulatory bodies as applicable",
+  "docs": [
+   "القوائم المالية ومؤشرات العائد",
+   "دراسة التوسع وخطة الاستثمار",
+   "مستندات تعديل التراخيص والسجل عند اللزوم"
+  ],
+  "docsEn": [
+   "Financial statements and return indicators",
+   "Expansion study and investment plan",
+   "Licence and registry amendment documents where required"
+  ],
+  "tasks": [
+   "مراجعة الأداء والعائد",
+   "دراسة إضافة خطوط أو مواقع",
+   "اعتماد خطة التوسع"
+  ],
+  "tasksEn": [
+   "Review performance and returns",
+   "Study new lines or sites",
+   "Approve the expansion plan"
+  ]
+ },
+ {
+  "ar": "الإغلاق والتسليم وحفظ الملف",
+  "en": "Closing, Handover & File Archive",
+  "owner": "مدير المشروع EGID",
+  "ownerEn": "EGID Project Manager",
+  "auth": "EGID والعميل",
+  "authEn": "EGID and the client",
+  "docs": [
+   "قائمة المستندات النهائية",
+   "محضر التسليم",
+   "بيان الالتزامات المفتوحة أو المسواة"
+  ],
+  "docsEn": [
+   "Final document list",
+   "Handover record",
+   "Statement of open or settled obligations"
+  ],
+  "tasks": [
+   "مراجعة اكتمال المراحل والمستندات",
+   "تسوية أو توثيق الالتزامات المفتوحة",
+   "تسليم الملف وإغلاق المشروع"
+  ],
+  "tasksEn": [
+   "Check that stages and documents are complete",
+   "Settle or record open obligations",
+   "Hand over the file and close the project"
+  ]
+ }
+]

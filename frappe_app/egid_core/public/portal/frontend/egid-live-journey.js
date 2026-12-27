@@ -1205,10 +1205,10 @@
     ["[data-reqsvc]", (node) => openRequest({ request_type: "Service Request", subject: node.dataset.reqsvc })],
     ["#btn-book-slot", bookConsultation],
     ["#sendComm", () => openRequest({ request_type: "Service Request", subject: tr("رسالة إلى خدمة العملاء", "Message to customer service") })],
-    ["#btn-logout", () => window.location.assign("/logout")],
+    ["#btn-logout", () => (window.EGID_PREVIEW_STOP || ((path) => window.location.assign(path)))("/logout")],
     ["#btn-switch-auth", (node, event) => {
       if (context && context.authenticated) return false; // The permissions panel handles signed-in accounts.
-      window.location.assign("/login?redirect-to=%2F");
+      (window.EGID_PREVIEW_STOP || ((path) => window.location.assign(path)))("/login?redirect-to=%2F");
       return true;
     }]
   ];
@@ -1239,9 +1239,9 @@
   });
 
   // Sign-in, passwords and roles belong to Frappe; the preview dialogs only imitated them.
-  window.openAccountSwitcher = () => window.location.assign("/login?redirect-to=%2F");
+  window.openAccountSwitcher = () => (window.EGID_PREVIEW_STOP || ((path) => window.location.assign(path)))("/login?redirect-to=%2F");
   window.completeInPlaceAuth = window.openAccountSwitcher;
-  window.openPasswordRecovery = () => window.location.assign("/login#forgot");
+  window.openPasswordRecovery = () => (window.EGID_PREVIEW_STOP || ((path) => window.location.assign(path)))("/login#forgot");
   window.completePasswordRecovery = window.openPasswordRecovery;
   window.submitContactUs = () => {
     const message = value("cu-msg");

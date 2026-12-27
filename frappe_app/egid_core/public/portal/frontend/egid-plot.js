@@ -2,6 +2,8 @@
    It never sends a file anywhere and never decides that a boundary is approved: the server does. */
 (function () {
   "use strict";
+  // The static preview keeps these files in another folder.
+  const assets = () => window.EGID_ASSET_BASE || "/assets/egid_core/";
   const esc = (value) => String(value == null ? "" : value).replace(/[&<>"']/g, (mark) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[mark]));
   const words = (lang) => (ar, en) => (lang === "en" ? en : ar);
   const show = (value, digits) => Number(value).toLocaleString("en-US", { maximumFractionDigits: digits == null ? 2 : digits });
@@ -146,8 +148,8 @@
     if (window.L && window.L.map) return Promise.resolve(window.L);
     loading = loading || new Promise((resolve, reject) => {
       const style = document.createElement("link"), script = document.createElement("script");
-      style.rel = "stylesheet"; style.href = "/assets/egid_core/vendor/leaflet/leaflet.css";
-      script.src = "/assets/egid_core/vendor/leaflet/leaflet.js";
+      style.rel = "stylesheet"; style.href = assets() + "vendor/leaflet/leaflet.css";
+      script.src = assets() + "vendor/leaflet/leaflet.js";
       script.onload = () => resolve(window.L); script.onerror = () => { loading = null; reject(new Error("map")); };
       document.head.append(style, script);
     });
@@ -239,8 +241,8 @@
 
   // Add a language here and every print dialog offers it. "words" must also know its texts.
   const LANGUAGES = { ar: { name: "العربية", only: "عربي فقط", dir: "rtl", locale: "ar-EG" }, en: { name: "English", only: "English only", dir: "ltr", locale: "en-GB" } };
-  const FONT = [["arabic", "U+600-6FF,U+750-77F,U+FB50-FDFF,U+FE70-FEFC"], ["latin", "U+0-24F,U+2000-206F,U+2190-2193,U+2212"]].flatMap(([script, range]) => [400, 700].map((weight) =>
-    `@font-face{font-family:"IBM Plex Sans Arabic";font-weight:${weight};src:url("/assets/egid_core/fonts/ibm-plex-sans-arabic-${script}-${weight}-normal.woff2") format("woff2");unicode-range:${range}}`)).join("");
+  const FONT = () => [["arabic", "U+600-6FF,U+750-77F,U+FB50-FDFF,U+FE70-FEFC"], ["latin", "U+0-24F,U+2000-206F,U+2190-2193,U+2212"]].flatMap(([script, range]) => [400, 700].map((weight) =>
+    `@font-face{font-family:"IBM Plex Sans Arabic";font-weight:${weight};src:url("${assets()}fonts/ibm-plex-sans-arabic-${script}-${weight}-normal.woff2") format("woff2");unicode-range:${range}}`)).join("");
 
   // "parts" holds the same document once per language. Each language starts on its own page, under one report number.
   function print({ parts, title, body, lang, footer }) {
@@ -262,7 +264,7 @@
       ${part.body}<footer><span>EGID · ${tr("رقم التقرير", "Report No.")} <bdi>${number}</bdi></span><span>${esc(footer || "")}</span></footer></section>`;
     };
     const first = LANGUAGES[pages[0].lang] ? pages[0].lang : "ar";
-    frame.srcdoc = `<!DOCTYPE html><html lang="${first}" dir="${LANGUAGES[first].dir}"><head><meta charset="UTF-8"><title>EGID - ${esc(pages[0].title)}</title><style>${FONT}
+    frame.srcdoc = `<!DOCTYPE html><html lang="${first}" dir="${LANGUAGES[first].dir}"><head><meta charset="UTF-8"><title>EGID - ${esc(pages[0].title)}</title><style>${FONT()}
       @page{size:A4 portrait;margin:12mm}*{box-sizing:border-box}body{font-family:"IBM Plex Sans Arabic",Cairo,system-ui,sans-serif;color:#111827;background:#fff;margin:0;font-size:11pt;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact}
       .wrap{width:100%;max-width:186mm;margin:0 auto}.wrap+.wrap{break-before:page}header,footer{display:flex;justify-content:space-between;gap:10mm}header{border-bottom:2.5px solid #8f6d34;padding-bottom:8px;margin-bottom:14px}h1{margin:0;font-size:15pt;color:#705324}
       h2,.hdr{font-size:12pt;font-weight:700;color:#705324;border-bottom:1px solid #e4e4e7;margin:14px 0 8px;break-after:avoid}a{color:#1d4ed8}table{width:100%;border-collapse:collapse;margin-bottom:10px;font-size:9.5pt;table-layout:fixed;overflow-wrap:anywhere}th,td{border:1px solid #d4d4d8;padding:5px 6px;text-align:start}th{background:#f4f4f6;color:#705324}

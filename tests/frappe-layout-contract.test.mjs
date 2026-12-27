@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { access, readFile, readdir } from "node:fs/promises";
@@ -203,4 +204,17 @@ test("Cairo font assets are packaged under Frappe public assets; legacy root pre
   assert.equal(await exists(path.join(root, "fonts")), false, "legacy root fonts directory must be removed");
   assert.equal(await exists(path.join(root, "content")), false, "legacy root content directory must be removed");
   assert.equal(await exists(path.join(root, "robots.txt")), false, "legacy standalone preview robots.txt must be removed");
+});
+
+test("The static preview uses the real interface, says what it is, and its stage list matches the server's", async () => {
+  execFileSync("python3", ["-B", path.join(root, "docs/preview/build.py"), "--check"]);
+  const page = await readFile(path.join(root, "docs/preview/index.html"), "utf8");
+  const script = await readFile(path.join(root, "docs/preview/preview.js"), "utf8");
+  assert.match(page, /noindex/);
+  assert.match(script, /www\/index\.html/);
+  assert.match(script, /no server, accounts or saving/);
+  // Every value that the server fills in has to be known to the preview, or be only a search-engine tag.
+  const interfacePage = await readFile(path.join(frappeRoot, "egid_core/www/index.html"), "utf8");
+  const names = [...interfacePage.matchAll(/\{\{\s*([\s\S]*?)\s*\}\}/g)].map((found) => found[1]).filter((name) => !/^seo\.|^_\(/.test(name));
+  for (const name of new Set(names)) assert.ok(script.includes(`"${name}"`), "the preview does not fill " + name);
 });
