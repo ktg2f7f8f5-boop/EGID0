@@ -117,8 +117,10 @@ doc_events = {
 # Frappe Desk is the primary staff/administration interface. Frappe Web Portal is
 # the default customer/expert experience; do not add parallel frontend workflows.
 home_page = "index"
-page_renderer = ["egid_core.manifest_renderer.ManifestRenderer", "egid_core.seo.SitemapRenderer"]
+page_renderer = ["egid_core.manifest_renderer.ManifestRenderer", "egid_core.seo.SitemapRenderer", "egid_core.bot_shield.RobotsRenderer"]
 website_route_rules = [{"from_route": "/services/<service_code>", "to_route": "egid-service"}]
+before_request = ["egid_core.bot_shield.guard_request"]
+auth_hooks = ["egid_core.bot_shield.guard_api_keys"]
 after_request = ["egid_core.http_headers.apply"]
 
 standard_portal_menu_items = [

@@ -27,6 +27,15 @@
 - Agents cannot independently send official communications, change legal status, execute payments, sign contracts, or publish market claims.
 - Record model/version, prompt/template version, tool calls, sources, confidence, and human reviewer for consequential outputs.
 
+## Automated programs (`egid_core/bot_shield.py`)
+- AI crawlers and agents that name themselves are refused. After launch, `egid_allow_ai_crawlers` opens the public pages only, never the API.
+- API keys and tokens are closed for every account, unless the server lists the account in `egid_api_users`.
+- One address may make 300 API requests a minute and one signed-in account 600 (`egid_requests_per_minute`).
+- The internal assistant answers 200 questions a day per account (`egid_assistant_daily_limit`).
+- Refusals are written to `logs/egid_shield.log` in the site folder.
+- A program that hides its name and uses a real browser passes the name list. A firewall with bot detection in front of the server, two-step sign-in and an independent penetration test are still required.
+- The proxy in front of the server must replace `X-Forwarded-For`, or a visitor can forge an address and avoid the address limit.
+
 ## Required security tests
 - Anonymous access to every protected endpoint is denied.
 - Customer A cannot read or mutate Customer B records by changing IDs.

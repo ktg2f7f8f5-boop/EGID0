@@ -17,6 +17,7 @@ from .assistant_knowledge import EGID_KNOWLEDGE_VERSION, get_assistant_knowledge
 MAX_MESSAGE_CHARS = 4000
 MAX_HISTORY_ITEMS = 8
 MAX_HISTORY_CHARS = 8000
+DAILY_QUESTIONS = 200
 ALLOWED_PAGE_ROUTES = {"home", "opps", "asset", "addAsset", "services", "project", "workspace", "consult", "lic", "admin", "experts", "export", "comms", "settings", "finance", "brokerage", "requests"}
 INTERNAL_ASSISTANT_ROLES = {
     "System Manager", "EGID Owner", "EGID Verification Officer", "EGID Brokerage Officer",
@@ -92,6 +93,15 @@ def _require_internal_assistant_access():
     if not roles.intersection(INTERNAL_ASSISTANT_ROLES):
         return _assistant_error("assistant_access_denied", _("The internal EGID assistant is restricted to authorized staff and reviewers."), 403)
     return None
+
+
+def _daily_questions_used():
+    """Count one more question. A stolen session or a script cannot run up the bill without end."""
+    limit = frappe.utils.cint(frappe.conf.get("egid_assistant_daily_limit")) or DAILY_QUESTIONS
+    key = f"egid_assistant_daily:{frappe.utils.nowdate()}:{frappe.session.user}"
+    used = frappe.utils.cint(frappe.cache.get_value(key))
+    frappe.cache.set_value(key, used + 1, expires_in_sec=86400)
+    return used >= limit
 
 
 def _clean_message(value, label, limit):
@@ -239,6 +249,8 @@ def ask(message, history=None, page_context=None):
             429,
         )
     cache.set_value(throttle_key, "1", expires_in_sec=3)
+    if _daily_questions_used():
+        return _assistant_error("daily_limit", _("You have used all your assistant questions for today."), 429)
 
     api_key = frappe.conf.get("openai_api_key") or os.environ.get("OPENAI_API_KEY")
     if not api_key:
@@ -372,6 +384,8 @@ def ask_gemini(message, history=None, page_context=None):
             429,
         )
     cache.set_value(throttle_key, "1", expires_in_sec=3)
+    if _daily_questions_used():
+        return _assistant_error("daily_limit", _("You have used all your assistant questions for today."), 429)
 
     api_key = frappe.conf.get("gemini_api_key") or os.environ.get("GEMINI_API_KEY")
     if not api_key:
