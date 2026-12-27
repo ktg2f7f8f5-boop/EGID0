@@ -221,6 +221,12 @@ class TestMasterData(MasterDataCase):
         self._all_refused(supplier, old)  # on file since before the guards, and nobody approved it
         mine, theirs = self._approved(supplier), self._approved(other)
         loose = frappe.get_doc({"doctype": "Bank Account", "account_name": "Loose " + self.key, "bank": "EGID Test Bank", "iban": IBAN}).insert(ignore_permissions=True).name
+        with self.assertRaisesRegex(frappe.PermissionError, "bank account of ours"):  # a payment order that names none of our accounts
+            guard_payment(list(self._payments(supplier, mine))[-1])
+        # From here only the supplier's side decides. Our side has its own check: company_bank_acceptance.
+        ours = patch("egid_core.master_data.require_our_account")
+        ours.start()
+        self.addCleanup(ours.stop)
         with preserve_workflow_flags(PAYING):
             for doc in self._payments(supplier, mine):
                 guard_payment(doc)

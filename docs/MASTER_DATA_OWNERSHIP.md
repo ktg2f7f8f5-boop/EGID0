@@ -19,6 +19,7 @@ One rule: each fact is written in one place. The others only link to it.
 | Item and supplier behind that product | ERPNext `Item`, `Supplier` | project manager | purchasing; bank and tax data: the owner | `EGID Store Product`, `EGID Partner Company` |
 | Customer in the accounts | ERPNext `Customer` | project manager, `EGID Customer Request` | finance officer | commission record |
 | Payment to a supplier | `EGID Supplier Payment`; the server writes the ERPNext `Payment Entry` | finance officer | a second finance officer, then the owner | ledger |
+| Our own bank account | `EGID Company Bank Change`; the server writes the ERPNext `Bank Account` and its ledger | finance officer | verification officer, then the owner | supplier payment, ledger |
 | Invoice, other entries, ledger | ERPNext | finance officer | finance officer; a second person when money leaves | project reference. **EGID issues no commission invoice yet** |
 | Sales lead before it is a client | Frappe CRM `CRM Lead`, `CRM Deal` | sales staff | sales staff | project reference |
 | Site texts, sections, examples | `EGID Site *` records | management | management | public pages |
@@ -32,5 +33,7 @@ One rule: each fact is written in one place. The others only link to it.
 1. **ERPNext customer.** Only for a real dealing with an accounting need, never for an account alone. A project manager writes an `EGID Customer Request`, a finance officer decides, and the server creates or links the customer, once for each client. No other way creates one.
 2. **Two deals.** A brokerage deal and a CRM deal stay two records. `EGID Deal Link` says that they describe the same sale, and changes neither.
 3. **Bank and tax data of a supplier.** A finance officer writes an `EGID Supplier Change`. A verification officer calls a number that nobody touched for at least 30 days before the request (`egid_trusted_contact_days`), never the one in the request. The owner decides. If no old number answers, a reason, other evidence and a project manager's agreement come first. The record keeps the old and the new data, the reason, and who did what and when.
+
+4. **Our own bank accounts.** The same three people: a finance officer writes an `EGID Company Bank Change`, a verification officer checks the bank's letter, the owner decides. An account that the owner did not approve moves no money.
 
 ERPNext forms, imports and the API refuse these changes outside the approved record. Someone with the database password can still go around it.

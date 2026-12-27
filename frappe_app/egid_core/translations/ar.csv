@@ -2410,3 +2410,41 @@ The supplier's bank account changed after this payment was approved. Withdraw it
 "Only the owner can reverse this payment, in its EGID Supplier Payment.",إلغاء هذه الدفعة للمالك فقط، من سجل دفعة المورد الخاص بها.
 "Money leaves our accounts with this entry, so somebody other than its writer has to submit it.",هذا القيد يُخرج مالًا من حساباتنا، فلا بد أن يرحّله شخص غير كاتبه.
 Pay a supplier through an EGID Supplier Payment. The server writes the payment entry after its approval.,ادفع للمورد من خلال سجل دفعة لمورد. الخادم يكتب سند الدفع بعد الاعتماد.
+EGID Company Bank Change,تغيير حساب بنكي للشركة
+New Account,حساب جديد
+Change Account,تغيير بيانات الحساب
+Confirm Account,تأكيد حساب موجود
+Make Default,جعله الحساب الافتراضي
+Enable Again,إعادة التفعيل
+Delete,حذف
+Default Account,الحساب الافتراضي
+Default Account Before,الحساب الافتراضي السابق
+Existing Ledger,حساب دفتري موجود
+Ledger,الحساب الدفتري
+Leave it empty and the server opens a new ledger after the approval.,اتركه فارغًا وسيفتح الخادم حسابًا دفتريًا جديدًا بعد الاعتماد.
+Old Currency,العملة القديمة
+Old Ledger,الحساب الدفتري القديم
+Was Disabled,كان معطلًا
+Was the Default Account,كان الحساب الافتراضي
+"Where the bank's letter is kept. Never write passwords, codes or card numbers here.",مكان حفظ خطاب البنك. لا تكتب هنا كلمات مرور أو رموزًا أو أرقام بطاقات.
+"Write the bank, the account name, the currency, and the IBAN or the account number.",اكتب البنك واسم الحساب والعملة ورقم الحساب الدولي أو رقم الحساب.
+Another change for this bank account is waiting: {0}.,يوجد طلب آخر لهذا الحساب البنكي قيد الانتظار: {0}.
+Another open bank account has this IBAN.,يوجد حساب بنكي مفتوح آخر بنفس رقم الحساب الدولي.
+"Approved bank accounts name this bank, so its name stays.",توجد حسابات بنكية معتمدة باسم هذا البنك، لذلك لا يتغير اسمه.
+Choose a bank account of this company.,اختر حسابًا بنكيًا لهذه الشركة.
+Choose a bank ledger of this company that no other bank account uses.,اختر حسابًا دفتريًا بنكيًا لهذه الشركة لا يستخدمه حساب بنكي آخر.
+Money moves only through a bank account of ours that the owner approved. See EGID Company Bank Change.,لا تتحرك الأموال إلا من خلال حساب بنكي للشركة اعتمده المالك. راجع سجل تغيير حساب بنكي للشركة.
+Nothing changes. Write the new data.,لا يوجد تغيير. اكتب البيانات الجديدة.
+Only an approved bank account can become the default one.,لا يصبح الحساب البنكي افتراضيًا إلا إذا كان معتمدًا.
+Our own bank accounts change only through an approved EGID Company Bank Change.,لا تتغير حسابات الشركة البنكية إلا من خلال طلب معتمد لتغيير حساب بنكي للشركة.
+The bank account changed after this request. Reject it and write a new one.,تغيّر الحساب البنكي بعد هذا الطلب. ارفضه واكتب طلبًا جديدًا.
+The currency of the ledger is {0}.,عملة الحساب الدفتري هي {0}.
+This bank account is approved already.,هذا الحساب البنكي معتمد بالفعل.
+This bank account is closed.,هذا الحساب البنكي مغلق.
+This bank account is open already.,هذا الحساب البنكي مفتوح بالفعل.
+"This bank account was used, so it stays on file. Ask to disable it.",استُخدم هذا الحساب البنكي، لذلك يبقى محفوظًا. اطلب تعطيله.
+This company has no group for bank ledgers. Choose an existing ledger.,لا توجد لهذه الشركة مجموعة لحسابات البنوك الدفترية. اختر حسابًا دفتريًا موجودًا.
+This is the default bank account already.,هذا هو الحساب البنكي الافتراضي بالفعل.
+Changes to our bank accounts,تغييرات حسابات الشركة البنكية
+Our bank accounts with no valid approval,حسابات الشركة البنكية بدون اعتماد صالح
+The books of a company are never deleted or joined with another company's.,لا تُحذف دفاتر الشركة أبدًا ولا تُدمج مع دفاتر شركة أخرى.

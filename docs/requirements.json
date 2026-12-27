@@ -813,6 +813,25 @@
    "next_action": "Owner opens a business account with Meta",
    "acceptance_criteria": "Those 10 tests pass, and a real message arrives and is answered",
    "external_dependency": true
+  },
+  {
+   "id": "REQ-050",
+   "description": "Our own bank accounts change only after an independent review and the owner's approval, and an unapproved one moves no money",
+   "category": "Finance",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/api/v1/company_accounts.py",
+    "frappe_app/egid_core/master_data.py",
+    "frappe_app/egid_core/egid_finance/doctype/egid_company_bank_change/egid_company_bank_change.py"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/company_bank_acceptance.py",
+    "frappe_app/egid_core/tests/test_company_accounts.py"
+   ],
+   "dependencies": [],
+   "risk": "Whoever holds the database password goes around it. The state of the account shows that afterwards",
+   "next_action": "Independent review, then the owner's acceptance. The owner confirms each account that exists already",
+   "acceptance_criteria": "Every kind of change needs three people, every other way is refused, and no document moves money on an unapproved account"
   }
  ]
 }

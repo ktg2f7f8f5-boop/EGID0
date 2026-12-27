@@ -110,6 +110,11 @@ doc_events = {
     "Supplier": {"validate": "egid_core.master_data.guard_supplier", "before_rename": "egid_core.master_data.guard_merge"},
     "Bank Account": {"validate": "egid_core.master_data.guard_bank_account", "on_trash": "egid_core.master_data.guard_bank_account_delete",
                      "before_rename": "egid_core.master_data.guard_merge"},
+    "Bank": {"before_rename": "egid_core.master_data.guard_bank"},
+    "Account": {"validate": "egid_core.master_data.guard_ledger", "before_rename": "egid_core.master_data.guard_ledger_merge"},
+    "GL Entry": {"validate": "egid_core.master_data.guard_ledger_entry"},
+    "Company": {"before_rename": "egid_core.master_data.guard_company_merge"},
+    "Transaction Deletion Record": dict.fromkeys(("before_insert", "validate", "before_submit", "before_update_after_submit"), "egid_core.master_data.guard_books_wipe"),
     **{doctype: {**dict.fromkeys(("validate", "on_submit", "before_update_after_submit"), "egid_core.master_data.guard_payment"),
                  **({"before_cancel": "egid_core.master_data.guard_payment_cancel"} if doctype == "Payment Entry" else {})}
        for doctype in ("Payment Entry", "Payment Request", "Payment Order", "Journal Entry", "Purchase Invoice")},

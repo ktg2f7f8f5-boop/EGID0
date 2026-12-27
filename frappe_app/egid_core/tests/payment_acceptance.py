@@ -11,6 +11,7 @@ from unittest.mock import patch
 import frappe
 from frappe.utils import add_days, now_datetime, nowdate
 
+from egid_core.api.v1 import company_accounts
 from egid_core.api.v1 import master_data as api
 from egid_core.api.v1 import supplier_payments as payments
 from egid_core.master_data import PAYING
@@ -61,7 +62,7 @@ class Payments:
         with api.preserve_workflow_flags(api.FLAG):  # as it was on file before the guards: nobody approved it
             self.old = _new(doctype="Bank Account", account_name="old " + self.key, bank="T Bank", party_type="Supplier", party=self.suppliers[2], iban=OTHER_IBAN).name
         self.loose = _new(doctype="Bank Account", account_name="loose " + self.key, bank="X Bank", iban=OTHER_IBAN).name
-        self.ours = _new(doctype="Bank Account", account_name="ours " + self.key, bank="T Bank", is_company_account=1, company=self.company, account=self.bank_ledger).name
+        self.ours = self.bank_change(use_ledger=self.bank_ledger)
         self.unit = frappe.db.get_value("UOM", {"name": "Nos"})
         self.item = _new(doctype="Item", item_code="SVC " + self.key, item_name="Service", item_group=frappe.db.get_value("Item Group", {"is_group": 0}),
                          stock_uom=self.unit, is_stock_item=0).name
@@ -101,6 +102,22 @@ class Payments:
         api.review_supplier_change(name, "Confirmed", "Called", number=PHONE)
         frappe.set_user("Administrator")
         return name
+
+    def bank_change(self, kind="New Account", account=None, until="Applied", **more):
+        """A change of one of our own bank accounts, through its real steps. Answers with the account when it is applied, else with the request."""
+        values = {"doctype": company_accounts.CHANGE, "company": self.company, "change_type": kind, "bank_account": account, "reason": "Bank letter", "evidence_reference": "Letter 7", **more}
+        if kind in company_accounts.WRITTEN:
+            values = {"new_bank": "T Bank", "new_account_name": "Ours", "new_account_no": frappe.generate_hash(length=12), "new_currency": "EGP", **values}
+        name = self.as_person("Finance Officer", lambda: frappe.get_doc(values).insert().name)
+        return self.move_bank_change(name, until)
+
+    def move_bank_change(self, name, until="Applied"):
+        for status, following, role, step, args in (("Draft", "Awaiting Review", "Finance Officer", company_accounts.submit_company_bank_change, ()),
+                                                    ("Awaiting Review", "Awaiting Owner", "Verification Officer", company_accounts.review_company_bank_change, ("Approved", "Checked with the letter")),
+                                                    ("Awaiting Owner", "Applied", "Owner", company_accounts.decide_company_bank_change, ("Approved", "ok"))):
+            if frappe.db.get_value(company_accounts.CHANGE, name, "status") == status != until:
+                self.as_person(role, step, name, *args)
+        return frappe.db.get_value(company_accounts.CHANGE, name, "applied_account") if until == "Applied" else name
 
     def approve(self, name):
         frappe.set_user(self.people["Owner"])
@@ -425,7 +442,7 @@ class Payments:
         frappe.db.commit()
         update_site_config("egid_api_users", list(self.people.values()))
         try:
-            keys = {role: self._program(role) for role in ("Finance Officer", "Reviewer", "Owner", "Verification Officer")}
+            keys = {role: self._program(role) for role in ("Finance Officer", "Reviewer", "Owner", "Verification Officer", "Books") if role in self.people}
             end = time.time() + 75  # the web server reads its settings again within a minute
             while keys["Owner"].call("frappe.auth.get_logged_user", "GET").status_code != 200 and time.time() < end:
                 time.sleep(3)

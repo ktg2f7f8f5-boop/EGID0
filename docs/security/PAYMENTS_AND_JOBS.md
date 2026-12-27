@@ -8,6 +8,7 @@ These checks are part of the EGID test set. They run on every pull request, on t
 | Check | What it does |
 |---|---|
 | `egid_core.tests.payment_acceptance.run` | Every way to pay a supplier: real ERPNext documents, real HTTP, two processes with two database connections |
+| `egid_core.tests.company_bank_acceptance.run` | Our own bank accounts: every kind of change, every way around it, and every way to pay with an account that is not approved |
 | `egid_core.tests.queue_acceptance.run` | Real workers: a stopped account, a crash after the effect, a second delivery, two runs at once |
 | `egid_core.tests.tenant_acceptance.run`, case S12 | An API key before and after its account is stopped, beside a session, revoked, with a role taken, and in the middle of a request |
 
@@ -70,12 +71,47 @@ account and opens an approved one.
 | Direct expense that names no supplier | a second person has to submit it | nothing recognises that the money really goes to a supplier |
 | Two entries through a clearing account | the entry that takes the money out needs a second person | the two entries are not connected |
 | The supplier entered as another party type | a second person | the same person or company under two names is not recognised |
-| Our own bank accounts | only an ERPNext right protects them | no approval step for adding or changing one |
+| Our own bank accounts | three people, see below | the bank's paper is checked by a person. Nothing asks the bank itself |
+| Cash accounts | a second person when money leaves | no approval step for adding a cash ledger |
 | Password of the database | nothing in the application | who holds it, and changing it after use, belongs to the hosting work |
 | Money received | ERPNext's own rights, as before | no EGID step |
 | The bank transfer itself | EGID sends no money | whoever makes it reads the account from the booked payment |
 
 A company needs **two finance officers and an owner** to pay a supplier. The owner has to name them.
+
+## Our own bank accounts
+
+> No money moves in the books on a bank ledger, in or out, unless it belongs to an account of ours that the owner approved and that still says what was approved.
+
+| Step of an `EGID Company Bank Change` | Who |
+|---|---|
+| Write and submit, with a reason and where the bank's letter is kept | a finance officer |
+| Check it against the bank's letter | a verification officer, who took no earlier step |
+| Decide | the owner, who took no earlier step |
+| Write to ERPNext | the server alone, in the same transaction as the decision |
+
+| Change | What happens |
+|---|---|
+| New Account | the bank account and its ledger open when the owner agrees. Nothing exists before |
+| Change Account: bank, IBAN, number, branch, currency | a new account with its own ledger opens and the old one closes. Its data and its entries stay as they were |
+| Confirm Account | for accounts from before this step: the owner approves one as it stands |
+| Make Default, Disable, Enable Again | on the account itself |
+| Delete | only when nothing ever used the account. Otherwise it is disabled |
+
+The record keeps the old and the new data, the default account before, the reason, and who did what and when. The next person is told at each step, and the people before are told of the
+result. One change at a time waits for an account, and an account that changed while a request waited cannot be approved.
+
+**What the guards refuse to everybody,** also with every ERPNext right and with permission checks off: adding, changing, renaming, joining or deleting one of our accounts, by form, API, import or
+ERPNext's own bank connection; renaming its bank; changing the currency or kind of its ledger, or joining that ledger with another; joining two
+companies; and ERPNext's Transaction Deletion Record, with which one system manager could delete the ledger, the accounts and their approvals together.
+
+**The last gate** is on the ledger entry itself (`guard_ledger_entry`). Whatever document writes to a bank ledger passes it, also a kind that nobody thought of.
+
+- A **closed** account may still hold money. It leaves for an approved account of ours only, and somebody other than its writer submits that.
+- An old payment can still be **cancelled** after its account closed.
+- After a Change Account the **balance stays on the old ledger** until somebody books that transfer.
+
+**Accounts from before this step can move no money until the owner confirms them,** and neither can a bank ledger that has no bank account. The management page counts them.
 
 ## Queued and repeated work
 

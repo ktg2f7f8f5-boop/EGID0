@@ -3,7 +3,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, add_to_date, date_diff, flt, getdate, now_datetime, nowdate
 
-from egid_core.master_data import PAYEE, approval_state
+from egid_core.master_data import PAYEE, approval_state, our_state
 
 VIEWERS = ("EGID Owner", "System Manager", "EGID Project Manager", "EGID Read Only Auditor")
 
@@ -12,6 +12,7 @@ DECISIONS = {
     "EGID Owner": (
         ("Bid awards", "EGID BOQ", {"status": "Awaiting Owner"}),
         ("Supplier data changes", "EGID Supplier Change", {"status": "Awaiting Owner"}),
+        ("Changes to our bank accounts", "EGID Company Bank Change", {"status": "Awaiting Owner"}),
         ("Supplier payments", "EGID Supplier Payment", {"status": "Awaiting Owner"}),
         ("Handover certificates", "EGID Handover Certificate", {"status": "Awaiting Owner"}),
         ("Company employees", "EGID Company Member", {"status": "Awaiting Owner"}),
@@ -48,6 +49,7 @@ def _numbers():
         "parenttype": "EGID Project", "parent": ["in", projects or [""]], "target_date": ["<", today],
         "status": ["in", ["Not Started", "In Progress", "Blocked"]]})
     accounts = frappe.get_all("Bank Account", {"party_type": "Supplier", "disabled": 0}, ["name", "party", "disabled", *PAYEE], limit=0)
+    ours = frappe.get_all("Bank Account", {"is_company_account": 1, "disabled": 0}, ["name", "company", "account", "is_company_account", "disabled", *PAYEE], limit=0)
     return (
         ("Clients and Requests", (
             ("Approved client accounts", "EGID Client Onboarding", {"status": "Approved"}, False),
@@ -62,6 +64,7 @@ def _numbers():
             ("Open brokerage cases", "EGID Brokerage Case", {"status": ["not in", ["Won", "Lost"]]}, False),
             ("Completed deals", "EGID Brokerage Deal", {"status": "Completed"}, False),
             ("Supplier bank accounts with no valid approval", None, sum(approval_state(row) != "Approved" for row in accounts), True),
+            ("Our bank accounts with no valid approval", None, sum(our_state(row) != "Approved" for row in ours), True),
             ("Commissions not fully paid", "EGID Brokerage Commission", {"status": ["in", ["Pending", "Invoiced", "Partially Paid"]]}, False),
         )),
         ("Projects and Execution", (
