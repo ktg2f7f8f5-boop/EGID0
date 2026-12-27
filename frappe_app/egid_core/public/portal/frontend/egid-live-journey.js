@@ -237,6 +237,7 @@
   const STARS = (rating) => `<span aria-label="${esc(rating)}/5">${"★".repeat(Math.round(rating))}${"☆".repeat(5 - Math.round(rating))}</span>`;
   const sessionCard = (row) => `<div class="card" data-egid-fixed><h3>${row.expert_ar ? esc(tr(row.expert_ar, row.expert_en)) : tr("جلسة مع خبير", "Expert session")}</h3><span class="bdg">${esc(label(row.session_status))}</span>
     <p class="note">${esc(row.service_request)}${row.scheduled_start ? ` · ${ltr(minute(row.scheduled_start))}` : ""}${row.session_mode ? ` · ${esc(label(row.session_mode))}` : ""}</p>
+    ${!row.expert_ar && row.asked_ar ? `<p>${tr("الخبير الذي اخترته: ", "The expert you chose: ")}<b>${esc(tr(row.asked_ar, row.asked_en))}</b></p>` : ""}
     ${!row.expert_ar && row.session_status === "Requested" ? `<p class="note">${tr("يحدد فريق EGID الخبير والموعد ثم يظهران هنا.", "EGID assigns the expert and the time, then they appear here.")}</p>` : ""}
     ${row.location ? `<p class="note">📍 ${esc(row.location)}</p>` : ""}
     ${/^https:\/\//.test(row.meeting_url || "") ? `<a class="btn sec" href="${esc(row.meeting_url)}" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;text-decoration:none">${tr("رابط الجلسة", "Session link")}</a>` : ""}

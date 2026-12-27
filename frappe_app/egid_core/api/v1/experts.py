@@ -54,17 +54,18 @@ def get_my_sessions():
     user = require_egid_client("my_expert_sessions")
     rows = frappe.get_all(SESSION, filters={"client_user": user}, order_by="requested_at desc", limit=50, fields=[
         "name", "service_request", "session_type", "session_status", "session_mode", "preferred_start", "scheduled_start",
-        "scheduled_end", "expert_profile", "location", "meeting_url"])
+        "scheduled_end", "expert_profile", "preferred_expert", "location", "meeting_url"])
     if not rows:
         return {"items": []}
     paid = set(frappe.get_all("EGID Service Request", pluck="name", filters={
         "name": ["in", [row.service_request for row in rows]], "consultation_payment_status": "Paid", "finance_review_status": "Approved"}))
     experts = {row.name: row for row in frappe.get_all(PROFILE, fields=["name", "provider_name", "name_en"], filters={
-        "name": ["in", [row.expert_profile for row in rows if row.expert_profile] or [""]]})}
+        "name": ["in", [name for row in rows for name in (row.expert_profile, row.preferred_expert) if name] or [""]]})}
     rated = set(frappe.get_all(REVIEW, filters={"client_user": user}, pluck="expert_session", limit=0))
     for row in rows:
-        expert = experts.get(row.pop("expert_profile")) or {}
+        expert, asked = (experts.get(row.pop(field)) or {} for field in ("expert_profile", "preferred_expert"))
         row.update({"expert_ar": expert.get("provider_name"), "expert_en": expert.get("name_en") or expert.get("provider_name"),
+                    "asked_ar": asked.get("provider_name"), "asked_en": asked.get("name_en") or asked.get("provider_name"),
                     "can_rate": bool(expert) and row.session_status == "Completed" and row.name not in rated, "rated": row.name in rated})
         if row.session_status not in ("Confirmed", "Rescheduled") or row.service_request not in paid:
             row["location"] = row["meeting_url"] = None

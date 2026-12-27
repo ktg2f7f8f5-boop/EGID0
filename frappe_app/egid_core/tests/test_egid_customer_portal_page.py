@@ -92,10 +92,12 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
     def test_customer_portal_route_context_accepts_egid_client(self):
         from egid_core.www import egid_portal
 
+        egid_portal._arabic_values()  # Loads the form definitions before database reads are replaced.
         with (
             patch.dict(frappe.session, {"user": "client@example.test"}),
             patch("egid_core.www.egid_portal.frappe.get_roles", return_value=["EGID Client"]),
-            patch("egid_core.www.egid_portal.frappe.db.get_value", side_effect=["Client Name", "client@example.test", "ar"]),
+            patch("egid_core.www.egid_portal.frappe.db.get_value", side_effect=lambda _doctype, _name, field, *_args, **_kwargs: {
+                "full_name": "Client Name", "email": "client@example.test", "language": "ar"}.get(field)),
         ):
             context = frappe._dict()
             egid_portal.get_context(context)

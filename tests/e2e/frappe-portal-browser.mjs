@@ -233,6 +233,31 @@ try {
   assert.ok(await clientPage.evaluate(() => allAssets().every((row) => /🧪/.test(row.name) === Boolean(row.example))), "Example labels do not match the records");
   results.checks.push({ name: "rc1_sections_show_labelled_examples", passed: true });
 
+  // A published expert opens with a price and previous work, and booking it creates that expert's session.
+  await clientPage.evaluate(() => { closeAll(); window.go("consult"); });
+  await page.locator("#egid-experts [data-egid-expert]", { hasText: "خبير اختبار المتصفح" }).first().click();
+  const book = clientPage.locator("[data-egid-book-expert]");
+  await book.waitFor({ state: "visible" });
+  assert.match(await clientPage.locator("#sheetBody").textContent(), /عمل تجريبي سابق/);
+  await clientPage.screenshot({ path: "artifacts/egid-interface-expert.png" });
+  await book.click();
+  const chosen = `Expert booking ${Date.now()}`;
+  await clientPage.locator("#egid-rq-subject").fill(chosen);
+  await clientPage.locator("#egid-rq-name").fill("EGID Browser Test Client");
+  await clientPage.locator("#egid-rq-phone").fill("01000000001");
+  await clientPage.locator("#egid-rq-consent").check();
+  await clientPage.locator("#egid-rq-send").click();
+  await page.getByText(chosen).first().waitFor({ state: "visible", timeout: 30000 });
+  const sessions = await clientPage.evaluate(() => fetch("/api/method/egid_core.api.v1.experts.get_my_sessions").then((reply) => reply.json()));
+  assert.ok(sessions.message.items.some((row) => row.asked_ar?.includes("خبير اختبار المتصفح")), "The chosen expert is not on the session");
+  results.checks.push({ name: "published_expert_booked_from_interface", passed: true });
+
+  // A section closed in the control center shows its message instead of its content.
+  await clientPage.evaluate(() => { closeAll(); document.getElementById("sheetBody").replaceChildren(); window.go("calc"); });
+  await page.getByText("قفل تجريبي للاختبار").first().waitFor({ state: "visible", timeout: 30000 });
+  await clientPage.screenshot({ path: "artifacts/egid-interface-closed-section.png" });
+  results.checks.push({ name: "closed_section_shows_its_message", passed: true });
+
   // The booking card must carry the chosen date and time to the server.
   await clientPage.evaluate(() => window.go("consult"));
   const slotDay = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);

@@ -63,6 +63,8 @@ class TestExperts(FrappeTestCase):
     def test_booking_opens_a_session_and_only_public_experts_can_be_chosen(self):
         _request, session = self._book()
         self.assertEqual(frappe.db.get_value("EGID Expert Session", session, ["session_status", "preferred_expert"]), ("Requested", self.profile))
+        mine = experts.get_my_sessions()["items"][0]
+        self.assertEqual((mine.asked_en, mine.expert_ar), ("Synthetic expert", None))
         hidden = self._profile()
         self.assertRaises(frappe.ValidationError, self._book, hidden)
 
