@@ -33,6 +33,19 @@ Exact rights: [`security/AUTHORIZATION_MATRIX.md`](security/AUTHORIZATION_MATRIX
 | Restore, going back a version | [`OPERATIONS_RUNBOOK.md`](OPERATIONS_RUNBOOK.md) | by hand |
 | Load on a real server, outside penetration test, real iPhone | nowhere yet | needs a server |
 
+### Load, measured once on a local bench
+
+27 December 2026, Gunicorn with 4 processes and 2 threads, on 4 cores that also ran the database and the test program. A first idea, not a promise for a real server.
+
+| Page | People at once | Requests a second | Middle | 95% under |
+|---|---|---|---|---|
+| Home page | 1 | 25 | 35 ms | 43 ms |
+| Home page | 10 | 107 | 77 ms | 163 ms |
+| Home page | 30 | 114 | 296 ms | 363 ms |
+| A signed-in question | 10 | 416 | 16 ms | 33 ms |
+
+No request failed. The rate limit answered 429 to every address and account that went over its share, as it should. The numbers of the signed-in question count only the answers before that.
+
 ### Tests of other applications
 
 The CRM's own suite skips 11 tests on our bench. One needs an ERPNext company, a customer, a fiscal year and a price list: with these in place its file passed, 25 of 25, on 27 December 2026.

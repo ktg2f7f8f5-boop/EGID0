@@ -34,7 +34,8 @@ Check out the SHA from before, `bench clear-cache`, restart. If the migration ch
 ## Backup and restore
 
 - Every day the database with its files, encrypted, to another provider. Keep the binary log as well when less than a day may be lost.
-- `encryption_key` is **not** in the backup files. Keep it in the owner's password manager. Without it, saved passwords and two-step codes are lost.
+- `*-site_config_backup.json` beside each backup holds `encryption_key` and the database password in plain text. Encrypt it and keep it apart from the database file. Keep the key in the owner's password manager as well.
+- A restore does not put the key back. Copy it by hand into the new site's `site_config.json`. Without it, saved passwords and two-step codes are lost.
 - Each month restore the newest backup into a new site and compare the counts. A backup that nobody restored is not a backup.
 - Proven locally: [`PROJECT_STRUCTURE_AND_RELEASE_GATES.md`](PROJECT_STRUCTURE_AND_RELEASE_GATES.md), "Restore drill record".
 
