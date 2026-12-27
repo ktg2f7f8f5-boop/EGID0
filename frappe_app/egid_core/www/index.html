@@ -1073,9 +1073,9 @@ function view(name, arg) {
     <p class="note">${t('disc')}</p>` };
 
   if (name === 'calc') {
-    const c = state.calc || { area: 2181, kva: 300, sector: 'food', eia: 'B', op: 'buy', ratio: 60 };
+    const c = state.calc || { area: 2181, kva: 300, sector: 'food', eia: 'B', op: 'buy' };
     const area = Math.max(100, Number(c.area) || 2181);
-    const ratio = Math.min(100, Math.max(1, Number(c.ratio) || 60));
+    const ratio = Math.min(85, Math.max(20, Number(c.buildPct) || 60));
     const buildable = Math.round(area * ratio / 100);
     const setbacks = Math.round(area) - buildable;
     const water = Math.round(area * 0.012);
@@ -1092,7 +1092,6 @@ function view(name, arg) {
         <div class="v9-row">
           <div><label class="v9-lbl">${isAr?'مساحة الأرض (م²)':'Land Area (m²)'}</label><input id="c-area" class="v9-in" type="number" value="${area}"/></div>
           <div><label class="v9-lbl">${isAr?'الحمل الكهربائي (KVA)':'Power Load (KVA)'}</label><input id="c-kva" class="v9-in" type="number" value="${c.kva||300}"/></div>
-          <div><label class="v9-lbl" for="c-ratio">${isAr?'النسبة البنائية (%)':'Building Ratio (%)'}</label><input id="c-ratio" class="v9-in" type="number" min="1" max="100" value="${ratio}"/></div>
           <div><label class="v9-lbl">${isAr?'القطاع الصناعي':'Industrial Sector'}</label><select id="c-sec" class="v9-in"><option value="food" ${c.sector==='food'?'selected':''}>${isAr?'غذائي وتعبئة':'Food & Packaging'}</option><option value="plastic" ${c.sector==='plastic'?'selected':''}>${isAr?'بلاستيك وكيماويات':'Plastics & Chemicals'}</option><option value="engineering" ${c.sector==='engineering'?'selected':''}>${isAr?'هندسية ومعدنية':'Engineering & Metals'}</option></select></div>
           <div><label class="v9-lbl">${isAr?'التصنيف البيئي (EIA)':'EIA Classification'}</label><select id="c-eia" class="v9-in"><option value="A" ${c.eia==='A'?'selected':''}>Class A (${isAr?'بسيط':'Low'})</option><option value="B" ${c.eia==='B'?'selected':''}>Class B (${isAr?'متوسط':'Medium'})</option><option value="C" ${c.eia==='C'?'selected':''}>Class C (${isAr?'مرتفع':'High'})</option></select></div>
         </div>
@@ -1409,9 +1408,9 @@ function onClick(e) {
 
   if (e.target.closest('#btn-run-calc')) {
     state.calc = {
+      ...state.calc,
       area: Number(document.getElementById('c-area')?.value || 2181),
       kva: Number(document.getElementById('c-kva')?.value || 300),
-      ratio: Number(document.getElementById('c-ratio')?.value || 60),
       sector: document.getElementById('c-sec')?.value || 'food',
       eia: document.getElementById('c-eia')?.value || 'B'
     };
@@ -3955,7 +3954,7 @@ window.egidSetBase = function(which){
     const c=(typeof state!=='undefined'&&state.calc)||{};
     return {
       area: Math.max(50, Number(c.area)||2181),
-      buildPct: Math.min(85, Math.max(20, Number(c.buildPct)||65)),
+      buildPct: Math.min(85, Math.max(20, Number(c.buildPct)||60)),
       landPrice: Math.max(100, Number(c.landPrice)||4516),
       buildCostM2: Math.max(500, Number(c.buildCostM2)||8500),
       leaseM2Mo: Math.max(10, Number(c.leaseM2Mo)||110),
