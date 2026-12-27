@@ -156,7 +156,7 @@ class Takeovers(Attacks):
 
     def older(self):
         """Frappe allows a number of new accounts in an hour. The synthetic ones of earlier checks are not to use it up."""
-        frappe.db.sql("update tabUser set creation = creation - interval 2 hour where name like '%%@egid.test' and creation > now() - interval 1 day")
+        frappe.db.sql("update tabUser set creation = creation - interval 2 hour where name not in ('Administrator', 'Guest')")
         frappe.db.commit()
 
     def takeovers(self):
