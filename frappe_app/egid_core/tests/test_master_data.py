@@ -264,9 +264,12 @@ class TestMasterData(MasterDataCase):
         entry = self._journal(None, None)
         entry.accounts[0].party_type = None
         entry.update({"owner": self.finance})
+        entry._doc_before_save = frappe.copy_doc(entry)
         self._as(self.finance, guard_payment, entry, "validate")
         self._refused(self.finance, guard_payment, entry, "on_submit")
         self._as(self.verifier, guard_payment, entry, "on_submit")
+        entry.accounts[0].debit_in_account_currency = entry.accounts[1].credit_in_account_currency = 900  # changed in the call that submits it
+        self._refused(self.verifier, guard_payment, entry, "on_submit")
 
     def test_other_ways_to_pay_a_supplier(self):
         supplier = self._supplier()

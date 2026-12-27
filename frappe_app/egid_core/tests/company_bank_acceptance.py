@@ -22,7 +22,7 @@ REASONS = (
     "The person who prepared this record", "This record can only change through its approval actions", "This action is not available in the current status", "Only a draft can be deleted",
     "Choose an open bank account of our own company", "Choose a bank account of this company", "Choose a bank ledger of this company", "Choose one of the listed decisions",
     "Another open bank account has this IBAN", "This bank account ", "This IBAN is not correct", "The currency of the ledger is", "The bank account changed after this request",
-    "Only an approved bank account", "Nothing changes", "Another change for this bank account is waiting", "A reason is required", "Money leaves our accounts with this entry", ": reason", ": evidence_reference",
+    "Only an approved bank account", "Nothing changes", "Another change for this bank account is waiting", "A reason is required", "Money leaves our accounts with this entry", "Money leaves our accounts only with", ": reason", ": evidence_reference",
     # ERPNext's own rules, which stop these before ours is asked
     "Company is mandatory for company account", "You can disable this Account instead of deleting it", "Account with existing transaction can not be deleted", "because Account Type is selected", "is missing or disabled", "Please check Multi Currency option")
 SAID = "EGID Company Bank Change"  # each refusal of a guard names the record to use instead
@@ -129,7 +129,6 @@ class CompanyBanks(Payments):
             "money in by journal": lambda ledger, name: self.second_person(self.book(ledger, self.expense)),
             "sale paid at once": lambda ledger, name: self.submit(self.sale(ledger)),
             "entries written straight to the ledger": lambda ledger, name: self.raw_ledger(ledger),
-            "entries written straight to the ledger, money out": lambda ledger, name: self.raw_ledger(ledger, out=True),
         }
 
     def named_ways(self):
@@ -427,6 +426,8 @@ class CompanyBanks(Payments):
             for kind, (wanted, name) in subjects.items():
                 yield f"{title}, account {kind}", wanted, lambda w=way, n=name: w(self.ledger(n), n)
             yield f"{title}, bank ledger without a bank account", NO, lambda w=way: w(self.bare_ledger, None)
+        for kind, name in (("approved", self.second), ("never approved", self.before), ("closed", self.closed)):
+            yield f"money out, written straight to the ledger under a journal that does not name it, account {kind}", NO, lambda n=name: self.raw_ledger(self.ledger(n), out=True)
         for title, way in self.named_ways().items():
             for kind, (wanted, name) in subjects.items():
                 yield f"{title}, account {kind}", wanted, lambda w=way, n=name: w(n)

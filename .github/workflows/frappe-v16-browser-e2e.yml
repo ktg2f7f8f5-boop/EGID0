@@ -197,6 +197,14 @@ jobs:
             bench --site egid.local execute egid_core.tests.company_bank_acceptance.run
           '
 
+      - name: Attack the way money leaves, as accountants with their real rights
+        run: |
+          docker exec -u frappe egid-backend bash -lc '
+            export PATH=/usr/local/bin:$PATH
+            cd /home/frappe/frappe-bench
+            bench --site egid.local execute egid_core.tests.money_attack_acceptance.run
+          '
+
       - name: Install Playwright Chromium
         run: |
           npm install --no-save playwright@1.52.0

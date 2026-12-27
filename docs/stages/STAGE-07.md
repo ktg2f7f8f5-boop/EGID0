@@ -1,0 +1,21 @@
+# Stage 07: attack on the way money leaves
+
+**Goal:** find every way to pay without approval or to change who receives the money, prove it, close it, and keep lawful work running.
+**Date:** 27 December 2026 (UTC). **State:** TESTED for the ways named as closed. Not VERIFIED by anyone independent, not ACCEPTED_BY_OWNER. Synthetic data only.
+**Map:** [MONEY_MAP.md](../security/MONEY_MAP.md).
+
+Each attack was written and run against the unrepaired code first. The list with the results before and after is kept with the evidence.
+
+## Package 1: one person was enough, or contents changed after the check
+
+| Fault | Cause | Repair |
+|---|---|---|
+| The second person could change receiver and amount in the call that submits | the guard asked who submits, not what changed | whoever changes the contents in that call counts as the writer |
+| One accountant could refund a customer in cash or from the bank with a returned sales invoice, or take cash as "change" of a sale | the guard knew payment documents only | the ledger entry asks whether the document may take money out |
+| The receiver's name in a booked payment could be changed | ERPNext lets those fields change after submitting | receiver, ledgers and amounts of a booked payment stay |
+| One accountant could make a supplier's debt go away, or move it to a clearing account | no money left, so nobody asked | a second person submits it |
+| One person could book money and then cancel the entry | cancelling had no rule outside supplier payments | somebody else cancels |
+| A cash ledger could lose its kind and with it every check | the guard looked at our bank accounts only | a ledger that holds entries keeps its kind |
+| **Lawful work was stopped:** an approved advance could not be matched with a later invoice | the guard refused every later change of a supplier payment | matching is allowed, because it changes neither receiver nor amount |
+
+The seven ways that are left are named in the map. They are not closed by this package.
