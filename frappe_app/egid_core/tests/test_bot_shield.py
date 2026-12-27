@@ -20,10 +20,15 @@ class TestBotShield(FrappeTestCase):
     def _request(self, path="/", agent=BROWSER, method="GET", user="Guest", **headers):
         frappe.set_user(user)
         request = Request(EnvironBuilder(path=path, method=method, headers={"User-Agent": agent, **headers}).get_environ())
-        with patch.object(frappe.local, "request", request, create=True), \
-             patch.object(frappe.local, "request_ip", self.address, create=True):
+        # patch.object would delete these from the thread-local store afterwards, and a later test needs them.
+        before = {key: getattr(frappe.local, key, None) for key in ("request", "request_ip")}
+        frappe.local.request, frappe.local.request_ip = request, self.address
+        try:
             bot_shield.guard_request()
             bot_shield.guard_api_keys()
+        finally:
+            for key, value in before.items():
+                setattr(frappe.local, key, value)
 
     def test_named_ai_programs_are_refused_and_browsers_are_not(self):
         self._request()
