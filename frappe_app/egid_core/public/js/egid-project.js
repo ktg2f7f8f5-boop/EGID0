@@ -50,12 +50,14 @@ frappe.ui.form.on("EGID Project", {
                 dialog.set_df_property("status", "options", row ? next[row.status].map((value) => ({ value, label: __(value) })) : []);
               } },
             { fieldname: "status", label: __("New status"), fieldtype: "Select", options: [], reqd: 1 },
+            { fieldname: "delay_reason", label: __("Delay Reason"), fieldtype: "Small Text", depends_on: "eval:doc.status=='Completed'",
+              description: __("Shown to the client. Needed only when the step ends after its date.") },
           ],
           primary_action_label: __("Update"),
-          primary_action({ milestone, status }) {
+          primary_action({ milestone, status, delay_reason }) {
             dialog.hide();
             const row = open.find((item) => item.name === milestone);
-            const send = (extra) => run("update_egid_project_milestone", { milestone, status, ...extra });
+            const send = (extra) => run("update_egid_project_milestone", { milestone, status, delay_reason, ...extra });
             if (status === "Blocked") askStop(__("Stop step {0}", [row.step_code]), (stop) => send({ stop }));
             else if (row.status === "Blocked") note("How It Was Resolved", (milestone_note) => send({ milestone_note }));
             else send();

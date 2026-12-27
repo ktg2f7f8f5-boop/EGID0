@@ -39,6 +39,12 @@
       "options": "EGID Service Catalog Item"
     },
     {
+      "fieldname": "preferred_expert",
+      "label": "Preferred Expert",
+      "fieldtype": "Link",
+      "options": "EGID Expert Profile"
+    },
+    {
       "fieldname": "store_product",
       "label": "Store Product",
       "fieldtype": "Link",

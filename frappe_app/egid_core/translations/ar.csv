@@ -14,6 +14,7 @@ A brokerage deal can have only one commission record.,لا يمكن أن يكو�
 "A button needs Arabic text, English text and a link.",يحتاج الزر إلى نص عربي ونص إنجليزي ورابط.
 A claim without EGID verification is shown to customers as not verified.,أي بيان لم تتحقق منه EGID يظهر للعملاء «غير مُتحقق منه».
 A claim without a value cannot be verified.,لا يمكن التحقق من بيان بلا قيمة.
+A client's rating cannot be changed.,لا يمكن تغيير تقييم العميل.
 A controlled overview of industrial projects across the EGID lifecycle.,نظرة عامة مضبوطة على المشروعات الصناعية عبر دورة حياة EGID.
 A counter-offer must belong to the same case and mandate.,يجب أن ينتمي العرض المقابل إلى الحالة والتفويض أنفسهما.
 A deal can only be opened under an active approved mandate.,لا يمكن فتح صفقة إلا بموجب تفويض معتمد ونشط.
@@ -36,6 +37,7 @@ A settlement confirmation type is required.,نوع تأكيد التسوية م�
 "A short English name for the page, for example privacy or terms.",اسم قصير بالإنجليزية للصفحة، مثل privacy أو terms.
 "A site page such as opps, a path such as /about, or an https address.",صفحة في الموقع مثل opps، أو مسار مثل /about، أو عنوان https.
 A step cannot stop without a recorded reason.,لا يمكن إيقاف خطوة بدون تسجيل السبب.
+A step cost cannot be negative.,لا يمكن أن تكون تكلفة الخطوة سالبة.
 A step in project {0} was updated.,تم تحديث خطوة في المشروع {0}.
 A step that has started cannot be removed.,لا يمكن حذف خطوة بدأ العمل فيها.
 A store product can only be linked to a quotation request.,لا يُربط منتج المتجر إلا بطلب عرض سعر.
@@ -50,6 +52,8 @@ Accepted,مقبول
 Accepted Offer,العرض المقبول
 Accepted On,تاريخ القبول
 Accepted offers require an acceptance timestamp.,تتطلب العروض المقبولة تسجيل وقت القبول.
+Access Level,مستوى الصلاحية
+Account Registration,تسجيل الحسابات
 Account That Owns the Records,الحساب صاحب السجلات
 Accountable project milestones and due dates,مراحل إنجاز المشروع ومسؤولوها ومواعيد استحقاقها
 Accounting & Tax,المحاسبة والضرائب
@@ -58,6 +62,7 @@ Action,الإجراء
 Active,نشط
 Active leases,الحجوزات النشطة
 Actual Completion Date,تاريخ الإكمال الفعلي
+Actual Cost,التكلفة الفعلية
 Actual Start Date,تاريخ البدء الفعلي
 Add a sub-project,إضافة مشروع فرعي
 Add demo products,إضافة منتجات تجريبية
@@ -86,6 +91,7 @@ An accepted brokerage offer can have only one deal record.,لا يمكن أن ي
 An agreement reference is required to complete a deal.,يلزم مرجع اتفاق لإتمام الصفقة.
 An approved mandate must identify its approver.,يجب تحديد من اعتمد التفويض المعتمد.
 An approved text cannot change. Add a new version instead.,لا يمكن تغيير نص معتمد. أضف إصدارًا جديدًا.
+An expert can be chosen for a consultation only.,يمكن اختيار خبير لطلبات الاستشارة فقط.
 An industrial asset is required.,يلزم تحديد أصل صناعي.
 An offer cannot be its own counter-offer parent.,لا يمكن أن يكون العرض أصلًا لعرضه المقابل نفسه.
 An official reply on request {0} awaits your approval,رد رسمي على الطلب {0} ينتظر اعتمادك
@@ -130,6 +136,7 @@ Arabic Deliverables,المخرجات بالعربية
 Arabic Description,الوصف بالعربية
 Arabic Details,التفاصيل بالعربية
 Arabic Limitations and Disclaimers,الحدود وإخلاء المسؤولية بالعربية
+Arabic Message,الرسالة بالعربية
 Arabic Meta Description,وصف البحث بالعربية
 Arabic Place,المكان بالعربية
 Arabic Points,النقاط بالعربية
@@ -278,11 +285,13 @@ Change step dependencies,تغيير اعتماديات خطوة
 "Check the right to sell or lease this asset, and write what was checked, before submitting the mandate.",تحقق من حق بيع أو إيجار هذا الأصل واكتب ما تمت مراجعته قبل إرسال التفويض.
 Checking private runtime…,جارٍ فحص بيئة التشغيل الخاصة…
 Checksum verified,تم التحقق من البصمة
+Choose a rating from 1 to 5.,اختر تقييمًا من 1 إلى 5.
 Choose a supported coordinate source.,اختر مصدر إحداثيات مدعومًا.
 Choose a supported settlement confirmation type.,اختر نوع تأكيد تسوية مدعومًا.
 Choose an alternative city different from the preferred one.,اختر مدينة بديلة مختلفة عن المفضلة.
 Choose an industrial activity from the list.,اختر نشاطًا صناعيًا من القائمة.
 Choose approve or reject.,اختر الموافقة أو الرفض.
+Choose publish or hide.,اختر النشر أو الإخفاء.
 Choose the governorate of this city.,اختر محافظة هذه المدينة.
 Choose two different accounts.,اختر حسابين مختلفين.
 Circuit breaker,قاطع الدائرة
@@ -292,6 +301,7 @@ Classification Type,نوع التصنيف
 Clear Height (m),الارتفاع الصافي (م)
 Client,العميل
 Client Acknowledged On,تاريخ إقرار العميل
+Client Comment,تعليق العميل
 Client Company,شركة العميل
 Client Contact Name,اسم جهة اتصال العميل
 Client Email,بريد العميل
@@ -330,6 +340,7 @@ Commission status changes must use the finance workflow.,يجب أن تتم تغ
 Commission value must be greater than zero.,يجب أن تكون قيمة العمولة أكبر من صفر.
 Company,الشركة
 Company Name,اسم الشركة
+Company Store,متجر الشركات
 Complaint,شكوى
 Complete Deal,إتمام الصفقة
 "Complete finite calibration, residual and transformed-boundary evidence is required.",تلزم أدلة كاملة وصالحة للمعايرة والفروق والحدود بعد التحويل.
@@ -392,6 +403,7 @@ Consultation settlement records are append-only and cannot be deleted.,سجلا�
 Consultation settlement records are append-only and cannot be edited.,سجلات تسوية الاستشارات للإضافة فقط ولا يمكن تعديلها.
 Consultation settlement summaries can only be changed by the finance workflow.,لا يمكن تغيير ملخصات تسوية الاستشارات إلا عبر المسار المالي.
 Consulting Office,مكتب استشارات
+Consulting and Experts,الاستشارات والخبراء
 Contact Details,بيانات التواصل
 Contact Email,بريد جهة الاتصال
 Contact Name,اسم جهة الاتصال
@@ -439,17 +451,20 @@ Dead-letter tasks,المهام المتعذرة نهائيًا
 Deal,الصفقة
 Deal Amount Snapshot,مبلغ الصفقة وقت التسجيل
 Deal Reference,مرجع الصفقة
+Deal Room,الصفقة
 Deal and mandate must refer to the same brokerage case.,يجب أن تشير الصفقة والتفويض إلى حالة الوساطة نفسها.
 Deal client and industrial asset must match the approved mandate.,يجب أن يطابق عميل الصفقة وأصلها الصناعي التفويض المعتمد.
 Deal completion and status changes must use the EGID brokerage workflow.,يجب أن يتم إكمال الصفقة وتغيير حالتها عبر مسار وساطة EGID.
 "Deal, offer and mandate must refer to the same case, mandate and industrial asset.",يجب أن تشير الصفقة والعرض والتفويض إلى الحالة والتفويض والأصل الصناعي أنفسهم.
 Decision,القرار
 Decision Date,تاريخ القرار
+Decision Reason,سبب القرار
 Decision must be Approved or Rejected.,يجب أن يكون القرار «معتمد» أو «مرفوض».
 Decision must be Verified or Rejected.,يجب أن يكون القرار «مُتحقق منه» أو «مرفوض».
 Deferred,مؤجل
 Deferred / Not Required,مؤجل / غير مطلوب
 Delay Impact,أثر التأخير
+Delay Reason,سبب التأخير
 Deleted,تم الحذف
 Deleted: {0},تم الحذف: {0}
 Deleted: {0}. Hidden because customers requested them: {1},حُذف: {0}. أُخفي لوجود طلبات عملاء عليه: {1}
@@ -459,6 +474,7 @@ Description,الوصف
 Design,التصميم
 Design & Engineering,التصميم والهندسة
 Direct manager,المدير المباشر
+Directories and News,الأدلة والأخبار
 Disabled by configuration,معطّل في الإعدادات
 Disputed,متنازع عليه
 Distribution & Export,التوزيع والتصدير
@@ -484,11 +500,14 @@ EGID Brokerage Payment Receipt,إيصال دفع وساطة EGID
 EGID Brokerage Viewing,معاينة وساطة EGID
 EGID Classification,تصنيف EGID
 EGID Client,عميل EGID
+EGID Client Company,شركة عميل
 EGID Client Onboarding,تسجيل عميل EGID
 EGID Client Requirement,احتياج عميل EGID
+EGID Company Member,موظف في شركة عميل
 EGID Consultant,استشاري EGID
 EGID Consultation Day Lock,قفل يوم استشارة EGID
 EGID Consultation Payment Receipt,إيصال دفع استشارة EGID
+EGID Control Center,مركز التحكم
 EGID Core,EGID الأساسي
 EGID Customer Portal,بوابة عملاء EGID
 EGID Document Template,نموذج مستند EGID
@@ -496,6 +515,7 @@ EGID Expert,خبير EGID
 EGID Expert Availability,توفر خبير EGID
 EGID Expert Profile,ملف خبير EGID
 EGID Expert Session,جلسة خبير EGID
+EGID Expert Work,عمل سابق لخبير
 EGID Finance Officer,المسؤول المالي في EGID
 EGID Finance Policy,السياسة المالية لـ EGID
 EGID Governance Log,سجل الحوكمة
@@ -521,8 +541,10 @@ EGID Representative,ممثل EGID
 EGID Request Message,رسالة طلب EGID
 EGID Responsible User,المستخدم المسؤول في EGID
 EGID Review,مراجعة EGID
+EGID Section Control,حالة قسم في الموقع
 EGID Service Catalog Item,بند كتالوج خدمات EGID
 EGID Service Request,طلب خدمة EGID
+EGID Session Review,تقييم جلسة
 EGID Shared Access,اطلاع مشترك
 EGID Site Example,مثال على الموقع
 EGID Site Item,عنصر موقع EGID
@@ -560,7 +582,9 @@ Effective To,سارية حتى
 Electrical Capacity (kVA),القدرة الكهربائية (kVA)
 Electrical Connection Status,حالة توصيل الكهرباء
 Email,البريد الإلكتروني
+Employee Account,حساب الموظف
 Empty means the whole project.,الفارغ يعني المشروع كله.
+Empty shows that the price is given on request.,لو تركته فارغًا يظهر أن السعر عند الطلب.
 Enabled,مفعّل
 End Date,تاريخ النهاية
 Ends On,ينتهي في
@@ -575,14 +599,18 @@ English Deliverables,المخرجات بالإنجليزية
 English Description,الوصف بالإنجليزية
 English Details,التفاصيل بالإنجليزية
 English Limitations and Disclaimers,الحدود وإخلاء المسؤولية بالإنجليزية
+English Message,الرسالة بالإنجليزية
 English Meta Description,وصف البحث بالإنجليزية
+English Name,الاسم بالإنجليزية
 English Place,المكان بالإنجليزية
 English Points,النقاط بالإنجليزية
 "English Price, Minimum Order or Status",السعر أو الحد الأدنى أو الحالة بالإنجليزية
 English Product Name,اسم المنتج بالإنجليزية
+English Profile Summary,النبذة بالإنجليزية
 English SEO Title,عنوان البحث بالإنجليزية
 English Sector,القطاع بالإنجليزية
 English Service Name,اسم الخدمة بالإنجليزية
+English Specialties,التخصصات بالإنجليزية
 English Specifications,المواصفات بالإنجليزية
 English Stage Title,عنوان المرحلة بالإنجليزية
 English Terms,الشروط بالإنجليزية
@@ -618,6 +646,8 @@ Execution and Dates,التنفيذ والتواريخ
 Execution evidence unavailable,أدلة التنفيذ غير متاحة
 Expansion,التوسع
 Expansion & Upgrade,التوسع والتحديث
+Expert,خبير
+Expert Session,جلسة الخبير
 Expert Specialty,تخصص خبراء
 Expert User,مستخدم الخبير
 Expert availability records are retained for scheduling audit and cannot be deleted.,تُحفظ سجلات توفر الخبراء لتدقيق الجدولة ولا يمكن حذفها.
@@ -627,6 +657,7 @@ Expert verification profiles are retained for audit and cannot be deleted.,تُ�
 Expired,منتهي
 Expiry Date,تاريخ الانتهاء
 Explicit CAD units and source/target CRS definitions are required before boundary review.,يلزم تحديد وحدات CAD ونظامي الإحداثيات المصدر والمستهدف بوضوح قبل مراجعة الحدود.
+Export and Print,التصدير والطباعة
 External Agreement Reference,مرجع الاتفاق الخارجي
 External Agreement Signed,تم توقيع الاتفاق الخارجي
 External Approved Party,طرف خارجي معتمد
@@ -643,6 +674,7 @@ Factory Acquisition,شراء مصنع قائم
 Failed,فشل
 Feasibility,دراسة الجدوى
 Feasibility & Consulting,الجدوى والاستشارات
+Feasibility Calculator,حاسبة الجدوى
 Feet,أقدام
 Finance,المالية
 Finance & Funding,المالية والتمويل
@@ -694,8 +726,11 @@ Governorate,المحافظة
 Governorate / City / Industrial Zone,المحافظة / المدينة / المنطقة الصناعية
 Heartbeat healthy,نبض التشغيل سليم
 Heartbeat stale,نبض التشغيل متأخر
+Hidden,مخفي
+Hide,إخفاء
 High,عالية
 Home,الرئيسية
+Hourly Rate,سعر الساعة
 How It Was Resolved,كيف انتهى التوقف
 Human Resources & Labor,الموارد البشرية والعمالة
 Human manager assignment saved,تم حفظ تعيين المدير البشري
@@ -713,6 +748,7 @@ In Person,حضوريًا
 In Progress,قيد التنفيذ
 In Review,في المراجعة
 In Stock,متوفر
+In the project currency.,بعملة المشروع.
 In-person review,مراجعة حضورية
 Index,مفهرس
 "Indexed Arabic pages require slug, SEO title, meta description and canonical path.",تتطلب الصفحات العربية المفهرسة رابطًا وعنوان بحث ووصفًا ومسارًا أساسيًا.
@@ -753,6 +789,7 @@ Installment period cannot be negative.,مدة التقسيط لا يمكن أن 
 Installments,تقسيط
 Institution,مؤسسة
 Integrity check failed — do not rely on this output,فشل فحص السلامة — لا تعتمد على هذه المخرجات
+Internal Closing Reason,سبب القفل الداخلي
 Internal Finance Review Note,ملاحظة المراجعة المالية الداخلية
 Internal Follow-up Event,حدث المتابعة الداخلي
 Internal Location Notes,ملاحظات الموقع الداخلية
@@ -811,6 +848,7 @@ Licence decision,قرار الرخصة
 Licence expiry date is invalid.,تاريخ انتهاء الرخصة غير صالح.
 Licence {0} expires today.,ينتهي الترخيص {0} اليوم.
 "Licence {0} expires within {1} days, on {2}.",ينتهي الترخيص {0} خلال {1} يومًا، بتاريخ {2}.
+Licences,التراخيص
 License & Compliance Records,سجلات التراخيص والامتثال
 License / Approval,ترخيص / موافقة
 License / Approval Type,نوع الترخيص أو الموافقة
@@ -871,10 +909,12 @@ Matched Frappe User,مستخدم Frappe المطابق
 Maximum Budget (EGP),أقصى ميزانية (ج.م)
 Maximum Control Residual (m),أقصى فرق لنقطة ضبط (م)
 Maximum residual,أقصى فرق
+May See Approved Fees,يرى الرسوم المعتمدة
 Meeting URL,رابط الاجتماع
 Message,الرسالة
 Message Text,نص الرسالة
 Message Type,نوع الرسالة
+Messages,التواصل
 Messages change only through the conversation actions.,تتغير الرسائل فقط من إجراءات المحادثة.
 Meters,أمتار
 Method,الطريقة
@@ -1014,6 +1054,7 @@ Only the owner approves site content.,اعتماد محتوى الموقع لل�
 Only the writer can change this reply.,كاتب الرد فقط يمكنه تعديله.
 Only unpublished assets in the EGID review queue are shown. CAD calculations are server-side; boundary approval is a separate human action. Publishing remains a separate gate.,تظهر فقط الأصول غير المنشورة في قائمة مراجعة EGID. تتم حسابات CAD على الخادم، واعتماد الحدود إجراء بشري منفصل، ويبقى النشر خطوة منفصلة.
 Only verified industrial assets can be published.,يمكن نشر الأصول الصناعية المُتحقق منها فقط.
+Open,مفتوح
 Open Brokerage Case,فتح ملف وساطة
 Open Stops,التوقفات المفتوحة
 Opened By,فُتحت بواسطة
@@ -1021,6 +1062,7 @@ Operating Workflow Templates,قوالب مسارات التشغيل
 Operation,التشغيل
 Operation & Supervision,التشغيل والإشراف
 Operations,العمليات
+Opportunities,الفرص
 Opportunity,فرصة
 Optional,اختياري
 Optional Extension,إضافة اختيارية
@@ -1087,6 +1129,9 @@ Percentage commission cannot exceed 100%.,لا يمكن أن تتجاوز نسب
 Perimeter,المحيط
 Personal Data Request,طلب يخص البيانات الشخصية
 Phone,الهاتف
+Photo,الصورة
+Planned Cost,التكلفة المخططة
+Planned Start,البداية المخططة
 Please wait a moment before sending another message.,انتظر لحظة قبل إرسال رسالة أخرى.
 Plot Length (m),طول القطعة (م)
 Plot Number,رقم القطعة
@@ -1104,9 +1149,11 @@ Preferred Contact Channel,وسيلة التواصل المفضلة
 Preferred Contact Window,وقت التواصل المفضل
 Preferred Date,التاريخ المفضل
 Preferred End,النهاية المفضلة
+Preferred Expert,الخبير المفضل
 Preferred Start,البداية المفضلة
 Preparing,قيد التجهيز
 Previous Offer,العرض السابق
+Previous Work,الأعمال السابقة
 Primary Contact,جهة الاتصال الرئيسية
 Primary Service Category,فئة الخدمة الرئيسية
 Priority,الأولوية
@@ -1165,6 +1212,7 @@ Provider / Expert Name,اسم مقدم الخدمة أو الخبير
 Provider Agreement Acknowledgment,الإقرار باتفاق مقدم الخدمة
 Provider Type,نوع مقدم الخدمة
 Provider Vetted and Approved by EGID,مقدم خدمة فحصته EGID واعتمدته
+Public Page,الصفحة العامة
 Publication Status,حالة النشر
 Publication and SEO,النشر وتحسين الظهور في البحث
 Publish,نشر
@@ -1188,6 +1236,10 @@ RC7 Risk Reference (Not Operational),مرجع المخاطر من RC7 (غير ت
 RC7 reference template published by {0}.,نشر {0} القالب المرجعي RC7.
 RC7 reference template {0} by {1}.,القالب المرجعي RC7 ‏{0} بواسطة {1}.
 RC7 reference templates are retained for audit and cannot be deleted.,تُحفظ قوالب RC7 المرجعية للتدقيق ولا يمكن حذفها.
+Rate Currency,عملة السعر
+Rating from 1 to 5,التقييم من 1 إلى 5
+Ratings are kept. Hide a rating instead of deleting it.,التقييمات تُحفظ. أخفِ التقييم بدل حذفه.
+Ratings change only through their own actions.,التقييمات تتغير من خلال إجراءاتها فقط.
 Raw Materials,خامات صناعية
 Raw source drawing coordinates. Never interpret as GPS until calibrated against survey controls.,إحداثيات الرسم الأصلي الخام. لا تُفسَّر كإحداثيات GPS قبل معايرتها على نقاط ضبط مساحية.
 Read,مقروءة
@@ -1216,6 +1268,7 @@ Record,السجل
 Record Consultation Payment,تسجيل دفعة استشارة
 Record Settlement,تسجيل تسوية
 Record Type,نوع السجل
+Record a new delay reason before moving the date of step {0}.,سجل سبب تأخير جديدًا قبل تأجيل موعد الخطوة {0}.
 Record decision,تسجيل القرار
 Record how the stop was resolved.,سجّل كيف انتهى التوقف.
 Record human review,تسجيل المراجعة البشرية
@@ -1223,6 +1276,7 @@ Record the EGID representative and who attended before completing the viewing.,�
 Record the reason for changing the step dependencies.,سجّل سبب تغيير اعتماديات الخطوة.
 Record the reason in the status note before changing the project it waits for.,سجّل السبب في ملاحظة الحالة قبل تغيير المشروع الذي ينتظره.
 Record the source evidence before sending the product for review.,سجّل دليل المصدر قبل إرسال المنتج للمراجعة.
+Record why the section is closed: {0},سجل سبب قفل القسم: {0}
 Recorded By,سجّله
 Recorded On,تاريخ التسجيل
 Recorded at,وقت التسجيل
@@ -1252,6 +1306,7 @@ Remove all examples,حذف كل الأمثلة
 Remove all examples from the site?,هل تريد حذف كل الأمثلة من الموقع؟
 Remove demo products,حذف المنتجات التجريبية
 Rent Months,شهور إيجار
+Reopens On,موعد الرجوع
 Replacement Text,النص البديل
 Reported date from submitted evidence; it remains unverified until an EGID reviewer checks it.,التاريخ الوارد في الأدلة المقدَّمة، ويبقى غير مُتحقق منه حتى يراجعه مراجع من EGID.
 Reported technical and legal evidence. Unknown or unverified information must remain explicit and must not be treated as compliant.,أدلة فنية وقانونية كما وردت. يجب أن تبقى المعلومات غير المعروفة أو غير المُتحقق منها واضحة، ولا تُعامل كأنها مطابقة.
@@ -1322,6 +1377,7 @@ Right to Sell or Lease Checked,تم التحقق من حق البيع أو ال�
 Role-scoped overview of the EGID project portfolio,نظرة عامة على مشروعات EGID حسب الدور
 Roles,الأدوار
 Room,قاعة
+Rooms,القاعات
 Runtime request failed.,فشل طلب بيئة التشغيل.
 Sale,بيع
 Sales Invoice,فاتورة مبيعات
@@ -1358,6 +1414,7 @@ Service availability must be confirmed before publication.,يجب تأكيد إ�
 Service catalog records are retained for publication and change audit and cannot be deleted.,تُحفظ سجلات كتالوج الخدمات لتدقيق النشر والتغييرات ولا يمكن حذفها.
 "Service code must use lowercase letters, digits and underscores.",يجب أن يستخدم كود الخدمة حروفًا إنجليزية صغيرة وأرقامًا وشرطات سفلية.
 Service request records are retained for financial and operational audit and cannot be deleted.,تُحفظ سجلات طلبات الخدمة للتدقيق المالي والتشغيلي ولا يمكن حذفها.
+Services,الخدمات
 Session Mode,طريقة الجلسة
 Session Status,حالة الجلسة
 Session Type,نوع الجلسة
@@ -1376,17 +1433,23 @@ Settlement receipt details are immutable after recording.,لا يمكن تعدي
 Settlement receipt must reference a consultation request.,يجب أن يشير إيصال التسوية إلى طلب استشارة.
 Settlement receipts are append-only; use the authorized owner or finance workflow.,إيصالات التسوية للإضافة فقط؛ استخدم المسار المصرّح به للمالك أو المالية.
 Shared access can only change through its approval actions.,لا يتغير الاطلاع المشترك إلا من خلال إجراءات الموافقة.
+Show Step Costs to the Client,إظهار تكلفة الخطوات للعميل
 Show in Search Engines,إظهار في محركات البحث
 Show in store,إظهار في المتجر
 Show messages,عرض الرسائل
 Showing projects assigned to your EGID role.,تظهر المشروعات المسندة إلى دورك في EGID.
 Showing the EGID project portfolio.,تظهر محفظة مشروعات EGID.
 "Shown to customers with a demo label. Needs no supplier or review, and can be edited or deleted at any time.",يظهر للعملاء بعلامة «تجريبي». لا يحتاج مورّدًا أو مراجعة، ويمكن تعديله أو حذفه في أي وقت.
+Shown to the client. Needed only when the step ends after its date.,يظهر للعميل. مطلوب فقط إذا انتهت الخطوة بعد موعدها.
+Shown to the client. Required when the target date moves later or the step ends late.,يظهر للعميل. مطلوب عند تأجيل الموعد المستهدف أو انتهاء الخطوة متأخرة.
+Shown to visitors instead of the section.,تظهر للزوار بدل القسم.
 Sign in to see your notices.,سجّل الدخول لعرض إشعاراتك.
 Sign in with an authorized EGID staff account.,سجّل الدخول بحساب موظف مصرّح له في EGID.
 Signed External Provider Agreement (Private File),اتفاق مقدم الخدمة الخارجي الموقّع (ملف خاص)
 Site Content,محتوى الموقع
 Site Page,صفحة الموقع
+Site Section,قسم الموقع
+Site Sections,أقسام الموقع
 Site Selection,اختيار الموقع
 Source CAD CRS,نظام إحداثيات CAD المصدر
 Source CAD CRS / local grid,نظام إحداثيات CAD المصدر / الشبكة المحلية
@@ -1399,8 +1462,10 @@ Source URL,رابط المصدر
 Spare Parts & Supplies,قطع غيار ومستلزمات
 Specialties,التخصصات
 Stable EGID reference for controlled imports and duplicate prevention.,مرجع EGID ثابت لضبط الاستيراد ومنع التكرار.
+Staff only. Required to close a section.,للفريق فقط، ومطلوب لقفل أي قسم.
 Stage,المرحلة
 Start Date,تاريخ البداية
+Started On,تاريخ البدء
 Starts After Project,يبدأ بعد مشروع
 Starts After Steps,تبدأ بعد الخطوات
 Starts with https://,يبدأ بـ https://
@@ -1412,8 +1477,11 @@ Step,الخطوة
 Step Code,كود الخطوة
 "Step codes separated by commas, for example S01, S02.","أكواد الخطوات مفصولة بفواصل، مثل S01, S02."
 "Step dependencies change only through the project action, with a recorded reason.",تتغير اعتماديات الخطوات فقط من إجراء المشروع مع تسجيل السبب.
+Step {0} cannot end before it starts.,لا يمكن أن تنتهي الخطوة {0} قبل بدايتها.
 Step {0} cannot start before these steps are completed: {1},لا يمكن بدء الخطوة {0} قبل إكمال هذه الخطوات: {1}
 Step {0} depends on a step that does not exist in this project.,الخطوة {0} تعتمد على خطوة غير موجودة في هذا المشروع.
+Step {0} ended after its date. Record the delay reason.,انتهت الخطوة {0} بعد موعدها. سجل سبب التأخير.
+Step {0} in project {1} passed its date {2}.,الخطوة {0} في المشروع {1} تجاوزت موعدها {2}.
 Stock Status,حالة التوفر
 Stock Status Verified,تم التحقق من التوفر
 Stop Cause,نوع التوقف
@@ -1443,6 +1511,7 @@ Sunday,الأحد
 Supplier,مورّد
 Supplier Claims,بيانات المورّد
 Supplier Identity Verified,تم التحقق من هوية المورّد
+Supply,التوريد
 Supporting Document,المستند المؤيد
 Supporting Documents,المستندات المؤيدة
 Supporting Record,سجل مؤيد
@@ -1502,9 +1571,11 @@ The client cancelled request {0}.,ألغى العميل الطلب {0}.
 The client cancelled this request.,ألغى العميل هذا الطلب.
 "The client has acknowledged this viewing record, so it can no longer change.",أقر العميل بمحضر المعاينة، لذلك لا يمكن تغييره.
 The client sees this text when the client is the responsible party.,يرى العميل هذا النص عندما يكون هو الجهة المسؤولة.
+The company is suspended.,الشركة موقوفة.
 The configured Gemini model identifier is invalid.,معرّف نموذج Gemini المضبوط غير صالح.
 The contract text comes only from an approved template.,نص العقد يأتي فقط من نموذج معتمد.
 The contract text must be approved before the mandate.,يجب اعتماد نص العقد قبل اعتماد التفويض.
+The employee account must be an active EGID customer account.,يجب أن يكون حساب الموظف حساب عميل نشطًا في EGID.
 The end date has already passed.,تاريخ الانتهاء مضى بالفعل.
 The hidden block needs a title.,يلزم عنوان للعنصر المخفي.
 The image must be a public file uploaded to EGID.,يجب أن تكون الصورة ملفًا عامًا مرفوعًا على EGID.
@@ -1514,10 +1585,12 @@ The issued commission and its approved deal/mandate snapshot are immutable.,لا
 The lawyer sets this period. Leave it empty until then.,يحددها المحامي. اتركها فارغة حتى ذلك.
 The linked account must have the EGID Expert role.,يجب أن يحمل الحساب المرتبط دور خبير EGID.
 The linked item or supplier is disabled.,الصنف أو المورّد المرتبط موقوف.
+The list of sections is fixed. Change the state of a section instead of adding or removing it.,قائمة الأقسام ثابتة. غيّر حالة القسم بدل إضافته أو حذفه.
 The manager and the owner must be two different people.,يجب أن يكون المدير والمالك شخصين مختلفين.
 The original text is required.,النص الأصلي مطلوب.
 The owner approver must be independent from the Finance reviewer.,يجب أن يكون معتمِد المالك مستقلًا عن المراجع المالي.
 The person who prepared this record cannot approve it. Another authorized person must do it.,لا يمكن لمن أعد هذا السجل اعتماده. يجب أن يعتمده شخص آخر مخوّل.
+"The photo must be a public file, so visitors can see it.",يجب أن تكون الصورة ملفًا عامًا حتى يراها الزوار.
 The preferred date cannot be in the past.,لا يمكن أن يكون التاريخ المفضل في الماضي.
 The private EGID agent runtime connection is not configured.,الاتصال ببيئة تشغيل وكلاء EGID الخاصة غير مُعدّ.
 The private EGID agent runtime is temporarily unavailable.,بيئة تشغيل وكلاء EGID الخاصة غير متاحة مؤقتًا.
@@ -1534,7 +1607,9 @@ The referenced brokerage offer does not exist.,عرض الوساطة المشا�
 The referenced commission does not exist.,العمولة المشار إليها غير موجودة.
 The referenced inquiry does not exist.,الاستفسار المشار إليه غير موجود.
 The referenced settlement receipt does not exist.,إيصال التسوية المشار إليه غير موجود.
+The reopening time must be in the future: {0},يجب أن يكون موعد الرجوع في المستقبل: {0}
 The review date cannot be in the past.,لا يمكن أن يكون تاريخ المتابعة في الماضي.
+The section opens by itself at this time. Empty keeps it closed until you open it.,يفتح القسم تلقائيًا في هذا الموعد. لو تركته فارغًا يبقى مقفولًا حتى تفتحه بنفسك.
 The selected broker account is disabled.,حساب الوسيط المختار معطّل.
 The selected manager is not an enabled Frappe user.,المدير المختار ليس مستخدم Frappe مفعّلًا.
 The server could not return the project overview. No project data was changed.,لم يتمكن الخادم من إرجاع نظرة عامة على المشروعات. لم تتغير أي بيانات.
@@ -1546,13 +1621,17 @@ The uploaded file exceeds the maximum allowed size of 10 MB.,يتجاوز الم
 The uploaded file is empty.,الملف المرفوع فارغ.
 "The writer, the reviewer and the approver must be different people.",يجب أن يكون الكاتب والمراجع والمعتمد أشخاصًا مختلفين.
 These steps wait for each other. Remove one of the dependencies.,هذه الخطوات تنتظر بعضها. احذف أحد الاعتماديات.
+This account already has a record in the company. Revoke it first to change its access.,لهذا الحساب سجل في الشركة بالفعل. ألغه أولًا لتغيير صلاحيته.
 This action is not available in the current status.,هذا الإجراء غير متاح في الحالة الحالية.
 This action is not available in the product's current status.,هذا الإجراء غير متاح في حالة المنتج الحالية.
 This asset is not available for inquiry.,هذا الأصل غير متاح للاستفسار.
 This classification already exists: {0},هذا التصنيف موجود بالفعل: {0}
 This colleague will see a summary of the other account's requests and projects. Approve?,سيرى هذا الزميل ملخص طلبات ومشروعات الحساب الآخر. هل توافق؟
 This commission settlement reference has already been recorded.,سبق تسجيل مرجع تسوية العمولة هذا.
+This company has employee records. Suspend it instead of deleting it.,للشركة سجلات موظفين. أوقفها بدل حذفها.
 This consultation settlement reference has already been recorded.,سبق تسجيل مرجع تسوية الاستشارة هذا.
+"This employee will see the requests and projects of the company, and colleagues will see theirs. Approve?",سيرى هذا الموظف طلبات الشركة ومشروعاتها، وسيرى زملاؤه طلباته ومشروعاته. هل توافق؟
+This expert is not available for booking.,هذا الخبير غير متاح للحجز.
 This login account is already linked to another expert profile.,حساب الدخول هذا مرتبط بالفعل بملف خبير آخر.
 This product is not available for quotation requests.,هذا المنتج غير متاح لطلب عرض سعر.
 This project already has steps.,هذا المشروع له خطوات بالفعل.
@@ -1564,6 +1643,8 @@ This request is closed. Send a new request instead.,هذا الطلب مغلق. 
 This request is not available for your account.,هذا الطلب غير متاح لحسابك.
 This request was not found in your account.,هذا الطلب غير موجود في حسابك.
 This result is not approved or published.,هذه النتيجة غير معتمدة وغير منشورة.
+This section is closed for maintenance. Try again later.,هذا القسم تحت الصيانة. حاول مرة أخرى لاحقًا.
+This session was not found in your account.,هذه الجلسة غير موجودة في حسابك.
 This stage is not part of the path of this project type.,هذه المرحلة ليست ضمن مسار هذا النوع من المشروعات.
 This text still has unfinished parts between square brackets.,ما زالت في النص أجزاء غير مكتملة بين أقواس مربعة.
 This viewing is not available for your account.,هذه المعاينة غير متاحة لحسابك.
@@ -1589,6 +1670,7 @@ Unable to load the project portfolio. Check your EGID role and try again.,تعذ
 Unable to load the reviewer queue. Check your EGID Verification Officer role.,تعذر تحميل قائمة المراجع. تحقق من دور مسؤول التحقق في EGID لديك.
 Unable to load the supervision audit history.,تعذر تحميل سجل تدقيق الإشراف.
 Unavailable or paused services cannot be published as active service pages.,لا يمكن نشر الخدمات غير المتاحة أو المتوقفة كصفحات خدمات نشطة.
+Under Maintenance,تحت الصيانة
 Under Review,قيد المراجعة
 Under Verification,قيد التحقق
 Units,الوحدات
@@ -1639,6 +1721,9 @@ Verified ERPNext Customer,عميل ERPNext المُتحقق منه
 "Verified coordinates require coordinates, a source and a reviewer.",تتطلب الإحداثيات المُتحقق منها إحداثيات ومصدرًا ومراجعًا.
 Verify the supplier's identity and authority before approval.,تحقق من هوية المورّد وصفته قبل الاعتماد.
 Version,الإصدار
+View Only,اطلاع فقط
+View Only shows a summary of the company's requests and projects. View and Reply also opens the messages of these requests.,الاطلاع فقط يعرض ملخص طلبات الشركة ومشروعاتها. الاطلاع والرد يفتح رسائل هذه الطلبات أيضًا.
+View and Reply,اطلاع ورد
 View execution evidence,عرض أدلة التنفيذ
 Viewing,معاينة
 Viewing Record,محضر المعاينة
@@ -1647,6 +1732,7 @@ Viewing Report,تقرير المعاينة
 Viewing asset and client must match its brokerage case.,يجب أن يطابق أصل المعاينة وعميلها حالة الوساطة الخاصة بها.
 Viewing status changes must use the EGID brokerage workflow.,يجب أن تتم تغييرات حالة المعاينة عبر مسار وساطة EGID.
 Visible on Site,ظاهر في الموقع
+Visitors see this after the profile is approved and its public listing is turned on. Contact details stay hidden.,يراها الزوار بعد اعتماد الملف وتفعيل عرضه للعامة. بيانات التواصل تبقى مخفية.
 WGS84 Map Vertices (Reviewed Boundary),رؤوس الخريطة WGS84 (الحدود المُراجعة)
 Waiting for Client,انتظار العميل
 Waived,متنازل عنه
@@ -1659,6 +1745,7 @@ Wednesday,الأربعاء
 Weekday,يوم الأسبوع
 What Was Checked,ما تم التحقق منه
 WhatsApp,واتساب
+Whole Site,الموقع كله
 Withdraw,سحب
 Withdraw from store,سحب من المتجر
 Withdraw this product to draft before deleting it.,اسحب المنتج إلى المسودة قبل حذفه.
@@ -1672,6 +1759,7 @@ Workers run only as a separately controlled server process. Every result require
 Workflow Code,كود المسار
 Workflow Steps Reference JSON,مرجع خطوات المسار (JSON)
 Workshop,ورشة
+Workspace,مساحة العمل
 Write a full link that starts with https://,اكتب رابطًا كاملًا يبدأ بـ https://
 Write a message of up to 5000 characters.,اكتب رسالة لا تتجاوز 5000 حرف.
 "Write a short English page key, for example privacy.",اكتب مفتاحًا قصيرًا بالإنجليزية للصفحة، مثل privacy.
@@ -1683,13 +1771,18 @@ Written Agreement Signed,تم توقيع الاتفاق الكتابي
 Written By,كتبه
 Written Cost Confirmation,تأكيد التكلفة كتابيًا
 Written Cost Confirmation (Private File),تأكيد التكلفة كتابيًا (ملف خاص)
+Year,السنة
+Years and prices cannot be negative.,لا يمكن أن تكون السنوات أو الأسعار سالبة.
+Years of Experience,سنوات الخبرة
 Yes,نعم
+You already rated this session.,سبق أن قيّمت هذه الجلسة.
 You are not authorized to manage EGID AI operations.,ليست لديك صلاحية إدارة عمليات الذكاء الاصطناعي في EGID.
 You are not authorized to perform this EGID brokerage action.,ليست لديك صلاحية تنفيذ إجراء الوساطة هذا في EGID.
 You are not authorized to perform this EGID content action.,ليست لديك صلاحية تنفيذ إجراء المحتوى هذا في EGID.
 You are not authorized to perform this EGID review action.,ليست لديك صلاحية تنفيذ إجراء المراجعة هذا في EGID.
 You are not permitted to perform this operation.,غير مصرح لك بتنفيذ هذا الإجراء.
 "You can cancel only your own request, before its review starts.",يمكنك إلغاء طلبك أنت فقط وقبل بدء مراجعته.
+You can rate a session after it is completed.,يمكنك تقييم الجلسة بعد اكتمالها.
 Your consultation {0} starts at {1}.,تبدأ استشارتك {0} في {1}.
 Your reply on request {0} was returned with a reason,أُعيد ردك على الطلب {0} مع ذكر السبب
 Your viewing {0}: {1},معاينتك {0}: {1}

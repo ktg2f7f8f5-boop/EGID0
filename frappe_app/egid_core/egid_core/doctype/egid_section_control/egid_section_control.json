@@ -1,0 +1,60 @@
+{
+ "doctype": "DocType",
+ "name": "EGID Section Control",
+ "module": "EGID Core",
+ "custom": 0,
+ "istable": 1,
+ "track_changes": 0,
+ "fields": [
+  {
+   "fieldname": "section",
+   "label": "Site Section",
+   "fieldtype": "Select",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 2,
+   "options": "Whole Site\nOpportunities\nServices\nConsulting and Experts\nCompany Store\nSupply\nLicences\nProjects\nWorkspace\nDeal Room\nRooms\nFeasibility Calculator\nMessages\nExport and Print\nDirectories and News\nAccount Registration"
+  },
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "options": "Open\nUnder Maintenance",
+   "default": "Open",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "reopens_on",
+   "label": "Reopens On",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "columns": 2,
+   "description": "The section opens by itself at this time. Empty keeps it closed until you open it."
+  },
+  {
+   "fieldname": "message_ar",
+   "label": "Arabic Message",
+   "fieldtype": "Small Text",
+   "in_list_view": 1,
+   "columns": 2,
+   "description": "Shown to visitors instead of the section."
+  },
+  {
+   "fieldname": "message_en",
+   "label": "English Message",
+   "fieldtype": "Small Text",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "closing_reason",
+   "label": "Internal Closing Reason",
+   "fieldtype": "Small Text",
+   "description": "Staff only. Required to close a section."
+  }
+ ],
+ "permissions": []
+}

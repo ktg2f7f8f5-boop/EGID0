@@ -123,7 +123,9 @@ def submit_asset(asset_title, asset_type, city, area_sqm=None, transaction_type=
                  industrial_activity=None):
     """Authenticated client submission. New assets are always unpublished and pending review."""
     from egid_core.security import limit_submissions, require_egid_client
+    from egid_core.control_center import require_open
     require_egid_client("industrial_asset_submission")
+    require_open("Opportunities")
     limit_submissions("asset")
 
     asset_title = _clean_text(asset_title, _("Asset title"), MAX_TITLE_LENGTH, required=True)
@@ -331,7 +333,9 @@ def submit_inquiry(asset, subject, contact_name, contact_phone, contact_email=No
                    contact_data_consent=0, inquiry_kind="Inquiry", preferred_date=None,
                    preferred_contact_window="Flexible"):
     from egid_core.security import limit_submissions, require_egid_client
+    from egid_core.control_center import require_open
     require_egid_client("industrial_asset_inquiry_submission")
+    require_open("Opportunities")
     limit_submissions("inquiry")
     if str(contact_data_consent).lower() not in ("1", "true", "yes"):
         frappe.throw(_("Consent to store contact details is required before submitting an inquiry."))

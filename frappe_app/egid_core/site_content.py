@@ -82,8 +82,9 @@ def build_payload():
             if field.endswith(("_ar", "_en")):
                 row[field] = unescape(value or "")
     from egid_core.classification import items
+    from egid_core.control_center import closed_sections
     return {"texts": texts, "hidden": hidden, "sections": sections, "examples": examples, "items": listed,
-            "classification": items()}
+            "classification": items(), "closed": closed_sections()}
 
 
 def add_missing_examples():

@@ -9,6 +9,10 @@ from egid_core.workflow_flags import preserve_workflow_flags
 MAX_REQUEST_UPLOAD_BYTES = 10 * 1024 * 1024
 
 
+ALWAYS_OPEN = ("Complaint", "Personal Data Request")
+REQUEST_SECTIONS = {"Consultation": "Consulting and Experts", "Product Quotation": "Company Store", "Industrial Opportunity": "Opportunities"}
+
+
 def _temporary_flag(flag_name, value=True):
     """Temporarily set one workflow flag and restore its exact prior state."""
     return preserve_workflow_flags(flag_name, values={flag_name: value})
@@ -74,8 +78,12 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
                            contact_email=None, company_name=None, preferred_channel="Phone",
                            preferred_contact_window="Flexible", service_catalog_item=None,
                            project_reference=None, request_details=None, contact_data_consent=0,
-                           store_product=None, requested_quantity=None):
+                           store_product=None, requested_quantity=None, preferred_expert=None):
     _require_client()
+    from egid_core.control_center import require_open
+    # A complaint or a personal data request is a right of the client, so no closing stops it.
+    if request_type not in ALWAYS_OPEN:
+        require_open(REQUEST_SECTIONS.get(request_type, "Services"))
     from egid_core.security import limit_submissions
     limit_submissions("service_request")
     if str(contact_data_consent).lower() not in ("1", "true", "yes"):
@@ -87,6 +95,11 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
         "EGID Project", project_reference, "client_user"
     ) != frappe.session.user:
         frappe.throw(_("المشروع المحدد غير متاح لهذا الحساب."), frappe.PermissionError)
+    if preferred_expert:
+        from egid_core.api.v1.experts import require_public_expert
+        if request_type != "Consultation":
+            frappe.throw(_("An expert can be chosen for a consultation only."))
+        preferred_expert = require_public_expert(preferred_expert)
     from egid_core.privacy import build_contact_data_consent_snapshot
     consent_snapshot = build_contact_data_consent_snapshot()
     doc = frappe.get_doc({
@@ -104,6 +117,7 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
         "service_catalog_item": service_catalog_item,
         "store_product": store_product,
         "requested_quantity": requested_quantity,
+        "preferred_expert": preferred_expert,
         "project_reference": project_reference,
         "request_details": request_details,
         **consent_snapshot,
@@ -111,6 +125,11 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
     # The endpoint has already enforced the EGID Client role and consent.
     # Persist through this controlled API without granting generic DocType create access.
     doc.insert(ignore_permissions=True)
+    if preferred_expert:
+        # The project manager assigns the expert and confirms the time on this session.
+        frappe.get_doc({"doctype": "EGID Expert Session", "service_request": doc.name, "client_user": frappe.session.user,
+                        "session_type": "Consultation", "session_status": "Requested",
+                        "requested_at": frappe.utils.now_datetime()}).insert(ignore_permissions=True)
     return {"name": doc.name, "status": doc.status, "request_type": doc.request_type}
 
 

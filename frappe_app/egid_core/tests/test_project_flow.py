@@ -22,7 +22,7 @@ class TestProjectFlow(FrappeTestCase):
 
     def _user(self, role, user_type="System User"):
         user = frappe.get_doc({
-            "doctype": "User", "email": f"flow-{frappe.generate_hash(length=10)}@example.test", "first_name": "Flow",
+            "doctype": "User", "email": f"flow-{frappe.generate_hash(length=10)}@example.test", "first_name": "Flow", "enabled": 1,
             "user_type": user_type, "send_welcome_email": 0, "roles": [{"role": role}],
         })
         user.flags.ignore_permissions = True
@@ -213,3 +213,51 @@ class TestProjectFlow(FrappeTestCase):
                 doc.insert()
             else:
                 self.assertRaisesRegex(frappe.ValidationError, "private files", doc.insert)
+
+    def test_a_late_step_needs_a_reason_and_costs_stay_internal(self):
+        project = self._project()
+        projects.apply_egid_project_path(project)
+        doc = frappe.get_doc("EGID Project", project)
+        doc.client_user = self.client
+        doc.milestones[0].update({"planned_start": add_days(today(), -9), "target_date": add_days(today(), -2), "planned_cost": 1000, "actual_cost": 1200})
+        doc.save()
+        doc.milestones[1].update({"planned_start": today(), "target_date": add_days(today(), -1)})
+        self._refused("cannot end before it starts", doc.save)
+        self._move(project, "S01", "In Progress")
+        self.assertEqual(str(self._steps(project)["S01"].started_on), today())
+        frappe.set_user(self.verifier)
+        self._refused("ended after its date", self._move, project, "S01", "Completed")
+        self._move(project, "S01", "Completed", delay_reason="The survey was late")
+        frappe.set_user(self.manager)
+        doc.reload()
+        doc.milestones[1].target_date = add_days(today(), 5)
+        doc.save()
+        doc.milestones[1].target_date = add_days(today(), 9)
+        self._refused("new delay reason", doc.save)
+        doc.reload()
+        doc.milestones[1].update({"target_date": add_days(today(), 9), "delay_reason": "Waiting for the supplier"})
+        doc.save()
+
+        def seen():
+            with self.set_user(self.client):
+                return next(row for row in projects.get_my_egid_portal_overview()["projects"] if row.name == project).milestones
+        first = seen()[0]
+        self.assertEqual((first.delay_reason, "planned_cost" in first, "actual_cost" in first), ("The survey was late", False, False))
+        doc.reload()
+        doc.show_costs_to_client = 1
+        doc.save()
+        self.assertEqual((seen()[0].planned_cost, seen()[0].actual_cost), (1000, 1200))
+
+    def test_the_manager_is_reminded_once_about_a_late_step(self):
+        from egid_core.reminders import late_steps
+
+        project = self._project(project_manager=self.manager)
+        projects.apply_egid_project_path(project)
+        self._activate(project)
+        doc = frappe.get_doc("EGID Project", project)
+        doc.milestones[0].target_date = add_days(today(), -1)
+        doc.save()
+        for _attempt in range(2):
+            late_steps()
+        told = frappe.get_all("Notification Log", {"document_name": project, "for_user": self.manager}, pluck="title")
+        self.assertEqual(len([title for title in told if "S01" in title]), 1)

@@ -98,6 +98,11 @@ if (!window.egidRecordActions) {
           field("scheduled_end", "Scheduled End", "Datetime", { default: doc.scheduled_end, ...optional }),
           pick("session_mode", "Session Mode", ["Online", "In Person", "Phone"], { default: doc.session_mode, ...optional })] },
     ],
+    "EGID Session Review": [
+      { label: "Publish", method: "experts.decide_review", roles: [...MANAGER, ...VERIFIER], args: { decision: "Published" }, when: (doc) => doc.status !== "Published" },
+      { label: "Hide", method: "experts.decide_review", roles: [...MANAGER, ...VERIFIER], args: { decision: "Hidden" }, when: (doc) => doc.status !== "Hidden",
+        fields: () => [field("reason", "Reason", "Small Text")] },
+    ],
     "EGID License Compliance Record": [
       move("compliance.transition_license_compliance_record", [...MANAGER, ...VERIFIER], {
         Identified: ["Preparing", "On Hold", "Not Required"], Preparing: ["Submitted", "On Hold", "Not Required"],

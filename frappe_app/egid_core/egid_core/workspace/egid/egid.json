@@ -71,8 +71,38 @@
   },
   {
    "type": "Link",
+   "label": "EGID Expert Profile",
+   "link_to": "EGID Expert Profile",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Session Review",
+   "link_to": "EGID Session Review",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
    "label": "EGID Client Onboarding",
    "link_to": "EGID Client Onboarding",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Client Requirement",
+   "link_to": "EGID Client Requirement",
    "link_type": "DocType",
    "hidden": 0,
    "is_query_report": 0,
@@ -198,6 +228,26 @@
    "link_count": 0
   },
   {
+   "type": "Link",
+   "label": "EGID Client Company",
+   "link_to": "EGID Client Company",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Company Member",
+   "link_to": "EGID Company Member",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
    "type": "Card Break",
    "label": "Finance",
    "hidden": 0,
@@ -244,6 +294,16 @@
    "onboard": 0,
    "link_count": 9,
    "link_type": "DocType"
+  },
+  {
+   "type": "Link",
+   "label": "EGID Control Center",
+   "link_to": "EGID Control Center",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
   },
   {
    "type": "Link",

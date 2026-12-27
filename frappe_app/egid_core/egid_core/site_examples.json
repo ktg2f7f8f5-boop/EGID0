@@ -302,5 +302,33 @@
   "terms_en": "Completed",
   "stage": 3,
   "sort_order": 2
+ },
+ {
+  "kind": "Expert",
+  "title_ar": "خبير تراخيص صناعية",
+  "title_en": "Industrial licensing expert",
+  "place_ar": "القاهرة",
+  "place_en": "Cairo",
+  "sector_ar": "التراخيص الصناعية",
+  "sector_en": "Industrial licensing",
+  "terms_ar": "السعر عند الطلب",
+  "terms_en": "Price on request",
+  "details_ar": "مثال يوضح شكل صفحة الخبير: نبذة قصيرة عن الخبرة والتخصص، ثم الأعمال السابقة والتقييم.",
+  "details_en": "An example of an expert page: a short summary of experience and specialty, then previous work and ratings.",
+  "sort_order": 1
+ },
+ {
+  "kind": "Expert",
+  "title_ar": "مكتب استشارات هندسية",
+  "title_en": "Engineering consulting office",
+  "place_ar": "العاشر من رمضان",
+  "place_en": "10th of Ramadan",
+  "sector_ar": "التصميم والإشراف",
+  "sector_en": "Design and supervision",
+  "terms_ar": "السعر عند الطلب",
+  "terms_en": "Price on request",
+  "details_ar": "مثال يوضح شكل صفحة مكتب استشاري. تظهر هنا بيانات المكاتب المعتمدة بعد مراجعة EGID.",
+  "details_en": "An example of a consulting office page. Approved offices appear here after EGID reviews them.",
+  "sort_order": 2
  }
 ]

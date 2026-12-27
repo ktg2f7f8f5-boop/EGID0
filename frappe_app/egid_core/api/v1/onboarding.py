@@ -129,6 +129,8 @@ def submit_client_onboarding(
     privacy_consent=0,
 ):
     """Create a pending application only; never creates a user or grants a role."""
+    from egid_core.control_center import require_open
+    require_open("Account Registration")
     if str(privacy_consent).lower() not in ("1", "true", "yes"):
         frappe.throw(_("يلزم قبول موافقة الخصوصية لإرسال طلب التسجيل."))
 

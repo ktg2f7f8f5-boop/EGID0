@@ -38,6 +38,10 @@ class EGIDExpertProfile(Document):
             if existing:
                 frappe.throw(_("This login account is already linked to another expert profile."))
 
+        if self.photo and not self.photo.startswith("/files/"):
+            frappe.throw(_("The photo must be a public file, so visitors can see it."))
+        if (self.hourly_rate or 0) < 0 or (self.years_of_experience or 0) < 0:
+            frappe.throw(_("Years and prices cannot be negative."))
         if self.email and "@" not in self.email:
             frappe.throw(_("Enter a valid provider email address."))
         if self.phone and len(self.phone.strip()) < 6:

@@ -27,7 +27,7 @@
     "Not Started": "لم يبدأ", "Blocked": "متوقف", "Deferred": "مؤجل", "Archived": "مؤرشف",
     "Rescheduled": "أعيدت الجدولة", "Awaiting Payment Review": "بانتظار مراجعة الدفع",
     "Awaiting Reference": "بانتظار مرجع التحويل",
-    "Opportunity": "الفرصة", "Pre-Feasibility": "الجدوى المبدئية", "Feasibility": "دراسة الجدوى",
+    "Opportunity": "الفرصة", "Pre-Feasibility": "الجدوى المبدئية",
     "Site Selection": "اختيار الموقع", "Land / Facility Acquisition": "حيازة الأرض أو المنشأة",
     "Licensing": "التراخيص", "Design & Engineering": "التصميم والهندسة", "Financing": "التمويل",
     "Procurement": "المشتريات", "Construction & Installation": "الإنشاء والتركيب",
@@ -41,6 +41,9 @@
     "Waiting for Client": "بانتظارك", "External Party": "جهة خارجية", "Missing Document": "مستند ناقص", "Technical": "سبب فني",
     "Financial": "سبب مالي", "Management Decision": "قرار إداري", "Scope Change": "تغيير في النطاق",
     "Client": "العميل", "Government Authority": "جهة حكومية", "EGID": "EGID",
+    "Online": "عن بُعد", "In Person": "حضوريًا", "Phone": "هاتفيًا", "Proposed": "موعد مقترح",
+    "Feasibility": "دراسة الجدوى", "Engineering": "الهندسة", "Construction": "الإنشاءات", "Production Lines": "خطوط الإنتاج", "Legal": "الشؤون القانونية",
+    "Accounting & Tax": "المحاسبة والضرائب", "Finance": "التمويل", "Logistics": "اللوجستيات", "Marketing & Export": "التسويق والتصدير", "Operations": "التشغيل",
     "Unpaid": "غير مدفوع", "Partially Paid": "مدفوع جزئيًا", "Paid": "مدفوع", "Not Required": "غير مطلوب"
   };
   const label = (text) => ar() ? (LABELS[text] || text || "—") : (text || "—");
@@ -107,6 +110,8 @@
     state.role = context.authenticated ? "investor" : "guest";
     state.email = context.authenticated ? context.user : "";
     const links = document.getElementById("egid-portal-links");
+    // Staff keep working on a closed section, so show it again once we know who is here.
+    if (context.capabilities.edit_site_content && ((window.EGID_SITE_CONTENT || {}).closed || []).length) window.rerender();
     if (links) {
       const register = links.querySelector('a[href="/egid-register"]');
       if (register) register.hidden = context.authenticated;
@@ -119,7 +124,8 @@
   function loadOverview(force) {
     if (force) { overview = null; overviewRequest = null; }
     if (!overviewRequest) {
-      overviewRequest = api.getMyPortalOverview().then((data) => (overview = data)).catch((error) => {
+      const sessions = api.getMySessions().then((data) => data.items).catch(() => null);
+      overviewRequest = api.getMyPortalOverview().then(async (data) => (overview = { ...data, sessions: await sessions })).catch((error) => {
         overviewRequest = null;
         throw error;
       });
@@ -145,7 +151,7 @@
       <small style="display:block;color:var(--sec);margin-top:3px">${esc(row.name)} · ${esc(label(row.request_type))} · ${esc(day(row.creation))}</small>
       ${row.project_reference ? `<small style="display:block;color:var(--gold);margin-top:2px">${tr("المشروع: ", "Project: ")}${esc(row.project_reference)}</small>` : ""}
       ${row.requested_consultation_datetime ? `<small style="display:block;color:var(--sec);margin-top:2px">📅 ${esc(minute(row.requested_consultation_datetime))} · ${esc(label(row.consultation_appointment_status))}</small>` : ""}
-      <button class="btn sec" type="button" data-egid-messages="${esc(row.name)}" style="margin:8px 0 0;padding:8px 12px;font-size:13px">💬 ${tr("الرسائل", "Messages")}</button>
+      ${row.can_message === false ? "" : `<button class="btn sec" type="button" data-egid-messages="${esc(row.name)}" style="margin:8px 0 0;padding:8px 12px;font-size:13px">💬 ${tr("الرسائل", "Messages")}</button>`}
       ${money && money.fee_amount ? `<small style="display:block;color:var(--sec);margin-top:2px">💳 ${tr("الرسوم", "Fee")} ${esc(money.fee_amount)} ${esc(money.currency)} · ${tr("المتبقي", "Remaining")} ${esc(money.remaining_balance)} · ${esc(label(money.payment_state))}</small>` : ""}
     </div>`;
   }
@@ -157,12 +163,24 @@
       <div style="color:var(--sec);margin-top:2px">${tr("الجهة المسؤولة", "Responsible party")}: ${esc(label(stop.responsible_party))} · ${tr("موعد المتابعة", "Review date")}: ${esc(day(stop.review_date))}</div>
       ${stop.required_action ? `<div style="margin-top:3px">${tr("المطلوب منك", "Needed from you")}: ${esc(stop.required_action)}</div>` : ""}</div>`;
     const stops = project.stops || [];
+    const cost = (number) => `${ltr(Number(number).toLocaleString())} ${esc(project.currency)}`;
+    const small = (text) => `<small style="display:block;color:var(--sec);margin-inline-start:16px">${text}</small>`;
+    const schedule = (item) => {
+      const start = item.started_on || item.planned_start;
+      return (start || item.target_date || item.completed_on ? small([
+        start && `${item.started_on ? tr("بدأت", "Started") : tr("البداية المخططة", "Planned start")} ${ltr(day(start))}`,
+        item.completed_on ? `${tr("اكتملت", "Completed")} ${ltr(day(item.completed_on))}` : item.target_date && `${tr("المستهدف", "Target")} ${ltr(day(item.target_date))}`
+      ].filter(Boolean).join(" · ")) : "")
+        + (item.planned_cost || item.actual_cost ? small([item.planned_cost && `${tr("التكلفة المخططة", "Planned cost")} ${cost(item.planned_cost)}`,
+          item.actual_cost && `${tr("الفعلية", "Actual")} ${cost(item.actual_cost)}`].filter(Boolean).join(" · ")) : "")
+        + (item.delay_reason ? small(`<span style="color:var(--gold)">⏱ ${tr("سبب التأخير", "Delay reason")}:</span> ${esc(item.delay_reason)}`) : "");
+    };
     return `<div class="cell" data-egid-fixed style="display:block;padding:12px">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(project.project_title || project.name)}</b><span class="chip" style="font-size:11px">${esc(label(project.project_status))}</span></div>
       <small style="display:block;color:var(--sec);margin-top:3px">${esc(project.name)} · ${tr("المرحلة", "Stage")}: ${esc(label(project.project_stage))}</small>
       ${stops.filter((stop) => !stop.step_code).map(stopNote).join("")}
       ${milestones.length ? `<small style="display:block;color:var(--gold);margin-top:4px">${tr("المراحل المكتملة", "Completed milestones")}: ${done}/${milestones.length}</small>` : ""}
-      ${milestones.map((item) => `<div style="display:flex;justify-content:space-between;gap:8px;margin-top:5px;font-size:12.5px"><span>${item.status === "Completed" ? "✓" : "○"} ${esc(ar() ? item.milestone_title : (item.title_en || item.milestone_title))}</span><span style="color:var(--sec)">${esc(label(item.status))} · ${esc(day(item.target_date))}</span></div>${stops.filter((stop) => stop.step_code && stop.step_code === item.step_code).map(stopNote).join("")}`).join("")}
+      ${milestones.map((item) => `<div style="display:flex;justify-content:space-between;gap:8px;margin-top:5px;font-size:12.5px"><span>${item.status === "Completed" ? "✓" : "○"} ${esc(ar() ? item.milestone_title : (item.title_en || item.milestone_title))}</span><span style="color:var(--sec)">${esc(label(item.status))}</span></div>${schedule(item)}${stops.filter((stop) => stop.step_code && stop.step_code === item.step_code).map(stopNote).join("")}`).join("")}
     </div>`;
   }
   const section = (title, rows, none) =>
@@ -177,7 +195,7 @@
     const shared = data.shared || { requests: [], projects: [] };
     const from = (row) => `<small style="display:block;color:var(--gold);padding:0 12px 10px">👥 ${esc(row.colleague)}</small>`;
     const rows = [...shared.requests.map((row) => requestRow(row) + from(row)), ...shared.projects.map((row) => projectRow(row) + from(row))];
-    return rows.length ? `<div id="egid-shared-records">${section(tr("مشترك معك من زملائك (اطلاع فقط)", "Shared by colleagues (view only)"), rows, "")}</div>` : "";
+    return rows.length ? `<div id="egid-shared-records">${section(tr("مشترك معك من زملائك", "Shared by colleagues"), rows, "")}</div>` : "";
   };
 
   const newRequestButton = (type, text) =>
@@ -215,6 +233,106 @@
     <p class="note">${row.start_date ? `${tr("من ", "From ")}${ltr(day(row.start_date))} ` : ""}${row.end_date ? `${tr("إلى ", "to ")}${ltr(day(row.end_date))}` : ""}
       ${row.protection_period_months ? ` · ${tr("مدة الحماية بالشهور: ", "Protection months: ")}${esc(row.protection_period_months)}` : ""}</p></div>`;
   const assetCards = (data) => (data.mandates || []).map(mandateCard).join("") + (data.inquiries || []).map(inquiryCard).join("") + (data.viewings || []).map(viewingCard).join("");
+  // Sessions with experts. The place or link comes from the server only after confirmation and full payment.
+  const STARS = (rating) => `<span aria-label="${esc(rating)}/5">${"★".repeat(Math.round(rating))}${"☆".repeat(5 - Math.round(rating))}</span>`;
+  const sessionCard = (row) => `<div class="card" data-egid-fixed><h3>${row.expert_ar ? esc(tr(row.expert_ar, row.expert_en)) : tr("جلسة مع خبير", "Expert session")}</h3><span class="bdg">${esc(label(row.session_status))}</span>
+    <p class="note">${esc(row.service_request)}${row.scheduled_start ? ` · ${ltr(minute(row.scheduled_start))}` : ""}${row.session_mode ? ` · ${esc(label(row.session_mode))}` : ""}</p>
+    ${!row.expert_ar && row.session_status === "Requested" ? `<p class="note">${tr("يحدد فريق EGID الخبير والموعد ثم يظهران هنا.", "EGID assigns the expert and the time, then they appear here.")}</p>` : ""}
+    ${row.location ? `<p class="note">📍 ${esc(row.location)}</p>` : ""}
+    ${/^https:\/\//.test(row.meeting_url || "") ? `<a class="btn sec" href="${esc(row.meeting_url)}" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;text-decoration:none">${tr("رابط الجلسة", "Session link")}</a>` : ""}
+    ${["Confirmed", "Rescheduled"].includes(row.session_status) && !row.location && !row.meeting_url ? `<p class="note">${tr("يظهر مكان الجلسة أو رابطها هنا بعد اكتمال السداد وتسجيله.", "The place or link appears here once payment is complete and recorded.")}</p>` : ""}
+    ${row.can_rate ? `<button class="btn sec" type="button" data-egid-rate="${esc(row.name)}">⭐ ${tr("قيّم الجلسة", "Rate this session")}</button>` : row.rated ? `<p class="note">${tr("شكرًا، وصل تقييمك.", "Thank you, we received your rating.")}</p>` : ""}</div>`;
+  const sessionCards = (data) => data.sessions ? data.sessions.map(sessionCard).join("")
+    : `<div class="card"><p class="note">${tr("تعذر تحميل جلسات الخبراء. أعد فتح الصفحة.", "Could not load expert sessions. Open the page again.")}</p></div>`;
+  function openRating(name) {
+    showSheet(tr("تقييم الجلسة", "Rate this session"), `<div data-egid-fixed>
+      <label class="note" for="egid-rate-value">${tr("التقييم من 1 إلى 5", "Rating from 1 to 5")}</label>
+      <select id="egid-rate-value">${[5, 4, 3, 2, 1].map((n) => `<option value="${n}">${"★".repeat(n)} ${n}</option>`).join("")}</select>
+      <textarea id="egid-rate-comment" rows="3" maxlength="1000" style="margin:8px 0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;padding:10px 12px;font:inherit;width:100%" aria-label="${tr("تعليقك (اختياري)", "Your comment (optional)")}" placeholder="${tr("تعليقك (اختياري)", "Your comment (optional)")}"></textarea>
+      <p class="note">${tr("يراجع فريق EGID التقييم قبل ظهوره، ويظهر من غير اسمك.", "EGID reviews the rating before it appears, and it appears without your name.")}</p>
+      <button class="btn" type="button" data-egid-rate-send="${esc(name)}">${tr("إرسال التقييم", "Send rating")}</button></div>`);
+  }
+  async function sendRating(button) {
+    button.disabled = true;
+    try {
+      await api.rateSession({ session: button.dataset.egidRateSend, rating: value("egid-rate-value"), comment: value("egid-rate-comment") });
+      closeAll();
+      await loadOverview(true);
+      window.rerender();
+      toastM(tr("تم إرسال تقييمك.", "Your rating was sent."));
+    } catch (error) { button.disabled = false; toastM(tr("لم يُرسل التقييم: ", "The rating was not sent: ") + esc(error.message)); }
+  }
+
+  // Approved experts whose public listing is on, then the labelled examples.
+  let experts = [];
+  const rateOf = (row) => row.hourly_rate ? `${ltr(Number(row.hourly_rate).toLocaleString())} ${esc(row.rate_currency)} / ${tr("ساعة", "hour")}` : tr("السعر عند الطلب", "Price on request");
+  const localized = (row, field) => (ar() ? row[field] : row[field + "_en"]) || row[field] || row[field + "_en"] || "";
+  const expertName = (row) => (ar() ? row.provider_name : row.name_en) || row.provider_name;
+  const expertCell = (id, name, photo, line, rating) => `<button type="button" class="cell" data-egid-expert="${esc(id)}" style="display:flex;gap:12px;align-items:center;width:100%;text-align:start;background:none;color:inherit;font:inherit">
+    ${photo ? `<img src="${esc(photo)}" alt="" loading="lazy" style="width:52px;height:52px;object-fit:cover;border-radius:50%;flex:none">` : '<span class="ico-badge">👤</span>'}
+    <span style="flex:1;min-width:0"><b>${esc(name)}</b><small style="display:block;color:var(--sec);margin-top:3px">${line}</small>${rating || ""}</span><span class="chev">›</span></button>`;
+  function mountExperts(page) {
+    const box = document.createElement("section");
+    box.id = "egid-experts";
+    box.dataset.egidFixed = "";
+    const samples = examples("Expert").map((row) => expertCell(row.name, title(row), "", esc(tr(row.sector_ar, row.sector_en)))).join("");
+    const draw = (rows) => { box.innerHTML = `<div class="hdr">${tr("خبراء ومكاتب معتمدون", "Approved experts and offices")}</div><div class="group">${rows}${samples}</div>`; };
+    draw(empty(tr("جارٍ تحميل الخبراء…", "Loading experts…")));
+    page.insertBefore(box, page.querySelector(":scope > .v13-page-actions"));
+    api.listExperts().then((data) => {
+      experts = data.items;
+      draw(experts.map((row) => expertCell(row.name, expertName(row), row.photo, `${esc(localized(row, "specialties") || label(row.service_category))} · ${rateOf(row)}`,
+        row.rating ? `<small style="color:var(--gold)">${STARS(row.rating)} ${row.rating} (${row.rating_count})</small>` : "")).join("")
+        || empty(tr("لا يوجد خبراء منشورون بعد. يظهر الخبير هنا بعد مراجعة EGID واعتماده.", "No published experts yet. An expert appears here after EGID reviews and approves them.")));
+    }).catch((error) => draw(empty(`${tr("تعذر تحميل الخبراء.", "Could not load the experts.")} ${esc(error.message)}`)));
+  }
+  function openExpert(id) {
+    const sample = examples("Expert").find((row) => row.name === id);
+    const paragraph = (text) => text ? `<div class="card"><p class="note" style="white-space:pre-line">${esc(text)}</p></div>` : "";
+    const fact = (name, text) => text ? `<div class="cell" style="display:flex;justify-content:space-between;gap:12px"><span style="color:var(--sec)">${name}</span><span style="text-align:end">${text}</span></div>` : "";
+    if (sample) {
+      showSheet(esc(title(sample)), `<div data-egid-fixed>${paragraph(tr(sample.details_ar, sample.details_en))}<div class="group">
+        ${fact(tr("التخصص", "Specialty"), esc(tr(sample.sector_ar, sample.sector_en)))}${fact(tr("المدينة", "City"), esc(tr(sample.place_ar, sample.place_en)))}${fact(tr("سعر الساعة", "Hourly rate"), esc(tr(sample.terms_ar, sample.terms_en)))}</div>
+        <p class="note">${tr("مثال توضيحي وليس خبيرًا حقيقيًا، فلا يمكن حجزه.", "An illustration, not a real expert, so it cannot be booked.")}</p></div>`);
+      return;
+    }
+    const row = experts.find((item) => item.name === id);
+    if (!row) return;
+    const work = (item) => `<div class="cell" style="display:block"><b>${esc(tr(item.title_ar, item.title_en))}</b>${item.work_year ? ` <small style="color:var(--sec)">${esc(item.work_year)}</small>` : ""}
+      <small style="display:block;color:var(--sec);white-space:pre-line">${esc(tr(item.details_ar, item.details_en) || "")}</small></div>`;
+    showSheet(esc(expertName(row)), `<div data-egid-fixed>
+      ${row.photo ? `<img src="${esc(row.photo)}" alt="" style="width:110px;height:110px;object-fit:cover;border-radius:50%;display:block;margin:0 auto 10px">` : ""}
+      ${paragraph(localized(row, "profile_summary"))}
+      <div class="group">${fact(tr("التخصص", "Specialty"), esc(localized(row, "specialties") || label(row.service_category)))}
+        ${fact(tr("سنوات الخبرة", "Years of experience"), row.years_of_experience ? esc(row.years_of_experience) : "")}
+        ${fact(tr("المدينة", "City"), esc(row.city || row.governorate || ""))}${fact(tr("سعر الساعة", "Hourly rate"), rateOf(row))}
+        ${fact(tr("التقييم", "Rating"), row.rating ? `${STARS(row.rating)} ${row.rating} (${row.rating_count})` : tr("لا يوجد تقييم بعد", "No ratings yet"))}</div>
+      ${row.works.length ? `<div class="hdr">${tr("الأعمال السابقة", "Previous work")}</div><div class="group">${row.works.map(work).join("")}</div>` : ""}
+      ${row.reviews.length ? `<div class="hdr">${tr("آراء العملاء", "Client reviews")}</div><div class="group">${row.reviews.map((item) => `<div class="cell" style="display:block"><small style="color:var(--gold)">${STARS(item.rating)}</small> <small style="color:var(--sec)">${ltr(item.on)}</small><div style="white-space:pre-line">${esc(item.comment)}</div></div>`).join("")}</div>` : ""}
+      <button class="btn" type="button" data-egid-book-expert="${esc(row.name)}">${tr("احجز استشارة مع الخبير", "Book a consultation")}</button></div>`);
+  }
+  function bookExpert(id) {
+    const row = experts.find((item) => item.name === id);
+    if (row) openRequest({ request_type: "Consultation", preferred_expert: row.name, subject: (tr("استشارة مع ", "Consultation with ") + expertName(row)).slice(0, 140) });
+  }
+
+  // Sections that the control center closed, and when each opens again.
+  const SECTION_VIEWS = {
+    "Opportunities": ["opps", "opp", "map"], "Services": ["services", "egidsvc", "svc"], "Consulting and Experts": ["consult"], "Company Store": ["store"],
+    "Supply": ["supply"], "Licences": ["lic"], "Projects": ["projects", "egidstage", "stage"], "Workspace": ["workspace"], "Deal Room": ["deal"],
+    "Rooms": ["rooms", "room"], "Feasibility Calculator": ["calc", "req_analyzer"], "Messages": ["comms"], "Export and Print": ["export"], "Directories and News": ["entities9", "news"]
+  };
+  const closing = (name) => ((window.EGID_SITE_CONTENT || {}).closed || []).find((row) => (!row.reopens_at || row.reopens_at > Date.now())
+    && (row.section === "Whole Site" ? name !== "settings" : (SECTION_VIEWS[row.section] || []).includes(name)));
+  function closedCard(row, staff) {
+    const back = row.reopens_at ? new Date(row.reopens_at).toLocaleString(ar() ? "ar-EG" : "en-GB", { dateStyle: "medium", timeStyle: "short" }) : "";
+    return `<div class="card" id="egid-closed" data-egid-fixed role="status"><h3>🛠️ ${tr("تحت الصيانة", "Under maintenance")}</h3>
+      <p style="white-space:pre-line">${esc(tr(row.message_ar, row.message_en) || tr("نعمل على تحسين هذا القسم، وسيعود قريبًا.", "We are improving this section. It will be back soon."))}</p>
+      ${back ? `<p class="note">${tr("موعد الرجوع: ", "Opens again: ")}<bdi>${esc(back)}</bdi></p>` : ""}
+      ${staff ? `<p class="note">${tr("القسم مقفول أمام الزوار والعملاء. أنت تراه لأنك من فريق الإدارة.", "Visitors and clients see this section as closed. You can see it because you manage the site.")}</p>`
+    : `<button class="btn sec" type="button" data-egid-new-request="Complaint">${tr("تقديم شكوى", "Send a complaint")}</button>`}</div>`;
+  }
+
   async function acknowledgeViewing(button) {
     button.disabled = true;
     try {
@@ -249,8 +367,8 @@
     const rows = filter ? data.requests.filter(filter) : [];
     const none = `<div class="group">${empty(tr("لا يوجد شيء هنا بعد", "Nothing here yet"))}</div>`;
     return `<div class="chips">${WS_TABS.map(([id, a, e]) => `<span class="chip ${id === key ? "on" : ""}" data-wstab="${id}">${tr(a, e)}</span>`).join("")}</div>`
-      + (key === "iq" ? assetCards(data) : "")
-      + (filter ? rows.map(requestCard).join("") || (key === "iq" && assetCards(data)) || none + (data.requests.length ? "" : exampleRequests()) : "")
+      + (key === "iq" ? assetCards(data) : key === "bk" ? sessionCards(data) : "")
+      + (filter ? rows.map(requestCard).join("") || (key === "iq" && assetCards(data)) || (key === "bk" && data.sessions && data.sessions.length ? "" : none) + (data.requests.length ? "" : exampleRequests()) : "")
       + (filter && key !== "req" ? "" : projectsSection(data))
       + sharedSection(data) + newRequestButton("Service Request", tr("طلب خدمة جديد", "New service request"))
       + newRequestButton("Complaint", tr("تقديم شكوى", "Send a complaint"))
@@ -580,7 +698,16 @@
     if (name === "room" && !DATA.rooms[arg]) { name = "rooms"; arg = undefined; }
     const result = previousRender(name, arg, push);
     const page = currentPage();
-    if (page) { cleanPage(name, page); mountPanel(name, page); if (name === "store") mountStore(page); }
+    const closed = page && closing(name);
+    const staff = Boolean(context && context.capabilities && context.capabilities.edit_site_content);
+    if (closed && !staff) { page.innerHTML = closedCard(closed); return result; }
+    if (page) {
+      cleanPage(name, page);
+      mountPanel(name, page);
+      if (name === "store") mountStore(page);
+      if (name === "consult") mountExperts(page);
+      if (closed) page.insertAdjacentHTML("afterbegin", closedCard(closed, true));
+    }
     return result;
   };
 
@@ -718,7 +845,7 @@
       <input id="egid-rq-phone" ${input} type="tel" autocomplete="tel" placeholder="${tr("رقم الهاتف", "Phone number")}" />
       <input id="egid-rq-email" ${input} type="email" autocomplete="email" value="${esc(context.user.includes("@") ? context.user : "")}" placeholder="${tr("البريد الإلكتروني", "Email")}" />
       <select id="egid-rq-channel" ${input}><option value="Phone">${tr("التواصل بالهاتف", "Contact by phone")}</option><option value="WhatsApp">${tr("التواصل بواتساب", "Contact by WhatsApp")}</option><option value="Email">${tr("التواصل بالبريد", "Contact by email")}</option></select>
-      ${next.asset ? `<label class="note" for="egid-rq-date">${tr("التاريخ المفضل (اختياري)", "Preferred date (optional)")}</label>
+      ${next.asset || next.preferred_expert ? `<label class="note" for="egid-rq-date">${tr("التاريخ المفضل (اختياري)", "Preferred date (optional)")}</label>
       <input id="egid-rq-date" ${input} type="date" min="${new Date().toLocaleDateString("en-CA")}" />
       <select id="egid-rq-window" ${input} aria-label="${tr("فترة التواصل المفضلة", "Preferred contact window")}"><option value="Flexible">${tr("أي فترة مناسبة", "Any window")}</option>${Object.values(WINDOWS).map((item) => `<option>${item}</option>`).join("")}</select>` : ""}
       <textarea id="egid-rq-details" rows="4" ${input} placeholder="${tr("تفاصيل إضافية", "More details")}">${esc(next.message || "")}</textarea>
@@ -738,6 +865,13 @@
     if (!value("egid-rq-phone") && !value("egid-rq-email")) return fail(tr("اكتب رقم هاتف أو بريدًا إلكترونيًا.", "Enter a phone number or an email."));
     if (draft.asset && !value("egid-rq-phone")) return fail(tr("اكتب رقم الهاتف.", "Enter your phone number."));
     if (!document.getElementById("egid-rq-consent").checked) return fail(tr("يلزم الموافقة على حفظ بيانات التواصل.", "Consent to store your contact details is required."));
+    if (draft.preferred_expert) {
+      const date = value("egid-rq-date");
+      const hour = SLOT_HOURS[Object.keys(WINDOWS).find((key) => WINDOWS[key] === value("egid-rq-window"))];
+      if (date && !hour) return fail(tr("اختر فترة للموعد.", "Choose a window for the date."));
+      draft.window = value("egid-rq-window");
+      draft.slot = date ? `${date} ${hour}` : null;
+    }
     button.disabled = true;
     try {
       if (draft.asset) {
@@ -769,6 +903,7 @@
         service_catalog_item: draft.service_catalog_item || null,
         store_product: draft.store_product || null,
         requested_quantity: draft.store_product ? value("egid-rq-quantity") : null,
+        preferred_expert: draft.preferred_expert || null,
         project_reference: draft.project_reference || null,
         request_details: [draft.summary, value("egid-rq-details")].filter(Boolean).join("\n\n") || null,
         contact_data_consent: 1
@@ -868,6 +1003,10 @@
     ["[data-egid-notices-read]", () => api.markNoticesRead().then(loadNotices).then(() => closeAll()).catch((error) => toastM(esc(error.message)))],
     ["[data-egid-messages]", (node) => openMessages(node.dataset.egidMessages)],
     ["[data-egid-send-message]", (node) => sendMessage(node)],
+    ["[data-egid-expert]", (node) => openExpert(node.dataset.egidExpert)],
+    ["[data-egid-book-expert]", (node) => bookExpert(node.dataset.egidBookExpert)],
+    ["[data-egid-rate]", (node) => openRating(node.dataset.egidRate)],
+    ["[data-egid-rate-send]", (node) => sendRating(node)],
     ["[data-egid-requirement]", () => openRequirement()],
     ["[data-egid-save-requirement]", (node) => saveRequirement(node)],
     ["[data-egid-new-request]", (node) => openRequest({ request_type: node.dataset.egidNewRequest })],

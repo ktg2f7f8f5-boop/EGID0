@@ -33,8 +33,10 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
         portal_api = projects_api.split("def get_my_egid_portal_overview():", 1)[1].split(
             "\n@frappe.whitelist", 1
         )[0]
-        self.assertIn('"finance_review_status": "Approved"', portal_api)
-        self.assertIn('"owner_approval_status": "Approved"', portal_api)
+        self.assertIn("approved_financials(", portal_api)
+        gate = projects_api.split("def approved_financials(", 1)[1].split("\ndef ", 1)[0]
+        self.assertIn('"finance_review_status": "Approved"', gate)
+        self.assertIn('"owner_approval_status": "Approved"', gate)
         self.assertIn('"financial_summary"', portal_api)
         self.assertIn('id="egid-portal-map"', page)
         self.assertIn('egid_core.api.v1.assets.list_published', page)

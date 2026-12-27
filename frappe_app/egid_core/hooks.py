@@ -86,7 +86,7 @@ add_to_apps_screen = [
 ]
 
 scheduler_events = {
-    "daily": ["egid_core.reminders.licence_expiry"],
+    "daily": ["egid_core.reminders.licence_expiry", "egid_core.reminders.late_steps"],
     "cron": {"*/5 * * * *": ["egid_core.reminders.consultation_start"]},
 }
 
@@ -144,6 +144,7 @@ doctype_js = {
     "EGID Classification": "public/js/egid-classification.js",
     "EGID Store Product": "public/js/egid-store-product.js",
     "EGID Shared Access": "public/js/egid-shared-access.js",
+    "EGID Company Member": "public/js/egid-shared-access.js",
     "EGID Brokerage Payment Receipt": "public/js/egid-brokerage-payment-receipt.js",
     "EGID Client Onboarding": "public/js/egid-client-onboarding.js",
     **{doctype: STEPS for doctype in (
@@ -151,6 +152,6 @@ doctype_js = {
         "EGID Brokerage Viewing", "EGID Brokerage Offer", "EGID Brokerage Deal",
         "EGID Brokerage Commission", "EGID Expert Session", "EGID License Compliance Record",
         "EGID Service Catalog Item", "EGID Finance Policy", "EGID Document Template",
-        "EGID Site Item", "EGID Project Stage Template", "EGID Operating Workflow Template",
+        "EGID Site Item", "EGID Session Review", "EGID Project Stage Template", "EGID Operating Workflow Template",
     )},
 }
