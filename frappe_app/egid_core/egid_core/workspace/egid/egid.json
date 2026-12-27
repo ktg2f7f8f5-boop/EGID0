@@ -18,7 +18,7 @@
  "for_user": "",
  "parent_page": "",
  "sequence_id": 1.0,
- "content": "[{\"id\": \"egid-h\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\">EGID</span>\", \"col\": 12}}, {\"id\": \"egid-cm\", \"type\": \"card\", \"data\": {\"card_name\": \"Management\", \"col\": 4}}, {\"id\": \"egid-c0\", \"type\": \"card\", \"data\": {\"card_name\": \"Requests\", \"col\": 4}}, {\"id\": \"egid-c1\", \"type\": \"card\", \"data\": {\"card_name\": \"Assets and Brokerage\", \"col\": 4}}, {\"id\": \"egid-c2\", \"type\": \"card\", \"data\": {\"card_name\": \"Projects and Licences\", \"col\": 4}}, {\"id\": \"egid-c3\", \"type\": \"card\", \"data\": {\"card_name\": \"Finance\", \"col\": 4}}, {\"id\": \"egid-c4\", \"type\": \"card\", \"data\": {\"card_name\": \"Site Content\", \"col\": 4}}, {\"id\": \"egid-c5\", \"type\": \"card\", \"data\": {\"card_name\": \"Governance\", \"col\": 4}}]",
+ "content": "[{\"id\": \"egid-h\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\">EGID</span>\", \"col\": 12}}, {\"id\": \"egid-cm\", \"type\": \"card\", \"data\": {\"card_name\": \"Management\", \"col\": 4}}, {\"id\": \"egid-c0\", \"type\": \"card\", \"data\": {\"card_name\": \"Requests\", \"col\": 4}}, {\"id\": \"egid-c1\", \"type\": \"card\", \"data\": {\"card_name\": \"Assets and Brokerage\", \"col\": 4}}, {\"id\": \"egid-c2\", \"type\": \"card\", \"data\": {\"card_name\": \"Projects and Licences\", \"col\": 4}}, {\"id\": \"egid-c3\", \"type\": \"card\", \"data\": {\"card_name\": \"Finance\", \"col\": 4}}, {\"id\": \"egid-c4\", \"type\": \"card\", \"data\": {\"card_name\": \"Site Content\", \"col\": 4}}, {\"id\": \"egid-card-ai\", \"type\": \"card\", \"data\": {\"card_name\": \"AI Assistants\", \"col\": 4}}, {\"id\": \"egid-c5\", \"type\": \"card\", \"data\": {\"card_name\": \"Governance\", \"col\": 4}}]",
  "links": [
   {
    "type": "Card Break",
@@ -438,6 +438,34 @@
    "type": "Link",
    "label": "EGID Document Template",
    "link_to": "EGID Document Template",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Card Break",
+   "label": "AI Assistants",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 2
+  },
+  {
+   "type": "Link",
+   "label": "EGID AI Assistant",
+   "link_to": "EGID AI Assistant",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID AI Answer",
+   "link_to": "EGID AI Answer",
    "link_type": "DocType",
    "hidden": 0,
    "is_query_report": 0,

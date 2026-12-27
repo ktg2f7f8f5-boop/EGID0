@@ -69,7 +69,29 @@ if (!window.egidRecordActions) {
   };
   const FOLLOWERS = [...MANAGER, ...BROKER, ...OWNER, ...VERIFIER, "EGID Read Only Auditor"];
 
+  // Assistants, agents and ready answers share the same steps: prepare, enable, stop, replace.
+  const AI_MANAGER = ["EGID AI Operations Manager"], AI_STAFF = [...AI_MANAGER, "EGID AI Agent Supervisor"];
+  const aiSteps = (doctype, copied) => [
+    { label: "Submit for Approval", method: "ai_team.submit_record", roles: AI_MANAGER, args: { doctype }, when: (doc) => ["Draft", "Returned", "Disabled"].includes(doc.status) },
+    { label: "Decide", method: "ai_team.decide_record", roles: OWNER, args: { doctype }, when: (doc) => doc.status === "Awaiting Approval",
+      fields: () => [pick("decision", "Decision", ["Enabled", "Returned"]), field("note", "Note", "Small Text", optional)] },
+    { label: "Disable", method: "ai_team.disable_record", roles: [...OWNER, ...AI_STAFF], args: { doctype }, when: (doc) => ["Enabled", "Awaiting Approval"].includes(doc.status),
+      fields: () => [field("note", "Reason", "Small Text")] },
+    { label: "Prepare a Replacement", roles: AI_MANAGER, when: (doc) => doc.status === "Enabled",
+      run: (doc) => frappe.new_doc(doctype, { ...Object.fromEntries(copied.map((name) => [name, doc[name]])), replaces: doc.name }) },
+  ];
+  // One question to an enabled assistant. A draft never sends anything to an outside engine.
+  const tryAssistant = (doc) => frappe.prompt([{ ...field("message", "Question", "Small Text"), label: __("Question") }], ({ message }) => frappe.call({
+    method: `egid_core.api.v1.assistant.${doc.provider === "Gemini" ? "ask_gemini" : "ask"}`, type: "POST", freeze: true, args: { message, assistant: doc.name },
+  }).then(({ message: reply }) => frappe.msgprint({ title: __("Trial Answer"), message: frappe.utils.escape_html(reply.ok ? reply.answer : reply.message).replace(/\n/g, "<br>") })), __("Try It"));
+
   const ACTIONS = {
+    "EGID AI Assistant": [
+      ...aiSteps("EGID AI Assistant", ["title_ar", "title_en", "kind", "provider", "model", "sort_order", "purpose_ar", "purpose_en", "mission", "deliverables",
+        "boundaries", "instructions", "human_manager", "daily_limit", "runtime_agent_id"]),
+      { label: "Try It", roles: AI_STAFF, when: (doc) => doc.provider !== "EGID Knowledge" && doc.status === "Enabled", run: tryAssistant },
+    ],
+    "EGID AI Answer": aiSteps("EGID AI Answer", ["title_ar", "title_en", "audience", "keywords", "answer_ar", "answer_en", "route", "sort_order"]),
     "EGID Asset Inquiry": [
       { label: "Open Brokerage Case", method: "brokerage.open_case_from_inquiry", roles: BROKER, key: "inquiry", opens: "EGID Brokerage Case",
         fields: () => [pick("request_type", "Request Type", ["Purchase", "Sale", "Lease", "Investment"])] },

@@ -2225,3 +2225,78 @@ Supply Request,طلب توريد
 Write the company name.,اكتب اسم الشركة.
 "A company account can ask for a product, a service, supply or contract manufacturing.",حساب الشركة يطلب منتجًا أو خدمة أو توريدًا أو تصنيعًا لدى الغير.
 A company cannot be assigned its own request.,لا يُسند إلى الشركة طلبها هي.
+EGID AI Assistant,مساعد أو وكيل ذكاء اصطناعي
+AI Assistants,المساعدون والوكلاء
+Disabled,معطّل
+Kind,النوع
+Visitor Guide,دليل الزائر
+Personal Assistant,مساعد شخصي
+Engine,المحرك
+EGID Knowledge answers from the ready answers only. The others need a key on the server.,معرفة EGID تجيب من الردود الجاهزة فقط. المحركات الأخرى تحتاج مفتاحاً على الخادم.
+EGID Knowledge,معرفة EGID
+OpenAI,OpenAI
+Gemini,Gemini
+Model Name,اسم الموديل
+Leave it empty to use the model set on the server.,اتركه فارغاً لاستخدام الموديل المضبوط على الخادم.
+Work,العمل
+Arabic Purpose,الغرض بالعربية
+English Purpose,الغرض بالإنجليزية
+Mission,المهمة
+Deliverables,المخرجات
+Boundaries,الحدود
+Extra Instructions,تعليمات إضافية
+"They add to the fixed safety rules and never replace them. Do not write passwords, keys or client data here.",تُضاف إلى قواعد الأمان الثابتة ولا تلغيها. لا تكتب هنا كلمات مرور أو مفاتيح أو بيانات عملاء.
+Control,الرقابة
+Human Manager,المدير البشري
+Required for an outside engine. The person answers for what the assistant writes.,مطلوب للمحرك الخارجي. هذا الشخص مسؤول عما يكتبه المساعد.
+Questions per Person per Day,عدد الأسئلة اليومي لكل شخص
+0 keeps the general limit of the server.,0 يبقي الحد العام للخادم.
+Replaces,يحل محل
+That one stops when this one is enabled.,يتوقف القديم عند تفعيل هذا.
+Agent Service ID,معرّف الوكيل في خدمة الوكلاء
+"The name of this agent on the separate agent service, if it has one.",اسم هذا الوكيل في خدمة الوكلاء المنفصلة إن وجد.
+Who May Use It,من يستخدمه
+Empty means every EGID staff role.,إذا تُركت فارغة يستخدمه كل موظفي EGID.
+EGID AI Answer,رد جاهز
+Shown To,يظهر لـ
+Visitors,الزوار
+Staff,الموظفون
+Visitors and Staff,الزوار والموظفون
+Keywords,كلمات البحث
+"Words of the question in Arabic and English, separated by commas.",كلمات السؤال بالعربية والإنجليزية وبينها فاصلة.
+Arabic Answer,الرد بالعربية
+English Answer,الرد بالإنجليزية
+Page to Open,الصفحة المقترحة
+home,الرئيسية
+opps,الفرص
+services,الخدمات
+projects,المشروعات
+deal,الوساطة
+consult,الاستشارات
+lic,التراخيص
+fin,التمويل
+export,التصدير
+workspace,مساحة العمل
+This text holds a secret key. Keys belong in the server settings only.,هذا النص يحتوي على مفتاح سري. مكان المفاتيح إعدادات الخادم فقط.
+A record cannot replace itself.,لا يمكن للسجل أن يحل محل نفسه.
+"Disable it first, then delete it.",عطّله أولاً ثم احذفه.
+The model name is not valid.,اسم الموديل غير صحيح.
+"The agent service ID may hold small English letters, numbers and _ only.",معرّف الوكيل يقبل حروفاً إنجليزية صغيرة وأرقاماً و_ فقط.
+"Choose EGID staff roles only. Clients, experts and companies cannot use an internal assistant.",اختر أدوار موظفي EGID فقط. العملاء والخبراء والشركات لا يستخدمون المساعد الداخلي.
+The visitor guide answers from the ready answers only.,دليل الزائر يجيب من الردود الجاهزة فقط.
+Write at least one keyword.,اكتب كلمة بحث واحدة على الأقل.
+Choose the human manager first.,اختر المدير البشري أولاً.
+The human manager must be an active account with an AI operations role only.,المدير البشري يجب أن يكون حساباً نشطاً له دور في إدارة الذكاء الاصطناعي فقط.
+Replaced by {0}.,حل محله {0}.
+This agent is not enabled in the assistants list.,هذا الوكيل غير مفعّل في قائمة المساعدين.
+This assistant is not enabled for your account.,هذا المساعد غير مفعّل لحسابك.
+Question,السؤال
+Trial Answer,رد تجريبي
+Try It,جرّبه
+Decide,القرار
+Disable,تعطيل
+Prepare a Replacement,تجهيز بديل
+Stop All Outside Engines,إيقاف كل المحركات الخارجية
+Stopped: {0},تم إيقاف: {0}
+"Your question was not sent. Remove phone numbers, emails, links, addresses and client names, then ask again.",لم يُرسل سؤالك. احذف أرقام الهواتف والإيميلات والروابط والعناوين وأسماء العملاء، ثم اسأل مرة أخرى.
+These words go to an outside engine. Remove contact details and the names of clients and companies first.,هذا النص يخرج إلى محرك خارجي. احذف منه أولًا بيانات التواصل وأسماء العملاء والشركات.

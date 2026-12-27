@@ -18,10 +18,13 @@ GOVERNED = (
     "EGID Document Template", "EGID Site Example", "EGID Site Item", "EGID Site Section", "EGID Site Text", "EGID Store Product",
     "EGID Log Seal", "EGID Contractor", "EGID BOQ", "EGID Contractor Bid", "EGID Project Drawing", "EGID Handover Certificate",
     "EGID Partner Company", "EGID Company Assignment", "EGID Company Message",
+    "EGID AI Assistant", "EGID AI Answer",
 )
 # Only states and check marks keep their values. Names, amounts, contacts and notes are never copied here.
+# The exception is KEPT_VALUES: what an assistant is told and how much it may answer keep their full text before and after.
 STATE_FIELD = re.compile(r"status|stage|verified|confirmed|signed|agreed|consent$|is_demo|published|decision|^result$")
 REASON_FIELD = re.compile(r"note|reason")
+KEPT_VALUES = {"EGID AI Assistant": ("title_en", "purpose_en", "mission", "deliverables", "boundaries", "instructions", "daily_limit")}
 
 
 def _states(doc):
@@ -29,6 +32,7 @@ def _states(doc):
         field.fieldname: doc.get(field.fieldname) for field in doc.meta.fields
         if field.fieldtype in ("Select", "Check") and STATE_FIELD.search(field.fieldname)
     }
+    states.update({name: doc.get(name) for name in KEPT_VALUES.get(doc.doctype, ())})
     for table in doc.meta.get_table_fields():
         for row in doc.get(table.fieldname) or []:
             states.update({f"{table.fieldname}[{row.name}].{key}": value for key, value in _states(row).items()})

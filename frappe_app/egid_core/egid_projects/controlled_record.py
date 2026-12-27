@@ -7,6 +7,12 @@ from frappe.model.document import Document
 class ControlledRecord(Document):
     WORKFLOW_FIELDS = ()
     EDITABLE = ("Draft",)
+    DELETABLE = ("Draft",)
+
+    def require_editor(self, action):
+        from egid_core.security import require_project_manager
+
+        return require_project_manager(action)
 
     def check(self):
         """Rules of one record type, on every direct save."""
@@ -14,9 +20,7 @@ class ControlledRecord(Document):
     def validate(self):
         if getattr(frappe.flags, "egid_contracting_action", False):
             return
-        from egid_core.security import require_project_manager
-
-        require_project_manager("contracting_record_write")
+        self.require_editor("contracting_record_write")
         previous = self.get_doc_before_save()
         if previous is None:
             if self.WORKFLOW_FIELDS:
@@ -29,8 +33,8 @@ class ControlledRecord(Document):
         self.check()
 
     def on_trash(self):
-        from egid_core.security import require_project_manager
-
-        require_project_manager("contracting_record_delete")
-        if self.WORKFLOW_FIELDS and self.status != "Draft":
+        self.require_editor("contracting_record_delete")
+        if self.WORKFLOW_FIELDS and self.status not in self.DELETABLE:
+            if len(self.DELETABLE) > 1:
+                frappe.throw(_("Disable it first, then delete it."))
             frappe.throw(_("Only a draft can be deleted."))

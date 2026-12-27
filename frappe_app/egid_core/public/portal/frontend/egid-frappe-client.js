@@ -153,6 +153,7 @@
       listInquiries: (filters) => request("egid_core.api.v1.assets.list_inquiries", filters || {}),
       updateInquiry: (input) => request("egid_core.api.v1.assets.update_inquiry", input, "POST"),
       getAssistantStatus: () => request("egid_core.api.v1.assistant.get_status"),
+      getVisitorGuide: () => request("egid_core.api.v1.ai_team.get_visitor_guide"),
       askAssistant: (input) => request("egid_core.api.v1.assistant.ask", input, "POST"),
       askGeminiAssistant: (input) => request("egid_core.api.v1.assistant.ask_gemini", input, "POST"),
       getAgentSupervision: () => request("egid_core.api.v1.ai_operations.list_agent_supervision"),

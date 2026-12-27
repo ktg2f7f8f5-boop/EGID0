@@ -5,6 +5,12 @@
   const MAX_LOCAL_HISTORY_ITEMS = 40;
   let provider = "local";
   let busy = false;
+  // The assistants and ready answers that EGID enabled. null means that no server is connected.
+  let team = null;
+  const engines = () => (team ? team.assistants : []).filter(item => item.provider !== "EGID Knowledge");
+  const localOn = () => !team || team.assistants.some(item => item.provider === "EGID Knowledge");
+  const titleOf = item => tr(item.title_ar, item.title_en || item.title_ar);
+  const safe = value => String(value || "").replace(/[&<>"']/g, mark => "&#" + mark.charCodeAt(0) + ";");
   const isAr = () => (document.documentElement.lang || "ar").toLowerCase().startsWith("ar");
   const tr = (ar, en) => isAr() ? ar : en;
   const routeTitles = {
@@ -23,7 +29,7 @@
   function localAnswer(question) {
     const q = String(question || "").toLowerCase();
     const p = pageContext();
-    const pairs = [
+    const pairs = team ? team.answers.map(item => ({keys:String(item.keywords || "").toLowerCase().split(",").map(word => word.trim()).filter(Boolean),ar:item.answer_ar,en:item.answer_en})) : [
       {keys:["egid","بوابة مصر","المنصة","platform","what is"],ar:"EGID هي منظومة مُدارة لدورة حياة الاستثمار الصناعي، وليست سوق إعلانات مفتوحًا. تبدأ الرحلة من الفرصة والعقار الصناعي، ثم التحقق والوساطة والطلب والخدمات وتأسيس المشروع وصولًا إلى التشغيل والتوسع. نشر الأصول يخضع لمراجعة EGID.",en:"EGID is a managed industrial-investment lifecycle platform, not an open listings marketplace. The journey connects industrial opportunities and property with verification, brokerage, requests, services, project setup, operation and expansion. Asset publication is subject to EGID review."},
       {keys:["عقار","أصل","فرصة","property","asset","opportunity","brokerage","وساطة"],ar:"مسار الوساطة يبدأ بتسجيل بيانات الأصل، ثم مراجعة EGID والتحقق من المستندات والبيانات، وبعدها يمكن اعتماد النشر. يلي ذلك الاستفسار والمعاينة والتفاوض وإدارة الصفقة وفق الصلاحيات. لا تعتبر بيانات المعاينة أو الأمثلة بيانات عقار معتمدة.",en:"The brokerage workflow starts with submitting property details, followed by EGID review and evidence checks. Only then can publication be approved. Inquiries, visits, negotiation and deal handling follow under controlled permissions. Preview examples are not verified property records."},
       {keys:["البيانات","المستندات","مطلوب","requirements","documents","information"],ar:"لإعداد ملف أصل صناعي، جهّز: نوع الأصل، المحافظة والمدينة والمنطقة الصناعية، العنوان أو الموقع، المساحة، نوع المعاملة (بيع/إيجار/استثمار)، السعر والعملة إن توفرا، وصفًا عربيًا وإنجليزيًا، ومستندات الملكية أو التخصيص والترخيص والمرافق عند توفرها. تُراجع المستندات بشريًا، ولا تعني إضافتها اعتمادها.",en:"For an industrial asset record, prepare: asset type, governorate, city and industrial zone, address or location, area, transaction type (sale/lease/investment), asking price and currency if available, Arabic and English descriptions, and ownership/allocation, licence and utilities evidence where available. Documents require human review; uploading them does not certify them."},
@@ -40,8 +46,8 @@
     if (hit) return isAr() ? hit.ar : hit.en;
     const title = (routeTitles[p.route] || routeTitles.home)[isAr()?0:1];
     return isAr()
-      ? "المعرفة المحلية تعمل دون اتصال خارجي، لكنها لا تحتوي إجابة موثقة لهذا السؤال بعد. أنت في صفحة «"+title+"». جرّب السؤال عن EGID أو الوساطة أو بيانات الأصل أو الخدمات، أو اختر GPT/Gemini بعد ربط خادم EGID وإعداد المزود على الخادم."
-      : "The offline knowledge pack does not yet contain a verified answer to this question. Current page: \""+title+"\". Ask about EGID, brokerage, asset requirements or services, or select GPT/Gemini after connecting EGID Frappe and configuring the provider server-side.";
+      ? "المعرفة المحلية تعمل دون اتصال خارجي، لكنها لا تحتوي إجابة موثقة لهذا السؤال بعد. أنت في صفحة «"+title+"». جرّب السؤال عن EGID أو الوساطة أو بيانات الأصل أو الخدمات، أو اختر مساعدًا آخر إن كان مفعّلًا لحسابك."
+      : "The offline knowledge pack does not yet contain a verified answer to this question. Current page: \""+title+"\". Ask about EGID, brokerage, asset requirements or services, or choose another assistant if one is enabled for your account.";
   }
   function append(role, content) {
     const chat = document.getElementById("egid-ai-hub-chat");
@@ -60,14 +66,13 @@
   function render() {
     const title = tr("المساعد الشخصي — EGID", "EGID Personal Assistant");
     const body = '<div class="egid-ai-provider" role="group" aria-label="'+tr("اختيار المساعد","Choose assistant")+'">'+
-      '<button type="button" data-provider="local" class="'+(provider==="local"?"sel":"")+'">🧠 '+tr("محلي","Local")+'</button>'+
-      '<button type="button" data-provider="openai" class="'+(provider==="openai"?"sel":"")+'">⚡ GPT</button>'+
-      '<button type="button" data-provider="gemini" class="'+(provider==="gemini"?"sel":"")+'">✨ Gemini</button></div>'+
-      '<p id="egid-ai-hub-status" class="note" role="status">'+(provider==="local"?tr("المعرفة المحلية متاحة داخل المعاينة؛ لا تحتاج مفتاح API.","Local knowledge is available in preview; no API key is needed."):tr("جارٍ فحص إعداد الخادم...","Checking server configuration..."))+'</p>'+
+      (localOn() ? '<button type="button" data-provider="local" class="'+(provider==="local"?"sel":"")+'">🧠 '+tr("معرفة EGID","EGID knowledge")+'</button>' : "")+
+      engines().map(item => '<button type="button" data-provider="'+safe(item.name)+'" title="'+safe(tr(item.purpose_ar,item.purpose_en))+'" class="'+(provider===item.name?"sel":"")+'">'+(item.kind==="Agent"?"👤 ":"✨ ")+safe(titleOf(item))+'</button>').join("")+'</div>'+
+      '<p id="egid-ai-hub-status" class="note" role="status">'+(provider==="local"?tr("يجيب من الردود الجاهزة المعتمدة، ولا يرسل سؤالك خارج EGID.","Answers from the approved ready answers. Your question stays inside EGID."):tr("جارٍ فحص إعداد الخادم...","Checking server configuration..."))+'</p>'+
       '<div class="egid-ai-quick"><button type="button" data-prompt="explain">'+tr("اشرح الصفحة الحالية","Explain this page")+'</button><button type="button" data-prompt="next">'+tr("ما الخطوة التالية؟","What is next?")+'</button><button type="button" data-prompt="requirements">'+tr("ما البيانات المطلوبة؟","Required information")+'</button></div>'+
-      '<div id="egid-ai-hub-chat" class="egid-ai-chat" aria-live="polite"><div class="bub bot">'+tr("مرحبًا، أنا مساعد EGID. اختر المحرك. يعمل المحرك المحلي الآن بمعرفة EGID المضمّنة؛ أما GPT وGemini فيحتاجان خادمًا متصلًا وإعدادًا سريًا للمزود.","Welcome to EGID Assistant. Choose a provider. Local mode uses the bundled EGID knowledge pack; GPT and Gemini require a connected server and a private provider secret.")+'</div></div>'+
+      '<div id="egid-ai-hub-chat" class="egid-ai-chat" aria-live="polite"><div class="bub bot">'+tr("مرحبًا، أنا مساعد EGID. اختر المساعد ثم اكتب سؤالك. تظهر هنا المساعدات التي فعّلتها الإدارة فقط.","Welcome to EGID Assistant. Choose an assistant, then write your question. Only the assistants enabled by management appear here.")+'</div></div>'+
       '<div class="egid-ai-compose"><textarea id="egid-ai-hub-input" rows="2" maxlength="4000" placeholder="'+tr("اكتب سؤالك...","Ask a question...")+'"></textarea><button id="egid-ai-hub-send" type="button">'+tr("إرسال","Send")+'</button></div>'+
-      '<p class="egid-ai-privacy">'+tr("لا تدخل كلمات مرور أو مفاتيح API أو بيانات دفع. لا يطّلع المساعد المحلي على سجلات الحساب؛ وتُرسل أسئلة GPT/Gemini إلى المزود عبر خادم EGID بعد التحقق من تسجيل الدخول.","Do not enter passwords, API keys or payment data. Local mode does not access account records. GPT/Gemini prompts are sent to the provider through EGID after server-side authentication.")+'</p>';
+      '<p class="egid-ai-privacy">'+tr("لا تدخل كلمات مرور أو مفاتيح أو بيانات دفع أو بيانات عملاء. معرفة EGID لا ترسل سؤالك للخارج، وباقي المساعدين يرسلون السؤال إلى مزود الذكاء الاصطناعي عبر خادم EGID.","Do not enter passwords, keys, payment data or client data. EGID knowledge sends nothing outside. The other assistants send the question to the AI provider through the EGID server.")+'</p>';
     if (typeof window.showSheet === "function") window.showSheet(title, body);
     const chat = document.getElementById("egid-ai-hub-chat");
     history.forEach(item => {
@@ -117,12 +122,11 @@
     try {
       const api = await getClient();
       const status = await api.getAssistantStatus();
-      if (provider === "openai") statusText(status && status.configured
-        ? tr("إعداد GPT موجود؛ لم يتم تأكيد الاتصال إلا بعد نجاح أول إجابة.","GPT is configured; connectivity is confirmed only after a successful answer.")
-        : tr("خادم EGID متصل، لكن مفتاح OpenAI غير مضبوط على الخادم.","EGID is connected, but the OpenAI secret is not configured server-side."));
-      else statusText(status && status.gemini_configured
-        ? tr("إعداد Gemini موجود؛ لم يتم تأكيد الاتصال إلا بعد نجاح أول إجابة.","Gemini is configured; connectivity is confirmed only after a successful answer.")
-        : tr("خادم EGID متصل، لكن مفتاح Gemini غير مضبوط على الخادم.","EGID is connected, but the Gemini secret is not configured server-side."));
+      const chosen = engines().find(item => item.name === provider);
+      if (!chosen) return;
+      statusText((chosen.provider === "Gemini" ? status.gemini_configured : status.configured)
+        ? tr("المحرك مُعد على الخادم، ويتأكد الاتصال بعد أول إجابة ناجحة.","The engine is set up on the server. The connection is confirmed by the first successful answer.")
+        : tr("المساعد مفعّل، لكن مفتاح المحرك غير مضبوط على الخادم.","The assistant is enabled, but the engine key is not set on the server."));
     } catch (error) { statusText(error.message || tr("تعذر التحقق من الخادم.","Could not verify the server.")); }
   }
   async function send(suggested) {
@@ -142,8 +146,9 @@
       if (provider === "local") answer = localAnswer(message);
       else {
         const api = await getClient();
-        const payload = {message:message,history:history.slice(-9,-1),page_context:pageContext()};
-        const result = provider === "openai" ? await api.askAssistant(payload) : await api.askGeminiAssistant(payload);
+        const chosen = engines().find(item => item.name === provider) || {};
+        const payload = {message:message,history:history.slice(-9,-1),page_context:pageContext(),assistant:provider};
+        const result = chosen.provider === "Gemini" ? await api.askGeminiAssistant(payload) : await api.askAssistant(payload);
         if (!result || result.ok !== true || typeof result.answer !== "string") {
           const error = new Error(result && result.message || tr("لم تُرجع الخدمة إجابة صالحة.","The provider returned no valid answer."));
           error.code = result && result.code;
@@ -185,6 +190,8 @@
         const api = window.EGIDFrappeClient.create({basePath:basePath,timeoutMs:12000});
         const context = await api.getContext();
         const roles = new Set(context && Array.isArray(context.egid_roles) ? context.egid_roles : []);
+        const status = await api.getAssistantStatus().catch(() => null);
+        if (status && status.ok) team = {assistants:status.assistants || [],answers:status.answers || []};
         const allowed = [
           "System Manager", "EGID Verification Officer", "EGID Brokerage Officer",
           "EGID Finance Officer", "EGID Project Manager", "EGID Read Only Auditor",
@@ -204,6 +211,12 @@
         }
         return;
       }
+    }
+    if (provider === "local" ? !localOn() : !engines().some(item => item.name === provider)) provider = localOn() ? "local" : (engines()[0] || {name:"local"}).name;
+    if (!localOn() && !engines().length) {
+      if (typeof window.showSheet === "function") window.showSheet(tr("المساعد الداخلي","Internal assistant"),
+        '<p class="note" role="status">'+tr("لا يوجد مساعد مفعّل لحسابك الآن.","No assistant is enabled for your account now.")+'</p>');
+      return;
     }
     render();
   }

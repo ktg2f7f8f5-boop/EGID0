@@ -149,6 +149,7 @@ doctype_list_js = {
     "EGID Log Seal": "public/js/egid-governance-log-list.js",
     "EGID Store Product": "public/js/egid-store-product-list.js",
     "EGID Site Example": "public/js/egid-site-example-list.js",
+    "EGID AI Assistant": "public/js/egid-ai-assistant-list.js",
 }
 STEPS = "public/js/egid-record-actions.js"
 doctype_js = {
@@ -172,6 +173,6 @@ doctype_js = {
         "EGID Brokerage Commission", "EGID Expert Session", "EGID License Compliance Record",
         "EGID Service Catalog Item", "EGID Finance Policy", "EGID Document Template",
         "EGID Site Item", "EGID Session Review", "EGID Project Stage Template", "EGID Operating Workflow Template",
-        "EGID Partner Company", "EGID Company Assignment", "EGID Company Message", *CONTRACTING,
+        "EGID Partner Company", "EGID Company Assignment", "EGID Company Message", "EGID AI Assistant", "EGID AI Answer", *CONTRACTING,
     )},
 }

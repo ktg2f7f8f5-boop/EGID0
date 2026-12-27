@@ -76,4 +76,4 @@ class TestBotShield(FrappeTestCase):
 
     def test_assistant_has_a_daily_limit(self):
         with patch.dict(frappe.local.conf, {"egid_assistant_daily_limit": 2}), patch.object(frappe.utils, "nowdate", return_value=self.address):
-            self.assertEqual([assistant._daily_questions_used() for _index in range(3)], [False, False, True])
+            self.assertEqual([assistant._daily_questions_used({"name": "A", "daily_limit": 0}) for _index in range(3)], [False, False, True])
