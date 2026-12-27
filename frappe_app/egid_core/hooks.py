@@ -14,6 +14,7 @@ required_apps = ["erpnext", "crm"]
 
 before_install = "egid_core.install.before_install"
 after_install = "egid_core.install.after_install"
+before_uninstall = "egid_core.session_permits.drop_table"
 # Frappe runs this hook after site migrations; keep EGID operational roles deterministic.
 after_migrate = "egid_core.install.after_migrate"
 
@@ -91,7 +92,7 @@ add_to_apps_screen = [
 scheduler_events = {
     "daily": ["egid_core.reminders.licence_expiry", "egid_core.reminders.late_steps", "egid_core.reminders.recovery_codes", "egid_core.log_seal.daily"],
     "weekly": ["egid_core.reminders.weekly_summary"],
-    "cron": {"*/5 * * * *": ["egid_core.reminders.consultation_start"]},
+    "cron": {"*/5 * * * *": ["egid_core.reminders.consultation_start", "egid_core.account_sessions.clear_ended_sessions"]},
 }
 
 doc_events = {
@@ -128,9 +129,10 @@ page_renderer = ["egid_core.manifest_renderer.ManifestRenderer", "egid_core.seo.
 website_route_rules = [{"from_route": "/services/<service_code>", "to_route": "egid-service"}]
 before_login = ["egid_core.sign_in_guard.set_visitor_address"]
 on_login = ["egid_core.sign_in_guard.use_code_once"]
+on_session_creation = ["egid_core.account_sessions.after_sign_in"]
 before_request = ["egid_core.sign_in_guard.set_visitor_address", "egid_core.bot_shield.guard_request", "egid_core.account_sessions.guard_session"]
 auth_hooks = ["egid_core.bot_shield.guard_api_keys", "egid_core.account_sessions.guard_token"]
-after_request = ["egid_core.http_headers.apply"]
+after_request = ["egid_core.http_headers.apply", "egid_core.account_sessions.after_request"]
 
 standard_portal_menu_items = [
     {

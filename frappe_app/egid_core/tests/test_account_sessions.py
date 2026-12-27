@@ -1,4 +1,4 @@
-"""A stopped account keeps no open session. The same rules run over real HTTP sessions in tenant_acceptance.py (S01-S08)."""
+"""A stopped account keeps no open session. The same rules run over real HTTP sessions in tenant_acceptance.py (S01-S11)."""
 import json
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
@@ -8,6 +8,8 @@ from frappe.sessions import hash_sid
 from frappe.tests.utils import FrappeTestCase
 
 from egid_core import account_sessions as sessions
+from egid_core import session_permits as permits
+from egid_core.api.v1 import live_sessions
 
 
 class TestAccountSessions(FrappeTestCase):
@@ -18,7 +20,9 @@ class TestAccountSessions(FrappeTestCase):
             self.addCleanup(part.stop)
         self.addCleanup(frappe.db.after_commit.reset)
         self.addCleanup(frappe.set_user, "Administrator")
+        self.addCleanup(setattr, frappe.local, "egid_access", None)
         frappe.set_user("Administrator")
+        sessions.end_sessions()  # the site may still hold some that ended before
         self.user, self.other = self._user(), self._user()
 
     def _user(self, role="EGID Client", user_type="Website User"):
@@ -26,13 +30,23 @@ class TestAccountSessions(FrappeTestCase):
             "doctype": "User", "email": f"sessions-{frappe.generate_hash(length=10)}@example.test", "first_name": "Sessions",
             "user_type": user_type, "send_welcome_email": 0, "roles": [{"role": role}]}).insert(ignore_permissions=True).name
 
-    def _open(self, user, impersonated_by=None):
+    def _open(self, user, *behind):
+        """`behind` are the accounts it was opened from, first to last."""
         sid = frappe.generate_hash(length=40)
-        data = {"user": user, **({"impersonated_by": impersonated_by} if impersonated_by else {})}
+        data = {"user": user, **({"impersonated_by": behind[-1]} if behind else {})}
         table = frappe.qb.DocType("Sessions")
         frappe.qb.into(table).columns(table.sid, table.user, table.sessiondata, table.lastupdate, table.status).insert(
             (hash_sid(sid), user, frappe.as_json(data, indent=None), frappe.utils.now(), "Active")).run()
+        permits.grant(hash_sid(sid), {user, *behind})
         return hash_sid(sid)
+
+    def _ended(self, *hashes):
+        """Asked of the database alone, with no request."""
+        return permits.ended(hashes) == set(hashes)
+
+    def _access(self, user, sid_hash, *behind):
+        frappe.local.egid_access = frappe._dict(user=user, accounts={user, *behind}, sid=sid_hash, roles=sessions._roles(user), own_stop=False)
+        return frappe.local.egid_access
 
     def _stored(self, *hashes):
         table = frappe.qb.DocType("Sessions")
@@ -45,7 +59,7 @@ class TestAccountSessions(FrappeTestCase):
 
     def _request(self, user, sid_hash, path="/api/method/ping"):
         manager = MagicMock()
-        local = {"request": SimpleNamespace(path=path), "session": frappe._dict(user=user, sid="x", data=frappe._dict()),
+        local = {"request": SimpleNamespace(path=path, method="GET"), "session": frappe._dict(user=user, sid="x", data=frappe._dict()),
                  "session_obj": SimpleNamespace(sid_hash=sid_hash), "login_manager": manager}
         before = {key: getattr(frappe.local, key, None) for key in local}
         try:
@@ -97,7 +111,7 @@ class TestAccountSessions(FrappeTestCase):
 
     def test_a_session_opened_as_another_user_ends_with_its_real_owner(self):
         staff = self._user("EGID Project Manager", "System User")
-        borrowed, own = self._open(self.other, impersonated_by=staff), self._open(self.other)
+        borrowed, own = self._open(self.other, staff), self._open(self.other)
         self._request(self.other, borrowed)
         frappe.db.set_value("User", staff, "enabled", 0)
         self.assertRaises(frappe.SessionExpired, self._request, self.other, borrowed)
@@ -105,8 +119,8 @@ class TestAccountSessions(FrappeTestCase):
 
     def test_a_session_opened_through_a_second_user_ends_too(self):
         staff, second = (self._user("EGID Project Manager", "System User") for _ in range(2))
-        through, last = self._open(second, impersonated_by=staff), self._open(self.other, impersonated_by=second)
-        own, unrelated = self._open(second), self._open(self.other, impersonated_by=self.user)
+        through, last = self._open(second, staff), self._open(self.other, staff, second)
+        own, unrelated = self._open(second), self._open(self.other, self.user)
         self.assertEqual(sessions.end_sessions(staff), 2)
         self.assertEqual((self._stored(through, last), self._stored(own, unrelated)), (0, 2))
 
@@ -154,13 +168,109 @@ class TestAccountSessions(FrappeTestCase):
             self.assertEqual(frappe.session.user, "Guest")
 
     def test_ending_sessions_also_closes_the_live_connections_of_that_account(self):
+        mine = self._open(self.user)
         with patch("frappe.utils.background_jobs.get_redis_connection_without_auth") as connection:
             sessions.end_sessions(self.user)
         channel, text = connection.return_value.publish.call_args.args
-        self.assertEqual((channel, json.loads(text)), ("egid_sessions_ended", {"namespace": frappe.local.site, "user": self.user}))
+        self.assertEqual((channel, json.loads(text)), ("egid_sessions_ended", {"namespace": frappe.local.site, "user": self.user, "sessions": [mine]}))
 
     def test_deleting_an_account_ends_its_sessions(self):
         mine = [self._open(self.user) for _ in range(105)]
         frappe.delete_doc("User", self.user, ignore_permissions=True, force=True)
         frappe.db.after_commit.run()
         self.assertEqual(self._stored(*mine), 0)
+
+    # -- the database itself ends a session ------------------------------------------------
+    def test_a_stop_in_the_database_ends_the_session_for_good(self):
+        mine, kept = self._open(self.user), self._open(self.other)
+        frappe.db.set_value("User", self.user, "last_name", "Changed")
+        self.assertEqual(permits.ended([mine, kept]), set())
+        frappe.db.set_value("User", self.user, "enabled", 0)
+        self.assertTrue(self._ended(mine))
+        frappe.db.set_value("User", self.user, "enabled", 1)
+        self.assertTrue(self._ended(mine))
+        self.assertEqual(permits.ended([kept]), set())
+        self.assertRaises(frappe.SessionExpired, self._request, self.user, mine)
+        self.assertEqual(permits.ended([self._open(self.user)]), set())  # signing in again works
+
+    def test_a_stop_that_is_undone_ends_nothing(self):
+        mine = self._open(self.user)
+        frappe.db.savepoint("before_stop")
+        frappe.db.set_value("User", self.user, "enabled", 0)
+        self.assertTrue(self._ended(mine))
+        frappe.db.rollback(save_point="before_stop")
+        self.assertEqual(permits.ended([mine]), set())
+
+    def test_every_account_behind_a_session_counts(self):
+        first, second = (self._user("EGID Project Manager", "System User") for _ in range(2))
+        for stopped in (first, second):
+            last, own = self._open(self.other, first, second), self._open(self.other)
+            frappe.db.set_value("User", stopped, "enabled", 0)
+            frappe.db.set_value("User", stopped, "enabled", 1)
+            self.assertTrue(self._ended(last))
+            self.assertEqual(permits.ended([own]), set())
+
+    def test_a_session_without_a_permit_or_with_part_of_one_is_refused(self):
+        stopped = self._user()
+        frappe.db.set_value("User", stopped, "enabled", 0)
+        mine = self._open(self.user, stopped)  # a stopped account gets no permit
+        self.assertEqual(permits.hold_permits(mine), {self.user})
+        permits.forget([mine])
+        self.assertTrue(self._ended(mine, hash_sid("never stored")))
+        self.assertRaises(frappe.SessionExpired, self._request, self.user, mine)
+
+    def test_a_session_that_is_opening_right_now_is_not_tidied_away(self):
+        opening, forgotten = self._open(self.user), self._open(self.other)
+        permits.forget([opening, forgotten])
+        table = frappe.qb.DocType("Sessions")
+        frappe.qb.update(table).set(table.lastupdate, frappe.utils.add_to_date(None, minutes=-6)).where(table.sid == forgotten).run()
+        sessions.clear_ended_sessions()
+        self.assertEqual((self._stored(opening), self._stored(forgotten)), (1, 0))
+
+    # -- a write that is already running ---------------------------------------------------
+    def test_a_write_is_refused_when_its_account_was_stopped_while_it_ran(self):
+        for change in ({"enabled": (0,)}, {"enabled": (0, 1)}):
+            user = self._user()
+            access = self._access(user, self._open(user))
+            sessions._confirm(access)
+            for value in change["enabled"]:
+                frappe.db.set_value("User", user, "enabled", value)
+            with patch.object(frappe.db, "rollback") as rollback:
+                self.assertRaises(sessions.AccessEnded, sessions._confirm, access)
+            rollback.assert_called_once()
+
+    def test_a_write_is_refused_when_a_role_was_taken_while_it_ran(self):
+        access = self._access(self.user, self._open(self.user))
+        frappe.db.delete("Has Role", {"parent": self.user, "role": "EGID Client"})
+        with patch.object(frappe.db, "rollback"), self.assertRaises(sessions.AccessEnded) as refused:
+            sessions._confirm(access)
+        self.assertEqual(refused.exception.code, 403)
+
+    def test_a_write_is_refused_when_its_sessions_were_ended_while_it_ran(self):
+        access = self._access(self.user, self._open(self.user))
+        frappe.local.egid_access = None  # another request does this
+        sessions.end_sessions(self.user)
+        with patch.object(frappe.db, "rollback"):
+            self.assertRaises(sessions.AccessEnded, sessions._confirm, access)
+
+    def test_people_may_stop_their_own_account_and_drop_their_own_role(self):
+        access = self._access(self.user, self._open(self.user))
+        frappe.get_doc("User", self.user).remove_roles("EGID Client")
+        sessions._confirm(access)
+        self._enable(self.user, 0)
+        sessions._confirm(access)
+        sessions.end_sessions(self.user)
+        self.assertIsNone(frappe.local.egid_access)
+
+    # -- the question of the live-updates server -------------------------------------------
+    def test_only_the_live_server_may_ask_which_sessions_ended(self):
+        mine, other = self._open(self.user), self._open(self.other)
+        frappe.db.set_value("User", self.user, "enabled", 0)
+        for given in (None, "", "wrong"):
+            with patch.object(frappe, "get_request_header", return_value=given):
+                self.assertRaises(frappe.PermissionError, live_sessions.ended, sessions=[mine])
+        with patch.object(live_sessions, "from_live_server", return_value=True):
+            self.assertEqual(live_sessions.ended(sessions=json.dumps([mine, other]), accounts=[self.user, self.other]),
+                             {"sessions": [mine], "accounts": [self.user]})
+            for wrong in ({"a": 1}, [1], ["x"] * (live_sessions.MOST + 1)):
+                self.assertRaises(frappe.ValidationError, live_sessions.ended, sessions=wrong)

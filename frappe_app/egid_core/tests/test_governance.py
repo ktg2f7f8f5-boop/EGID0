@@ -48,7 +48,10 @@ class TestGovernance(FrappeTestCase):
         root = Path(frappe.get_app_path("egid_core"))
         direct = re.compile(r"\.db_set\(|\.db_update\(|\.db_insert\(|db\.set_value\(|db\.bulk_update\(|db\.delete\("
                             r"|qb\.(?:update|into)\(|\b(?:INSERT|UPDATE|DELETE)\s+(?:IGNORE\s+)?(?:INTO|FROM|`tab)[^\n]*", re.I)
-        allowed = {("install.py", "db.set_value("): 2, ("requests.py", "INSERT IGNORE INTO `tabEGID Consultation Day Lock`"): 1}
+        allowed = {("install.py", "db.set_value("): 2, ("requests.py", "INSERT IGNORE INTO `tabEGID Consultation Day Lock`"): 1,
+                   # The permits of open sessions: a technical table, not a record of anyone's work.
+                   ("session_permits.py", "insert into `{TABLE}` (sid, account, enabled)"): 1,
+                   ("session_permits.py", 'delete from `{TABLE}` where sid in %s", (tuple(sid_hashes),))'): 1}
         found = {}
         for path in root.rglob("*.py"):
             if "tests" in path.relative_to(root).parts:
