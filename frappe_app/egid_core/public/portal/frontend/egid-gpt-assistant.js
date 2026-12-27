@@ -35,7 +35,7 @@
         <input id="egid-gpt-input" maxlength="4000" placeholder="${tr("اكتب سؤالك للمساعد...","Ask your assistant...")}" autocomplete="off" />
         <button id="egid-gpt-send" class="chat-send" type="button">${tr("إرسال","Send")}</button>
       </div>
-      <p class="note" style="font-size:11px;margin-top:6px;">${tr("تُرسل رسالتك إلى OpenAI API لمعالجتها والرد عليها. لا ترسل كلمات مرور أو بيانات دفع أو معلومات سرية. لا تُحفظ المحادثة كسجل دائم في EGID حاليًا.","Your message is processed by the OpenAI API to generate a reply. Do not send passwords, payment details, or secrets. EGID does not persistently store this chat at this stage.")}</p>
+      <p class="note" style="font-size:12.5px;margin-top:6px;">${tr("تُرسل رسالتك إلى OpenAI API لمعالجتها والرد عليها. لا ترسل كلمات مرور أو بيانات دفع أو معلومات سرية. لا تُحفظ المحادثة كسجل دائم في EGID حاليًا.","Your message is processed by the OpenAI API to generate a reply. Do not send passwords, payment details, or secrets. EGID does not persistently store this chat at this stage.")}</p>
     `;
     if (typeof window.showSheet === "function") window.showSheet(tr("المساعد الشخصي — GPT","Personal Assistant — GPT"), body);
     const input = document.getElementById("egid-gpt-input");

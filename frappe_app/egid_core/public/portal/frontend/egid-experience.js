@@ -90,7 +90,7 @@
     const cell = (attribute, text) => `<div class="cell" role="button" tabindex="0" ${attribute}><span>${text}</span><span class="chev">›</span></div>`;
     return GROUPS.map(([arabic, english, views], index) => {
       const rows = views.filter((view) => canSee(view) && (view !== "news" || news)).map((view) => cell(`data-go="${view}"`, t(view)));
-      const pages = [[], ["partners", "investors"], ["company-setup", "land-allocation", "building-permit", "operating-licence", "activity-guide", "laws"]][index] || [];
+      const pages = [["operating-tracks"], ["partners", "investors"], ["company-setup", "land-allocation", "building-permit", "operating-licence", "activity-guide", "laws"]][index] || [];
       for (const key of pages) {
         const info = (DATA.legalPages || {})[key];
         if (info) rows.push(cell(`data-go="legal" data-arg="${key}"`, esc(tr(info.arT, info.enT))));
@@ -147,7 +147,21 @@
     addPath(name);
     addStageSteps(name, arg);
     const links = document.getElementById("egid-portal-links");
-    if (links) links.hidden = !["home", "acc"].includes(name);
+    if (links && ["home", "acc"].includes(name)) {
+      const row = document.createElement("nav");
+      row.className = "egid-home-links no-print";
+      row.setAttribute("aria-label", tr("حسابك", "Your account"));
+      row.append(...[...links.children].map((link) => {
+        const copy = document.createElement("a");
+        copy.href = link.getAttribute("href");
+        copy.textContent = tr(link.dataset.ar, link.dataset.en);
+        copy.hidden = link.hidden;
+        return copy;
+      }));
+      const hero = page().querySelector(".v24-hero, .ios-nav-strip");
+      const first = hero || page().firstElementChild;
+      if (first) first.after(row); else page().append(row);
+    }
     return result;
   };
 

@@ -115,6 +115,7 @@
     if (links) {
       const register = links.querySelector('a[href="/egid-register"]');
       if (register) register.hidden = context.authenticated;
+      document.querySelectorAll('.egid-home-links a[href="/egid-register"]').forEach((link) => { link.hidden = context.authenticated; });
     }
     loadNotices().catch(() => {});
     return context;
@@ -147,18 +148,18 @@
   function requestRow(row) {
     const money = row.financial_summary;
     return `<div class="cell" data-egid-fixed style="display:block;padding:12px">
-      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(row.subject)}</b><span class="chip" style="font-size:11px">${esc(label(row.status))}</span></div>
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(row.subject)}</b><span class="chip" style="font-size:12.5px">${esc(label(row.status))}</span></div>
       <small style="display:block;color:var(--sec);margin-top:3px">${esc(row.name)} · ${esc(label(row.request_type))} · ${esc(day(row.creation))}</small>
       ${row.project_reference ? `<small style="display:block;color:var(--gold);margin-top:2px">${tr("المشروع: ", "Project: ")}${esc(row.project_reference)}</small>` : ""}
       ${row.requested_consultation_datetime ? `<small style="display:block;color:var(--sec);margin-top:2px">📅 ${esc(minute(row.requested_consultation_datetime))} · ${esc(label(row.consultation_appointment_status))}</small>` : ""}
-      ${row.can_message === false ? "" : `<button class="btn sec" type="button" data-egid-messages="${esc(row.name)}" style="margin:8px 0 0;padding:8px 12px;font-size:13px">💬 ${tr("الرسائل", "Messages")}</button>`}
+      ${row.can_message === false ? "" : `<button class="btn sec" type="button" data-egid-messages="${esc(row.name)}" style="margin:8px 0 0;padding:8px 12px;font-size:14px">💬 ${tr("الرسائل", "Messages")}</button>`}
       ${money && money.fee_amount ? `<small style="display:block;color:var(--sec);margin-top:2px">💳 ${tr("الرسوم", "Fee")} ${esc(money.fee_amount)} ${esc(money.currency)} · ${tr("المتبقي", "Remaining")} ${esc(money.remaining_balance)} · ${esc(label(money.payment_state))}</small>` : ""}
     </div>`;
   }
   function projectRow(project) {
     const milestones = project.milestones || [];
     const done = milestones.filter((item) => item.status === "Completed").length;
-    const stopNote = (stop) => `<div data-egid-stop style="margin-top:6px;padding:8px 10px;border-radius:10px;border:1px solid var(--gold);font-size:12.5px">
+    const stopNote = (stop) => `<div data-egid-stop style="margin-top:6px;padding:8px 10px;border-radius:10px;border:1px solid var(--gold);font-size:13.5px">
       <b>⏸ ${stop.step_code ? tr("خطوة متوقفة", "Step stopped") : tr("المشروع متوقف", "Project stopped")}: ${esc(label(stop.cause))}</b>
       <div style="color:var(--sec);margin-top:2px">${tr("الجهة المسؤولة", "Responsible party")}: ${esc(label(stop.responsible_party))} · ${tr("موعد المتابعة", "Review date")}: ${esc(day(stop.review_date))}</div>
       ${stop.required_action ? `<div style="margin-top:3px">${tr("المطلوب منك", "Needed from you")}: ${esc(stop.required_action)}</div>` : ""}</div>`;
@@ -178,13 +179,24 @@
         + (item.delay_reason ? small(`<span style="color:var(--gold)">⏱ ${tr("سبب التأخير", "Delay reason")}:</span> ${esc(item.delay_reason)}`) : "");
     };
     return `<div class="cell" data-egid-fixed style="display:block;padding:12px">
-      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(project.project_title || project.name)}</b><span class="chip" style="font-size:11px">${esc(label(project.project_status))}</span></div>
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(project.project_title || project.name)}</b><span class="chip" style="font-size:12.5px">${esc(label(project.project_status))}</span></div>
       <small style="display:block;color:var(--sec);margin-top:3px">${esc(project.name)} · ${tr("المرحلة", "Stage")}: ${esc(label(project.project_stage))}</small>
       ${stops.filter((stop) => !stop.step_code).map(stopNote).join("")}
       ${milestones.length ? `<small style="display:block;color:var(--gold);margin-top:4px">${tr("المراحل المكتملة", "Completed milestones")}: ${done}/${milestones.length}</small>` : ""}
+      ${milestones.length > 1 ? stepFilter(done, milestones.length, Boolean(current)) : ""}
       ${milestones.length ? `<ol class="egid-line">` : ""}${milestones.map((item) => `<li class="${item.status === "Completed" ? "done" : item === current ? "now" : ""}"><div style="display:flex;justify-content:space-between;gap:8px"><span>${esc(ar() ? item.milestone_title : (item.title_en || item.milestone_title))}</span><span style="color:var(--sec)">${esc(label(item.status))}</span></div>${schedule(item)}${stops.filter((stop) => stop.step_code && stop.step_code === item.step_code).map(stopNote).join("")}</li>`).join("")}${milestones.length ? "</ol>" : ""}
     </div>`;
   }
+  const stepFilter = (done, total, current) => `<div class="egid-choice egid-step-filter no-print" role="group" aria-label="${tr("عرض المراحل", "Show the steps")}">${[
+    ["all", tr("الكل", "All"), total], ["done", tr("تم إنجازه", "Finished"), done], ["now", tr("الحالية", "Current"), current ? 1 : 0], ["next", tr("القادمة", "Next"), total - done - (current ? 1 : 0)]
+  ].map(([name, text, count]) => `<button type="button" data-egid-show-steps="${name}" aria-pressed="${name === "all"}"${count ? "" : " disabled"}>${text} ${ltr(count)}</button>`).join("")}</div>`;
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-egid-show-steps]");
+    if (!button) return;
+    const group = button.parentElement;
+    group.querySelectorAll("button").forEach((node) => node.setAttribute("aria-pressed", String(node === button)));
+    group.nextElementSibling.dataset.show = button.dataset.egidShowSteps;
+  });
   const section = (title, rows, none) =>
     `<div class="hdr">${title}</div><div class="group">${rows.length ? rows.join("") : empty(none)}</div>`;
   const projectsSection = (data) => section(tr("مشروعاتي", "My projects"), data.projects.map(projectRow),
@@ -437,7 +449,7 @@
   const both = (row, field) => row[`${field}_${ar() ? "ar" : "en"}`] || "";
   const claim = (known) => known || tr("غير مُتحقق منه", "Not verified");
 
-  const demoBadge = (row) => row.is_demo ? ` <span class="chip" style="font-size:11px;padding:2px 9px;color:var(--gold)">${tr("تجريبي", "Demo")}</span>` : "";
+  const demoBadge = (row) => row.is_demo ? ` <span class="chip" style="font-size:12.5px;padding:2px 9px;color:var(--gold)">${tr("تجريبي", "Demo")}</span>` : "";
 
   function productCard(row) {
     return `<button type="button" class="cell" data-egid-product="${esc(row.name)}" style="display:flex;gap:12px;align-items:center;width:100%;text-align:start;background:none;color:inherit;font:inherit">
@@ -604,7 +616,7 @@
     .map(([id, arabic, english]) => `<option value="${id}"${id === pick.sort ? " selected" : ""}>${tr(arabic, english)}</option>`).join("")}</select>
         <input data-pick="power" type="number" min="0" style="margin:0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;padding:10px 12px;font:inherit;width:100%" value="${esc(pick.power)}" placeholder="${tr("أقل قدرة كهرباء kVA", "Minimum power kVA")}" aria-label="${tr("أقل قدرة كهرباء kVA", "Minimum power kVA")}">
         <div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px">${[...UTILITIES, ["licensed", "ترخيص ساري", "Valid licence"]].map(([key, arabic, english]) =>
-    `<label style="display:flex;align-items:center;gap:6px;min-height:36px;font-size:13px"><input type="checkbox" data-pick="${key}" style="width:18px;height:18px"${pick[key] ? " checked" : ""}>${tr(arabic, english)}</label>`).join("")}</div>
+    `<label style="display:flex;align-items:center;gap:6px;min-height:36px;font-size:14px"><input type="checkbox" data-pick="${key}" style="width:18px;height:18px"${pick[key] ? " checked" : ""}>${tr(arabic, english)}</label>`).join("")}</div>
         <small id="egid-opp-count" role="status" style="grid-column:1/-1;color:var(--sec)"></small>`;
     };
     draw();

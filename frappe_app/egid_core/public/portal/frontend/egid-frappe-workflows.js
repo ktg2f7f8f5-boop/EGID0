@@ -527,7 +527,7 @@
       <h4 style="margin:12px 0 6px">${tr("الأدوار الفعلية","Effective roles")}</h4><div>${roles}</div>
       <h4 style="margin:14px 0 6px">${tr("صلاحيات الإجراءات","Workflow capabilities")}</h4><div class="group">${actions}</div>
       <h4 style="margin:14px 0 6px">${tr("صلاحيات سجلات Frappe","Frappe DocType permissions")}</h4>
-      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">
+      <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">
         <thead><tr><th style="text-align:start;padding:7px">${tr("السجل","Record")}</th>
         <th>R</th><th>C</th><th>W</th><th>D</th><th>S</th><th>X</th></tr></thead>
         <tbody>${rows}</tbody>

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="{{ interface_language }}" dir="{{ 'rtl' if interface_language == 'ar' else 'ltr' }}" data-theme="dark">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: https://server.arcgisonline.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.arcgisonline.com;">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: https://server.arcgisonline.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.arcgisonline.com;">
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"/>
 <title>{{ title | e }}</title>
 <meta name="robots" content="{{ seo.robots }}" />
 <meta name="description" content="{{ seo.description | e }}" />
@@ -49,7 +49,6 @@
 })();
 </script>
 <style>
-html[dir="ltr"] #egid-portal-links{left:auto !important;right:12px}
 :root{
   --bg:#000000; --bg2:#1C1C1E; --hdr:#000000; --card:#1C1C1E; --card2:#2C2C2E; --line:rgba(255,255,255,0.14);
   --gold:#C9A66B; --gold2:#A6834B; --cream:#FFFFFF; --cream-card:#1C1C1E; --cream-card2:#2C2C2E;
@@ -69,13 +68,12 @@ body{
   font-family:'Cairo','Tahoma','Segoe UI',Arial,sans-serif;
   background:var(--bg); color:var(--text); font-size:15.5px; line-height:1.6;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  -webkit-font-smoothing:antialiased;
 }
 button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .app{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden}
 
 /* EGID backend readiness indicator */
-.egid-backend-status{display:inline-flex;align-items:center;gap:6px;max-width:150px;padding:4px 8px;border:1px solid var(--line);border-radius:999px;background:var(--card2);font-size:10px;font-weight:800;white-space:nowrap}
+.egid-backend-status{display:inline-flex;align-items:center;gap:6px;max-width:150px;padding:4px 8px;border:1px solid var(--line);border-radius:999px;background:var(--card2);font-size:12px;font-weight:800;white-space:nowrap}
 .egid-backend-status::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ter);flex:0 0 auto}
 .egid-backend-status[data-state="online"]::before{background:var(--ok-bright)}
 .egid-backend-status[data-state="offline"]::before{background:var(--red)}
@@ -90,11 +88,11 @@ button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer
 .topbar .ttl{font-size:16.5px;font-weight:800;color:var(--text);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.2px}
 .ib{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--text);position:relative;flex-shrink:0;transition:background .18s}
 .ib:hover{background:rgba(201,166,107,0.14);color:var(--gold)}
-.ib .n{position:absolute;top:-2px;inset-inline-end:-2px;min-width:16px;height:16px;border-radius:8px;background:var(--red);color:#fff;font-size:10px;line-height:16px;text-align:center;padding:0 4px;font-weight:800}
+.ib .n{position:absolute;top:-2px;inset-inline-end:-2px;min-width:16px;height:16px;border-radius:8px;background:var(--red);color:#fff;font-size:12px;line-height:16px;text-align:center;padding:0 4px;font-weight:800}
 .topbar .tools{display:flex;gap:4px;align-items:center;flex-shrink:0;min-width:0;scrollbar-width:none}
 .topbar .tools::-webkit-scrollbar{display:none}
-@media(max-width:520px){.topbar .row1{min-width:0;gap:4px}.topbar .row1>div:first-child{flex:0 1 auto;min-width:0}.topbar .ttl{max-width:62px;font-size:13px!important}.topbar .tools{flex:0 1 auto;max-width:calc(100vw - 112px);overflow-x:auto;overflow-y:hidden;gap:2px!important;padding:2px 1px}.topbar .tools .ib{width:29px;height:30px;font-size:14px}.topbar .tools .pill{flex:0 0 auto}.egid-backend-status{flex:0 0 27px;width:27px;height:27px;max-width:27px!important;overflow:hidden;text-indent:-999px;padding:0!important;position:relative}.egid-backend-status::before{position:absolute;inset:0;margin:auto;width:8px;height:8px}}
-.pill{height:29px;padding:0 11px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:12px;font-weight:700}
+@media(max-width:520px){.topbar .row1{min-width:0;gap:4px}.topbar .row1>div:first-child{flex:0 1 auto;min-width:0}.topbar .ttl{max-width:62px;font-size:14px!important}.topbar .tools{flex:0 1 auto;max-width:calc(100vw - 112px);overflow-x:auto;overflow-y:hidden;gap:2px!important;padding:2px 1px}.topbar .tools .ib{width:29px;height:30px;font-size:14px}.topbar .tools .pill{flex:0 0 auto}.egid-backend-status{flex:0 0 27px;width:27px;height:27px;max-width:27px!important;overflow:hidden;text-indent:-999px;padding:0!important;position:relative}.egid-backend-status::before{position:absolute;inset:0;margin:auto;width:8px;height:8px}}
+.pill{height:29px;padding:0 11px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:13px;font-weight:700}
 .pill.sel, .tag.on, .chip.on{background:linear-gradient(135deg,var(--gold),var(--gold2)) !important;color:#0A0A0C !important;border-color:var(--gold) !important;font-weight:800}
 html[dir="ltr"] #back svg{transform:rotate(180deg)}
 
@@ -113,7 +111,7 @@ html[dir="ltr"] #back svg{transform:rotate(180deg)}
 /* ===== iOS Charcoal-Graphite & Crisp Alabaster Cards ===== */
 .os-subhead{text-align:center;margin:2px 0 12px}
 .os-subhead .os-en{font-size:14.5px;font-weight:800;color:var(--text);letter-spacing:.3px}
-.os-subhead .os-ar{font-size:13px;color:var(--sec);margin-top:2px}
+.os-subhead .os-ar{font-size:14px;color:var(--sec);margin-top:2px}
 .os-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
 .os-tile{
   background:var(--card); border:1px solid var(--line); border-radius:16px;
@@ -123,7 +121,7 @@ html[dir="ltr"] #back svg{transform:rotate(180deg)}
 .os-tile:hover{border-color:var(--gold);transform:translateY(-1px)}
 .os-tile .os-top{display:flex;justify-content:flex-end;align-items:center;color:var(--sec);font-size:18px;margin-bottom:8px}
 .os-tile b{display:block;font-size:16px;font-weight:800;color:var(--text);line-height:1.35}
-.os-tile small{display:block;font-size:12px;color:var(--sec);margin-top:3px}
+.os-tile small{display:block;font-size:13px;color:var(--sec);margin-top:3px}
 .os-core{
   background:var(--card); border:1px solid var(--line); border-radius:16px;
   padding:15px 16px; margin-bottom:12px; text-align:center; cursor:pointer;
@@ -131,7 +129,7 @@ html[dir="ltr"] #back svg{transform:rotate(180deg)}
 }
 .os-core:hover{border-color:var(--gold)}
 .os-core b{display:block;font-size:16px;font-weight:800;color:var(--text)}
-.os-core p{font-size:12.5px;color:var(--sec);margin-top:4px;line-height:1.5}
+.os-core p{font-size:13.5px;color:var(--sec);margin-top:4px;line-height:1.5}
 
 .hero{
   position:relative;min-height:146px;border-radius:18px;overflow:hidden;
@@ -145,15 +143,15 @@ html[dir="ltr"] #back svg{transform:rotate(180deg)}
 }
 .hero .tx{position:relative;z-index:1}
 .hero h2{font-size:19px;font-weight:800;color:#FFFFFF}
-.hero p{font-size:13.5px;color:#D4D4D8;margin:4px 0 12px}
-.btn-g{display:inline-flex;align-items:center;gap:6px;height:33px;padding:0 15px;border-radius:999px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#0A0A0C;font-size:13px;font-weight:800;border:0;box-shadow:0 3px 10px rgba(0,0,0,0.22)}
+.hero p{font-size:14.5px;color:#D4D4D8;margin:4px 0 12px}
+.btn-g{display:inline-flex;align-items:center;gap:6px;height:33px;padding:0 15px;border-radius:999px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#0A0A0C;font-size:14px;font-weight:800;border:0;box-shadow:0 3px 10px rgba(0,0,0,0.22)}
 .hdr{font-size:14.5px;font-weight:800;color:var(--gold);margin:14px 4px 8px;letter-spacing:.2px}
 .card{
   background:var(--cream-card); color:var(--cream-ink); border:1px solid var(--line); border-radius:16px;
   padding:14px 15px; margin:0 0 10px; box-shadow:0 3px 12px rgba(0,0,0,0.08);
 }
 .card h3{font-size:16px;font-weight:800;color:var(--cream-ink)}
-.card p{font-size:13.5px;color:var(--cream-sec);margin-top:4px;line-height:1.55}
+.card p{font-size:14.5px;color:var(--cream-sec);margin-top:4px;line-height:1.55}
 .card.dark-card{background:var(--card);color:var(--text)}
 .card.dark-card h3{color:var(--gold)}
 .card.dark-card p{color:var(--sec)}
@@ -164,12 +162,12 @@ html[dir="ltr"] #back svg{transform:rotate(180deg)}
 .tile:hover{border-color:var(--gold);transform:translateY(-1px)}
 .tile .ti{width:42px;height:42px;margin:0 auto 7px;border-radius:12px;background:rgba(201,166,107,.12);border:1px solid rgba(201,166,107,.30);display:flex;align-items:center;justify-content:center;font-size:19px;color:var(--gold)}
 .tile b{display:block;font-size:14px;font-weight:800;color:var(--text)}
-.tile small{display:block;font-size:11.5px;color:var(--sec);margin-top:2px;font-weight:600}
+.tile small{display:block;font-size:12.5px;color:var(--sec);margin-top:2px;font-weight:600}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 @media(max-width:400px){.grid3{grid-template-columns:repeat(2,1fr)}}
 .prog{background:var(--cream-card);color:var(--cream-ink);border:1px solid var(--line);border-radius:16px;padding:13px 15px;margin-bottom:11px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 3px 10px rgba(0,0,0,0.08)}
 .prog .pt b{font-size:15.5px;color:var(--cream-ink)}
-.prog .pt small{display:block;font-size:13px;color:var(--cream-sec);margin-top:2px}
+.prog .pt small{display:block;font-size:14px;color:var(--cream-sec);margin-top:2px}
 .dots{display:flex;gap:5px;align-items:center;margin-top:7px}
 .dots i{width:7px;height:7px;border-radius:50%;background:var(--ter)}
 .dots i.on{width:18px;border-radius:4px;background:var(--ok)}
@@ -178,35 +176,35 @@ html[dir="ltr"] #back svg{transform:rotate(180deg)}
 .cell{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;min-height:50px;font-size:15px;border-bottom:1px solid var(--line);cursor:pointer;color:var(--cream-ink)}
 .cell:last-child{border-bottom:0}
 .cell:hover{background:rgba(201,166,107,.08)}
-.cell .s{font-size:13px;color:var(--cream-sec);margin-top:2px}
-.cell .val{font-size:13.5px;color:var(--ok-bright);font-weight:700;text-align:start}
+.cell .s{font-size:14px;color:var(--cream-sec);margin-top:2px}
+.cell .val{font-size:14.5px;color:var(--ok-bright);font-weight:700;text-align:start}
 .chev{color:var(--cream-sec);font-size:18px}
 .ico-badge{width:36px;height:36px;border-radius:10px;background:var(--card2);border:1px solid var(--line);color:var(--gold);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
 .kpi3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:11px}
 .kpi-pill{background:var(--cream-card);color:var(--cream-ink);border:1px solid var(--line);border-radius:15px;padding:11px 8px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,0.06);cursor:pointer}
 .kpi-pill b{display:block;font-size:18.5px;font-weight:800;color:var(--cream-ink);margin-top:2px}
-.kpi-pill span{font-size:12px;color:var(--cream-sec);font-weight:700}
+.kpi-pill span{font-size:13px;color:var(--cream-sec);font-weight:700}
 .ai-banner{
   background:radial-gradient(circle at 85% 30%, rgba(201,166,107,0.18), transparent 55%), linear-gradient(135deg,#1C1C20,#111114);
   border:1px solid var(--line);border-radius:16px;padding:14px 15px;margin-top:10px;
   display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;
 }
 .ai-banner h3{font-size:15.5px;font-weight:800;color:#FFFFFF}
-.ai-banner p{font-size:13px;color:#D4D4D8;margin-top:2px}
+.ai-banner p{font-size:14px;color:#D4D4D8;margin-top:2px}
 .srch-inline{width:100%;padding:11px 14px;border-radius:14px;border:1px solid var(--line);background:var(--cream-card);color:var(--cream-ink);font-size:15px;font-family:inherit;outline:none;margin-bottom:10px}
 .step4{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 0 4px;text-align:center}
-.step4 div{font-size:12px;font-weight:700;color:var(--cream-sec)}
-.step4 i{display:flex;align-items:center;justify-content:center;width:25px;height:25px;margin:0 auto 4px;border-radius:50%;background:var(--ok);color:#fff;font-style:normal;font-size:13px}
+.step4 div{font-size:13px;font-weight:700;color:var(--cream-sec)}
+.step4 i{display:flex;align-items:center;justify-content:center;width:25px;height:25px;margin:0 auto 4px;border-radius:50%;background:var(--ok);color:#fff;font-style:normal;font-size:14px}
 .chips{display:flex;gap:7px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--sec);font-size:13px;cursor:pointer}
+.chip{flex:none;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--sec);font-size:14px;cursor:pointer}
 
-.bdg{display:inline-block;font-size:10.5px;padding:2px 8px;border-radius:10px;background:rgba(46,139,87,.14);color:var(--ok);border:1px solid rgba(46,139,87,.35);font-weight:700}
-.tier-tag{display:inline-block;font-size:10px;padding:2px 7px;border-radius:8px;background:rgba(201,166,107,.18);color:var(--gold);border:1px solid var(--gold2);font-weight:700}
+.bdg{display:inline-block;font-size:12.5px;padding:2px 8px;border-radius:10px;background:rgba(46,139,87,.14);color:var(--ok);border:1px solid rgba(46,139,87,.35);font-weight:700}
+.tier-tag{display:inline-block;font-size:12px;padding:2px 7px;border-radius:8px;background:rgba(201,166,107,.18);color:var(--gold);border:1px solid var(--gold2);font-weight:700}
 
 .st{display:flex;align-items:center;gap:10px;padding:11px 13px;font-size:14.5px;border-bottom:1px solid var(--line);cursor:pointer;color:var(--cream-ink)}
 .st:last-child{border-bottom:0}
-.dot{width:23px;height:23px;border-radius:50%;flex:none;border:2px solid var(--ter);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--cream-sec)}
+.dot{width:23px;height:23px;border-radius:50%;flex:none;border:2px solid var(--ter);display:flex;align-items:center;justify-content:center;font-size:12.5px;color:var(--cream-sec)}
 .dot.done{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:800}
 .dot.cur{border-color:var(--gold2);color:var(--gold2);font-weight:800}
 .note{margin:8px 2px;font-size:14px;color:var(--sec);line-height:1.5}
@@ -218,7 +216,7 @@ html[dir="ltr"] #back svg{transform:rotate(180deg)}
   background:var(--bar); border-top:1px solid var(--line);
   padding:3px 0 calc(3px + env(safe-area-inset-bottom)); z-index:30;
 }
-.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10.5px;color:var(--sec);min-height:38px}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12.5px;color:var(--sec);min-height:38px}
 .tab i{font-style:normal;font-size:15px;line-height:1}
 .tab.on{color:var(--blue);font-weight:700}
 .tab.acc{transform:translateY(-8px)}
@@ -228,14 +226,14 @@ html[dir="ltr"] #back svg{transform:rotate(180deg)}
   border:2px solid var(--bar); box-shadow:0 0 0 1.5px var(--gold),0 4px 12px rgba(0,0,0,.35);
   display:flex;align-items:center;justify-content:center;font-size:18px;color:#0B0C0F;
 }
-.tab.acc span:last-child{color:var(--gold);font-weight:800;font-size:10.5px}
+.tab.acc span:last-child{color:var(--gold);font-weight:800;font-size:12.5px}
 @media (orientation:landscape) and (max-height:580px){
   .topbar{padding:2px 8px}
   .topbar .row1{height:32px}
-  .ib{width:26px;height:26px;font-size:13px}
+  .ib{width:26px;height:26px;font-size:14px}
   .tabs{padding:1px 0 calc(2px + env(safe-area-inset-bottom))}
-  .tab{min-height:28px;font-size:8px}
-  .tab i{font-size:12.5px}
+  .tab{min-height:28px;font-size:12px}
+  .tab i{font-size:13.5px}
   .tab.acc{transform:translateY(-4px)}
   .tab.acc .disc{width:32px;height:32px;font-size:14px}
   .page{padding:8px 12px 44px}
@@ -256,7 +254,7 @@ html[dir="ltr"] .drawer{transform:translateX(-100%)}
 .bub{margin:6px 0;padding:9px 12px;border-radius:14px;font-size:14px;max-width:84%;line-height:1.45}
 .bub.me{background:var(--blue);color:#fff;margin-inline-start:auto}
 .bub.bot{background:var(--card);border:1px solid var(--line);color:var(--text)}
-.toast{position:fixed;bottom:68px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--gold);padding:8px 14px;border-radius:12px;font-size:13.5px;color:var(--gold);font-weight:700;z-index:90;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.toast{position:fixed;bottom:68px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--gold);padding:8px 14px;border-radius:12px;font-size:14.5px;color:var(--gold);font-weight:700;z-index:90;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 .btn{display:block;width:100%;margin:8px 0;padding:11px;border-radius:12px;background:linear-gradient(180deg,var(--gold),var(--gold2));color:#0B0C0F;font-size:15px;font-weight:800;text-align:center}
 .btn.sec{background:var(--card2);color:var(--blue);border:1px solid var(--blue)}
 select{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 9px;font-family:inherit}
@@ -264,14 +262,14 @@ select{background:var(--card);color:var(--text);border:1px solid var(--line);bor
 /* v9 Complete Operational Styles */
 .v9-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 @media(max-width:480px){.v9-row{grid-template-columns:1fr}}
-.v9-lbl{font-size:11.5px;color:var(--sec);margin-bottom:4px;display:block}
-.v9-in{width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--text);font-size:13px;box-sizing:border-box}
-.v9-tbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+.v9-lbl{font-size:12.5px;color:var(--sec);margin-bottom:4px;display:block}
+.v9-in{width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--text);font-size:14px;box-sizing:border-box}
+.v9-tbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
 .v9-tbl th,.v9-tbl td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:start}
 .v9-tbl th{color:var(--gold);font-weight:700}
 .v9-bar{height:7px;background:var(--bg2);border-radius:999px;overflow:hidden;margin:6px 0}
 .v9-bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--gold2),var(--gold));border-radius:999px}
-.v9-tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;background:rgba(201,166,107,.16);color:var(--gold);font-weight:700}
+.v9-tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12.5px;background:rgba(201,166,107,.16);color:var(--gold);font-weight:700}
 .v9-chk{display:flex;align-items:center;gap:8px;cursor:pointer}
 .v9-chk input{width:16px;height:16px;accent-color:var(--gold)}
 
@@ -293,7 +291,7 @@ select{background:var(--card);color:var(--text);border:1px solid var(--line);bor
   display: inline-flex; align-items: center; gap: 6px;
   height: 36px; padding: 0 12px; border-radius: 999px;
   background: var(--card2); border: 1px solid var(--gold2); color: var(--gold);
-  font-size: 12px; font-weight: 800; box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+  font-size: 13px; font-weight: 800; box-shadow: 0 6px 18px rgba(0,0,0,0.35);
   transition: transform .18s, opacity .18s;
 }
 .fab-edge:hover { transform: translateY(-2px); border-color: var(--gold); }
@@ -305,9 +303,9 @@ select{background:var(--card);color:var(--text);border:1px solid var(--line);bor
 .chat-send {
   height: 38px; padding: 0 16px; border-radius: 10px; flex-shrink: 0;
   background: linear-gradient(135deg, var(--gold), var(--gold2));
-  color: #0A0A0C; font-size: 13px; font-weight: 800;
+  color: #0A0A0C; font-size: 14px; font-weight: 800;
 }
-.cms-area { width: 100%; min-height: 62px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg2); color: var(--text); font-family: inherit; font-size: 12.5px; }
+.cms-area { width: 100%; min-height: 62px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg2); color: var(--text); font-family: inherit; font-size: 13.5px; }
 
 
 /* ===== v11 Anti-AutoZoom, Zero-Jitter, Pinch-to-Zoom & Multi-Device Polish ===== */
@@ -357,9 +355,9 @@ input, select, textarea, .v9-in, .srch-inline, .cms-area, .sheet input, .sheet s
 .topbar .tools{flex-wrap:nowrap;gap:2px}
 @media(max-width:390px){
   .topbar{padding:4px 8px}
-  .ib{width:28px;height:28px;font-size:13.5px}
-  .topbar .ttl{font-size:13.5px !important}
-  #langBtn{padding:0 6px !important;height:26px !important;font-size:10.5px !important}
+  .ib{width:28px;height:28px;font-size:14.5px}
+  .topbar .ttl{font-size:14.5px !important}
+  #langBtn{padding:0 6px !important;height:26px !important;font-size:12.5px !important}
 }
 .tbl-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:10px}
 .v9-tbl{min-width:420px}
@@ -368,11 +366,11 @@ input, select, textarea, .v9-in, .srch-inline, .cms-area, .sheet input, .sheet s
   margin-top:14px;padding:10px 12px;border-radius:14px;
   background:var(--card);border:1px solid var(--line);
 }
-.v13-page-actions .lbl{font-size:12px;font-weight:800;color:var(--gold)}
+.v13-page-actions .lbl{font-size:13px;font-weight:800;color:var(--gold)}
 .v13-page-actions .acts{display:flex;flex-wrap:wrap;gap:5px}
 .v13-act-btn{
   height:29px;padding:0 10px;border-radius:999px;border:1px solid var(--line);
-  background:var(--card2);color:var(--text);font-size:11.5px;font-weight:700;
+  background:var(--card2);color:var(--text);font-size:12.5px;font-weight:700;
   display:inline-flex;align-items:center;gap:4px;transition:border-color .15s,background .15s;
 }
 .v13-act-btn:hover{border-color:var(--gold);color:var(--gold)}
@@ -433,7 +431,7 @@ html[dir="ltr"] .page.out  { opacity: 0; transform: translate3d(-14px, 0, 0); po
   border-radius: 12px;
   background: var(--card);
   border: 1px solid var(--line);
-  font-size: 12px;
+  font-size: 13px;
 }
 .ios-nav-strip .crumb-mid {
   color: var(--gold);
@@ -451,31 +449,31 @@ html[dir="ltr"] .page.out  { opacity: 0; transform: translate3d(-14px, 0, 0); po
     padding: 2px max(12px, env(safe-area-inset-right)) 2px max(12px, env(safe-area-inset-left));
   }
   .topbar .row1 { height: 32px; }
-  .ib { width: 26px; height: 26px; font-size: 13px; }
+  .ib { width: 26px; height: 26px; font-size: 14px; }
   .tabs {
     padding: 2px max(10px, env(safe-area-inset-right)) calc(2px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
   }
-  .tab { min-height: 28px; font-size: 8px; gap: 0; }
-  .tab i { font-size: 12px; }
+  .tab { min-height: 28px; font-size: 12px; gap: 0; }
+  .tab i { font-size: 13px; }
   .tab.acc { transform: translateY(-2px); }
   .tab.acc .disc {
-    width: 28px; height: 28px; font-size: 13px;
+    width: 28px; height: 28px; font-size: 14px;
     box-shadow: 0 0 0 1px var(--gold), 0 2px 6px rgba(0,0,0,.3);
   }
-  .tab.acc span:last-child { font-size: 8px; }
+  .tab.acc span:last-child { font-size: 12px; }
   .page {
     padding: 8px max(16px, env(safe-area-inset-right)) calc(42px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   }
   .os-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .os-tile { min-height: 70px; padding: 9px 10px; }
-  .os-tile b { font-size: 13.5px; }
-  .os-tile small { font-size: 10.5px; }
+  .os-tile b { font-size: 14.5px; }
+  .os-tile small { font-size: 12.5px; }
   .grid3 { grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .kpi3 { grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .v9-row { grid-template-columns: 1fr 1fr; gap: 8px; }
   .hero { min-height: 106px; padding: 12px; }
   .card { padding: 11px 13px; }
-  .fab-edge { bottom: calc(40px + env(safe-area-inset-bottom)) !important; height: 32px; font-size: 11px; }
+  .fab-edge { bottom: calc(40px + env(safe-area-inset-bottom)) !important; height: 32px; font-size: 12.5px; }
 }
 @media print {
   .ios-nav-strip { display: none !important; }
@@ -644,10 +642,9 @@ html[data-theme="light"] .tab.on{ color:#8F6D34; font-weight:800; }
 </style>
 <link rel="icon" type="image/jpeg" href="/assets/egid_core/portal/img/logo.jpg" />
 <link rel="apple-touch-icon" href="/assets/egid_core/portal/img/logo.jpg" />
-<!-- Cairo is self-hosted in frontend/egid-mobile-polish.css for offline Arabic/Latin glyph coverage. -->
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&family=Cinzel:wght@500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+<!-- Every font is self-hosted: IBM Plex Sans Arabic and Amiri in frontend/egid-device.css, Cairo as the fallback. -->
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/egid_core/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2" />
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/egid_core/fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2" />
 <style id="egid-art-canvas-theme">
   :root,
   html[data-theme="dark"] {
@@ -739,8 +736,9 @@ html[data-theme="light"] .tab.on{ color:#8F6D34; font-weight:800; }
     font-weight: 700 !important;
   }
 </style>
+<link rel="stylesheet" href="/assets/egid_core/portal/frontend/egid-device.css" />
 </head>
-<body><div id="egid-preview-banner" style="background:#2a1f10;color:#e8d9b5;text-align:center;font-size:12px;padding:6px 10px;border-bottom:1px solid #8a6d3b" data-ar="نسخة تجريبية: كل البيانات تجريبية وغير معتمدة، ولا تُعد وثائق رسمية. المنظومة قيد الإعداد." data-en="Preview version: all data is experimental and unapproved and is not an official document. The system is being prepared.">نسخة تجريبية: كل البيانات تجريبية وغير معتمدة، ولا تُعد وثائق رسمية. المنظومة قيد الإعداد.</div>
+<body><div id="egid-preview-banner" style="background:#2a1f10;color:#e8d9b5;text-align:center;font-size:13px;padding:6px 10px;border-bottom:1px solid #8a6d3b" data-ar="نسخة تجريبية: كل البيانات تجريبية وغير معتمدة، ولا تُعد وثائق رسمية. المنظومة قيد الإعداد." data-en="Preview version: all data is experimental and unapproved and is not an official document. The system is being prepared.">نسخة تجريبية: كل البيانات تجريبية وغير معتمدة، ولا تُعد وثائق رسمية. المنظومة قيد الإعداد.</div>
 <div class="app">
  <header class="topbar" id="hdr">
   <div class="row1">
@@ -762,7 +760,7 @@ html[data-theme="light"] .tab.on{ color:#8F6D34; font-weight:800; }
     <button class="ib" id="glossBtn" aria-label="القاموس" title="القاموس">📖</button>
     <span id="egidBackendStatus" class="egid-backend-status" data-state="unconfigured" role="status" aria-live="polite" title="المعاينة تعمل دون خادم Frappe؛ لم يتم إرسال طلبات إلى خادم خلفي.">الخادم غير مربوط</span>
     <button class="ib" id="aiBtn" aria-label="المساعد" title="المساعد الذكي">✦</button>
-    <button class="pill" id="langBtn" style="height:28px;padding:0 8px;font-size:11px;">EN</button>
+    <button class="pill" id="langBtn" style="height:28px;padding:0 8px;font-size:12.5px;">EN</button>
     <button class="ib" id="printExportBtn" aria-label="طباعة وتصدير" title="طباعة وتصدير">🖨️</button>
     <button class="ib" id="bellBtn" aria-label="الإشعارات" title="الإشعارات">🔔<span class="n" id="bellN">2</span></button>
     <button class="ib" id="themeBtn" aria-label="المظهر" title="المظهر">☾</button>
@@ -939,7 +937,7 @@ function requireAuth(label, fn) {
   if (state.role && state.role !== 'guest') { fn(); return true; }
   _pendingGuestFn = fn; _pendingGuestLbl = label || 'إكمال الطلب';
   showSheet(LANG==='ar'?'تسجيل الدخول لاستكمال طلبك':'Sign in to continue', `
-    <p class="note" style="font-size:13px;color:var(--text);margin-bottom:10px;">${LANG==='ar'?`يمكنك تصفح كل المحتوى بحرية كزائر؛ ولإتمام <b>«${esc(_pendingGuestLbl)}»</b> سجّل دخولك أو أنشئ حساباً وستبقى في نفس الصفحة لاستكمال طلبك فوراً.`:`Browse freely as guest; sign in to complete <b>"${esc(_pendingGuestLbl)}"</b> right on this page.`}</p>
+    <p class="note" style="font-size:14px;color:var(--text);margin-bottom:10px;">${LANG==='ar'?`يمكنك تصفح كل المحتوى بحرية كزائر؛ ولإتمام <b>«${esc(_pendingGuestLbl)}»</b> سجّل دخولك أو أنشئ حساباً وستبقى في نفس الصفحة لاستكمال طلبك فوراً.`:`Browse freely as guest; sign in to complete <b>"${esc(_pendingGuestLbl)}"</b> right on this page.`}</p>
     <div class="fld" style="margin-bottom:8px;"><select id="ip-role" style="width:100%;padding:10px;border-radius:10px;"><option value="investor">${LANG==='ar'?'مستثمر':'Investor'}</option><option value="asset_owner">${LANG==='ar'?'مالك أصل صناعي':'Asset Owner'}</option><option value="service_provider">${LANG==='ar'?'مقدم خدمة':'Service Provider'}</option><option value="supervisor">${LANG==='ar'?'مشرف (اعتماد مؤقت)':'Supervisor (Provisional)'}</option><option value="manager">${LANG==='ar'?'مدير تنفيذي':'Manager'}</option></select></div>
     <input id="ip-em" value="" placeholder="${LANG==='ar'?'البريد الإلكتروني أو الهاتف':'Email or phone'}" />
     <input id="ip-pw" type="password" placeholder="${LANG==='ar'?'كلمة المرور':'Password'}" />
@@ -1213,7 +1211,7 @@ function view(name, arg) {
     return { h: `
       <div class="hdr">${esc(isAr?s.titleAr:(s.titleEn||s.titleAr))}</div>
       <div class="group"><div class="cell"><span>${isAr?'المدة':'Duration'}</span><span class="val">${isAr?'تُحدد بعد المراجعة':'Set after review'}</span></div><div class="cell"><span>${isAr?'التكلفة':'Cost'}</span><span class="val">${isAr?'بعرض سعر من EGID':'Quoted by EGID'}</span></div><div class="cell"><span>${isAr?'المسار':'Mode'}</span><span class="val">${state.svcMode==='i'?(isAr?'مستقلة':'Independent'):(isAr?'مربوطة بمشروع':'Project-Linked')}</span></div></div>
-      <div class="card"><p style="font-size:13.5px;color:var(--text);">${esc(isAr?s.descAr:(s.descEn||s.descAr))}</p></div>
+      <div class="card"><p style="font-size:14.5px;color:var(--text);">${esc(isAr?s.descAr:(s.descEn||s.descAr))}</p></div>
       <button class="btn" data-reqsvc="${esc(isAr?s.titleAr:s.titleEn)}">🧰 ${isAr?'طلب الخدمة وإضافتها لمساحة العمل':'Request & Add to Workspace'}</button>` };
   }
 
@@ -1294,7 +1292,7 @@ function view(name, arg) {
       <div class="hdr">🛡️ ${isAr?'لوحة تحكم المالك وطابور الاعتماد المؤقت':'Owner Console & Provisional Queue'}</div>
       <div class="card" role="status" aria-live="polite" style="margin:10px 0;border:1px solid var(--gold);background:var(--card2)">
         <strong style="color:var(--gold)">⚠️ ${isAr?'وضع المعاينة — ليس اعتماداً إنتاجياً':'Preview mode — not production authorization'}</strong>
-        <p style="font-size:12px;line-height:1.7;margin:6px 0 0">${isAr?'هذه اللوحة تعمل حالياً ببيانات ومحاكاة محلية على هذا المتصفح. إجراءات الاعتماد والرفض والتعديلات لا تُعد قرارات فعلية ولا تنشر عروضاً حقيقية. لا تُدخل بيانات عملاء أو مستندات سرية أو معلومات مالية. لن تُفعّل الصلاحيات الحقيقية إلا بعد ربط خادم موثّق واختبار صلاحياته.':'This console currently uses local demo state in this browser. Approvals, rejections and edits are simulations, not real decisions or publication. Do not enter customer data, confidential documents or financial information. Real privileges require a verified server and tested authorization.'}</p>
+        <p style="font-size:13px;line-height:1.7;margin:6px 0 0">${isAr?'هذه اللوحة تعمل حالياً ببيانات ومحاكاة محلية على هذا المتصفح. إجراءات الاعتماد والرفض والتعديلات لا تُعد قرارات فعلية ولا تنشر عروضاً حقيقية. لا تُدخل بيانات عملاء أو مستندات سرية أو معلومات مالية. لن تُفعّل الصلاحيات الحقيقية إلا بعد ربط خادم موثّق واختبار صلاحياته.':'This console currently uses local demo state in this browser. Approvals, rejections and edits are simulations, not real decisions or publication. Do not enter customer data, confidential documents or financial information. Real privileges require a verified server and tested authorization.'}</p>
       </div>
       ${(state.provisional || []).map((p, i) => `<div class="card">
         <h3>${esc(p.summary)}</h3>
@@ -1311,7 +1309,7 @@ function view(name, arg) {
       </div>
       <div class="card">
         <h3>📜 ${isAr?'سجل التدقيق السيادي (Audit Log)':'Sovereign Audit Log'}</h3>
-        ${(state.audit||[]).slice(0,8).map(a=>`<p style="font-size:11.5px;">• [${esc(a.ts)}] (${esc(a.actor)}) ${esc(a.action)}</p>`).join('')}
+        ${(state.audit||[]).slice(0,8).map(a=>`<p style="font-size:12.5px;">• [${esc(a.ts)}] (${esc(a.actor)}) ${esc(a.action)}</p>`).join('')}
       </div>` };
   }
 
@@ -1888,7 +1886,7 @@ requireAuth = function(label, fn) {
   _pendingGuestFn = fn; _pendingGuestLbl = label || 'إكمال الطلب';
   const isAr = LANG === 'ar';
   showSheet(isAr?'تسجيل الدخول / إنشاء حساب':'Sign In / Register', `
-    <p class="note" style="font-size:13px;color:var(--text);margin-bottom:10px;">${isAr?`يمكنك المعاينة كزائر؛ ولإتمام <b>«${esc(_pendingGuestLbl)}»</b> سجّل دخولك وستبقى في نفس الصفحة لاستكمال طلبك فوراً.`:`Preview freely as guest; sign in to complete <b>"${esc(_pendingGuestLbl)}"</b> right on this page.`}</p>
+    <p class="note" style="font-size:14px;color:var(--text);margin-bottom:10px;">${isAr?`يمكنك المعاينة كزائر؛ ولإتمام <b>«${esc(_pendingGuestLbl)}»</b> سجّل دخولك وستبقى في نفس الصفحة لاستكمال طلبك فوراً.`:`Preview freely as guest; sign in to complete <b>"${esc(_pendingGuestLbl)}"</b> right on this page.`}</p>
     <div style="margin-bottom:8px;"><select id="ip-role" style="width:100%;padding:10px;border-radius:10px;"><option value="investor">${isAr?'مستثمر':'Investor'}</option><option value="asset_owner">${isAr?'مالك أصل صناعي':'Asset Owner'}</option><option value="service_provider">${isAr?'مقدم خدمة':'Service Provider'}</option><option value="supervisor">${isAr?'مشرف (اعتماد مؤقت)':'Supervisor (Provisional)'}</option><option value="manager">${isAr?'مدير تنفيذي':'Manager'}</option></select></div>
     <input id="ip-em" type="email" autocomplete="username" value="" placeholder="${isAr?'البريد الإلكتروني أو الهاتف':'Email or phone'}" />
     <input id="ip-pw" type="password" autocomplete="current-password" placeholder="••••••••" placeholder="${isAr?'كلمة المرور':'Password'}" />
@@ -1984,7 +1982,7 @@ view = function(name, arg) {
       </div>
       <div class="card">
         <h3>📜 ${isAr?'سجل التدقيق السيادي (Audit Log)':'Sovereign Audit Log'}</h3>
-        ${(state.audit||[]).slice(0,10).map(a=>`<p style="font-size:11.5px;">• [${esc(a.ts)}] (${esc(a.actor)}) ${esc(a.action)}</p>`).join('')}
+        ${(state.audit||[]).slice(0,10).map(a=>`<p style="font-size:12.5px;">• [${esc(a.ts)}] (${esc(a.actor)}) ${esc(a.action)}</p>`).join('')}
       </div>` };
   }
   const out = _origView(name, arg);
@@ -2206,7 +2204,7 @@ requireAuth = function(label, fn) {
   _pendingGuestFn = fn; _pendingGuestLbl = label || 'إكمال الطلب';
   const isAr = LANG === 'ar';
   showSheet(isAr ? 'تسجيل الدخول / إنشاء حساب' : 'Sign In / Register', `
-    <p class="note" style="font-size:13px;color:var(--text);margin-bottom:10px;">${isAr ? `يمكنك المعاينة كزائر؛ ولإتمام <b>«${esc(_pendingGuestLbl)}»</b> سجّل دخولك وستبقى في نفس الصفحة لاستكمال طلبك فوراً.` : `Preview freely as guest; sign in to complete <b>"${esc(_pendingGuestLbl)}"</b> right on this page.`}</p>
+    <p class="note" style="font-size:14px;color:var(--text);margin-bottom:10px;">${isAr ? `يمكنك المعاينة كزائر؛ ولإتمام <b>«${esc(_pendingGuestLbl)}»</b> سجّل دخولك وستبقى في نفس الصفحة لاستكمال طلبك فوراً.` : `Preview freely as guest; sign in to complete <b>"${esc(_pendingGuestLbl)}"</b> right on this page.`}</p>
     <div style="margin-bottom:8px;"><select id="ip-role" style="width:100%;padding:10px;border-radius:10px;"><option value="investor">${isAr ? 'مستثمر' : 'Investor'}</option><option value="asset_owner">${isAr ? 'مالك أصل صناعي' : 'Asset Owner'}</option><option value="service_provider">${isAr ? 'مقدم خدمة' : 'Service Provider'}</option><option value="supervisor">${isAr ? 'مشرف (اعتماد مؤقت)' : 'Supervisor (Provisional)'}</option><option value="manager">${isAr ? 'مدير تنفيذي' : 'Manager'}</option></select></div>
     <input id="ip-em" type="email" autocomplete="username" placeholder="${isAr ? 'البريد الإلكتروني' : 'Email'}" />
     <input id="ip-pw" type="password" autocomplete="current-password" placeholder="${isAr ? 'كلمة المرور (8 أحرف فأكثر)' : 'Password (8+ chars)'}" />
@@ -2280,7 +2278,7 @@ view = function(name, arg) {
         <div class="cell"><span>${t('price')}</span><span class="val">${esc(a.price)}</span></div>
         <div class="cell"><span>${t('license')}</span><span class="val">${esc(isAr ? a.license : (a.licenseEn || a.license))}</span></div>
       </div>
-      <p class="note" style="font-size:13.5px;color:var(--text);margin:0 4px 10px;">${esc(isAr ? a.desc : (a.descEn || a.desc))}</p>
+      <p class="note" style="font-size:14.5px;color:var(--text);margin:0 4px 10px;">${esc(isAr ? a.desc : (a.descEn || a.desc))}</p>
       ${opportunityPlace(a, isAr)}
       <button class="btn" data-add="${esc(a.id)}">🧰 ${isAr ? 'إضافة لمساحة العمل وطلب معاينة' : 'Add to Workspace & Inspect'}</button>
       <button class="btn sec" data-createdeal="${esc(a.id)}">🤝 ${isAr ? 'بدء صفقة وساطة على هذا الأصل' : 'Start Deal Room for This Asset'}</button>
@@ -2395,7 +2393,7 @@ view = function(name, arg) {
         </div>`).join('')}
         <div class="card">
           <h3>📜 ${isAr ? 'سجل التدقيق السيادي (Audit Log)' : 'Sovereign Audit Log'}</h3>
-          ${(state.audit || []).slice(0, 12).map(a => `<p style="font-size:11.5px;">• [${esc(a.ts)}] (${esc(a.actor)}) ${esc(a.action)}</p>`).join('')}
+          ${(state.audit || []).slice(0, 12).map(a => `<p style="font-size:12.5px;">• [${esc(a.ts)}] (${esc(a.actor)}) ${esc(a.action)}</p>`).join('')}
         </div>` : ''}
       ${adminTab === 'agents' ? `
         <div class="card">
@@ -2742,7 +2740,7 @@ ${sheets}
           <div class="kpi-pill"><span>${isAr?'النقرات':'Clicks'}</span><b>${telem.totalClicks}</b></div>
           <div class="kpi-pill"><span>${isAr?'الشاشات':'Pages'}</span><b>${Object.keys(telem.pageCounts).length}</b></div>
         </div>
-        <p style="font-size:12px"><b>${isAr?'مسار الحركة الأخير:':'Recent Path:'}</b> ${esc(recentPath || curView)}</p>
+        <p style="font-size:13px"><b>${isAr?'مسار الحركة الأخير:':'Recent Path:'}</b> ${esc(recentPath || curView)}</p>
         ${topClicks.length ? `<div class="tbl-wrap"><table class="v9-tbl"><thead><tr><th>${isAr?'العنصر / الزر':'Element'}</th><th>${isAr?'النقرات':'Clicks'}</th></tr></thead><tbody>${topClicks.map(([k,v])=>`<tr><td>${esc(k)}</td><td><b>${v}</b></td></tr>`).join('')}</tbody></table></div>` : ''}
         <div class="v9-row" style="margin-top:8px">
           <button class="btn" onclick="exportEgidVisitorCsv()">📥 ${isAr ? 'تصدير تقرير الجلسة (CSV)' : 'Export Session CSV'}</button>
@@ -2799,7 +2797,7 @@ ${sheets}
           <h3>🧭 ${isAr ? 'مصفوفة مسؤولية التنفيذ (5 خيارات)' : 'Service Responsibility Matrix (5 Options)'}</h3>
           <p>${isAr ? 'حدد جهة التنفيذ لكل خدمة في مشروعك الصناعي.' : 'Select execution responsibility for your industrial services.'}</p>
           <div class="tbl-wrap"><table class="v9-tbl"><thead><tr><th>${isAr?'الخدمة':'Service'}</th><th>${isAr?'المسؤولية':'Responsibility'}</th></tr></thead>
-          <tbody>${DATA.services.map(s => `<tr><td>${esc(isAr?s.titleAr:s.titleEn)}</td><td><select class="v9-in" style="padding:4px 6px;font-size:12px !important" onchange="state.srvResp['${s.id}']=this.value;saveState();toastM('✓')">${DATA.respOptions.map(o=>`<option value="${o.id}" ${state.srvResp[s.id]===o.id?'selected':''}>${esc(isAr?o.ar:o.en)}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>
+          <tbody>${DATA.services.map(s => `<tr><td>${esc(isAr?s.titleAr:s.titleEn)}</td><td><select class="v9-in" style="padding:4px 6px;font-size:13px !important" onchange="state.srvResp['${s.id}']=this.value;saveState();toastM('✓')">${DATA.respOptions.map(o=>`<option value="${o.id}" ${state.srvResp[s.id]===o.id?'selected':''}>${esc(isAr?o.ar:o.en)}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>
         </div>`;
     }
 
@@ -2839,8 +2837,8 @@ ${sheets}
     const pHdr = document.createElement('div');
     pHdr.className = 'print-only-hdr';
     pHdr.innerHTML = `
-      <div><b style="font-size:16px">EGID — ${isAr ? 'بوابة مصر للتنمية الصناعية' : 'Egypt Gate for Industrial Development'}</b><div style="font-size:12px">${esc(t(name) || name)} ${arg ? '· ' + esc(arg) : ''}</div></div>
-      <div style="text-align:end;font-size:11px"><div>${new Date().toLocaleString(isAr?'ar-EG':'en-US')}</div><div>Role: ${esc(state.role)} · v13</div></div>`;
+      <div><b style="font-size:16px">EGID — ${isAr ? 'بوابة مصر للتنمية الصناعية' : 'Egypt Gate for Industrial Development'}</b><div style="font-size:13px">${esc(t(name) || name)} ${arg ? '· ' + esc(arg) : ''}</div></div>
+      <div style="text-align:end;font-size:12.5px"><div>${new Date().toLocaleString(isAr?'ar-EG':'en-US')}</div><div>Role: ${esc(state.role)} · v13</div></div>`;
     pg.prepend(pHdr);
 
     // Global Print & Export Bar at bottom of EVERY page (excluding print output)
@@ -3009,7 +3007,7 @@ const GEMINI_SESSION_KEY = 'egid_v15_gemini_key';
     _pendingGuestLbl = label || (LANG==='ar' ? 'تبديل الحساب والدور' : 'Switch Account & Role');
     const isAr = LANG === 'ar';
     showSheet(isAr ? '🔐 تسجيل الدخول / تبديل الدور' : '🔐 Sign In / Switch Role', `
-      <p class="note" style="font-size:13px;color:var(--text);margin-bottom:10px;">${isAr ? 'اختر الدور التشغيلي المعزول أو سجّل دخولك لاستكمال طلبك في نفس الصفحة.' : 'Select an isolated operational role or sign in to continue on this page.'}</p>
+      <p class="note" style="font-size:14px;color:var(--text);margin-bottom:10px;">${isAr ? 'اختر الدور التشغيلي المعزول أو سجّل دخولك لاستكمال طلبك في نفس الصفحة.' : 'Select an isolated operational role or sign in to continue on this page.'}</p>
       <div style="margin-bottom:8px;">
         <select id="ip-role" style="width:100%;padding:10px;border-radius:10px;">
           <option value="investor" ${state.role==='investor'?'selected':''}>${isAr?'مستثمر':'Investor'}</option>
@@ -3394,15 +3392,15 @@ window.egidSetBase = function(which){
   .ios-profile{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--gold2);border-radius:16px;padding:14px;margin:6px 0 4px}
   .ios-avatar{width:48px;height:48px;border-radius:50%;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:24px}
   .ios-profile b{display:block;font-size:17px}
-  .ios-profile small{font-size:13px;color:var(--sec)}
-  .ios-h{font-size:13px;color:var(--sec);text-transform:none;padding:16px 16px 6px}
+  .ios-profile small{font-size:14px;color:var(--sec)}
+  .ios-h{font-size:14px;color:var(--sec);text-transform:none;padding:16px 16px 6px}
   .ios-group{background:var(--card);border-radius:12px;overflow:hidden;margin:0 0 4px;border:1px solid var(--line)}
   .ios-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:11px 14px;border-bottom:.5px solid var(--line);cursor:pointer}
   .ios-row:last-child{border-bottom:0}
   .ios-row:active{background:var(--card2)}
   .ios-lbl{display:flex;flex-direction:column;min-width:0}
   .ios-lbl span{font-size:17px}
-  .ios-lbl small{font-size:12px;color:var(--sec)}
+  .ios-lbl small{font-size:13px;color:var(--sec)}
   .ios-right{display:flex;align-items:center;gap:8px;color:var(--sec)}
   .ios-val{font-size:15px;color:var(--sec)}
   .ios-chev{font-size:20px;color:var(--ter);line-height:1}
@@ -3411,7 +3409,7 @@ window.egidSetBase = function(which){
   .ios-sw.on{background:#34C759}
   .ios-sw.on i{transform:translateX(20px)}
   html[dir="ltr"] .ios-sw.on i{transform:translateX(20px)}
-  .ios-foot{font-size:12px;color:var(--ter);text-align:center;margin:18px 8px}
+  .ios-foot{font-size:13px;color:var(--ter);text-align:center;margin:18px 8px}
   `;
   document.head.appendChild(st);
 })();
@@ -3433,7 +3431,7 @@ window.egidSetBase = function(which){
       '<p>' + (isAr?'القمر الصناعي للمعاينة، والشوارع للمسار. ':'Satellite for preview, streets for routing. ') + g.src + '</p>' +
       '<div style="display:flex;gap:8px;margin:8px 0"><button class="chip on" data-abase="sat" data-aid="' + a.id + '">' + (isAr?'قمر صناعي':'Satellite') + '</button><button class="chip" data-abase="street" data-aid="' + a.id + '">' + (isAr?'شوارع ومسارات':'Streets & routes') + '</button><button class="chip" data-abase="topo" data-aid="' + a.id + '">' + (isAr?'طبوغرافي':'Topographic') + '</button></div>' +
       '<div id="egid-amap-' + a.id + '" style="height:260px;border-radius:14px;overflow:hidden;border:1px solid var(--gold2)"></div>' +
-      '<div style="font-size:13px;margin-top:8px">' + (isAr?'للوصول للموقع: ':'Directions: ') + dir + '</div>' +
+      '<div style="font-size:14px;margin-top:8px">' + (isAr?'للوصول للموقع: ':'Directions: ') + dir + '</div>' +
       '</div>';
   };
   const _view2 = view;
@@ -3731,9 +3729,9 @@ window.egidSetBase = function(which){
       const isChk=(canPick && !checkedFirst);
       if(isChk) checkedFirst=true;
       const badge=booked?(ar?' (محجوز)':' (Booked)'):(passed?(ar?' (انتهى)':' (Passed)'):'');
-      return '<label class="v24-slot-pill" style="flex:1;min-width:110px;display:flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--card2);font-size:13px;cursor:pointer;'+(passed?'opacity:.5;pointer-events:none':'')+'">'+
+      return '<label class="v24-slot-pill" style="flex:1;min-width:110px;display:flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--card2);font-size:14px;cursor:pointer;'+(passed?'opacity:.5;pointer-events:none':'')+'">'+
         '<input type="radio" name="v23-slot" value="'+s.id+'"'+(isChk?' checked':'')+(passed?' disabled':'')+'> '+
-        '<span><b>'+esc(ar?s.ar:s.en)+'</b><br><small style="color:var(--sec);font-size:11px">'+s.range+esc(badge)+'</small></span></label>';
+        '<span><b>'+esc(ar?s.ar:s.en)+'</b><br><small style="color:var(--sec);font-size:12.5px">'+s.range+esc(badge)+'</small></span></label>';
     }).join('')+'</div>';
   }
 
@@ -3766,17 +3764,17 @@ window.egidSetBase = function(which){
     return '<div class="card" id="v23-form" data-svcname="'+esc(svcName)+'" style="margin:12px 0;padding:14px">'+
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">'+
         '<b style="font-size:15px">'+(ar?'تأكيد الطلب والربط والجدولة':'Confirm Request, Project & Schedule')+'</b>'+
-        '<span class="chip" id="v24-sel-count" style="font-size:12px">'+(ar?'المحدد: 0':'Selected: 0')+'</span>'+
+        '<span class="chip" id="v24-sel-count" style="font-size:13px">'+(ar?'المحدد: 0':'Selected: 0')+'</span>'+
       '</div>'+
       (extraScope ? '<div style="margin-bottom:10px">'+extraScope.map(s=>'<label style="display:flex;gap:8px;align-items:center;padding:5px 2px"><input type="checkbox" class="v23-scope v24-inline-chk" value="'+esc(s)+'"> <span>'+esc(s)+'</span></label>').join('')+'</div>' :
-      '<p style="font-size:12.5px;color:var(--sec);margin-bottom:10px">'+(ar?'حدّد النقاط المطلوبة من القائمة أعلاه، ثم اختر المشروع ومن يتولى العمل وموعد التواصل.':'Check the required items above, then choose project, executor, and contact slot.')+'</p>')+
+      '<p style="font-size:13.5px;color:var(--sec);margin-bottom:10px">'+(ar?'حدّد النقاط المطلوبة من القائمة أعلاه، ثم اختر المشروع ومن يتولى العمل وموعد التواصل.':'Check the required items above, then choose project, executor, and contact slot.')+'</p>')+
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:8px">'+
         '<div><small style="display:block;color:var(--sec);margin-bottom:4px">'+(ar?'ربط بالمشروع':'Link to project')+'</small>'+
         '<select id="v23-proj" style="width:100%;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text)">'+projs.map(p=>'<option value="'+esc(p.id)+'">'+esc(ar?p.ar:p.en)+'</option>').join('')+'</select></div>'+
         '<div><small style="display:block;color:var(--sec);margin-bottom:4px">'+(ar?'من يتولى العمل':'Who handles it')+'</small>'+
         '<select id="v23-prov-sel" style="width:100%;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text)">'+PROVIDERS.map(p=>'<option value="'+p.id+'">'+esc(ar?p.ar:p.en)+'</option>').join('')+'</select></div>'+
       '</div>'+
-      '<div style="display:flex;gap:6px;margin-bottom:8px"><input id="v24-newproj" type="text" placeholder="'+(ar?'+ إضافة مشروع جديد سريعاً...':'+ Quick add new project...')+'" style="flex:1;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:13px"><button class="chip" type="button" id="v24-addproj">'+(ar?'إضافة':'Add')+'</button></div>'+
+      '<div style="display:flex;gap:6px;margin-bottom:8px"><input id="v24-newproj" type="text" placeholder="'+(ar?'+ إضافة مشروع جديد سريعاً...':'+ Quick add new project...')+'" style="flex:1;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:14px"><button class="chip" type="button" id="v24-addproj">'+(ar?'إضافة':'Add')+'</button></div>'+
       '<div style="margin-bottom:8px"><small style="display:block;color:var(--sec);margin-bottom:4px">'+(ar?'تاريخ وموعد التواصل (صباحاً / ظهراً / مساءً)':'Contact date & slot')+'</small>'+
       '<input type="date" id="v23-date" min="'+today+'" value="'+today+'" style="width:100%;padding:9px;border-radius:10px;margin-bottom:6px;border:1px solid var(--line);background:var(--card2);color:var(--text)">'+
       '<div id="v24-slots-wrap">'+slotStatusHtml(today, svcName, 'egid')+'</div></div>'+
@@ -3807,7 +3805,7 @@ window.egidSetBase = function(which){
       const stIdx=TIMELINE.indexOf(r.status);
       const nextSt=stIdx>=0 && stIdx<TIMELINE.length-1 ? TIMELINE[stIdx+1] : null;
       return '<div class="cell" style="display:block;padding:12px">'+
-        '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+esc(r.serviceName)+'</b><span class="chip" style="font-size:11px">'+esc(statusLabel(r.status))+'</span></div>'+
+        '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+esc(r.serviceName)+'</b><span class="chip" style="font-size:12.5px">'+esc(statusLabel(r.status))+'</span></div>'+
         '<small style="display:block;color:var(--sec);margin-top:3px">'+esc(r.date)+' · '+esc(ar?sl.ar:sl.en)+' ('+sl.range+') · '+esc(providerLabel(r.providerId, r.providerName))+'</small>'+
         (r.projectName&&r.projectId!=='none'?'<small style="display:block;color:var(--gold);margin-top:2px">'+(ar?'المشروع: ':'Project: ')+esc(r.projectName)+'</small>':'')+
         (r.points&&r.points.length?'<small style="display:block;color:var(--sec);margin-top:2px">'+(ar?'المحدد: ':'Selected: ')+esc(r.points.join(ar?'، ':', '))+'</small>':'')+
@@ -3914,17 +3912,17 @@ window.egidSetBase = function(which){
       bannerImg('calc','نموذج توضيحي: تحليل المتطلبات البيئية والهندسية للمشروع','Illustrative model: Environmental & engineering project analysis')+
       '<div class="card"><h3>🧮 '+(ar?'تقييم متطلبات المشروع الصناعي (إدخال يدوي)':'Industrial Project Requirements (Manual Inputs)')+'</h3>'+
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-top:8px">'+
-        '<label style="font-size:12.5px">'+(ar?'المدينة الصناعية':'Industrial City')+
+        '<label style="font-size:13.5px">'+(ar?'المدينة الصناعية':'Industrial City')+
           '<select id="v24-an-city" style="width:100%;padding:9px;border-radius:10px;margin-top:4px;border:1px solid var(--line);background:var(--card2);color:var(--text)">'+
             cities.map(x=>'<option value="'+x[0]+'"'+(city===x[0]?' selected':'')+'>'+esc(x[1])+'</option>').join('')+
           '</select></label>'+
-        '<label style="font-size:12.5px">'+(ar?'القطاع الصناعي':'Industrial Sector')+
+        '<label style="font-size:13.5px">'+(ar?'القطاع الصناعي':'Industrial Sector')+
           '<select id="v24-an-sec" style="width:100%;padding:9px;border-radius:10px;margin-top:4px;border:1px solid var(--line);background:var(--card2);color:var(--text)">'+
             secs.map(x=>'<option value="'+x[0]+'"'+(sec===x[0]?' selected':'')+'>'+esc(x[1])+'</option>').join('')+
           '</select></label>'+
-        '<label style="font-size:12.5px">'+(ar?'المساحة (م²)':'Area (m²)')+'<input id="v24-an-area" type="number" min="50" value="'+area+'" style="width:100%;padding:9px;border-radius:10px;margin-top:4px;border:1px solid var(--line);background:var(--card2);color:var(--text)"></label>'+
-        '<label style="font-size:12.5px">'+(ar?'القدرة الكهربائية (kVA)':'Power (kVA)')+'<input id="v24-an-kva" type="number" min="10" value="'+kva+'" style="width:100%;padding:9px;border-radius:10px;margin-top:4px;border:1px solid var(--line);background:var(--card2);color:var(--text)"></label>'+
-        '<label style="font-size:12.5px">'+(ar?'احتياج المياه (م³/يوم)':'Water (m³/day)')+'<input id="v24-an-water" type="number" min="1" value="'+water+'" style="width:100%;padding:9px;border-radius:10px;margin-top:4px;border:1px solid var(--line);background:var(--card2);color:var(--text)"></label>'+
+        '<label style="font-size:13.5px">'+(ar?'المساحة (م²)':'Area (m²)')+'<input id="v24-an-area" type="number" min="50" value="'+area+'" style="width:100%;padding:9px;border-radius:10px;margin-top:4px;border:1px solid var(--line);background:var(--card2);color:var(--text)"></label>'+
+        '<label style="font-size:13.5px">'+(ar?'القدرة الكهربائية (kVA)':'Power (kVA)')+'<input id="v24-an-kva" type="number" min="10" value="'+kva+'" style="width:100%;padding:9px;border-radius:10px;margin-top:4px;border:1px solid var(--line);background:var(--card2);color:var(--text)"></label>'+
+        '<label style="font-size:13.5px">'+(ar?'احتياج المياه (م³/يوم)':'Water (m³/day)')+'<input id="v24-an-water" type="number" min="1" value="'+water+'" style="width:100%;padding:9px;border-radius:10px;margin-top:4px;border:1px solid var(--line);background:var(--card2);color:var(--text)"></label>'+
       '</div>'+
       '<button class="btn" id="v24-an-run" style="margin-top:10px">'+(ar?'تحديث التقييم الفوري':'Update Assessment')+'</button>'+
       '<div class="hdr" style="margin-top:12px">'+(ar?'النتيجة التقديرية وجاهزية المسار':'Estimated Result & Readiness')+'</div>'+
@@ -3994,12 +3992,12 @@ window.egidSetBase = function(which){
     return '<div class="card" id="v24-calc-interactive" style="margin:10px 0;padding:14px">'+
       '<h3 style="margin-bottom:8px">🧮 '+(ar?'إدخال المعطيات يدوياً':'Manual Feasibility Inputs')+'</h3>'+
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px">'+
-        '<label style="font-size:12px;color:var(--sec)">'+(ar?'المساحة الإجمالية (م²)':'Total Area (m²)')+'<input class="v24-calc-in" data-k="area" type="number" min="50" value="'+v.area+'" style="width:100%;margin-top:4px;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text)"></label>'+
-        '<label style="font-size:12px;color:var(--sec)">'+(ar?'النسبة البنائية (%)':'Buildable Ratio (%)')+'<input class="v24-calc-in" data-k="buildPct" type="number" min="20" max="85" value="'+v.buildPct+'" style="width:100%;margin-top:4px;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text)"></label>'+
-        '<label style="font-size:12px;color:var(--sec)">'+(ar?'سعر متر الأرض ('+cur+')':'Land Price / m² ('+cur+')')+'<input class="v24-calc-in" data-k="landPrice" type="number" min="100" value="'+v.landPrice+'" style="width:100%;margin-top:4px;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text)"></label>'+
-        '<label style="font-size:12px;color:var(--sec)">'+(ar?'تكلفة بناء المتر ('+cur+')':'Build Cost / m² ('+cur+')')+'<input class="v24-calc-in" data-k="buildCostM2" type="number" min="500" value="'+v.buildCostM2+'" style="width:100%;margin-top:4px;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text)"></label>'+
-        '<label style="font-size:12px;color:var(--sec)">'+(ar?'الإيجار الشهري/م² ('+cur+')':'Monthly Lease / m² ('+cur+')')+'<input class="v24-calc-in" data-k="leaseM2Mo" type="number" min="10" value="'+v.leaseM2Mo+'" style="width:100%;margin-top:4px;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text)"></label>'+
-        '<label style="font-size:12px;color:var(--sec)">'+(ar?'القدرة الكهربائية (kVA)':'Power Capacity (kVA)')+'<input class="v24-calc-in" data-k="kva" type="number" min="10" value="'+v.kva+'" style="width:100%;margin-top:4px;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text)"></label>'+
+        '<label style="font-size:13px;color:var(--sec)">'+(ar?'المساحة الإجمالية (م²)':'Total Area (m²)')+'<input class="v24-calc-in" data-k="area" type="number" min="50" value="'+v.area+'" style="width:100%;margin-top:4px;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text)"></label>'+
+        '<label style="font-size:13px;color:var(--sec)">'+(ar?'النسبة البنائية (%)':'Buildable Ratio (%)')+'<input class="v24-calc-in" data-k="buildPct" type="number" min="20" max="85" value="'+v.buildPct+'" style="width:100%;margin-top:4px;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text)"></label>'+
+        '<label style="font-size:13px;color:var(--sec)">'+(ar?'سعر متر الأرض ('+cur+')':'Land Price / m² ('+cur+')')+'<input class="v24-calc-in" data-k="landPrice" type="number" min="100" value="'+v.landPrice+'" style="width:100%;margin-top:4px;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text)"></label>'+
+        '<label style="font-size:13px;color:var(--sec)">'+(ar?'تكلفة بناء المتر ('+cur+')':'Build Cost / m² ('+cur+')')+'<input class="v24-calc-in" data-k="buildCostM2" type="number" min="500" value="'+v.buildCostM2+'" style="width:100%;margin-top:4px;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text)"></label>'+
+        '<label style="font-size:13px;color:var(--sec)">'+(ar?'الإيجار الشهري/م² ('+cur+')':'Monthly Lease / m² ('+cur+')')+'<input class="v24-calc-in" data-k="leaseM2Mo" type="number" min="10" value="'+v.leaseM2Mo+'" style="width:100%;margin-top:4px;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text)"></label>'+
+        '<label style="font-size:13px;color:var(--sec)">'+(ar?'القدرة الكهربائية (kVA)':'Power Capacity (kVA)')+'<input class="v24-calc-in" data-k="kva" type="number" min="10" value="'+v.kva+'" style="width:100%;margin-top:4px;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--text)"></label>'+
       '</div>'+
       '<div id="v24-calc-chart-out">'+
         '<h3 style="margin:6px 0 10px">📊 '+(ar?'الرسم البياني التفاعلي للجدوى والمساحة':'Interactive Feasibility & Space Chart')+'</h3>'+
@@ -4010,17 +4008,17 @@ window.egidSetBase = function(which){
             '<circle cx="46" cy="46" r="34" fill="none" stroke="#2E8B57" stroke-width="12" stroke-dasharray="'+setDash.toFixed(1)+' '+buildDash.toFixed(1)+'" stroke-dashoffset="-'+buildDash.toFixed(1)+'" transform="rotate(-90 46 46)"/>'+
             '<text x="46" y="49" text-anchor="middle" fill="var(--text)" font-size="14" font-weight="800">'+v.buildPct+'%</text>'+
           '</svg>'+
-          '<div style="flex:1;min-width:170px;font-size:12.5px;line-height:1.8">'+
+          '<div style="flex:1;min-width:170px;font-size:13.5px;line-height:1.8">'+
             '<div><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--gold);margin-inline-end:6px"></span>'+(ar?'النسبة البنائية':'Buildable')+' ('+v.buildPct+'%): <b>'+fmtN(buildable)+' '+(ar?'م²':'m²')+'</b></div>'+
             '<div><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#2E8B57;margin-inline-end:6px"></span>'+(ar?'الردود والاشتراطات':'Setbacks')+' ('+setPct+'%): <b>'+fmtN(setbacks)+' '+(ar?'م²':'m²')+'</b></div>'+
             '<div>💧 '+(ar?'احتياج المياه التقديري':'Est. Water Demand')+': <b>'+fmtN(water)+' '+(ar?'م³/يوم':'m³/day')+'</b> · ⚡ <b>'+fmtN(v.kva)+' kVA</b></div>'+
           '</div>'+
         '</div>'+
-        '<div style="font-size:12.5px;color:var(--sec);margin-bottom:8px">'+(ar?'المقارنة الاقتصادية التقديرية ('+cur+')':'Estimated Financial Comparison ('+cur+')')+'</div>'+
+        '<div style="font-size:13.5px;color:var(--sec);margin-bottom:8px">'+(ar?'المقارنة الاقتصادية التقديرية ('+cur+')':'Estimated Financial Comparison ('+cur+')')+'</div>'+
         bars.map(b=>{
           const pct=Math.max(8, Math.round((b.val/maxV)*100));
           return '<div style="margin-bottom:9px">'+
-            '<div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:3px"><span>'+esc(b.lbl)+'</span><b>'+fmtN(b.val)+' '+cur+'</b></div>'+
+            '<div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:3px"><span>'+esc(b.lbl)+'</span><b>'+fmtN(b.val)+' '+cur+'</b></div>'+
             '<div style="height:11px;border-radius:999px;background:var(--card2);overflow:hidden;border:1px solid var(--line)"><div style="width:'+pct+'%;height:100%;background:'+b.col+';border-radius:999px;transition:width .25s ease"></div></div>'+
           '</div>';
         }).join('')+
@@ -4044,7 +4042,7 @@ window.egidSetBase = function(which){
     if(!src) return '';
     return '<div class="card v24-banner-card" style="position:relative;padding:0;overflow:hidden;margin:0 0 12px;border:1px solid var(--gold2);border-radius:16px">'+
       '<img src="'+src+'" alt="" style="width:100%;height:clamp(108px,21vw,152px);object-fit:cover;object-position:center;display:block">'+
-      '<div style="position:absolute;inset-inline:0;bottom:0;padding:24px 14px 9px;background:linear-gradient(180deg,rgba(12,12,14,0) 0%,rgba(12,12,14,.86) 65%,rgba(12,12,14,.95) 100%);color:#f5f1e8;font-size:12.5px;font-weight:600;line-height:1.45">'+esc(isAr()?captionAr:captionEn)+'</div></div>';
+      '<div style="position:absolute;inset-inline:0;bottom:0;padding:24px 14px 9px;background:linear-gradient(180deg,rgba(12,12,14,0) 0%,rgba(12,12,14,.86) 65%,rgba(12,12,14,.95) 100%);color:#f5f1e8;font-size:13.5px;font-weight:600;line-height:1.45">'+esc(isAr()?captionAr:captionEn)+'</div></div>';
   }
   function orderedLicHtml(){
     const ar=isAr();
@@ -4058,12 +4056,12 @@ window.egidSetBase = function(which){
     ];
     return bannerImg('lic','نموذج توضيحي: المسار المتسلسل للتصميمات والتراخيص الهندسية والصناعية','Illustrative model: Sequential engineering design & industrial licensing path')+
       '<div class="card" style="margin-bottom:10px"><h3>📜 '+(ar?'رحلة الترخيص الصناعي (بالترتيب المعتمد)':'Industrial Licensing Journey (Ordered)')+'</h3>'+
-      '<p style="font-size:13px;color:var(--sec)">'+(ar?'اختر البنود المطلوبة بالترتيب التسلسلي الصحيح، ثم اربطها بمشروعك وحدد من يتولى التنفيذ.':'Select required steps in sequential order, link to project & pick executor.')+'</p></div>'+
+      '<p style="font-size:14px;color:var(--sec)">'+(ar?'اختر البنود المطلوبة بالترتيب التسلسلي الصحيح، ثم اربطها بمشروعك وحدد من يتولى التنفيذ.':'Select required steps in sequential order, link to project & pick executor.')+'</p></div>'+
       '<div class="hdr">'+(ar?'بنود التراخيص (حدّد المطلوب)':'Licensing items (select required)')+'</div>'+
       '<div class="group">'+steps.map(x=>'<label class="cell" style="cursor:pointer"><input type="checkbox" class="v23-scope v24-inline-chk" onclick="event.stopPropagation()" value="'+esc(x[1])+'">'+
         '<span class="ico-badge" style="margin-inline-end:8px">'+x[0]+'</span>'+
         '<span style="flex:1;min-width:0"><span style="display:block;font-weight:600">'+esc(x[1])+'</span><small style="color:var(--sec)">'+esc(x[2])+'</small></span>'+
-        '<span class="val" style="font-size:11.5px;color:var(--gold)">'+esc(x[3])+'</span></label>').join('')+'</div>'+
+        '<span class="val" style="font-size:12.5px;color:var(--gold)">'+esc(x[3])+'</span></label>').join('')+'</div>'+
       '<div class="hdr">'+(ar?'روابط مرجعية للجهات (للاطلاع فقط)':'Official Reference Links (read-only)')+'</div>'+
       '<div class="group v24-no-chk">'+
         '<a class="cell" href="https://www.ida.gov.eg" target="_blank" rel="noopener"><span style="flex:1">🏛️ '+(ar?'الهيئة العامة للتنمية الصناعية (IDA)':'Industrial Development Authority (IDA)')+'</span><span class="val">↗</span></a>'+
@@ -4316,9 +4314,9 @@ window.egidSetBase = function(which){
     const blocks = {
       hero: `<div data-go="opps" class="v24-hero" style="cursor:pointer;position:relative;overflow:hidden;border-radius:18px;margin:0 0 12px;padding:22px 18px;min-height:164px;background:linear-gradient(120deg,rgba(20,18,16,.84) 0%,rgba(14,14,15,.72) 55%,rgba(10,10,11,.90) 100%),url('${(window.V24_IMGS&&window.V24_IMGS.prj)||''}') center/cover no-repeat;border:1px solid var(--gold2);box-shadow:0 6px 20px rgba(0,0,0,.22)">
         <div style="position:relative;text-align:${ar?'right':'left'}">
-          <div style="font-size:21px;font-weight:800;color:#f5f1e8;line-height:1.3">${ar?'بوابة مصر للتنمية الصناعية':'Egypt Gate for Industrial Development'}</div>
-          <div style="font-size:13.5px;color:#e5dfd3;margin-top:6px;line-height:1.55">${ar?'استكشف الأراضي والفرص الصناعية المتاحة للمعاينة':'Explore industrial plots & opportunities ready for inspection'}</div>
-          <span class="chip on" style="display:inline-block;margin-top:12px;padding:8px 18px;font-size:13.5px;font-weight:700">${ar?'اكتشف الفرص ‹':'Discover opportunities ›'}</span>
+          <div style="font-family:var(--font-art);font-size:27px;font-weight:700;color:#f5f1e8;line-height:1.4">${ar?'بوابة مصر للتنمية الصناعية':'Egypt Gate for Industrial Development'}</div>
+          <div style="font-size:14.5px;color:#e5dfd3;margin-top:6px;line-height:1.55">${ar?'استكشف الأراضي والفرص الصناعية المتاحة للمعاينة':'Explore industrial plots & opportunities ready for inspection'}</div>
+          <span class="chip on" style="display:inline-block;margin-top:12px;padding:8px 18px;font-size:14.5px;font-weight:700">${ar?'اكتشف الفرص ‹':'Discover opportunities ›'}</span>
         </div></div>`,
       journey: `<div class="prog" data-go="projects" style="cursor:pointer;margin:0 0 12px;gap:10px">
         <img src="${(window.V24_IMGS&&window.V24_IMGS.prj)||''}" alt="" style="width:68px;height:52px;object-fit:cover;border-radius:12px;border:1px solid var(--gold2);flex-shrink:0">
@@ -4342,8 +4340,8 @@ window.egidSetBase = function(which){
 
     body += `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin:4px 2px 10px">
       <div style="display:flex;gap:6px;flex-wrap:wrap">
-        <button class="chip" id="v24-toggle-org" style="font-size:11.5px;padding:4px 10px">⚙️ ${ar?'ترتيب الكروت':'Organize'}</button>
-        <button class="chip" id="v24-toggle-maps-global" style="font-size:11.5px;padding:4px 10px">🗺️ ${mapsOn ? (ar?'الخرائط: ظاهرة':'Maps: On') : (ar?'الخرائط: مخفية':'Maps: Off')}</button>
+        <button class="chip" id="v24-toggle-org" style="font-size:12.5px;padding:4px 10px">⚙️ ${ar?'ترتيب الكروت':'Organize'}</button>
+        <button class="chip" id="v24-toggle-maps-global" style="font-size:12.5px;padding:4px 10px">🗺️ ${mapsOn ? (ar?'الخرائط: ظاهرة':'Maps: On') : (ar?'الخرائط: مخفية':'Maps: Off')}</button>
       </div>
       <small style="color:var(--ter)">${t('disc')}</small>
     </div>`;
@@ -4379,9 +4377,9 @@ window.egidSetBase = function(which){
     if (name === 'opps') {
       const mapsOn = getShowMaps();
       const mapImg = (window.V24_IMGS && window.V24_IMGS.map) || '';
-      const mapBanner = mapImg ? `<div class="card v24-banner-card" style="position:relative;padding:0;overflow:hidden;margin:0 0 10px;border:1px solid var(--gold2);border-radius:16px"><img src="${mapImg}" alt="" style="width:100%;height:clamp(108px,21vw,150px);object-fit:cover;display:block"><div style="position:absolute;inset-inline:0;bottom:0;padding:24px 14px 9px;background:linear-gradient(180deg,rgba(12,12,14,0) 0%,rgba(12,12,14,.86) 65%,rgba(12,12,14,.95) 100%);color:#f5f1e8;font-size:12.5px;font-weight:600">${ar?'نموذج توضيحي: الفرص والأراضي الصناعية وخرائط المواقع':'Illustrative model: Industrial plots & site maps'}</div></div>` : '';
+      const mapBanner = mapImg ? `<div class="card v24-banner-card" style="position:relative;padding:0;overflow:hidden;margin:0 0 10px;border:1px solid var(--gold2);border-radius:16px"><img src="${mapImg}" alt="" style="width:100%;height:clamp(108px,21vw,150px);object-fit:cover;display:block"><div style="position:absolute;inset-inline:0;bottom:0;padding:24px 14px 9px;background:linear-gradient(180deg,rgba(12,12,14,0) 0%,rgba(12,12,14,.86) 65%,rgba(12,12,14,.95) 100%);color:#f5f1e8;font-size:13.5px;font-weight:600">${ar?'نموذج توضيحي: الفرص والأراضي الصناعية وخرائط المواقع':'Illustrative model: Industrial plots & site maps'}</div></div>` : '';
       r.h = mapBanner + `<div style="display:flex;justify-content:space-between;align-items:center;margin:0 0 10px;gap:8px">
-        <span style="font-size:13px;color:var(--sec)">${ar?'يمكنك إظهار أو إخفاء الخرائط داخل تفاصيل كل فرصة':'Show or hide maps inside opportunity details'}</span>
+        <span style="font-size:14px;color:var(--sec)">${ar?'يمكنك إظهار أو إخفاء الخرائط داخل تفاصيل كل فرصة':'Show or hide maps inside opportunity details'}</span>
         <button class="chip" id="v24-toggle-maps-global">🗺️ ${mapsOn ? (ar?'إخفاء الخرائط':'Hide Maps') : (ar?'إظهار الخرائط':'Show Maps')}</button>
       </div>` + r.h;
     }
@@ -4394,7 +4392,7 @@ window.egidSetBase = function(which){
     window.egidAssetMapBlock = function(a, ar){
       const raw = _origMapBlock(a, ar);
       const mapsOn = getShowMaps();
-      const btn = '<button class="chip" id="v24-card-map-toggle" data-aid="'+a.id+'" style="font-size:12px">🗺️ ' + (mapsOn ? (ar?'إخفاء الخريطة':'Hide map') : (ar?'إظهار الخريطة':'Show map')) + '</button>';
+      const btn = '<button class="chip" id="v24-card-map-toggle" data-aid="'+a.id+'" style="font-size:13px">🗺️ ' + (mapsOn ? (ar?'إخفاء الخريطة':'Hide map') : (ar?'إظهار الخريطة':'Show map')) + '</button>';
       if (raw.indexOf('</h3>') !== -1) {
         let out = raw.replace('<h3>', '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">').replace('</h3>', '</h3>' + btn + '</div>');
         if (!mapsOn) {
@@ -4469,13 +4467,13 @@ window.egidSetBase = function(which){
   st.textContent = `
     .pg, .scroll { padding-bottom: 112px !important; }
     .card, .group, .prog, .ai-banner { border-radius: 16px !important; }
-    .v24-section-hdr { display:flex; align-items:center; justify-content:space-between; font-size:13px; font-weight:700; color:var(--gold); margin:4px 4px 8px; }
+    .v24-section-hdr { display:flex; align-items:center; justify-content:space-between; font-size:14px; font-weight:700; color:var(--gold); margin:4px 4px 8px; }
     .v24-grid-3strict { display:grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 8px !important; }
     .v24-tile-img { padding: 8px 6px 10px !important; border-radius: 16px !important; display:flex; flex-direction:column; align-items:center; text-align:center; transition: transform .15s ease, border-color .15s ease; }
     .v24-tile-img:hover { transform: translateY(-1px); border-color: var(--gold2); }
     .v24-tile-thumb { width:100%; height:clamp(50px, 8.5vw, 78px); object-fit:cover; object-position:center; border-radius:12px; margin-bottom:8px; border:1px solid rgba(201,166,107,0.35); box-shadow:0 4px 12px rgba(0,0,0,0.22); }
     html[data-theme="light"] .v24-hero { border-color: #8F6D34 !important; }
-    .card table { width:100%; border-collapse:collapse; font-size:12.5px; table-layout:fixed; } .card th, .card td { padding:7px 4px; word-break:break-word; }
+    .card table { width:100%; border-collapse:collapse; font-size:13.5px; table-layout:fixed; } .card th, .card td { padding:7px 4px; word-break:break-word; }
     .v24-slot-pill { transition: border-color .15s ease, background .15s ease; }
     .v24-slot-pill:has(input:checked) { border-color: var(--gold) !important; background: rgba(201,166,107,0.14) !important; }
     html[data-theme="light"] .v24-slot-pill:has(input:checked) { background: rgba(143,109,52,0.12) !important; }
@@ -4483,18 +4481,14 @@ window.egidSetBase = function(which){
 
     /* Landscape & short-viewport compaction for clear visibility during rotation */
     @media (orientation: landscape) and (max-height: 540px) {
-      .topbar { padding: 2px 10px !important; }
       .topbar .row1 { height: 34px !important; }
-      .tabs { height: 42px !important; padding: 2px 6px !important; }
-      .tab { font-size: 9.5px !important; gap: 1px !important; padding: 2px !important; }
+      .tab { font-size: 12px !important; gap: 1px !important; padding: 2px !important; }
       .tab .ico { font-size: 14px !important; }
       .tab.acc .disc { width: 32px !important; height: 32px !important; margin-top: -10px !important; font-size: 15px !important; }
-      .fab-edge { bottom: 48px !important; height: 28px !important; padding: 0 10px !important; font-size: 11px !important; }
       .v24-hero { min-height: 108px !important; padding: 12px 14px !important; margin-bottom: 8px !important; }
       .v24-tile-thumb { height: 42px !important; margin-bottom: 4px !important; }
       .prog, .ai-banner { padding: 9px 12px !important; margin-bottom: 8px !important; }
       .prog img, .ai-banner img { width: 52px !important; height: 40px !important; }
-      .pg, .scroll { padding-bottom: 64px !important; }
     }
 `;
   document.head.appendChild(st);
@@ -4549,7 +4543,7 @@ window.egidSetBase = function(which){
 <script src="/assets/egid_core/portal/frontend/egid-map-polish.js" defer></script>
 <script src="/assets/egid_core/portal/frontend/egid-experience.js" defer></script>
 
-<div id="egid-portal-links" style="position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 76px);left:12px;z-index:30;display:flex;gap:8px;font-family:var(--font-ui, 'IBM Plex Sans Arabic', 'Cairo', system-ui, sans-serif);font-size:12px;"><a href="/egid-portal" style="background:var(--cd,#131519);color:var(--gd,#cbb082);border:1px solid var(--gd,#cbb082);padding:6px 12px;border-radius:999px;text-decoration:none;font-weight:700;" data-ar="بوابة العملاء" data-en="Client portal">بوابة العملاء</a><a href="/egid-register" style="background:var(--nv,#282b33);color:var(--text,#f6f6f8);border:1px solid var(--line,rgba(203,176,130,0.18));padding:6px 12px;border-radius:999px;text-decoration:none;font-weight:600;" data-ar="تسجيل حساب" data-en="Register">تسجيل حساب</a></div>
+<div id="egid-portal-links" style="position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 76px);left:12px;z-index:30;display:flex;gap:8px;font-family:var(--font-ui, 'IBM Plex Sans Arabic', 'Cairo', system-ui, sans-serif);font-size:13px;"><a href="/egid-portal" style="background:var(--cd,#131519);color:var(--gd,#cbb082);border:1px solid var(--gd,#cbb082);padding:6px 12px;border-radius:999px;text-decoration:none;font-weight:700;" data-ar="بوابة العملاء" data-en="Client portal">بوابة العملاء</a><a href="/egid-register" style="background:var(--nv,#282b33);color:var(--text,#f6f6f8);border:1px solid var(--line,rgba(203,176,130,0.18));padding:6px 12px;border-radius:999px;text-decoration:none;font-weight:600;" data-ar="تسجيل حساب" data-en="Register">تسجيل حساب</a></div>
 <script id="egid-static-language">
 /* Fixed header, banner and button labels, in the current language. */
 (function () {
