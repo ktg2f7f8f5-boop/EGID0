@@ -1,4 +1,4 @@
-"""Isolation acceptance T01-T15 and T15-06, and ended sessions S01-S07, over real HTTP sessions, on a disposable site only.
+"""Isolation acceptance T01-T15 and T15-06, and ended sessions S01-S08, over real HTTP sessions, on a disposable site only.
 
 Run with: bench --site <site> execute egid_core.tests.tenant_acceptance.run
 Each case signs in as real accounts, and compares the database before and after every refused write.
@@ -346,6 +346,11 @@ class Acceptance:
         actor.sid = {"sid": actor.http.cookies.get("sid")}
         return actor
 
+    def live_account(self, actor):
+        answer = self.copy(actor).http.get(f"{BASE}/api/method/frappe.realtime.get_user_info", timeout=30,
+                                           headers={"X-Frappe-Socket-Secret": get_socketio_secret()})
+        return answer.status_code, (answer.json().get("message") or {}).get("user") if answer.status_code == 200 else None
+
     def ended(self, label, actor):
         """No server route may serve the old session: reads, writes, the generic API, private files, and the desk page."""
         routes = {
@@ -362,10 +367,8 @@ class Acceptance:
             answer = attempt(self.copy(actor))
             self.check(f"{label}: {route} is refused", answer.status_code in (401, 403), answer.status_code)
         # The live-updates server asks this open route who the cookie belongs to. It must hear "a visitor".
-        answer = self.copy(actor).http.get(f"{BASE}/api/method/frappe.realtime.get_user_info", timeout=30,
-                                           headers={"X-Frappe-Socket-Secret": get_socketio_secret()})
-        known = (answer.json().get("message") or {}).get("user") if answer.status_code == 200 else None
-        self.check(f"{label}: live updates see no account", answer.status_code == 401 or known == "Guest", answer.status_code)
+        status, known = self.live_account(actor)
+        self.check(f"{label}: live updates see no account", status == 401 or known == "Guest", status)
         page = self.copy(actor).http.get(f"{BASE}/app", timeout=30)
         self.check(f"{label}: the desk page does not know the account", actor.email not in page.text, page.status_code)
         frappe.db.rollback()
@@ -527,6 +530,19 @@ class Acceptance:
                 self.ended(f"{way}, enabled={value}", old)
             self.check(f"{way}: no session is stored", self.stored_sessions(email) == 0)
 
+    def s08(self):
+        """Staff who may sign in only from some addresses keep live updates: the live server asks from its own address."""
+        email, password = self.account("EGID Project Manager")
+        actor = self.sign_in("EGID Project Manager", email, password)
+        account = frappe.get_doc("User", email)
+        account.restrict_ip = "203.0.113.7"
+        account.save(ignore_permissions=True)
+        frappe.db.commit()
+        refused = self.copy(actor).call("frappe.auth.get_logged_user", "GET").status_code
+        self.check("a request from another address is refused", refused in (401, 403), refused)
+        status, known = self.live_account(actor)
+        self.check("live updates still know the account", status == 200 and known == email, status)
+
 
 def run():
     if not (frappe.conf.allow_tests or frappe.conf.developer_mode):
@@ -537,7 +553,7 @@ def run():
     for number in range(1, 17):
         suite.case = f"T{number:02d}" if number < 16 else "T15-06"
         getattr(suite, suite.case.lower().replace("-", "_"))()
-    for number in range(1, 8):
+    for number in range(1, 9):
         suite.case = f"S{number:02d}"
         getattr(suite, suite.case.lower())()
     summary = {case: {"checks": len(rows), "failed": [row for row in rows if not row["passed"]]} for case, rows in suite.results.items()}

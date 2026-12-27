@@ -14,7 +14,7 @@ A passing test proves the case that it checks, not the absence of every weakness
 | Client uploads are refused by default | `hooks.py`, `privacy.py` | `test_external_upload_denied.py` |
 | Evidence files are private | record controllers | `test_egid_compliance.py`, `test_egid_project.py` |
 | Two-step sign-in and single-use recovery codes | `api/v1/account_security.py` | `test_account_security.py` |
-| A stopped account keeps no open session, also after it is enabled again | `account_sessions.py`, `hooks.py`, `frappe_app/realtime/handlers.js` | `test_account_sessions.py`, `tests/egid-live-updates.test.mjs`, `tests/tenant_acceptance.py` (S01–S07, real HTTP sessions) |
+| A stopped account keeps no open session, also after it is enabled again | `account_sessions.py`, `hooks.py`, `frappe_app/realtime/handlers.js` | `test_account_sessions.py`, `tests/egid-live-updates.test.mjs`, `tests/tenant_acceptance.py` (S01–S08, real HTTP sessions) |
 | The governance log is not edited or deleted | `governance.py`, `log_seal.py` | `test_governance.py` |
 | Money needs finance review, then the owner | `api/v1/finance*.py`, `api/v1/brokerage.py` | `test_egid_finance_approval_gate.py`, `test_financial_disclosure_approvals.py` |
 | AI crawlers, API keys and request floods are refused | `bot_shield.py` | `test_bot_shield.py` |

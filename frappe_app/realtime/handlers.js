@@ -26,7 +26,7 @@ function listen(server) {
 // A server that is busy or restarting proves nothing about the account, so only a clear answer closes the connection.
 async function stillSameAccount(socket) {
   try {
-    const answer = await socket.frappe_request("/api/method/egid_core.account_sessions.live_account");
+    const answer = await socket.frappe_request("/api/method/frappe.realtime.get_user_info");
     if (answer.status === 401 || answer.status === 403) return false;
     if (!answer.ok) return true;
     const { message } = await answer.json();
