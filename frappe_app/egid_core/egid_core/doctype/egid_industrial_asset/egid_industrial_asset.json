@@ -65,7 +65,7 @@
       "fieldname": "transaction_type",
       "label": "Transaction Type",
       "fieldtype": "Select",
-      "options": "Sale\nLease\nInvestment"
+      "options": "Sale\nLease\nInvestment\nUsufruct"
     },
     {
       "fieldname": "description",

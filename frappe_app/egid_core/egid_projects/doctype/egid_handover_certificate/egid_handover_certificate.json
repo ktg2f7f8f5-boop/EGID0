@@ -1,0 +1,141 @@
+{
+ "doctype": "DocType",
+ "name": "EGID Handover Certificate",
+ "module": "EGID Projects",
+ "custom": 0,
+ "istable": 0,
+ "track_changes": 1,
+ "autoname": "format:EGID-HND-{#####}",
+ "search_fields": "project,certificate_type",
+ "fields": [
+  {
+   "fieldname": "project",
+   "label": "Project",
+   "fieldtype": "Link",
+   "options": "EGID Project",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "certificate_type",
+   "label": "Handover Type",
+   "fieldtype": "Select",
+   "options": "Preliminary\nFinal",
+   "default": "Preliminary",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "options": "Draft\nAwaiting Owner\nApproved\nReturned",
+   "default": "Draft",
+   "reqd": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "contractor",
+   "label": "Contractor",
+   "fieldtype": "Link",
+   "options": "EGID Contractor"
+  },
+  {
+   "fieldname": "handover_date",
+   "label": "Handover Date",
+   "fieldtype": "Date",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "scope",
+   "label": "Scope Handed Over",
+   "fieldtype": "Text",
+   "reqd": 1
+  },
+  {
+   "fieldname": "attendees",
+   "label": "Attendees",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "snags",
+   "label": "Snags",
+   "fieldtype": "Table",
+   "options": "EGID Handover Snag"
+  },
+  {
+   "fieldname": "signed_paper",
+   "label": "Signed Paper",
+   "fieldtype": "Attach",
+   "description": "The signed paper certificate. EGID has no electronic signature yet."
+  },
+  {
+   "fieldname": "decision_section",
+   "label": "Decision",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "submitted_by",
+   "label": "Submitted By",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "decided_by",
+   "label": "Decided By",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "decided_on",
+   "label": "Decided On",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "decision_note",
+   "label": "Decision Note",
+   "fieldtype": "Small Text",
+   "read_only": 1,
+   "no_copy": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "EGID Project Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "EGID Verification Officer",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "EGID Owner",
+   "read": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "EGID Read Only Auditor",
+   "read": 1,
+   "report": 1
+  }
+ ]
+}

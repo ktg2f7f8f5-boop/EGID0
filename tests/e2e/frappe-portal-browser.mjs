@@ -11,6 +11,14 @@ await mkdir("artifacts", { recursive: true });
 const browser = await chromium.launch({ headless: true });
 const results = { baseUrl, checks: [], startedAt: new Date().toISOString() };
 let clientPage;
+// Playwright's own waitForFunction needs eval, which the site's content policy rightly blocks.
+async function until(page, condition) {
+  const end = Date.now() + 30000;
+  while (!(await page.evaluate(condition).catch(() => false))) {
+    if (Date.now() > end) throw new Error(`Timed out waiting for ${condition}`);
+    await page.waitForTimeout(100);
+  }
+}
 
 try {
   // Anonymous visitors must never receive the authenticated customer portal.
@@ -31,7 +39,12 @@ try {
   results.pageErrors = [];
   clientPage.on("pageerror", error => results.pageErrors.push(String(error)));
   await clientPage.goto(`${baseUrl}/login`, { waitUntil: "domcontentloaded" });
-  await clientPage.locator("#login_email").fill(email);
+  // Without an email or SMS account, recovery says so instead of claiming that a message was sent.
+  await clientPage.evaluate(() => { window.location.hash = "#forgot"; });
+  await clientPage.locator("#egid-phone-recovery").getByText(/برقم الهاتف غير مفعّلة بعد|by phone is not active yet/).waitFor({ state: "visible", timeout: 30000 });
+  await clientPage.evaluate(() => { window.location.hash = "#login"; });
+  // The same account opens with its phone, however the phone is written.
+  await clientPage.locator("#login_email").fill("+20 100 000 0001");
   await clientPage.locator("#login_password").fill(password);
   await clientPage.getByRole("button", { name: "Continue", exact: true }).click();
   await clientPage.waitForURL(url => !url.pathname.startsWith("/login"), { timeout: 30000 });
@@ -58,13 +71,13 @@ try {
   results.checks.push({ name: "cairo_font_loaded_from_frappe_package", passed: true, family: cairoFontState.family });
   assert.equal(await clientPage.locator("#egid-portal").getAttribute("dir"), "rtl");
   assert.match(await clientPage.locator("h1[data-i18n='welcome']").innerText(), /مرحباً/);
-  await clientPage.waitForFunction(() => {
+  await until(clientPage, () => {
     const status = document.querySelector("#egid-portal-status");
     return status && (
       status.textContent.trim() === "" ||
       status.classList.contains("egid-portal__error")
     );
-  }, undefined, { timeout: 30000 });
+  });
   const portalStatus = await clientPage.locator("#egid-portal-status").innerText();
   assert.equal(portalStatus, "", `Portal data API did not complete successfully: ${portalStatus}; page errors: ${results.pageErrors.join(" | ")}`);
   const requestsCount = await clientPage.locator("#egid-requests-count").innerText();
@@ -78,7 +91,7 @@ try {
   // RC7 guide/catalog must mount and render from the live Frappe APIs, not merely exist in hooks.
   const rc7 = clientPage.locator(".egid-portal__rc7-content");
   await rc7.waitFor({ state: "visible", timeout: 30000 });
-  await clientPage.waitForFunction(() => {
+  await until(clientPage, () => {
     const stages = document.querySelector("#egid-v16-project-stages");
     const workflows = document.querySelector("#egid-v16-workflows");
     const services = document.querySelector("#egid-v16-services");
@@ -86,7 +99,7 @@ try {
     const loading = value => value && /جارٍ تحميل|Loading/.test(value.textContent || "");
     return stages && workflows && services && opportunities &&
       !loading(stages) && !loading(workflows) && !loading(services) && !loading(opportunities);
-  }, undefined, { timeout: 30000 });
+  });
   assert.ok(await rc7.locator("#egid-customer-guide").isVisible(), "RC7 customer guide did not render");
   assert.ok(await rc7.locator("#egid-v16-project-stages .egid-portal__stage-card").count() > 0,
     "RC7 project stages did not render from the reference catalog API");
@@ -123,8 +136,8 @@ try {
   results.checks.push({ name: "rc7_guide_navigation_target_works", passed: true });
 
   await clientPage.locator("#egid-portal-language").click();
-  await clientPage.waitForFunction(() => document.querySelector("#egid-portal")?.getAttribute("dir") === "ltr", undefined, { timeout: 30000 });
-  await clientPage.waitForFunction(() => document.querySelector("#egid-customer-guide h2")?.textContent.includes("EGID Personal Guide"), undefined, { timeout: 30000 });
+  await until(clientPage, () => document.querySelector("#egid-portal")?.getAttribute("dir") === "ltr");
+  await until(clientPage, () => document.querySelector("#egid-customer-guide h2")?.textContent.includes("EGID Personal Guide"));
   assert.match(await clientPage.locator("h1[data-i18n='welcome']").innerText(), /^Welcome,/);
   assert.ok((await clientPage.locator("#egid-customer-guide h2").innerText()).includes("EGID Personal Guide"),
     "RC7 guide heading did not switch to English");
@@ -135,8 +148,8 @@ try {
   results.checks.push({ name: "english_ltr_toggle", passed: true });
 
   await clientPage.locator("#egid-portal-language").click();
-  await clientPage.waitForFunction(() => document.querySelector("#egid-portal")?.getAttribute("dir") === "rtl", undefined, { timeout: 30000 });
-  await clientPage.waitForFunction(() => document.querySelector("#egid-customer-guide h2")?.textContent.includes("المساعد الشخصي ودليل EGID"), undefined, { timeout: 30000 });
+  await until(clientPage, () => document.querySelector("#egid-portal")?.getAttribute("dir") === "rtl");
+  await until(clientPage, () => document.querySelector("#egid-customer-guide h2")?.textContent.includes("المساعد الشخصي ودليل EGID"));
   assert.match(await clientPage.locator("h1[data-i18n='welcome']").innerText(), /^مرحباً/);
   assert.ok((await clientPage.locator("#egid-customer-guide h2").innerText()).includes("دليل EGID"),
     "RC7 guide heading did not restore Arabic");
@@ -145,7 +158,7 @@ try {
   // The public interface shows the same account data and saves requests through the server.
   await clientPage.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
   const page = clientPage.locator("#main .page").last();
-  await clientPage.waitForFunction(() => document.querySelector('.tabs .tab[data-v="projects"]'), undefined, { timeout: 30000 });
+  await until(clientPage, () => document.querySelector('.tabs .tab[data-v="projects"]'));
   await clientPage.evaluate(() => window.go("workspace"));
   await page.getByText(/^Browser acceptance opportunity/).waitFor({ state: "visible", timeout: 30000 });
   await page.getByText(/^Browser acceptance project/).waitFor({ state: "visible", timeout: 30000 });
@@ -162,7 +175,7 @@ try {
   await clientPage.locator("#egid-rq-send").click();
   await page.getByText(subject).waitFor({ state: "visible", timeout: 30000 });
   await clientPage.reload({ waitUntil: "domcontentloaded" });
-  await clientPage.waitForFunction(() => typeof window.go === "function");
+  await until(clientPage, () => typeof window.go === "function");
   await clientPage.evaluate(() => window.go("workspace"));
   await page.getByText(subject).waitFor({ state: "visible", timeout: 30000 });
   results.checks.push({ name: "interface_request_saved_on_server_after_consent", passed: true });
@@ -189,6 +202,27 @@ try {
   await page.locator('a.chip[href^="https://"]').first().waitFor({ state: "visible" });
   assert.equal(await page.locator('a.chip[target="_blank"]:not([href^="https://"])').count(), 0, "An official link is not secure");
 
+  // The client corrects a request, then sees how far each published opportunity matches the saved needs.
+  await clientPage.evaluate(() => { state.wsTab = "req"; window.go("workspace"); });
+  await page.locator("[data-egid-edit]").first().click();
+  const corrected = `Corrected request ${Date.now()}`;
+  await clientPage.locator("#egid-ed-subject").fill(corrected);
+  await clientPage.locator("[data-egid-edit-save]").click();
+  await page.getByText(corrected).first().waitFor({ state: "visible", timeout: 30000 });
+  await clientPage.evaluate(() => window.go("acc"));
+  await page.locator("[data-egid-requirement]").first().click();
+  await clientPage.locator("#egid-need-asset_type").selectOption("Factory");
+  await clientPage.locator("#egid-need-minimum_area_sqm").fill("400");
+  await clientPage.locator("[data-egid-save-requirement]").click();
+  await clientPage.locator("#sheetBody").getByText(/^\d+%$/).first().waitFor({ state: "visible", timeout: 30000 });
+  await clientPage.screenshot({ path: "artifacts/egid-interface-matches.png" });
+  await clientPage.evaluate(() => { closeAll(); document.getElementById("sheetBody").replaceChildren(); window.go("opps"); });
+  await until(clientPage, () => allAssets().some((row) => !row.example));
+  await page.locator('[data-pick="licensed"]').check();
+  await page.getByText("لا توجد فرص بهذه المواصفات").waitFor({ state: "visible" });
+  await page.locator('[data-pick="licensed"]').uncheck();
+  results.checks.push({ name: "request_edited_and_matches_shown", passed: true });
+
   // A client withdraws a request that nobody has started to review.
   await clientPage.evaluate(() => { state.wsTab = "req"; window.go("workspace"); });
   const cancel = page.locator("[data-egid-cancel]").first();
@@ -202,7 +236,7 @@ try {
 
   // A viewing request about a real asset is stored against that asset and shown to its client.
   await clientPage.evaluate(() => { closeAll(); window.go("opps"); });
-  await clientPage.waitForFunction(() => allAssets().some((row) => !row.example), undefined, { timeout: 30000 });
+  await until(clientPage, () => allAssets().some((row) => !row.example));
   await clientPage.evaluate(() => window.go("opp", allAssets().find((row) => !row.example).id));
   await page.locator("[data-add]").first().click();
   await clientPage.locator("#egid-rq-window").selectOption("19:00–22:00");
@@ -232,6 +266,63 @@ try {
   // Every example carries the label, and a real asset never does.
   assert.ok(await clientPage.evaluate(() => allAssets().every((row) => /🧪/.test(row.name) === Boolean(row.example))), "Example labels do not match the records");
   results.checks.push({ name: "rc1_sections_show_labelled_examples", passed: true });
+
+  // A published expert opens with a price and previous work, and booking it creates that expert's session.
+  await clientPage.evaluate(() => { closeAll(); window.go("consult"); });
+  await page.locator("#egid-experts [data-egid-expert]", { hasText: "خبير اختبار المتصفح" }).first().click();
+  const book = clientPage.locator("[data-egid-book-expert]");
+  await book.waitFor({ state: "visible" });
+  assert.match(await clientPage.locator("#sheetBody").textContent(), /عمل تجريبي سابق/);
+  await clientPage.screenshot({ path: "artifacts/egid-interface-expert.png" });
+  await book.click();
+  assert.equal(await clientPage.locator("#egid-rq-phone").inputValue(), "01000000001", "The account phone was not filled in");
+  const chosen = `Expert booking ${Date.now()}`;
+  await clientPage.locator("#egid-rq-subject").fill(chosen);
+  await clientPage.locator("#egid-rq-name").fill("EGID Browser Test Client");
+  await clientPage.locator("#egid-rq-phone").fill("01000000001");
+  await clientPage.locator("#egid-rq-consent").check();
+  await clientPage.locator("#egid-rq-send").click();
+  await page.getByText(chosen).first().waitFor({ state: "visible", timeout: 30000 });
+  const sessions = await clientPage.evaluate(() => fetch("/api/method/egid_core.api.v1.experts.get_my_sessions").then((reply) => reply.json()));
+  assert.ok(sessions.message.items.some((row) => row.asked_ar?.includes("خبير اختبار المتصفح")), "The chosen expert is not on the session");
+  results.checks.push({ name: "published_expert_booked_from_interface", passed: true });
+
+  // Back returns one step inside the site, closes an open window first, and a page link opens its page.
+  await clientPage.evaluate(() => { closeAll(); document.getElementById("sheetBody").replaceChildren(); window.go("services"); window.go("projects"); window.go("egidstage", "2"); });
+  await page.locator('[data-egid-stage="3"]').click();
+  await page.getByText("المرحلة 4 من 14").waitFor({ state: "visible" });
+  await clientPage.goBack();
+  await page.getByText("المرحلة 3 من 14").waitFor({ state: "visible" });
+  await clientPage.evaluate(() => showSheet("Window", "<p>Open window</p>"));
+  await clientPage.goBack();
+  await clientPage.locator(".sheet.show").waitFor({ state: "hidden" });
+  assert.equal(await clientPage.evaluate(() => hist[hi].view), "egidstage", "Back left the page instead of closing the window");
+  await clientPage.goBack();
+  assert.equal(await clientPage.evaluate(() => new Promise((done) => setTimeout(() => done(hist[hi].view), 300))), "projects");
+  await page.locator('[data-egid-step="workspace"]').click();
+  await clientPage.reload({ waitUntil: "domcontentloaded" });
+  await until(clientPage, () => typeof hist !== "undefined" && hist[hi]?.view === "workspace");
+  results.checks.push({ name: "back_button_page_links_and_journey_path", passed: true });
+
+  // The theme follows the device until the person chooses, and the choice stays after a reload.
+  const shown = () => clientPage.evaluate(() => document.documentElement.dataset.theme);
+  await clientPage.emulateMedia({ colorScheme: "light" });
+  await until(clientPage, () => document.documentElement.dataset.theme === "light");
+  await clientPage.emulateMedia({ colorScheme: "dark" });
+  await until(clientPage, () => document.documentElement.dataset.theme === "dark");
+  await clientPage.locator("#themeBtn").click();
+  await clientPage.reload({ waitUntil: "domcontentloaded" });
+  assert.equal(await shown(), "light", "The chosen theme was not kept");
+  await clientPage.locator("#themeBtn").click();
+  await clientPage.locator("#themeBtn").click();
+  assert.equal(await clientPage.evaluate(() => window.EGIDTheme.mode()), "auto");
+  results.checks.push({ name: "theme_automatic_and_saved_choice", passed: true });
+
+  // A section closed in the control center shows its message instead of its content.
+  await clientPage.evaluate(() => { closeAll(); document.getElementById("sheetBody").replaceChildren(); window.go("calc"); });
+  await page.getByText("قفل تجريبي للاختبار").first().waitFor({ state: "visible", timeout: 30000 });
+  await clientPage.screenshot({ path: "artifacts/egid-interface-closed-section.png" });
+  results.checks.push({ name: "closed_section_shows_its_message", passed: true });
 
   // The booking card must carry the chosen date and time to the server.
   await clientPage.evaluate(() => window.go("consult"));

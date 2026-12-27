@@ -77,7 +77,7 @@
       "Industrial Land": "Industrial Land", Factory: "Factory", Warehouse: "Warehouse",
       Workshop: "Workshop", "Full Project": "Full Project", Opportunity: "Opportunity"
     };
-    const transactionAr = { Sale: "بيع", Lease: "إيجار", Investment: "شراكة / استثمار" };
+    const transactionAr = { Sale: "بيع", Lease: "إيجار", Investment: "شراكة / استثمار", Usufruct: "حق انتفاع" };
     // The server stores an empty number as 0; that means "not provided".
     const areaValue = Number(row.land_area_sqm) || Number(row.area_sqm) || null;
     const area = areaValue == null ? "" : Number(areaValue).toLocaleString();

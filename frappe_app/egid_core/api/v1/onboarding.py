@@ -13,6 +13,8 @@ from contextlib import contextmanager
 import frappe
 from frappe import _
 
+from egid_core.account_phone import normalize_phone
+
 from egid_core.workflow_flags import preserve_workflow_flags
 
 from egid_core.privacy import PRIVACY_POLICY_VERSION
@@ -129,6 +131,8 @@ def submit_client_onboarding(
     privacy_consent=0,
 ):
     """Create a pending application only; never creates a user or grants a role."""
+    from egid_core.control_center import require_open
+    require_open("Account Registration")
     if str(privacy_consent).lower() not in ("1", "true", "yes"):
         frappe.throw(_("يلزم قبول موافقة الخصوصية لإرسال طلب التسجيل."))
 
@@ -293,8 +297,8 @@ def review_client_onboarding(
         frappe.throw(_("البريد الإلكتروني للحساب لا يطابق طلب التسجيل."))
     if request.phone:
         registered_phone = (user.mobile_no or user.phone or "").strip()
-        submitted_digits = re.sub(r"\D", "", request.phone)
-        registered_digits = re.sub(r"\D", "", registered_phone)
+        submitted_digits, registered_digits = (
+            re.sub(r"\D", "", normalize_phone(phone) or phone) for phone in (request.phone, registered_phone))
         if not registered_digits or registered_digits != submitted_digits:
             frappe.throw(_("رقم الهاتف للحساب لا يطابق طلب التسجيل."))
     if not request.email and not request.phone:

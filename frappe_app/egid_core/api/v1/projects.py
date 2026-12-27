@@ -270,6 +270,34 @@ def get_egid_project_overview():
     }
 
 
+def approved_financials(request_names):
+    """Fees of these requests, only where both finance and the owner approved showing them."""
+    if not request_names:
+        return {}
+    rows = frappe.get_all(
+        "EGID Service Request",
+        filters={
+            "name": ["in", request_names],
+            "finance_review_status": "Approved",
+            "owner_approval_status": "Approved",
+        },
+        fields=[
+            "name", "consultation_fee_amount", "consultation_fee_currency",
+            "consultation_amount_paid", "consultation_remaining_balance",
+            "consultation_payment_status", "consultation_due_date",
+        ],
+        limit_page_length=50,
+    )
+    return {row.name: {
+        "fee_amount": row.consultation_fee_amount,
+        "currency": row.consultation_fee_currency,
+        "amount_paid": row.consultation_amount_paid,
+        "remaining_balance": row.consultation_remaining_balance,
+        "payment_state": row.consultation_payment_status,
+        "due_date": row.consultation_due_date,
+    } for row in rows}
+
+
 def _my_brokerage(user):
     """The customer's own asset inquiries and viewings, without internal notes or staff names."""
     inquiries = frappe.get_all(
@@ -309,7 +337,8 @@ def get_my_egid_portal_overview():
         "EGID Project",
         filters={"client_user": user},
         fields=["name", "project_title", "project_type", "project_stage", "project_status",
-                "target_start_date", "target_completion_date", "parent_project", "modified"],
+                "target_start_date", "target_completion_date", "parent_project", "modified",
+                "currency", "show_costs_to_client"],
         order_by="modified desc",
         limit_page_length=50,
     )
@@ -319,7 +348,7 @@ def get_my_egid_portal_overview():
         filters={"parent": ["in", project_names or ["__egid_no_customer_projects__"]],
                  "parenttype": "EGID Project", "parentfield": "milestones"},
         fields=["parent", "step_code", "milestone_title", "title_en", "lifecycle_stage", "status",
-                "target_date", "completed_on"],
+                "planned_start", "started_on", "target_date", "completed_on", "delay_reason", "planned_cost", "actual_cost"],
         order_by="parent asc, idx asc",
         limit_page_length=500,
     )
@@ -329,6 +358,12 @@ def get_my_egid_portal_overview():
     for project in projects:
         project["milestones"] = milestones_by_project.get(project.name, [])
         project["stops"] = []
+        shown = project.pop("show_costs_to_client", 0)
+        for milestone in project["milestones"]:
+            # Costs stay internal until the manager turns them on for this project.
+            if not shown:
+                milestone.pop("planned_cost", None)
+                milestone.pop("actual_cost", None)
     projects_by_name = {project.name: project for project in projects}
     open_stops = frappe.get_all(
         "EGID Project Stop",
@@ -346,31 +381,7 @@ def get_my_egid_portal_overview():
             project["stops"].append(stop)
 
     # Financial disclosure is a separate projection, gated by both approvals.
-    approved_financials = {}
-    request_names = [request.name for request in requests]
-    if request_names:
-        rows = frappe.get_all(
-            "EGID Service Request",
-            filters={
-                "name": ["in", request_names],
-                "finance_review_status": "Approved",
-                "owner_approval_status": "Approved",
-            },
-            fields=[
-                "name", "consultation_fee_amount", "consultation_fee_currency",
-                "consultation_amount_paid", "consultation_remaining_balance",
-                "consultation_payment_status", "consultation_due_date",
-            ],
-            limit_page_length=50,
-        )
-        approved_financials = {row.name: {
-            "fee_amount": row.consultation_fee_amount,
-            "currency": row.consultation_fee_currency,
-            "amount_paid": row.consultation_amount_paid,
-            "remaining_balance": row.consultation_remaining_balance,
-            "payment_state": row.consultation_payment_status,
-            "due_date": row.consultation_due_date,
-        } for row in rows}
+    financials = approved_financials([request.name for request in requests])
     financial_fieldnames = (
         "consultation_fee_amount", "consultation_fee_currency",
         "consultation_amount_paid", "consultation_remaining_balance",
@@ -381,7 +392,7 @@ def get_my_egid_portal_overview():
         # The separate summary is attached only after both finance and owner approvals.
         for fieldname in financial_fieldnames:
             request.pop(fieldname, None)
-        request["financial_summary"] = approved_financials.get(request.name)
+        request["financial_summary"] = financials.get(request.name)
 
     return {"customer": user, "total_requests": len(requests), "total_projects": len(projects),
             "requests": requests, "projects": projects, **_my_brokerage(user), "shared": shared_with(user), "scope": "owner_only"}
@@ -819,7 +830,7 @@ def apply_egid_project_path(project):
 @frappe.whitelist(methods=["POST"])
 def update_egid_project_milestone(project, milestone, status=None,
                                   target_date=None, responsible_user=None,
-                                  milestone_note=None, stop=None, depends_on=None):
+                                  milestone_note=None, stop=None, depends_on=None, delay_reason=None):
     """Update an existing milestone; only an independent verifier may complete it."""
     if status == "Completed":
         from egid_core.security import require_verification_officer
@@ -839,6 +850,8 @@ def update_egid_project_milestone(project, milestone, status=None,
         if status == "Blocked":
             project_flow.open_stop(doc, stop, row.step_code)
         row.status = status
+        if status == "In Progress" and not row.started_on:
+            row.started_on = frappe.utils.getdate()
         if status == "Completed":
             row.completed_on = frappe.utils.getdate()
             row.completed_by = frappe.session.user
@@ -847,6 +860,8 @@ def update_egid_project_milestone(project, milestone, status=None,
             row.completed_by = None
     if target_date is not None:
         row.target_date = target_date
+    if str(delay_reason or "").strip():
+        row.delay_reason = str(delay_reason).strip()
     if responsible_user is not None:
         _validate_milestone_assignee(responsible_user)
         row.responsible_user = responsible_user

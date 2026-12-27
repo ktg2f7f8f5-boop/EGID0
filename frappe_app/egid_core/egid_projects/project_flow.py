@@ -77,6 +77,24 @@ def _check_step_graph(doc):
         done |= ready
 
 
+def _check_schedule(row, old):
+    """Dates in order, no negative cost, and no silent delay."""
+    if (row.planned_cost or 0) < 0 or (row.actual_cost or 0) < 0:
+        frappe.throw(_("A step cost cannot be negative."))
+    if row.planned_start and row.target_date and getdate(row.planned_start) > getdate(row.target_date):
+        frappe.throw(_("Step {0} cannot end before it starts.").format(row.step_code))
+    if not old:
+        return
+    reason = (row.delay_reason or "").strip()
+    postponed = old.target_date and (not row.target_date or getdate(row.target_date) > getdate(old.target_date))
+    if postponed and (not reason or reason == (old.delay_reason or "").strip()):
+        frappe.throw(_("Record a new delay reason before moving the date of step {0}.").format(row.step_code))
+    finished_late = row.status == "Completed" and old.status != "Completed" and row.target_date \
+        and getdate(row.completed_on) > getdate(row.target_date)
+    if finished_late and not reason:
+        frappe.throw(_("Step {0} ended after its date. Record the delay reason.").format(row.step_code))
+
+
 def _check_milestones(doc, previous):
     old_rows = {row.name: row for row in previous.milestones or []} if previous else {}
     by_flow = getattr(frappe.flags, "egid_project_milestone_action", False)
@@ -86,6 +104,7 @@ def _check_milestones(doc, previous):
         frappe.throw(_("A step that has started cannot be removed."), frappe.PermissionError)
     for row in doc.milestones or []:
         old = old_rows.get(row.name)
+        _check_schedule(row, old)
         if not old and row.status not in ("Not Started", "Deferred"):
             frappe.throw(_("A new step always starts as Not Started."), frappe.PermissionError)
         if old and not by_flow and (

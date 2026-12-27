@@ -1,0 +1,59 @@
+{
+ "doctype": "DocType",
+ "name": "EGID Client Company",
+ "module": "EGID Governance",
+ "custom": 0,
+ "istable": 0,
+ "track_changes": 1,
+ "autoname": "format:EGID-CO-{#####}",
+ "title_field": "company_name",
+ "show_title_field_in_link": 1,
+ "search_fields": "company_name",
+ "fields": [
+  {
+   "fieldname": "company_name",
+   "label": "Company Name",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "options": "Active\nSuspended",
+   "default": "Active",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "notes",
+   "label": "Internal Notes",
+   "fieldtype": "Small Text"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "EGID Project Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "EGID Owner",
+   "read": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "EGID Read Only Auditor",
+   "read": 1,
+   "report": 1
+  }
+ ]
+}

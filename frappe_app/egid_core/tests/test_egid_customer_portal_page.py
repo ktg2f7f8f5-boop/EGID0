@@ -33,8 +33,10 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
         portal_api = projects_api.split("def get_my_egid_portal_overview():", 1)[1].split(
             "\n@frappe.whitelist", 1
         )[0]
-        self.assertIn('"finance_review_status": "Approved"', portal_api)
-        self.assertIn('"owner_approval_status": "Approved"', portal_api)
+        self.assertIn("approved_financials(", portal_api)
+        gate = projects_api.split("def approved_financials(", 1)[1].split("\ndef ", 1)[0]
+        self.assertIn('"finance_review_status": "Approved"', gate)
+        self.assertIn('"owner_approval_status": "Approved"', gate)
         self.assertIn('"financial_summary"', portal_api)
         self.assertIn('id="egid-portal-map"', page)
         self.assertIn('egid_core.api.v1.assets.list_published', page)
@@ -90,10 +92,12 @@ class TestEGIDCustomerPortalPage(FrappeTestCase):
     def test_customer_portal_route_context_accepts_egid_client(self):
         from egid_core.www import egid_portal
 
+        egid_portal._arabic_values()  # Loads the form definitions before database reads are replaced.
         with (
             patch.dict(frappe.session, {"user": "client@example.test"}),
             patch("egid_core.www.egid_portal.frappe.get_roles", return_value=["EGID Client"]),
-            patch("egid_core.www.egid_portal.frappe.db.get_value", side_effect=["Client Name", "client@example.test", "ar"]),
+            patch("egid_core.www.egid_portal.frappe.db.get_value", side_effect=lambda _doctype, _name, field, *_args, **_kwargs: {
+                "full_name": "Client Name", "email": "client@example.test", "language": "ar"}.get(field)),
         ):
             context = frappe._dict()
             egid_portal.get_context(context)

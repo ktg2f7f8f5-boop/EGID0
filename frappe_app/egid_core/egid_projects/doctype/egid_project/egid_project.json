@@ -188,6 +188,12 @@
       "permlevel": 2
     },
     {
+      "fieldname": "show_costs_to_client",
+      "label": "Show Step Costs to the Client",
+      "fieldtype": "Check",
+      "default": "0"
+    },
+    {
       "fieldname": "project_links_section",
       "label": "Linked Projects",
       "fieldtype": "Section Break"

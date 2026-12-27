@@ -55,6 +55,18 @@
       "options": "User"
     },
     {
+      "fieldname": "planned_start",
+      "label": "Planned Start",
+      "fieldtype": "Date",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "started_on",
+      "label": "Started On",
+      "fieldtype": "Date",
+      "read_only": 1
+    },
+    {
       "fieldname": "target_date",
       "label": "Target Date",
       "fieldtype": "Date"
@@ -70,6 +82,26 @@
       "fieldtype": "Link",
       "options": "User",
       "read_only": 1
+    },
+    {
+      "fieldname": "planned_cost",
+      "label": "Planned Cost",
+      "fieldtype": "Float",
+      "precision": "2",
+      "description": "In the project currency."
+    },
+    {
+      "fieldname": "actual_cost",
+      "label": "Actual Cost",
+      "fieldtype": "Float",
+      "precision": "2",
+      "description": "In the project currency."
+    },
+    {
+      "fieldname": "delay_reason",
+      "label": "Delay Reason",
+      "fieldtype": "Small Text",
+      "description": "Shown to the client. Required when the target date moves later or the step ends late."
     },
     {
       "fieldname": "milestone_note",

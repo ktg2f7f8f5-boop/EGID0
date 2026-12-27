@@ -1,0 +1,162 @@
+{
+ "doctype": "DocType",
+ "name": "EGID Company Member",
+ "module": "EGID Governance",
+ "custom": 0,
+ "istable": 0,
+ "track_changes": 1,
+ "autoname": "format:EGID-MEM-{#####}",
+ "title_field": "account",
+ "search_fields": "account,company",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "fields": [
+  {
+   "fieldname": "company",
+   "label": "Company",
+   "fieldtype": "Link",
+   "options": "EGID Client Company",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "account",
+   "label": "Employee Account",
+   "fieldtype": "Data",
+   "options": "Email",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "access_level",
+   "label": "Access Level",
+   "fieldtype": "Select",
+   "options": "View Only\nView and Reply",
+   "default": "View Only",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "View Only shows a summary of the company's requests and projects. View and Reply also opens the messages of these requests."
+  },
+  {
+   "fieldname": "view_fees",
+   "label": "May See Approved Fees",
+   "fieldtype": "Check",
+   "default": "0"
+  },
+  {
+   "fieldname": "reason",
+   "label": "Reason",
+   "fieldtype": "Small Text",
+   "reqd": 1
+  },
+  {
+   "fieldname": "expires_on",
+   "label": "Ends On",
+   "fieldtype": "Date",
+   "description": "Leave empty for no end date."
+  },
+  {
+   "fieldname": "approval_section",
+   "label": "Approvals",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "options": "Draft\nAwaiting Owner\nActive\nRejected\nRevoked",
+   "default": "Draft",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "employment_verified",
+   "label": "Both Work for This Company, Verified",
+   "fieldtype": "Check",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "records_owner_agreed",
+   "label": "Records Owner Agreed to Share",
+   "fieldtype": "Check",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "manager_approved_by",
+   "label": "Approved by Manager",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "manager_approved_on",
+   "label": "Manager Approval Time",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "conditions_confirmed",
+   "label": "Owner Confirmed the Conditions",
+   "fieldtype": "Check",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "owner_approved_by",
+   "label": "Approved by Owner",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "owner_approved_on",
+   "label": "Owner Approval Time",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "closed_by",
+   "label": "Closed By",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "closed_reason",
+   "label": "Closing Reason",
+   "fieldtype": "Small Text",
+   "read_only": 1,
+   "no_copy": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "EGID Project Manager",
+   "read": 1,
+   "report": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "EGID Owner",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "EGID Read Only Auditor",
+   "read": 1,
+   "report": 1
+  }
+ ]
+}

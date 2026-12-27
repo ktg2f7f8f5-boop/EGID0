@@ -22,6 +22,7 @@ def create_browser_test_user():
         "enabled": 1,
         "user_type": "Website User",
         "language": "ar",
+        "mobile_no": "+201000000001",
         "send_welcome_email": 0,
     })
     user.insert(ignore_permissions=True)
@@ -79,6 +80,16 @@ def create_browser_test_user():
     frappe.set_user(verifier)
     assets.review_asset(asset=asset, decision="Verified", notes="Synthetic CI fixture")
     assets.publish_asset(asset=asset)
+    expert = frappe.get_doc({
+        "doctype": "EGID Expert Profile", "provider_name": f"خبير اختبار المتصفح {suffix}", "name_en": f"Browser test expert {suffix}",
+        "service_category": "Licensing", "approval_status": "Approved", "public_listing_enabled": 1, "hourly_rate": 750,
+        "works": [{"work_year": 2024, "title_ar": "عمل تجريبي سابق", "title_en": "Synthetic previous work"}],
+    }).insert().name
+    frappe.set_user(project_manager_email)
+    center = frappe.get_doc("EGID Control Center")
+    next(row for row in center.sections if row.section == "Feasibility Calculator").update({
+        "status": "Under Maintenance", "closing_reason": "Synthetic CI fixture", "message_ar": "قفل تجريبي للاختبار"})
+    center.save()
     frappe.set_user("Administrator")
     frappe.db.commit()
     return {
@@ -89,6 +100,7 @@ def create_browser_test_user():
         "project": project_result["name"],
         "store_product": product,
         "asset": asset,
+        "expert": expert,
     }
 
 

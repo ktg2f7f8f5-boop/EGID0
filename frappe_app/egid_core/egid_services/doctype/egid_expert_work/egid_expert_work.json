@@ -1,0 +1,41 @@
+{
+ "doctype": "DocType",
+ "name": "EGID Expert Work",
+ "module": "EGID Services",
+ "custom": 0,
+ "istable": 1,
+ "track_changes": 0,
+ "fields": [
+  {
+   "fieldname": "work_year",
+   "label": "Year",
+   "fieldtype": "Int",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "title_ar",
+   "label": "Arabic Title",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "title_en",
+   "label": "English Title",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "details_ar",
+   "label": "Arabic Details",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "details_en",
+   "label": "English Details",
+   "fieldtype": "Small Text"
+  }
+ ],
+ "permissions": []
+}

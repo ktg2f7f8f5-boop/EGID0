@@ -1,0 +1,78 @@
+/* Readability fixes for both themes, and the steps that join the sections of one project journey. */
+html[data-theme="light"]:root {
+  --gold: #76571F !important;
+  --gold2: #5E4417 !important;
+  --blue: #76571F !important;
+}
+html[data-theme="light"]:root .tab.on { color: #76571F !important; }
+html[data-theme="light"] .chip.on,
+html[data-theme="light"] .bub.me,
+html[data-theme="light"] .tab.acc .disc { background: #76571F !important; color: #FFFFFF !important; }
+html[data-theme="light"] :is(.v13-act-btn.gold, .chat-send, .pill[style*="--gold"]) { color: #FFFFFF !important; }
+html[data-theme="light"] #egid-portal-links a { background: #FFFFFF !important; color: #121316 !important; border-color: rgba(18, 19, 22, .3) !important; }
+#main label:has(> input[name="v23-slot"]) small,
+#main label:has(> input[name="v23-slot"]) span { color: var(--text) !important; }
+
+/* One gold main action; the other buttons stay grey. */
+html[data-theme] #main .btn:not(.sec),
+html[data-theme] .sheet .btn:not(.sec),
+html[data-theme] #main .btn-g { background: linear-gradient(180deg, var(--gold), var(--gold2)) !important; color: #0B0C0F !important; }
+html[data-theme="light"] #main .btn:not(.sec),
+html[data-theme="light"] .sheet .btn:not(.sec),
+html[data-theme="light"] #main .btn-g { color: #FFFFFF !important; }
+html[data-theme] .btn:disabled { opacity: .55; }
+
+/* The large picture belongs to the first page. Inside the sections it is a short strip. */
+#main .v24-banner-card img { height: clamp(64px, 14vw, 96px) !important; }
+#main .v24-banner-card > div { padding-top: 14px !important; }
+
+/* On phones the header keeps the daily buttons. The menu holds the others. */
+@media (max-width: 560px) {
+  #glossBtn, #printExportBtn, #egidBackendStatus { display: none !important; }
+}
+#main .egid-group-title { margin: 16px 4px 8px; }
+
+/* No text below 11px. */
+.egid-backend-status, .bdg, .tier-tag, .egid-map-footnote, .topbar button.pill#langBtn, .tab, .tab span,
+.leaflet-control-attribution, .leaflet-control-attribution a { font-size: 11px !important; }
+
+:is(button, a, input, select, textarea, [data-go], [tabindex]):focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* The shortcuts float over the text, so they stay on the first page only. The account page and the menu hold them elsewhere. */
+#egid-portal-links[hidden] { display: none !important; }
+#main > * { padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important; }
+
+.v13-page-actions[hidden] { display: none !important; }
+
+.egid-path { display: flex; margin: 0 0 12px; padding: 10px 4px 8px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+.egid-path button { position: relative; flex: 1; min-width: 0; min-height: 48px; padding: 0 2px; font-size: 11.5px; font-weight: 700; line-height: 1.35; color: var(--sec); }
+.egid-path b { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin: 0 auto 4px; border: 1.5px solid var(--ter); border-radius: 50%; background: var(--card); color: var(--text); font-size: 12px; }
+.egid-path button + button::before { content: ""; position: absolute; top: 13px; inset-inline-start: calc(-50% + 13px); width: calc(100% - 26px); height: 1.5px; background: var(--ter); }
+.egid-path [aria-current] { color: var(--text); }
+.egid-path [aria-current] b { border-color: var(--gold); background: var(--gold); color: #121316; }
+html[data-theme="light"] .egid-path [aria-current] b { color: #FFFFFF; }
+
+.egid-steps { display: flex; gap: 8px; margin: 14px 0; }
+.egid-steps .btn { flex: 1; min-width: 0; margin: 0; padding: 10px; font-size: 13px; line-height: 1.4; }
+
+/* The client's own project: one connected line, with the current step marked. */
+.egid-line { margin: 8px 0 0; padding: 0; list-style: none; }
+.egid-line li { position: relative; padding: 0 0 12px; padding-inline-start: 26px; font-size: 13px; }
+.egid-line li::before { content: ""; position: absolute; top: 4px; inset-inline-start: 3px; width: 11px; height: 11px; border: 2px solid var(--ter); border-radius: 50%; background: var(--card); z-index: 1; }
+.egid-line li:not(:last-child)::after { content: ""; position: absolute; top: 15px; bottom: -4px; inset-inline-start: 9.5px; width: 2px; background: var(--ter); opacity: .5; }
+.egid-line .done::before { border-color: var(--ok-bright); background: var(--ok-bright); }
+.egid-line .done:not(:last-child)::after { background: var(--ok-bright); opacity: 1; }
+.egid-line .now::before { border-color: var(--gold); background: var(--gold); box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 30%, transparent); }
+.egid-line .now > div:first-child { font-weight: 800; }
+
+.egid-choice { display: flex; gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--card2); }
+.egid-choice button { min-height: 34px; padding: 0 12px; border-radius: 9px; font-size: 13px; font-weight: 700; color: var(--text); }
+.egid-choice [aria-pressed="true"] { background: var(--gold); color: #121316; }
+html[data-theme="light"] .egid-choice [aria-pressed="true"] { color: #FFFFFF; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+@media print { .egid-path, .egid-steps { display: none !important; } }
+.leaflet-control-attribution a { color: #FFFFFF !important; text-decoration: underline; }
+@media (max-width: 560px) { .topbar #ttl { display: none; } }

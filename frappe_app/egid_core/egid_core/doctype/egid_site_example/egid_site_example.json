@@ -24,7 +24,7 @@
       "fieldname": "kind",
       "label": "Example Type",
       "fieldtype": "Select",
-      "options": "Opportunity\nSupplier\nRoom\nDeal\nRequest",
+      "options": "Opportunity\nSupplier\nRoom\nDeal\nRequest\nExpert",
       "reqd": 1,
       "in_list_view": 1,
       "in_standard_filter": 1

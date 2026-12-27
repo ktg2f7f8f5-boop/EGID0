@@ -1,0 +1,9 @@
+.egid-management { display: grid; gap: 26px; padding: 12px 16px 30px; }
+.egid-management h4 { margin: 0 0 10px; }
+.egid-management__cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.egid-management__card { display: grid; gap: 6px; align-content: space-between; min-height: 96px; padding: 14px 16px; text-align: start; border: 1px solid var(--border-color); border-radius: var(--border-radius-md); background: var(--card-bg); color: var(--text-color); }
+button.egid-management__card:hover, button.egid-management__card:focus-visible { border-color: #b8860b; }
+.egid-management__card strong { font-size: 28px; line-height: 1.1; }
+.egid-management__card.is-waiting { border-inline-start: 4px solid #b8860b; }
+.egid-management__card.is-alert { border-inline-start: 4px solid var(--red-500); }
+.egid-management__ready { display: flex; flex-wrap: wrap; gap: 8px 18px; }

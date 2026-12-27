@@ -1,4 +1,4 @@
-"""Colleagues viewing each other's records: the manager approves first, then the owner. View only."""
+"""Colleagues of one company seeing each other's records: the manager approves first, then the owner."""
 import frappe
 from frappe import _
 from frappe.utils import cint, getdate, now_datetime, nowdate
@@ -8,10 +8,13 @@ from egid_core.security import require_owner_approver, require_project_manager
 from egid_core.workflow_flags import preserve_workflow_flags
 
 DOCTYPE = "EGID Shared Access"
+MEMBER = "EGID Company Member"
 
 
-def _load(name, *statuses):
-    doc = frappe.get_doc(DOCTYPE, name, for_update=True)
+def _load(doctype, name, *statuses):
+    if doctype not in (DOCTYPE, MEMBER):
+        frappe.throw(_("This action is not available in the current status."), frappe.PermissionError)
+    doc = frappe.get_doc(doctype, name, for_update=True)
     if doc.status not in statuses:
         frappe.throw(_("This action is not available in the current status."))
     return doc
@@ -32,9 +35,9 @@ def _reason(reason):
 
 
 @frappe.whitelist(methods=["POST"])
-def manager_approve(name, employment_verified=0, records_owner_agreed=0):
+def manager_approve(name, employment_verified=0, records_owner_agreed=0, doctype=DOCTYPE):
     user = require_project_manager("shared_access_manager_approval")
-    doc = _load(name, "Draft")
+    doc = _load(doctype, name, "Draft")
     if not (cint(employment_verified) and cint(records_owner_agreed)):
         frappe.throw(_("Confirm that both work for this company and that the records' owner agreed to share."))
     doc.check_accounts()
@@ -42,9 +45,9 @@ def manager_approve(name, employment_verified=0, records_owner_agreed=0):
 
 
 @frappe.whitelist(methods=["POST"])
-def owner_decide(name, decision, reason=None, conditions_confirmed=0):
+def owner_decide(name, decision, reason=None, conditions_confirmed=0, doctype=DOCTYPE):
     user = require_owner_approver("shared_access_owner_decision")
-    doc = _load(name, "Awaiting Owner")
+    doc = _load(doctype, name, "Awaiting Owner")
     if decision == "Rejected":
         return _save(doc, status="Rejected", closed_by=user, closed_reason=_reason(reason))
     if decision != "Approved":
@@ -58,20 +61,38 @@ def owner_decide(name, decision, reason=None, conditions_confirmed=0):
 
 
 @frappe.whitelist(methods=["POST"])
-def revoke(name, reason):
+def revoke(name, reason, doctype=DOCTYPE):
     if "EGID Owner" in frappe.get_roles():
         user = require_owner_approver("shared_access_revoke")
     else:
         user = require_project_manager("shared_access_revoke")
-    return _save(_load(name, "Awaiting Owner", "Active"), status="Revoked", closed_by=user, closed_reason=_reason(reason))
+    return _save(_load(doctype, name, "Awaiting Owner", "Active"), status="Revoked", closed_by=user, closed_reason=_reason(reason))
+
+
+def colleagues(viewer):
+    """The accounts whose records this person may see, and what each approval allows."""
+    today = getdate(nowdate())
+    current = lambda row: not row.expires_on or getdate(row.expires_on) >= today  # noqa: E731
+    allowed = {}
+    for row in frappe.get_all(DOCTYPE, filters={"viewer_account": viewer, "status": "Active"},
+                              fields=["records_account", "expires_on"], limit=0):
+        if current(row):
+            allowed[row.records_account] = {"reply": False, "fees": False}
+    fields = ["company", "account", "access_level", "view_fees", "expires_on"]
+    mine = [row for row in frappe.get_all(MEMBER, filters={"account": viewer, "status": "Active"}, fields=fields, limit=0) if current(row)]
+    for own in mine:
+        if frappe.db.get_value("EGID Client Company", own.company, "status") != "Active":
+            continue
+        for row in frappe.get_all(MEMBER, filters={"company": own.company, "status": "Active", "account": ["!=", viewer]}, fields=fields, limit=0):
+            if current(row):
+                before = allowed.get(row.account) or {"reply": False, "fees": False}
+                allowed[row.account] = {"reply": before["reply"] or own.access_level == "View and Reply", "fees": before["fees"] or bool(own.view_fees)}
+    return {account: rights for account, rights in allowed.items() if is_client(account)}
 
 
 def shared_with(viewer):
-    """Summaries only: no contact details, fees, documents or notes, and no access to the records themselves."""
-    grants = frappe.get_all(DOCTYPE, filters={"viewer_account": viewer, "status": "Active"},
-                            fields=["records_account", "expires_on"], limit=0)
-    accounts = {row.records_account for row in grants
-                if (not row.expires_on or getdate(row.expires_on) >= getdate(nowdate())) and is_client(row.records_account)}
+    """Summaries only: no contact details, documents or notes, and no access to the records themselves."""
+    accounts = colleagues(viewer)
     shared = {"requests": [], "projects": []}
     if not accounts:
         return shared
@@ -82,7 +103,15 @@ def shared_with(viewer):
     ):
         rows = frappe.get_all(doctype, filters={owner_field: ["in", list(accounts)]}, fields=[*fields, owner_field],
                               order_by="modified desc", limit=50)
+        fees = {}
+        if key == "requests":
+            from egid_core.api.v1.projects import approved_financials
+            fees = approved_financials([row.name for row in rows if accounts[row[owner_field]]["fees"]])
         for row in rows:
-            row["colleague"] = names[row.pop(owner_field)]
+            account = row.pop(owner_field)
+            row["colleague"] = names[account]
+            if key == "requests":
+                row["can_message"] = accounts[account]["reply"]
+                row["financial_summary"] = fees.get(row.name)
         shared[key] = rows
     return shared
