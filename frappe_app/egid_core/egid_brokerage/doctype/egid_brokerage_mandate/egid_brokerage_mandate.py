@@ -17,8 +17,8 @@ class EGIDBrokerageMandate(Document):
             "System Manager" in roles
             and getattr(frappe.flags, "egid_brokerage_workflow_action", False)
             and previous
-            and previous.status != self.status
-            and self.status == "Active"
+            and previous.status == "Pending Approval"
+            and self.status in ("Active", "Draft")
         ):
             require_brokerage_mandate_approver("brokerage_mandate_document_approval")
         else:

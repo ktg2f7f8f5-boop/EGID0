@@ -20,8 +20,8 @@
 
 - **Mandate.** After it is sent, only a note may change. Its broker takes it back, or the approver returns it, with a reason: then it is a draft again. The approval button sends which version was on the screen, and a newer version is refused.
 - **Offer.** None under a mandate that has ended. An offer that was accepted in time can still become a deal.
-- **Case.** Only a completed deal makes it "Won".
-- **Asset sold twice.** After a completed sale, the next one needs a new publication. Leases are not limited, because parts of a building can be let to several tenants.
+- **Case.** Only a completed deal makes it "Won". A closed case does not change.
+- **Asset sold twice.** After a completed sale, the next one needs a new publication. Leases are not limited, because parts of a building can be let to several tenants. The approved mandate says whether it is a lease.
 - **Commission.** Finance changes the due date and the note. The rest belongs to the approved steps.
 - **Receipt.** Whoever wrote it does not confirm it. A payment that is already recorded for another commission needs that commission's number in the note.
 - **Published asset.** Price, area, texts and place change only after a pause. The owner approves again. Licence state, sources and the internal note can change at any time.

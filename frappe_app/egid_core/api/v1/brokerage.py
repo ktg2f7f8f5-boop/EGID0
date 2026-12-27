@@ -216,14 +216,14 @@ def _lock_asset_of(deal_name):
 
 def _refuse_second_sale(deal):
     """An asset that was sold is offered again only after it was reviewed and published again."""
-    kind = lambda case: frappe.db.get_value("EGID Brokerage Case", case, "request_type")
+    kind = lambda mandate: frappe.db.get_value("EGID Brokerage Mandate", mandate, "mandate_type")  # approved by somebody else, and fixed since
     published = frappe.db.get_value("EGID Industrial Asset", deal.industrial_asset, "published_on", for_update=True)
-    if kind(deal.brokerage_case) == "Lease":
+    if kind(deal.mandate) == "Lease":
         return
-    done = frappe.db.sql("""select name, brokerage_case, closed_on from `tabEGID Brokerage Deal`
+    done = frappe.db.sql("""select name, mandate, closed_on from `tabEGID Brokerage Deal`
         where industrial_asset = %s and status = 'Completed' and name != %s for update""", (deal.industrial_asset, deal.name), as_dict=True)
     for other in done:
-        if kind(other.brokerage_case) != "Lease" and (not published or other.closed_on >= published):
+        if kind(other.mandate) != "Lease" and (not published or other.closed_on >= published):
             frappe.throw(_("This asset was already sold in deal {0}.").format(other.name))
 
 

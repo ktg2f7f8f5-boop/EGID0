@@ -35,6 +35,15 @@ These had passed their own tests, because the tests replaced a part or did not u
 - **Nobody could pause a published asset in the Desk.** The step had no button. The new rule on published facts would have locked the officers out.
 - **The Desk could not save an approved mandate or a reviewed asset**, not even a note. A date that the form sends as text counted as a change.
 
+## Found afterwards, by a scan of the repaired code
+
+Every role tried to change every field of each kind of record, in each state that the test site holds.
+
+- **The first repair against a second sale could be avoided.** It exempts leases, and the broker could call the second case a lease. Now the approved mandate says what it is.
+- A closed case could be changed, also who opened it.
+- The approver's own button "Return to Draft" was refused by the server. The first check had tried it as the broker only.
+- A case could not be closed as lost once its asset was paused.
+
 ## Faults of the check itself
 
 In its first run assets were not stored before they were attacked, and one attack stopped at a wrong type. Both looked like "no harm". An attack passes only when the right rule is named, so they were not counted. That output is kept.

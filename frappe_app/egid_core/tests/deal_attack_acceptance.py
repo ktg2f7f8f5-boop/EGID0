@@ -194,6 +194,9 @@ class Deals:
         second = self.sale("deal", asset=first.asset)
         self.finish(first)
         yield "the same asset sold a second time", "already", lambda: self.at["broker"].call(API + "brokerage.complete_deal", name=second.deal, agreement_reference="SYN"), lambda: self.now(DEAL, second.deal, "status") == "Completed"
+        yield "the same, after the broker calls the second case a lease", "already", lambda: (self.at["broker"].record(CASE, second.case, "PUT", json={"request_type": "Lease"}), self.at["broker"].call(API + "brokerage.complete_deal", name=second.deal, agreement_reference="SYN"))[1], lambda: self.now(DEAL, second.deal, "status") == "Completed"
+        yield "case changed after its sale", "closed case", lambda: self.at["broker"].record(CASE, first.case, "PUT", json={"request_type": "Lease"}), lambda: self.now(CASE, first.case, "request_type") == "Lease"
+        yield "somebody else named as the one who opened the case", "brokerage workflow", lambda: self.at["broker"].record(CASE, second.case, "PUT", json={"opened_by": self.people["owner"]}), lambda: self.now(CASE, second.case, "opened_by") == self.people["owner"]
 
     def receipts(self):
         sale = self.sale("completed")
@@ -232,6 +235,8 @@ class Deals:
 
     def lawful(self):
         """The same people still do their work."""
+        from egid_core.api.v1 import assets
+
         sale = self.sale("mandate")
         yield "broker corrects a draft mandate", lambda: self.at["broker"].record(MANDATE, sale.mandate, "PUT", json={"commission_value": 3}), lambda: self.now(MANDATE, sale.mandate, "commission_value") == 3
         sent = self.sale("sent")
@@ -251,6 +256,16 @@ class Deals:
         yield "deal completed", lambda: self.at["broker"].call(API + "brokerage.complete_deal", name=done.deal, agreement_reference="SYN"), lambda: (self.now(DEAL, done.deal, "status"), self.now(CASE, done.case, "status")) == ("Completed", "Won")
         lost = self.sale("active", asset=done.asset)
         yield "another case on the sold asset closed as lost", lambda: self.at["broker"].call(API + "brokerage.transition_brokerage_case", name=lost.case, status="Lost"), lambda: self.now(CASE, lost.case, "status") == "Lost"
+        paused = self.sale("case")
+        self.by("verifier", lambda: assets.pause_asset_publication(paused.asset, "Synthetic"))
+        frappe.db.commit()
+        yield "case on a paused asset closed as lost", lambda: self.at["broker"].call(API + "brokerage.transition_brokerage_case", name=paused.case, status="Lost"), lambda: self.now(CASE, paused.case, "status") == "Lost"
+        back = self.sale("sent")
+        yield "the approver returns a sent mandate", lambda: self.at["admin"].call(API + "brokerage.return_mandate", name=back.mandate, note="Rate too low"), lambda: self.now(MANDATE, back.mandate, "status") == "Draft"
+        building = self.asset()
+        leases = [self.sale("deal", asset=building, mandate_type="Lease") for _tenant in range(2)]
+        self.finish(leases[0])
+        yield "two leases in one building", lambda: self.at["broker"].call(API + "brokerage.complete_deal", name=leases[1].deal, agreement_reference="SYN"), lambda: self.now(DEAL, leases[1].deal, "status") == "Completed"
         paid = self.sale()
         receipt = self.receipt(paid.commission, amount=100000)
         yield "receipt confirmed by the second finance officer", lambda: self.at["second finance"].call(API + "brokerage.reconcile_commission_receipt", name=receipt), lambda: self.now(RECEIPT, receipt, "reconciliation_status") == "Reconciled"
