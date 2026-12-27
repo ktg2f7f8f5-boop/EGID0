@@ -6,6 +6,7 @@ on:
       - EGID-UNIFIED-FRAPPE-CORE
   pull_request:
     branches:
+      - main
       - EGID-UNIFIED-FRAPPE-CORE
 
 concurrency:
