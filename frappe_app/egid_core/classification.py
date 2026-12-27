@@ -6,6 +6,7 @@ from frappe import _
 
 DOCTYPE = "EGID Classification"
 FIELDS = ["name", "kind", "title_ar", "title_en", "governorate"]
+ZONE = ["authority", "source_url", "checked_on", "details_ar", "details_en", "allowed_ar", "allowed_en"]
 LETTERS = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ة": "ه", "ى": "ي"})
 
 
@@ -15,8 +16,10 @@ def _key(text):
 
 
 def items(enabled_only=True):
-    return frappe.get_all(DOCTYPE, filters={"enabled": 1} if enabled_only else {}, fields=FIELDS,
+    rows = frappe.get_all(DOCTYPE, filters={"enabled": 1} if enabled_only else {}, fields=FIELDS + ZONE,
                           order_by="sort_order asc, creation asc", limit=0)
+    # Most rows have no city details, so only the recorded ones travel with every page.
+    return [frappe._dict({key: str(value) if key == "checked_on" else value for key, value in row.items() if value or key in FIELDS}) for row in rows]
 
 
 def find(kind, title, enabled_only=True):

@@ -92,6 +92,15 @@ def list_published(start=0, page_length=20, city=None, asset_type=None, governor
         start=start,
         page_length=page_length,
     )
+    sources = {}
+    for source in frappe.get_all("EGID Asset Data Source", filters={"parent": ["in", [row.name for row in rows] or [""]], "parenttype": "EGID Industrial Asset"},
+                                 fields=["parent", "datum", "source", "checked_on"], order_by="idx asc", limit=0):
+        sources.setdefault(source.pop("parent"), []).append(source)
+    from egid_core.asset_steps import for_assets
+    steps = for_assets(rows)
+    for row in rows:
+        row["data_sources"] = sources.get(row.name, [])
+        row["review_steps"] = steps[row.name]
     # A submitted expiry date is only a claim until an EGID reviewer verifies it.
     # Keep it out of the public catalogue unless the licence review is complete.
     for row in rows:
@@ -525,6 +534,9 @@ def publish_asset(asset):
         frappe.throw(_("Only reviewed and verified assets can be published."))
     if doc.publication_status == "Published":
         return {"name": doc.name, "publication_status": "Published", "changed": False}
+    from egid_core.asset_steps import approval_status
+    if approval_status(doc) != "Approved":
+        frappe.throw(_("The owner must approve the 14 steps of this asset before it is published."))
     doc.publication_status = "Published"
     doc.published_on = frappe.utils.now_datetime()
     _save_asset_workflow(doc)
@@ -716,6 +728,8 @@ def review_asset_cad_boundary(asset_name, decision, note=None):
     doc = frappe.get_doc("EGID Industrial Asset", asset_name)
     if doc.cad_calibration_status != "Calculated - Pending Review":
         frappe.throw(_("Only a calculated CAD calibration awaiting review can be decided."))
+    if doc.cad_calculated_by == frappe.session.user:
+        frappe.throw(_("The person who calculated this boundary cannot decide it. Another verification officer must review it."), frappe.PermissionError)
     if doc.cad_source_units not in ("Meters", "Millimeters", "Feet") or not doc.cad_source_crs or not doc.cad_target_crs:
         frappe.throw(_("Explicit CAD units and source/target CRS definitions are required before boundary review."))
     if cint(doc.cad_control_points_count) < 4:
@@ -742,7 +756,7 @@ def review_asset_cad_boundary(asset_name, decision, note=None):
     if note:
         existing = (doc.internal_notes or "").strip()
         doc.internal_notes = (existing + "\\n" if existing else "") + "CAD boundary review: " + note
-    doc.save(ignore_permissions=True)
+    _save_asset_workflow(doc)
     doc.add_comment("Edit", _("CAD boundary {0} by {1}.").format(decision, frappe.session.user))
     return {"asset": doc.name, "calibration_status": doc.cad_calibration_status,
             "boundary_status": doc.cad_boundary_review_status}
@@ -821,7 +835,8 @@ def calculate_asset_cad_calibration(asset_name, source_crs, target_crs,
     doc.cad_transformed_vertices_json = json.dumps(measured["vertices"])
     doc.cad_map_vertices_json = json.dumps(map_vertices)
     doc.cad_boundary_review_status = "Pending Survey Review"
-    doc.save(ignore_permissions=True)
+    doc.cad_calculated_by = frappe.session.user
+    _save_asset_workflow(doc)
     return {
         "asset": doc.name,
         "calibration_status": doc.cad_calibration_status,

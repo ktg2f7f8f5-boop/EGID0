@@ -86,6 +86,32 @@ def calibrate_affine(control_points):
     }
 
 
+def _crosses_itself(points):
+    """True when two sides that are not neighbours touch or cross: such a boundary has no single true area."""
+    def side(a, b, c):
+        value = (b["x"] - a["x"]) * (c["y"] - a["y"]) - (b["y"] - a["y"]) * (c["x"] - a["x"])
+        size = math.hypot(b["x"] - a["x"], b["y"] - a["y"]) * math.hypot(c["x"] - a["x"], c["y"] - a["y"])
+        return 0 if abs(value) <= 1e-9 * size else 1 if value > 0 else -1
+
+    def within(a, b, c):
+        return min(a["x"], b["x"]) <= c["x"] <= max(a["x"], b["x"]) and min(a["y"], b["y"]) <= c["y"] <= max(a["y"], b["y"])
+
+    # A repeated closing point is the same corner, not a crossing.
+    ring = points[:-1] if len(points) > 3 and points[0] == points[-1] else points
+    sides = [(point, ring[(index + 1) % len(ring)]) for index, point in enumerate(ring)]
+    for first, (a, b) in enumerate(sides):
+        for second in range(first + 2, len(sides)):
+            if first == 0 and second == len(sides) - 1:
+                continue
+            c, d = sides[second]
+            turns = side(a, b, c), side(a, b, d), side(c, d, a), side(c, d, b)
+            if turns[0] * turns[1] < 0 and turns[2] * turns[3] < 0:
+                return True
+            if any(turn == 0 and within(*check) for turn, check in zip(turns, ((a, b, c), (a, b, d), (c, d, a), (c, d, b)))):
+                return True
+    return False
+
+
 def transform_polygon(vertices, parameters):
     """Transform source vertices to projected target coordinates and measure them."""
     if not isinstance(vertices, list) or len(vertices) < 3:
@@ -102,6 +128,8 @@ def transform_polygon(vertices, parameters):
             "x": x_params[0] * x + x_params[1] * y + x_params[2],
             "y": y_params[0] * x + y_params[1] * y + y_params[2],
         })
+    if _crosses_itself(transformed):
+        raise ValueError("The parcel boundary crosses itself. Check the order of the points")
     twice_area = 0.0
     perimeter = 0.0
     for index, point in enumerate(transformed):

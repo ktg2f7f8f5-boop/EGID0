@@ -25,6 +25,7 @@
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="stylesheet" href="/assets/egid_core/portal/frontend/egid-mobile-polish.css" />
 <link rel="stylesheet" href="/assets/egid_core/portal/frontend/egid-map-polish.css" />
+<script src="/assets/egid_core/portal/frontend/egid-plot.js"></script>
 <link rel="stylesheet" href="/assets/egid_core/portal/frontend/egid-experience.css" />
 <meta name="theme-color" content="#08090b"/>
 <script>
@@ -1021,23 +1022,20 @@ function computeMatch(deal, asset) {
   return Math.min(99, score);
 }
 
+window.egidAssetPlot = (asset) => asset && asset.live && asset.specs ? window.EGIDPlot.fromAsset(asset.specs, { lang: LANG }) : null;
+function opportunityPlace(a, isAr) {
+  return `${a.locationAddress ? `<div class="group"><div class="cell"><span>${isAr?'العنوان':'Address'}</span><span class="val">${esc(a.locationAddress)}</span></div></div>` : ''}
+       ${a.locationUrl ? `<a class="btn sec" data-map-link href="${esc(a.locationUrl)}" target="_blank" rel="noopener noreferrer">📍 ${isAr?'فتح الموقع على خرائط Google':'Open in Google Maps'}</a><button class="btn sec" data-map-copy="${esc(a.locationUrl)}">📋 ${isAr?'نسخ رابط الموقع':'Copy Location Link'}</button>${a.appleMapsUrl ? `<a class="btn sec" href="${esc(a.appleMapsUrl)}" target="_blank" rel="noopener noreferrer"> ${isAr ? "فتح الموقع على خرائط Apple" : "Open in Apple Maps"}${a.coordinateStatus !== "Verified" ? (isAr ? " — موقع مرجعي" : " — reference pin") : ""}</a>` : ""}${a.appleMapsUrl && a.coordinateStatus !== "Verified" ? `<p class="note">${isAr ? "هذا رابط لموقع مرجعي مقدم، وليس حدوداً أو إحداثيات مساحية معتمدة." : "This is a submitted reference location, not an approved survey coordinate or parcel boundary."}</p>` : ""}` : '' }
+       ${Number.isFinite(a.latitude) && Number.isFinite(a.longitude) ? `<div class="card"><b>${isAr?'إحداثيات الموقع المرجعي':'Reference coordinates'}</b><p class="note">${a.latitude.toFixed(7)}, ${a.longitude.toFixed(7)} · ${esc(a.coordinateSource||'')}</p></div>` : (a.coordinateStatus && a.coordinateStatus !== "Not Provided" ? `<p class="note">${isAr?'حالة إحداثيات الموقع: ':'Coordinate status: '}${esc(a.coordinateStatus)} · ${esc(a.coordinateSource||'')}</p>` : '')}
+      ${a.live ? cadOpportunityDetails(a, isAr) : ''}`;
+}
 function cadOpportunityDetails(asset, isAr) {
   const n = (value, digits=3) => value == null || !Number.isFinite(Number(value)) ? (isAr ? "غير متاح" : "Not available") : Number(value).toLocaleString(isAr ? "ar-EG" : "en-US", {maximumFractionDigits:digits});
   const label = (ar,en) => isAr ? ar : en;
-  const vertices = Array.isArray(asset.cadTransformedVertices) ? asset.cadTransformedVertices : [];
-  const approved = asset.cadCalibrationStatus === "Approved" && asset.cadBoundaryReviewStatus === "Verified" && vertices.length >= 3;
-  let drawing = "";
-  let dimensions = "";
-  if (approved) {
-    const xs = vertices.map(p => Number(p.x)), ys = vertices.map(p => Number(p.y));
-    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-    const spanX = Math.max(maxX-minX, 0.001), spanY = Math.max(maxY-minY, 0.001);
-    const scale = Math.min(260/spanX, 142/spanY);
-    const points = vertices.map(p => ({x:28+(Number(p.x)-minX)*scale, y:18+(maxY-Number(p.y))*scale}));
-    const path = points.map((p,i) => (i ? "L" : "M")+p.x.toFixed(2)+","+p.y.toFixed(2)).join(" ")+" Z";
-    drawing = '<svg viewBox="0 0 320 180" role="img" aria-label="'+label("رسم توضيحي لحدود القطعة المعتمدة","Schematic of approved parcel boundary")+'" style="width:100%;max-height:220px;background:var(--card);border:1px solid var(--line);border-radius:12px"><path d="'+path+'" fill="rgba(189,150,80,.18)" stroke="#bd9650" stroke-width="2.5"/>'+points.map((p,i)=>'<circle cx="'+p.x.toFixed(2)+'" cy="'+p.y.toFixed(2)+'" r="3.5" fill="#bd9650"/><text x="'+(p.x+5).toFixed(2)+'" y="'+(p.y-5).toFixed(2)+'" font-size="9" fill="currentColor">P'+(i+1)+'</text>').join("")+'</svg>';
-    dimensions = '<div class="group" style="margin-top:10px">'+vertices.map((p,i)=>{const q=vertices[(i+1)%vertices.length];const length=Math.hypot(Number(q.x)-Number(p.x),Number(q.y)-Number(p.y));return '<div class="cell"><span>'+label("الضلع ","Side ")+(i+1)+' · P'+(i+1)+'–P'+((i+1)%vertices.length+1)+'</span><b class="val">'+n(length,3)+' m</b></div>';}).join("")+'</div>';
-  }
+  const plot = window.egidAssetPlot(asset);
+  const approved = Boolean(plot && plot.approved);
+  const STATES = {"Evidence Required":"في انتظار المستندات","Calculated - Pending Review":"محسوبة وفي انتظار المراجعة","Approved":"معتمدة","Rejected":"مرفوضة","Not Submitted":"لم تُقدم","Pending Survey Review":"في انتظار مراجعة المسّاح","Verified":"معتمدة","Unknown":"غير محدد"};
+  const state = (value) => isAr ? (STATES[value] || value) : value;
   const status = approved ? label("معايرة وحدود معتمدة للمراجعة والنشر","Calibration and boundary approved") : label("المعايرة أو مراجعة الحدود لم تكتمل بعد؛ لا تُعرض حدود القطعة كحدود معتمدة.","Calibration or boundary review is incomplete; parcel edges are not presented as approved.");
   return '<section class="card" style="margin-top:12px"><h3>📐 '+label("الأبعاد والمعايرة المساحية","Dimensions & CAD calibration")+'</h3>'+
     '<p class="note">'+status+'</p>'+
@@ -1045,16 +1043,16 @@ function cadOpportunityDetails(asset, isAr) {
     '<div class="cell"><span>'+label("مساحة الأرض المسجلة","Recorded land area")+'</span><b class="val">'+n(asset.areaNum,2)+' m²</b></div>'+
     '<div class="cell"><span>'+label("المساحة المحسوبة من CAD","CAD measured area")+'</span><b class="val">'+n(asset.cadMeasuredAreaSqm,3)+' m²</b></div>'+
     '<div class="cell"><span>'+label("محيط القطعة المحسوب","Calculated perimeter")+'</span><b class="val">'+n(asset.cadPerimeterM,3)+' m</b></div>'+
-    '<div class="cell"><span>'+label("حالة المعايرة","Calibration status")+'</span><b class="val">'+esc(asset.cadCalibrationStatus||"Evidence Required")+'</b></div>'+
-    '<div class="cell"><span>'+label("حالة مراجعة الحدود","Boundary review")+'</span><b class="val">'+esc(asset.cadBoundaryReviewStatus||"Not Submitted")+'</b></div>'+
+    '<div class="cell"><span>'+label("حالة المعايرة","Calibration status")+'</span><b class="val">'+esc(state(asset.cadCalibrationStatus||"Evidence Required"))+'</b></div>'+
+    '<div class="cell"><span>'+label("حالة مراجعة الحدود","Boundary review")+'</span><b class="val">'+esc(state(asset.cadBoundaryReviewStatus||"Not Submitted"))+'</b></div>'+
     '<div class="cell"><span>'+label("نظام إحداثيات الرسم","Source CRS")+'</span><b class="val">'+esc(asset.cadSourceCrs||label("غير محدد","Not specified"))+'</b></div>'+
     '<div class="cell"><span>'+label("النظام المسقط المستهدف","Target projected CRS")+'</span><b class="val">'+esc(asset.cadTargetCrs||label("غير محدد","Not specified"))+'</b></div>'+
-    '<div class="cell"><span>'+label("وحدات ملف CAD","CAD units")+'</span><b class="val">'+esc(asset.cadSourceUnits||"Unknown")+'</b></div>'+
+    '<div class="cell"><span>'+label("وحدات ملف CAD","CAD units")+'</span><b class="val">'+esc(state(asset.cadSourceUnits||"Unknown"))+'</b></div>'+
     '<div class="cell"><span>'+label("طريقة المعايرة","Calibration method")+'</span><b class="val">'+esc(asset.cadCalibrationMethod||"—")+'</b></div>'+
     '<div class="cell"><span>'+label("نقاط التحكم المستخدمة","Control points used")+'</span><b class="val">'+n(asset.cadControlPointsCount,0)+'</b></div>'+
     '<div class="cell"><span>RMS</span><b class="val">'+n(asset.cadRmsErrorM,4)+' m</b></div>'+
     '<div class="cell"><span>'+label("أقصى انحراف","Maximum residual")+'</span><b class="val">'+n(asset.cadMaxResidualM,4)+' m</b></div>'+
-    '</div>'+ (approved ? '<h4>'+label("رسم حدود القطعة والأضلاع","Parcel outline and side lengths")+'</h4>'+drawing+dimensions+'<div class="note">'+label("الإحداثيات المسقطة (Easting / Northing) بالمتر وفق النظام المستهدف المسجل.","Projected Easting / Northing coordinates in metres under the recorded target CRS.")+'</div><div class="group">'+vertices.map((p,i)=>'<div class="cell"><span>P'+(i+1)+'</span><b class="val">'+n(p.x,3)+' , '+n(p.y,3)+'</b></div>').join("")+'<h4>'+label("إحداثيات الخريطة WGS84","WGS84 map coordinates")+'</h4><div class="group">'+(asset.cadMapVertices||[]).map((p,i)=>'<div class="cell"><span>P'+(i+1)+' · Lat / Lon</span><b class="val">'+n(p.latitude,7)+' , '+n(p.longitude,7)+'</b></div>').join("")+'</div>'+'</div>' : '')+
+    '</div>'+ (approved ? '<h4>'+label("رسم حدود القطعة والأضلاع","Parcel outline and side lengths")+'</h4>'+window.EGIDPlot.html(plot) : '')+
     '</section>';
 }
 function view(name, arg) {
@@ -1131,39 +1129,6 @@ function view(name, arg) {
       ${cmp.length >= 2 ? `<div class="card"><h3>⚖️ ${isAr?'مقارنة الأصول المحددة':'Selected Assets Comparison'}</h3><table class="v9-tbl"><thead><tr><th>${isAr?'الأصل':'Asset'}</th><th>${isAr?'المساحة':'Area'}</th><th>${isAr?'السعر':'Price'}</th></tr></thead><tbody>${cmp.map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(x.area)}</td><td>${esc(x.price)}</td></tr>`).join('')}</tbody></table></div>`:''}
       <button class="btn sec" id="btn-submit-asset">➕ ${isAr?'تقديم أصل صناعي جديد (14 مرحلة اعتماد)':'Submit Industrial Asset (14-Stage)'}</button>
       <p class="note">${t('disc')}</p>` };
-  }
-
-  if (name === 'opp') {
-    const a = assets.find(x => x.id === arg) || assets[0];
-    const vStg = Number(a.verificationStage || 14);
-    const inCmp = (state.compareIds || []).includes(a.id);
-    return { h: `
-      <div class="hdr">${esc(isAr?a.name:(a.nameEn||a.name))}</div>
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;"><b>🛡️ ${isAr?'اعتماد الأصل (14 مرحلة)':'Asset Verification (14 Stages)'}</b><span class="v9-tag">${vStg}/14</span></div>
-        <div class="v9-bar"><i style="width:${Math.round(vStg/14*100)}%"></i></div>
-        <small style="color:var(--sec);">${esc(DATA.verify14[vStg-1] || DATA.verify14[13])}</small>
-      </div>
-      <div class="group">
-        <div class="cell"><span>${t('gov')}</span><span class="val">${esc(isAr?a.gov:(a.govEn||a.gov))}</span></div>
-        <div class="cell"><span>${t('city')}</span><span class="val">${esc(isAr?a.city:(a.cityEn||a.city))}</span></div>
-        <div class="cell"><span>${isAr?'العنوان / وصف الموقع':'Manual Location'}</span><span class="val">${esc(a.locationAddress|| (isAr?'غير مضاف':'Not provided'))}</span></div>
-        <div class="cell"><span>${isAr?'رابط خرائط Google':'Google Maps Link'}</span><span class="val">${a.locationUrl ? (isAr?'متاح':'Available') : (isAr?'غير مضاف':'Not provided')}</span></div>
-        <div class="cell"><span>${t('sector')}</span><span class="val">${esc(isAr?a.sector:(a.sectorEn||a.sector))}</span></div>
-        <div class="cell"><span>${t('area')}</span><span class="val">${esc(a.area)}</span></div>
-        <div class="cell"><span>${isAr?'القدرة الكهربائية':'Power'}</span><span class="val">${esc(a.power)}</span></div>
-        <div class="cell"><span>${isAr?'نوع الهيكل':'Structure'}</span><span class="val">${esc(a.struct||'—')}</span></div>
-        <div class="cell"><span>${t('price')}</span><span class="val">${esc(a.price)}</span></div>
-        <div class="cell"><span>${t('license')}</span><span class="val">${esc(isAr?a.license:(a.licenseEn||a.license))}</span></div>
-      </div>
-      ${cadOpportunityDetails(a,isAr)}
-      <p class="note" style="font-size:13.5px;color:var(--text);margin:10px 4px;">${esc(isAr?a.desc:(a.descEn||a.desc))}</p>
-       ${a.locationUrl ? `<a class="btn sec" data-map-link href="${esc(a.locationUrl)}" target="_blank" rel="noopener noreferrer">📍 ${isAr?'فتح الموقع على خرائط Google':'Open in Google Maps'}</a><button class="btn sec" data-map-copy="${esc(a.locationUrl)}">📋 ${isAr?'نسخ رابط الموقع':'Copy Location Link'}</button>${a.appleMapsUrl ? `<a class="btn sec" href="${esc(a.appleMapsUrl)}" target="_blank" rel="noopener noreferrer"> ${isAr ? "فتح الموقع على خرائط Apple" : "Open in Apple Maps"}${a.coordinateStatus !== "Verified" ? (isAr ? " — موقع مرجعي" : " — reference pin") : ""}</a>` : ""}${a.appleMapsUrl && a.coordinateStatus !== "Verified" ? `<p class="note">${isAr ? "هذا رابط لموقع مرجعي مقدم، وليس حدوداً أو إحداثيات مساحية معتمدة." : "This is a submitted reference location, not an approved survey coordinate or parcel boundary."}</p>` : ""}` : '' }
-       ${Number.isFinite(a.latitude) && Number.isFinite(a.longitude) ? `<div class="card"><b>${isAr?'إحداثيات الموقع المرجعي':'Reference coordinates'}</b><p class="note">${a.latitude.toFixed(7)}, ${a.longitude.toFixed(7)} · ${esc(a.coordinateSource||'')}</p><a class="btn sec" href="https://www.google.com/maps?q=${a.latitude},${a.longitude}" target="_blank" rel="noopener noreferrer">Google Maps</a> <a class="btn sec" href="https://maps.apple.com/?ll=${a.latitude},${a.longitude}" target="_blank" rel="noopener noreferrer">Apple Maps</a></div>` : (a.coordinateStatus && a.coordinateStatus !== "Not Provided" ? `<p class="note">${isAr?'حالة إحداثيات الموقع: ':'Coordinate status: '}${esc(a.coordinateStatus)} · ${esc(a.coordinateSource||'')}</p>` : '')}
-      <button class="btn" data-add="${esc(a.id)}">🧰 ${isAr?'إضافة لمساحة العمل وطلب معاينة':'Add to Workspace & Inspect'}</button>
-      <button class="btn sec" data-createdeal="${esc(a.id)}">🤝 ${isAr?'بدء صفقة وساطة على هذا الأصل':'Start Deal Room for This Asset'}</button>
-      <button class="btn sec" data-egid-inquiry="${esc(a.id)}">✉️ ${isAr?'إرسال استفسار رسمي إلى EGID':'Send an Official Inquiry to EGID'}</button>
-      <button class="btn sec" data-cmp="${esc(a.id)}">${inCmp?(isAr?'✓ في المقارنة (إزالة)':'✓ In Compare (Remove)'):(isAr?'⚖️ إضافة للمقارنة':'⚖️ Add to Compare')}</button>` };
   }
 
   if (name === 'deal') {
@@ -1624,11 +1589,6 @@ function onClick(e) {
       saveState(); logAudit('إنجاز مرحلة المشروع ' + state.prjIdx); go('projects'); playChime();
     });
     return;
-  }
-  if (e.target.closest('#doExport')) {
-    const csv = '\ufeffID,Name,City,Area,Price\n' + allAssets().map(a => `"${a.id}","${a.name}","${a.city}","${a.area}","${a.price}"`).join('\n');
-    const b = new Blob([csv], { type: 'text/csv;charset=utf-8' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'egid-v9-assets.csv'; a.click();
-    toastM(LANG==='ar'?'✓ تم تصدير CSV':'✓ CSV exported'); return;
   }
   if (e.target.closest('#doBackupJson')) {
     const b = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'egid-v9-backup.json'; a.click();
@@ -2319,6 +2279,7 @@ view = function(name, arg) {
         <div class="cell"><span>${t('license')}</span><span class="val">${esc(isAr ? a.license : (a.licenseEn || a.license))}</span></div>
       </div>
       <p class="note" style="font-size:13.5px;color:var(--text);margin:0 4px 10px;">${esc(isAr ? a.desc : (a.descEn || a.desc))}</p>
+      ${opportunityPlace(a, isAr)}
       <button class="btn" data-add="${esc(a.id)}">🧰 ${isAr ? 'إضافة لمساحة العمل وطلب معاينة' : 'Add to Workspace & Inspect'}</button>
       <button class="btn sec" data-createdeal="${esc(a.id)}">🤝 ${isAr ? 'بدء صفقة وساطة على هذا الأصل' : 'Start Deal Room for This Asset'}</button>
       <button class="btn sec" data-egid-inquiry="${esc(a.id)}">✉️ ${isAr ? 'إرسال استفسار رسمي إلى EGID' : 'Send an Official Inquiry to EGID'}</button>
@@ -3222,7 +3183,7 @@ const GEMINI_SESSION_KEY = 'egid_v15_gemini_key';
       bodyHtml = `
         <h2>1. ${isAr ? 'ملخص الأصول والفرص الصناعية التجريبية' : 'Verified Industrial Assets'}</h2>
         <table><thead><tr><th>ID</th><th>${isAr?'الاسم':'Name'}</th><th>${isAr?'المدينة':'City'}</th><th>${isAr?'المساحة':'Area'}</th><th>${isAr?'السعر':'Price'}</th><th>${isAr?'الاعتماد':'Verify'}</th></tr></thead>
-        <tbody>${assets.map(a=>`<tr><td>${esc(a.id)}</td><td>${esc(isAr?a.name:(a.nameEn||a.name))}</td><td>${esc(isAr?a.city:(a.cityEn||a.city))}</td><td>${esc(a.area)}</td><td>${esc(a.price)}</td><td>${a.verificationStage||14}/14</td></tr>`).join('')}</tbody></table>
+        <tbody>${assets.map(a=>`<tr><td>${esc(a.id)}</td><td>${esc(isAr?a.name:(a.nameEn||a.name))}</td><td>${esc(isAr?a.city:(a.cityEn||a.city))}</td><td>${esc(a.area)}</td><td>${esc(a.price)}</td><td>${a.verificationStage ? a.verificationStage + '/14' : '—'}</td></tr>`).join('')}</tbody></table>
         <h2>2. ${isAr ? 'القواعد التجارية والمالية (ضريبة القيمة المضافة وفق القانون)' : 'Commercial & Financial Rules (Statutory VAT)'}</h2>
         <table><thead><tr><th>${isAr?'البند':'Item'}</th><th>${isAr?'القيمة':'Amount / Rate'}</th></tr></thead>
         <tbody>
@@ -3249,63 +3210,18 @@ const GEMINI_SESSION_KEY = 'egid_v15_gemini_key';
       bodyHtml = clone.innerHTML;
     }
 
-    const docHtml = `<!DOCTYPE html><html lang="${LANG}" dir="${isAr?'rtl':'ltr'}"><head><meta charset="UTF-8"/>
-      <title>EGID_A4_${esc(mode==='full'?'Full_Report':curView)}</title>
-      <style>
-        @page { size: A4 portrait; margin: 12mm; }
-        * { box-sizing: border-box; }
-        body { font-family: 'Cairo', system-ui, -apple-system, sans-serif; color: #111827; background: #FFFFFF; margin: 0; padding: 0; font-size: 11pt; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        .a4-wrap { width: 100%; max-width: 186mm; margin: 0 auto; }
-        .a4-hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 2.5px solid #8F6D34; padding-bottom: 8px; margin-bottom: 14px; }
-        .a4-hdr h1 { margin: 0; font-size: 15pt; color: #705324; }
-        .a4-meta { font-size: 9pt; color: #52525B; text-align: end; }
-        h2 { font-size: 12pt; color: #705324; border-bottom: 1px solid #E4E4E7; padding-bottom: 4px; margin: 14px 0 8px; }
-        table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 9.5pt; table-layout: fixed; word-wrap: break-word; }
-        th, td { border: 1px solid #D4D4D8; padding: 5px 6px; text-align: start; }
-        th { background: #F4F4F6; color: #705324; font-weight: 800; }
-        .card, .group { border: 1px solid #D4D4D8; border-radius: 8px; padding: 10px; margin-bottom: 10px; break-inside: avoid; }
-        .cell { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #E4E4E7; }
-        .cell:last-child { border-bottom: 0; }
-        .val { font-weight: 700; color: #15803D; }
-        .a4-ftr { margin-top: 16px; border-top: 1px solid #D4D4D8; padding-top: 6px; font-size: 8.5pt; color: #71717A; display: flex; justify-content: space-between; }
-      </style></head><body>
-      <div class="a4-wrap">
-        <div class="a4-hdr">
-          <div>
-            <h1>EGID — ${isAr ? 'بوابة مصر للتنمية الصناعية' : 'Egypt Gate for Industrial Development'}</h1>
-            <div style="font-size:10pt;color:#52525B;">${mode==='full' ? (isAr?'التقرير التنفيذي الشامل (A4)':'Full Executive Report (A4)') : esc(t(curView)||curView)}</div>
-          </div>
-          <div class="a4-meta">
-            <div>${new Date().toLocaleString(isAr?'ar-EG':'en-US')}</div>
-            <div>Role: ${esc(state.role)} · v16 A4</div>
-          </div>
-        </div>
-        ${bodyHtml}
-        <div class="a4-ftr">
-          <span>EGID Platform · A4 Print/PDF Ready</span>
-          <span>${esc(DEMO.email)} · ${esc(DEMO.phone)}</span>
-        </div>
-      </div>
-      <scr` + `ipt>window.onload=function(){setTimeout(function(){window.print();},220);};</scr` + `ipt>
-      
-
-</body></html>`;
-
-    const w = window.open('', '_blank', 'width=900,height=1100');
-    if (w) {
-      w.document.open();
-      w.document.write(docHtml);
-      w.document.close();
-      toastM(isAr ? '🖨️ تم فتح معاينة الطباعة / حفظ PDF بحجم A4' : '🖨️ A4 PDF Print preview opened');
-    } else {
-      window.print();
-    }
+    const support = (window.EGID_CONFIG && window.EGID_CONFIG.support) || {};
+    const title = mode === 'full' ? (isAr ? 'التقرير الشامل' : 'Full report') : (t(curView) || curView);
+    window.EGIDPlot.print({ title, body: bodyHtml, lang: LANG, footer: [support.email, support.phone].filter(Boolean).join(' · ') });
+    toastM(isAr ? '🖨️ تم فتح معاينة الطباعة / حفظ PDF بحجم A4' : '🖨️ A4 PDF Print preview opened');
   };
 
   const _v15OnClick = onClick;
   onClick = function(e) {
     if (e.target.closest('#doExport')) {
-      const csv = '\ufeffID,Name,City,Area,Price,VerifyStage\n' + allAssets().map(a => `"${a.id}","${a.name}","${a.city}","${a.area}","${a.price}","${a.verificationStage||14}/14"`).join('\n');
+      // A value that starts like a formula is written as text, so a spreadsheet never runs it.
+      const cell = (value) => '"' + String(value == null ? '' : value).replace(/^(?=[=+\-@\t])/, "'").replace(/"/g, '""') + '"';
+      const csv = '\ufeff' + [['ID', 'Name', 'City', 'Area', 'Price', 'Latitude', 'Longitude'], ...allAssets().map((a) => [a.id, a.name, a.city, a.area, a.price, a.latitude, a.longitude])].map((row) => row.map(cell).join(',')).join('\r\n');
       safeDownload('EGID_v16_Assets.csv', csv, 'text/csv;charset=utf-8');
       toastM(LANG==='ar'?'✓ تم تصدير الأصول (CSV)':'✓ Assets CSV exported');
       return;
@@ -3347,54 +3263,19 @@ const GEMINI_SESSION_KEY = 'egid_v15_gemini_key';
 </script>
 
 
-<script id="v19-print">
-/* V19: printing via a hidden in-page iframe (works on iOS Safari; no popups) */
-(function(){
-  const ensure = () => { let f = document.getElementById('egid-print-iframe'); if (!f) { f = document.createElement('iframe'); f.id = 'egid-print-iframe'; f.setAttribute('aria-hidden','true'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;'; document.body.appendChild(f); } return f; };
-  const nativeOpen = window.open;
-  window.open = function(url, target, features){
-    if (url !== '' && url != null) return nativeOpen.apply(window, arguments);
-    let buf = '';
-    const doc = { open(){ buf=''; }, write(s){ buf += String(s); }, writeln(s){ buf += String(s) + '\n'; }, close(){
-      let html = buf;
-      if (!/@page/.test(html)) html = html.replace(/<head>/i, '<head><style>@page { size: A4; margin: 12mm; }</style>');
-      const f = ensure();
-      f.onload = function(){ try { f.contentWindow.focus(); if (!/window\.print\(\)/.test(html)) f.contentWindow.print(); } catch(e) {} f.onload = null; };
-      f.srcdoc = html;
-    } };
-    const fake = { document: doc, focus(){}, close(){}, print(){ try { ensure().contentWindow.print(); } catch(e) {} } };
-    return fake;
-  };
-  window.egidPrintHtml = function(html){ const w = window.open('', '_blank'); w.document.open(); w.document.write(html); w.document.close(); };
-})();
-</script>
 <script id="v19-map">
 /* V19 map: verified coordinates only; Leaflet loaded on demand; satellite by default */
-window.EGID_GEO = {};
-window.egidDirHtml = function(g, id){
-  const lbl = encodeURIComponent(id);
-  const apple = 'https://maps.apple.com/?daddr=' + g.lat + ',' + g.lng + '&q=' + lbl;
-  const goog  = 'https://www.google.com/maps/dir/?api=1&destination=' + g.lat + ',' + g.lng;
-  return '<a href="' + apple + '" target="_blank" rel="noopener">Apple Maps</a> · <a href="' + goog + '" target="_blank" rel="noopener">Google Maps</a>';
-};
 window.egidMapView = function(isAr){
   const list = (typeof allAssets === 'function' ? allAssets() : []);
   const rows = list.map(a => {
-    const g = window.EGID_GEO[a.id];
-    const nm = isAr ? (a.name || a.id) : (a.nameEn || a.name || a.id);
-    return '<div style="display:flex;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)"><span>' + nm + '</span><small style="color:var(--sec)">' + (g ? (isAr ? 'إحداثيات مسجلة — تحتاج مراجعة' : 'Coordinates recorded — review required') : (isAr ? 'لا توجد إحداثيات موثقة' : 'No verified coordinates')) + (g ? '<div style="width:100%;font-size:12px">' + window.egidDirHtml(g, a.id) + '</div>' : '') + '</small></div>';
-  }).join('');
-  const seen = new Set(list.map(a => a.id));
-  const extraRows = Object.keys(window.EGID_GEO).filter(id => !seen.has(id)).map(id => {
-    const g = window.EGID_GEO[id];
-    const nm = id;
-    return '<div style="padding:10px 12px;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px"><span>' + nm + '</span><small style="color:var(--sec)">' + (isAr ? 'إحداثيات مسجلة — قيد التحقق' : 'Coordinates recorded — under verification') + '</small></div><div style="font-size:12px;margin-top:4px">' + window.egidDirHtml(g, id) + '</div></div>';
+    const placed = window.egidAssetPlace(a) || window.egidAssetPlot(a);
+    return '<div class="cell" data-go="opp" data-arg="' + esc(a.id) + '"><span>' + esc(isAr ? (a.name || a.id) : (a.nameEn || a.name || a.id)) + '</span><small style="color:var(--sec)">' + (a.example ? (isAr ? 'مثال للشرح' : 'Example') : placed ? (isAr ? 'على الخريطة — راجعتها EGID' : 'On the map — reviewed by EGID') : (isAr ? 'لا توجد إحداثيات موثقة' : 'No verified coordinates')) + '</small></div>';
   }).join('');
   return { ttl: isAr ? 'الخريطة' : 'Map', h:
     '<div class="card" style="margin:8px 0"><h3>' + (isAr ? 'الأصول على الخريطة' : 'Assets on the map') + '</h3><p>' + (isAr ? 'تُعرض النقاط ذات الإحداثيات المسجلة مع بيان مصدرها وحالة مراجعتها. غيرها لا يظهر بموقع مختلق.' : 'Only recorded coordinate points are shown with their source and review state. Other assets are not placed at invented locations.') + '</p></div>' +
-    '<div style="display:flex;gap:8px;margin:6px 0"><button class="chip on" data-base="sat">' + (isAr ? 'قمر صناعي' : 'Satellite') + '</button><button class="chip" data-base="street">' + (isAr ? 'شوارع' : 'Streets') + '</button></div>' +
+    '<div style="display:flex;gap:8px;margin:6px 0"><button class="chip on" data-base="sat">' + (isAr ? 'قمر صناعي' : 'Satellite') + '</button><button class="chip" data-base="street">' + (isAr ? 'شوارع' : 'Streets') + '</button><button class="chip" data-base="topo">' + (isAr ? 'طبوغرافي' : 'Topographic') + '</button><button type="button" class="chip" data-egid-measure aria-pressed="false">📏 ' + (isAr ? 'قياس' : 'Measure') + '</button></div><p class="note" data-egid-measured role="status"></p>' +
     '<div id="egid-map" style="height:56vh;border-radius:16px;overflow:hidden;border:1px solid var(--gold2)"></div>' +
-    '<div class="group" style="margin-top:10px">' + extraRows + rows + '</div>' };
+    '<div class="group" style="margin-top:10px">' + rows + '</div>' };
 };
 window.egidLoadLeaflet = function(cb){
   if (window.L) return cb(null);
@@ -3410,15 +3291,10 @@ window.egidInitMap = function(){
     const map = window.L.map(el, { zoomControl: true });
     const sat = window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Satellite © Esri' });
     const st  = window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Map data © Esri, HERE, Garmin, FAO, NOAA, USGS' });
-    sat.addTo(map); window._egidMap = map; window._egidLayers = { sat: sat, street: st };
-    const pts = [];
-    Object.keys(window.EGID_GEO).forEach(function(id){
-      const g = window.EGID_GEO[id];
-      window.L.marker([g.lat, g.lng]).addTo(map).bindPopup('<b>' + id + '</b><br>' + g.src + '<br>' + window.egidDirHtml(g, id));
-      pts.push([g.lat, g.lng]);
-    });
-    if (pts.length) map.fitBounds(pts, { padding: [40, 40], maxZoom: 16 });
-    else map.setView([26.8, 30.8], 5); // Egypt regional overview only; not an asset location.
+    sat.addTo(map); window._egidMap = map; window._egidLayers = { sat: sat, street: st, topo: window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Topographic © Esri' }) };
+    const ruler = el.parentElement.querySelector('[data-egid-measure]');
+    if (ruler) window.EGIDPlot.measureOn(map, ruler, el.parentElement.querySelector('[data-egid-measured]'), LANG);
+    map.setView([26.8, 30.8], 5); // Egypt regional overview only; not an asset location.
     el.parentElement.querySelectorAll('[data-base]').forEach(function(b){
       b.onclick = function(){ window.egidSetBase(b.getAttribute('data-base')); };
     });
@@ -3426,7 +3302,7 @@ window.egidInitMap = function(){
 };
 window.egidSetBase = function(which){
   const m = window._egidMap, lys = window._egidLayers; if (!m || !lys) return;
-  if (which === 'sat') { m.removeLayer(lys.street); lys.sat.addTo(m); } else { m.removeLayer(lys.sat); lys.street.addTo(m); }
+  Object.keys(lys).forEach(function(name){ m.removeLayer(lys[name]); }); (lys[which] || lys.sat).addTo(m);
   document.querySelectorAll('[data-base]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-base') === which); });
 };
 (function(){
@@ -3540,14 +3416,19 @@ window.egidSetBase = function(which){
 <script id="v21-assetmap">
 /* V21.3: map inside each opportunity's details (satellite by default, streets toggle, directions) */
 (function(){
+  // The server sends coordinates only after EGID has verified them.
+  window.egidAssetPlace = (a) => a && a.live && a.coordinateStatus === 'Verified' && Number.isFinite(a.latitude) && Number.isFinite(a.longitude)
+    ? { lat: a.latitude, lng: a.longitude, src: '' } : null;
   window.egidAssetMapBlock = function(a, isAr){
-    const g = window.EGID_GEO && window.EGID_GEO[a.id];
+    const g = window.egidAssetPlace(a);
+    // An approved plot has its own map with the boundary on it.
+    if (!g && window.egidAssetPlot(a)) return '';
     if (!g) return '<div class="card" style="margin:8px 0"><h3>' + (isAr?'الموقع على الخريطة':'Location on map') + '</h3><p>' + (isAr?'لا توجد إحداثيات موثقة لهذه القطعة بعد، ولن تُعرض بموقع مختلق.':'No verified coordinates for this plot yet; no invented location is shown.') + '</p></div>';
-    const dir = window.egidDirHtml(g, a.id);
+    const dir = window.EGIDPlot.links(g.lat, g.lng, isAr ? a.name : (a.nameEn || a.name), LANG);
     return '<div class="card" style="margin:8px 0">' +
       '<h3>' + (isAr?'موقع القطعة والمعاينة':'Plot location & preview') + '</h3>' +
       '<p>' + (isAr?'القمر الصناعي للمعاينة، والشوارع للمسار. ':'Satellite for preview, streets for routing. ') + g.src + '</p>' +
-      '<div style="display:flex;gap:8px;margin:8px 0"><button class="chip on" data-abase="sat" data-aid="' + a.id + '">' + (isAr?'قمر صناعي':'Satellite') + '</button><button class="chip" data-abase="street" data-aid="' + a.id + '">' + (isAr?'شوارع ومسارات':'Streets & routes') + '</button></div>' +
+      '<div style="display:flex;gap:8px;margin:8px 0"><button class="chip on" data-abase="sat" data-aid="' + a.id + '">' + (isAr?'قمر صناعي':'Satellite') + '</button><button class="chip" data-abase="street" data-aid="' + a.id + '">' + (isAr?'شوارع ومسارات':'Streets & routes') + '</button><button class="chip" data-abase="topo" data-aid="' + a.id + '">' + (isAr?'طبوغرافي':'Topographic') + '</button></div>' +
       '<div id="egid-amap-' + a.id + '" style="height:260px;border-radius:14px;overflow:hidden;border:1px solid var(--gold2)"></div>' +
       '<div style="font-size:13px;margin-top:8px">' + (isAr?'للوصول للموقع: ':'Directions: ') + dir + '</div>' +
       '</div>';
@@ -3568,7 +3449,7 @@ window.egidSetBase = function(which){
     return r;
   };
   window.egidInitAssetMap = function(id){
-    const g = window.EGID_GEO && window.EGID_GEO[id];
+    const g = window.egidAssetPlace(allAssets().find((asset) => asset.id === id));
     const el = document.getElementById('egid-amap-' + id);
     if (!g || !el) return;
     window.egidLoadLeaflet(function(err){
@@ -3577,6 +3458,8 @@ window.egidSetBase = function(which){
       const m = window.L.map(el, { zoomControl: true });
       const sat = window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Satellite © Esri' });
       const st  = window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Map data © Esri, HERE, Garmin, FAO, NOAA, USGS' });
+      const topo = window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Topographic © Esri' });
+      const layers = { sat: sat, street: st, topo: topo };
       sat.addTo(m);
       window.L.marker([g.lat, g.lng]).addTo(m).bindPopup('<b>' + id + '</b>');
       m.setView([g.lat, g.lng], 17);
@@ -3585,7 +3468,7 @@ window.egidSetBase = function(which){
       card.querySelectorAll('[data-abase]').forEach(function(b){
         b.onclick = function(){
           const which = b.getAttribute('data-abase');
-          if (which === 'sat') { m.removeLayer(st); sat.addTo(m); } else { m.removeLayer(sat); st.addTo(m); }
+          Object.keys(layers).forEach(function(name){ m.removeLayer(layers[name]); }); layers[which].addTo(m);
           card.querySelectorAll('[data-abase]').forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-abase') === which); });
         };
       });

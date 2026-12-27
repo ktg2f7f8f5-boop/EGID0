@@ -76,7 +76,7 @@ test("no executable code is loaded from another site", async () => {
 
 test("the page source ships no sample assets or site coordinates", () => {
   assert.match(html, /const DATA = \{\s*assets: \[\],/);
-  assert.match(html, /window\.EGID_GEO = \{\};/);
+  assert.doesNotMatch(html, /EGID_GEO|\blat(itude)?: ?[23]\d\.\d/);
 });
 
 test("stages come from the server and the commission rate stays internal", async () => {

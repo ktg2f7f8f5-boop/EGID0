@@ -217,6 +217,14 @@
       "description": "Derived WGS84 map coordinates from the target projected CRS. Exposed publicly only after calibration and boundary approval."
     },
     {
+      "fieldname": "cad_calculated_by",
+      "label": "Boundary Calculated By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
       "fieldname": "cad_boundary_review_status",
       "label": "Parcel Boundary Review",
       "fieldtype": "Select",
@@ -418,6 +426,40 @@
       "description": "Reported date from submitted evidence; it remains unverified until an EGID reviewer checks it."
     },
     {
+      "fieldname": "review_steps_section",
+      "label": "Approval Steps",
+      "fieldtype": "Section Break",
+      "description": "Recorded with the Record a Check button. Visitors see each step and its result, never the names or notes."
+    },
+    {
+      "fieldname": "approval_status",
+      "label": "Approval Status",
+      "fieldtype": "Select",
+      "options": "Checks in Progress\nAwaiting Supervisor\nAwaiting Owner\nApproved",
+      "default": "Checks in Progress",
+      "read_only": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "review_steps",
+      "label": "Approval Steps",
+      "fieldtype": "Table",
+      "options": "EGID Asset Review Step",
+      "read_only": 1
+    },
+    {
+      "fieldname": "data_sources_section",
+      "label": "Sources of the Details",
+      "fieldtype": "Section Break",
+      "description": "Where each important detail came from and when it was checked. Shown to visitors on a published opportunity."
+    },
+    {
+      "fieldname": "data_sources",
+      "label": "Sources",
+      "fieldtype": "Table",
+      "options": "EGID Asset Data Source"
+    },
+    {
       "fieldname": "technical_legal_section",
       "label": "Technical, Infrastructure & Legal Evidence",
       "fieldtype": "Section Break",
@@ -546,6 +588,16 @@
     }
   ],
   "permissions": [
+    {
+      "role": "EGID Project Manager",
+      "read": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Owner",
+      "read": 1,
+      "report": 1
+    },
     {
       "role": "System Manager",
       "read": 1,

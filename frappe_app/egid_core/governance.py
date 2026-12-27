@@ -16,10 +16,10 @@ GOVERNED = (
     "EGID License Compliance Record", "EGID Operating Workflow Template", "EGID Project",
     "EGID Project Stage Template", "EGID Service Catalog Item", "EGID Request Message", "EGID Service Request", "EGID Session Review", "EGID Shared Access",
     "EGID Document Template", "EGID Site Example", "EGID Site Item", "EGID Site Section", "EGID Site Text", "EGID Store Product",
-    "EGID Contractor", "EGID BOQ", "EGID Contractor Bid", "EGID Project Drawing", "EGID Handover Certificate",
+    "EGID Log Seal", "EGID Contractor", "EGID BOQ", "EGID Contractor Bid", "EGID Project Drawing", "EGID Handover Certificate",
 )
 # Only states and check marks keep their values. Names, amounts, contacts and notes are never copied here.
-STATE_FIELD = re.compile(r"status|stage|verified|confirmed|signed|agreed|consent$|is_demo|published|decision")
+STATE_FIELD = re.compile(r"status|stage|verified|confirmed|signed|agreed|consent$|is_demo|published|decision|^result$")
 REASON_FIELD = re.compile(r"note|reason")
 
 

@@ -98,12 +98,4 @@ jobs:
           node --check frappe_app/egid_core/egid_projects/page/egid_project_control/egid_project_control.js
       - name: Run Frappe contract tests without legacy package installation
         run: |
-          node --test \
-            tests/egid-frappe-permissions.test.mjs \
-            tests/egid-frappe-security.test.mjs \
-            tests/egid-frappe-bootstrap.test.mjs \
-            tests/egid-frappe-ai-operations.test.mjs \
-            tests/frappe-module-scaffold.test.mjs \
-            tests/industrial-property-technical-fields.test.mjs \
-            tests/egid-assistant-governance.test.mjs \
-            tests/frappe-layout-contract.test.mjs
+          node --test tests/*.test.mjs

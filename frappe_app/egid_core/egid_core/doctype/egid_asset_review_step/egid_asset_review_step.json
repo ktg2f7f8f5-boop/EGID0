@@ -1,0 +1,47 @@
+{
+ "doctype": "DocType",
+ "name": "EGID Asset Review Step",
+ "custom": 0,
+ "module": "EGID Core",
+ "istable": 1,
+ "track_changes": 0,
+ "permissions": [],
+ "fields": [
+  {
+   "fieldname": "step",
+   "label": "Approval Step",
+   "fieldtype": "Select",
+   "options": "Owner Submission\nIdentity and Ownership\nLegal Deed\nSurvey and Boundaries\nCurrent Licences\nUtilities and Power\nEnvironmental Requirements\nCivil Defence\nSite Inspection\nReference Valuation\nSupervisor Review\nFinal Document Check\nOwner Approval\nPublished",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "result",
+   "label": "Result",
+   "fieldtype": "Select",
+   "options": "Passed\nNot Applicable\nFailed",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "checked_by",
+   "label": "Checked By",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "checked_on",
+   "label": "Checked On",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "note",
+   "label": "Note",
+   "fieldtype": "Small Text"
+  }
+ ]
+}

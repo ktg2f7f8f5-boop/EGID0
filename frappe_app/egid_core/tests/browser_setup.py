@@ -1,8 +1,10 @@
 """Create a disposable EGID Client account for browser acceptance tests only."""
 
+import json
 import os
 
 import frappe
+from egid_core.tests.asset_approval import approve
 
 
 def create_browser_test_user():
@@ -76,9 +78,22 @@ def create_browser_test_user():
     product, verifier = _publish_store_product(suffix, project_manager_email)
     frappe.set_user(email)
     from egid_core.api.v1 import assets
-    asset = assets.submit_asset(asset_title=f"Browser asset {suffix}", asset_type="Factory", city="Test City", area_sqm=500)["name"]
+    asset = assets.submit_asset(asset_title=f"Browser asset {suffix}", asset_type="Factory", city="Test City", area_sqm=1200)["name"]
+    second_verifier = frappe.get_doc({"doctype": "User", "email": f"browser.verifier2.{suffix}@egid.test", "first_name": "Synthetic second verifier",
+                                      "enabled": 1, "send_welcome_email": 0, "roles": [{"role": "EGID Verification Officer"}]})
+    frappe.set_user("Administrator")
+    second_verifier.insert(ignore_permissions=True)
+    frappe.set_user(verifier)
+    corners = [(0, 0), (40, 0), (40, 30), (0, 30)]
+    assets.calculate_asset_cad_calibration(
+        asset_name=asset, source_crs="Synthetic local grid", target_crs="EPSG:32636", source_units="Meters",
+        control_points_json=json.dumps([{"source_x": x, "source_y": y, "target_x": 379000 + x, "target_y": 3342000 + y} for x, y in corners]),
+        vertices_json=json.dumps([{"x": x, "y": y} for x, y in corners]))
+    frappe.set_user(second_verifier.name)
+    assets.review_asset_cad_boundary(asset_name=asset, decision="Approved", note="Synthetic CI fixture")
     frappe.set_user(verifier)
     assets.review_asset(asset=asset, decision="Verified", notes="Synthetic CI fixture")
+    approve(asset)
     assets.publish_asset(asset=asset)
     expert = frappe.get_doc({
         "doctype": "EGID Expert Profile", "provider_name": f"خبير اختبار المتصفح {suffix}", "name_en": f"Browser test expert {suffix}",

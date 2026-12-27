@@ -20,6 +20,7 @@ from egid_core.permissions import (
     egid_comment_has_permission,
 )
 from egid_core.privacy import PRIVACY_POLICY_VERSION, build_contact_data_consent_snapshot
+from egid_core.tests.asset_approval import approve
 
 
 def _ensure_test_user(email, first_name, role):
@@ -86,6 +87,7 @@ class TestStage4CRMOpportunities(FrappeTestCase):
         )["name"]
         frappe.set_user(self.verifier_user)
         assets_api.review_asset(asset=asset_name, decision="Verified", notes="Stage4 CRM fixture")
+        approve(asset_name)
         assets_api.publish_asset(asset=asset_name)
         return asset_name
 

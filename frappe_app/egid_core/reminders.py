@@ -35,7 +35,7 @@ def licence_expiry(today=None):
 def consultation_start(now=None):
     now = now or now_datetime()
     rows = frappe.get_all("EGID Service Request", filters={
-        "consultation_appointment_status": "Confirmed", "status": ["not in", ["Cancelled", "Closed", "Rejected"]],
+        "consultation_appointment_status": "Confirmed", "status": ["not in", ["Cancelled", "Closed", "Rejected", "Excluded"]],
         "requested_consultation_datetime": ["between", [now, add_to_date(now, minutes=15)]]},
         fields=["name", "requested_by", "assigned_to", "requested_consultation_datetime"], limit=0)
     for row in rows:
@@ -58,3 +58,26 @@ def late_steps(today=None):
         project.doctype = "EGID Project"
         _remind(project, [project.project_manager] if project.project_manager else staff,
                 "Step {0} in project {1} passed its date {2}.", row.step_code, project.name, str(row.target_date))
+
+
+def recovery_codes():
+    """Staff with two-step sign-in and no recovery codes could lose their account together with their phone."""
+    from frappe.twofactor import get_default
+
+    if not frappe.db.get_single_value("System Settings", "enable_two_factor_auth"):
+        return
+    for user in frappe.get_all("User", {"enabled": 1, "user_type": "System User", "name": ["not in", ["Administrator", "Guest"]]}, pluck="name"):
+        if get_default(user + "_otpsecret") and not frappe.parse_json(get_default(user + "_recovery") or "[]"):
+            _remind(frappe._dict(doctype="User", name=user), [user], "Create your two-step recovery codes from your user page, and keep them away from your phone.")
+
+
+def weekly_summary(today=None):
+    """Counts only: what waits for a decision and what is late. The full picture stays on the management page."""
+    from egid_core.api.v1.management import DECISIONS, _numbers
+
+    late = {label: frappe.db.count(doctype, filters) if doctype else filters for _title, rows in _numbers() for label, doctype, filters, alert in rows if alert}
+    page = frappe._dict(doctype="Page", name="egid-management")
+    for role, decisions in DECISIONS.items():
+        waiting = sum(frappe.db.count(doctype, filters) for _label, doctype, filters in decisions)
+        _remind(page, _staff(role), "Week of {0}: {1} decisions wait for you, and {2} items are late or need attention.",
+                str(getdate(today)), str(waiting), str(sum(late.values())))
