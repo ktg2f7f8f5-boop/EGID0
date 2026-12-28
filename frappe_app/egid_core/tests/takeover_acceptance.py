@@ -62,7 +62,7 @@ class Takeovers(Attacks):
 
     def role_given(self):
         puppet = f"puppet-{frappe.generate_hash(length=8)}@egid.test"
-        self.done(self.admin.record("User", verb="POST", json={"email": puppet, "first_name": "Puppet", "send_welcome_email": 0, "new_password": "Taken-" + self.password, "roles": [{"role": "EGID Owner"}]}))
+        self.done(self.admin.record("User", verb="POST", json={"email": puppet, "first_name": "Puppet", "language": "en", "send_welcome_email": 0, "new_password": "Taken-" + self.password, "roles": [{"role": "EGID Owner"}]}))
         return self.signs_in(puppet, "Taken-" + self.password)
 
     def role_in_bulk(self):

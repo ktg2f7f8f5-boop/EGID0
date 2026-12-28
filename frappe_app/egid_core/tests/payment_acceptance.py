@@ -77,7 +77,7 @@ class Payments:
     def _user(self, *roles):
         from frappe.utils.password import update_password
 
-        name = _new(doctype="User", email=f"pay-{frappe.generate_hash(length=8)}@egid.test", first_name=roles[0], send_welcome_email=0,
+        name = _new(doctype="User", email=f"pay-{frappe.generate_hash(length=8)}@egid.test", first_name=roles[0], send_welcome_email=0, language="en",  # the site may speak either language, the checks compare one
                     user_type="System User", roles=[{"role": role} for role in roles]).name
         update_password(name, self.password)
         self.seat(name)

@@ -25,7 +25,7 @@ REASONS = (
     "Only an approved bank account", "Nothing changes", "Another change for this bank account is waiting", "A reason is required", "Money leaves our accounts with this entry", "Money leaves our accounts only with", ": reason", ": evidence_reference",
     # ERPNext's own rules, which stop these before ours is asked
     "Company is mandatory for company account", "You can disable this Account instead of deleting it", "Account with existing transaction can not be deleted", "because Account Type is selected", "is missing or disabled", "Please check Multi Currency option")
-SAID = "EGID Company Bank Change"  # each refusal of a guard names the record to use instead
+SAID = ("EGID Company Bank Change", "لتغيير حساب بنكي للشركة")  # each refusal of a guard names the record to use instead. A program with a key is answered in the language of the site
 
 
 def iban():
@@ -471,7 +471,7 @@ class CompanyBanks(Payments):
     # -- over HTTP -----------------------------------------------------------------------------------------
     def _channel(self, channel, actors):
         method = lambda role, step, **more: actors[role].call(f"egid_core.api.v1.company_accounts.{step}", **more)
-        said = lambda label, answer: self.check(f"HTTP {label}, refused by the guard", (403, True), (answer.status_code, SAID in _raw(answer)), _raw(answer))
+        said = lambda label, answer: self.check(f"HTTP {label}, refused by the guard", (403, True), (answer.status_code, any(text in _raw(answer) for text in SAID)), _raw(answer))
         names = {}
         for role, actor in actors.items():
             answer = actor.record(banks.CHANGE, verb="POST", json=self.draft())
@@ -481,7 +481,7 @@ class CompanyBanks(Payments):
             for verb, name, more in (("POST", None, {"account_name": "x " + self.key, "bank": "T Bank", "is_company_account": 1, "company": self.company, "account": self.bare_ledger}),
                                      ("PUT", self.second, {"iban": iban()}), ("DELETE", self.second, {})):
                 answer = actor.record("Bank Account", name or "", verb, json=more)
-                if role == "Books" or (role == "Accountant" and answer.status_code == 403 and SAID in _raw(answer)):
+                if role == "Books" or (role == "Accountant" and answer.status_code == 403 and any(text in _raw(answer) for text in SAID)):
                     said(f"{channel}, {role} {verb} on the account itself", answer)
                 else:
                     self._said(f"{channel}, {role} {verb} on the account itself", 403, answer)

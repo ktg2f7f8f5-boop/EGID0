@@ -54,7 +54,7 @@ class Deals:
     def account(self, role):
         from frappe.utils.password import update_password
 
-        name = frappe.get_doc({"doctype": "User", "email": f"deal-{frappe.generate_hash(length=8)}@egid.test", "first_name": role, "send_welcome_email": 0,
+        name = frappe.get_doc({"doctype": "User", "email": f"deal-{frappe.generate_hash(length=8)}@egid.test", "first_name": role, "send_welcome_email": 0, "language": "en",  # the site may speak either language, the checks compare one
                                "user_type": "Website User" if role == "EGID Client" else "System User", "roles": [{"role": role}]}).insert(ignore_permissions=True).name
         update_password(name, self.password)
         if money_seats.money_roles(name):
@@ -360,7 +360,7 @@ class Deals:
         """Everything by one person: the account, the mandate and its approval."""
         password, admin = "Puppet-" + self.password, self.at["admin"]
         puppet = self.people[f"puppet {len(self.people)}"] = f"deal-{frappe.generate_hash(length=8)}@egid.test"
-        made = admin.record("User", verb="POST", json={"email": puppet, "first_name": "Puppet", "send_welcome_email": 0, "new_password": password, "roles": [{"role": "EGID Brokerage Officer"}]})
+        made = admin.record("User", verb="POST", json={"email": puppet, "first_name": "Puppet", "language": "en", "send_welcome_email": 0, "new_password": password, "roles": [{"role": "EGID Brokerage Officer"}]})
         assert made.ok, "the scene was not reached: " + said(made)
         broker, sale = Actor("puppet", puppet, password), self.sale("case")
         answer = broker.record(MANDATE, verb="POST", json=self.mandate_of(sale, secrets.token_hex(4), commission_value=0.01))
