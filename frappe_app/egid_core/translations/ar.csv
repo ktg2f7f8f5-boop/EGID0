@@ -2538,3 +2538,6 @@ Changed after It Was Recorded,تغيّر بعد تسجيله
 "What a page of money shows, and what is written into it, changes only with a reviewed version of the application. An automation on other records works only in the name of the person who writes it.",ما تعرضه صفحات الأموال وما يُكتب فيها لا يتغير إلا مع إصدار مُراجَع من التطبيق. والتشغيل التلقائي على السجلات الأخرى يعمل باسم من كتبه فقط.
 A sign-in protection was changed: {0},تغيّرت إحدى حمايات الدخول: {0}
 No code written on the running site,لا يوجد كود مكتوب على الموقع
+"This file supports a record, so it is not deleted, replaced or made public. First put another file into the record.",هذا الملف سند لسجل، فلا يُحذف ولا يُستبدل ولا يصبح عامًا. ضع ملفًا آخر في السجل أولًا.
+Records of EGID are not opened to single people or by a link. Who reads them follows from the role and from the record itself.,سجلات EGID لا تُفتح لأشخاص بعينهم ولا برابط. من يقرأها يتحدد بالدور وبالسجل نفسه.
+No record opened to single people,لا يوجد سجل مفتوح لأشخاص بعينهم

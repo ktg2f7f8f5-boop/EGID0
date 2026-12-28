@@ -166,11 +166,20 @@ def after_request(response=None, request=None):
     doctype, name, doc = _aimed_at(request.path, form)
     if response.status_code < 400:
         _hidden(doctype, name, _answer(response).get("message"), request.path)
-    elif not getattr(frappe.local, "egid_refusals", None) and (request.method not in ("GET", "HEAD", "OPTIONS")) and (doctype in MONEY or _step(form.get("cmd") or request.path)):
+    elif not getattr(frappe.local, "egid_refusals", None) and (request.method not in ("GET", "HEAD", "OPTIONS")) and (doctype in MONEY or _step(form.get("cmd") or request.path) or _beside_money(doctype, name, form)):
         answer = _answer(response)
         record(f"HTTP {response.status_code}", _said(answer) or response.status, record_type=doctype, record_name=name, doc=doc)
     if getattr(frappe.local, "egid_refusals", None):
         response.headers["X-Frappe-Request-Id"] = request_id()
+
+
+def _beside_money(doctype, name, form):
+    """The paper behind a payment, or a share of it: Frappe refuses some of these before a guard of ours is asked."""
+    if doctype == "File" and name:
+        from egid_core.papers import supports
+
+        return (supports(frappe.db.get_value("File", name, "file_url")) or [None])[0] in MONEY
+    return doctype in ("DocShare", "Document Share Key") and (form.get("share_doctype") or form.get("reference_doctype")) in MONEY
 
 
 def after_job(method=None, kwargs=None, result=None, transaction_type=None):

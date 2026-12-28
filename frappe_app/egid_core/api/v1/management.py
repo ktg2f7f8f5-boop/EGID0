@@ -154,6 +154,7 @@ def get_management_report(from_date, to_date):
 
 def _readiness():
     from egid_core.api.v1.account_security import _email_ready, _sms_ready
+    from egid_core.papers import opened
     from egid_core.site_code import written_on_the_site
 
     return [
@@ -161,6 +162,7 @@ def _readiness():
         ("SMS company", _sms_ready()),
         ("Two-step sign-in for staff", bool(frappe.db.get_single_value("System Settings", "enable_two_factor_auth"))),
         ("No code written on the running site", not written_on_the_site()),
+        ("No record opened to single people", not opened()),
         ("Company record", bool(frappe.get_all("Company", limit=1))),
     ]
 

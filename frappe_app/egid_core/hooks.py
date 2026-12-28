@@ -100,7 +100,8 @@ scheduler_events = {
 
 doc_events = {
     # Covers every upload route, including Frappe's own upload_file endpoint.
-    "File": {"before_insert": "egid_core.security.restrict_file_upload"},
+    "File": {"before_insert": "egid_core.security.restrict_file_upload", "before_validate": "egid_core.papers.keep", "on_trash": "egid_core.papers.keep"},
+    **dict.fromkeys(("DocShare", "Document Share Key"), {"validate": "egid_core.papers.no_share"}),
     # A new language for the site dictionary reaches visitors at once.
     "Translation": {"on_update": ["egid_core.site_content.on_translation", "egid_core.governance.record_save"],
                     "after_delete": ["egid_core.site_content.on_translation", "egid_core.governance.record_delete"]},
