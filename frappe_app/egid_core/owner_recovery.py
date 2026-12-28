@@ -112,7 +112,7 @@ def recover(action, account, operator, operator_password, reason, second=None, s
             except Refused:
                 raise
             except Exception as error:  # also a deadlock, a lock that nobody let go, or a file that cannot be stored
-                _refuse(account, operator, f"it stopped before its end ({type(error).__name__}: {str(error)[:160]}). Look with check, and run the same command again")
+                _refuse(account, operator, f"it stopped before its end ({type(error).__name__}: {str(error)[:160]}). Look with check who is the owner now. If the change is not there, run the same command again")
     except LockTimeoutError:
         _refuse(account, operator, "another recovery is running. Look again when it is over")
 

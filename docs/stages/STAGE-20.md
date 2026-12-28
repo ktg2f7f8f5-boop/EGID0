@@ -107,7 +107,7 @@ Two people change the same thing, and the database lets one of them win. The oth
 |---|---|---|
 | The whole step is undone | after the error the connection only reads, until a full rollback. A write, a savepoint or a commit raises the error again | `test_whoever_swallows_it_still_stores_nothing`, `test_everything_of_the_step_is_undone` |
 | The person gets a clear answer | 409 "Somebody else changed the same thing in the same moment. Nothing of your step was stored. Look at the record again before you repeat it." Also when a function swallowed the error and answered that all went well | `test_the_answer_of_a_request`, `conflict_acceptance:answer` |
-| A lock that nobody let go in time (error 1205) undoes one statement only | a step about money stops for good all the same, whoever swallows the error. Other work goes on as its own code says | `test_a_step_about_money_does_not_go_on_after_a_lock_that_was_never_let_go` |
+| A lock that nobody let go in time (error 1205) undoes one statement only | a step that has written about money stops for good all the same, whoever swallows the error. Any other one stops when it is about to write about money, and otherwise goes on as its own code says | `test_a_step_about_money_does_not_go_on_after_a_lock_that_was_never_let_go`, `test_money_is_not_written_after_a_lock_that_was_never_let_go` |
 | It is on record, with its reason | after the rollback, by the connection of its own that all refusals use, under `same_moment` | `test_the_refusal_is_on_record_once_and_only_after_the_rollback`, `answer`: 24 of 24 |
 | A record that cannot be written changes nothing | the refusal stands. The record waits in the file, or the log of the server says that it is missing | `test_a_record_that_cannot_be_written_changes_nothing`: three ways to break it |
 | No blind repetition | a request is never repeated. A job that lost while it wrote about money is not run again by itself. Other jobs are tried again by Frappe, from their beginning | `test_a_job_about_money_is_not_run_again_by_itself` |
@@ -184,8 +184,8 @@ Now each suite is run by `suite.sh`. It keeps the numbers of all jobs that are t
 |---|---|---|
 | `owner_upgrade_acceptance`: a confirmation from before is confirmed | a second person signs, because one person alone is refused now while somebody else could sign | stricter. That one person is refused is a check of its own |
 | `owner_role_acceptance`: the operator who is stopped in the meantime | has an account of their own, because a stopped account loses its session and later checks need the administrator's | no check changed |
-| `rights_acceptance` | the request is sent again after the limit is gone | one check more |
-| `test_replaced_functions` | the replaced way of sharing is gone from the table together with the function. While a task is made, the question about the owner gets the true answer instead | no. The cases are the same and one is new: whoever is signed in is never meant |
+| `rights_acceptance` | the request is sent again after the limit is gone | the number is the same. One check is replaced by a stricter one |
+| `test_replaced_functions` | the replaced way of sharing is gone from the table together with the function. While a task is made, the question about the owner gets the true answer instead | no. One case is new: whoever is signed in is never meant. That other records are still shared is checked in `owner_identity_acceptance` now |
 
 ### Every line taken out of a test that existed before
 
@@ -194,7 +194,7 @@ Now each suite is run by `suite.sh`. It keeps the numbers of all jobs that are t
 | File | What was taken out | What stands there now | Is a check weaker? |
 |---|---|---|---|
 | `deal_attack_`, `payment_`, `tenant_acceptance` | the confirmation of a synthetic person, written with `money_seats.store` (3 places, no check) | `owners.seated`, which also names the owner in the file | no check changed |
-| `deal_attack_acceptance` | an administrator changes the owner's password, `assert answer.ok` | the password is written into the table, and the attack goes on from there. The request itself must be refused with 403: `owner_role_acceptance`, `takeover_acceptance` | no. What had to succeed before must fail now |
+| `deal_attack_acceptance` | the scene sets the owner's password with a request, `assert answer.ok` | the scene writes it into the table. The request itself must be refused with 403: `owner_role_acceptance`, `takeover_acceptance` | no. What had to succeed before must fail now |
 | `export_`, `template_acceptance` | a key for the owner, made in the normal way (no check) | the same key, made behind the guard | no check changed |
 | `messenger_acceptance` | another service for sign-in is opened, and the owner is told | opening it is refused with 403 and nothing is stored. A service that is only prepared is still told to the owner | stricter |
 | `rights_acceptance` | "without the limit the role comes back", expected yes | the administrator is asked again after the limit is gone, as before, and gets 403. The check of the limit before it is unchanged | the expectation is turned round, because the specification of this stage says so |
