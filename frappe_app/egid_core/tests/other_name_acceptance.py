@@ -116,6 +116,7 @@ class OtherNames(Exports):
         frappe.db.commit()
         got = self.admin.http.get(f"{BASE}/api/method/frappe.email.doctype.auto_email_report.auto_email_report.download", params={"name": own}, timeout=60)
         self.check("report: somebody else's report is downloaded", False, secret in got.text, f"{got.status_code} {_raw(got)[:100] if not got.ok else ''}")
+        self.check("report: somebody else's report is in my list", False, own in self.admin.call("frappe.client.get_list", "GET", doctype="Auto Email Report", limit_page_length=0).text)
         moved = self.admin.record("Auto Email Report", own, "PUT", json={"email_to": self.admin.email})
         frappe.db.rollback()
         self.check("report: somebody else's report is sent to me", False, frappe.db.get_value("Auto Email Report", own, "email_to") == self.admin.email, moved.status_code)

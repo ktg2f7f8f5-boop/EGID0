@@ -932,6 +932,21 @@ class Acceptance:
             self.check(f"{who} portal shows its own work", kept[mine]["records"][1][1] in portal.text, portal.status_code)
             self.check(f"{who} portal hides the other", f"{SECRET} {other}" not in portal.text, portal.status_code)
 
+    def h01(self):
+        """What every answer carries, and whose requests are counted together."""
+        import hashlib
+
+        answer = requests.get(BASE + "/login", timeout=30)
+        for name, value in (("X-Content-Type-Options", "nosniff"), ("X-Frame-Options", "SAMEORIGIN"), ("Referrer-Policy", "strict-origin-when-cross-origin"),
+                            ("Content-Security-Policy", "frame-ancestors 'self'"), ("Permissions-Policy", "camera=()")):
+            self.check(f"an answer carries {name}", value in answer.headers.get(name, ""), answer.headers.get(name))
+        last = "203.0.113." + str(secrets.randbelow(200) + 20)
+        counted = lambda address: cint(frappe.cache.eval("return redis.call('GET', KEYS[1])", 1, frappe.cache.make_key("egid:shield:ip:" + hashlib.sha256(address.encode()).hexdigest())))
+        before, written = counted(last), [f"198.51.100.{number}" for number in range(1, 5)]
+        for address in written:
+            requests.get(BASE + "/api/method/ping", timeout=30, headers={"X-Forwarded-For": f"{address}, {last}"})
+        self.check("four requests of one visitor who writes four addresses count as four of one", counted(last) - before == 4 and not any(map(counted, written)), counted(last) - before)
+
     def l01(self):
         """A two-step code signs in once, and an address that the visitor writes is not believed."""
         import pyotp
@@ -1103,7 +1118,7 @@ def run():
     for number in range(1, 17):
         suite.case = f"T{number:02d}" if number < 16 else "T15-06"
         getattr(suite, suite.case.lower().replace("-", "_"))()
-    for case in [f"S{number:02d}" for number in range(1, 14)] + ["V01", "C01", "L01", "D01"]:
+    for case in [f"S{number:02d}" for number in range(1, 14)] + ["V01", "C01", "H01", "L01", "D01"]:
         suite.case = case
         suite.fresh_minute()
         getattr(suite, suite.case.lower())()

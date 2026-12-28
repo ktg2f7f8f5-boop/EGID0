@@ -96,6 +96,17 @@ class Refusals(Attacks):
             answer = actor.call("frappe.desk.doctype.bulk_update.bulk_update.submit_cancel_or_update_docs", doctype="Journal Entry", docnames=json.dumps([doc.name]), action="submit")
             rows = [row for row in self.records() if row.record_name == doc.name]
             self.check(f"HTTP bulk action by {name}: Frappe answers {answer.status_code}, and it is recorded", (rules, 1), ({row.rule for row in rows}, len(rows)))
+        # Twenty at once are not done in the request but by a worker, and nobody sees its answer.
+        from frappe.utils.background_jobs import execute_job
+
+        self.records()
+        frappe.set_user(reader.email)
+        try:
+            execute_job(frappe.local.site, "frappe.desk.doctype.bulk_update.bulk_update._bulk_action", None, "bulk", {"doctype": "Journal Entry", "docnames": [doc.name], "action": "submit", "data": None}, user=reader.email, is_async=False)
+        finally:
+            frappe.set_user("Administrator")
+        rows = [row for row in self.records() if row.record_name == doc.name]
+        self.check("a bulk action that a worker does is recorded too", [("bulk action", reader.email)], [(row.rule, row.user) for row in rows])
         self.records()
         answer = first.call("frappe.client.bulk_update", docs=json.dumps([{"doctype": "Journal Entry", "docname": doc.name, "voucher_type": "No Such Kind"}, {"doctype": "Journal Entry", "docname": "No Such Entry"}]))
         rows = [(row.rule, row.record_name) for row in self.records()]

@@ -11,7 +11,9 @@ from egid_core.tests.payment_acceptance import _raw
 from egid_core.tests.template_acceptance import Templates
 from egid_core.tests.tenant_acceptance import Actor
 
-PARTS = ("opened", "shut_out", "lawful")
+PARTS = ("opened", "older", "shut_out", "lawful")
+MESSAGES = ("EGID Request Message", "EGID Company Message", "EGID Client Requirement")
+MONEY_RECORDS = ("EGID Payment Release", "EGID Supplier Payment", "EGID Brokerage Commission", "EGID Brokerage Payment Receipt", "EGID Consultation Payment Receipt")
 SEAT, CHANGE = "EGID Money Seat", "EGID Supplier Change"
 MANAGER = "frappe.core.page.permission_manager.permission_manager."
 
@@ -58,6 +60,42 @@ class Rights(Templates):
         frappe.db.rollback()
         self.closed("right: a new role with a harmless name", answer, made.ok and frappe.db.exists("Custom DocPerm", {"role": role}))
 
+    def older(self):
+        """Lines of rights that are there already, from before the update: records of money ask for the role by name as well."""
+        secret = "O" + frappe.generate_hash(length=12)
+        for doctype in MONEY_RECORDS:
+            field = next(field.fieldname for field in frappe.get_meta(doctype).fields if field.fieldtype in ("Data", "Small Text", "Text") and not field.permlevel)
+            frappe.get_doc({"doctype": doctype, "name": secret, field: secret}).db_insert()
+            frappe.get_doc({"doctype": "Custom DocPerm", "parent": doctype, "role": "System Manager", "permlevel": 0, "read": 1}).db_insert()
+        frappe.db.commit()
+        frappe.clear_cache()
+        for doctype in MONEY_RECORDS:
+            answer = self.admin.record(doctype, secret)
+            self.check(f"older right: the administrator opens {doctype}", (403, False), (answer.status_code, secret in answer.text and doctype not in answer.text), _raw(answer)[:120])
+            frappe.db.delete(doctype, {"name": secret})
+        frappe.get_doc({"doctype": "Custom DocPerm", "parent": "Report", "role": "System Manager", "permlevel": 0, "read": 1}).db_insert()
+        frappe.db.commit()
+        frappe.clear_cache()
+        listed = self.admin.call("frappe.client.get_list", "GET", doctype="Report", fields='["ref_doctype", "report_type"]', limit_page_length=0)
+        rows = listed.json().get("message") or [] if listed.ok else []
+        email = self._user("EGID Project Manager")
+        frappe.db.commit()
+        both = Actor("manager", email, self.password)
+        for doctype in MESSAGES:
+            field = next(field.fieldname for field in frappe.get_meta(doctype).fields if field.fieldtype in ("Data", "Small Text", "Text", "Long Text") and not field.permlevel)
+            frappe.get_doc({"doctype": doctype, "name": secret, field: secret}).db_insert()
+        frappe.db.commit()
+        lists = lambda: [doctype for doctype in MESSAGES if secret in both.call("frappe.client.get_list", "GET", doctype=doctype, limit_page_length=0).text]
+        self.check("scene: a project manager lists the messages and needs of clients", list(MESSAGES), lists())
+        frappe.get_doc({"doctype": "Has Role", "parent": email, "parenttype": "User", "parentfield": "roles", "role": "EGID Finance Officer"}).db_insert()
+        frappe.db.commit()
+        frappe.clear_cache(user=email)
+        self.check("two roles that may not be together list none of them", [], lists())
+        for doctype in MESSAGES:
+            frappe.db.delete(doctype, {"name": secret})
+        self.check("older right: reports on money, or with their own query, are not in the administrator's list", (True, []), (listed.ok, [row for row in rows if row["ref_doctype"] == "Payment Entry" or row["report_type"] in ("Query Report", "Script Report")][:3]))
+        self.as_before()
+
     def shut_out(self):
         owner = Actor("Owner", self.people["Owner"], self.password)
         name = self.waiting()
@@ -100,6 +138,17 @@ class Rights(Templates):
         answer = self.admin.record("Role", "EGID Read Only Auditor", "DELETE")
         frappe.db.rollback()
         self.closed("shut out: the role of the auditor is deleted", answer, not frappe.db.exists("Role", "EGID Read Only Auditor"))
+        answer = self.admin.call("frappe.client.rename_doc", doctype="Role", old_name="EGID Read Only Auditor", new_name="Harmless " + frappe.generate_hash(length=5))
+        frappe.db.rollback()
+        self.closed("shut out: the role of the auditor gets another name", answer, not frappe.db.exists("Role", "EGID Read Only Auditor"))
+        line = frappe.db.get_value("Custom DocPerm", {"parent": "Payment Entry", "role": "EGID Finance Officer", "permlevel": 0}, "*", as_dict=True)
+        answer = self.admin.record("Custom DocPerm", line.name, "DELETE")
+        frappe.db.rollback()
+        gone = not frappe.db.exists("Custom DocPerm", line.name)
+        if gone:
+            frappe.get_doc({"doctype": "Custom DocPerm", **line}).db_insert()
+            frappe.db.commit()
+        self.closed("shut out: finance loses the line of rights for a payment", answer, gone)
         kept = frappe.get_all("Custom DocPerm", {"parent": "Payment Entry"}, "*")
         answer = self.admin.call(MANAGER + "reset", doctype="Payment Entry")
         frappe.db.rollback()
