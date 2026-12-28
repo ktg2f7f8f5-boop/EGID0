@@ -1,0 +1,143 @@
+"""No code is written on the running site, and nobody changes what a page of money shows.
+
+A script in a form runs in the browser of whoever opens it, with that person's session and confirmed account. A setting can write into a record in the middle of somebody else's step.
+Either way one administrator would approve in the owner's name. So code comes with a reviewed version of the application, and the running site refuses it from everybody.
+Whoever holds the server can still do it there: bench migrate, bench console, or `egid_allow_site_code` in the server's own settings.
+"""
+import html
+import json
+import re
+
+import frappe
+from frappe import _
+
+from egid_core.security import recorded
+
+RUNS = {"js", "javascript", "python"}  # the language of a Code field
+# Code that its field does not call code. The rest is found by the kind of field, also in later versions of Frappe.
+ALSO_RUNS = {
+    ("DocType Layout", "client_script"), ("Navbar Item", "action"), ("Webhook", "request_url"), ("Website Script", "javascript"), ("Web Form", "client_script"), ("Web Page", "javascript"),
+    ("Website Theme", "js"), ("Server Script", "script"), ("Report", "query"), ("Form Tour Step", "next_step_condition"),
+    # Templates are programs too: what they put together cannot be read beforehand.
+    ("Print Format", "html"), ("Print Format", "raw_commands"), ("Print Format Field Template", "template"), ("Web Template", "template"), ("Address Template", "template"),
+}
+FILTERS = {("Number Card", "dynamic_filters_json"), ("Dashboard Chart", "dynamic_filters_json"), ("Workspace Shortcut", "stats_filter"), ("Workspace Quick List", "quick_list_filter")}
+KNOWN_FILTER = re.compile(r"frappe\.defaults\.get_(user_default|global_default|default)\((['\"])[\w ]+\2\)")
+# Records that everybody's pages are made of. Their texts are read for hidden code.
+PAGE_MODULES = {"Website", "Printing", "Custom", "Studio"}
+PAGES = {"Workspace", "Number Card", "Dashboard Chart", "Custom HTML Block", "Form Tour", "Onboarding Step", "Module Onboarding", "Custom Icon", "Translation", "Navbar Settings", "DocType", "Report",
+         "Email Template", "Address Template", "Terms and Conditions", "Desktop Icon", "Workspace Sidebar"}
+NOT_PAGES = {"Web Page View", "Discussion Reply", "Discussion Topic", "Personal Data Deletion Request", "Personal Data Download Request"}
+TEXTS = {"Code", "HTML Editor", "Markdown Editor", "Text Editor", "Text", "Long Text", "Small Text", "Data", "JSON"}
+ACTIVE = re.compile(r"<\s*/?\s*(script|object|embed|base)\b|<[^>]*[\s\"'/]on[a-z]{3,}\s*=|srcdoc\s*=|<\s*meta[^>]*http-equiv", re.I | re.S)
+SCHEME = re.compile(r"(javascript|vbscript|data:text/html)[:;,]", re.I)
+SIMPLE = re.compile(r"\{\{\s*(doc\.\w+|doc\.get_formatted\((['\"])\w+\2\)|_\((doc\.\w+|(['\"])[^'\"<>{}]*\4)\))\s*\}\}")
+MONEY_PAGES = {"Payment Entry", "Journal Entry", "Payment Request", "Payment Order", "Bank Account", "User"}
+WATCHED = {
+    "System Settings": ("enable_two_factor_auth", "two_factor_method", "bypass_2fa_for_retricted_ip_users", "bypass_restrict_ip_check_if_2fa_enabled", "deny_multiple_sessions", "session_expiry", "enable_password_policy",
+                        "minimum_password_score", "allow_consecutive_login_attempts", "allow_login_after_fail", "login_with_email_link", "allow_login_using_mobile_number", "allow_guests_to_upload_files"),
+    "Role": ("two_factor_auth",),
+}
+
+
+def _live():
+    """A request or a queued job. Installing, updating and the server's own console are the way for a reviewed version."""
+    flags = frappe.flags
+    return bool(getattr(frappe.local, "request", None) or getattr(frappe.local, "job", None)) and not (
+        flags.in_install or flags.in_migrate or flags.in_patch or flags.in_setup_wizard or frappe.conf.egid_allow_site_code)
+
+
+def _ours(doctype):
+    return bool(doctype) and str(frappe.db.get_value("DocType", doctype, "module", cache=True) or "").startswith("EGID")
+
+
+def _no_code():
+    frappe.throw(_("No code is written on the running site, and no automatic connection to the outside. Both come with a reviewed version of the application."), frappe.PermissionError)
+
+
+def _no_other_page():
+    frappe.throw(_("What a page of money shows, and what is written into it, changes only with a reviewed version of the application."), frappe.PermissionError)
+
+
+def hidden_code(text):
+    """Would a browser run something in this text? Read as it stands, with its entities solved, and with its simple placeholders taken out."""
+    text = str(text or "")
+    try:
+        text += "\n" + json.dumps(json.loads(text), ensure_ascii=False).replace("\\", "")
+    except ValueError:
+        pass
+    text += "\n" + html.unescape(html.unescape(text))
+    text += "\n" + SIMPLE.sub("", text)
+    return bool(ACTIVE.search(text) or SCHEME.search(re.sub(r"[\x00-\x20]", "", text)))
+
+
+def _program(row, field, value):
+    """Is this value code by the nature of its field?"""
+    place = (row.doctype, field.fieldname)
+    if place in FILTERS:
+        try:
+            given = json.loads(value)
+        except ValueError:
+            return True
+        if place[1] != "dynamic_filters_json":
+            return False
+        values = given.values() if isinstance(given, dict) else [part[3] if isinstance(part, list) and len(part) > 3 else part for part in given or []]
+        return any(not KNOWN_FILTER.fullmatch(str(one)) for one in values)
+    return place in ALSO_RUNS or field.fieldtype == "Code" and str(field.options or "").strip().lower() in RUNS or str(value).lstrip().startswith("eval:") and (
+        field.fieldname.endswith("depends_on") or row.doctype == "Property Setter")
+
+
+@recorded
+def site_code(doc, method=None):
+    """validate, for every record: code, hidden code, and settings that reach into a payment."""
+    if not _live() or _ours(doc.doctype):
+        return
+    before = doc.get_doc_before_save() if not doc.is_new() else None
+    page = doc.doctype not in NOT_PAGES and (doc.doctype in PAGES or doc.meta.module in PAGE_MODULES)
+    rows = [doc, *doc.get_all_children()]
+    old = {(row.doctype, field.fieldname, str(row.get(field.fieldname))) for row in ([before, *before.get_all_children()] if before else ()) for field in row.meta.fields if row.get(field.fieldname)}
+    for row in rows:
+        for field in row.meta.fields:
+            value = field.fieldtype in TEXTS and row.get(field.fieldname)
+            if not value or (row.doctype, field.fieldname, str(value)) in old:
+                continue
+            if _program(row, field, value) or page and hidden_code(value):
+                _no_code()
+            if page and field.fieldname in ("html", "format_data", "options") and ("{%" in str(value) or "{{" in SIMPLE.sub("", str(value))) and "<" in str(value):
+                _no_code()
+    _settings(doc)
+
+
+def _settings(doc):
+    amount_in_words = (doc.get("doc_type"), doc.get("field_name"), doc.get("property")) == ("Payment Entry", "in_words", "hidden")  # ERPNext's own switch in Global Defaults
+    if doc.doctype == "Property Setter" and (_ours(doc.doc_type) or doc.doc_type in MONEY_PAGES) and not amount_in_words:
+        _no_other_page()
+    if doc.doctype == "Custom Field" and _ours(doc.dt) or doc.doctype in ("Workflow", "DocType Layout") and (_ours(doc.document_type) or doc.document_type in MONEY_PAGES):
+        _no_other_page()
+    if doc.doctype == "Notification" and doc.set_property_after_alert and (_ours(doc.document_type) or doc.document_type in MONEY_PAGES):
+        _no_other_page()
+    if doc.doctype == "Automation Flow" and (_ours(doc.document_type) or doc.document_type in MONEY_PAGES or doc.run_as in ("Triggering User", "Document Owner") or doc.automation_user != frappe.session.user):
+        frappe.throw(_("What a page of money shows, and what is written into it, changes only with a reviewed version of the application. An automation on other records works only in the name of the person who writes it."), frappe.PermissionError)
+
+
+def written_on_the_site():
+    """What was written before this rule, for the owner's list: it still runs, and somebody has to read it."""
+    found = [f"Client Script {name}" for name in frappe.get_all("Client Script", {"enabled": 1}, pluck="name")]
+    found += [f"Webhook {name}" for name in frappe.get_all("Webhook", {"enabled": 1}, pluck="name")]
+    found += [f"Server Script {name}" for name in frappe.get_all("Server Script", {"disabled": 0}, pluck="name")]
+    found += [f"Custom HTML Block {row.name}" for row in frappe.get_all("Custom HTML Block", fields=["name", "script"]) if row.script]
+    found += [f"Notification {row.name}" for row in frappe.get_all("Notification", {"enabled": 1, "set_property_after_alert": ["is", "set"]}, ["name", "document_type"]) if _ours(row.document_type) or row.document_type in MONEY_PAGES]
+    found += [f"Workflow {row.name}" for row in frappe.get_all("Workflow", {"is_active": 1}, ["name", "document_type"]) if _ours(row.document_type) or row.document_type in MONEY_PAGES]
+    return found
+
+
+def protection_changed(doc, method=None):
+    """on_update of the system settings and of a role: a weaker sign-in is on record, and the owner is told."""
+    before = doc.get_doc_before_save()
+    changes = {field: [before.get(field), doc.get(field)] for field in WATCHED[doc.doctype] if before and doc.meta.has_field(field) and str(before.get(field) or 0) != str(doc.get(field) or 0)}
+    if changes:
+        from egid_core.governance import _write
+        from egid_core.notices import _send, _staff
+
+        _write(doc, "State changed", changes)
+        _send(doc, _staff("EGID Owner"), "A sign-in protection was changed: {0}", ", ".join(doc.meta.get_label(field) for field in changes))
