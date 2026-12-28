@@ -47,6 +47,7 @@ Every role tried to change every field in each state of the repaired kinds, and 
 - One run of 24 requests at the same moment stored 23 and gave one error 500. It ran beside two other suites on a development site where every request notified about 2,800 synthetic accounts. The cause of that one error was **not recorded**. Alone, with old synthetic accounts switched off, 24 of 24 were stored. The check now prints the server's reason, and the clean environment decides.
 
 - The clean run on `cb7e757d` found five unit tests and one check of our bank accounts that failed. Two called the licence rules without a stored record, one let the same finance officer record and review, which is now refused, one listed the database reads in a fixed order, and the check counted notices before the commit that writes them. The rules stayed as they were, except that a licence without a stored record no longer ends in a program error. The officer who recorded the money is now tried and refused in that test too.
+- In the same run the new check left a published service behind, so the browser test counted 17 services in place of 16. The check now takes down what it published.
 - One unit test of projects failed on the development site with a deadlock, while other suites ran there. It passes alone, and the clean run did not show it.
 
 ## Every address, with other people's records

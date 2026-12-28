@@ -335,8 +335,16 @@ def run(part=None):
     frappe.local.conf.throttle_user_limit = 100000  # synthetic accounts, in this process only
     suite = Reviews()
     suite.prepare()
-    for name in [part] if part else PARTS:
-        getattr(suite, {"lawful": "run_lawful"}.get(name, name))() if name in ("lawful", "same_moment") else suite.run_attacks(getattr(suite, name), name in RECORDED)
+    try:
+        for name in [part] if part else PARTS:
+            getattr(suite, {"lawful": "run_lawful"}.get(name, name))() if name in ("lawful", "same_moment") else suite.run_attacks(getattr(suite, name), name in RECORDED)
+    finally:
+        frappe.db.rollback()
+        mine = {"owner": ["in", list(suite.people.values())]}  # the public pages show again what they showed before
+        frappe.db.set_value(SERVICE, mine, "publication_status", "Archived")
+        frappe.db.set_value(ITEM, mine, "published", 0)
+        frappe.db.commit()
+        frappe.clear_cache()
     print(f"review checks {suite.checks} failed {suite.failed}")
     if suite.failed:
         raise SystemExit("Attacks on the earlier stages failed")
