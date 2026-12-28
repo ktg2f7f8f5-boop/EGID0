@@ -71,7 +71,8 @@ Frappe stops a few of these ways by itself, on the base commit too: a profile me
 | 4. Sessions and jobs end with the confirmation | done | `owner_identity.py:161`, `owner_identity.py:308` | `sessions` `queued` `replay` |
 | 5. Recovery on the server only, two signatures, backup, snapshots | done | `owner_recovery.py:94` | `recovery` |
 | 5. A sole owner is never locked out | done | `owner_recovery.py:94`, `--alone` | `recovery`: also with a forgotten password, a lost phone, a damaged file and no owner at all |
-| 5. Tamper-evident record | done | `owner_recovery.py:238`, `owner_recovery.py:252` | `test_a_changed_or_missing_recovery_record_shows` |
+| 5. Tamper-evident record | done | `owner_recovery.py:238`, `owner_recovery.py:267` | `test_a_changed_or_missing_recovery_record_shows` |
+| 5. A damaged record of an earlier recovery is named, and stops no later one | done | `owner_recovery.py`, `_read_entry` | `test_a_damaged_recovery_record_is_named_and_stops_no_recovery` |
 | 5. A copy outside the server | **deferred** | [stage 5](STAGE-05.md) | the owner arranges the storage |
 | Review: old rows stay dead | done, one gap named below | `owner_identity.py:161`, `owner_identity.py:186` | `replay` |
 | Review: exactly one owner | done | `owner_identity.py:110`, `owner_recovery.py:145` | `recovery` (two recoveries at once) |

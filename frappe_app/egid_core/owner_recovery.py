@@ -242,19 +242,34 @@ def integrity(entry, previous):
 
 def _entries():
     rows = frappe.get_all("EGID Governance Log", {"record_type": "User", "action": "State changed", "changes": ["like", '%"owner_recovery"%']}, ["name", "changes"], order_by="creation asc, name asc", limit=0)
-    return [(row.name, json.loads(row.changes)["owner_recovery"]) for row in rows]
+    return [(row.name, _read_entry(row.changes)) for row in rows]
+
+
+def _read_entry(text):
+    """A record that somebody damaged reads as an empty one. The check names it, and it never stops the only way back."""
+    try:
+        entry = json.loads(text)["owner_recovery"]
+        return entry if isinstance(entry, dict) else {}
+    except (ValueError, KeyError, TypeError):
+        return {}
+
+
+def _kept(entry):
+    kept = entry.get("integrity")
+    return kept if isinstance(kept, dict) and isinstance(kept.get("seal"), str) else {}
 
 
 def _last_integrity():
-    return next((entry["integrity"]["seal"] for _name, entry in reversed(_entries())), None)
+    entries = _entries()
+    return _kept(entries[-1][1]).get("seal") if entries else None
 
 
 def broken_records():
     """Recoveries whose record was changed behind the application, or whose neighbour is missing."""
     broken, previous = [], None
     for name, entry in _entries():
-        kept = entry.get("integrity") or {}
-        if kept.get("after") != previous or not hmac.compare_digest(kept.get("seal") or "", integrity(entry, kept.get("after"))["seal"]):
+        kept = _kept(entry)
+        if kept.get("after") != previous or not hmac.compare_digest(kept.get("seal", "").encode(), integrity(entry, kept.get("after"))["seal"].encode()):
             broken.append(name)
         previous = kept.get("seal")
     return broken

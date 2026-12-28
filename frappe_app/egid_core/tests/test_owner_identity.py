@@ -1,4 +1,5 @@
 import gc
+import json
 import sys
 from unittest.mock import patch
 
@@ -260,3 +261,25 @@ class TestOwnerIdentity(IntegrationTestCase):
         for label, entries, wanted in (("whole", [first, second], []), ("changed", [{**first, "reason": "other"}, second], ["a"]), ("the first one is gone", [second], ["a"])):
             with self.subTest(label=label), patch.object(recovery, "_entries", return_value=list(zip("ab", entries, strict=False))):
                 self.assertEqual(recovery.broken_records(), wanted)
+
+    def test_a_damaged_recovery_record_is_named_and_stops_no_recovery(self):
+        """Read from the real table. The next record begins the chain again, and only the damaged one is named."""
+        from egid_core import owner_recovery as recovery
+
+        for damage in ('{"owner_recovery": {"step": "restore"}}', '{"owner_recovery": {"integrity": "x"}}', '{"owner_recovery": {"integrity": {"seal": 7}}}', '{"owner_recovery": {"integrity": {"after": null, "seal": "\u00e9"}}}',
+                       '{"owner_recovery": ["x"]}', '{"owner_recovery"', '{"other": "\"owner_recovery\""}'):
+            with self.subTest(damage=damage):
+                frappe.db.savepoint("egid_records")
+                frappe.db.delete("EGID Governance Log", {"changes": ["like", '%"owner_recovery"%']})  # what older test runs left. It comes back below
+                written = []
+                for changes in (damage, None):
+                    if not changes:
+                        entry = {"step": "restore", "reason": "the next one"}
+                        entry["integrity"] = recovery.integrity(entry, recovery._last_integrity())
+                        changes = json.dumps({"owner_recovery": entry})
+                    row = frappe.get_doc({"doctype": "EGID Governance Log", "record_type": "User", "record_name": self.owner, "action": "State changed", "changes": changes})
+                    row.name = f"damaged-{len(written)}-{frappe.generate_hash(length=8)}"
+                    row.db_insert()
+                    written.append(row.name)
+                self.assertEqual(recovery.broken_records(), written[:1])
+                frappe.db.rollback(save_point="egid_records")
