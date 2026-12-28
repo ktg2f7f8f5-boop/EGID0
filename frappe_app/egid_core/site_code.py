@@ -136,6 +136,7 @@ def unchecked(doc, method=None):
 
 
 def _settings(doc):
+    _rights(doc)
     if doc.doctype == "Package Import":
         _no_code()
     if doc.doctype in TELLS and (_ours(doc.document_type) or doc.document_type in MONEY_PAGES):
@@ -153,6 +154,47 @@ def _settings(doc):
         _no_other_page()
     if doc.doctype == "Automation Flow" and (_ours(doc.document_type) or doc.document_type in MONEY_PAGES or doc.run_as in ("Triggering User", "Document Owner") or doc.automation_user != frappe.session.user):
         frappe.throw(_("What a page of money shows, and what is written into it, changes only with a reviewed version of the application. An automation on other records works only in the name of the person who writes it."), frappe.PermissionError)
+
+
+# -- who may do what ----------------------------------------------------------------------------------------------
+def _governed(doctype):
+    from egid_core.refusals import MONEY
+
+    return _ours(doctype) or doctype in MONEY
+
+
+def _no_other_rights():
+    frappe.throw(_("Who may do what on the records of EGID and of money changes only with a reviewed version of the application. One line here can also take a right away from everybody else."), frappe.PermissionError)
+
+
+def _rights(doc):
+    if doc.doctype == "Custom DocPerm" and _governed(doc.parent):
+        _no_other_rights()
+    if doc.doctype == "Role" and str(doc.name).startswith("EGID ") and doc.disabled:
+        _no_other_rights()
+    # A limit to single records hides the others, and nobody notices what is missing.
+    if doc.doctype == "User Permission" and any(role.startswith("EGID ") and role != "EGID Client" for role in frappe.get_roles(doc.user)):
+        _no_other_rights()
+
+
+@recorded
+def rights_kept(doc, method=None, *args):
+    """on_trash and before_rename: a line of rights, or a role, does not disappear."""
+    if _live() and (doc.doctype == "Custom DocPerm" and _governed(doc.parent) or doc.doctype == "Role" and str(doc.name).startswith("EGID ")):
+        _no_other_rights()
+
+
+@frappe.whitelist()
+def reset_rights(doctype: str):
+    """In place of the button of Frappe, which goes back to the rights of ERPNext without asking any record."""
+    from frappe.core.page.permission_manager.permission_manager import reset
+
+    if _governed(doctype):
+        from egid_core.refusals import record
+
+        record("rights", "the rights of a governed record were to be reset", record_type=doctype)
+        _no_other_rights()
+    return reset(doctype)
 
 
 def written_on_the_site():

@@ -118,7 +118,9 @@ doc_events = {
                     "after_delete": ["egid_core.site_content.on_translation", "egid_core.governance.record_delete"]},
     # Code comes with a reviewed version of the application, never from a form of the running site.
     "*": {"before_validate": "egid_core.site_code.unchecked", "validate": "egid_core.site_code.site_code"},
-    **dict.fromkeys(("System Settings", "Role", "Social Login Key", "LDAP Settings", "SMS Settings", "Email Account"), {"on_update": "egid_core.site_code.protection_changed"}),
+    **dict.fromkeys(("System Settings", "Social Login Key", "LDAP Settings", "SMS Settings", "Email Account"), {"on_update": "egid_core.site_code.protection_changed"}),
+    "Role": {"on_update": "egid_core.site_code.protection_changed", **dict.fromkeys(("on_trash", "before_rename"), "egid_core.site_code.rights_kept")},
+    "Custom DocPerm": dict.fromkeys(("on_trash", "before_rename"), "egid_core.site_code.rights_kept"),
     # A stopped account keeps no open session.
     "User": {"validate": ["egid_core.account_phone.normalize_user_phone", "egid_core.account_sessions.before_account_enabled"],
              "on_update": "egid_core.account_sessions.after_account_change",
@@ -166,7 +168,8 @@ before_login = ["egid_core.sign_in_guard.set_visitor_address"]
 on_login = ["egid_core.sign_in_guard.use_code_once"]
 on_session_creation = ["egid_core.account_sessions.after_sign_in", "egid_core.money_seats.after_sign_in"]
 # A holder who changes the password with the old one keeps the right to move money.
-override_whitelisted_methods = {"frappe.core.doctype.user.user.update_password": "egid_core.api.v1.money_seats.update_password"}
+override_whitelisted_methods = {"frappe.core.doctype.user.user.update_password": "egid_core.api.v1.money_seats.update_password",
+                                 "frappe.core.page.permission_manager.permission_manager.reset": "egid_core.site_code.reset_rights"}
 before_request = ["egid_core.sign_in_guard.set_visitor_address", "egid_core.bot_shield.guard_request", "egid_core.account_sessions.guard_session", "egid_core.exports.guard_exports", "egid_core.templates.guard_templates"]
 auth_hooks = ["egid_core.bot_shield.guard_api_keys", "egid_core.account_sessions.guard_token"]
 before_job = ["egid_core.account_sessions.guard_job", "egid_core.templates.guard_templates"]

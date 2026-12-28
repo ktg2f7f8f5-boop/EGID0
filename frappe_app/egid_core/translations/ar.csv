@@ -2547,3 +2547,4 @@ The scheduled jobs of the site change only with a reviewed version of the applic
 "A template reads no record that its reader may not open, and changes nothing.",القالب لا يقرأ سجلًا لا يحق لقارئه فتحه، ولا يغيّر شيئًا.
 "Stored passwords, pages drawn from any text, and the switch of all outgoing mail are only for whoever holds the server.","كلمات السر المحفوظة، والصفحات المرسومة من أي نص، ومفتاح كل البريد الصادر، هي فقط لمن يحمل الخادم."
 Only records that you may open are compared.,تُقارَن فقط السجلات التي يحق لك فتحها.
+Who may do what on the records of EGID and of money changes only with a reviewed version of the application. One line here can also take a right away from everybody else.,صلاحيات سجلات EGID والأموال تتغير فقط مع إصدار مُراجَع من التطبيق. سطر واحد هنا قد يسحب الصلاحية من كل من سواه.
