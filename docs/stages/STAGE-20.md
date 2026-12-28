@@ -6,6 +6,8 @@
 
 This is not the release gate that is called Stage 8. That one is open.
 
+The owner's latest instruction is kept word for word in [MANDATE-20261228-CLOSURE.md](MANDATE-20261228-CLOSURE.md), and the state of the work in [RESUME.md](RESUME.md).
+
 ## A correction first
 
 An earlier report said that all GitHub checks of the pull requests #154 and #167 had passed. **That was wrong.** The workflow runs had passed. The separate check "CodeQL" stood on **failure** for both (check runs `161306902883` and `161653899106`, one new alert each), and both were merged with it. The script that decided about a merge read only the workflow runs. It now reads every check run of the commit.
@@ -95,6 +97,8 @@ Frappe stops a few of these ways by itself, on the base commit too: a profile me
 MariaDB tells the second of two requests that a row changed. The whole request is taken back, also what would have happened after the commit. Then the refusal is stored and answered with 403. Nothing goes on after the error (`whole_or_nothing`). `same_moment` runs two decisions on one confirmation three times, and two administrators who revoke at once twice.
 
 ## The database setting this depends on
+
+**Provisional.** Requiring `innodb_snapshot_isolation = OFF` is not the final decision. MariaDB 11.8 starts with ON, and support for ON is being built and tested first. What follows describes commit `cfb9f5e7`.
 
 | | |
 |---|---|
