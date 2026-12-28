@@ -157,7 +157,7 @@ on_login = ["egid_core.sign_in_guard.use_code_once"]
 on_session_creation = ["egid_core.account_sessions.after_sign_in", "egid_core.money_seats.after_sign_in"]
 # A holder who changes the password with the old one keeps the right to move money.
 override_whitelisted_methods = {"frappe.core.doctype.user.user.update_password": "egid_core.api.v1.money_seats.update_password"}
-before_request = ["egid_core.sign_in_guard.set_visitor_address", "egid_core.bot_shield.guard_request", "egid_core.account_sessions.guard_session"]
+before_request = ["egid_core.sign_in_guard.set_visitor_address", "egid_core.bot_shield.guard_request", "egid_core.account_sessions.guard_session", "egid_core.exports.guard_exports"]
 auth_hooks = ["egid_core.bot_shield.guard_api_keys", "egid_core.account_sessions.guard_token"]
 before_job = ["egid_core.account_sessions.guard_job"]
 after_job = ["egid_core.refusals.after_job", "egid_core.account_sessions.after_job"]
