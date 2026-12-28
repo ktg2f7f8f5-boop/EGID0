@@ -223,7 +223,7 @@ class SiteCode(Takeovers):
         self.made.append(("Role", role))
         try:
             for label, off in (
-                ("the system settings", lambda: self.admin.record("System Settings", "System Settings", "PUT", json={"enable_two_factor_auth": 0, "language": "ar", "time_zone": "Africa/Cairo"})),
+                ("the system settings", lambda: self.admin.record("System Settings", "System Settings", "PUT", json={"enable_two_factor_auth": 0, **_as_found()})),
                 ("EGID's own switch", lambda: self.admin.call("egid_core.api.v1.account_security.set_two_step", enabled=0)),
                 ("the role", lambda: self.admin.record("Role", role, "PUT", json={"two_factor_auth": 0})),
             ):
@@ -260,12 +260,16 @@ class SiteCode(Takeovers):
         ):
             answer = self.store(self.admin, doctype, values)
             self.check("lawful: " + label, True, answer.ok, "" if answer.ok else _raw(answer)[:200])
-        found = {field: frappe.db.get_single_value("System Settings", field) for field in ("language", "time_zone")}  # they are saved as they are. A new site may have none, and the form asks for them
         for doctype, field in (("System Settings", "session_expiry"), ("Website Settings", "disable_signup"), ("Accounts Settings", "delete_linked_ledger_entries"), ("Global Defaults", "disable_rounded_total")):
             now = frappe.db.get_single_value(doctype, field)
-            answer = self.store(self.admin, doctype, {field: now, **({"language": found["language"] or "en", "time_zone": found["time_zone"] or "Africa/Cairo"} if doctype == "System Settings" else {})}, doctype)
+            answer = self.store(self.admin, doctype, {field: now, **(_as_found() if doctype == "System Settings" else {})}, doctype)
             self.check(f"lawful: {doctype} are saved", True, answer.ok, "" if answer.ok else _raw(answer)[:200])
         self.check("lawful: a payment still reaches the owner and is approved", "Approved", frappe.db.get_value(RELEASE, self.move_release(self.reviewed(), "Approved"), "status"))
+
+
+def _as_found():
+    """The form of the settings asks for these. The language of the site stays, or every check after this one meets pages in another one."""
+    return {"language": frappe.db.get_single_value("System Settings", "language") or "en", "time_zone": frappe.db.get_single_value("System Settings", "time_zone") or "Africa/Cairo"}
 
 
 def run(part=None):
@@ -273,10 +277,12 @@ def run(part=None):
         frappe.throw("This check creates synthetic records and runs on disposable test sites only.")
     frappe.local.conf.throttle_user_limit = 10000
     frappe.set_user("Administrator")
+    language = _as_found()
     suite = SiteCode()
     suite.prepare()
     for name in [part] if part else PARTS:
         suite.run_part(name)
+    suite.check("this check leaves the site's language as it was", language, _as_found())
     print("site code checks", suite.count, "failed", len(suite.failed))
     if suite.failed:
         raise SystemExit("Open ways: " + "; ".join(suite.failed))

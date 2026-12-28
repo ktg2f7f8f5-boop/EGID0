@@ -29,7 +29,7 @@ One guard on every record, in [SITE_CODE.md](../security/SITE_CODE.md). After it
 
 - Some first attempts were refused because a required field was missing. They did not count as refused by the rule, and were completed.
 - The first version of the guard also stopped ERPNext's own switch for amounts in words. The lawful part found it.
-- **The clean run on `2b94fe66` failed in the browser test, and so may GitHub's on the same commit.** The lawful part of this check had saved the settings of the site in Arabic, so the sign-in page of the next check had no button "Continue". The clean site showed it: language `ar`, saved by an account of this check, and the page in Arabic. The check now saves the settings as it finds them. The product was not changed for this.
+- **The clean run on `2b94fe66` failed in the browser test, and so may GitHub's on the same commit.** The lawful part of this check had saved the settings of the site in Arabic, so the sign-in page of the next check had no button "Continue". The clean site showed it: language `ar`, saved by an account of this check, and the page in Arabic. The first correction, `bf952d29`, changed one of two places, and the clean run failed again. The check now saves the settings as it finds them in both, and tests that itself. The product was not changed for this.
 - Frappe itself cleans workspaces and translations. These are named so, and not counted as our rule.
 
 ## What stays open
