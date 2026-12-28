@@ -108,7 +108,14 @@ def site_code(doc, method=None):
     _settings(doc)
 
 
+TALKS = {"Flow Session", "Flow Session Message", "Flow Session Attachment", "Flow Run"}  # what an assistant writes while it works. The rest of the module says who it is, where it sends and in whose name
+
+
 def _settings(doc):
+    if doc.meta.module == "Flow" and doc.doctype not in TALKS:
+        _no_code()
+    if doc.doctype == "Auto Email Report" and doc.user != frappe.session.user:
+        frappe.throw(_("An automatic report works only in the name of the person who writes it."), frappe.PermissionError)
     amount_in_words = (doc.get("doc_type"), doc.get("field_name"), doc.get("property")) == ("Payment Entry", "in_words", "hidden")  # ERPNext's own switch in Global Defaults
     if doc.doctype == "Property Setter" and (_ours(doc.doc_type) or doc.doc_type in MONEY_PAGES) and not amount_in_words:
         _no_other_page()
@@ -128,7 +135,23 @@ def written_on_the_site():
     found += [f"Custom HTML Block {row.name}" for row in frappe.get_all("Custom HTML Block", fields=["name", "script"]) if row.script]
     found += [f"Notification {row.name}" for row in frappe.get_all("Notification", {"enabled": 1, "set_property_after_alert": ["is", "set"]}, ["name", "document_type"]) if _ours(row.document_type) or row.document_type in MONEY_PAGES]
     found += [f"Workflow {row.name}" for row in frappe.get_all("Workflow", {"is_active": 1}, ["name", "document_type"]) if _ours(row.document_type) or row.document_type in MONEY_PAGES]
+    found += [f"Flow Trigger {name}" for name in frappe.get_all("Flow Trigger", {"enabled": 1}, pluck="name")] + [f"Flow Provider {name}" for name in frappe.get_all("Flow Provider", {"enabled": 1}, pluck="name")]
+    found += [f"Auto Email Report {row.name}" for row in frappe.get_all("Auto Email Report", {"enabled": 1}, ["name", "user", "owner"]) if row.user != row.owner]
     return found
+
+
+# -- a report that works in somebody's name shows what that person may read ------------------------------------------
+def own_report(doc, ptype="read", user=None, debug=False):
+    return doc.is_new() or doc.user == (user or frappe.session.user)
+
+
+def own_report_query(user=None, doctype=None):
+    return f"`tabAuto Email Report`.`user` = {frappe.db.escape(user or frappe.session.user)}"
+
+
+def digest(doc, ptype="read", user=None, debug=False):
+    """The summary adds up the books without asking who reads it, so it is for those who may read the books."""
+    return bool(frappe.has_permission("GL Entry", "read", user=user or frappe.session.user))
 
 
 def protection_changed(doc, method=None):

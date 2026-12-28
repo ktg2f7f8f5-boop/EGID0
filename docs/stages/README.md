@@ -19,6 +19,7 @@ Raw results and backups are not in this public repository. Each file here names 
 | [11](STAGE-11.md) | Code and settings that act through somebody else | TESTED |
 | [12](STAGE-12.md) | The papers behind an approval, and records opened by a share | TESTED |
 | [13](STAGE-13.md) | The whole site in one download | TESTED |
+| [14](STAGE-14.md) | The site works in somebody else's name | TESTED |
 
 Number 08 is left out, so that nobody takes a file here for **Stage 8**, which is the release gate and is open.
 

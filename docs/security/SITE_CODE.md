@@ -16,6 +16,7 @@ The running site refuses these from everybody, `Administrator` included, and eac
 | Hidden code in texts of pages, print formats, letter heads, fields, templates | also with entities, inside JSON, or put together by a template |
 | Server scripts, and queries written as text | they run on the server |
 | Webhooks | they send records to the outside by themselves |
+| Assistants with an outside model ("Flow"): address, tools, triggers | they work with somebody's rights, and what they read leaves the site |
 | Other labels, hidden fields, conditions or sources in the forms of EGID, payments, bank accounts and users | the approver would see something else than what is approved |
 | A notification that writes into such a record, or a Frappe workflow on it | it acts in the middle of somebody else's step |
 | An automation that works in another person's name. Without a name, Frappe takes `Administrator` | the person is part of every approval |
