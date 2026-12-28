@@ -20,6 +20,8 @@ after_migrate = "egid_core.install.after_migrate"
 
 # Customer records are owner-scoped; authorized EGID staff use controlled queues.
 permission_query_conditions = {
+    "Version": "egid_core.exports.version_query",
+    "Deleted Document": "egid_core.exports.deleted_query",
     # Frappe lets every Desk account select any User; keep customer accounts need-to-know.
     "User": "egid_core.permissions.user_directory_query",
     "Report": "egid_core.permissions.erpnext_financial_report_query",
@@ -79,6 +81,7 @@ has_permission = {
     "EGID Consultation Payment Receipt": "egid_core.permissions.egid_finance_record_has_permission",
     # Deny customer access to staff timeline entries on customer-readable records.
     "Comment": "egid_core.permissions.egid_comment_has_permission",
+    **dict.fromkeys(("Version", "Deleted Document"), "egid_core.exports.trail_has_permission"),
 }
 
 add_to_apps_screen = [
@@ -157,7 +160,7 @@ on_login = ["egid_core.sign_in_guard.use_code_once"]
 on_session_creation = ["egid_core.account_sessions.after_sign_in", "egid_core.money_seats.after_sign_in"]
 # A holder who changes the password with the old one keeps the right to move money.
 override_whitelisted_methods = {"frappe.core.doctype.user.user.update_password": "egid_core.api.v1.money_seats.update_password"}
-before_request = ["egid_core.sign_in_guard.set_visitor_address", "egid_core.bot_shield.guard_request", "egid_core.account_sessions.guard_session"]
+before_request = ["egid_core.sign_in_guard.set_visitor_address", "egid_core.bot_shield.guard_request", "egid_core.account_sessions.guard_session", "egid_core.exports.guard_exports"]
 auth_hooks = ["egid_core.bot_shield.guard_api_keys", "egid_core.account_sessions.guard_token"]
 before_job = ["egid_core.account_sessions.guard_job"]
 after_job = ["egid_core.refusals.after_job", "egid_core.account_sessions.after_job"]
