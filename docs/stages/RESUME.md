@@ -3,7 +3,7 @@
 Updated with each finished item. The instruction it follows: [MANDATE-20261228-CLOSURE.md](MANDATE-20261228-CLOSURE.md).
 **Branch:** `security/p0-owner-role-protection-20261228`, from `90b6450bd17b59d8ea38740d3f0fc90376744287` of `EGID-UNIFIED-FRAPPE-CORE`. No pull request yet, nothing merged. **Stage 8:** `OPEN`. **`production_ready`:** `false`.
 
-**Phase:** 1 of 3, the owner protection (P0). **Last commit with code:** the one that brought this note. The suites it touches passed. The full run on it, in both configurations, is still to be read.
+**Phase:** 1 of 3, the owner protection (P0). **Last commit with code:** `e707d57eb0cefdbb482f8bc31877ba2630f00534`. It ran in full in both configurations of [STAGE-20.md](STAGE-20.md). It waits for the review by the owner.
 
 ## Done
 
@@ -14,14 +14,14 @@ Updated with each finished item. The instruction it follows: [MANDATE-20261228-C
 - Work behind a commit: what has to end, ends.
 - The application sets the database option of its own connections. This is a candidate, not the final policy.
 - Each guard of this stage taken out once, and noticed.
+- The last evidence archive, and a backup with a restore test.
 
 ## Remaining
 
 - [STAGE-21.md](STAGE-21.md), the price of an award, is a commit of its own behind P0. It needs `bench migrate`.
-- One full run in each configuration of [STAGE-20.md](STAGE-20.md) on the last commit with code. A result counts only if its file ends with the end mark and names that commit.
+- The review of P0 by the owner, and the decision on the database option. The two results are with the owner, kept apart.
 - Why another guard than the expected one answered on a new site: found. The expected one looked at a second setting of the same step, which a new site has switched on from the start. Now it looks at the step itself, with a test on such a site.
 - Rules for the older tests: only the scene may change, so that it makes a real bound owner. The checks on notices stay, and somebody with the role alone is told nothing. A direct write is reviewed and justified one by one, never just added to the list.
-- Backup with restore test, the last evidence archive, then the review by the owner.
 - Phase 2: the read-only audit of the whole project, with a register outside this repository.
 - Phase 3: design notes only, outside this repository.
 
