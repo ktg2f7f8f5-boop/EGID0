@@ -204,6 +204,7 @@ class Rights(Templates):
         self.check("lawful: rights on a record that is neither ours nor money", True, answer.ok, _raw(answer)[:160])
         answer = self.admin.record("User Permission", verb="POST", json={"user": self.admin.email, "allow": "Language", "for_value": "en", "apply_to_all_doctypes": 1})
         self.check("lawful: a person sees one language only", True, answer.ok, _raw(answer)[:160])
+        frappe.db.commit()  # this program looks again: the request above wrote after its last look
         frappe.db.delete("User Permission", {"user": self.admin.email})
         person = self.people["Finance Officer"]
         made = lambda **more: self.admin.record("Employee", verb="POST", json={"first_name": "Synthetic " + frappe.generate_hash(length=6), "gender": frappe.db.get_value("Gender", {}), "date_of_birth": "1990-01-01", "date_of_joining": "2026-01-01",

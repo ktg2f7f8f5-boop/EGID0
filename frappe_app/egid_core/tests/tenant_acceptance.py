@@ -685,6 +685,7 @@ class Acceptance:
 
         if email not in self.keys:
             key, secret = frappe.generate_hash(length=15), frappe.generate_hash(length=15)
+            frappe.db.commit()  # this program looks again: a sign-in before this wrote on the same account
             frappe.db.set_value("User", email, "api_key", key)
             set_encrypted_password("User", email, secret, "api_secret")
             frappe.db.commit()
