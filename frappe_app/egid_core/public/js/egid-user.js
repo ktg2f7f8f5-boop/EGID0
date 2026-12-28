@@ -12,10 +12,14 @@ const askForMoneySeat = (frm) => frappe.prompt([
 
 frappe.ui.form.on("User", {
   refresh(frm) {
-    if (frm.doc.name === frappe.session.user && ["EGID Owner", "EGID Finance Officer", "EGID Verification Officer", "EGID Brokerage Officer"].some((role) => frappe.user_roles.includes(role))) {
+    if (frm.doc.name === frappe.session.user && ["EGID Owner", "EGID Owner Unconfirmed", "EGID Finance Officer", "EGID Verification Officer", "EGID Brokerage Officer"].some((role) => frappe.user_roles.includes(role))) {
       frappe.call({ method: "egid_core.api.v1.money_seats.my_money_seat", type: "GET" }).then(({ message }) => {
         if (!message || !message.needed) return;
         frm.dashboard.add_indicator(__("Money: {0}", [__(message.status)]), message.status === "Confirmed" ? "green" : "orange");
+        if (message.owner && message.signed_in_with_password) frm.add_custom_button(__("Enter My Password Again"), () => frappe.prompt(
+          [{ fieldname: "password", fieldtype: "Password", label: __("Current Password"), reqd: 1, no_strength: 1 }],
+          (values) => frappe.call({ method: "egid_core.api.v1.money_seats.enter_password_again", type: "POST", freeze: true, args: values })
+            .then(() => frappe.show_alert({ message: __("You can change your sign-in for five minutes. Afterwards you sign in again."), indicator: "green" })), __("Enter My Password Again")));
         if (message.status !== "Confirmed") frm.add_custom_button(__("Confirm My Account for Money"), () => askForMoneySeat(frm));
       });
     }

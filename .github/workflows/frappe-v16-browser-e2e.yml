@@ -301,6 +301,22 @@ jobs:
             bench --site egid.local execute egid_core.tests.rights_acceptance.run
           '
 
+      - name: Nobody takes the place of a confirmed owner, and the server brings a locked-out one back
+        run: |
+          docker exec -u frappe egid-backend bash -lc '
+            export PATH=/usr/local/bin:$PATH
+            cd /home/frappe/frappe-bench
+            bench --site egid.local execute egid_core.tests.owner_role_acceptance.run
+          '
+
+      - name: The role of the owner alone gives nothing, and nobody moves the owner's sign-in
+        run: |
+          docker exec -u frappe egid-backend bash -lc '
+            export PATH=/usr/local/bin:$PATH
+            cd /home/frappe/frappe-bench
+            bench --site egid.local execute egid_core.tests.owner_identity_acceptance.run
+          '
+
       - name: Install Playwright Chromium
         run: |
           npm install --no-save playwright@1.52.0

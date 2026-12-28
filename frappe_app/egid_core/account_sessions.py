@@ -22,6 +22,7 @@ from frappe.utils.password import decrypt
 from rq import Queue, get_current_job
 from werkzeug.exceptions import HTTPException
 
+from egid_core import owner_identity
 from egid_core import session_permits as permits
 
 # A page may still open as a visitor. These answer with data, so an ended session gets a refusal.
@@ -176,6 +177,7 @@ def guard_session():
             frappe.local.session_obj = None  # the live-updates server asks this by itself, so it is no sign of a person
             return
         _watch_writes(session.user, {row.account for row in rows}, current.sid_hash)
+        owner_identity.password_only()
         return
     if rows and not frappe.flags.read_only:
         end_sessions()  # someone stopped the account in the database itself, so the row is still stored
@@ -201,6 +203,7 @@ def guard_token():
         _watch_writes(user, {user})
         frappe.local.egid_access.permits = {user: permit.id} if permit and permit.account else None
         frappe.local.egid_access.key = _presented_key()
+        owner_identity.password_only()
         return
     frappe.set_user("Guest")
     raise frappe.AuthenticationError(_("Your session has ended. Sign in again."))
@@ -289,7 +292,7 @@ def _stamp_origin():
     def enqueue_call(self, *args, meta=None, **kwargs):
         access = getattr(frappe.local, "egid_access", None)
         if access:
-            meta = {**(meta or {}), ORIGIN: access.user}
+            meta = {**(meta or {}), ORIGIN: access.user, **owner_identity.job_note(access.user)}
         return store(self, *args, meta=meta, **kwargs)
 
     enqueue_call.egid = True
@@ -297,6 +300,7 @@ def _stamp_origin():
 
 
 _stamp_origin()
+owner_identity.install()  # this module is loaded before every request and every job
 
 
 def _stopped_since(user, queued):

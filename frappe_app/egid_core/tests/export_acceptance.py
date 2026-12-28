@@ -4,12 +4,14 @@ Run with: bench --site <site> execute egid_core.tests.export_acceptance.run    (
 """
 import json
 import os
+from unittest.mock import patch
 
 import frappe
 from cryptography.fernet import Fernet
 
 from egid_core.api.v1 import payment_releases as releases
 from egid_core.governance import LOG
+from egid_core.tests.owners import seated
 from egid_core.tests.payment_acceptance import _raw
 from egid_core.tests.takeover_acceptance import DECIDE, Takeovers
 from egid_core.tests.tenant_acceptance import BASE, Actor
@@ -83,11 +85,10 @@ class Exports(Takeovers):
     def with_key(self):
         from frappe.core.doctype.user.user import generate_keys
 
-        from egid_core import money_seats
-
         owner = self.fresh("EGID Owner")
-        generate_keys(owner)
-        money_seats.store(owner, "Confirmed", decided_by="test")  # confirmed with the key in place
+        with patch("egid_core.owner_identity.owner_account", return_value=False):  # an owner gets no key in this way any more, and one that is there gives nothing by itself
+            generate_keys(owner)
+        seated(owner)  # confirmed with the key in place
         frappe.db.commit()
         return owner, Actor("key")
 

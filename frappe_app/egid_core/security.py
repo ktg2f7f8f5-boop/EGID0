@@ -19,7 +19,9 @@ FINANCE_READ_CONFLICT_ROLES = {
     "System Manager", "EGID Project Manager", "EGID Verification Officer",
     "EGID Brokerage Officer", "EGID Read Only Auditor",
 }
+UNCONFIRMED = "EGID Owner Unconfirmed"  # what EGID Owner turns into without a confirmed owner behind it, see egid_core.owner_identity
 INTERNAL_ACTOR_ROLES = {
+    UNCONFIRMED,
     "System Manager", "EGID Owner", "EGID Finance Officer",
     "EGID Project Manager", "EGID Verification Officer",
     "EGID Brokerage Officer", "EGID Read Only Auditor",
@@ -195,6 +197,9 @@ def require_owner_approver(action="owner_approval"):
     """Owner approval must come from an account independent of Finance and System Manager."""
     user = frappe.session.user
     roles = _roles_for(user)
+    if UNCONFIRMED in roles and not has_conflicted_egid_roles(roles):
+        from egid_core.money_seats import require_seat
+        require_seat(action)  # says what is missing
     if (
         user in {"Guest", "Administrator"}
         or "EGID Owner" not in roles

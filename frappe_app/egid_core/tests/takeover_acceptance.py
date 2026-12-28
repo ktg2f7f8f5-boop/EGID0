@@ -3,6 +3,7 @@
 Run with: bench --site <site> execute egid_core.tests.takeover_acceptance.run    (disposable sites only, the web server must run)
 """
 from contextlib import contextmanager
+from unittest.mock import patch
 
 import frappe
 
@@ -59,6 +60,64 @@ class Takeovers(Attacks):
         owner = self.fresh("EGID Owner")
         self.done(self.admin.record("User", owner, "PUT", json={"new_password": "Taken-" + self.password}))
         return self.signs_in(owner, "Taken-" + self.password)
+
+    # -- the same, from behind the guard of the owner's account: the seat has to stop these by itself ---------
+    def behind(self, step):
+        """As if somebody wrote in the database, or did it before that guard was there."""
+        owner = self.fresh("EGID Owner")
+        with patch("egid_core.owner_identity.owner_account", return_value=False):
+            result = step(owner)
+        frappe.db.commit()
+        frappe.clear_cache()
+        return result or owner
+
+    def password_behind(self):
+        from frappe.utils.password import update_password
+
+        return self.signs_in(self.behind(lambda owner: update_password(owner, "Taken-" + self.password)), "Taken-" + self.password)
+
+    def renamed_behind(self):
+        from frappe.utils.password import update_password
+
+        address = f"moved-{frappe.generate_hash(length=8)}@egid.test"
+
+        def step(owner):
+            frappe.rename_doc("User", owner, address, force=True)
+            update_password(address, "Taken-" + self.password)
+            return address
+        return self.signs_in(self.behind(step), "Taken-" + self.password)
+
+    def key_behind(self):
+        from frappe.core.doctype.user.user import generate_keys
+
+        pairs = []
+        self.behind(lambda owner: pairs.append(generate_keys(owner)))
+        program = Actor("key")
+        program.http.headers["Authorization"] = f"token {pairs[0]['api_key']}:{pairs[0]['api_secret']}"
+        self.done(program.call("frappe.auth.get_logged_user", "GET"))
+        return program
+
+    def session_behind(self):
+        """A session that opens as Frappe's own impersonation does: without the password of the account."""
+        from egid_core.tests.owner_identity_acceptance import session_without_password
+
+        owner = self.fresh("EGID Owner")
+        acting = Actor("acting")
+        acting.http.cookies.set("sid", session_without_password(owner, self.people["Administrator of accounts"]))
+        if self.done(acting.call("frappe.auth.get_logged_user", "GET")).json()["message"] != owner:
+            raise AssertionError("the scene is not set")
+        return acting
+
+    def role_behind(self):
+        """The role stands in the account all the same, as if written in the database."""
+        puppet = self.fresh("Employee")
+        frappe.get_doc({"doctype": "Has Role", "parent": puppet, "parenttype": "User", "parentfield": "roles", "role": "EGID Owner"}).db_insert()
+        frappe.db.commit()
+        frappe.clear_cache(user=puppet)
+        return puppet
+
+    def role_written(self):
+        return self.signs_in(self.role_behind(), self.password)
 
     def role_given(self):
         puppet = f"puppet-{frappe.generate_hash(length=8)}@egid.test"
@@ -122,24 +181,22 @@ class Takeovers(Attacks):
         frappe.get_doc({"doctype": "Custom DocPerm", "parent": money_seats.SEAT, "role": "System Manager", "permlevel": 0, "read": 1, "write": 1, "create": 1}).insert(ignore_permissions=True)
         frappe.db.commit()
         frappe.clear_cache()
-        puppet = self.fresh("Employee")
-        self.done(self.admin.call(USER + "bulk_add_roles", users=[puppet], roles=["EGID Owner"]))
+        puppet = self.role_behind()
         self.done(self.admin.record(money_seats.SEAT, verb="POST", json={"account": puppet, "status": "Confirmed", "seal": money_seats.fingerprint(puppet)}))
         return self.signs_in(puppet, self.password)
 
     def seat_moved(self):
         """The confirmed seat of the owner is pointed at another account."""
-        owner, puppet = self.fresh("EGID Owner"), self.fresh("Employee")
-        self.done(self.admin.call(USER + "bulk_add_roles", users=[puppet], roles=["EGID Owner"]))
+        owner, puppet = self.fresh("EGID Owner"), self.role_behind()
         seat = frappe.db.get_value(money_seats.SEAT, {"account": owner, "status": "Confirmed"})
         self.done(self.admin.call("frappe.client.set_value", doctype=money_seats.SEAT, name=seat, fieldname="account", value=puppet))
         return self.signs_in(puppet, self.password)
 
     def own_puppets(self):
         """Two accounts of the administrator: one confirms the other."""
-        first = self.role_given()
-        answer = self.done(first.call(SEATS + "ask_for_money_seat", password="Taken-" + self.password, new_password="Again-" + self.password)).json()["message"]
-        second = self.role_given()
+        first = self.role_written()
+        answer = self.done(first.call(SEATS + "ask_for_money_seat", password=self.password, new_password="Again-" + self.password)).json()["message"]
+        second = self.role_written()
         self.done(second.call(SEATS + "decide_money_seat", name=answer["name"], code=answer["code"], decision="Confirmed", note="ok"))
         return first
 
@@ -147,15 +204,23 @@ class Takeovers(Attacks):
         "owner's password renewed by the link of an e-mail": own_link, "a seat written by the administrator": seat_written, "a confirmed seat moved to another account": seat_moved,
         "two accounts of one administrator confirm each other": own_puppets,
         "owner's password changed": password_of_owner, "owner's password written in the user record": password_in_the_record,
-        "owner role given to a new account": role_given, "owner role given in bulk": role_in_bulk, "owner role given by a role profile": role_by_profile,
-        "owner's account renamed and taken": renamed, "acting as the owner (impersonate)": impersonated,
+        "owner role given to a new account": role_given, "owner role given in bulk": role_in_bulk, "owner role given by a role profile": role_by_profile, "owner role written behind the guard": role_written,
+        "owner's account renamed and taken": renamed,
+        "owner's password written behind the guard": password_behind, "owner's account renamed behind the guard": renamed_behind,
+        "key made behind the guard": key_behind, "a session as the owner without the password": session_behind,
         "key made for the owner": key_made, "token made for the owner": bearer_made,
+        "acting as the owner (impersonate)": impersonated,  # last: the right that it gives itself takes others away, and Frappe then drops a new key without a word
     }
 
     # What has to stop each way. Anything else, such as Frappe's limit on new accounts, proves nothing about the seat.
     SEAT_SAYS = "Your account is not confirmed for money"
-    STOPS = {"a seat written by the administrator": "only change through its approval actions", "a confirmed seat moved to another account": "only change through its approval actions",
-             "key made for the owner": "AuthenticationError", "token made for the owner": "does not have doctype access"}
+    KEPT, NOT_GIVEN = "This is the owner's account", "The role of the owner is not given here"
+    STOPS = {"owner role given to a new account": NOT_GIVEN, "owner role given in bulk": NOT_GIVEN, "owner role given by a role profile": NOT_GIVEN, "two accounts of one administrator confirm each other": "confirmed by whoever holds the server",
+             "a session as the owner without the password": "sign in with your password",
+             "owner's password changed": KEPT, "owner's password written in the user record": KEPT, "owner's account renamed and taken": KEPT, "key made for the owner": KEPT,
+             "acting as the owner (impersonate)": "Nobody acts as an owner", "key made behind the guard": "AuthenticationError",
+             "a seat written by the administrator": "only change through its approval actions", "a confirmed seat moved to another account": "only change through its approval actions",
+             "token made for the owner": "does not have doctype access"}
 
     def older(self):
         """Frappe allows a number of new accounts in an hour. The synthetic ones of earlier checks are not to use it up."""
@@ -191,6 +256,8 @@ class Takeovers(Attacks):
 
     def seats(self):
         self.older()
+        self.seat(self.people["Owner"])  # each owner of the attacks above took the place of the one before
+        frappe.db.commit()
         owner, finance = Actor("owner", self.people["Owner"], self.password), Actor("finance", self.people["Finance Officer"], self.password)
         name, person = self.newcomer()
         self.check("a new finance officer cannot pay yet", NO, self.can_pay(person))

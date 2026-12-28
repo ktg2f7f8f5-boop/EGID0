@@ -11,12 +11,12 @@ from unittest.mock import patch
 import frappe
 from frappe.utils import add_days, now_datetime, nowdate
 
-from egid_core import money_seats
 from egid_core.api.v1 import company_accounts
 from egid_core.api.v1 import master_data as api
 from egid_core.api.v1 import payment_releases as releases
 from egid_core.api.v1 import supplier_payments as payments
 from egid_core.master_data import PAYING, needs_release
+from egid_core.tests.owners import seated
 from egid_core.workflow_flags import preserve_workflow_flags
 
 IBAN, OTHER_IBAN = "EG380019000500000000263180002", "EG800002000156789012345180002"
@@ -85,8 +85,7 @@ class Payments:
 
     def seat(self, account):
         """As the owner confirmed it. How that happens is tested in takeover_acceptance."""
-        if money_seats.money_roles(account):
-            money_seats.store(account, "Confirmed", decided_by="test")
+        seated(account)
 
     def _supplier(self, number):
         name = _new(doctype="Supplier", supplier_name=f"Pay {self.key} {number}", supplier_group=frappe.db.get_value("Supplier Group", {"is_group": 0})).name
@@ -472,6 +471,7 @@ class Payments:
             while keys["Owner"].call("frappe.auth.get_logged_user", "GET").status_code != 200 and time.time() < end:
                 time.sleep(3)
             self._channel("session", {role: Actor(role, name, self.password) for role, name in self.people.items()})
+            self.signed_in = Actor("Owner", self.people["Owner"], self.password)
             self._channel("key", keys)
             self._stopped_key(keys)
         finally:
@@ -490,6 +490,13 @@ class Payments:
         program = Actor(role)
         program.http.headers["Authorization"] = f"token {key}:{secret}"
         return program
+
+    def _owner_by_password(self, channel, actors, right, attempt):
+        """The owner decides in a session that was opened with the password. With a key of the own account it is refused, and the work goes on in such a session."""
+        if (channel, right) != ("key", "Owner"):
+            return actors
+        self._said("key, the owner tries to decide with a key of the own account", 403, attempt())
+        return {**actors, "Owner": self.signed_in}
 
     def _said(self, label, wanted, answer):
         self.check(f"HTTP {label}", wanted, answer.status_code, "" if answer.ok else _raw(answer))
@@ -525,6 +532,7 @@ class Payments:
                     self._said(f"{channel}, {role} tries to {step}", 403, call(role, step, **more))
             too_early = call("Reviewer", "pay")
             self.check(f"HTTP {channel}, paid before the step {step}", (417, before), (too_early.status_code, books()), _raw(too_early))
+            actors = self._owner_by_password(channel, actors, right, lambda: call(right, step, **more))
             self._said(f"{channel}, {right} may {step}", 200, call(right, step, **more))
         for role in actors:
             if role not in ("Finance Officer", "Reviewer", "Accountant"):

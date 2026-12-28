@@ -2,8 +2,9 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils.password import update_password
 
-from egid_core import money_seats
+from egid_core import money_seats, owner_identity
 from egid_core.api.v1 import money_seats as api
+from egid_core.tests.owners import keep_file, seated
 
 
 class TestMoneySeats(IntegrationTestCase):
@@ -13,6 +14,7 @@ class TestMoneySeats(IntegrationTestCase):
         frappe.set_user("Administrator")
         self.owner, self.finance, self.other = (self._user(role) for role in ("EGID Owner", "EGID Finance Officer", "Employee"))
         self.addCleanup(frappe.set_user, "Administrator")
+        keep_file(self)
 
     def _user(self, role):
         name = frappe.get_doc({"doctype": "User", "email": f"seat-{frappe.generate_hash(length=8)}@egid.test", "first_name": "Demo", "send_welcome_email": 0, "roles": [{"role": role}]}).insert(ignore_permissions=True).name
@@ -36,16 +38,44 @@ class TestMoneySeats(IntegrationTestCase):
         frappe.local.job = frappe._dict(method="test")
         self.addCleanup(setattr, frappe.local, "job", None)
         self.assertRaises(frappe.PermissionError, money_seats.require_seat, "money_test")
-        self.assertRaises(frappe.PermissionError, money_seats.confirm_from_server, self.owner, "note")
 
     def test_only_an_account_with_a_money_role_gets_a_seat(self):
         self.assertRaises(frappe.ValidationError, money_seats.store, self.other, "Confirmed")
-        self.assertRaises(frappe.ValidationError, money_seats.confirm_from_server, self.owner, " ")
-        self.assertEqual(frappe.db.get_value(money_seats.SEAT, money_seats.confirm_from_server(self.owner, "first owner"), ["status", "decided_by"]), ("Confirmed", "server console"))
+        self.assertRaises(frappe.PermissionError, money_seats.store, self.owner, "Confirmed")  # the role alone, and the server named somebody else
 
-    def test_the_owner_needs_the_code_and_never_decides_on_the_own_account(self):
+    def test_who_counts_as_the_owner(self):
+        """The one that the server names, also while the own confirmation is broken. Never confirmed, or named before, does not count."""
+        self.assertFalse(owner_identity.owner_account(self.owner))
+        seated(self.owner)
+        self.assertTrue(owner_identity.owner_ready())
+        update_password(self.owner, "Seat-" + frappe.generate_hash(length=12))
+        self.assertTrue(owner_identity.owner_account(self.owner))
+        self.assertFalse(owner_identity.owner_ready())
+        after = self._user("EGID Owner")
+        seated(after)
+        self.assertFalse(owner_identity.owner_account(self.owner))
+        self.assertEqual(owner_identity.owner(), after)
+        seated(self.finance)
+        self.assertFalse(owner_identity.owner_account(self.finance))
+
+    def test_the_owners_account_is_kept(self):
+        person = frappe.get_doc("User", self.owner)
+        person.enabled = 0
+        person.save()  # nobody confirmed this one yet
+        person.enabled = 1
+        person.save()
+        seated(self.owner)
+        for change in ({"enabled": 0}, {"roles": []}, {"new_password": "Other-" + frappe.generate_hash(length=12)}, {"login_after": 3}, {"restrict_ip": "10.1.1.1"}, {"api_key": "x"}):
+            with self.subTest(change=change):
+                self.assertRaises(frappe.PermissionError, frappe.get_doc("User", self.owner).update(change).save)
+        self.assertRaises(frappe.PermissionError, frappe.delete_doc, "User", self.owner, force=True)
+        frappe.get_doc("User", self.owner).update({"bio": "x"}).save()
+        self.assertRaises(frappe.PermissionError, owner_identity.impersonate, self.owner, "help")
+
+    def test_the_owner_needs_the_code_and_no_owner_is_confirmed_in_the_desk(self):
         waiting = money_seats.store(self.finance, "Awaiting Owner")
         api._save(waiting, code=money_seats._keyed(waiting.name, "12345678"))
+        seated(self.owner)
         own = money_seats.store(self.owner, "Awaiting Owner")
         api._save(own, code=money_seats._keyed(own.name, "12345678"))
         frappe.set_user(self.owner)

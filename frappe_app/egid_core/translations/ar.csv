@@ -2550,3 +2550,25 @@ Only records that you may open are compared.,تُقارَن فقط السجلا�
 Who may do what on the records of EGID and of money changes only with a reviewed version of the application. One line here can also take a right away from everybody else.,صلاحيات سجلات EGID والأموال تتغير فقط مع إصدار مُراجَع من التطبيق. سطر واحد هنا قد يسحب الصلاحية من كل من سواه.
 "Staff of EGID are not limited to single records. Remove the User Permission of this account, or do not tick Create User Permission in the page of the employee.","لا يُقيَّد موظفو EGID بسجلات بعينها. احذف صلاحية المستخدم (User Permission) لهذا الحساب، أو لا تفعّل خيار إنشاء صلاحية المستخدم في صفحة الموظف."
 No staff account limited to single records,لا يوجد حساب موظف مقيَّد بسجلات بعينها
+Nobody acts as an owner. Ask the owner to do this step.,لا أحد يتصرف باسم المالك. اطلب من المالك تنفيذ هذه الخطوة.
+"Owners and finance decide only after signing in with their password, so it is not switched off here.",لا يتخذ المالك والمالية قراراً إلا بعد الدخول بكلمة السر؛ لذلك لا تُوقَف من هنا.
+"Sign out, and sign in with your password. This account is not used over a link, a key or another service.",سجّل الخروج، ثم ادخل بكلمة السر. هذا الحساب لا يُستخدم من رابط أو مفتاح أو خدمة دخول أخرى.
+Enter your password again first: open your user page and press Enter My Password Again. It holds for five minutes.,اكتب كلمة السر مرة أخرى أولاً: افتح صفحة حسابك واضغط «إدخال كلمة السر مرة أخرى». تبقى صالحة خمس دقائق.
+"This is the owner's account. Nobody takes its role, stops it, or changes how it signs in from here. In an emergency, whoever holds the server follows the written recovery.",هذا حساب المالك. لا أحد يسحب دوره أو يوقفه أو يغيّر طريقة دخوله من هنا. في الطوارئ يتبع من يدير الخادم إجراء الاسترجاع المكتوب.
+"The role of the owner is not given here. There is one owner, and only whoever holds the server names another one.",دور المالك لا يُمنح من هنا. للموقع مالك واحد، ولا يحدد غيره إلا من يدير الخادم.
+A branch of business on this site would switch off roles of EGID. That changes with a reviewed version of the application.,مجال نشاط على هذا الموقع كان سيوقف أدواراً من EGID. هذا يتغير مع إصدار مُراجَع من التطبيق.
+"Only the owner changes the own second sign-in step. For a lost phone, whoever holds the server follows the written recovery.",المالك وحده يغيّر خطوة الدخول الثانية لحسابه. إذا ضاع الهاتف، يتبع من يدير الخادم إجراء الاسترجاع المكتوب.
+"This would weaken how the owner signs in, or send its codes and links to another place. Whoever holds the server allows a planned change, see the page on the owner's recovery.",هذا التغيير يُضعف دخول المالك أو يرسل أكواده وروابطه إلى مكان آخر. من يدير الخادم يسمح بالتغيير المخطط له، راجع صفحة استرجاع المالك.
+"There is one owner, and only whoever holds the server names another one.",للموقع مالك واحد، ولا يحدد غيره إلا من يدير الخادم.
+This was changed in the same moment by somebody else. Nothing was saved. Look at the list again.,غيّر شخص آخر هذا السجل في اللحظة نفسها. لم يُحفظ شيء. راجع القائمة من جديد.
+"The owner's account is confirmed by whoever holds the server, see the page on the owner's recovery.",حساب المالك يؤكده من يدير الخادم، راجع صفحة استرجاع المالك.
+Too many attempts. Wait ten minutes.,محاولات كثيرة. انتظر عشر دقائق.
+The password is wrong.,كلمة السر غير صحيحة.
+Enter My Password Again,إدخال كلمة السر مرة أخرى
+Current Password,كلمة السر الحالية
+You can change your sign-in for five minutes. Afterwards you sign in again.,يمكنك تغيير بيانات دخولك خلال خمس دقائق. بعدها تسجّل الدخول من جديد.
+The server's written recovery was used on the owner's account: {0},استُخدم إجراء الاسترجاع المكتوب من الخادم على حساب المالك: {0}
+Generation,رقم الإصدار
+Binding,توقيع الربط
+"The owner's account is not confirmed, or it changed since. Its {0} scheduled reports are not sent. Whoever holds the server follows the written recovery. {1}",حساب المالك غير مؤكَّد، أو تغيّر بعد تأكيده. لا تُرسَل تقاريره المجدولة وعددها {0}. يتبع من يدير الخادم إجراء الاسترجاع المكتوب. {1}
+The owner's password was changed by a link from an e-mail. The account has to be confirmed on the server again.,تغيّرت كلمة سر المالك من رابط في بريد إلكتروني. يجب تأكيد الحساب من الخادم من جديد.

@@ -179,6 +179,14 @@ def _beside_money(doctype, name, form):
         from egid_core.papers import supports
 
         return (supports(frappe.db.get_value("File", name, "file_url")) or [None])[0] in MONEY
+    if doctype == "DefaultValue":  # Frappe keeps the secret of the second sign-in step there
+        from egid_core.owner_identity import owner_account
+
+        return owner_account(str((name and frappe.db.get_value(doctype, name, "defkey")) or form.get("defkey") or "").rpartition("_")[0])
+    if doctype in ("User", "Has Role", "User Role Profile", "User Social Login"):  # the account of an owner
+        from egid_core.owner_identity import OWNER, owner_account
+
+        return form.get("role") == OWNER or owner_account(name if doctype == "User" else frappe.db.get_value(doctype, name, "parent") if name else form.get("parent"))
     return doctype in ("DocShare", "Document Share Key") and (form.get("share_doctype") or form.get("reference_doctype")) in MONEY
 
 

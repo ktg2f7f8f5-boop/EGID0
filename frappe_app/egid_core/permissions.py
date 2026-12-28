@@ -237,10 +237,13 @@ def egid_project_query(user=None):
 
 def _has_separated_compliance_role(roles):
     """Only one of the dedicated project or verification roles may enter compliance."""
+    from egid_core.security import UNCONFIRMED
+
     roles = set(roles or ())
     dedicated = {"EGID Project Manager", "EGID Verification Officer"}
     return (
-        len(roles.intersection(dedicated)) == 1
+        UNCONFIRMED not in roles
+        and len(roles.intersection(dedicated)) == 1
         and not roles.intersection({
             "System Manager", "EGID Owner", "EGID Finance Officer",
             "EGID Brokerage Officer", "EGID Read Only Auditor",

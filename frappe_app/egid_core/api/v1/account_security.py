@@ -46,7 +46,9 @@ def _account(phone):
     if len(names) != 1:
         return None
     roles = set(frappe.get_roles(names[0]))
-    return names[0] if roles & PHONE_ROLES and not roles & set(STAFF_ROLES) else None
+    from egid_core.security import INTERNAL_ACTOR_ROLES
+
+    return names[0] if roles & PHONE_ROLES and not roles & {*STAFF_ROLES, *INTERNAL_ACTOR_ROLES} else None
 
 
 @frappe.whitelist(allow_guest=True)
@@ -179,6 +181,9 @@ def create_recovery_codes():
     user = frappe.session.user
     if user in ("Guest", "Administrator") or not two_factor_is_enabled(user):
         frappe.throw(_("Two-step sign-in is not active for your account."), frappe.PermissionError)
+    from egid_core.owner_identity import two_step_kept
+
+    two_step_kept(user)
     codes = [secrets.token_hex(8) for _index in range(RECOVERY_CODES)]
     set_default(user + "_recovery", frappe.as_json([_recovery_hash(user, code) for code in codes]))
     frappe.get_doc("User", user).add_comment("Info", _("New two-step recovery codes were created."))
@@ -222,8 +227,10 @@ def reset_staff_authenticator(account, reason):
         frappe.throw(_("A reason is required."))
     if account == "administrator" or not frappe.db.exists("User", {"name": account, "enabled": 1, "user_type": "System User"}):
         frappe.throw(_("Enter the email of an active staff account."))
+    from egid_core.owner_identity import two_step_kept
     from frappe.twofactor import clear_default
 
+    two_step_kept(account)
     clear_default(account + "_recovery")
     _forget_authenticator(account)
     frappe.get_doc("User", account).add_comment("Info", _("The authenticator was reset by {0}. Reason: {1}").format(actor, frappe.utils.escape_html(reason)))

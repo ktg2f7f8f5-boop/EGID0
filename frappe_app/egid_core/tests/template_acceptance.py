@@ -3,11 +3,13 @@
 Run with: bench --site <site> execute egid_core.tests.template_acceptance.run    (disposable sites only, the web server must run)
 """
 import json
+from unittest.mock import patch
 
 import frappe
 
 from egid_core.api.v1 import payment_releases as releases
 from egid_core.tests.messenger_acceptance import Messengers
+from egid_core.tests.owners import seated
 from egid_core.tests.payment_acceptance import _raw
 from egid_core.tests.tenant_acceptance import BASE, Actor
 
@@ -95,11 +97,14 @@ class Templates(Messengers):
         user = frappe.get_doc("User", owner)
         user.api_key, user.api_secret = user.api_key or frappe.generate_hash(length=15), frappe.generate_hash(length=15)
         user.flags.ignore_permissions = True
-        user.save()
+        with patch("egid_core.owner_identity.owner_account", return_value=False):  # the owner gets no key in this way any more. One from before may still be there
+            user.save()
         frappe.db.commit()
         self.seen = self.refused()
         answer = self.admin.call("frappe.client.get_password", doctype="User", name=owner, fieldname="api_secret")
         self.closed("secret: the owner's key is read", answer, user.get_password("api_secret") in answer.text)
+        seated(owner)  # a new key ends the confirmation, and the lawful part below needs the owner
+        frappe.db.commit()
         frappe.db.set_default("suspend_email_queue", 0)
         frappe.db.commit()
         answer = self.admin.call("frappe.email.doctype.email_queue.email_queue.toggle_sending", enable=0)

@@ -237,7 +237,10 @@ class SiteCode(Takeovers):
                 seen = logs(), told()
                 answer = off()
                 frappe.db.rollback()
-                self.check(f"two-step sign-in switched off through {label}: it is on record, and the owner is told", (True, True, True), (answer.ok, logs() > seen[0], told() > seen[1]), "" if answer.ok else _raw(answer)[:160])
+                if label == "the role":  # of others, so it is allowed. The role of the owner is in owner_identity_acceptance
+                    self.check(f"two-step sign-in switched off through {label}: it is on record, and the owner is told", (True, True, True), (answer.ok, logs() > seen[0], told() > seen[1]), "" if answer.ok else _raw(answer)[:160])
+                else:
+                    self.check(f"two-step sign-in switched off through {label}: refused, still on, and the attempt is on record", (403, 1, True), (answer.status_code, frappe.db.get_single_value("System Settings", "enable_two_factor_auth"), logs() > seen[0]), _raw(answer)[:160])
         finally:
             frappe.db.rollback()
             for field, value in before.items():

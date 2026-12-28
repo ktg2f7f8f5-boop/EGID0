@@ -63,7 +63,21 @@ def verify_log():
             broken.append({"from": str(seal.sealed_from), "until": str(seal.sealed_until), "sealed": seal.entries, "found": entries})
         # Later seals are checked against the stored one, so a single break is reported once and in its own place.
         previous = seal.digest
-    return {"entries": total, "seals": len(_seals()), "broken": broken}
+    from egid_core.owner_recovery import broken_records
+
+    return {"entries": total, "seals": len(_seals()), "broken": broken, "owner_recoveries_changed": broken_records()}
+
+
+def sealed(moment, known):
+    """Does this moment of the log lie under a seal that still matches? `known` keeps the seals that were compared already: each one reads its part of the log."""
+    seals = _seals()
+    for number, seal in enumerate(seals):
+        if seal.sealed_from < moment <= seal.sealed_until:
+            if number not in known:
+                digest, _entries = _digest(seal.sealed_from, seal.sealed_until, seals[number - 1].digest if number else None)
+                known[number] = hmac.compare_digest(digest, seal.digest)
+            return known[number]
+    return False
 
 
 def daily():

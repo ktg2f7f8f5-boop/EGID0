@@ -225,6 +225,11 @@ def ensure_configured_owner_roles():
         return False
     if not frappe.db.exists("User", owner_user):
         frappe.throw("Configured EGID owner user does not exist: {0}".format(owner_user))
+    from egid_core.owner_identity import owner
+
+    if owner() not in (None, owner_user):
+        print("egid_owner_user names another account than the owner of this site. Its role is not given. See docs/security/OWNER_RECOVERY.md")
+        return False
     user_doc = frappe.get_doc("User", owner_user)
     # Earlier EGID bootstrap versions granted System Manager to the business Owner.
     # Remove that direct grant; never remove roles inherited from a Role Profile silently.
@@ -290,9 +295,12 @@ def before_install():
 
 
 def after_install():
+    from egid_core.owner_identity import ensure_file
+
     ensure_table()
     ensure_roles()
     ensure_cairo_time()
+    ensure_file()
 
 
 def warn_about_database_setting():
@@ -313,6 +321,9 @@ def after_migrate():
     ensure_egyptian_currency()
     ensure_roles()
     ensure_configured_owner_roles()
+    from egid_core.owner_identity import ensure_file, report_candidates
+    ensure_file()
+    report_candidates()
     ensure_erpnext_finance_doc_permissions()
     ensure_store_master_permissions()
     seed_service_catalog_drafts()

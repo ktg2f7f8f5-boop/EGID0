@@ -23,6 +23,7 @@
 | 13 | One administrator approved a waiting payment with a text, past every guard, and read payments, the owner's key and the link for a new password. Found in the [reverse review](../stages/STAGE-16.md) | critical | templates with the rights of their reader | #164 | `template_acceptance` |
 | 14 | An administrator read sign-in codes in waiting jobs, and a payment through a comparison. Found in the [reverse review](../stages/STAGE-17.md) | high | names only, and the rights of the reader | #165 | `tool_acceptance` |
 | 15 | One administrator shut the owner out of waiting decisions, or opened a supplier's bank data, with one line of rights. Found in the [closing review](../stages/STAGE-18.md) | high | rights come with the application | #166 | `rights_acceptance` |
+| 16 | One administrator took the owner's role, stopped the account, or set its password, and nothing was recorded. An account that only held the role read the money records, and an old confirmation put back into the database counted again. Left open in stage 19, repair in progress in [stage 20](../stages/STAGE-20.md) | high | the server names one owner, and the role alone gives nothing | #168 | `owner_role_acceptance`, `owner_identity_acceptance` |
 
 **Mistakes in our own checks,** found and corrected on the way, because a wrong check is worse than none:
 

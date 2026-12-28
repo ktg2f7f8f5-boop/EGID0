@@ -1,0 +1,33 @@
+"""How the tests seat somebody. There is one owner on a site, so the next one that a test seats takes the place of the one before."""
+from egid_core import money_seats, owner_identity
+
+
+def seated(account):
+    """As whoever holds the server named the owner, and as the owner confirmed the others. How that really happens is tested in takeover_acceptance and owner_role_acceptance."""
+    roles = money_seats.money_roles(account)
+    if owner_identity.OWNER in roles:
+        owner_identity.set_owner(account)
+    if roles:
+        money_seats.store(account, "Confirmed", decided_by="test")
+
+
+def keep_file(case):
+    """A unit test is taken back in the database. The file on the server is put back here."""
+    import os
+
+    import frappe
+
+    path = frappe.get_site_path(owner_identity.FILE)
+    whole = open(path).read() if os.path.exists(path) else None
+
+    def back():
+        if whole is None:
+            if os.path.exists(path):
+                os.remove(path)
+        else:
+            with open(path, "w") as file:
+                file.write(whole)
+        owner_identity.forget()
+
+    owner_identity.ensure_file()
+    case.addCleanup(back)

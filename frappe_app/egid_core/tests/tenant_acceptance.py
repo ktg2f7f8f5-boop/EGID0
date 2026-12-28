@@ -15,9 +15,10 @@ import requests
 from frappe.realtime import get_socketio_secret
 from frappe.utils import cint
 
-from egid_core import money_seats
+from egid_core import owner_identity
 from egid_core.bot_shield import REQUESTS_PER_MINUTE
 from egid_core.install import EGID_ROLES
+from egid_core.tests.owners import seated
 
 BASE = os.environ.get("EGID_ACCEPTANCE_URL", "http://127.0.0.1:8000")
 SECRET = "SYNTHETIC-PRIVATE-B"
@@ -359,8 +360,7 @@ class Acceptance:
     @staticmethod
     def seat(email):
         """As the owner confirmed the account. How that happens, and what happens without it, is tested in takeover_acceptance."""
-        if money_seats.money_roles(email):
-            money_seats.store(email, "Confirmed", decided_by="test")
+        seated(email)
 
     def set_enabled(self, email, value):
         """The way an administrator does it: over HTTP, from the account record."""
@@ -426,6 +426,10 @@ class Acceptance:
             old = [self.sign_in(role, email, password) for _ in range(2)]
             for number, actor in enumerate(old, 1):
                 self.works(f"{role} session {number} works before", actor)
+            if role == "EGID Owner":  # the owner who stands is not stopped from here. Afterwards this account holds the role and is the owner no more
+                answer = self.admin.record("User", email, "PUT", json={"enabled": 0})
+                self.check("the administrator stops the owner: refused", answer.status_code == 403, answer.status_code)
+                owner_identity.set_owner(None)
             self.set_enabled(email, 0)
             self.check(f"{role}: no session is stored", self.stored_sessions(email) == 0)
             for number, actor in enumerate(old, 1):
@@ -438,6 +442,8 @@ class Acceptance:
                 self.ended(f"{role} enabled again, session {number}", actor)
             self.works(f"{role} signs in again after enabling", self.sign_in(role, email, password))
             self.works(f"another account is not affected by {role}", self.bystander)
+        seated(self.users["owner"])
+        frappe.db.commit()
 
     def s02(self):
         """Requests keep arriving on four connections while the account is disabled and then enabled again."""

@@ -328,6 +328,7 @@ class Attacks(CompanyBanks):
             if step.startswith("review"):
                 self._said(f"{channel}, the writer reviews the own release", 403, call("Finance Officer", step, **more))
             self.check(f"HTTP {channel}, paid before the step {step.split('_')[0]}", (417, before), (call("Reviewer", "pay_release").status_code, books()))
+            actors = self._owner_by_password(channel, actors, right, lambda: call(right, step, **more))
             self._said(f"{channel}, {right} may {step.split('_')[0]}", 200, call(right, step, **more))
         for role in actors:
             if role not in self.finance():

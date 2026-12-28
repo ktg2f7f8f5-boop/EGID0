@@ -14,7 +14,15 @@ def _staff(*roles):
 
     users = frappe.get_all("Has Role", {"role": ["in", roles], "parenttype": "User"}, pluck="parent", distinct=True)
     active = frappe.get_all("User", {"name": ["in", users or [""]], "enabled": 1, "user_type": "System User"}, pluck="name")
-    return [user for user in active if user != "Administrator" and not has_conflicted_egid_roles(set(frappe.get_roles(user)))]
+    told = [user for user in active if user != "Administrator" and not has_conflicted_egid_roles(set(frappe.get_roles(user)))]
+    return [user for user in told if _may_be_told(user, roles)]
+
+
+def _may_be_told(user, roles):
+    """The role of the owner alone brings no notice. The owner whose confirmation is broken is still told what happens to the site."""
+    from egid_core.owner_identity import OWNER, owner
+
+    return user == owner() or bool(set(roles).difference({OWNER}).intersection(frappe.get_roles(user)))
 
 
 def _send(doc, users, message, *values, include_actor=False, at_once=False):

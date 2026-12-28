@@ -54,6 +54,6 @@ Measured in the test environment: the rule that looks at every record takes 0.00
 
 ## What stays open
 
-- Taking the role from the owner's account is still possible for an administrator.
+- Taking the role from the owner's account is still possible for an administrator. [Stage 20](STAGE-20.md) closes that.
 - Rules inside a function were not taken out line by line, only the 138 places where a guard is attached.
 - No outside reviewer has seen any of this.
