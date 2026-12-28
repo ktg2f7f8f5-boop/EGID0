@@ -21,6 +21,7 @@ Raw results and backups are not in this public repository. Each file here names 
 | [13](STAGE-13.md) | The whole site in one download | TESTED |
 | [14](STAGE-14.md) | The site works in somebody else's name | TESTED |
 | [15](STAGE-15.md) | Past the guards, in a package or a message | TESTED |
+| [16](STAGE-16.md) | A text that acts | TESTED |
 
 Number 08 is left out, so that nobody takes a file here for **Stage 8**, which is the release gate and is open.
 
