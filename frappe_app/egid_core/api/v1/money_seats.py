@@ -95,7 +95,7 @@ def _change_password(account, new_password, old_password):
     return answer
 
 
-@frappe.whitelist(allow_guest=True)
+@frappe.whitelist(allow_guest=True, methods=["POST"])
 def update_password(new_password, logout_all_sessions=0, key=None, old_password=None):
     """In place of Frappe's own. A holder who is signed in and knows the old password keeps the seat. A link from an e-mail breaks it."""
     account = frappe.session.user
