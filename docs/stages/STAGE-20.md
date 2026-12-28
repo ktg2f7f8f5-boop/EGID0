@@ -176,6 +176,8 @@ The results for the last commit are with the owner, not in this repository. Neit
 
 Now each suite is run by `suite.sh`. It keeps the numbers of all jobs that are there before the suite. Afterwards it removes only those that are new since then, were made for this site in that time and still wait. While a worker or a scheduler runs in the bench it removes nothing. That nobody else uses the web server of the test site in that time is up to whoever runs the suites. All others stay and are counted. The numbers and the kinds, before and after, are printed for each suite. The limit of Frappe is unchanged, and there is no standing worker.
 
+**Which commit GitHub tests:** for a pull request it is GitHub's own merge of the head into the base, and not the head itself. The run writes `egid-tested-commit.json`: the head, the base, the tested commit, the trees of head and tested commit, and the suites that finished. It is in the artifact of the run together with the lines of all suites. When both trees are equal, the files were the same.
+
 ### Changed after a separate reading of the code
 
 | Test | Change | Weaker? |

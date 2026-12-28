@@ -355,6 +355,34 @@ jobs:
           EGID_E2E_PASSWORD: ${{ env.EGID_E2E_PASSWORD }}
         run: node tests/e2e/frappe-portal-browser.mjs
 
+      - name: Write down which commit was tested, and the result of each suite
+        if: always()
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # A pull request is tested as GitHub's own merge of its head into the base. That commit is neither of the two, so all three are named, with their trees.
+          set -euo pipefail
+          mkdir -p artifacts
+          HEAD_SHA="${HEAD_SHA:-$(git rev-parse HEAD)}"
+          git cat-file -e "$HEAD_SHA^{commit}" 2>/dev/null || git fetch --quiet --depth 1 origin "$HEAD_SHA"
+          docker exec egid-backend cat /home/frappe/frappe-bench/sites/egid.local/private/queue_ledger.jsonl > artifacts/egid-suites.jsonl || true
+          HEAD_SHA="$HEAD_SHA" TESTED_SHA="$(git rev-parse HEAD)" TESTED_TREE="$(git rev-parse 'HEAD^{tree}')" HEAD_TREE="$(git rev-parse "$HEAD_SHA^{tree}")" python3 - <<'PY'
+          import hashlib, json, os
+          suites = "artifacts/egid-suites.jsonl"
+          lines = [json.loads(line) for line in open(suites, encoding="utf-8")]
+          names = ("GITHUB_EVENT_NAME", "GITHUB_REF", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_WORKFLOW_SHA")
+          found = {
+              "head_of_the_branch": os.environ["HEAD_SHA"], "base": os.environ.get("BASE_SHA") or None, "tested_commit": os.environ["TESTED_SHA"],
+              "tree_of_the_head": os.environ["HEAD_TREE"], "tested_tree": os.environ["TESTED_TREE"], "the_same_files_as_the_head": os.environ["HEAD_TREE"] == os.environ["TESTED_TREE"],
+              **{name.lower(): os.environ.get(name) for name in names},
+              "suites": [[line["at"], line["suite"], line["result"]] for line in lines if line["step"] == "result"], "suites_sha256": hashlib.sha256(open(suites, "rb").read()).hexdigest(),
+              "note": "A suite that is not named here did not finish. That is not a pass.",
+          }
+          json.dump(found, open("artifacts/egid-tested-commit.json", "w", encoding="utf-8"), indent=1)
+          print(json.dumps(found, indent=1))
+          PY
+
       - name: Capture Frappe diagnostics on failure
         if: failure()
         run: |
@@ -370,4 +398,6 @@ jobs:
             artifacts/egid-portal-client.png
             artifacts/egid-interface-client.png
             artifacts/egid-portal-browser-results.json
+            artifacts/egid-tested-commit.json
+            artifacts/egid-suites.jsonl
           if-no-files-found: ignore
