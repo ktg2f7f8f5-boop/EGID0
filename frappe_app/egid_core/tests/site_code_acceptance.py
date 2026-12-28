@@ -260,9 +260,10 @@ class SiteCode(Takeovers):
         ):
             answer = self.store(self.admin, doctype, values)
             self.check("lawful: " + label, True, answer.ok, "" if answer.ok else _raw(answer)[:200])
+        found = {field: frappe.db.get_single_value("System Settings", field) for field in ("language", "time_zone")}  # they are saved as they are. A new site may have none, and the form asks for them
         for doctype, field in (("System Settings", "session_expiry"), ("Website Settings", "disable_signup"), ("Accounts Settings", "delete_linked_ledger_entries"), ("Global Defaults", "disable_rounded_total")):
             now = frappe.db.get_single_value(doctype, field)
-            answer = self.store(self.admin, doctype, {field: now, **({"language": "ar", "time_zone": "Africa/Cairo"} if doctype == "System Settings" else {})}, doctype)
+            answer = self.store(self.admin, doctype, {field: now, **({"language": found["language"] or "en", "time_zone": found["time_zone"] or "Africa/Cairo"} if doctype == "System Settings" else {})}, doctype)
             self.check(f"lawful: {doctype} are saved", True, answer.ok, "" if answer.ok else _raw(answer)[:200])
         self.check("lawful: a payment still reaches the owner and is approved", "Approved", frappe.db.get_value(RELEASE, self.move_release(self.reviewed(), "Approved"), "status"))
 
