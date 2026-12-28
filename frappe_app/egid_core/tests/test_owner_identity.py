@@ -61,6 +61,60 @@ class TestOwnerIdentity(IntegrationTestCase):
             self.assertIn(UNCONFIRMED, frappe.get_roles())
         self.assertIn(owner_identity.OWNER, frappe.get_roles())  # asked again, not remembered
 
+    def test_a_name_alone_gets_nothing(self):
+        """The rights of the owner, asked for by anybody else. Every caller of Frappe that takes a name ends here."""
+        officer = self._user("EGID Finance Officer")
+        self.in_a_request()
+        for person in ("Administrator", self.other, officer, self._user("System Manager"), self._user("Employee"), "Guest"):
+            frappe.set_user(person)
+            with self.subTest(person=person):
+                self.assertIn(UNCONFIRMED, frappe.get_roles(self.owner))
+                self.assertNotIn(owner_identity.OWNER, frappe.get_roles(self.owner))
+                self.assertFalse(frappe.has_permission("EGID Payment Release", "read", user=self.owner))
+        frappe.set_user(self.owner)
+        frappe.local.role_permissions = {}
+        self.assertIn(owner_identity.OWNER, frappe.get_roles())
+        self.assertIn(owner_identity.OWNER, frappe.get_roles(self.owner))
+        self.assertTrue(frappe.has_permission("EGID Payment Release", "read", user=self.owner))
+
+    def test_only_the_scheduler_works_in_the_name_of_the_owner(self):
+        from types import SimpleNamespace
+
+        for meta, user, wanted in (({}, "Administrator", True), ({"egid_origin": "Administrator"}, "Administrator", False), ({"egid_origin": self.other}, "Administrator", False), ({}, self.other, False)):
+            job = SimpleNamespace(meta=meta, created_at=None)
+            with self.subTest(meta=meta, user=user), patch("rq.get_current_job", return_value=job), patch.object(frappe.local, "job", frappe._dict(user=user), create=True), patch.object(owner_identity, "live", return_value=True):
+                frappe.set_user(user)
+                owner_identity.forget()
+                self.assertEqual(owner_identity.OWNER in frappe.get_roles(self.owner), wanted)
+
+    def test_each_line_of_the_account_is_guarded_by_itself(self):
+        """An account is saved as a whole, and the guard of the account answers first. A line that is written without its account meets only the guard on the line."""
+        profile = lambda *roles: frappe.get_doc({"doctype": "Role Profile", "role_profile": "T " + frappe.generate_hash(length=8), "roles": [{"role": role} for role in roles]}).insert(ignore_permissions=True)
+        mine, other = profile(owner_identity.OWNER), profile("Employee")
+        line = lambda table, field, **values: frappe.get_doc({"doctype": table, "parent": self.owner, "parenttype": "User", "parentfield": field, **values})
+        held, login = line("User Role Profile", "role_profiles", role_profile=mine.name), line("User Social Login", "social_logins", provider="google", userid="x")
+        held.db_insert()
+        login.db_insert()
+        self.in_a_request()
+        reload = lambda doc: frappe.get_doc(doc.doctype, doc.name)
+        ways = {
+            "a role that excludes it, written": lambda: line("Has Role", "roles", role="EGID Client").insert(ignore_permissions=True),
+            "the role, turned into another one": lambda: frappe.get_doc("Has Role", {"parent": self.owner, "role": owner_identity.OWNER}).update({"role": "Employee"}).save(ignore_permissions=True),
+            "the role, deleted": lambda: frappe.get_doc("Has Role", {"parent": self.owner, "role": owner_identity.OWNER}).delete(ignore_permissions=True),
+            "the profile, turned into another one": lambda: reload(held).update({"role_profile": other.name}).save(ignore_permissions=True),
+            "the profile, deleted beside another one": lambda: (line("User Role Profile", "role_profiles", role_profile=other.name).db_insert(), reload(held).delete(ignore_permissions=True)),
+            "a sign-in service, written": lambda: line("User Social Login", "social_logins", provider="github", userid="y").insert(ignore_permissions=True),
+            "a sign-in service, turned into another one": lambda: reload(login).update({"userid": "z"}).save(ignore_permissions=True),
+            "a sign-in service, deleted": lambda: reload(login).delete(ignore_permissions=True),
+            "the role, taken out of the profile": lambda: reload(mine).set("roles", [{"role": "Employee"}]) or frappe.get_doc("Role Profile", mine.name).update({"roles": [{"role": "Employee"}]}).save(ignore_permissions=True),
+        }
+        for label, way in ways.items():
+            frappe.db.savepoint("line")
+            with self.subTest(label), self.assertRaises(frappe.PermissionError) as refused:
+                way()
+            self.assertIn("owner", str(refused.exception).lower())
+            frappe.db.rollback(save_point="line")
+
     def test_the_shared_list_of_roles_is_never_changed(self):
         self.in_a_request(by_password=False)
         frappe.get_roles(self.other)

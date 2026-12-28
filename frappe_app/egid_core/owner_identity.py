@@ -269,9 +269,19 @@ def by_password():
     if not job:
         return False
     if not job.meta.get(ORIGIN):
-        return frappe.local.job.user == "Administrator"  # the scheduler. It sends the owner's own reports, as long as the seat holds
+        return frappe.local.job.user == "Administrator"
     note = job.meta.get(PROOF)
     return job.meta[ORIGIN] == frappe.session.user and isinstance(note, str) and hmac.compare_digest(note, _note(frappe.session.user))
+
+
+def _scheduler():
+    """A job that nobody asked for in a request. Whatever a person queues carries the name of that person."""
+    from rq import get_current_job
+
+    from egid_core.account_sessions import ORIGIN
+
+    job = None if getattr(frappe.local, "request", None) else get_current_job()
+    return bool(job and not job.meta.get(ORIGIN) and frappe.local.job.user == frappe.session.user == "Administrator")
 
 
 def _note(account):
@@ -286,8 +296,9 @@ def job_note(account):
 
 
 def recognised(account):
-    """The one owner, confirmed and unbroken, and, if it is the person of this request or job, signed in with the password. Kept for this request only, for a few seconds
-    so that a long job notices when it ends, and without the part that depends on the session. Whatever goes wrong here means no."""
+    """The one owner, confirmed and unbroken, who is the person of this request or job and signed in with the password. The rights of the owner work in the
+    owner's own session only. The scheduler, which has no person behind it, makes the owner's own reports. Kept for this request only, for a few seconds so that a long job notices when it ends, and without the part that depends on the session.
+    Whatever goes wrong here means no."""
     from egid_core.money_seats import confirmed
 
     try:
@@ -299,7 +310,7 @@ def recognised(account):
             known = frappe.local.egid_owners = {}
         if account not in known:
             known[account] = account == owner() and confirmed(account)
-        return known[account] and (account != frappe.session.user or by_password())
+        return known[account] and (by_password() if account == frappe.session.user else _scheduler())
     except Exception:
         frappe.logger("egid_security").exception("the owner could not be recognised")
         return False

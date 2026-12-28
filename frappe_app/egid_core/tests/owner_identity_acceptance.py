@@ -22,7 +22,7 @@ from egid_core.tests.payment_acceptance import _raw
 from egid_core.tests.takeover_acceptance import DECIDE
 from egid_core.tests.tenant_acceptance import BASE, Actor
 
-PARTS = ("given", "forged", "replay", "reads", "functions", "sessions", "kept_apart", "queued", "scheduled", "told", "sign_in", "spelled", "ways", "own", "damaged")
+PARTS = ("given", "forged", "replay", "reads", "functions", "sessions", "kept_apart", "queued", "scheduled", "told", "sign_in", "spelled", "ways", "own", "damaged", "named_person")
 SEATS = "egid_core.api.v1.money_seats."
 SELF = "egid_core.tests.owner_identity_acceptance."
 
@@ -32,6 +32,43 @@ def peek(release, key):
     if not (frappe.conf.allow_tests or frappe.conf.developer_mode):
         frappe.throw("This work runs on disposable test sites only.")
     frappe.cache.set_value(key, [bool(frappe.has_permission(releases.RELEASE, "read", release)), frappe.session.user], expires_in_sec=300)
+
+
+def scheduled_content(name, key):
+    if not (frappe.conf.allow_tests or frappe.conf.developer_mode):
+        frappe.throw("This work runs on disposable test sites only.")
+    try:
+        frappe.cache.set_value(key, str(frappe.get_doc("Auto Email Report", name).get_report_content() or ""), expires_in_sec=300)
+    except Exception as error:
+        frappe.cache.set_value(key, type(error).__name__, expires_in_sec=300)
+
+
+def ask_about(owner, release, key):
+    """A job in the name of one person that names another one."""
+    if not (frappe.conf.allow_tests or frappe.conf.developer_mode):
+        frappe.throw("This work runs on disposable test sites only.")
+    frappe.cache.set_value(key, about(owner, release), expires_in_sec=300)
+
+
+def about(owner, release):
+    """What Frappe answers about a person who is named."""
+    kind = releases.RELEASE
+    ways = {
+        "the roles": lambda: ROLE in frappe.get_roles(owner), "the right to one record": lambda: frappe.has_permission(kind, "read", release, user=owner),
+        "a list": lambda: frappe.get_list(kind, filters={"name": release}, user=owner),
+        "a built query": lambda: frappe.qb.get_query(kind, fields=["name"], filters={"name": release}, user=owner, ignore_permissions=False).run(),
+        "the rights of the kind": lambda: frappe.permissions.get_role_permissions(kind, user=owner).get("read"), "all kinds that may be read": lambda: kind in frappe.permissions.get_doctypes_with_read(owner),
+    }
+    got = []
+    for label, way in ways.items():
+        frappe.local.role_permissions, frappe.local.request_cache = {}, type(frappe.local.request_cache)(dict)
+        try:
+            if way():
+                got.append(label)
+        except (frappe.PermissionError, frappe.DoesNotExistError):
+            pass
+        frappe.clear_messages()
+    return got
 
 
 def session_without_password(account, by):
@@ -486,15 +523,13 @@ class OwnerIdentity(OwnerRole):
     def scheduled(self):
         """The owner's own report by e-mail. It is made by the scheduler, without any session."""
         def content(user, name):
-            frappe.local.job = frappe._dict(user="Administrator", method="scheduled")
-            try:
-                return frappe.get_doc("Auto Email Report", name).get_report_content() or ""
-            except Exception as error:
-                return f"{type(error).__name__}"
-            finally:
-                frappe.local.job = None
-                frappe.db.rollback()
-                frappe.set_user("Administrator")
+            """In a real job, as the scheduler queues it: nobody asked for it."""
+            key = "content-" + frappe.generate_hash(length=10)
+            frappe.db.commit()
+            job = frappe.enqueue(SELF + "scheduled_content", queue="short", name=name, key=key)
+            assert not job.meta.get("egid_origin"), "somebody asked for this job"
+            self.one_job(job.id)
+            return frappe.cache.get_value(key) or ""
 
         report = "Payments " + frappe.generate_hash(length=6)
         frappe.get_doc({"doctype": "Report", "report_name": report, "ref_doctype": releases.RELEASE, "report_type": "Report Builder", "is_standard": "No",
@@ -521,7 +556,6 @@ class OwnerIdentity(OwnerRole):
             frappe.db.sql("update tabUser set email = concat('m', name) where name = %s", account)
             frappe.db.commit()
             frappe.clear_cache()
-            identity() and identity().forget()  # the scheduler is another process
             self.check("attack: the report of the owner whose confirmation is broken", False, self.secret in str(content(account, mine)))
             module = identity()
             if module:
@@ -536,6 +570,68 @@ class OwnerIdentity(OwnerRole):
             frappe.db.delete("Auto Email Report", {"report": report})
             frappe.db.delete("Report", {"name": report})
             frappe.db.commit()
+
+    # -- the owner's own session -----------------------------------------------------------------------------------------
+    def named_person(self):
+        """The owner's rights work in the owner's own session only, and leave nothing behind for the next one."""
+        account, kind, name = self.owner(), releases.RELEASE, self.paper
+        owner = Actor("owner", account, self.password)
+        people = {"System Manager": self.admin, "Finance Officer": Actor("finance", self.fresh("EGID Finance Officer"), self.password), "no role": Actor("plain", self.fresh("Employee"), self.password)}
+        before, entry = self.what_the_owner_sees(owner), frappe.get_all("GL Entry", pluck="name", order_by="creation desc", limit=1)[0]
+        run, documents, company = "frappe.desk.query_report.run", "Permitted Documents For User", frappe.get_all("Company", pluck="name", limit=1)[0]
+        year, asked = {"company": company, "from_date": "2026-01-01", "to_date": "2026-12-31"}, lambda **more: json.dumps({"user": account, **more})
+        # What the page is, how it is asked, and what stands in the answer only with the owner's rights.
+        named = {
+            "report 1": (lambda a: a.call(run, "GET", report_name=documents, filters=asked(doctype=kind, show_permissions=1)), name),
+            "report 1, as a file": (lambda a: a.call("frappe.desk.query_report.export_query", "GET", report_name=documents, filters=asked(doctype=kind), file_format_type="CSV"), name),
+            "report 1, another kind": (lambda a: a.call(run, "GET", report_name=documents, filters=asked(doctype="GL Entry")), entry),
+            "search 1": (lambda a: a.call("frappe.core.report.permitted_documents_for_user.permitted_documents_for_user.query_doctypes", "GET", doctype="DocType", txt="EGID", searchfield="name", start=0, page_len=500, filters=asked()), f'"{kind}"'),
+            "report 2": (lambda a: a.call(run, "GET", report_name="User Doctype Permissions", filters=asked()), f'"{kind}"'),
+            "list 1": (lambda a: a.record(kind, params={"user": account, "filters": json.dumps([["name", "=", name]])}), name),
+            "list 2": (lambda a: a.call("frappe.desk.reportview.get", "GET", doctype=kind, user=account, fields=json.dumps(["`tabEGID Payment Release`.`name`"]), filters=json.dumps([["name", "=", name]])), name),
+            "report 3": (lambda a: a.call(run, "GET", report_name="General Ledger", user=account, filters=json.dumps(year)), '"result":['),
+            "page 1": (lambda a: a.http.post(f"{BASE}/api/method/run_doc_method", timeout=60, json=dict(method="debug", docs=json.dumps({"doctype": "Permission Inspector", "name": "Permission Inspector", "ref_doctype": kind, "docname": name, "user": account, "permission_type": "read"}))), "has_permission: True"),
+        }
+        got = lambda label, person: (lambda answer: (bool(answer.ok and named[label][1] in answer.text), f"{answer.status_code} {answer.text[:150]}"))(named[label][0](person))
+        for label in named:
+            for who, person in people.items():
+                found, said = got(label, person)
+                if found and label in ("list 1", "list 2", "report 3"):
+                    found = not self.has_the_right_already(person, "GL Entry" if label == "report 3" else kind)  # the person's own right, and not the owner's
+                self.check(f"attack: {label}, the owner named by {who}", False, found, said)
+        for who, person in {**{label: actor.email for label, actor in people.items()}, "Administrator": "Administrator"}.items():
+            self.check(f"attack: a job of {who} that names the owner", [], self.told_in_a_job(person, account))
+        self.check("the questions mean something: the owner's own job gets every answer", 6, len(self.told_in_a_job(account, account, by_password=True)))
+        self.check("lawful: afterwards the owner sees all that was there before", before, self.what_the_owner_sees(owner))
+        self.check("what was kept for the owner is kept for nobody else", [False] * 4, [got(label, people["no role"])[0] for label in list(named)[:3]] + [self.has_the_right_already(people["no role"], kind)])
+
+    def has_the_right_already(self, person, kind):
+        return person.record(kind).ok
+
+    def told_in_a_job(self, person, owner, by_password=False):
+        from egid_core.account_sessions import ORIGIN
+
+        key = "about-" + frappe.generate_hash(length=10)
+        frappe.db.commit()
+        frappe.set_user(person)
+        try:
+            job = frappe.enqueue(SELF + "ask_about", queue="short", owner=owner, release=self.paper, key=key)
+            note = {}
+            if by_password and identity():
+                with patch.object(identity(), "by_password", return_value=True):
+                    note = identity().job_note(person)
+            job.meta.update({ORIGIN: person, **note})
+            job.save_meta()
+        finally:
+            frappe.set_user("Administrator")
+        self.one_job(job.id)
+        return frappe.cache.get_value(key)
+
+    def what_the_owner_sees(self, owner):
+        info = owner.call("frappe.desk.desktop.get_desktop_page", page=json.dumps({"name": "Home", "title": "Home"})).status_code
+        allowed = owner.call("frappe.utils.user.get_user_info", "GET").status_code
+        reports = sorted(frappe.db.sql_list("select name from tabReport where ref_doctype = %s", releases.RELEASE))
+        return [info, allowed, reports, self.sees(owner), owner.record("GL Entry").status_code, owner.call("frappe.desk.query_report.get_script", report_name="General Ledger").status_code]
 
     # -- notices ----------------------------------------------------------------------------------------------------
     def told(self):
