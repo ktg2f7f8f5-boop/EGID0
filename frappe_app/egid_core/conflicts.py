@@ -95,8 +95,7 @@ def after(run):
     """One by one, so that a piece that lost leaves the connection clean for the next one."""
     def runs(self, callbacks):
         outer = getattr(self, "egid_waiting", None)
-        if outer is None:
-            self.egid_money = self.egid_held = None  # the step is stored. What a piece behind it is about shows in its own writes
+        self.egid_money = self.egid_held = None  # what came before is stored or undone. What a piece behind it is about shows in its own writes
         while len(callbacks):
             one = CallbackManager()
             one.add(callbacks._functions.popleft())

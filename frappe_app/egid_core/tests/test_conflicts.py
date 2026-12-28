@@ -159,12 +159,18 @@ class TestConflicts(IntegrationTestCase):
             behind(self.other, "taken")
             change(self.other, "mine")
 
-        frappe.db.sql(f"update `tab{MONEY}` set modified = modified where name = 'nobody'")
-        change(self.first, "stored")
-        frappe.db.after_commit.add(loses_here)
-        with patch.object(frappe, "log_error"):
-            frappe.db.commit()
-        self.assertEqual((self.titles(), self.records()), (("stored", "taken"), ()))
+        def money():
+            frappe.db.sql(f"update `tab{MONEY}` set modified = modified where name = 'nobody'")
+
+        for label, first in (("the step", money), ("another piece that stores by itself", lambda: frappe.db.after_commit.add(lambda: money() or frappe.db.commit()))):
+            with self.subTest(label), patch.object(frappe, "log_error"):
+                change(self.other, "before")
+                frappe.db.commit()
+                first()
+                change(self.first, "stored " + label)
+                frappe.db.after_commit.add(loses_here)
+                frappe.db.commit()
+                self.assertEqual((self.titles(), self.records()), (("stored " + label, "taken"), ()))
 
     def test_whoever_swallows_it_still_stores_nothing(self):
         before = self.titles()
