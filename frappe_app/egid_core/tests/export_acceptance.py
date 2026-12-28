@@ -17,7 +17,7 @@ from egid_core.tests.tenant_acceptance import BASE, Actor
 BACKUPS, TOOLS = "frappe.desk.page.backups.backups.", "frappe.utils.backups."
 CONSOLE = "frappe.desk.doctype.system_console.system_console."
 SAYS = ("Copies of the whole site", "نسخ الموقع الكاملة")
-PARTS = ("backups", "console", "lawful")
+PARTS = ("backups", "console", "trail", "lawful")
 
 
 class Exports(Takeovers):
@@ -116,6 +116,29 @@ class Exports(Takeovers):
         self.attempt("console: what everybody's requests ask right now", answer, answer.ok)
         direct = self.admin.record("EGID Payment Release", name, "GET")
         self.check("the same record asked for directly", False, direct.ok and secret in direct.text, direct.status_code)
+
+    def trail(self):
+        """What a payment said before is kept beside it, and in the list of deleted records."""
+        name, secret = self.waiting(), "R" + frappe.generate_hash(length=12)
+        plain = frappe.get_doc({"doctype": "ToDo", "description": "x"}).insert()
+        rows = [frappe.get_doc({"doctype": "Version", "ref_doctype": kind, "docname": number, "data": json.dumps({"changed": [["receiver_name", secret, "x"]]})}).insert(ignore_permissions=True).name
+                for kind, number in ((releases.RELEASE, name), ("ToDo", plain.name))]
+        gone = frappe.get_doc({"doctype": "Deleted Document", "deleted_doctype": releases.RELEASE, "deleted_name": "x", "data": json.dumps({"doctype": releases.RELEASE, "receiver_name": secret})}).db_insert() or frappe.db.get_value(
+            "Deleted Document", {"data": ["like", f"%{secret}%"]})
+        frappe.db.commit()
+        fields = json.dumps(["name", "data"])
+        for label, answer in (
+            ("the list of changes", self.admin.http.get(f"{BASE}/api/resource/Version", params={"fields": fields, "filters": json.dumps({"name": rows[0]})}, timeout=60)),
+            ("the change itself", self.admin.record("Version", rows[0])),
+            ("one field of it", self.admin.http.get(f"{BASE}/api/method/frappe.client.get_value", params={"doctype": "Version", "filters": rows[0], "fieldname": "data"}, timeout=60)),
+            ("a report over the changes", self.admin.http.get(f"{BASE}/api/method/frappe.desk.reportview.get", params={"doctype": "Version", "fields": json.dumps(["`tabVersion`.`data`"]), "filters": json.dumps([["Version", "name", "=", rows[0]]])}, timeout=60)),
+            ("the list of deleted records", self.admin.http.get(f"{BASE}/api/resource/Deleted Document", params={"fields": fields, "filters": json.dumps({"name": gone})}, timeout=60)),
+            ("the deleted record", self.admin.record("Deleted Document", gone)),
+        ):
+            self.check("a payment's old text through " + label, False, secret in answer.text, answer.status_code)
+        self.check("lawful: the change of another record", True, secret in self.admin.record("Version", rows[1]).text)
+        finance = Actor("finance", self.people["Finance Officer"], self.password).http.get(f"{BASE}/api/method/frappe.desk.form.load.getdoc", params={"doctype": releases.RELEASE, "name": name}, timeout=60)
+        self.check("lawful: the finance officer still sees the changes beside the payment", True, secret in finance.text, finance.status_code)
 
     def lawful(self):
         own = self.admin.call("frappe.client.get_list", "GET", doctype="User", fields='["name"]', limit_page_length=1)
