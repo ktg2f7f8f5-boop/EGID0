@@ -22,6 +22,7 @@ after_migrate = "egid_core.install.after_migrate"
 permission_query_conditions = {
     "Version": "egid_core.exports.version_query",
     "Deleted Document": "egid_core.exports.deleted_query",
+    "Email Queue": "egid_core.exports.mail_query",
     "Auto Email Report": "egid_core.site_code.own_report_query",
     # Frappe lets every Desk account select any User; keep customer accounts need-to-know.
     "User": "egid_core.permissions.user_directory_query",
@@ -51,6 +52,7 @@ permission_query_conditions = {
     "EGID Expert Availability": "egid_core.permissions.expert_availability_query",
 }
 has_permission = {
+    "Email Queue": "egid_core.exports.mail_has_permission",
     "Report": "egid_core.permissions.erpnext_financial_report_has_permission",
     "Sales Invoice": "egid_core.permissions.erpnext_financial_record_has_permission",
     "Purchase Invoice": "egid_core.permissions.erpnext_financial_record_has_permission",
@@ -162,9 +164,9 @@ on_login = ["egid_core.sign_in_guard.use_code_once"]
 on_session_creation = ["egid_core.account_sessions.after_sign_in", "egid_core.money_seats.after_sign_in"]
 # A holder who changes the password with the old one keeps the right to move money.
 override_whitelisted_methods = {"frappe.core.doctype.user.user.update_password": "egid_core.api.v1.money_seats.update_password"}
-before_request = ["egid_core.sign_in_guard.set_visitor_address", "egid_core.bot_shield.guard_request", "egid_core.account_sessions.guard_session", "egid_core.exports.guard_exports"]
+before_request = ["egid_core.sign_in_guard.set_visitor_address", "egid_core.bot_shield.guard_request", "egid_core.account_sessions.guard_session", "egid_core.exports.guard_exports", "egid_core.templates.guard_templates"]
 auth_hooks = ["egid_core.bot_shield.guard_api_keys", "egid_core.account_sessions.guard_token"]
-before_job = ["egid_core.account_sessions.guard_job"]
+before_job = ["egid_core.account_sessions.guard_job", "egid_core.templates.guard_templates"]
 after_job = ["egid_core.refusals.after_job", "egid_core.account_sessions.after_job"]
 after_request = ["egid_core.http_headers.apply", "egid_core.bot_shield.record_key_use", "egid_core.refusals.after_request", "egid_core.account_sessions.after_request"]
 

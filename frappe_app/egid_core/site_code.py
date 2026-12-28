@@ -22,6 +22,9 @@ ALSO_RUNS = {
     ("Print Format", "html"), ("Print Format", "raw_commands"), ("Print Format Field Template", "template"), ("Web Template", "template"), ("Address Template", "template"),
 }
 FILTERS = {("Number Card", "dynamic_filters_json"), ("Dashboard Chart", "dynamic_filters_json"), ("Workspace Shortcut", "stats_filter"), ("Workspace Quick List", "quick_list_filter")}
+# A template that asks the site for more than the words of its record. A job draws it with every right.
+ASKS = re.compile(r"\{[{%](?:(?![%}]\}).)*\bfrappe\b(?!\.(utils|format|format_value|format_date|bold)\b)", re.S)
+SPOKEN = {"Communication", "Comment", "Error Log", "Email Queue", "Version", "Deleted Document", "API Request Log", "Webhook Request Log"}  # these keep what somebody said, and are not drawn as templates
 KNOWN_FILTER = re.compile(r"frappe\.defaults\.get_(user_default|global_default|default)\((['\"])[\w ]+\2\)")
 # Records that everybody's pages are made of. Their texts are read for hidden code.
 PAGE_MODULES = {"Website", "Printing", "Custom", "Studio"}
@@ -107,7 +110,7 @@ def site_code(doc, method=None):
             value = field.fieldtype in TEXTS and row.get(field.fieldname)
             if not value or (row.doctype, field.fieldname, str(value)) in old:
                 continue
-            if _program(row, field, value) or page and hidden_code(value):
+            if _program(row, field, value) or page and hidden_code(value) or doc.doctype not in SPOKEN | TALKS and ASKS.search(str(value)):
                 _no_code()
             if page and field.fieldname in ("html", "format_data", "options") and ("{%" in str(value) or "{{" in SIMPLE.sub("", str(value))) and "<" in str(value):
                 _no_code()

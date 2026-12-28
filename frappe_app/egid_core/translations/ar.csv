@@ -2544,3 +2544,5 @@ No record opened to single people,لا يوجد سجل مفتوح لأشخاص �
 "Copies of the whole site, and questions straight to the database, are only for whoever holds the server.","نسخ الموقع الكاملة والاستعلام المباشر من قاعدة البيانات لمن يدير الخادم فقط."
 An automatic report works only in the name of the person who writes it.,التقرير التلقائي يعمل باسم من يكتبه فقط.
 The scheduled jobs of the site change only with a reviewed version of the application.,مهام الموقع المجدولة تتغير فقط مع إصدار مُراجَع من التطبيق.
+"A template reads no record that its reader may not open, and changes nothing.",القالب لا يقرأ سجلًا لا يحق لقارئه فتحه، ولا يغيّر شيئًا.
+"Stored passwords, pages drawn from any text, and the switch of all outgoing mail are only for whoever holds the server.","كلمات السر المحفوظة، والصفحات المرسومة من أي نص، ومفتاح كل البريد الصادر، هي فقط لمن يحمل الخادم."
