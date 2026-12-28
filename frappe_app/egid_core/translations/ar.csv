@@ -2548,3 +2548,5 @@ The scheduled jobs of the site change only with a reviewed version of the applic
 "Stored passwords, pages drawn from any text, and the switch of all outgoing mail are only for whoever holds the server.","كلمات السر المحفوظة، والصفحات المرسومة من أي نص، ومفتاح كل البريد الصادر، هي فقط لمن يحمل الخادم."
 Only records that you may open are compared.,تُقارَن فقط السجلات التي يحق لك فتحها.
 Who may do what on the records of EGID and of money changes only with a reviewed version of the application. One line here can also take a right away from everybody else.,صلاحيات سجلات EGID والأموال تتغير فقط مع إصدار مُراجَع من التطبيق. سطر واحد هنا قد يسحب الصلاحية من كل من سواه.
+"Staff of EGID are not limited to single records. Remove the User Permission of this account, or do not tick Create User Permission in the page of the employee.","لا يُقيَّد موظفو EGID بسجلات بعينها. احذف صلاحية المستخدم (User Permission) لهذا الحساب، أو لا تفعّل خيار إنشاء صلاحية المستخدم في صفحة الموظف."
+No staff account limited to single records,لا يوجد حساب موظف مقيَّد بسجلات بعينها

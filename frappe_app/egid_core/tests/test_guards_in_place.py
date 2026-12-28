@@ -1,0 +1,125 @@
+"""Every guard stands where it was put. A guard that is taken out, or moved, is noticed here at once and needs a reason in the review."""
+import frappe
+from frappe.tests.utils import FrappeTestCase
+
+EACH = ("before_request", "after_request", "auth_hooks", "before_login", "on_login", "on_session_creation", "before_job", "after_job")
+NAMED = ("has_permission", "permission_query_conditions", "override_whitelisted_methods", "override_doctype_class")
+TELL = ("governance.", "notices.", "site_content.")  # the log and the notices have their own test
+# guard: where it stands
+GUARDS = {
+    "account_phone.normalize_user_phone": "User validate",
+    "account_sessions.after_account_change": "User on_update",
+    "account_sessions.after_account_delete": "User after_delete",
+    "account_sessions.after_job": "after_job",
+    "account_sessions.after_request": "after_request",
+    "account_sessions.after_sign_in": "on_session_creation",
+    "account_sessions.before_account_enabled": "User validate",
+    "account_sessions.guard_job": "before_job",
+    "account_sessions.guard_session": "before_request",
+    "account_sessions.guard_token": "auth_hooks",
+    "api.v1.money_seats.update_password": "override_whitelisted_methods frappe.core.doctype.user.user.update_password",
+    "behind_tables.FairComparison": "override_doctype_class Audit Trail",
+    "behind_tables.NamedJob": "override_doctype_class RQ Job",
+    "bot_shield.guard_api_keys": "auth_hooks",
+    "bot_shield.guard_request": "before_request",
+    "bot_shield.record_key_use": "after_request",
+    "exports.deleted_query": "permission_query_conditions Deleted Document",
+    "exports.guard_exports": "before_request",
+    "exports.mail_has_permission": "has_permission Email Queue",
+    "exports.mail_query": "permission_query_conditions Email Queue",
+    "exports.trail_has_permission": "has_permission Version, has_permission Deleted Document",
+    "exports.version_query": "permission_query_conditions Version",
+    "http_headers.apply": "after_request",
+    "master_data.guard_bank": "Bank before_rename",
+    "master_data.guard_bank_account": "Bank Account validate",
+    "master_data.guard_bank_account_delete": "Bank Account on_trash",
+    "master_data.guard_books_wipe": ("Transaction Deletion Record before_insert, Transaction Deletion Record validate, Transaction Deletion Record before_submit, "
+        "Transaction Deletion Record before_update_after_submit"),
+    "master_data.guard_company_merge": "Company before_rename",
+    "master_data.guard_customer": "Customer before_insert",
+    "master_data.guard_ledger": "Account validate",
+    "master_data.guard_ledger_entry": "GL Entry validate",
+    "master_data.guard_ledger_merge": "Account before_rename",
+    "master_data.guard_merge": "Customer before_rename, Supplier before_rename, Bank Account before_rename",
+    "master_data.guard_payment": ("Payment Entry validate, Payment Entry on_submit, Payment Entry before_update_after_submit, Payment Request validate, "
+        "Payment Request on_submit, Payment Request before_update_after_submit, Payment Order validate, Payment Order on_submit, "
+        "Payment Order before_update_after_submit, Journal Entry validate, Journal Entry on_submit, Journal Entry before_update_after_submit, "
+        "Purchase Invoice validate, Purchase Invoice on_submit, Purchase Invoice before_update_after_submit"),
+    "master_data.guard_payment_cancel": "Sales Invoice before_cancel, Payment Entry before_cancel, Journal Entry before_cancel",
+    "master_data.guard_supplier": "Supplier validate",
+    "money_seats.after_sign_in": "on_session_creation",
+    "papers.keep": "File before_validate, File on_trash",
+    "papers.no_share": "DocShare validate, Document Share Key validate",
+    "permissions.asset_inquiry_has_permission": "has_permission EGID Asset Inquiry",
+    "permissions.asset_inquiry_query": "permission_query_conditions EGID Asset Inquiry",
+    "permissions.egid_comment_has_permission": "has_permission Comment",
+    "permissions.egid_finance_record_has_permission": ("has_permission EGID Supplier Payment, has_permission EGID Payment Release, has_permission EGID Brokerage Commission, "
+        "has_permission EGID Brokerage Payment Receipt, has_permission EGID Consultation Payment Receipt"),
+    "permissions.egid_project_has_permission": "has_permission EGID Project",
+    "permissions.egid_project_query": "permission_query_conditions EGID Project",
+    "permissions.erpnext_financial_record_has_permission": ("has_permission Sales Invoice, has_permission Purchase Invoice, has_permission Payment Entry, has_permission Journal Entry, "
+        "has_permission GL Entry, has_permission Bank Transaction, has_permission Payment Request, has_permission Expense Claim, "
+        "has_permission Sales Order, has_permission Purchase Order, has_permission Quotation, has_permission Supplier Quotation, "
+        "has_permission Payment Ledger Entry, has_permission Advance Payment Ledger Entry"),
+    "permissions.erpnext_financial_record_query": ("permission_query_conditions Sales Invoice, permission_query_conditions Purchase Invoice, permission_query_conditions Payment Entry, "
+        "permission_query_conditions Journal Entry, permission_query_conditions GL Entry, permission_query_conditions Bank Transaction, "
+        "permission_query_conditions Payment Request, permission_query_conditions Expense Claim, permission_query_conditions Sales Order, "
+        "permission_query_conditions Purchase Order, permission_query_conditions Quotation, permission_query_conditions Supplier Quotation, "
+        "permission_query_conditions Payment Ledger Entry, permission_query_conditions Advance Payment Ledger Entry"),
+    "permissions.erpnext_financial_report_has_permission": "has_permission Report",
+    "permissions.erpnext_financial_report_query": "permission_query_conditions Report",
+    "permissions.expert_availability_has_permission": "has_permission EGID Expert Availability",
+    "permissions.expert_availability_query": "permission_query_conditions EGID Expert Availability",
+    "permissions.expert_session_has_permission": "has_permission EGID Expert Session",
+    "permissions.expert_session_query": "permission_query_conditions EGID Expert Session",
+    "permissions.license_compliance_has_permission": "has_permission EGID License Compliance Record",
+    "permissions.license_compliance_query": "permission_query_conditions EGID License Compliance Record",
+    "permissions.service_request_has_permission": "has_permission EGID Service Request",
+    "permissions.service_request_query": "permission_query_conditions EGID Service Request",
+    "permissions.staff_record_has_permission": "has_permission EGID Request Message, has_permission EGID Company Message, has_permission EGID Client Requirement",
+    "permissions.staff_record_query": ("permission_query_conditions EGID Request Message, permission_query_conditions EGID Company Message, "
+        "permission_query_conditions EGID Client Requirement"),
+    "permissions.user_directory_query": "permission_query_conditions User",
+    "refusals.after_job": "after_job",
+    "refusals.after_request": "after_request",
+    "refusals.import_ended": "Data Import on_change",
+    "security.restrict_file_upload": "File before_insert",
+    "sign_in_guard.set_visitor_address": "before_request, before_login",
+    "sign_in_guard.use_code_once": "on_login",
+    "site_code.digest": "has_permission Email Digest",
+    "site_code.own_report": "has_permission Auto Email Report",
+    "site_code.own_report_query": "permission_query_conditions Auto Email Report",
+    "site_code.protection_changed": ("System Settings on_update, Social Login Key on_update, LDAP Settings on_update, SMS Settings on_update, Email Account on_update, "
+        "Role on_update"),
+    "site_code.reset_rights": "override_whitelisted_methods frappe.core.page.permission_manager.permission_manager.reset",
+    "site_code.rights_kept": "Role on_trash, Role before_rename, Custom DocPerm on_trash, Custom DocPerm before_rename",
+    "site_code.site_code": "* validate",
+    "site_code.unchecked": "* before_validate",
+    "templates.guard_templates": "before_request, before_job",
+}
+
+
+class TestGuardsInPlace(FrappeTestCase):
+    def test_each_guard_stands_in_its_place(self):
+        found = {}
+
+        def note(functions, place):
+            for function in functions if isinstance(functions, list | tuple) else [functions]:
+                name = function.removeprefix("egid_core.")
+                if name != function and not name.startswith(TELL):
+                    found.setdefault(name, set()).add(place)
+
+        for kind in EACH:
+            note(frappe.get_hooks(kind), kind)
+        for kind in NAMED:
+            for key, functions in frappe.get_hooks(kind).items():
+                note(functions, f"{kind} {key}")
+        for doctype, events in frappe.get_hooks("doc_events").items():
+            for event, functions in events.items():
+                for one in doctype if isinstance(doctype, tuple) else [doctype]:
+                    note(functions, f"{one} {event}")
+        self.assertEqual({name: set(places.split(", ")) for name, places in GUARDS.items()}, found)
+
+    def test_each_guard_exists(self):
+        for name in GUARDS:
+            self.assertTrue(callable(frappe.get_attr("egid_core." + name)), name)

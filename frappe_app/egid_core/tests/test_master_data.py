@@ -99,6 +99,15 @@ class TestMasterData(MasterDataCase):
         doc.status = "Approved"
         self._refused(self.manager, doc.save)
 
+    def test_two_customers_are_not_joined(self):
+        """One name would then stand on the payments of both. A new name for one of them is no join."""
+        with api.preserve_workflow_flags(api.FLAG):
+            one, two = (frappe.get_doc({"doctype": "Customer", "customer_name": f"Demo {half} {self.key}", "customer_type": "Company"}).insert(ignore_permissions=True).name for half in ("one", "two"))
+        with self.assertRaises(frappe.PermissionError):
+            frappe.rename_doc("Customer", one, two, merge=True, force=True)
+        self.assertTrue(frappe.db.exists("Customer", one))
+        self.assertEqual(frappe.rename_doc("Customer", one, one + " B", force=True), one + " B")
+
     # Suppliers
 
     def _supplier(self, contact_age=60, phone="+20 100 000 0001", account=True):

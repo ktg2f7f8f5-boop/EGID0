@@ -172,9 +172,28 @@ def _rights(doc):
         _no_other_rights()
     if doc.doctype == "Role" and str(doc.name).startswith("EGID ") and doc.disabled:
         _no_other_rights()
-    # A limit to single records hides the others, and nobody notices what is missing.
-    if doc.doctype == "User Permission" and any(role.startswith("EGID ") and role != "EGID Client" for role in frappe.get_roles(doc.user)):
-        _no_other_rights()
+    if doc.doctype == "User Permission" and _staff_roles(frappe.get_roles(doc.user)):
+        _no_limit()
+    if doc.doctype == "User":  # the role goes, the limit is written, the role comes back
+        before = doc.get_doc_before_save()
+        new = _staff_roles(row.role for row in doc.roles) - _staff_roles(row.role for row in (before.roles if before else ()))
+        if new and frappe.db.exists("User Permission", {"user": doc.name}):
+            _no_limit()
+
+
+def _staff_roles(roles):
+    return {role for role in roles if role and role.startswith("EGID ") and role != "EGID Client"}
+
+
+def _no_limit():
+    """A limit to single records hides the others, and nobody notices what is missing."""
+    frappe.throw(_("Staff of EGID are not limited to single records. Remove the User Permission of this account, or do not tick Create User Permission in the page of the employee."), frappe.PermissionError)
+
+
+def limited():
+    """Limits of staff from before this rule. They hide records until somebody removes them."""
+    holders = set(frappe.get_all("User Permission", pluck="user", distinct=True, limit=0))
+    return sorted(user for user in holders if user != "Administrator" and _staff_roles(frappe.get_roles(user)))
 
 
 @recorded

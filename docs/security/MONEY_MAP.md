@@ -13,6 +13,9 @@ widest accounting rights, and no permission check is switched off for them.
 | The document | `guard_payment` on Payment Entry, Journal Entry, Payment Request, Payment Order, Purchase Invoice | saving, submitting, a change after submitting |
 | Cancelling | `guard_payment_cancel` | Payment Entry, Journal Entry |
 | The ledger entry | `guard_ledger_entry` on GL Entry | **every** document that books, also one that nobody thought of |
+| Every record, whoever writes it | `site_code.site_code`, `site_code.unchecked` | no code, no message, task rule or tracker on money, no import that skips the checks |
+| The papers | `papers.keep`, `papers.no_share` | a file behind a record stays, and no record is opened by a share or a link |
+| Each request and job | `exports.guard_exports`, `templates.py`, `behind_tables.py` | no copy of the whole site, no template beyond the rights of its reader |
 | What stands behind | `guard_bank_account`, `guard_ledger`, `guard_supplier` and the rename guards | bank accounts, ledgers, suppliers, banks, companies |
 
 ## The ways, and what stops them
@@ -28,13 +31,14 @@ widest accounting rights, and no permission check is switched off for them.
 | Purchase invoice marked as paid | refused | refused | |
 | Payment Reconciliation, credit note, debit note | they match, and move no money | | receiver, ledgers and amounts of a booked payment cannot change |
 | Cash sale booked, then cancelled so that the cash disappears from the books | refused: somebody else has to cancel it | possible, by the second person | |
-| Server scripts and the system console | off, unless the server's own settings turn them on. **They must stay off** | | |
+| Server scripts and the system console | server scripts are off and are not written on the running site, the console is closed to everybody but the server's holder | | |
 | Ledger of a payment written again (Repost Accounting Ledger) | accounts, amounts and receiver stay the same | | |
 | Cancel | a released or requested payment: the owner only. Others: not by the person who booked it | | |
 | Cancel and amend | refused | refused, the amended draft needs its own release | |
 | Ledger of a cash account given another kind | refused once it holds entries | refused | |
 | Wiping or joining the books of a company | refused for everybody | refused | |
 | An administrator of accounts takes the owner's or finance's account, or gives the role to their own | refused: every step needs a [money seat](MONEY_SEATS.md) that the owner confirmed | refused | |
+| A script, a setting, a package, a message or a template that acts for somebody else | refused, [stages 11 to 17](../stages/README.md) | refused | refused |
 | Database password | **open** (M2) | | the state of an account shows it afterwards |
 
 ## What no software here can stop

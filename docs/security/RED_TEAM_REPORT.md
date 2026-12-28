@@ -14,15 +14,15 @@
 | 4 | Two accountants could pay anybody but a supplier without the owner: direct expense, shareholder, employee, customer, clearing account | critical | `EGID Payment Release`, sealed contents, only the server submits | #153 | same, with two processes at once and a killed process |
 | 5 | A refused attempt left a passing trace or none, also in bulk actions and imports | high | one lasting record for each, written apart from the request | #154 | `refusal_acceptance` |
 | 6 | One administrator of accounts could take the owner's place and approve alone, in seven of nine ways | critical | `EGID Money Seat`, confirmed by the owner with a code from the holder | #155 | `takeover_acceptance` |
-| 15 | One administrator shut the owner out of waiting decisions, or opened a supplier's bank data, with one line of rights. Found in the [closing review](../stages/STAGE-18.md) | high | rights come with the application | stage 18 | `rights_acceptance` |
-| 14 | An administrator read sign-in codes in waiting jobs, and a payment through a comparison. Found in the [reverse review](../stages/STAGE-17.md) | high | names only, and the rights of the reader | stage 17 | `tool_acceptance` |
-| 13 | One administrator approved a waiting payment with a text, past every guard, and read payments, the owner's key and the link for a new password. Found in the [reverse review](../stages/STAGE-16.md) | critical | templates with the rights of their reader | stage 16 | `template_acceptance` |
-| 12 | One administrator replaced a waiting payment by an approved one with an uploaded package, past every guard. Found in the [reverse review](../stages/STAGE-15.md) | critical | no import without checks | stage 15 | `messenger_acceptance` |
-| 11 | An assistant with an outside model, or a report by e-mail, worked with the rights of the owner or of finance. It could read, not approve. Found in the [reverse review](../stages/STAGE-14.md) | critical | nothing works in another person's name | stage 14 | `other_name_acceptance` |
-| 10 | Every administrator of accounts could download the whole database with its key, or read it through the console. Found in the [reverse review](../stages/STAGE-13.md) | critical | only whoever holds the server | stage 13 | `export_acceptance` |
-| 9 | The proof behind an approved payment could be deleted or replaced by whoever uploaded it. Found in the [reverse review](../stages/STAGE-12.md) | high | a file that a record rests on stays | stage 12 | `evidence_acceptance` |
-| 8 | One administrator writes a script or a setting, and a payment is approved in the owner's name. Found later than the rest of this report, in the [reverse review](../stages/STAGE-11.md) | critical | [no code on the running site](SITE_CODE.md) | stage 11 | `site_code_acceptance`, and a real browser |
-| 7 | Whoever booked a cash sale could cancel it alone and hide the cash | high | somebody else has to cancel it | the pull request that adds this report | `money_attack_acceptance` |
+| 7 | Whoever booked a cash sale could cancel it alone and hide the cash | high | somebody else has to cancel it | #156 | `money_attack_acceptance` |
+| 8 | One administrator writes a script or a setting, and a payment is approved in the owner's name. Found later than the rest of this report, in the [reverse review](../stages/STAGE-11.md) | critical | [no code on the running site](SITE_CODE.md) | #159 | `site_code_acceptance`, and a real browser |
+| 9 | The proof behind an approved payment could be deleted or replaced by whoever uploaded it. Found in the [reverse review](../stages/STAGE-12.md) | high | a file that a record rests on stays | #160 | `evidence_acceptance` |
+| 10 | Every administrator of accounts could download the whole database with its key, or read it through the console. Found in the [reverse review](../stages/STAGE-13.md) | critical | only whoever holds the server | #161 | `export_acceptance` |
+| 11 | An assistant with an outside model, or a report by e-mail, worked with the rights of the owner or of finance. It could read, not approve. Found in the [reverse review](../stages/STAGE-14.md) | critical | nothing works in another person's name | #162 | `other_name_acceptance` |
+| 12 | One administrator replaced a waiting payment by an approved one with an uploaded package, past every guard. Found in the [reverse review](../stages/STAGE-15.md) | critical | no import without checks | #163 | `messenger_acceptance` |
+| 13 | One administrator approved a waiting payment with a text, past every guard, and read payments, the owner's key and the link for a new password. Found in the [reverse review](../stages/STAGE-16.md) | critical | templates with the rights of their reader | #164 | `template_acceptance` |
+| 14 | An administrator read sign-in codes in waiting jobs, and a payment through a comparison. Found in the [reverse review](../stages/STAGE-17.md) | high | names only, and the rights of the reader | #165 | `tool_acceptance` |
+| 15 | One administrator shut the owner out of waiting decisions, or opened a supplier's bank data, with one line of rights. Found in the [closing review](../stages/STAGE-18.md) | high | rights come with the application | #166 | `rights_acceptance` |
 
 **Mistakes in our own checks,** found and corrected on the way, because a wrong check is worse than none:
 
@@ -30,7 +30,13 @@
 - In a clean environment two of the thirteen takeovers were counted as refused although Frappe's limit on new accounts had stopped them. Each takeover now names what has to stop it.
 - One test still expected that a second accountant is enough for an expense. It was rewritten for the owner's release, and the old rule has a test of its own where it still holds.
 
+The findings on a sale and on the earlier stages are told in [STAGE-09.md](../stages/STAGE-09.md) (#157) and [STAGE-10.md](../stages/STAGE-10.md) (#158).
+
 Each finding was reproduced by a test on the unrepaired code first. Each pull request carries the results of its exact commit, with the SHA-256 of the raw output. The stages are told in [STAGE-07.md](../stages/STAGE-07.md), all ways in [MONEY_MAP.md](MONEY_MAP.md).
+
+## Would anybody notice?
+
+Each of 138 guards was taken out of the test version. For 126 an attack or a check of behaviour noticed it, for 12 only the list that pins each guard to its place. Details and the tool's own mistakes: [STAGE-19.md](../stages/STAGE-19.md).
 
 ## The owner's criteria
 
