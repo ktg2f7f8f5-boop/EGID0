@@ -6,7 +6,7 @@
 
 This is not the release gate that is called Stage 8. That one is open.
 
-The owner's latest instruction is kept word for word in [MANDATE-20261228-CLOSURE.md](MANDATE-20261228-CLOSURE.md), and the state of the work in [RESUME.md](RESUME.md).
+The state of the work is in [RESUME.md](RESUME.md).
 
 ## A correction first
 
@@ -57,26 +57,26 @@ Frappe stops a few of these ways by itself, on the base commit too: a profile me
 
 | Requirement | State | Where | Proof |
 |---|---|---|---|
-| 1. Owner binding that a database record cannot forge | done | `owner_identity.py:194`, `owner_identity.py:41` | `forged`, `test_each_part_of_a_confirmation_is_signed` |
-| 1. Role elsewhere gives no identity, approval, reading, notice | done | `owner_identity.py:321`, `owner_identity.py:357`, `notices.py:21` | `forged` `reads` `functions` `told` |
-| 1. Nobody gives, takes or replaces the role | done | `owner_identity.py:445`, `owner_identity.py:559` | `given` `record` `rows` `indirect` |
-| 1. No disable, delete, rename | done | `owner_identity.py:445` | `record` `account` `later` |
-| 1. Missing or invalid binding fails closed, with a way back | done | `owner_identity.py:41`, `owner_identity.py:98` | `damaged`, `recovery` |
-| 2. Owner's self-service with the password again | done, **except the address** | `owner_identity.py:491`, `api/v1/money_seats.py:135` | `own` |
-| 2. No change of the owner's sign-in by others | done | `owner_identity.py:445`, `owner_identity.py:601`, `owner_identity.py:592` | `sign_in` |
-| 2. What weakens the owner's sign-in is blocked | done | `site_code.py:278` | `ways` |
-| 2. Each change on record, without secrets | done | `owner_identity.py:505` | `own` |
-| 3. Reading money needs binding, confirmed seat and password | done | `owner_identity.py:321`, `owner_identity.py:392` | `reads` `functions` `sessions` `kept_apart` |
+| 1. Owner binding that a database record cannot forge | done | `owner_identity.py`, `owner_identity.py` | `forged`, `test_each_part_of_a_confirmation_is_signed` |
+| 1. Role elsewhere gives no identity, approval, reading, notice | done | `owner_identity.py`, `owner_identity.py`, `notices.py` | `forged` `reads` `functions` `told` |
+| 1. Nobody gives, takes or replaces the role | done | `owner_identity.py`, `owner_identity.py` | `given` `record` `rows` `indirect` |
+| 1. No disable, delete, rename | done | `owner_identity.py` | `record` `account` `later` |
+| 1. Missing or invalid binding fails closed, with a way back | done | `owner_identity.py`, `owner_identity.py` | `damaged`, `recovery` |
+| 2. Owner's self-service with the password again | done, **except the address** | `owner_identity.py`, `api/v1/money_seats.py` | `own` |
+| 2. No change of the owner's sign-in by others | done | `owner_identity.py`, `owner_identity.py`, `owner_identity.py` | `sign_in` |
+| 2. What weakens the owner's sign-in is blocked | done | `site_code.py` | `ways` |
+| 2. Each change on record, without secrets | done | `owner_identity.py` | `own` |
+| 3. Reading money needs binding, confirmed seat and password | done | `owner_identity.py`, `owner_identity.py` | `reads` `functions` `sessions` `kept_apart` |
 | 3. Finance officers and auditors | **open, on purpose** | register, row M17 | next pull request |
-| 4. Sessions and jobs end with the confirmation | done | `owner_identity.py:161`, `owner_identity.py:316` | `sessions` `queued` `replay` |
-| 5. Recovery on the server only, two signatures, backup, snapshots | done | `owner_recovery.py:94` | `recovery` |
-| 5. A sole owner is never locked out | done | `owner_recovery.py:94`, `--alone` | `recovery`: also with a forgotten password, a lost phone, a damaged file and no owner at all |
-| 5. Tamper-evident record | done | `owner_recovery.py:238`, `owner_recovery.py:267` | `test_a_changed_or_missing_recovery_record_shows` |
+| 4. Sessions and jobs end with the confirmation | done | `owner_identity.py`, `owner_identity.py` | `sessions` `queued` `replay` |
+| 5. Recovery on the server only, two signatures, backup, snapshots, all under one lock | done | `owner_recovery.py` | `recovery` |
+| 5. A sole owner is never locked out. One person alone is for an emergency only, and confirms nobody while somebody else could sign | done | `owner_recovery.py`, `--alone` | `test_owner_recovery`, `recovery`: also with a forgotten password, a lost phone, a damaged file and no owner at all |
+| 5. Tamper-evident record | done | `owner_recovery.py`, `owner_recovery.py` | `test_a_changed_or_missing_recovery_record_shows` |
 | 5. A damaged record of an earlier recovery is named, and stops no later one | done | `owner_recovery.py`, `_read_entry` | `test_a_damaged_recovery_record_is_named_and_stops_no_recovery` |
 | 5. A copy outside the server | **deferred** | [stage 5](STAGE-05.md) | the owner arranges the storage |
-| Review: old rows stay dead | done, one gap named below | `owner_identity.py:161`, `owner_identity.py:194` | `replay` |
-| Review: exactly one owner | done | `owner_identity.py:110`, `owner_recovery.py:145` | `recovery` (two recoveries at once) |
-| Review: an upgrade confirms nobody by itself | done | `owner_identity.py:241`, `owner_recovery.py:216` | `owner_upgrade_acceptance` |
+| Review: old rows stay dead | done, one gap named below | `owner_identity.py`, `owner_identity.py` | `replay` |
+| Review: exactly one owner | done | `owner_identity.py`, `owner_recovery.py` | `recovery` (two recoveries at once) |
+| Review: an upgrade confirms nobody by itself | done | `owner_identity.py`, `owner_recovery.py` | `owner_upgrade_acceptance` |
 
 **The address.** In Frappe the address is the name of the account. Another address is another account. It could not be changed by the owner before this stage either. It goes through `restore`.
 
@@ -105,6 +105,8 @@ The process of the command is really killed (signal 9) at each point, and the sa
 | while the file is written | nobody, the same. The old file is whole | both | ends it |
 | the disk takes no file | nobody, the same. The command says so and what to do. Before this change it ended in a bare error | both | ends it |
 | after the file was written | the new one | both | changes nothing |
+
+With the ordinary backup, as somebody would really do it (`broken_off_with_backup`, 12 checks): while the copy is read, after it, before the file, and after the file. The process ends, not the electricity. A power cut is not tested.
 
 At no point there are two. A third run changes nothing either. The owner who is locked out and gets a new password in the same step stays locked out until the step is stored whole, and can sign in with the new password from then on. The records of all recoveries still follow one another.
 
@@ -178,7 +180,11 @@ The results for the last commit are with the owner, not in this repository. Neit
 | `export_`, `template_acceptance`: the owner's key is made behind the guard | It cannot be made in front of it any more. The attack with that key stays |
 | Synthetic accounts are made two hours older before some checks | Frappe takes sixty new accounts an hour. That limit would answer in place of the guard, and an answer from elsewhere counts as open |
 | Each attack first proves that its target is the owner | Added after one attack was aimed at somebody who was none any more |
-| Emptying the queue of the developer's own test site, one suite at a time on a site | Only on that machine, not in the repository. GitHub starts with an empty site and runs the suites one after the other |
+| The jobs that a suite leaves behind are removed before the next one (`tests/queue_ledger.py`, `tests/suite.sh`), on GitHub too | See below. The result of the suite is written down first. No check looks at jobs of an earlier suite |
+
+**Corrected:** this table said before that the queue is emptied only on the machine of the developer, because GitHub begins with an empty site. That was not enough. No worker runs there either, so the jobs of all suites waited together, and on GitHub the suite of the owner's identity stopped where Frappe refuses new jobs. The local run had passed because it took the suites in another order and began with an empty queue.
+
+Now each suite is run by `suite.sh`. It keeps the numbers of all jobs that are there before the suite. Afterwards it removes only those that are new since then, were made for this site in that time, still wait, and could have been made by nobody else. All others stay and are counted. The numbers and the kinds, before and after, are printed for each suite. The limit of Frappe is unchanged, and there is no standing worker.
 
 ### Every line taken out of a test that existed before
 
