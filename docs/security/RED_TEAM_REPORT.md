@@ -34,6 +34,10 @@ The findings on a sale and on the earlier stages are told in [STAGE-09.md](../st
 
 Each finding was reproduced by a test on the unrepaired code first. Each pull request carries the results of its exact commit, with the SHA-256 of the raw output. The stages are told in [STAGE-07.md](../stages/STAGE-07.md), all ways in [MONEY_MAP.md](MONEY_MAP.md).
 
+## Would anybody notice?
+
+Each of 138 guards was taken out of the test version. For 126 an attack or a check of behaviour noticed it, for 12 only the list that pins each guard to its place. Details and the tool's own mistakes: [STAGE-19.md](../stages/STAGE-19.md).
+
 ## The owner's criteria
 
 | Criterion | Result | Limit |

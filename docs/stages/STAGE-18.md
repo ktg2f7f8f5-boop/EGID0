@@ -40,5 +40,5 @@ Payments, supplier payments, receipts and commissions stayed closed to the admin
 
 ## What stays open
 
-- A limit to single records that was written before somebody joined the staff stays. The management page does not show it yet.
-- Taking the role from the owner's account is still possible for an administrator. The seat ends with it.
+- A limit to single records that was written before somebody joined the staff stayed. [Stage 19](STAGE-19.md) closes that.
+- Taking the role from the owner's account is still possible for an administrator.
