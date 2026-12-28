@@ -118,7 +118,10 @@ class Takeovers(Attacks):
 
     def seat_written(self):
         """A seat written by the administrator, with every right that an administrator can give."""
-        self.done(self.admin.record("Custom DocPerm", verb="POST", json={"parent": money_seats.SEAT, "role": "System Manager", "permlevel": 0, "read": 1, "write": 1, "create": 1}))
+        # Refused since stage 18, see rights_acceptance. Here the right is there already, from before the update, so that the next rule is still tried.
+        frappe.get_doc({"doctype": "Custom DocPerm", "parent": money_seats.SEAT, "role": "System Manager", "permlevel": 0, "read": 1, "write": 1, "create": 1}).insert(ignore_permissions=True)
+        frappe.db.commit()
+        frappe.clear_cache()
         puppet = self.fresh("Employee")
         self.done(self.admin.call(USER + "bulk_add_roles", users=[puppet], roles=["EGID Owner"]))
         self.done(self.admin.record(money_seats.SEAT, verb="POST", json={"account": puppet, "status": "Confirmed", "seal": money_seats.fingerprint(puppet)}))
