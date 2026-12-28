@@ -11,6 +11,17 @@ def seated(account):
         money_seats.store(account, "Confirmed", decided_by="test")
 
 
+def one_owner(case, account):
+    """For a unit test: the account is the owner of the site until the test is over."""
+    import frappe
+
+    keep_file(case)
+    caller = frappe.session.user
+    frappe.set_user("Administrator")
+    seated(account)
+    frappe.set_user(caller)
+
+
 def keep_file(case):
     """A unit test is taken back in the database. The file on the server is put back here."""
     import os

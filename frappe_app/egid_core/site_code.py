@@ -250,7 +250,7 @@ def digest(doc, ptype="read", user=None, debug=False):
 # What makes the sign-in of the owner weaker: a new value, compared with the one before.
 LESS, MORE = (lambda old, new: new < old), (lambda old, new: new > old)
 WEAKER = {"enable_two_factor_auth": LESS, "deny_multiple_sessions": LESS, "enable_password_policy": LESS, "minimum_password_score": LESS, "allow_login_after_fail": LESS,
-          "bypass_2fa_for_retricted_ip_users": MORE, "bypass_restrict_ip_check_if_2fa_enabled": MORE, "login_with_email_link": MORE}
+          "bypass_2fa_for_retricted_ip_users": MORE, "bypass_restrict_ip_check_if_2fa_enabled": MORE, "login_with_email_link": MORE, "disable_user_pass_login": MORE}
 
 
 def _weakens(doc, before):

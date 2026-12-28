@@ -9,10 +9,10 @@ def staff(role):
                            "send_welcome_email": 0, "roles": [{"role": role}]}).insert(ignore_permissions=True).name
 
 
-def approve(asset, until=None):
+def approve(asset, until=None, owner=None):
     caller = frappe.session.user
     frappe.set_user("Administrator")
-    users = {SUPERVISOR: staff("EGID Project Manager"), OWNER: staff("EGID Owner"), None: staff("EGID Verification Officer")}
+    users = {SUPERVISOR: staff("EGID Project Manager"), OWNER: owner or staff("EGID Owner"), None: staff("EGID Verification Officer")}
     try:
         for step in STEPS[1:-1]:
             doc = frappe.get_doc("EGID Industrial Asset", asset)

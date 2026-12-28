@@ -4,6 +4,7 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 
 from egid_core.api.v1 import messages, notices, requests, requirements
+from egid_core.tests.owners import one_owner
 
 
 class TestRequestMessages(FrappeTestCase):
@@ -120,6 +121,9 @@ class TestRequestMessages(FrappeTestCase):
         return self._as(user, notices.get_my_notices)
 
     def test_each_step_tells_only_the_person_who_acts_next(self):
+        frappe.set_user("Administrator")
+        role_only = self._user("EGID Owner")
+        one_owner(self, self.owner)
         self._as(self.client, messages.send_message, self.request, "SECRET-TEXT")
         self.assertEqual(self._notices(self.manager)["unread"], 1)
         self.assertEqual(self._notices(self.finance)["unread"], 0)
@@ -128,6 +132,7 @@ class TestRequestMessages(FrappeTestCase):
         self.assertEqual(self._notices(self.verifier)["unread"], 1)
         self._as(self.verifier, messages.review_reply, reply, "Approved")
         self.assertEqual(self._notices(self.owner)["unread"], 1)
+        self.assertFalse(frappe.db.exists("Notification Log", {"for_user": role_only}))
         self.assertEqual(self._notices(self.manager)["unread"], 1)
         self.assertEqual(self._notices(self.client)["unread"], 0)
         self._as(self.owner, messages.approve_reply, reply, "Approved")

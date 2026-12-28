@@ -4,6 +4,7 @@ from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, nowdate
 
 from egid_core.api.v1 import contracting
+from egid_core.tests.owners import one_owner
 
 
 class TestContracting(FrappeTestCase):
@@ -85,6 +86,8 @@ class TestContracting(FrappeTestCase):
         self.assertRaises(frappe.ValidationError, contracting.propose_award, boq, partial.name, "Cheapest")
 
     def test_the_manager_proposes_and_the_owner_decides_the_award(self):
+        one_owner(self, self.owner)
+        role_only = self._as("Administrator", self._user, "EGID Owner")
         boq = self._boq()
         bid = self._bid(boq, 100, 500)
         self.assertRaises(frappe.ValidationError, contracting.propose_award, boq, bid.name, " ")
@@ -99,6 +102,7 @@ class TestContracting(FrappeTestCase):
         frappe.set_user("Administrator")
         self.assertTrue(frappe.db.exists("EGID Governance Log", {"record_name": boq, "user": self.owner}))
         self.assertTrue(frappe.db.exists("Notification Log", {"document_name": boq, "for_user": self.owner}))
+        self.assertFalse(frappe.db.exists("Notification Log", {"for_user": role_only}))
 
     def test_a_new_drawing_revision_retires_the_old_one(self):
         def drawing(revision, file="/private/files/a.pdf"):

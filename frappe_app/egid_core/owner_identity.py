@@ -179,7 +179,15 @@ def _raise_surely(account, generation):
     from egid_core.money_seats import SEAT
 
     frappe.db.sql(f"update `tab{SEAT}` set binding = '' where account = %s and generation < %s", (account, generation))
-    frappe.db.commit()
+    frappe.db.commit()  # first of all it has ended. The line in the log comes after it, and cannot hold it up
+    try:
+        from egid_core import governance
+
+        for name in frappe.get_all(SEAT, {"account": account, "generation": ["<", generation], "status": "Confirmed"}, pluck="name"):
+            governance._write(frappe.get_doc(SEAT, name), "State changed", {"binding": ["signed", "ended, the owner file could not be written"]})
+        frappe.db.commit()
+    except Exception:
+        frappe.db.rollback()
     frappe.log_error(title="The owner file could not be written", message=f"{type(problem).__name__}: {problem}\n{account}: the confirmations before number {generation} ended in the database", defer_insert=True)
 
 

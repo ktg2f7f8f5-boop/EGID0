@@ -172,10 +172,24 @@ class TestOwnerIdentity(IntegrationTestCase):
             frappe.db.after_commit.run()
         self.assertEqual(tried.call_count, 3)
         self.assertFalse(owner_identity.bound(self.seat()))
+        self.assertTrue(frappe.db.exists("EGID Governance Log", {"record_type": money_seats.SEAT, "record_name": seat.name, "changes": ["like", "%could not be written%"]}))
         frappe.db.set_value(money_seats.SEAT, seat.name, "status", "Confirmed", update_modified=False)
         self.assertFalse(owner_identity.bound(self.seat()))
         seated(self.owner)  # and a new one counts
         self.assertTrue(owner_identity.bound(self.seat()))
+
+    def test_with_an_owner_the_password_is_not_switched_off_whatever_the_site_allows_already(self):
+        """A new site allows links by e-mail from its first day. So this field has to stop the step by itself."""
+        from egid_core import site_code
+
+        frappe.set_user("Administrator")
+        frappe.db.set_single_value("System Settings", "login_with_email_link", 1)
+        doc = frappe.get_doc("System Settings")
+        doc.load_doc_before_save()
+        doc.disable_user_pass_login = 1
+        with patch.object(site_code, "_live", return_value=True), patch("egid_core.refusals.record") as kept:
+            self.assertRaisesRegex(frappe.PermissionError, "weaken how the owner signs in", site_code.sign_in_kept, doc)
+        self.assertEqual([call.args[0] for call in kept.call_args_list], ["sign_in_kept"])
 
     def test_the_password_stays_the_way_in_also_before_there_is_an_owner(self):
         """With an owner `sign_in_kept` answers first. On a site that has none yet, this older rule is the only one."""
