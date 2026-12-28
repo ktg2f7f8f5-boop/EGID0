@@ -17,7 +17,7 @@ Updated with each finished item. The instruction it follows: [MANDATE-20261228-C
 
 ## Remaining
 
-- The full run of `a67b0839` in the two configurations of [STAGE-20.md](STAGE-20.md). Both were started on 28 December at 17:03 UTC. A result counts only if its file ends with the end mark. Otherwise that configuration runs again.
+- Both configurations of [STAGE-20.md](STAGE-20.md) ran on `a67b0839` and reached their end mark. Neither is all green, so P0 is not ready for review. The list of what differs is with the owner. Next: clear it up, then repeat the affected suites.
 - Backup with restore test, the last evidence archive, then the review by the owner.
 - Phase 2: the read-only audit of the whole project, with a register outside this repository.
 - Phase 3: design notes only, outside this repository.
