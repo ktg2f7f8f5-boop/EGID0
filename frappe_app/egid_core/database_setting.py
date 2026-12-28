@@ -13,14 +13,14 @@ NEEDED = {"innodb_snapshot_isolation": "OFF", "transaction_isolation": "REPEATAB
 
 
 def differs():
-    """What this connection does, not what a file says. Asked once in a request. A server that does not know the first setting behaves like OFF."""
-    known = getattr(frappe.local, "egid_database_differs", None)
+    """What this connection does, not what a file says. Asked once for each connection, so again after one was lost. A server that does not know the first setting behaves like OFF."""
+    known = getattr(frappe.db, "egid_differs", None)
     if known is None:
         rows = dict(frappe.db.sql("show session variables where variable_name in ('innodb_snapshot_isolation', 'transaction_isolation', 'tx_isolation')"))
         known = {name: value for name, value in rows.items() if value != NEEDED[name]}
         if not rows.keys() & {"transaction_isolation", "tx_isolation"}:
             known["transaction_isolation"] = "unknown"
-        frappe.local.egid_database_differs = known
+        frappe.db.egid_differs = known
     return known
 
 

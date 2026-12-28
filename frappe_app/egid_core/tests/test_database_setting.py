@@ -29,7 +29,7 @@ class TestDatabaseSetting(IntegrationTestCase):
     def set(self, value, isolation="REPEATABLE READ"):
         frappe.db.sql(f"set session innodb_snapshot_isolation = {value}")
         frappe.db.sql(f"set session transaction isolation level {isolation}")
-        frappe.local.egid_database_differs = None
+        frappe.db.egid_differs = None
 
     def refused(self, step):
         """The error of this rule, and no other one: an unknown account also ends in an error."""
@@ -77,6 +77,50 @@ class TestDatabaseSetting(IntegrationTestCase):
         conflicts.install()
         self.assertEqual(value(db), 0)
 
+    def test_a_connection_that_cannot_be_set_takes_no_step_of_money(self):
+        """The server starts with ON and refuses the change. First a new connection, then one that was good, was lost, and could not be set when it came back."""
+        from egid_core import conflicts, refusals
+
+        db = refusals._connect()
+        real, opened, broken = type(db).sql, type(db).get_connection, []
+
+        def refuses(this, query, *args, **kwargs):
+            if broken and "innodb_snapshot_isolation = OFF" in str(query):
+                raise this.OperationalError(1227, "Access denied")
+            return real(this, query, *args, **kwargs)
+
+        def starts_with_on(this):
+            connection = opened(this)
+            connection.cursor().execute("set session innodb_snapshot_isolation = ON")
+            return connection
+
+        old = frappe.local.db
+        self.addCleanup(db.close)
+        self.addCleanup(setattr, frappe.local, "db", old)
+        db.close()
+        frappe.local.db = db
+        with patch.object(type(db), "sql", refuses), patch.object(type(db), "get_connection", starts_with_on), patch("egid_core.refusals.record"):
+            for state in ("good", "lost", "new"):
+                if state == "lost":
+                    broken.append(1)
+                db.close()
+                db.connect()
+                for label, (step, _rule) in STEPS.items():
+                    with self.subTest(f"{state}: {label}"):
+                        self.assertEqual(self.refused(step), state != "good")
+                db.rollback()
+
+    def test_a_web_server_of_another_kind_starts_its_first_request_again(self):
+        """It has asked who is there before our code was loaded. What it read then must not count for the work that follows. Where something was written already, nothing is thrown away."""
+        from egid_core import conflicts
+
+        for request, writes, again in ((True, 0, True), (True, 1, False), (None, 0, False)):
+            with self.subTest(request=request, writes=writes), patch.object(frappe.local, "request", request, create=True), patch.object(frappe.db, "transaction_writes", writes), \
+                    patch.object(frappe.db, "rollback") as rolled:
+                frappe.db.egid_set = None
+                conflicts.install()
+                self.assertEqual((rolled.called, frappe.db.egid_set), (again, True))
+
     def test_the_setting_counts_from_the_next_question_on(self):
         """In the middle of a transaction that has read: with ON it would lose here."""
         from egid_core import conflicts, refusals
@@ -101,12 +145,14 @@ class TestDatabaseSetting(IntegrationTestCase):
                 self.assertTrue(lost)
             frappe.db.rollback()
 
-    def test_a_program_of_bench_is_set_before_it_connects(self):
+    def test_each_program_is_set_before_it_connects(self):
         import subprocess
         import sys
 
-        code = "import egid_core.commands; from frappe.database.database import Database; print(bool(getattr(Database.connect, 'egid', None)))"
-        self.assertEqual(subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout.strip(), "True")
+        for program in ("commands", "wsgi"):  # bench, and gunicorn
+            code = f"import egid_core.{program}; from frappe.database.database import Database; print(bool(getattr(Database.connect, 'egid', None)))"
+            with self.subTest(program):
+                self.assertEqual(subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout.strip(), "True")
 
     def test_a_server_without_this_setting_is_not_stopped(self):
         from egid_core import conflicts
@@ -133,9 +179,9 @@ class TestDatabaseSetting(IntegrationTestCase):
 
     def test_a_server_that_does_not_say_counts_as_wrong(self):
         with patch.object(frappe.db, "sql", return_value=()):
-            frappe.local.egid_database_differs = None
+            frappe.db.egid_differs = None
             self.assertEqual(database_setting.differs(), {"transaction_isolation": "unknown"})
         with patch.object(frappe.db, "sql", return_value=(("tx_isolation", "REPEATABLE-READ"),)):  # before MariaDB 11.1, which has no snapshot isolation
-            frappe.local.egid_database_differs = None
+            frappe.db.egid_differs = None
             self.assertEqual(database_setting.differs(), {})
-        frappe.local.egid_database_differs = None
+        frappe.db.egid_differs = None

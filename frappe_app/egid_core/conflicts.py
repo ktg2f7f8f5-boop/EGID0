@@ -150,7 +150,7 @@ def connect(run):
 
 def _own_setting(db):
     """Whatever the server starts with, our own connections run with OFF, see database_setting.py. That this really holds is asked before each step of money."""
-    db.egid_set = True
+    db.egid_set, db.egid_differs = True, None
     if db.db_type != "mariadb":
         return
     try:

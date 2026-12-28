@@ -58,7 +58,7 @@ def run():
     frappe.local.conf.throttle_user_limit = 100000  # synthetic accounts, in this process only
     snapshot, level = frappe.db.sql("select @@global.innodb_snapshot_isolation, @@global.transaction_isolation")[0]
     frappe.db.sql("set session transaction isolation level repeatable read")  # only this process, which makes the scenes
-    frappe.local.egid_database_differs = None
+    frappe.db.egid_differs = None
     suite = DatabaseSetting()
     suite.wrong = level != "REPEATABLE-READ"
     print(f"the server says innodb_snapshot_isolation = {'ON' if snapshot else 'OFF'}, transaction_isolation = {level}")

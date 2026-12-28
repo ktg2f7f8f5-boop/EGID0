@@ -19,6 +19,7 @@
    and the refusal is in the governance log under `database_setting`, `guard_payment` or `guard_payment_cancel`. Everything else goes on. `bench migrate` prints a warning.
    Put the value into the file and not only into the running server: `set global` is lost at the next restart.
    `innodb_snapshot_isolation` may be ON or OFF on the server. EGID needs OFF and sets it for each of its own connections. The steps of money check that too.
+   The web server is started with `egid_core.wsgi:application`, not with `frappe.app:application`: then the setting is there before the first question to the database. With the other one the first request ends what it has read and begins again.
 2. In front of it, a proxy with TLS. Only ports 80 and 443 are open to the internet. MariaDB, Redis, the application port and the live-updates port are not.
 3. Processes under a supervisor: web, the **Node** live-updates server (`bench socketio`), the scheduler, and workers for `short`, `default` and `long`. Never `frappe.realtime.server`.
 4. `site_config.json`, owned by the bench user, mode 600: `encryption_key`, `egid_owner_user`, `egid_proxy_hops`. It is never in git, in a ticket or in a chat.

@@ -147,7 +147,9 @@ The same code (`e5878dae`, without the last step) on a server with each value, a
 **Two configurations are accepted separately, both on a server that starts with ON:**
 
 - *ON baseline*: the connections keep ON. The application has no switch for this. The test environment gets a copy of the code with the two lines taken out that set OFF and ask for it, and the difference is kept with the results.
-- *OFF connection candidate*: the code as it is. Every connection sets OFF before its first question: `commands.py` for every program of `bench` (workers, scheduler, console, migration), the hook of a request for a web server that is started in another way, and each reopened connection. If it cannot be set, the steps of money are refused.
+- *OFF connection candidate*: the code as it is. Every connection sets OFF before its first question: `commands.py` for every program of `bench` (workers, scheduler, console, migration), `egid_core/wsgi.py` for gunicorn, and each reopened connection. If a web server is started with Frappe's own `frappe.app`, the first request ends the transaction that has read already and begins again with OFF. If it cannot be set, the steps of money are refused: `test_a_connection_that_cannot_be_set_takes_no_step_of_money`.
+
+Measured in the server's own log, on a server with ON: gunicorn in both ways, `bench serve`, a worker with a job, the scheduler, `bench execute`, and the console before and after a closed connection.
 
 The results for the last commit are with the owner, not in this repository. Neither of them decides which setting is used in the end.
 
