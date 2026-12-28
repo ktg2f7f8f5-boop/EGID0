@@ -145,7 +145,8 @@ class Rights(Templates):
         frappe.db.commit()
         frappe.clear_cache(user=self.people["Owner"])
         if not back:
-            self.check("the administrator does not give the role back either", 403, answer.status_code)
+            answer = self.admin.call(roles[0], users=[self.people["Owner"]], roles=["EGID Owner"])
+            self.check("the administrator does not give the role back either, also without the limit", 403, answer.status_code)
             frappe.get_doc("User", self.people["Owner"]).add_roles("EGID Owner")  # as whoever holds the server
             frappe.db.commit()
         owner = Actor("Owner", self.people["Owner"], self.password)  # a change of roles ends the open sessions
