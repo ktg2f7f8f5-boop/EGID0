@@ -302,7 +302,7 @@ class OwnerRole(Rights):
             self.check("and the session is still the administrator's", self.admin.email, person.call("frappe.auth.get_logged_user", "GET").json().get("message"))
         finally:
             self.as_before()
-        self.attack("nobody signs in with a password any more", lambda o: admin.record("System Settings", "System Settings", "PUT", json={"disable_user_pass_login": 1, "login_with_email_link": 1}), rules={"site_code"})
+        self.attack("nobody signs in with a password any more", lambda o: admin.record("System Settings", "System Settings", "PUT", json={"disable_user_pass_login": 1, "login_with_email_link": 1}), rules={"sign_in_kept"})
         frappe.db.set_single_value("System Settings", {"disable_user_pass_login": 0, "login_with_email_link": 0})
         frappe.db.commit()
         frappe.clear_cache()

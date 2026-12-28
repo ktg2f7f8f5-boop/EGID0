@@ -57,25 +57,25 @@ Frappe stops a few of these ways by itself, on the base commit too: a profile me
 
 | Requirement | State | Where | Proof |
 |---|---|---|---|
-| 1. Owner binding that a database record cannot forge | done | `owner_identity.py:171`, `owner_identity.py:41` | `forged`, `test_each_part_of_a_confirmation_is_signed` |
-| 1. Role elsewhere gives no identity, approval, reading, notice | done | `owner_identity.py:288`, `owner_identity.py:323`, `notices.py:21` | `forged` `reads` `functions` `told` |
-| 1. Nobody gives, takes or replaces the role | done | `owner_identity.py:411`, `owner_identity.py:525` | `given` `record` `rows` `indirect` |
-| 1. No disable, delete, rename | done | `owner_identity.py:411` | `record` `account` `later` |
+| 1. Owner binding that a database record cannot forge | done | `owner_identity.py:186`, `owner_identity.py:41` | `forged`, `test_each_part_of_a_confirmation_is_signed` |
+| 1. Role elsewhere gives no identity, approval, reading, notice | done | `owner_identity.py:313`, `owner_identity.py:349`, `notices.py:21` | `forged` `reads` `functions` `told` |
+| 1. Nobody gives, takes or replaces the role | done | `owner_identity.py:437`, `owner_identity.py:551` | `given` `record` `rows` `indirect` |
+| 1. No disable, delete, rename | done | `owner_identity.py:437` | `record` `account` `later` |
 | 1. Missing or invalid binding fails closed, with a way back | done | `owner_identity.py:41`, `owner_identity.py:98` | `damaged`, `recovery` |
-| 2. Owner's self-service with the password again | done, **except the address** | `owner_identity.py:457`, `api/v1/money_seats.py:154` | `own` |
-| 2. No change of the owner's sign-in by others | done | `owner_identity.py:411`, `owner_identity.py:567`, `owner_identity.py:558` | `sign_in` |
+| 2. Owner's self-service with the password again | done, **except the address** | `owner_identity.py:483`, `api/v1/money_seats.py:135` | `own` |
+| 2. No change of the owner's sign-in by others | done | `owner_identity.py:437`, `owner_identity.py:593`, `owner_identity.py:584` | `sign_in` |
 | 2. What weakens the owner's sign-in is blocked | done | `site_code.py:278` | `ways` |
-| 2. Each change on record, without secrets | done | `owner_identity.py:471` | `own` |
-| 3. Reading money needs binding, confirmed seat and password | done | `owner_identity.py:288`, `owner_identity.py:358` | `reads` `functions` `sessions` `kept_apart` |
+| 2. Each change on record, without secrets | done | `owner_identity.py:497` | `own` |
+| 3. Reading money needs binding, confirmed seat and password | done | `owner_identity.py:313`, `owner_identity.py:384` | `reads` `functions` `sessions` `kept_apart` |
 | 3. Finance officers and auditors | **open, on purpose** | register, row M17 | next pull request |
-| 4. Sessions and jobs end with the confirmation | done | `owner_identity.py:161`, `owner_identity.py:283` | `sessions` `queued` `replay` |
-| 5. Recovery on the server only, two signatures, backup, snapshots | done | `owner_recovery.py:93` | `recovery` |
-| 5. A sole owner is never locked out | done | `owner_recovery.py:93`, `--alone` | `recovery`: also with a forgotten password, a lost phone, a damaged file and no owner at all |
-| 5. Tamper-evident record | done | `owner_recovery.py:231`, `owner_recovery.py:245` | `test_a_changed_or_missing_recovery_record_shows` |
+| 4. Sessions and jobs end with the confirmation | done | `owner_identity.py:161`, `owner_identity.py:308` | `sessions` `queued` `replay` |
+| 5. Recovery on the server only, two signatures, backup, snapshots | done | `owner_recovery.py:94` | `recovery` |
+| 5. A sole owner is never locked out | done | `owner_recovery.py:94`, `--alone` | `recovery`: also with a forgotten password, a lost phone, a damaged file and no owner at all |
+| 5. Tamper-evident record | done | `owner_recovery.py:238`, `owner_recovery.py:252` | `test_a_changed_or_missing_recovery_record_shows` |
 | 5. A copy outside the server | **deferred** | [stage 5](STAGE-05.md) | the owner arranges the storage |
-| Review: old rows stay dead | done, one gap named below | `owner_identity.py:161`, `owner_identity.py:171` | `replay` |
-| Review: exactly one owner | done | `owner_identity.py:110`, `owner_recovery.py:141` | `recovery` (two recoveries at once) |
-| Review: an upgrade confirms nobody by itself | done | `owner_identity.py:218`, `owner_recovery.py:209` | `owner_upgrade_acceptance` |
+| Review: old rows stay dead | done, one gap named below | `owner_identity.py:161`, `owner_identity.py:186` | `replay` |
+| Review: exactly one owner | done | `owner_identity.py:110`, `owner_recovery.py:145` | `recovery` (two recoveries at once) |
+| Review: an upgrade confirms nobody by itself | done | `owner_identity.py:233`, `owner_recovery.py:216` | `owner_upgrade_acceptance` |
 
 **The address.** In Frappe the address is the name of the account. Another address is another account. It could not be changed by the owner before this stage either. It goes through `restore`.
 

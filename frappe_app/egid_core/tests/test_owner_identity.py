@@ -176,6 +176,18 @@ class TestOwnerIdentity(IntegrationTestCase):
         seated(self.owner)  # and a new one counts
         self.assertTrue(owner_identity.bound(self.seat()))
 
+    def test_the_password_stays_the_way_in_also_before_there_is_an_owner(self):
+        """With an owner `sign_in_kept` answers first. On a site that has none yet, this older rule is the only one."""
+        from egid_core import site_code
+
+        doc = frappe.get_doc("System Settings")
+        doc.load_doc_before_save()
+        doc.disable_user_pass_login = 1
+        with patch.object(site_code, "_live", return_value=True), patch.object(owner_identity, "anchor", return_value={"owner": None, "generations": {}}), patch("egid_core.refusals.record") as kept:
+            site_code.sign_in_kept(doc)
+            self.assertRaisesRegex(frappe.PermissionError, "signing in with their password", site_code.site_code, doc)
+        self.assertEqual([call.args[0] for call in kept.call_args_list], ["site_code"])
+
     def test_a_true_confirmation_of_an_owner_counts_only_for_the_owner_of_the_file(self):
         """Signed, of the right generation, and still not the owner: two could otherwise hold one each."""
         seat = self.seat()
