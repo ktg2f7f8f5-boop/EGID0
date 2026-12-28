@@ -1,7 +1,8 @@
 """The database server is set up in another way than EGID needs. Steps of money stop, on record, and everything else goes on. Synthetic data only.
 
 Run with: bench --site <site> execute egid_core.tests.database_setting_acceptance.run    (disposable sites only, the web server must run)
-It looks at what the server says and expects accordingly. So whoever holds the database runs it twice, with `set global innodb_snapshot_isolation` ON and OFF.
+It looks at what the server says and expects accordingly. So whoever holds the database runs it three times: with `set global innodb_snapshot_isolation` ON and OFF, where all
+works, and with `set global transaction isolation level read committed`, where steps of money stop.
 A connection keeps the setting it began with, and Frappe opens one for each request.
 """
 import json
@@ -48,19 +49,19 @@ class DatabaseSetting(OwnerRole):
         self.check("the owner still reads what waits", (200, True), (listed.status_code, release in listed.text))
         self.check("an administrator still works on an account", 200, self.admin.record("User", officer, "PUT", json={"bio": "text"}).status_code)
         done = self.server("restore", self.target, "--alone", "There is nobody else on this test site", "--without-backup", "A test of the setting, on a disposable site", typed=(self.password,))
-        self.check("the owner's recovery on the server: " + ("stopped, and it says why" if self.wrong else "is not stopped by this"), self.wrong, "innodb_snapshot_isolation" in str(done), str(done)[-200:])
+        self.check("the owner's recovery on the server: " + ("stopped, and it says why" if self.wrong else "is not stopped by this"), self.wrong, "transaction_isolation=" in str(done), str(done)[-200:])
 
 
 def run():
     if not (frappe.conf.allow_tests or frappe.conf.developer_mode):
         frappe.throw("Attacks run on disposable test sites only.")
     frappe.local.conf.throttle_user_limit = 100000  # synthetic accounts, in this process only
-    server = frappe.db.sql("select @@global.innodb_snapshot_isolation")[0][0]
-    frappe.db.sql("set session innodb_snapshot_isolation = OFF")  # only this process, which makes the scenes
+    snapshot, level = frappe.db.sql("select @@global.innodb_snapshot_isolation, @@global.transaction_isolation")[0]
+    frappe.db.sql("set session transaction isolation level repeatable read")  # only this process, which makes the scenes
     frappe.local.egid_database_differs = None
     suite = DatabaseSetting()
-    suite.wrong = bool(server)
-    print(f"the server says innodb_snapshot_isolation = {'ON' if server else 'OFF'}")
+    suite.wrong = level != "REPEATABLE-READ"
+    print(f"the server says innodb_snapshot_isolation = {'ON' if snapshot else 'OFF'}, transaction_isolation = {level}")
     suite.prepare()
     suite.seen = suite.refused()
     suite.steps()

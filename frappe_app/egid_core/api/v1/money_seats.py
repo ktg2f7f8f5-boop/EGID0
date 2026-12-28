@@ -1,6 +1,5 @@
 """The holder asks with a new password, the owner confirms with the code that the holder tells them."""
 import hmac
-from functools import wraps
 
 import frappe
 from frappe import _
@@ -13,26 +12,6 @@ from egid_core.api.v1.contracting import _decision, _different, _load, _reason
 from egid_core.api.v1.master_data import _save
 from egid_core.database_setting import require_safe_database
 from egid_core.security import _deny, _roles_for, has_conflicted_egid_roles, record_refusal, require_owner_approver
-
-
-def _too_late(name):
-    record_refusal("money_seat", "another request decided in the same moment", frappe._dict(doctype=seats.SEAT, name=name))
-    frappe.throw(_("This was changed in the same moment by somebody else. Nothing was saved. Look at the list again."), frappe.PermissionError)
-
-
-def whole_or_nothing(step):
-    """MariaDB tells the second of two requests that a seat changed since it began. Everything this request wrote is taken back,
-    also what it would have done after the commit, and the request ends as a refusal on record. It never goes on from there."""
-    @wraps(step)
-    def runs(name, *args, **kwargs):
-        require_safe_database("money_seat")
-        try:
-            return step(name, *args, **kwargs)
-        except (frappe.QueryDeadlockError, frappe.QueryTimeoutError):
-            frappe.db.rollback()
-            owner_identity.forget()
-        _too_late(name)
-    return runs
 
 
 @frappe.whitelist(methods=["GET"])
@@ -65,8 +44,8 @@ def ask_for_money_seat(password, new_password):
 
 
 @frappe.whitelist(methods=["POST"])
-@whole_or_nothing
 def decide_money_seat(name, decision, note, code=None):
+    require_safe_database("money_seat")
     user = require_owner_approver("money_seat_decision")
     doc = _load(seats.SEAT, name, "Awaiting Owner")
     _different(user, doc.account)
@@ -90,8 +69,8 @@ def _not_the_owner(doc):
 
 
 @frappe.whitelist(methods=["POST"])
-@whole_or_nothing
 def close_money_seat(name, note):
+    require_safe_database("money_seat")
     user = require_owner_approver("money_seat_close")
     doc = _load(seats.SEAT, name, "Awaiting Owner", "Confirmed")
     _not_the_owner(doc)

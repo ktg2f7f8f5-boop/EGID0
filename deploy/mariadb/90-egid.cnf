@@ -4,5 +4,7 @@
 character-set-server = utf8mb4
 collation-server = utf8mb4_unicode_ci
 skip-character-set-client-handshake
-# EGID refuses every step of money while this is not OFF. MariaDB 11.8 starts with ON. Then the second of two decisions at the same moment ends in a database conflict and not in EGID's plain refusal.
+# EGID takes no step of money with a weaker level than this one. It is also how MariaDB starts.
+transaction_isolation = REPEATABLE-READ
+# ON (how MariaDB 11.8 starts) and OFF were both tested with the same code. This is the value of most of the test runs.
 innodb_snapshot_isolation = OFF

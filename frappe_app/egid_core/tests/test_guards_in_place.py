@@ -131,7 +131,7 @@ class TestGuardsInPlace(FrappeTestCase):
         """These stand in the code and not in the hooks. That they refuse is in test_database_setting."""
         from inspect import getsource, unwrap
 
-        for name in ("money_seats.require_seat", "money_seats.store", "api.v1.money_seats.whole_or_nothing", "master_data.guard_payment", "master_data.guard_payment_cancel", "owner_recovery.recover"):
+        for name in ("money_seats.require_seat", "money_seats.store", "api.v1.money_seats.decide_money_seat", "api.v1.money_seats.close_money_seat", "master_data.guard_payment", "master_data.guard_payment_cancel", "owner_recovery.recover"):
             asked = getsource(unwrap(frappe.get_attr("egid_core." + name)))
             self.assertRegex(asked, r"\n\s+(require_safe_database\(|if wrong := database_setting\.differs\(\):)", name)
 

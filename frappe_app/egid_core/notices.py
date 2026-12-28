@@ -59,7 +59,7 @@ def _deliver_and_store(*told):
             _deliver(*told)
             return frappe.db.commit()
         except frappe.QueryDeadlockError:
-            continue
+            frappe.db.rollback()
     frappe.log_error(title="EGID notice was not delivered")
     frappe.db.commit()
 

@@ -304,12 +304,12 @@ def after_install():
 
 
 def warn_about_database_setting():
-    """All tests run with OFF. MariaDB 11.8 starts with ON, and older versions do not know the setting."""
-    row = frappe.db.sql("show global variables like 'innodb_snapshot_isolation'")
-    if row and row[0][1] == "ON":
-        click.secho("EGID: MariaDB runs with innodb_snapshot_isolation=ON. Set it to OFF (deploy/mariadb/90-egid.cnf).", fg="red")
-        return True
-    return False
+    """Steps of money stop on such a server. Better to hear it now."""
+    from egid_core.database_setting import differs
+
+    if wrong := differs():
+        click.secho("EGID: steps of money will stop, the database is set up in another way: " + ", ".join(f"{name}={value}" for name, value in sorted(wrong.items())) + ". See docs/OPERATIONS_RUNBOOK.md", fg="red")
+    return bool(wrong)
 
 
 def after_migrate():

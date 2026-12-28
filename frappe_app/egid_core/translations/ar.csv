@@ -2560,7 +2560,8 @@ A branch of business on this site would switch off roles of EGID. That changes w
 "Only the owner changes the own second sign-in step. For a lost phone, whoever holds the server follows the written recovery.",المالك وحده يغيّر خطوة الدخول الثانية لحسابه. إذا ضاع الهاتف، يتبع من يدير الخادم إجراء الاسترجاع المكتوب.
 "This would weaken how the owner signs in, or send its codes and links to another place. Whoever holds the server allows a planned change, see the page on the owner's recovery.",هذا التغيير يُضعف دخول المالك أو يرسل أكواده وروابطه إلى مكان آخر. من يدير الخادم يسمح بالتغيير المخطط له، راجع صفحة استرجاع المالك.
 "There is one owner, and only whoever holds the server names another one.",للموقع مالك واحد، ولا يحدد غيره إلا من يدير الخادم.
-This was changed in the same moment by somebody else. Nothing was saved. Look at the list again.,غيّر شخص آخر هذا السجل في اللحظة نفسها. لم يُحفظ شيء. راجع القائمة من جديد.
+Somebody else changed the same thing in the same moment. Nothing of your step was stored. Look at the record again before you repeat it.,غيّر شخص آخر الشيء نفسه في اللحظة نفسها. لم يُحفظ أي جزء من خطوتك. راجع السجل من جديد قبل أن تكررها.
+Changed in the same moment,تغيّر في اللحظة نفسها
 "The owner's account is confirmed by whoever holds the server, see the page on the owner's recovery.",حساب المالك يؤكده من يدير الخادم، راجع صفحة استرجاع المالك.
 Too many attempts. Wait ten minutes.,محاولات كثيرة. انتظر عشر دقائق.
 The password is wrong.,كلمة السر غير صحيحة.

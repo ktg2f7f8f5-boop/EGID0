@@ -17,7 +17,7 @@ import socket
 import frappe
 from frappe.utils import cint, now_datetime
 
-from egid_core import database_setting
+from egid_core import conflicts, database_setting
 from egid_core import money_seats as seats
 from egid_core import owner_identity as identity
 from egid_core.governance import _write
@@ -96,6 +96,7 @@ def recover(action, account, operator, operator_password, reason, second=None, s
     confirm: one confirmation from before this version, looked at and signed by a person."""
     if getattr(frappe.local, "request", None) or getattr(frappe.local, "job", None):
         _refuse(account, frappe.session.user, "asked for outside the server console")
+    conflicts.install()
     if wrong := database_setting.differs():
         _refuse(account, operator, "the database server is not set up as EGID needs it: " + ", ".join(f"{name}={value}" for name, value in sorted(wrong.items())))
     account, operator, second = (name and identity.as_stored(name) for name in (account, operator, second))  # one person in two spellings is one person

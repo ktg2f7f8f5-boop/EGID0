@@ -1,14 +1,14 @@
 """Money moves only on a database that behaves as it did in the tests.
 
-Two people may decide on one paper in the same moment. The second one has to wait for the first, and then read what the first one stored.
-MariaDB does that with `innodb_snapshot_isolation = OFF` and `REPEATABLE-READ`. With ON, which is how 11.8 starts, the second one gets error 1020
-instead. Nothing was booked twice in our tests then either, but the request ends in an error of the database, and the log knows only "HTTP 500" and no reason.
-Every protection was tested with these values. So a server that is set up otherwise takes no step of money at all, and says why. See docs/OPERATIONS_RUNBOOK.md
+Two people may decide on one paper in the same moment. Exactly one of them may win, and the other one has to be refused, whole and on record.
+With `innodb_snapshot_isolation = OFF` the second one waits, reads what the first one stored, and is refused by EGID. With ON, which is how MariaDB 11.8
+starts, the database itself refuses the second one, see conflicts.py. Both were tested on the same code. What both need is `REPEATABLE-READ`: a weaker level
+was never tested. So a server with one takes no step of money at all, and says why. See docs/OPERATIONS_RUNBOOK.md
 """
 import frappe
 from frappe import _
 
-NEEDED = {"innodb_snapshot_isolation": "OFF", "transaction_isolation": "REPEATABLE-READ", "tx_isolation": "REPEATABLE-READ"}
+NEEDED = {"innodb_snapshot_isolation": ("ON", "OFF"), "transaction_isolation": ("REPEATABLE-READ",), "tx_isolation": ("REPEATABLE-READ",)}
 
 
 def differs():
@@ -16,7 +16,7 @@ def differs():
     known = getattr(frappe.local, "egid_database_differs", None)
     if known is None:
         rows = dict(frappe.db.sql("show session variables where variable_name in ('innodb_snapshot_isolation', 'transaction_isolation', 'tx_isolation')"))
-        known = {name: value for name, value in rows.items() if value != NEEDED[name]}
+        known = {name: value for name, value in rows.items() if value not in NEEDED[name]}
         if not rows.keys() & {"transaction_isolation", "tx_isolation"}:
             known["transaction_isolation"] = "unknown"
         frappe.local.egid_database_differs = known
@@ -25,6 +25,9 @@ def differs():
 
 def require_safe_database(action=None):
     """Before each step of money, by a person, a job or the server console. Without an action the caller itself keeps the record of its refusals."""
+    from egid_core import conflicts
+
+    conflicts.install()  # requests and jobs have it from their beginning, the server console from here
     if wrong := differs():
         if action:
             from egid_core.security import record_refusal

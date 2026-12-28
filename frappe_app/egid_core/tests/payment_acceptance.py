@@ -15,6 +15,7 @@ from egid_core.api.v1 import company_accounts
 from egid_core.api.v1 import master_data as api
 from egid_core.api.v1 import payment_releases as releases
 from egid_core.api.v1 import supplier_payments as payments
+from egid_core.conflicts import SameMoment
 from egid_core.master_data import PAYING, needs_release
 from egid_core.tests.owners import seated
 from egid_core.workflow_flags import preserve_workflow_flags
@@ -744,6 +745,11 @@ def _processes(*works):
             results[number] = OK
         except REFUSALS:
             results[number] = NO
+        except SameMoment:  # innodb_snapshot_isolation = ON: the second one does not wait and read again, it loses. That is a refusal only if it is undone whole and on record
+            undone, since = not frappe.db.sql("select @@in_transaction")[0][0], now_datetime()
+            frappe.db.rollback()
+            noted = frappe.db.count("EGID Governance Log", {"action": "Refused", "rule": "same_moment", "user": frappe.session.user, "creation": [">=", since]})
+            results[number] = NO if undone and noted == 1 else f"lost, undone {undone}, records {noted}"
         except BaseException as error:
             results[number] = f"{type(error).__name__}: {str(error)[:90]}"
         finally:
