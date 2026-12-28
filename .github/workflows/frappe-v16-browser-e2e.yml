@@ -245,6 +245,14 @@ jobs:
             bench --site egid.local execute egid_core.tests.site_code_acceptance.run
           '
 
+      - name: The papers behind an approval stay, and no record is opened by a share or a link
+        run: |
+          docker exec -u frappe egid-backend bash -lc '
+            export PATH=/usr/local/bin:$PATH
+            cd /home/frappe/frappe-bench
+            bench --site egid.local execute egid_core.tests.evidence_acceptance.run
+          '
+
       - name: Install Playwright Chromium
         run: |
           npm install --no-save playwright@1.52.0
