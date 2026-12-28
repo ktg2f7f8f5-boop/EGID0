@@ -27,17 +27,16 @@ REPLACED = {
                  [("frappe.query_builder.utils:execute_query", "sql")], "test_conflicts.test_whoever_swallows_it_still_stores_nothing"),
     DB + "commit": ("(self, *, chain=False)", [("frappe.app:sync_database", "commit")], "test_conflicts.test_whoever_swallows_it_still_stores_nothing"),
     DB + "rollback": ("(self, *, save_point=None, chain=False)", [("frappe.app:sync_database", "rollback")], "test_conflicts.test_everything_of_the_step_is_undone"),
-    DB + "run_after_transaction_callbacks": ("(self, callbacks: frappe.utils.CallbackManager)", [], "test_conflicts.test_what_runs_after_the_commit_does_not_stop_what_waits_behind_it"),
+    DB + "run_after_transaction_callbacks": ("(self, callbacks: frappe.utils.CallbackManager)", [(DB + "commit", "run_after_transaction_callbacks")], "test_conflicts.test_what_runs_after_the_commit_does_not_stop_what_waits_behind_it"),
     "frappe.api:handle": ("(request: werkzeug.wrappers.request.Request)", [("frappe.app:application", "handle")], "test_conflicts.test_the_answer_of_a_request"),
     "frappe.handler:handle": ("()", [("frappe.app:application", "handle")], "test_conflicts.test_the_answer_of_a_request"),
     "frappe.website.serve:get_response": ("(path=None, http_status_code=200) -> werkzeug.wrappers.response.Response", [("frappe.app:application", "get_response")], "test_conflicts.test_the_answer_of_a_request"),
     "frappe.utils.background_jobs:execute_job": ("(site, method, event, job_name, kwargs, user=None, is_async=True, retry=0)", [("frappe.utils.background_jobs:enqueue", "frappe.utils.background_jobs.execute_job")], "test_conflicts.test_a_job_about_money_is_not_run_again_by_itself"),
     "frappe.permissions:get_roles": ("(user=None, with_standard=True)", [("frappe:get_roles", "get_roles"), ("frappe.permissions:get_role_permissions", "get_roles")], "test_owner_identity.test_only_the_named_owner_in_a_session_with_the_password_is_one"),
     "frappe.utils.user:get_users_with_role": ("(role: str) -> list[str]", [("frappe.workflow.doctype.workflow_action.workflow_action:get_users_next_action_data", None)], "test_owner_identity.test_searches_by_role_find_only_the_owner"),
-    "frappe.core.doctype.role.role:get_users": ("(role)", [], "test_owner_identity.test_searches_by_role_find_only_the_owner"),
+    "frappe.core.doctype.role.role:get_users": ("(role)", [("erpnext.stock.doctype.stock_ledger_entry.stock_ledger_entry:StockLedgerEntry.validate_with_last_transaction_posting_time", "get_users")], "test_owner_identity.test_searches_by_role_find_only_the_owner"),
     "frappe.core.doctype.role.role:get_info_based_on_role": ("(role, field='email', ignore_permissions=False)", [("frappe.email.doctype.notification.notification:Notification.get_list_of_recipients", "get_info_based_on_role")], "test_owner_identity.test_searches_by_role_find_only_the_owner"),
-    "frappe.desk.form.assign_to:_add": ("(args=None, *, ignore_permissions=False, validate_assignees=False)", [("frappe.desk.form.assign_to:add", "_add")], "test_replaced_functions.test_a_task_for_the_owner_shares_only_what_the_role_does_not_read"),
-    "frappe.share:add_docshare": ("(doctype, name, user=None, read=1, write=0, submit=0, share=0, everyone=0, flags=None, notify=0, **kwargs)", [("frappe.share:add", "add_docshare")], "test_replaced_functions.test_a_task_for_the_owner_shares_only_what_the_role_does_not_read"),
+    "frappe.desk.form.assign_to:_add": ("(args=None, *, ignore_permissions=False, validate_assignees=False)", [("frappe.desk.form.assign_to:add", "_add")], "test_replaced_functions.test_while_a_task_is_made_the_question_about_the_owner_gets_the_true_answer"),
 }
 # Frappe's own place for this: a function in the place of one that is called over HTTP.
 OVER_HTTP = {
@@ -138,30 +137,42 @@ class TestReplacedFunctions(IntegrationTestCase):
             frappe.render_template("{{ frappe.db.sql('select 1') }}", {})
         self.assertEqual(frappe.render_template("{{ frappe.utils.cint('7') }}", {}), "7")
 
-    def test_a_task_for_the_owner_shares_only_what_the_role_does_not_read(self):
+    def test_while_a_task_is_made_the_question_about_the_owner_gets_the_true_answer(self):
+        """Only then, only about the owner who stands now, and never about whoever is signed in. What Frappe remembers of it goes again."""
         from unittest.mock import patch
 
-        import frappe.share
+        import frappe.desk.form.assign_to as assign_to
 
         from egid_core import owner_identity
 
-        added = []
-        real = frappe.share.add_docshare
-        ours = real.__closure__[real.__code__.co_freevars.index("add")]
-        before = ours.cell_contents
-        ours.cell_contents = lambda *args, **kwargs: added.append((*args, kwargs))
-        try:
-            with patch.object(owner_identity, "live", return_value=True), patch.object(owner_identity, "owner", return_value="owner@egid.test"), patch.object(owner_identity, "owner_ready", return_value=True) as ready:
-                frappe.share.add_docshare("EGID Payment Release", "x", "owner@egid.test")  # no task: as before
-                frappe.local.egid_task = True
-                frappe.share.add_docshare("EGID Payment Release", "x", "owner@egid.test")  # the role reads it: no share
-                frappe.share.add_docshare("Note", "x", "owner@egid.test")
-                frappe.share.add_docshare("EGID Payment Release", "x", "another@egid.test")
-                ready.return_value = False
-                frappe.share.add_docshare("EGID Payment Release", "x", "owner@egid.test")  # the confirmation is broken
-        finally:
-            ours.cell_contents, frappe.local.egid_task = before, None
-        self.assertEqual([(row[0], row[2]) for row in added], [("EGID Payment Release", "owner@egid.test"), ("Note", "owner@egid.test"), ("EGID Payment Release", "another@egid.test"), ("EGID Payment Release", "owner@egid.test")])
+        name = frappe.get_doc({"doctype": "User", "email": f"task-{frappe.generate_hash(length=8)}@egid.test", "first_name": "Demo", "send_welcome_email": 0, "roles": [{"role": "Employee"}]}).insert(ignore_permissions=True).name
+        real = assign_to._add
+        cell = real.__closure__[real.__code__.co_freevars.index("add")]
+        self.addCleanup(setattr, cell, "cell_contents", cell.cell_contents)
+        self.addCleanup(frappe.set_user, "Administrator")
+        roles = frappe.permissions.get_roles
+        held = roles.__closure__[roles.__code__.co_freevars.index("held")]
+        self.addCleanup(setattr, held, "cell_contents", held.cell_contents)
+        held.cell_contents = lambda user=None, with_standard=True: ["Employee", owner_identity.OWNER]  # as if the account had the role
+        seen = lambda: owner_identity.OWNER in frappe.get_roles(name)
+
+        def asks():
+            frappe.local.role_permissions["remembered"] = True
+            return seen()
+
+        cell.cell_contents = asks
+        inside = lambda: frappe.local.role_permissions.update(before=True) or assign_to._add()
+        with patch.object(owner_identity, "live", return_value=True), patch.object(owner_identity, "owner", return_value=name) as owner, patch.object(owner_identity, "owner_ready", return_value=True) as ready:
+            self.assertEqual((seen(), inside(), seen()), (False, True, False))
+            self.assertEqual(frappe.local.role_permissions, {})
+            ready.return_value = False  # the confirmation is broken
+            self.assertFalse(inside())
+            ready.return_value = True
+            owner.return_value = "somebody.else@egid.test"
+            self.assertFalse(inside())
+            owner.return_value = name
+            frappe.set_user(name)  # signed in, and not with the password
+            self.assertFalse(inside())
 
     def test_each_has_a_test_of_what_ours_does(self):
         for place, test in {**{place: row[2] for place, row in REPLACED.items()}, **{place: row[1] for place, row in OVER_HTTP.items()}}.items():

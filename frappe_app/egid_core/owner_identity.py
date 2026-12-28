@@ -372,8 +372,9 @@ def _instead(module, name, make):
         raise RuntimeError(f"{module.__name__}.{name} was not replaced")
 
 
-def _role_reads(doctype):
-    return any(row.role == OWNER and cint(row.read) and not cint(row.permlevel) and not cint(row.if_owner) for row in frappe.get_meta(doctype).permissions)
+def _gets_a_task(account):
+    """Somebody else makes a task for the owner who stands now. This answers a question about the owner, and never one about whoever is signed in."""
+    return bool(getattr(frappe.local, "egid_task", None)) and account != frappe.session.user and account == owner() and owner_ready()
 
 
 def install():
@@ -382,14 +383,13 @@ def install():
     import frappe.core.doctype.role.role as role
     import frappe.desk.form.assign_to as assign_to
     import frappe.permissions as permissions
-    import frappe.share as share
     import frappe.utils.user as people
 
     def roles_of(held):
         def get_roles(user=None, with_standard=True):
             roles = held(user, with_standard)
             account = user or frappe.session.user
-            if OWNER not in roles or account == "Administrator" or not live() or recognised(account):
+            if OWNER not in roles or account == "Administrator" or not live() or recognised(account) or _gets_a_task(account):
                 return roles
             # The other name grants nothing and still counts as a role that excludes others. A new list: the one above may be shared.
             return [UNCONFIRMED if role == OWNER else role for role in roles]
@@ -408,25 +408,19 @@ def install():
         return make
 
     def task(add):
+        """Frappe asks whether the one who gets a task may read the record. If not, it shares the record, or refuses where sharing is switched off. In somebody else's
+        session the owner seems to have no rights. So while a task is made, the question about the owner gets the true answer. The sender's own rights are asked as before."""
         def _add(*args, **kwargs):
             before, frappe.local.egid_task = getattr(frappe.local, "egid_task", None), True
+            frappe.local.role_permissions = {}  # what Frappe remembers for this request was answered the other way
             try:
                 return add(*args, **kwargs)
             finally:
                 frappe.local.egid_task = before
+                frappe.local.role_permissions = {}
         return _add
 
-    def share_of_a_task(add):
-        """Frappe shares a record with whoever gets a task about it and seems to have no right to read it. In somebody else's session the owner seems to have none.
-        A record that the role reads anyway needs no share, and records of EGID take none. What the role does not read is shared as before."""
-        def add_docshare(doctype, name, user=None, *args, **kwargs):
-            if getattr(frappe.local, "egid_task", None) and live() and user and user == owner() and _role_reads(doctype) and owner_ready():
-                return None
-            return add(doctype, name, user, *args, **kwargs)
-        return add_docshare
-
     _instead(assign_to, "_add", task)
-    _instead(share, "add_docshare", share_of_a_task)
     _instead(permissions, "get_roles", roles_of)
     _instead(people, "get_users_with_role", only_the_owner(None))
     _instead(role, "get_users", only_the_owner(None))

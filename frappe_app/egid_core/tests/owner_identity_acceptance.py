@@ -877,6 +877,7 @@ class OwnerIdentity(OwnerRole):
             found = tasks(owner.email, record[1])
             self.check(f"handed: a task about {label}, reaches the owner, who opens the task and the record", (200, 1, True, True),
                        (answer.status_code, len(found), bool(found) and owner.record("ToDo", found[0]).ok, owner.record(*record).ok), "" if answer.ok else _raw(answer)[:200])
+            self.check(f"handed: whether {label}, was shared is said as it is", record[0] == "Note", "Shared with the following Users" in _raw(answer), _raw(answer)[:200])
         after, new = self.rights((kind, name), ("Note", note)), self.new_rights(given)
         self.check("handed: after the tasks nobody else reads, changes, shares or decides more than before", before, after)
         self.check("handed: the only new right is the owner's, to read that one note", [("DocShare", owner.email)], new)
@@ -887,6 +888,22 @@ class OwnerIdentity(OwnerRole):
             answer = assign(who, to, kind, name)
             self.check(f"attack: {label}", (403, done), (answer.status_code, len(tasks(to, name))), _raw(answer)[:140])
         self.check("handed: the refused tasks opened nothing either", before, self.rights((kind, name), ("Note", note)))
+        frappe.db.set_single_value("System Settings", "disable_document_sharing", 1)
+        frappe.db.commit()
+        frappe.clear_cache()
+        try:
+            frappe.db.delete("ToDo", {"allocated_to": owner.email, "reference_name": name})
+            frappe.db.commit()
+            answer = assign("finance", owner.email, kind, name)
+            self.check("handed: a task about a payment reaches the owner also where nothing may be shared", (200, 1), (answer.status_code, len(tasks(owner.email, name))), _raw(answer)[:200])
+            another = self.a_note()
+            answer = assign("the employee", owner.email, "Note", another)
+            self.check("handed: there a task about what the owner does not read is still refused", (417, 0), (answer.status_code, len(tasks(owner.email, another))), _raw(answer)[:200])
+        finally:
+            frappe.db.rollback()
+            frappe.db.set_single_value("System Settings", "disable_document_sharing", 0)
+            frappe.db.commit()
+            frappe.clear_cache()
 
     def a_share(self):
         kind, name, owner, note = releases.RELEASE, self.paper, self.now_owner, self.a_note()

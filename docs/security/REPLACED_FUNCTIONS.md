@@ -17,10 +17,9 @@ For each: the test checks the version, the words that the function takes, that t
 | `frappe.utils.background_jobs` | `execute_job` | `(site, method, event, job_name, kwargs, user, is_async, retry)` | a job about money is not repeated by itself | `enqueue`, by its written path | `test_conflicts` |
 | `frappe.permissions` | `get_roles` | `(user, with_standard)` | the role of the owner counts for the owner only | `frappe.get_roles`, all rights | `test_owner_identity`, `owner_identity_acceptance` |
 | `frappe.utils.user` | `get_users_with_role` | `(role)` | finds only the one owner | notices of a workflow | `test_owner_identity` |
-| `frappe.core.doctype.role.role` | `get_users` | `(role)` | the same | | `test_owner_identity` |
+| `frappe.core.doctype.role.role` | `get_users` | `(role)` | the same | `StockLedgerEntry` of ERPNext | `test_owner_identity` |
 | `frappe.core.doctype.role.role` | `get_info_based_on_role` | `(role, field, ignore_permissions)` | the same | standard notices | `test_owner_identity`, `handed` |
-| `frappe.desk.form.assign_to` | `_add` | `(args, *, ignore_permissions, validate_assignees)` | notes that a task is being given | `assign_to.add` | `handed` |
-| `frappe.share` | `add_docshare` | `(doctype, name, user, …)` | a task for the owner shares only what the role does not read anyway | `assign_to._add` | `handed`, `test_replaced_functions` |
+| `frappe.desk.form.assign_to` | `_add` | `(args, *, ignore_permissions, validate_assignees)` | while a task is made, the question whether the owner may read gets the true answer. So nothing is shared that the role reads anyway | `assign_to.add` | `handed`, `test_replaced_functions` |
 | `frappe.utils.safe_exec` | `render_safe_globals`, `is_render_exec_enabled` | `()` | a written template asks with the rights of its reader | every template | `test_guards_in_place`, `template_acceptance` |
 | `frappe.email.doctype.notification.notification` | `get_safe_globals` (a name taken there) | `()` | the same | `get_context` | `template_acceptance` |
 | `jinja2.sandbox` | `SandboxedEnvironment.is_safe_attribute` | `(self, obj, attr, value)` | a record in a template is not saved or deleted | every template | `template_acceptance` |
