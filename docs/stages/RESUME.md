@@ -3,7 +3,7 @@
 Updated with each finished item. The instruction it follows: [MANDATE-20261228-CLOSURE.md](MANDATE-20261228-CLOSURE.md).
 **Branch:** `security/p0-owner-role-protection-20261228`, from `90b6450bd17b59d8ea38740d3f0fc90376744287` of `EGID-UNIFIED-FRAPPE-CORE`. No pull request yet, nothing merged. **Stage 8:** `OPEN`. **`production_ready`:** `false`.
 
-**Phase:** 1 of 3, the owner protection (P0). Last commit with code: see `git log -1 -- frappe_app`.
+**Phase:** 1 of 3, the owner protection (P0). **Last commit with code:** `a67b08395d441f02c2211804ef85f3e85b27f8c5`. There is no untested code on this branch.
 
 ## Done
 
@@ -17,9 +17,9 @@ Updated with each finished item. The instruction it follows: [MANDATE-20261228-C
 
 ## Remaining
 
-- The full run on the last commit, in the two configurations that [STAGE-20.md](STAGE-20.md) describes, each with its own results.
-- The evidence archive, then the review by the owner.
-- Phase 2: a read-only audit of the whole project, with a register outside this repository.
+- The full run of `a67b0839` in the two configurations of [STAGE-20.md](STAGE-20.md). Both were started on 28 December at 17:03 UTC. A result counts only if its file ends with the end mark. Otherwise that configuration runs again.
+- Backup with restore test, the last evidence archive, then the review by the owner.
+- Phase 2: the read-only audit of the whole project, with a register outside this repository.
 - Phase 3: design notes only, outside this repository.
 
 ## How to go on from here
