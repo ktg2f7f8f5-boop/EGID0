@@ -424,7 +424,7 @@ class Deals:
             before = self.records()
             answer = attempt()
             text, harmed, logged = said(answer), harm(), self.records() - before
-            right = words.lower() in text.lower()
+            right = any(word.lower() in text.lower() for word in ([words] if isinstance(words, str) else words))
             if label in STILL_OPEN:
                 self.open += 1
                 print(("STILL OPEN  " if harmed else "CLOSED MEANWHILE  ") + label)
