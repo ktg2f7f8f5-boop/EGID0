@@ -23,35 +23,25 @@ The alerts themselves are [below](#codeql).
 
 All rules for people are in [the one owner of the site](../security/OWNER_RECOVERY.md).
 
-## What was open, before and after
+## What is refused now
 
-The same attack, over HTTP or in a real job, on the base commit and on this one. "Open" means that the harm was read from the tables or the answer afterwards.
+Each line is tried over HTTP or in a real job, and what is stored is read from the tables afterwards. The comparison with the base commit is with the owner, not here.
 
-| Attack | Base commit | Now | Check |
-|---|---|---|---|
-| Role taken, or account stopped, deleted, renamed: record, second API, `client.*`, bulk edit, import, key, job | open | refused, on record | `record` `keys` `account` `later` |
-| **Direct `Has Role` rows:** deleted, changed, moved, added | open | refused, on record | `rows` |
-| **A conflicting role** that switches the owner off, also by the CRM | open | refused, on record | `rows` |
-| **Role profile** without the role, or with one that excludes it | open | refused, on record | `indirect` |
-| **User type** changed, or the role loses the Desk | open | refused, on record | `indirect` |
-| **Domain Settings** switch the role off everywhere. No application here has such a domain, so the test makes one up | open | refused, on record | `indirect` |
-| **Personal data deletion** on request | open | refused, on record | `indirect` |
-| LDAP groups at the next sign-in, called directly, because there is no LDAP server here | open | refused, on record | `indirect` |
-| **Role given** to another account: new user, bulk, profile, import, row | open | refused, on record | `given` |
-| Role written in the database, alone or with a seat switched to Confirmed, or with another owner's signature | reads and approves | nothing | `forged` `reads` |
-| **Old rows put back** (user, roles, password, seat) after a replacement, a closed seat, a new password, a link | reads and approves | nothing | `replay` |
-| Functions of our own interface, called by a holder of the role alone | 11 of them gave more than to a stranger | nothing | `functions` |
-| **Notices** for the owner sent to everybody with the role | sent | only the owner | `told` |
-| Scheduled reports of a holder of the role, or of an owner whose confirmation broke | made | not made, and the owner and administrators are told daily | `scheduled` |
-| Jobs queued without the password, with a borrowed note, or from before the confirmation ended | ran as the owner | no rights | `queued` |
-| Address, telephone, recovery link, social login, second step of the owner changed by an administrator | open | refused | `sign_in` |
-| **The owner's name in another spelling**: capitals, an accent, a space behind it. MariaDB takes them for the same name. Frappe's button for the second step went through with it | open, and open in our own first draft too | refused, on record | `spelled` |
-| Weaker sign-in for the whole site: second step off, link by e-mail, other gateway, other mail server, other sign-in service | alert only | refused, on record | `ways` |
-| Acting as the owner | open | refused, on record | `keys`, `takeover_acceptance` |
-| Two administrators revoke in the same moment | one went through | both refused, owner, role, binding and seat as before | `same_moment` |
-| **The side door on the server:** `money_seats.confirm_from_server` confirmed anybody as an owner without a signature, second person or backup | open | the function is gone | `recovery` |
+| Protected | Part of `owner_role_acceptance` or `owner_identity_acceptance` |
+|---|---|
+| The owner's account and role, in every way in: record, second API, `client.*`, bulk edit, import, key, job | `record` `keys` `account` `later` |
+| The rows of roles, and roles that exclude each other | `rows` |
+| Role profiles, the type of a user, domains, deletion of personal data, groups of a directory service (called directly, there is no such server here) | `indirect` |
+| The role is not given to another account | `given` |
+| A role or a confirmation that was written, copied or put back into the database gives nothing | `forged` `reads` `replay` `functions` |
+| Notices, scheduled reports and jobs work for the confirmed owner only | `told` `scheduled` `queued` |
+| How the owner signs in, and what weakens the sign-in of the whole site | `sign_in` `ways` |
+| Another spelling of the owner's name is the same name | `spelled` |
+| Nobody acts as the owner | `keys`, `takeover_acceptance` |
+| Two administrators in the same moment | `same_moment` |
+| On the server there is one way only, with signatures and a backup | `recovery` |
 
-Frappe stops a few of these ways by itself, on the base commit too: a profile merged into another one, a line of a profile deleted alone, the stored second step changed directly. Those are "ok" in both raw outputs and prove nothing about our guards.
+Frappe refuses a few of these ways by itself. Those lines are "ok" without our guards too and prove nothing about them.
 
 ## Requirements and proof
 
@@ -67,14 +57,13 @@ Frappe stops a few of these ways by itself, on the base commit too: a profile me
 | 2. What weakens the owner's sign-in is blocked | done | `site_code.py` | `ways` |
 | 2. Each change on record, without secrets | done | `owner_identity.py` | `own` |
 | 3. Reading money needs binding, confirmed seat and password | done | `owner_identity.py`, `owner_identity.py` | `reads` `functions` `sessions` `kept_apart` |
-| 3. Finance officers and auditors | **open, on purpose** | register, row M17 | next pull request |
 | 4. Sessions and jobs end with the confirmation | done | `owner_identity.py`, `owner_identity.py` | `sessions` `queued` `replay` |
 | 5. Recovery on the server only, two signatures, backup, snapshots, all under one lock | done | `owner_recovery.py` | `recovery` |
 | 5. A sole owner is never locked out. One person alone is for an emergency only, and confirms nobody while somebody else could sign | done | `owner_recovery.py`, `--alone` | `test_owner_recovery`, `recovery`: also with a forgotten password, a lost phone, a damaged file and no owner at all |
 | 5. Tamper-evident record | done | `owner_recovery.py`, `owner_recovery.py` | `test_a_changed_or_missing_recovery_record_shows` |
 | 5. A damaged record of an earlier recovery is named, and stops no later one | done | `owner_recovery.py`, `_read_entry` | `test_a_damaged_recovery_record_is_named_and_stops_no_recovery` |
 | 5. A copy outside the server | **deferred** | [stage 5](STAGE-05.md) | the owner arranges the storage |
-| Review: old rows stay dead | done, one gap named below | `owner_identity.py`, `owner_identity.py` | `replay` |
+| Review: old rows stay dead | done | `owner_identity.py`, `owner_identity.py` | `replay` |
 | Review: exactly one owner | done | `owner_identity.py`, `owner_recovery.py` | `recovery` (two recoveries at once) |
 | Review: an upgrade confirms nobody by itself | done | `owner_identity.py`, `owner_recovery.py` | `owner_upgrade_acceptance` |
 
@@ -118,6 +107,7 @@ Two people change the same thing, and the database lets one of them win. The oth
 |---|---|---|
 | The whole step is undone | after the error the connection only reads, until a full rollback. A write, a savepoint or a commit raises the error again | `test_whoever_swallows_it_still_stores_nothing`, `test_everything_of_the_step_is_undone` |
 | The person gets a clear answer | 409 "Somebody else changed the same thing in the same moment. Nothing of your step was stored. Look at the record again before you repeat it." Also when a function swallowed the error and answered that all went well | `test_the_answer_of_a_request`, `conflict_acceptance:answer` |
+| A lock that nobody let go in time (error 1205) undoes one statement only | a step about money stops for good all the same, whoever swallows the error. Other work goes on as its own code says | `test_a_step_about_money_does_not_go_on_after_a_lock_that_was_never_let_go` |
 | It is on record, with its reason | after the rollback, by the connection of its own that all refusals use, under `same_moment` | `test_the_refusal_is_on_record_once_and_only_after_the_rollback`, `answer`: 24 of 24 |
 | A record that cannot be written changes nothing | the refusal stands. The record waits in the file, or the log of the server says that it is missing | `test_a_record_that_cannot_be_written_changes_nothing`: three ways to break it |
 | No blind repetition | a request is never repeated. A job that lost while it wrote about money is not run again by itself. Other jobs are tried again by Frappe, from their beginning | `test_a_job_about_money_is_not_run_again_by_itself` |
@@ -130,7 +120,7 @@ Two people change the same thing, and the database lets one of them win. The oth
 
 **ON was built and tested first. Money is safe with it. Ordinary work is not possible with it, so EGID sets OFF for each of its own connections.** The server may start with either value.
 
-This choice is provisional until the owner has seen it.
+This is how the code behaves now. Which setting production uses is not decided.
 
 The same code (`e5878dae`, without the last step) on a server with each value, asked by the application's own connection before and after each run, and after a restart of the database:
 
@@ -184,7 +174,16 @@ The results for the last commit are with the owner, not in this repository. Neit
 
 **Corrected:** this table said before that the queue is emptied only on the machine of the developer, because GitHub begins with an empty site. That was not enough. No worker runs there either, so the jobs of all suites waited together, and on GitHub the suite of the owner's identity stopped where Frappe refuses new jobs. The local run had passed because it took the suites in another order and began with an empty queue.
 
-Now each suite is run by `suite.sh`. It keeps the numbers of all jobs that are there before the suite. Afterwards it removes only those that are new since then, were made for this site in that time, still wait, and could have been made by nobody else. All others stay and are counted. The numbers and the kinds, before and after, are printed for each suite. The limit of Frappe is unchanged, and there is no standing worker.
+Now each suite is run by `suite.sh`. It keeps the numbers of all jobs that are there before the suite. Afterwards it removes only those that are new since then, were made for this site in that time and still wait. While a worker or a scheduler runs in the bench it removes nothing. That nobody else uses the web server of the test site in that time is up to whoever runs the suites. All others stay and are counted. The numbers and the kinds, before and after, are printed for each suite. The limit of Frappe is unchanged, and there is no standing worker.
+
+### Changed after a separate reading of the code
+
+| Test | Change | Weaker? |
+|---|---|---|
+| `owner_upgrade_acceptance`: a confirmation from before is confirmed | a second person signs, because one person alone is refused now while somebody else could sign | stricter. That one person is refused is a check of its own |
+| `owner_role_acceptance`: the operator who is stopped in the meantime | has an account of their own, because a stopped account loses its session and later checks need the administrator's | no check changed |
+| `rights_acceptance` | the request is sent again after the limit is gone | one check more |
+| `test_replaced_functions` | the replaced way of sharing is gone from the table together with the function. While a task is made, the question about the owner gets the true answer instead | no. The cases are the same and one is new: whoever is signed in is never meant |
 
 ### Every line taken out of a test that existed before
 
@@ -196,7 +195,7 @@ Now each suite is run by `suite.sh`. It keeps the numbers of all jobs that are t
 | `deal_attack_acceptance` | an administrator changes the owner's password, `assert answer.ok` | the password is written into the table, and the attack goes on from there. The request itself must be refused with 403: `owner_role_acceptance`, `takeover_acceptance` | no. What had to succeed before must fail now |
 | `export_`, `template_acceptance` | a key for the owner, made in the normal way (no check) | the same key, made behind the guard | no check changed |
 | `messenger_acceptance` | another service for sign-in is opened, and the owner is told | opening it is refused with 403 and nothing is stored. A service that is only prepared is still told to the owner | stricter |
-| `rights_acceptance` | "without the limit the role comes back", expected yes | the administrator gets 403, also without the limit. The check of the limit before it is unchanged | the expectation is turned round, because the specification of this stage says so |
+| `rights_acceptance` | "without the limit the role comes back", expected yes | the administrator is asked again after the limit is gone, as before, and gets 403. The check of the limit before it is unchanged | the expectation is turned round, because the specification of this stage says so |
 | `site_code_acceptance` | two-step sign-in switched off in three ways: it happens, is on record, and the owner is told | two of the ways are refused with 403, the setting is still on, the attempt is on record. The third one, for a role of others, has the old check, word for word | stricter |
 | `takeover_acceptance` | three scenes gave the role through the interface (no check) | that is refused now and is an attack of its own. The scenes write the role into the table | no. Six attacks more, and each names the text that stops it |
 | `test_money_seats.py` | three lines about `confirm_from_server`: no right, no reason, and what it stores | the function is gone. In its place the role alone is refused. The command that replaced it is tested for all three: not from the application, not without a reason, and what it records (`recovery`) | no |
@@ -223,7 +222,6 @@ Seven older alerts (#11 to #17) are not found any more in the base commit. Nothi
 
 This repository is public. What is still open, and the remaining risks, go to the owner as a file with its SHA-256 and are not listed here.
 
-- Finance officers and auditors (M17) are the next pull request.
 - Whoever holds the server is outside prevention, see [the page on the recovery](../security/OWNER_RECOVERY.md).
 - `egid_identity.json` is not in `bench backup`. After a move all confirmations are given again.
 - No LDAP server, no real e-mail and no SMS gateway here: those settings are refused, and the services themselves were NOT RUN.
