@@ -14,6 +14,7 @@
 | 4 | Two accountants could pay anybody but a supplier without the owner: direct expense, shareholder, employee, customer, clearing account | critical | `EGID Payment Release`, sealed contents, only the server submits | #153 | same, with two processes at once and a killed process |
 | 5 | A refused attempt left a passing trace or none, also in bulk actions and imports | high | one lasting record for each, written apart from the request | #154 | `refusal_acceptance` |
 | 6 | One administrator of accounts could take the owner's place and approve alone, in seven of nine ways | critical | `EGID Money Seat`, confirmed by the owner with a code from the holder | #155 | `takeover_acceptance` |
+| 8 | One administrator writes a script or a setting, and a payment is approved in the owner's name. Found later than the rest of this report, in the [reverse review](../stages/STAGE-11.md) | critical | [no code on the running site](SITE_CODE.md) | stage 11 | `site_code_acceptance`, and a real browser |
 | 7 | Whoever booked a cash sale could cancel it alone and hide the cash | high | somebody else has to cancel it | the pull request that adds this report | `money_attack_acceptance` |
 
 **Mistakes in our own checks,** found and corrected on the way, because a wrong check is worse than none:
@@ -42,7 +43,7 @@ Each finding was reproduced by a test on the unrepaired code first. Each pull re
 | Records of the last hour are not sealed yet | OPEN, accepted by nobody yet | owner |
 | A supplier under a new name, a new account and no tax number | OPEN, only people can notice it | reviewer and owner |
 | A transfer in two currencies whose amounts do not fit | OPEN, a second person submits it | reviewer, bank statement |
-| Server scripts are off by default and have to stay off | condition of operation | whoever holds the server |
+| Server scripts are off by default and have to stay off, and so does `egid_allow_site_code` | condition of operation | whoever holds the server |
 
 ## Not tested, and therefore not passed
 

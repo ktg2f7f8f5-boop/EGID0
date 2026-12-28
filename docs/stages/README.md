@@ -16,6 +16,7 @@ Raw results and backups are not in this public repository. Each file here names 
 | [07](STAGE-07.md) | Attack on the way money leaves | TESTED, not reviewed by anyone independent |
 | [09](STAGE-09.md) | Attack on a sale, from the published asset to the commission | TESTED, one way waits for a decision of the owner |
 | [10](STAGE-10.md) | The earlier stages attacked again: consultations, contents, policies, licences, projects | TESTED |
+| [11](STAGE-11.md) | Code and settings that act through somebody else | TESTED |
 
 Number 08 is left out, so that nobody takes a file here for **Stage 8**, which is the release gate and is open.
 
