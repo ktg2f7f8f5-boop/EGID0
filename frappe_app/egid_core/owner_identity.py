@@ -486,13 +486,13 @@ def owner_kept(doc, method=None, *args):
     gone = method in ("on_trash", "before_rename")
     if doc.doctype == "User":
         before = doc.get_doc_before_save()
+        if not gone and live() and OWNER in {row.role for row in doc.roles} and OWNER not in stored_roles(doc.name):
+            _not_given()  # not to the account of the owner either: whoever lost it gets it back on the server
         if owner_account(doc.name):
             if gone or before and _role_ends(doc, before):
                 _stays()
             if before and (fields := changed_sign_in(doc, before)):
                 _own_change(doc, fields)
-        elif not gone and live() and OWNER in {row.role for row in doc.roles} and OWNER not in stored_roles(doc.name):
-            _not_given()
     elif doc.doctype == "Role Profile":
         roles = {row.role for row in doc.roles}
         _profile_kept(doc.name, roles)
