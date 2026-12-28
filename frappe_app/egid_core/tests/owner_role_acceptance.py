@@ -21,7 +21,7 @@ from egid_core.tests.rights_acceptance import Rights
 from egid_core.tests.takeover_acceptance import DECIDE
 from egid_core.tests.tenant_acceptance import BASE, Actor
 
-PARTS = ("record", "keys", "rows", "lines_deleted", "indirect", "account", "later", "lawful", "same_moment", "recovery", "broken_off")
+PARTS = ("record", "keys", "rows", "lines_deleted", "indirect", "account", "later", "lawful", "same_moment", "recovery", "broken_off", "broken_off_with_backup")
 USER, ROLE = "frappe.core.doctype.user.user.", "EGID Owner"
 RULES = {"owner_kept"}  # the guard that has to answer. Anything else proves nothing about it
 
@@ -572,6 +572,24 @@ class OwnerRole(Rights):
         frappe.local.cache.clear()
         wanted = "Refused" if "no file" in point else -9
         self.check(f"broken off {point}: the process really ended there", wanted, "Refused" if "no file" in point and "run the same command again" in done.stderr else done.returncode, (done.stdout + done.stderr)[-200:])
+
+    # The same with the ordinary backup, as somebody would really do it. The process ends, not the electricity: what the disk had not stored yet is not tested here.
+    WITH_BACKUP = {
+        "while the copy is read": ("r._read_dump = lambda *a: end()", False, False),
+        "after the copy, before the change": ("r._carry_out = lambda *a: end()", False, False),
+        "with a copy, after the database stored it, before the file": (BREAKS["after the database stored it, before the file"], True, False),
+        "with a copy, after the file was written": (BREAKS["after the file was written"], True, True),
+    }
+
+    def broken_off_with_backup(self):
+        second, me = self.fresh("System Manager"), self.password
+        for point, (how, stored, named) in self.WITH_BACKUP.items():
+            before, after = self.owner(), self.fresh("Employee")
+            self.dies(point, how, "restore", after, before, second, without_backup=None)
+            seen = self.standing(before, after)
+            self.check(f"broken off {point}: at most one owner, and it is the one of the file", {"file": after if named else before, "works": [after] if named else ([] if stored else [before]), "sign in": [True, True]}, seen)
+            code, done = self.server("restore", after, "--second", second, typed=(me, me), reason="The company was sold, the new owner was present")
+            self.check(f"broken off {point}: the same command again ends it, with a whole copy", (0, {"file": after, "works": [after], "sign in": [True, True]}, 64), (code, self.standing(before, after), len(done["backup"]["sha256"]) if code == 0 else 0), str(done)[-200:] if code else "")
 
     def standing(self, before, after):
         """Who is the owner now: by the file, by what the two can really do, and whether they still get in."""

@@ -1,5 +1,8 @@
+import errno
 import gc
 import json
+import os
+import stat
 import sys
 from unittest.mock import patch
 
@@ -177,6 +180,36 @@ class TestOwnerIdentity(IntegrationTestCase):
         self.assertFalse(owner_identity.bound(self.seat()))
         seated(self.owner)  # and a new one counts
         self.assertTrue(owner_identity.bound(self.seat()))
+
+    def _kept_with(self, folder=None):
+        """What is asked of the disk while the file is written, in order. `folder`: the number of the error with which the folder answers."""
+        steps, whole = [], {name: getattr(os, name) for name in ("fsync", "replace")}
+
+        def fsync(number):
+            kind = "folder" if stat.S_ISDIR(os.fstat(number).st_mode) else "file"
+            steps.append(kind)
+            if kind == "folder" and folder:
+                raise OSError(folder, os.strerror(folder))
+            whole["fsync"](number)
+
+        def replace(one, other):
+            steps.append("name")
+            whole["replace"](one, other)
+
+        with patch.object(owner_identity.os, "fsync", fsync), patch.object(owner_identity.os, "replace", replace):
+            owner_identity._keep(lambda data: data["generations"].update({"somebody@egid.test": 7}))
+        return steps
+
+    def test_the_name_of_the_file_is_stored_too_and_last(self):
+        self.assertEqual(self._kept_with(), ["file", "name", "folder"])
+        self.assertEqual(owner_identity._read()["generations"]["somebody@egid.test"], 7)
+
+    def test_a_disk_that_fails_is_no_success_and_one_that_cannot_store_a_folder_is(self):
+        for number in (errno.EIO, errno.ENOSPC, errno.EROFS):
+            with self.assertRaises(OSError):
+                self._kept_with(number)
+        for number in (errno.EINVAL, errno.ENOTSUP):
+            self.assertEqual(self._kept_with(number), ["file", "name", "folder"])
 
     def test_with_an_owner_the_password_is_not_switched_off_whatever_the_site_allows_already(self):
         """A new site allows links by e-mail from its first day. So this field has to stop the step by itself."""

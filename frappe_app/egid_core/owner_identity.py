@@ -10,6 +10,7 @@ What follows from it:
   2. Nobody gives the role over the interface, takes it from the owner, or changes how the owner signs in.
 Whoever works in the server console holds the site anyway and is outside rule 1.
 """
+import errno
 import hmac
 import json
 import os
@@ -76,8 +77,24 @@ def _keep(change):
             json.dump(data, file, indent=1, sort_keys=True)
             file.flush()
             os.fsync(file.fileno())
-        os.replace(fresh, path)
-    forget()
+        try:
+            os.replace(fresh, path)
+            _keep_name(path)
+        finally:
+            forget()  # also when it failed: the next question reads what really stands there
+
+
+def _keep_name(path):
+    """The new name of a file is kept by its folder. Linux writes that down only when it is asked to.
+    A file system that cannot do this for a folder says so (EINVAL, ENOTSUP), and then the name is as safe as that file system makes it. Every other error is a failure of the step."""
+    folder = os.open(os.path.dirname(os.path.abspath(path)), os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(folder)
+    except OSError as error:
+        if error.errno not in (errno.EINVAL, errno.ENOTSUP):
+            raise
+    finally:
+        os.close(folder)
 
 
 def forget():
@@ -102,6 +119,7 @@ def mended():
     path = frappe.get_site_path(FILE)
     if os.path.exists(path):
         os.replace(path, f"{path}.damaged-{int(time.time())}")
+        _keep_name(path)
     ensure_file()
     forget()
     return True
