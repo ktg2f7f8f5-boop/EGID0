@@ -64,6 +64,18 @@ class TestQueueLedger(IntegrationTestCase):
         self.assertEqual(self.left(own), [True])
         self.assertEqual(self.lines()[-1]["removed"], 0)
 
+    def test_with_a_scheduler_nothing_is_decided(self):
+        """The real file of the scheduler, held as a running scheduler holds it."""
+        from filelock import FileLock
+        from frappe.utils.scheduler import _get_scheduler_lock_file
+
+        ledger.before("a suite")
+        own = self.job()
+        with FileLock(_get_scheduler_lock_file()):
+            ledger.after("a suite", "passed")
+        self.assertEqual(self.left(own), [True])
+        self.assertIn("a scheduler runs", self.lines()[-1]["kept_undecided"])
+
     def test_the_result_is_written_before_anything_goes(self):
         ledger.before("a suite")
         own = self.job()
