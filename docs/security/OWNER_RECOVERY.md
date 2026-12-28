@@ -51,9 +51,11 @@ It needs a shell on the server. No page, key or job can start it. Passwords are 
 |---|---|
 | The operator is a known person | password of an own, enabled administrator account of the site. The user of the server is written down too |
 | A second person | the owner who stands now, or another administrator, with their password. Never the account that is being helped |
-| The only owner is never locked out for good | `restore` goes with one signature and `--alone "<why>"`. The record says that one person signed, and how many could have |
+| The only owner is never locked out for good | `restore` goes with one signature and `--alone "<why>"`. It is for an emergency. The sealed record says how many others could have signed, how many did and how many did not, and the owner, the administrators and the auditors are told that it was one person alone. The backup, the password of the operator, the file and the key of the site are asked for as always, so `--alone` does not go together with `--without-backup` |
+| One person alone confirms nobody while somebody else could sign | `confirm --alone` is refused then. It goes only on a site where nobody else could sign, that is, no owner and no other enabled administrator |
+| Nobody slips in between | who could sign, the signatures, the decision, the backup and the change happen under one lock. Who could sign is counted once more when the backup is done, and the rows it depends on are held until the change is stored |
 | There is never a second owner | `restore` on another account ends the one before in the same step |
-| A backup first | a new copy is taken, read to its end, and its SHA-256 is recorded. Without one only `restore` goes on, with `--without-backup "<why>"` |
+| A backup first | a new copy is taken, read to its end, and its SHA-256 is recorded. Without one only `restore` goes on, with `--without-backup "<why>"` and a second person. **Use it only when the copy cannot be made** (no space, a damaged table) **and the site cannot wait**: from that step there is no way back. Copy the database by hand first if that is possible at all |
 | All or nothing | the change and its record are stored together. The file on the server is written last. If the server stops between the two, nobody is the owner, and the same command is run again |
 
 `restore` also takes away keys, limits to single records, limits of sign-in, and roles that exclude the owner. All sessions end. Administrators, auditors and both owners get a notice.
@@ -85,6 +87,7 @@ This is **tamper-evident, not unchangeable**. A change without the key shows. Wh
 
 - **Whoever holds the server or the password of the database is outside this protection.** They can stop the owner. With the database alone they cannot become the owner. With the file and the key of the site they can.
 - `bench backup` does not contain `egid_identity.json`. After a move to another server nobody is confirmed, and `restore` names the owner again. Keep the file with the site configuration, apart from the copy of the database.
-- The recovery asks for passwords, not for the second step on a telephone.
+- **The two signatures are two passwords and no second factor.** Whoever knows the passwords of two administrators and has a shell on the server can use this command. A second step on a telephone is not asked for here, on purpose: a lost telephone is one of the reasons for a recovery.
+- **What is on the disk after a power cut.** The file is written, stored, given its name, and then its folder is stored too. A file system that cannot store a folder (it answers `EINVAL` or `ENOTSUP`) keeps the name as safely as it can by itself. Any other error fails the step, and the command says what the file names now. A killed process is tested at each point. A real power cut is **not tested**.
 - Finance officers and auditors are not part of this page. They are the next stage.
 - The other remaining risks are with the owner and not in this public repository.

@@ -16,11 +16,11 @@ conflicts.own_connections()  # every bench program loads this file before it con
 @click.option("--operator", help="Your own administrator account on this site.")
 @click.option("--reason", help="What happened. It is kept in the governance log.")
 @click.option("--second", help="The owner who stands now, or another administrator, who signs here too.")
-@click.option("--alone", help="Why nobody else can sign. Not for a revoke.")
+@click.option("--alone", help="Why nobody else can sign. A restore only, or a confirm on a site where nobody else could sign.")
 @click.option("--seat", help="With confirm: the confirmation from the list of candidates.")
 @click.option("--set-password", is_flag=True, help="The holder types a new password.")
 @click.option("--reset-two-step", is_flag=True, help="With restore: the phone is lost. The next sign-in sets up the second step again.")
-@click.option("--without-backup", help="Why no backup can be taken. For a restore only.")
+@click.option("--without-backup", help="Why no backup can be taken. For a restore with a second person only.")
 @pass_context
 def owner_recovery(context, action, account=None, operator=None, reason=None, second=None, alone=None, seat=None, set_password=False, reset_two_step=False, without_backup=None):
     """Name the one owner of the site, or bring a locked-out one back. See docs/security/OWNER_RECOVERY.md

@@ -666,9 +666,31 @@ class OwnerRole(Rights):
 
     def alone(self):
         """One person at the server, and nobody else to sign. The owner is never shut out for good."""
-        me, account = self.password, self.locked()
+        me, account, since = self.password, self.locked(), frappe.utils.now_datetime()
         code, done = self.server("restore", account, "--alone", "There is no other person in the company yet", typed=(me,))
         self.check("recovery: one person brings the owner back, and it says so", (0, [], None, True), (code, self.harm(account), done.get("second_signature") if code == 0 else "?", code == 0 and "no other person" in done["signed_alone_because"]), self.said[-300:] if code else "")
+        others = self.who_could_sign(account)
+        self.check("recovery by one person: how many could have signed, did and did not", ({"others_who_could_sign": others, "others_who_signed": 0, "others_who_did_not": others}, True), (done.get("signatures") if code == 0 else "?", others > 0))
+        told = {row.for_user: row.title for row in frappe.get_all("Notification Log", {"document_type": "User", "document_name": account, "creation": [">=", since]}, ["for_user", "title"])}
+        self.check("recovery by one person: the owner is told that it was one, and among how many", (True, True), ("One person alone" in told.get(account, "") or "بمفرده" in told.get(account, ""), str(others) in told.get(account, "")), str(told.get(account))[:200])
+        code, seen = self.server("check", None)
+        self.check("recovery by one person: the record is sealed like the others", (0, []), (code, seen["recovery_records_changed_behind_the_application"] if code == 0 else seen))
+        account = self.locked()
+        broken = self.harm(account)
+        why = ("--alone", "There is no other person in the company yet")
+        self.tried("one person alone, and no backup either", self.server("restore", account, *why, "--without-backup", "The disk is full and nobody can mend it", typed=(me,)), account, broken, "does not go on without a backup")
+        self.tried("one person alone confirms, while others could sign", self.server("confirm", account, *why, "--seat", "any", typed=(me,)), account, broken, "One of them has to")
+        self.tried("the one person has the wrong password", self.server("restore", account, *why, typed=("wrong",)), account, broken, "the operator did not sign")
+        from frappe.utils.synchronization import filelock
+
+        with filelock("egid_owner_recovery", timeout=2):
+            self.tried("while another recovery runs nobody is even asked who may sign", self.server("restore", account, *why, typed=("wrong",)), account, broken, "another recovery is running")
+
+    def who_could_sign(self, account):
+        """Counted here once more, from the tables."""
+        rows = frappe.db.sql("""select distinct u.name from tabUser u join `tabHas Role` r on r.parent = u.name and r.parenttype = 'User' and r.role = 'System Manager'
+                                where u.enabled = 1 and u.name not in ('Administrator', %s, %s)""", (account, self.admin.email))
+        return len(rows)
 
     def broken_file(self):
         """Nobody can read who the owner is. The same command brings the owner back, and the damaged file is kept."""
@@ -714,15 +736,22 @@ class OwnerRole(Rights):
             frappe.db.commit()
             return {}
 
-        for label, change in {"the second person was stopped in the meantime": patch.object(owner_recovery, "checked_backup", side_effect=leaves), "the disk is full": patch("frappe.utils.backups.new_backup", side_effect=OSError("No space left on device")), "the copy is cut off": patch.object(owner_recovery, "_read_dump", return_value=(set(owner_recovery.NEEDED), False))}.items():
+        leaving = self.fresh("System Manager")  # an operator of its own: a stopped account loses its session, and the administrator of the other checks needs the own one
+
+        def operator_leaves():
+            frappe.db.sql("update tabUser set enabled = 0 where name = %s", leaving)
+            frappe.db.commit()
+            return {}
+
+        for label, change in {"the second person was stopped in the meantime": patch.object(owner_recovery, "checked_backup", side_effect=leaves), "the operator was stopped in the meantime": patch.object(owner_recovery, "checked_backup", side_effect=operator_leaves), "the disk is full": patch("frappe.utils.backups.new_backup", side_effect=OSError("No space left on device")), "the copy is cut off": patch.object(owner_recovery, "_read_dump", return_value=(set(owner_recovery.NEEDED), False))}.items():
             with change:
                 try:
-                    owner_recovery.recover("restore", account, self.admin.email, self.password, "The owner is locked out, called back", second=second, second_password=self.password)
+                    owner_recovery.recover("restore", account, leaving if "operator" in label else self.admin.email, self.password, "The owner is locked out, called back", second=second, second_password=self.password)
                     said = 0, "went through"
                 except frappe.PermissionError as error:
                     said = 1, str(error)
             frappe.set_user("Administrator")
-            self.tried(label, said, account, broken, "may not sign any more" if "second" in label else "no whole backup")
+            self.tried(label, said, account, broken, "may not sign any more" if "meantime" in label else "no whole backup")
             frappe.db.sql("update tabUser set enabled = 1 where name = %s", second)
             frappe.db.commit()
 

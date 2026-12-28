@@ -102,7 +102,19 @@ def recover(action, account, operator, operator_password, reason, second=None, s
     account, operator, second = (name and identity.as_stored(name) for name in (account, operator, second))  # one person in two spellings is one person
     if action not in ACTIONS:
         _refuse(account, operator, "unknown step")
-    operator = operator or ""
+    from frappe.utils.file_lock import LockTimeoutError
+    from frappe.utils.synchronization import filelock
+
+    try:
+        with filelock("egid_owner_recovery", timeout=2):  # one at a time: who may sign, the signatures, the decision, the backup and the change
+            return _decided(action, account, operator or "", operator_password, reason, second, second_password, alone, new_password, without_backup, reset_two_step, seat)
+    except LockTimeoutError:
+        _refuse(account, operator, "another recovery is running. Look again when it is over")
+
+
+def _decided(action, account, operator, operator_password, reason, second, second_password, alone, new_password, without_backup, reset_two_step, seat):
+    frappe.db.commit()  # we see what is true now
+    identity.forget()
     _signs(operator, operator_password, account, operator, "the operator")
     if operator != "Administrator" and not _administrator(operator):
         _refuse(account, operator, "the operator is no enabled administrator of the site")
@@ -120,26 +132,29 @@ def recover(action, account, operator, operator_password, reason, second=None, s
         if second not in _who_could_sign(account, operator):
             _refuse(account, operator, "the second person is neither the owner nor another administrator")
         _signs(second, second_password, account, operator, "the second person")
-    elif action == "revoke":
-        _refuse(account, operator, "a second person has to sign. Without one, name another owner instead")
-    elif len(alone) < SHORTEST:
-        _refuse(account, operator, f"{len(_who_could_sign(account, operator))} others could sign. Without a second signature the reason for that is needed")
+    else:
+        _goes_alone(action, account, operator, alone, _who_could_sign(account, operator))
     if action == "confirm":
         _worth_confirming(account, seat, operator)
     if without_backup and (action != "restore" or len(without_backup) < SHORTEST):
         _refuse(account, operator, "only a restore goes on without a backup, and only with a reason")
-    from frappe.utils.file_lock import LockTimeoutError
-    from frappe.utils.synchronization import filelock
-
+    if without_backup and not second:
+        _refuse(account, operator, "one person alone does not go on without a backup")
     try:
-        with filelock("egid_owner_recovery", timeout=2):  # one at a time, the backup too: two that are written at once spoil each other
-            try:
-                backup = {"skipped_because": without_backup} if without_backup else checked_backup()
-            except Exception as error:
-                _refuse(account, operator, f"no whole backup ({type(error).__name__}: {str(error)[:120]})")
-            return _carry_out(action, account, operator, reason, second, alone, new_password, reset_two_step, seat, backup, before_owner)
-    except LockTimeoutError:
-        _refuse(account, operator, "another recovery is running. Look again when it is over")
+        backup = {"skipped_because": without_backup} if without_backup else checked_backup()
+    except Exception as error:
+        _refuse(account, operator, f"no whole backup ({type(error).__name__}: {str(error)[:120]})")
+    return _carry_out(action, account, operator, reason, second, alone, new_password, reset_two_step, seat, backup, before_owner)
+
+
+def _goes_alone(action, account, operator, alone, others):
+    """One signature. A restore is the emergency: it goes on, and says how many could have signed. A confirmation can wait for the second person."""
+    if action == "revoke":
+        _refuse(account, operator, "a second person has to sign. Without one, name another owner instead")
+    if len(alone) < SHORTEST:
+        _refuse(account, operator, f"{len(others)} others could sign. Without a second signature the reason for that is needed")
+    if action == "confirm" and others:
+        _refuse(account, operator, f"{len(others)} others could sign. One of them has to")
 
 
 def _carry_out(action, account, operator, reason, second, alone, new_password, reset_two_step, seat, backup, before_owner):
@@ -155,8 +170,13 @@ def _carry_out(action, account, operator, reason, second, alone, new_password, r
     mended = identity.mended()
     if identity.owner() != before_owner:
         _refuse(account, operator, "somebody else named the owner in the same moment. Look again")
-    if second and second not in _who_could_sign(account, operator):
+    others = _who_could_sign(account, operator, held=True)  # from here on nobody becomes one or stops being one until this is stored
+    if operator != "Administrator" and not _administrator(operator):
+        _refuse(account, operator, "the operator may not sign any more")
+    if second and second not in others:
         _refuse(account, operator, "the second person may not sign any more")
+    if not second:
+        _goes_alone(action, account, operator, alone, others)
     if action == "confirm":
         _worth_confirming(account, seat, operator)
     after_owner = {"restore": account, "revoke": None}.get(action, account if identity.OWNER in seats.money_roles(account) else before_owner)
@@ -179,12 +199,13 @@ def _carry_out(action, account, operator, reason, second, alone, new_password, r
             after = {name: snapshot(name) for name in touched}
             if action == "restore" and not identity.owner_ready() or action != "revoke" and not after[account]["seat"] or any(identity.OWNER in after[name]["roles"] for name in touched if name != after_owner):
                 raise ValueError("the account is not as it should be")
-            entry = {"step": action, "reason": reason, "operator": operator, "second_signature": second or None, "signed_alone_because": None if second else alone, "owner_before": before_owner, "owner_after": after_owner,
+            entry = {"step": action, "reason": reason, "operator": operator, "second_signature": second or None, "signed_alone_because": None if second else alone,
+                     "signatures": {"others_who_could_sign": len(others), "others_who_signed": int(bool(second)), "others_who_did_not": len(others) - int(bool(second))}, "owner_before": before_owner, "owner_after": after_owner,
                      "server_user": _server_user(), "server": socket.gethostname(), "password_set": bool(new_password), "second_sign_in_step_reset": bool(reset_two_step), "confirmation": seat, "file_on_the_server_began_anew": mended, "backup": backup, "before": before, "after": after}
             entry["integrity"] = integrity(entry, _last_integrity())
             _write(frappe.get_doc("User", account), "State changed", {"owner_recovery": entry}, sorted({field for name in touched for field in after[name] if after[name][field] != before[name][field]}), True)
             record = frappe.get_all("EGID Governance Log", {"record_type": "User", "record_name": account, "action": "State changed"}, pluck="name", order_by="creation desc", limit=1)[0]
-            _tell(touched, action)
+            _tell(touched, action, None if second else len(others))
             frappe.db.commit()
     except Exception as error:
         _refuse(account, operator, f"nothing was changed ({type(error).__name__}: {str(error)[:160]})")
@@ -192,7 +213,8 @@ def _carry_out(action, account, operator, reason, second, alone, new_password, r
         try:
             identity.set_owner(after_owner)  # last. If the server stops just before this line, nobody is the owner, and the same command is run again
         except OSError as error:
-            _refuse(account, operator, f"the account is ready, and the file on the server that names the owner could not be written ({type(error).__name__}: {error}). Nobody is the owner now. Mend that, and run the same command again")
+            now = "The file names the right one already, and a power cut could still undo that" if identity.owner() == after_owner else "Nobody is the owner now"
+            _refuse(account, operator, f"the account is ready, and the file on the server that names the owner could not be stored for good ({type(error).__name__}: {error}). {now}. Mend that, and run the same command again")
     for name in touched:
         end_sessions(name)
         frappe.clear_cache(user=name)
@@ -205,8 +227,12 @@ def _administrator(account):
     return cint(frappe.db.get_value("User", account, "enabled")) and "System Manager" in identity.stored_roles(account)
 
 
-def _who_could_sign(account, operator):
-    """The owner who stands now, or an administrator who is somebody else. Not whoever is being helped: that would be one person twice."""
+def _who_could_sign(account, operator, held=False):
+    """The owner who stands now, or an administrator who is somebody else. Not whoever is being helped: that would be one person twice.
+    `held`: the rows this depends on stay as they are until the step is stored or undone."""
+    if held:
+        frappe.db.sql("select name from `tabHas Role` where parenttype = 'User' and role = 'System Manager' for update")
+        frappe.db.sql("select name from tabUser where enabled = 1 and user_type = 'System User' for update")
     people = {row.parent for row in frappe.get_all("Has Role", {"role": "System Manager", "parenttype": "User"}, ["parent"], limit=0)} - {"Administrator"}
     if identity.owner() and cint(frappe.db.get_value("User", identity.owner(), "enabled")):
         people.add(identity.owner())
@@ -325,7 +351,10 @@ def _take_role(account):
     person.save(ignore_permissions=True)
 
 
-def _tell(touched, action):
+def _tell(touched, action, alone_among=None):
     from egid_core.notices import _send, _staff
 
+    if alone_among is not None:
+        _send(frappe.get_doc("User", touched[0]), {*touched, *_staff("System Manager", "EGID Read Only Auditor")}, "One person alone used the server's written recovery on the owner's account: {0}. Others who could have signed: {1}", action, alone_among, include_actor=True)
+        return
     _send(frappe.get_doc("User", touched[0]), {*touched, *_staff("System Manager", "EGID Read Only Auditor")}, "The server's written recovery was used on the owner's account: {0}", action, include_actor=True)

@@ -2569,6 +2569,7 @@ Enter My Password Again,إدخال كلمة السر مرة أخرى
 Current Password,كلمة السر الحالية
 You can change your sign-in for five minutes. Afterwards you sign in again.,يمكنك تغيير بيانات دخولك خلال خمس دقائق. بعدها تسجّل الدخول من جديد.
 The server's written recovery was used on the owner's account: {0},استُخدم إجراء الاسترجاع المكتوب من الخادم على حساب المالك: {0}
+One person alone used the server's written recovery on the owner's account: {0}. Others who could have signed: {1},استخدم شخص واحد بمفرده إجراء الاسترجاع المكتوب من الخادم على حساب المالك: {0}. عدد من كان بإمكانهم التوقيع معه: {1}
 Generation,رقم الإصدار
 Binding,توقيع الربط
 "The owner's account is not confirmed, or it changed since. Its {0} scheduled reports are not sent. Whoever holds the server follows the written recovery. {1}",حساب المالك غير مؤكَّد، أو تغيّر بعد تأكيده. لا تُرسَل تقاريره المجدولة وعددها {0}. يتبع من يدير الخادم إجراء الاسترجاع المكتوب. {1}
