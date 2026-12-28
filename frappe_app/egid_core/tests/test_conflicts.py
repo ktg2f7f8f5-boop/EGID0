@@ -127,6 +127,45 @@ class TestConflicts(IntegrationTestCase):
                 self.assertEqual(self.titles(), (title or before[0], before[1]))
                 self.assertEqual(recorded.call_count, int(money))
 
+    def test_money_is_not_written_after_a_lock_that_was_never_let_go(self):
+        """The step only read until then, and its first statement about money comes after the error that it swallowed. After a whole rollback the next step writes."""
+        frappe.db.sql("set session innodb_snapshot_isolation = OFF")
+        frappe.db.sql("set session innodb_lock_wait_timeout = 1")
+        self.addCleanup(frappe.db.sql, "set session innodb_lock_wait_timeout = default")
+        held = refusals._connect()
+        self.addCleanup(held.close)
+        money = lambda: frappe.db.sql(f"update `tab{MONEY}` set modified = modified where name = 'nobody'")
+        before = self.titles()
+        held.sql("update tabNote set title = 'held' where name = %s", self.other)
+        change(self.first, "half")
+        with self.assertRaises(frappe.QueryTimeoutError):
+            change(self.other, "mine")  # and the code around it goes on
+        change(self.first, "still nothing about money")
+        with patch.object(refusals, "same_moment") as recorded:
+            self.assertRaises(conflicts.SameMoment, money)
+            self.assertRaises(conflicts.SameMoment, frappe.db.commit)
+        self.assertEqual(recorded.call_args.args[1], MONEY)
+        held.rollback()
+        self.assertEqual(self.titles(), before)
+        money()
+        change(self.first, "next")
+        frappe.db.commit()
+        self.assertEqual(self.titles(), ("next", before[1]))
+
+    def test_a_piece_behind_a_stored_step_of_money_is_no_undone_step(self):
+        """The step about money is stored. What loses behind it is about something else, and no record says that the step was undone."""
+        def loses_here():
+            frappe.db.get_value("Note", self.other, "title", cache=False)
+            behind(self.other, "taken")
+            change(self.other, "mine")
+
+        frappe.db.sql(f"update `tab{MONEY}` set modified = modified where name = 'nobody'")
+        change(self.first, "stored")
+        frappe.db.after_commit.add(loses_here)
+        with patch.object(frappe, "log_error"):
+            frappe.db.commit()
+        self.assertEqual((self.titles(), self.records()), (("stored", "taken"), ()))
+
     def test_whoever_swallows_it_still_stores_nothing(self):
         before = self.titles()
         self.lose()

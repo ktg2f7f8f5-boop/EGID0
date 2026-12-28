@@ -10,8 +10,8 @@ would store the second half of a step without the first. Here the loser stops fo
   - a job that lost while it wrote about money is not run again by itself. Somebody has to look first;
   - what runs after a commit is not part of the step any more. If one piece of it loses, only that piece is undone, and the ones behind it still run: they end
     sessions and raise the number of a confirmation.
-A lock that nobody let go in time (1205) undoes one statement only. A step about money that meets it stops for good like the others, whoever swallows the error.
-Any other request that meets it is undone whole and gets the same answer, unless its code expects that error and goes on.
+A lock that nobody let go in time (1205) undoes one statement only. A step about money that meets it stops for good like the others, whoever swallows the error: a step
+that has written about money at once, and any other one as soon as it is about to write about money. Any other request that meets it is undone whole and gets the same answer, unless its code expects that error and goes on.
 """
 import re
 import threading
@@ -46,6 +46,9 @@ def sql(run):
                 raise SameMoment(lost)
         elif kind not in READS and not getattr(self, "egid_money", None):
             self.egid_money = _money(str(query)[:300])  # what this transaction is about, should it be lost later
+            if self.egid_money and (held := getattr(self, "egid_held", None)):
+                self.egid_lost = held  # somebody swallowed it further up, and what was missing there is missing here
+                raise SameMoment(held)
         try:
             return run(self, query, *args, **kwargs)
         except SameMoment:
@@ -55,8 +58,9 @@ def sql(run):
             self.egid_lost = f"somebody else changed the same in the same moment, and everything of this step was undone: {error}"
             raise SameMoment(self.egid_lost) from error
         except frappe.QueryTimeoutError as error:
+            self.egid_held = f"somebody else held the same for too long, and everything of this step was undone: {error}"
             if money := getattr(self, "egid_money", None) or _money(str(query)):
-                self.egid_money, self.egid_lost = money, f"somebody else held the same for too long, and everything of this step was undone: {error}"
+                self.egid_money, self.egid_lost = money, self.egid_held
             raise
     return asks
 
@@ -67,7 +71,7 @@ def commit(run):
             self.rollback(**kwargs)
             raise SameMoment(lost)
         run(self, **kwargs)
-        self.egid_money = None
+        self.egid_money = self.egid_held = None
     return stores
 
 
@@ -78,7 +82,7 @@ def rollback(run):
             raise SameMoment(lost)  # the database forgot the savepoint as well
         if save_point or self._disable_transaction_control:
             return run(self, save_point=save_point, chain=chain)
-        self.egid_lost = self.egid_money = None
+        self.egid_lost = self.egid_money = self.egid_held = None
         kept = [work for work in self.after_commit._functions if any(work is one for one in getattr(self, "egid_waiting", None) or [])]
         run(self, chain=chain)
         self.after_commit._functions.extend(kept)  # Frappe drops them together with the undone work, but they belong to a step that is stored
@@ -91,6 +95,8 @@ def after(run):
     """One by one, so that a piece that lost leaves the connection clean for the next one."""
     def runs(self, callbacks):
         outer = getattr(self, "egid_waiting", None)
+        if outer is None:
+            self.egid_money = self.egid_held = None  # the step is stored. What a piece behind it is about shows in its own writes
         while len(callbacks):
             one = CallbackManager()
             one.add(callbacks._functions.popleft())
