@@ -22,7 +22,7 @@ from egid_core.tests.payment_acceptance import _raw
 from egid_core.tests.takeover_acceptance import DECIDE
 from egid_core.tests.tenant_acceptance import BASE, Actor
 
-PARTS = ("given", "forged", "replay", "reads", "functions", "sessions", "kept_apart", "queued", "scheduled", "told", "sign_in", "spelled", "ways", "own", "damaged", "named_person")
+PARTS = ("given", "forged", "replay", "reads", "functions", "sessions", "kept_apart", "queued", "scheduled", "told", "sign_in", "spelled", "ways", "own", "damaged", "named_person", "handed")
 SEATS = "egid_core.api.v1.money_seats."
 SELF = "egid_core.tests.owner_identity_acceptance."
 
@@ -404,9 +404,9 @@ class OwnerIdentity(OwnerRole):
     @staticmethod
     def one_job(*ids):
         """Only these jobs, in one process. Others that wait on this site stay where they are."""
-        code = ("import sys,frappe\nfrom rq import SimpleWorker\nfrom rq.job import Job\nfrom frappe.utils.background_jobs import get_queue,get_redis_conn\n"
-                "frappe.init(sys.argv[1], sites_path='.')\nconn=get_redis_conn()\nqueue=get_queue('short')\nworker=SimpleWorker([queue],connection=conn)\n"
-                "for name in sys.argv[2:]:\n    job=Job.fetch(name,connection=conn)\n    queue.remove(job)\n    worker.execute_job(job,queue)\n")
+        code = ("import sys,frappe\nfrom rq import Queue,SimpleWorker\nfrom rq.job import Job\nfrom frappe.utils.background_jobs import get_queue,get_redis_conn\n"
+                "frappe.init(sys.argv[1], sites_path='.')\nconn=get_redis_conn()\nworker=SimpleWorker([get_queue('short')],connection=conn)\n"
+                "for name in sys.argv[2:]:\n    job=Job.fetch(name,connection=conn)\n    queue=Queue(job.origin,connection=conn)\n    queue.remove(job)\n    worker.execute_job(job,queue)\n")
         import sys
 
         subprocess.run([sys.executable, "-c", code, frappe.local.site, *ids], cwd=frappe.utils.get_bench_path() + "/sites", capture_output=True, text=True, timeout=90)
@@ -825,6 +825,117 @@ class OwnerIdentity(OwnerRole):
         actor.call(DECIDE, name=release, decision="Approved", note="checked")
         frappe.db.rollback()
         self.check(f"lawful: the owner reads and approves, {label}", (True, "Approved"), (self.sees(actor), frappe.db.get_value(releases.RELEASE, release, "status")))
+
+    # -- something is handed to the owner by somebody else -------------------------------------------------------------
+    ASK = ("read", "write", "delete", "share")
+
+    def handed(self):
+        """A task, a share and a standard notice, made in the session of another person. First: it reaches the owner, who can open it. Then, apart from that:
+        nobody has more afterwards than before, neither the sender nor anybody else."""
+        self.now_owner = Actor("owner", self.owner(), self.password)
+        finance = self.fresh("EGID Finance Officer")
+        money_seats.store(finance, "Confirmed", decided_by="test")
+        frappe.db.commit()
+        self.near = {"finance": Actor("finance", finance, self.password), "the employee": Actor("plain", self.fresh("Employee"), self.password), "the role alone": Actor("forced", self.forced("seat switched to Confirmed"), self.password),
+                       "the administrator": self.admin}
+        self.a_task()
+        self.a_share()
+        self.a_notice()
+
+    def rights(self, *records):
+        """What each person may do with each record, by Frappe's own answer to that person, and whether it really opens. Then: may they decide a payment?"""
+        got, release = {}, self.waiting()
+        for label, actor in self.near.items():
+            for kind, name in records:
+                got[label, name] = [bool((actor.call("frappe.client.has_permission", "GET", doctype=kind, docname=name, perm_type=right).json().get("message") or {}).get("has_permission")) for right in self.ASK] + [actor.record(kind, name).ok]
+            actor.call(DECIDE, name=release, decision="Approved", note="handed over")
+            frappe.db.rollback()
+            got[label, "decides"] = frappe.db.get_value(releases.RELEASE, release, "status") == "Approved"
+        return got
+
+    def all_given(self):
+        """Every right that stands in a row: shares, limits, rights of a role, the role of the owner. By name, because a new site has rows whose time lies ahead: it was installed in another time zone."""
+        frappe.db.rollback()
+        return {(kind, name): who for kind, field, more in (("DocShare", "user", {}), ("Document Share Key", "reference_docname", {}), ("User Permission", "user", {}), ("Custom DocPerm", "role", {}), ("Has Role", "parent", {"parenttype": "User", "role": ROLE}))
+                for name, who in frappe.get_all(kind, more, ["name", field], as_list=True, limit=0)}
+
+    def new_rights(self, before):
+        return sorted((kind, who) for (kind, name), who in self.all_given().items() if (kind, name) not in before)
+
+    def a_note(self, who="the employee", **more):
+        answer = self.near[who].record("Note", verb="POST", json={"title": "handed " + frappe.generate_hash(length=8), "content": "please look", **more})
+        frappe.db.rollback()
+        return answer.json()["data"]["name"]
+
+    def a_task(self):
+        kind, name, owner, note = releases.RELEASE, self.paper, self.now_owner, self.a_note()
+        assign = lambda who, to, kind, name: self.near[who].call("frappe.desk.form.assign_to.add", doctype=kind, name=name, assign_to=json.dumps([to]), description="please look")
+        tasks = lambda to, name: frappe.db.rollback() or frappe.get_all("ToDo", {"allocated_to": to, "reference_name": name, "status": "Open"}, pluck="name")
+        before, given = self.rights((kind, name), ("Note", note)), self.all_given()
+        for label, who, record in (("a payment, from finance", "finance", (kind, name)), ("a note, from an employee", "the employee", ("Note", note))):
+            answer = assign(who, owner.email, *record)
+            found = tasks(owner.email, record[1])
+            self.check(f"handed: a task about {label}, reaches the owner, who opens the task and the record", (200, 1, True, True),
+                       (answer.status_code, len(found), bool(found) and owner.record("ToDo", found[0]).ok, owner.record(*record).ok), "" if answer.ok else _raw(answer)[:200])
+        after, new = self.rights((kind, name), ("Note", note)), self.new_rights(given)
+        self.check("handed: after the tasks nobody else reads, changes, shares or decides more than before", before, after)
+        self.check("handed: the only new right is the owner's, to read that one note", [("DocShare", owner.email)], new)
+        self.check("handed: and it is a right to read only", [[1, 0, 0, 0]], [[row.read, row.write, row.share, row.submit] for row in frappe.get_all("DocShare", {"share_name": note}, "*")])
+        forced, plain = self.near["the role alone"].email, self.near["the employee"].email
+        for label, who, to in (("an employee hands over a payment that they cannot read", "the employee", owner.email), ("finance hands a payment to somebody with only the role", "finance", forced), ("finance hands a payment to an employee", "finance", plain)):
+            done = len(tasks(to, name))
+            answer = assign(who, to, kind, name)
+            self.check(f"attack: {label}", (403, done), (answer.status_code, len(tasks(to, name))), _raw(answer)[:140])
+        self.check("handed: the refused tasks opened nothing either", before, self.rights((kind, name), ("Note", note)))
+
+    def a_share(self):
+        kind, name, owner, note = releases.RELEASE, self.paper, self.now_owner, self.a_note()
+        share = lambda who, to, kind, name, **more: self.near[who].call("frappe.share.add", doctype=kind, name=name, user=to, read=1, **more)
+        before, given = self.rights((kind, name), ("Note", note)), self.all_given()
+        self.check("handed: before the share the owner does not open the note", False, owner.record("Note", note).ok)
+        answer = share("the employee", owner.email, "Note", note)
+        self.check("handed: a shared note reaches the owner, who opens it", (200, True), (answer.status_code, owner.record("Note", note).ok), "" if answer.ok else _raw(answer)[:200])
+        self.check("handed: after the share nobody else reads, changes, shares or decides more than before", before, self.rights((kind, name), ("Note", note)))
+        self.check("handed: the only new right is the owner's", [("DocShare", owner.email)], self.new_rights(given))
+        for who in ("finance", "the administrator"):
+            for to in (owner.email, self.near["the role alone"].email, self.near["the employee"].email):
+                answer = share(who, to, kind, name, write=1, share=1)
+                frappe.db.rollback()
+                self.check(f"attack: {who} shares a payment", (False, 0), (answer.ok, frappe.db.count("DocShare", {"share_name": name})), _raw(answer)[:120])
+        self.check("handed: the refused shares opened nothing, and the owner reads the payment as before", (before, True), (self.rights((kind, name), ("Note", note)), self.sees(owner)))
+
+    def a_notice(self):
+        """A rule of Frappe's own for notices to everybody with a role. Whoever holds the server put it there."""
+        rule = "Handed " + frappe.generate_hash(length=8)
+        frappe.get_doc({"doctype": "Notification", "name": rule, "subject": rule + " {{ doc.title }}", "document_type": "Note", "event": "New", "channel": "System Notification", "enabled": 1, "message": "look",
+                        "recipients": [{"receiver_by_role": ROLE}]}).insert(ignore_permissions=True)
+        frappe.db.commit()
+        frappe.clear_cache()
+        owner = self.now_owner
+        try:
+            known, (kind, name) = self.numbers(), (releases.RELEASE, self.paper)
+            note = self.a_note("the administrator", public=1)  # only an administrator writes a note for everybody
+            self.one_job(*sorted(self.numbers() - known))
+            told = {row.for_user: row.name for row in frappe.get_all("Notification Log", {"title": ["like", rule + "%"]}, ["name", "for_user"])}
+            self.check("handed: a standard notice reaches the owner and nobody who only holds the role", [owner.email], list(told))
+            log = told.get(owner.email)
+            self.check("handed: the owner opens the notice and what it is about", (True, True), (bool(log) and owner.record("Notification Log", log).ok, owner.record("Note", note).ok))
+            others = {who: [actor.record("Notification Log", log).ok, actor.record("Notification Log", log, "PUT", json={"read": 1}).ok, actor.record("Notification Log", log, "DELETE").ok] for who, actor in self.near.items() if who != "the administrator"} if log else None
+            self.check("handed: nobody else reads, changes or deletes the owner's notice", {who: [False] * 3 for who in self.near if who != "the administrator"}, others)
+            before = self.rights((kind, name), ("Note", note))
+            self.a_note("the administrator", public=1)  # only an administrator writes a note for everybody
+            self.check("handed: a second notice gives nobody more", before, self.rights((kind, name), ("Note", note)))
+        finally:
+            frappe.db.rollback()
+            frappe.delete_doc("Notification", rule, force=True, ignore_permissions=True)
+            frappe.db.commit()
+
+    @staticmethod
+    def numbers():
+        from frappe.utils.background_jobs import get_queues
+
+        return {number for queue in get_queues() for number in queue.get_job_ids()}
+
 
 
 def _mail(key):

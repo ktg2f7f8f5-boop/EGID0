@@ -372,11 +372,17 @@ def _instead(module, name, make):
         raise RuntimeError(f"{module.__name__}.{name} was not replaced")
 
 
+def _role_reads(doctype):
+    return any(row.role == OWNER and cint(row.read) and not cint(row.permlevel) and not cint(row.if_owner) for row in frappe.get_meta(doctype).permissions)
+
+
 def install():
     """`frappe.get_roles` is where Frappe, ERPNext, CRM and this application ask what somebody is. The others below look for the people of a role, to write to them.
     Loaded before every request and job. If this fails, the module that calls it does not load, and no request is served."""
     import frappe.core.doctype.role.role as role
+    import frappe.desk.form.assign_to as assign_to
     import frappe.permissions as permissions
+    import frappe.share as share
     import frappe.utils.user as people
 
     def roles_of(held):
@@ -401,6 +407,26 @@ def install():
             return people_of
         return make
 
+    def task(add):
+        def _add(*args, **kwargs):
+            before, frappe.local.egid_task = getattr(frappe.local, "egid_task", None), True
+            try:
+                return add(*args, **kwargs)
+            finally:
+                frappe.local.egid_task = before
+        return _add
+
+    def share_of_a_task(add):
+        """Frappe shares a record with whoever gets a task about it and seems to have no right to read it. In somebody else's session the owner seems to have none.
+        A record that the role reads anyway needs no share, and records of EGID take none. What the role does not read is shared as before."""
+        def add_docshare(doctype, name, user=None, *args, **kwargs):
+            if getattr(frappe.local, "egid_task", None) and live() and user and user == owner() and _role_reads(doctype) and owner_ready():
+                return None
+            return add(doctype, name, user, *args, **kwargs)
+        return add_docshare
+
+    _instead(assign_to, "_add", task)
+    _instead(share, "add_docshare", share_of_a_task)
     _instead(permissions, "get_roles", roles_of)
     _instead(people, "get_users_with_role", only_the_owner(None))
     _instead(role, "get_users", only_the_owner(None))
