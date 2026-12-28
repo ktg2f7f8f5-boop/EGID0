@@ -102,7 +102,12 @@ doc_events = {
     # Covers every upload route, including Frappe's own upload_file endpoint.
     "File": {"before_insert": "egid_core.security.restrict_file_upload"},
     # A new language for the site dictionary reaches visitors at once.
-    "Translation": {"on_update": "egid_core.site_content.on_translation", "after_delete": "egid_core.site_content.on_translation"},
+    "Translation": {"on_update": ["egid_core.site_content.on_translation", "egid_core.governance.record_save"],
+                    "after_delete": ["egid_core.site_content.on_translation", "egid_core.governance.record_delete"]},
+    # Code comes with a reviewed version of the application, never from a form of the running site.
+    "*": {"validate": "egid_core.site_code.site_code"},
+    "System Settings": {"on_update": "egid_core.site_code.protection_changed"},
+    "Role": {"on_update": "egid_core.site_code.protection_changed"},
     # A stopped account keeps no open session.
     "User": {"validate": ["egid_core.account_phone.normalize_user_phone", "egid_core.account_sessions.before_account_enabled"],
              "on_update": "egid_core.account_sessions.after_account_change",
