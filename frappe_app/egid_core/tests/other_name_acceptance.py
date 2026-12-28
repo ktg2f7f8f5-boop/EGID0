@@ -14,7 +14,7 @@ from egid_core.tests.payment_acceptance import _raw
 from egid_core.tests.takeover_acceptance import USER
 from egid_core.tests.tenant_acceptance import BASE
 
-SAYS = ("لا يُكتب كود على الموقع وهو يعمل، ولا اتصال تلقائي بالخارج", "التقرير التلقائي يعمل باسم من يكتبه فقط")
+SAYS = ("No code is written on the running site", "An automatic report works only in the name", "لا يُكتب كود على الموقع وهو يعمل، ولا اتصال تلقائي بالخارج", "التقرير التلقائي يعمل باسم من يكتبه فقط")
 PARTS = ("assistants", "reports", "lawful")
 
 

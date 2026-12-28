@@ -14,7 +14,7 @@ from egid_core.tests.other_name_acceptance import OtherNames
 from egid_core.tests.payment_acceptance import _raw
 from egid_core.tests.tenant_acceptance import BASE
 
-SAYS = ("لا يُكتب كود على الموقع وهو يعمل", "ما تعرضه صفحات الأموال", "مهام الموقع المجدولة")
+SAYS = ("No code is written on the running site", "What a page of money shows", "The scheduled jobs of the site", "لا يُكتب كود على الموقع وهو يعمل", "ما تعرضه صفحات الأموال", "مهام الموقع المجدولة")
 PARTS = ("packages", "messages", "jobs", "doors", "lawful")
 
 

@@ -14,8 +14,8 @@ from egid_core.tests.tenant_acceptance import BASE
 
 RECEIPT = "EGID Consultation Payment Receipt"
 PARTS = ("papers", "shared", "lawful")
-KEEPS = "هذا الملف سند لسجل"  # as the officers read it. test_translations compares both languages
-PRIVATE = "سجلات EGID لا تُفتح"
+KEEPS = ("This file supports a record", "هذا الملف سند لسجل")  # a new site answers in English
+PRIVATE = ("Records of EGID are not opened", "سجلات EGID لا تُفتح")
 FRAPPE = "PermissionError"  # these roles are refused by Frappe before our guard is asked. The record of the refusal has to be there all the same
 
 
@@ -64,7 +64,7 @@ class Evidence(Reviews):
         name, file, text = self.backed()
         receipt = frappe.get_all(RECEIPT, {"evidence_file": file["file_url"]}, pluck="name")[0]
         other = self.upload("finance", "another paper")["file_url"]
-        yield "the receipt itself points at another paper", "للإضافة فقط", lambda: self.at["finance"].record(RECEIPT, receipt, "PUT", json={"evidence_file": other}), lambda: frappe.db.get_value(RECEIPT, receipt, "evidence_file") == other
+        yield "the receipt itself points at another paper", ("append-only", "للإضافة فقط"), lambda: self.at["finance"].record(RECEIPT, receipt, "PUT", json={"evidence_file": other}), lambda: frappe.db.get_value(RECEIPT, receipt, "evidence_file") == other
         gone = lambda: self.content(file["file_url"]) != text
         yield "paper removed through the list of files", KEEPS, lambda: self.at["finance"].call("frappe.client.delete", doctype="File", name=file["name"]), gone
         yield "paper removed from the side of the form", KEEPS, lambda: self.at["finance"].call("frappe.desk.form.utils.remove_attach", fid=file["name"], dt="File", dn=file["name"]), gone
