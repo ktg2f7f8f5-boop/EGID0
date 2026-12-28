@@ -7,8 +7,8 @@ A job belongs to a suite when all of this is so. Its kind or its name proves not
   - its number was in none of the lists of the queue when the suite began, and it is there now;
   - it was made for this site, between the beginning and the end of the suite;
   - it still waits. A job that runs, failed or is planned for later is not touched;
-  - no worker is alive, no scheduler runs in this bench, and no other suite was open.
-What cannot be shown from inside: that nobody else used the web server of the test site in that time. Whoever runs the suites sees to that.
+  - no worker is alive and no scheduler runs in this bench, neither at the beginning nor at the end, and no other suite was open.
+What cannot be shown from inside: that no worker or scheduler came and went in between, and that nobody else used the web server of the test site in that time. Whoever runs the suites sees to that.
 Every other job stays and is counted as undecided.
 
 Used by suite.sh: bench --site <site> execute egid_core.tests.queue_ledger.before --kwargs '{"suite": "<name>"}'    (disposable sites only)
@@ -76,13 +76,17 @@ def _write(line):
     print("queue ledger: " + json.dumps(line, sort_keys=True))
 
 
+def _alive():
+    return "a worker is alive" if Worker.all(connection=get_redis_conn()) else "a scheduler runs" if is_schduler_process_running() else None
+
+
 def before(suite):
     _only_on_a_test_site()
     if os.path.exists(_path("queue_ledger_open.json")):
         frappe.throw("Another suite is still open on this site. One at a time.")
     numbers = _numbers()
     with open(_path("queue_ledger_open.json"), "w", encoding="utf-8") as file:
-        json.dump({"suite": suite, "began": datetime.now(UTC).isoformat(), "known": sorted(numbers)}, file)
+        json.dump({"suite": suite, "began": datetime.now(UTC).isoformat(), "known": sorted(numbers), "alive": _alive()}, file)
     _write({"step": "before", "suite": suite, "at": datetime.now(UTC).isoformat(), "waiting": len(_waiting()), "known": len(numbers)})
 
 
@@ -97,7 +101,7 @@ def after(suite, result):
     _write({"step": "result", "suite": suite, "at": ended.isoformat(), "result": result})
     known, began = set(opened["known"]), datetime.fromisoformat(opened["began"])
     waiting = _waiting()
-    alive = "a worker is alive" if Worker.all(connection=get_redis_conn()) else "a scheduler runs" if is_schduler_process_running() else None
+    alive = opened.get("alive") or _alive()
     own, kept = [], Counter()
     for queue, job in waiting:
         why = alive or _undecided(job, known, began, ended)

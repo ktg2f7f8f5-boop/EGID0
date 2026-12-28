@@ -64,6 +64,15 @@ class TestQueueLedger(IntegrationTestCase):
         self.assertEqual(self.left(own), [True])
         self.assertEqual(self.lines()[-1]["removed"], 0)
 
+    def test_with_a_worker_that_was_there_at_the_beginning_nothing_is_decided(self):
+        """It is gone when the suite ends."""
+        with patch.object(ledger.Worker, "all", return_value=[object()]):
+            ledger.before("a suite")
+        own = self.job()
+        ledger.after("a suite", "passed")
+        self.assertEqual(self.left(own), [True])
+        self.assertEqual(self.lines()[-1]["removed"], 0)
+
     def test_with_a_scheduler_nothing_is_decided(self):
         """The real file of the scheduler, held as a running scheduler holds it."""
         from filelock import FileLock
