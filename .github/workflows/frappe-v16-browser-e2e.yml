@@ -253,6 +253,14 @@ jobs:
             bench --site egid.local execute egid_core.tests.evidence_acceptance.run
           '
 
+      - name: Nobody takes the whole site out through a backup or the console
+        run: |
+          docker exec -u frappe egid-backend bash -lc '
+            export PATH=/usr/local/bin:$PATH
+            cd /home/frappe/frappe-bench
+            bench --site egid.local execute egid_core.tests.export_acceptance.run
+          '
+
       - name: Install Playwright Chromium
         run: |
           npm install --no-save playwright@1.52.0
