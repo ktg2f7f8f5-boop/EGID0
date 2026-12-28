@@ -170,7 +170,7 @@ jobs:
           docker exec -u frappe egid-backend bash -lc '
             export PATH=/usr/local/bin:$PATH
             cd /home/frappe/frappe-bench
-            bench --site egid.local execute egid_core.tests.tenant_acceptance.run
+            bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.tenant_acceptance.run
           '
 
       - name: Verify queued and repeated work with real workers
@@ -178,7 +178,7 @@ jobs:
           docker exec -u frappe egid-backend bash -lc '
             export PATH=/usr/local/bin:$PATH
             cd /home/frappe/frappe-bench
-            bench --site egid.local execute egid_core.tests.queue_acceptance.run
+            bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.queue_acceptance.run
           '
 
       - name: Verify every way to pay a supplier, over HTTP and with two processes
@@ -186,7 +186,7 @@ jobs:
           docker exec -u frappe egid-backend bash -lc '
             export PATH=/usr/local/bin:$PATH
             cd /home/frappe/frappe-bench
-            bench --site egid.local execute egid_core.tests.payment_acceptance.run
+            bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.payment_acceptance.run
           '
 
       - name: Verify every change of our own bank accounts, and that an unapproved one moves no money
@@ -194,7 +194,7 @@ jobs:
           docker exec -u frappe egid-backend bash -lc '
             export PATH=/usr/local/bin:$PATH
             cd /home/frappe/frappe-bench
-            bench --site egid.local execute egid_core.tests.company_bank_acceptance.run
+            bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.company_bank_acceptance.run
           '
 
       - name: Attack the way money leaves, as accountants with their real rights
@@ -202,7 +202,7 @@ jobs:
           docker exec -u frappe egid-backend bash -lc '
             export PATH=/usr/local/bin:$PATH
             cd /home/frappe/frappe-bench
-            bench --site egid.local execute egid_core.tests.money_attack_acceptance.run
+            bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.money_attack_acceptance.run
           '
 
       - name: Attack the record of refusals, and make the recording itself fail
@@ -210,7 +210,7 @@ jobs:
           docker exec -u frappe egid-backend bash -lc '
             export PATH=/usr/local/bin:$PATH
             cd /home/frappe/frappe-bench
-            bench --site egid.local execute egid_core.tests.refusal_acceptance.run
+            bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.refusal_acceptance.run
           '
 
       - name: One administrator of accounts tries to become the owner and to approve money
@@ -218,7 +218,7 @@ jobs:
           docker exec -u frappe egid-backend bash -lc '
             export PATH=/usr/local/bin:$PATH
             cd /home/frappe/frappe-bench
-            bench --site egid.local execute egid_core.tests.takeover_acceptance.run
+            bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.takeover_acceptance.run
           '
 
       - name: Attack a sale, from the published asset to the commission
@@ -226,7 +226,7 @@ jobs:
           docker exec -u frappe egid-backend bash -lc '
             export PATH=/usr/local/bin:$PATH
             cd /home/frappe/frappe-bench
-            bench --site egid.local execute egid_core.tests.deal_attack_acceptance.run
+            bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.deal_attack_acceptance.run
           '
 
       - name: Attack consultations, contents, policies, licences and projects, with a session for each role
@@ -234,7 +234,7 @@ jobs:
           docker exec -u frappe egid-backend bash -lc '
             export PATH=/usr/local/bin:$PATH
             cd /home/frappe/frappe-bench
-            bench --site egid.local execute egid_core.tests.review_attack_acceptance.run
+            bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.review_attack_acceptance.run
           '
 
       - name: One administrator writes code and settings on the running site to act through somebody else
@@ -242,7 +242,7 @@ jobs:
           docker exec -u frappe egid-backend bash -lc '
             export PATH=/usr/local/bin:$PATH
             cd /home/frappe/frappe-bench
-            bench --site egid.local execute egid_core.tests.site_code_acceptance.run
+            bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.site_code_acceptance.run
           '
 
       - name: The papers behind an approval stay, and no record is opened by a share or a link
@@ -250,7 +250,7 @@ jobs:
           docker exec -u frappe egid-backend bash -lc '
             export PATH=/usr/local/bin:$PATH
             cd /home/frappe/frappe-bench
-            bench --site egid.local execute egid_core.tests.evidence_acceptance.run
+            bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.evidence_acceptance.run
           '
 
       - name: Nobody takes the whole site out through a backup or the console
@@ -258,7 +258,7 @@ jobs:
           docker exec -u frappe egid-backend bash -lc '
             export PATH=/usr/local/bin:$PATH
             cd /home/frappe/frappe-bench
-            bench --site egid.local execute egid_core.tests.export_acceptance.run
+            bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.export_acceptance.run
           '
 
       - name: Nothing works in somebody else's name, neither an assistant nor a report by e-mail
@@ -266,7 +266,7 @@ jobs:
           docker exec -u frappe egid-backend bash -lc '
             export PATH=/usr/local/bin:$PATH
             cd /home/frappe/frappe-bench
-            bench --site egid.local execute egid_core.tests.other_name_acceptance.run
+            bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.other_name_acceptance.run
           '
 
       - name: No package, message, job or other door goes past the guards
@@ -274,7 +274,7 @@ jobs:
           docker exec -u frappe egid-backend bash -lc '
             export PATH=/usr/local/bin:$PATH
             cd /home/frappe/frappe-bench
-            bench --site egid.local execute egid_core.tests.messenger_acceptance.run
+            bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.messenger_acceptance.run
           '
 
       - name: A template shows the words of its record and nothing else
@@ -282,7 +282,7 @@ jobs:
           docker exec -u frappe egid-backend bash -lc '
             export PATH=/usr/local/bin:$PATH
             cd /home/frappe/frappe-bench
-            bench --site egid.local execute egid_core.tests.template_acceptance.run
+            bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.template_acceptance.run
           '
 
       - name: Waiting jobs and compared records show no more than their reader may see
@@ -290,7 +290,7 @@ jobs:
           docker exec -u frappe egid-backend bash -lc '
             export PATH=/usr/local/bin:$PATH
             cd /home/frappe/frappe-bench
-            bench --site egid.local execute egid_core.tests.tool_acceptance.run
+            bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.tool_acceptance.run
           '
 
       - name: Nobody opens a governed record or shuts out the owner by changing rights
@@ -298,7 +298,7 @@ jobs:
           docker exec -u frappe egid-backend bash -lc '
             export PATH=/usr/local/bin:$PATH
             cd /home/frappe/frappe-bench
-            bench --site egid.local execute egid_core.tests.rights_acceptance.run
+            bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.rights_acceptance.run
           '
 
       - name: Nobody takes the place of a confirmed owner, and the server brings a locked-out one back
@@ -306,7 +306,7 @@ jobs:
           docker exec -u frappe egid-backend bash -lc '
             export PATH=/usr/local/bin:$PATH
             cd /home/frappe/frappe-bench
-            bench --site egid.local execute egid_core.tests.owner_role_acceptance.run
+            bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.owner_role_acceptance.run
           '
 
       - name: The role of the owner alone gives nothing, and nobody moves the owner's sign-in
@@ -314,7 +314,7 @@ jobs:
           docker exec -u frappe egid-backend bash -lc '
             export PATH=/usr/local/bin:$PATH
             cd /home/frappe/frappe-bench
-            bench --site egid.local execute egid_core.tests.owner_identity_acceptance.run
+            bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.owner_identity_acceptance.run
           '
 
       - name: Two people in the same moment, on a database server with either setting
@@ -325,12 +325,12 @@ jobs:
               set -e
               export PATH=/usr/local/bin:$PATH
               cd /home/frappe/frappe-bench
-              bench --site egid.local execute egid_core.tests.conflict_acceptance.run
-              bench --site egid.local execute egid_core.tests.review_attack_acceptance.run --args "[\"same_moment\"]"
-              bench --site egid.local execute egid_core.tests.owner_role_acceptance.run --args "[\"same_moment\"]"
-              bench --site egid.local execute egid_core.tests.deal_attack_acceptance.run --args "[\"races\"]"
-              bench --site egid.local execute egid_core.tests.money_attack_acceptance.run
-              bench --site egid.local execute egid_core.tests.database_setting_acceptance.run
+              bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.conflict_acceptance.run
+              bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.review_attack_acceptance.run --args "[\"same_moment\"]"
+              bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.owner_role_acceptance.run --args "[\"same_moment\"]"
+              bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.deal_attack_acceptance.run --args "[\"races\"]"
+              bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.money_attack_acceptance.run
+              bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.database_setting_acceptance.run
             '
           done
 
@@ -340,7 +340,7 @@ jobs:
           docker exec -u frappe egid-backend bash -lc '
             export PATH=/usr/local/bin:$PATH
             cd /home/frappe/frappe-bench
-            bench --site egid.local execute egid_core.tests.database_setting_acceptance.run
+            bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.database_setting_acceptance.run
           '
           docker exec egid-db mariadb -uroot -pegid_ci_root -e "set global transaction isolation level repeatable read"
 
