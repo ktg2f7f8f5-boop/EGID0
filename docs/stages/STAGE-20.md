@@ -94,6 +94,27 @@ Frappe stops a few of these ways by itself, on the base commit too: a profile me
 
 MariaDB tells the second of two requests that a row changed. The whole request is taken back, also what would have happened after the commit. Then the refusal is stored and answered with 403. Nothing goes on after the error (`whole_or_nothing`). `same_moment` runs two decisions on one confirmation three times, and two administrators who revoke at once twice.
 
+## The database setting this depends on
+
+| | |
+|---|---|
+| Name | `innodb_snapshot_isolation` (MariaDB). MariaDB 11.8 starts with `ON` |
+| Needed | `OFF`, together with `transaction_isolation = REPEATABLE-READ` |
+| Why | Of two decisions in the same moment, the second has to wait for the first and then read what it stored. With `ON` it gets error 1020 instead |
+| Seen with `ON` | Exactly one of the two is stored, each time. No money moved twice, no guard was passed. The other person gets a database error (HTTP 500). It is on record, but only as "HTTP 500", without the rule and the reason |
+| Seen with `OFF` | One is stored. The other is refused by EGID, in plain words, on record |
+| What EGID does now | It asks its own connection before each step of money. When the answer differs, payments, deals, receipts, confirmations and the owner's recovery stop with 403, on record (`database_setting.py`). Reading and all other work go on |
+| Does the safety of money depend on it? | Not in anything we tried. We stop anyway: every protection was tested with `OFF`, and the refusal has to say why |
+| Proof | `test_database_setting` changes the connection for real. `database_setting_acceptance` runs against a whole server with both values, in CI too |
+
+Before this, only `bench migrate` printed a warning. Our own test server had lost the setting at a restart, and three checks of `money_attack_acceptance` failed there for that reason:
+
+| Check | What happened with `ON` | Did the attack succeed? |
+|---|---|---|
+| One paper sent for approval twice at once | one request stored, the other ended in error 1020 | no |
+| A paper is edited while it is being paid, the edit comes first | the edit was stored, the payment ended in error 1020: nothing booked, status still "Approved" | no |
+| The same, the payment comes first | the approved amount was booked once, the edit ended in error 1020 | no |
+
 ## Changes to the tests, and why they hide nothing
 
 | Change | Why it cannot hide a failure |

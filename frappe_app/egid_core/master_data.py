@@ -6,6 +6,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, cstr, flt
 
+from egid_core.database_setting import require_safe_database
 from egid_core.money_seats import require_seat
 from egid_core.security import recorded
 
@@ -244,6 +245,7 @@ def approved_account(supplier):
 def guard_payment(doc, method=None):
     """Money goes to a supplier only through an approved EGID Supplier Payment, and moves only through approved accounts of ours.
     Runs on every save, on submitting, and on a change after it."""
+    require_safe_database()
     if method == "before_update_after_submit" and doc.doctype in ("Payment Entry", "Journal Entry"):
         # What is booked keeps its receiver, ledgers and amounts. Matching it with invoices changes none of them.
         if _substance(doc, "title") != _substance(doc.get_doc_before_save(), "title"):
@@ -291,6 +293,7 @@ def _substance(doc, *more):
 @recorded
 def guard_payment_cancel(doc, method=None):
     """before_cancel: what a request has booked is reversed only through that request, and nobody hides an own booking of money."""
+    require_safe_database()
     if frappe.flags.get(RELEASING) == (doc.doctype, doc.name):
         return
     if frappe.db.exists("EGID Payment Release", {"voucher_type": doc.doctype, "voucher_no": doc.name, "status": "Paid"}):

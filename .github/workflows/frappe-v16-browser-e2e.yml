@@ -317,6 +317,17 @@ jobs:
             bench --site egid.local execute egid_core.tests.owner_identity_acceptance.run
           '
 
+      - name: No step of money on a database server that is set up in another way
+        run: |
+          for setting in ON OFF; do
+            docker exec egid-db mariadb -uroot -pegid_ci_root -e "set global innodb_snapshot_isolation=$setting"
+            docker exec -u frappe egid-backend bash -lc '
+              export PATH=/usr/local/bin:$PATH
+              cd /home/frappe/frappe-bench
+              bench --site egid.local execute egid_core.tests.database_setting_acceptance.run
+            '
+          done
+
       - name: Install Playwright Chromium
         run: |
           npm install --no-save playwright@1.52.0

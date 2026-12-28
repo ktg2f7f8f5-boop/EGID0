@@ -11,6 +11,7 @@ from egid_core import money_seats as seats
 from egid_core import owner_identity
 from egid_core.api.v1.contracting import _decision, _different, _load, _reason
 from egid_core.api.v1.master_data import _save
+from egid_core.database_setting import require_safe_database
 from egid_core.security import _deny, _roles_for, has_conflicted_egid_roles, record_refusal, require_owner_approver
 
 
@@ -24,6 +25,7 @@ def whole_or_nothing(step):
     also what it would have done after the commit, and the request ends as a refusal on record. It never goes on from there."""
     @wraps(step)
     def runs(name, *args, **kwargs):
+        require_safe_database("money_seat")
         try:
             return step(name, *args, **kwargs)
         except (frappe.QueryDeadlockError, frappe.QueryTimeoutError):

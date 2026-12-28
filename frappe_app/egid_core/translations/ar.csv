@@ -2572,3 +2572,4 @@ Generation,رقم الإصدار
 Binding,توقيع الربط
 "The owner's account is not confirmed, or it changed since. Its {0} scheduled reports are not sent. Whoever holds the server follows the written recovery. {1}",حساب المالك غير مؤكَّد، أو تغيّر بعد تأكيده. لا تُرسَل تقاريره المجدولة وعددها {0}. يتبع من يدير الخادم إجراء الاسترجاع المكتوب. {1}
 The owner's password was changed by a link from an e-mail. The account has to be confirmed on the server again.,تغيّرت كلمة سر المالك من رابط في بريد إلكتروني. يجب تأكيد الحساب من الخادم من جديد.
+Steps of money are stopped: the database server is not set up as EGID needs it. Whoever runs the server finds the setting in the operations runbook.,خطوات الأموال متوقفة: خادم قاعدة البيانات غير مضبوط بالطريقة التي يحتاجها EGID. من يدير الخادم يجد الإعداد في دليل التشغيل.

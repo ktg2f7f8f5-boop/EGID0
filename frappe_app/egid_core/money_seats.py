@@ -13,6 +13,7 @@ from frappe import _
 from frappe.utils import now_datetime
 
 from egid_core import owner_identity
+from egid_core.database_setting import require_safe_database
 from egid_core.owner_identity import REPLACED
 
 SEAT = "EGID Money Seat"
@@ -78,6 +79,7 @@ def after_sign_in(login_manager=None):
 
 def require_seat(action):
     """Called for each step of a payment. Whoever works in the server console holds the site anyway and is outside this rule."""
+    require_safe_database(action)
     request = getattr(frappe.local, "request", None)
     if not request and not getattr(frappe.local, "job", None):
         return
@@ -99,6 +101,7 @@ def store(account, status, **values):
     """Closes what the account had before and writes the new seat."""
     from egid_core.workflow_flags import preserve_workflow_flags
 
+    require_safe_database("money_seat")
     if not frappe.db.get_value("User", account, "name", for_update=True) or not money_roles(account):
         frappe.throw(_("This account has no role that approves or pays money."))
     if owner_identity.OWNER in money_roles(account) and account != owner_identity.owner():
