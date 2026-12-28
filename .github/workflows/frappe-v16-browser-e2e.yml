@@ -237,6 +237,14 @@ jobs:
             bench --site egid.local execute egid_core.tests.review_attack_acceptance.run
           '
 
+      - name: One administrator writes code and settings on the running site to act through somebody else
+        run: |
+          docker exec -u frappe egid-backend bash -lc '
+            export PATH=/usr/local/bin:$PATH
+            cd /home/frappe/frappe-bench
+            bench --site egid.local execute egid_core.tests.site_code_acceptance.run
+          '
+
       - name: Install Playwright Chromium
         run: |
           npm install --no-save playwright@1.52.0
