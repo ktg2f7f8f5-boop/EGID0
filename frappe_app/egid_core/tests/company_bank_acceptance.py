@@ -282,7 +282,8 @@ class CompanyBanks(Payments):
         told = lambda role: frappe.db.count("Notification Log", {"document_type": banks.CHANGE, "document_name": name, "for_user": self.people[role]})
         seen = []
         for status in ("Awaiting Review", "Awaiting Owner", "Applied"):
-            self.move_bank_change(name, status)
+            with patch.object(frappe, "in_test", True):  # notices follow a commit, and every case here is rolled back
+                self.move_bank_change(name, status)
             seen.append(tuple(told(role) for role in ("Finance Officer", "Verification Officer", "Owner")))
         expect([seen[0][1] > 0, seen[1][2] > 0, seen[2][0] > seen[1][0], seen[2][1] > seen[1][1]], [True] * 4, f"who was told {seen}")
         doc = frappe.get_doc(banks.CHANGE, name)

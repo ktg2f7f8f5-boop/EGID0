@@ -23,7 +23,7 @@ FACTS = (
 class EGIDLicenseComplianceRecord(Document):
     def validate(self):
         previous = self.get_doc_before_save() if not self.is_new() else None
-        if self.is_new():
+        if not previous:
             if self.status == "Approved":
                 frappe.throw(_("A licence is approved by its own step, and by an officer who did not prepare it."), frappe.PermissionError)
             self.created_by_user = frappe.session.user
@@ -33,7 +33,7 @@ class EGIDLicenseComplianceRecord(Document):
             self.last_reviewed_by, self.last_reviewed_on = (previous.last_reviewed_by, previous.last_reviewed_on) if previous else (None, None)
             if previous and previous.status == "Approved" and any((self.get(field) or previous.get(field)) and self.has_value_changed(field) for field in FACTS):
                 frappe.throw(_("An approved licence cannot change. Put it on hold, correct it and send it for approval again."), frappe.PermissionError)
-        if self.status == "Approved" and previous.status != "Approved":
+        if previous and self.status == "Approved" and previous.status != "Approved":
             from egid_core.security import require_verification_officer
             require_verification_officer("license_document_approval")
         if previous and previous.status != self.status:

@@ -18,7 +18,7 @@
 
 | Fault | Repair |
 |---|---|
-| Whoever writes a finance policy approves it, in the owner's name, in seven general ways, or stores it as approved | only the owner's own step approves or retires it |
+| Whoever writes a finance policy approves it, in the owner's name, in seven general ways, or stores it as approved | only its own step approves or retires it, by another person than the writer |
 | The cost of a service changes after the owner approved it, and is still shown as approved | the approvals start again |
 | One finance officer records the payment or the fee of a consultation and reviews it, also through the older address | another officer |
 | One bank transfer counts for two consultations, or for a consultation and a commission | the other record's number has to be in the note |
@@ -45,6 +45,13 @@ Every role tried to change every field in each state of the repaired kinds, and 
 
 - A first run called the licence attack "no harm", because the scene had no decision document. An attack counts only when the right rule is named, so it was not counted, and was repeated with the document.
 - One run of 24 requests at the same moment stored 23 and gave one error 500. It ran beside two other suites on a development site where every request notified about 2,800 synthetic accounts. The cause of that one error was **not recorded**. Alone, with old synthetic accounts switched off, 24 of 24 were stored. The check now prints the server's reason, and the clean environment decides.
+
+- The clean run on `cb7e757d` found five unit tests and one check of our bank accounts that failed. Two called the licence rules without a stored record, one let the same finance officer record and review, which is now refused, one listed the database reads in a fixed order, and the check counted notices before the commit that writes them. The rules stayed as they were, except that a licence without a stored record no longer ends in a program error. The officer who recorded the money is now tried and refused in that test too.
+- One unit test of projects failed on the development site with a deadlock, while other suites ran there. It passes alone, and the clean run did not show it.
+
+## Every address, with other people's records
+
+214 addresses were called in process as each role, first with arguments that point to nothing, then with a real record of each of 47 kinds as client, company, expert, consultant, auditor and visitor, about 50,000 calls. Nobody from outside read or changed a record that was not theirs. `assistant.ask_gemini` was left out because it calls an outside service. This is a scan by its authors, not a penetration test.
 
 ## What changes for the staff
 

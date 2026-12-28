@@ -671,11 +671,8 @@ class TestEGIDFoundation(FrappeTestCase):
         with (
             patch.dict(frappe.session, {"user": "egid-finance-test@example.test"}),
             patch("frappe.db.get_value", side_effect=lambda doctype, *args, **kwargs: 1 if doctype == "File" else None),  # private file, no twin
-            patch("frappe.db.sql", side_effect=[
-                [frappe._dict(status="Invoiced", currency="EGP", commission_amount=100)],
-                [],
-                [],
-            ]),
+            patch("frappe.db.sql", side_effect=lambda query, *args, **kwargs: (
+                [frappe._dict(status="Invoiced", currency="EGP", commission_amount=100)] if "EGID Brokerage Commission" in query else [])),
             patch("frappe.get_doc", return_value=commission),
             patch("frappe.get_all", return_value=[]),
             patch("frappe.get_roles", return_value=["EGID Finance Officer"]),

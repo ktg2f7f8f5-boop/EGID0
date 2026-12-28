@@ -48,8 +48,11 @@ class TestEGIDCompliance(FrappeTestCase):
             "requirement_status": "Required",
             "status": "Approved",
         })
+        doc._doc_before_save = frappe.copy_doc(doc)
+        doc._doc_before_save.status = "Under Review"
         with (
             patch.dict(frappe.session, {"user": "independent-verifier@example.test"}),
+            patch.dict(frappe.flags, {"egid_license_workflow_action": True}),
             patch("egid_core.security.frappe.get_roles", return_value={"EGID Verification Officer"}),
         ):
             with self.assertRaises(frappe.ValidationError):
