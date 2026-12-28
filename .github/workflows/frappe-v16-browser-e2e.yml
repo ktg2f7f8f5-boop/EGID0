@@ -269,6 +269,14 @@ jobs:
             bench --site egid.local execute egid_core.tests.other_name_acceptance.run
           '
 
+      - name: No package, message, job or other door goes past the guards
+        run: |
+          docker exec -u frappe egid-backend bash -lc '
+            export PATH=/usr/local/bin:$PATH
+            cd /home/frappe/frappe-bench
+            bench --site egid.local execute egid_core.tests.messenger_acceptance.run
+          '
+
       - name: Install Playwright Chromium
         run: |
           npm install --no-save playwright@1.52.0

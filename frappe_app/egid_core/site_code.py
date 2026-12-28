@@ -35,9 +35,15 @@ SIMPLE = re.compile(r"\{\{\s*(doc\.\w+|doc\.get_formatted\((['\"])\w+\2\)|_\((do
 MONEY_PAGES = {"Payment Entry", "Journal Entry", "Payment Request", "Payment Order", "Bank Account", "User"}
 WATCHED = {
     "System Settings": ("enable_two_factor_auth", "two_factor_method", "bypass_2fa_for_retricted_ip_users", "bypass_restrict_ip_check_if_2fa_enabled", "deny_multiple_sessions", "session_expiry", "enable_password_policy",
-                        "minimum_password_score", "allow_consecutive_login_attempts", "allow_login_after_fail", "login_with_email_link", "allow_login_using_mobile_number", "allow_guests_to_upload_files"),
+                        "minimum_password_score", "allow_consecutive_login_attempts", "allow_login_after_fail", "login_with_email_link", "allow_login_using_mobile_number", "allow_guests_to_upload_files", "enable_scheduler"),
     "Role": ("two_factor_auth",),
+    # Other doors to the site, and the way that codes and links take to a person.
+    "Social Login Key": ("enable_social_login", "base_url", "authorize_url", "access_token_url", "api_endpoint", "user_id_property"),
+    "LDAP Settings": ("enabled", "ldap_server_url", "base_dn", "ldap_email_field"),
+    "SMS Settings": ("sms_gateway_url", "message_parameter", "receiver_parameter"),
+    "Email Account": ("email_id", "enable_incoming", "enable_outgoing", "default_outgoing", "smtp_server", "email_server"),
 }
+TELLS = {"Notification", "Assignment Rule", "Milestone Tracker"}  # these copy a record's text to other people, or act in the middle of a step
 
 
 def _live():
@@ -111,7 +117,28 @@ def site_code(doc, method=None):
 TALKS = {"Flow Session", "Flow Session Message", "Flow Session Attachment", "Flow Run"}  # what an assistant writes while it works. The rest of the module says who it is, where it sends and in whose name
 
 
+@recorded
+def unchecked(doc, method=None):
+    """before_validate, for every record. An import of a package saves without the checks of a record, so nothing that they protect comes in that way.
+
+    ERPNext saves some of its own records without checks too, a supplier for example when offers are asked for. That is no import, and goes on."""
+    if not doc.flags.ignore_validate or not _live():
+        return
+    from egid_core.refusals import MONEY
+
+    if _ours(doc.doctype) or frappe.flags.in_import and doc.doctype in MONEY:
+        _no_other_page()
+    if frappe.flags.in_import:
+        site_code(doc)
+
+
 def _settings(doc):
+    if doc.doctype == "Package Import":
+        _no_code()
+    if doc.doctype in TELLS and (_ours(doc.document_type) or doc.document_type in MONEY_PAGES):
+        _no_other_page()
+    if doc.doctype == "Scheduled Job Type" and (doc.is_new() or doc.has_value_changed("method") or doc.has_value_changed("server_script") or str(doc.method).startswith("egid_core.")):
+        frappe.throw(_("The scheduled jobs of the site change only with a reviewed version of the application."), frappe.PermissionError)
     if doc.meta.module == "Flow" and doc.doctype not in TALKS:
         _no_code()
     if doc.doctype == "Auto Email Report" and doc.user != frappe.session.user:
@@ -120,8 +147,6 @@ def _settings(doc):
     if doc.doctype == "Property Setter" and (_ours(doc.doc_type) or doc.doc_type in MONEY_PAGES) and not amount_in_words:
         _no_other_page()
     if doc.doctype == "Custom Field" and _ours(doc.dt) or doc.doctype in ("Workflow", "DocType Layout") and (_ours(doc.document_type) or doc.document_type in MONEY_PAGES):
-        _no_other_page()
-    if doc.doctype == "Notification" and doc.set_property_after_alert and (_ours(doc.document_type) or doc.document_type in MONEY_PAGES):
         _no_other_page()
     if doc.doctype == "Automation Flow" and (_ours(doc.document_type) or doc.document_type in MONEY_PAGES or doc.run_as in ("Triggering User", "Document Owner") or doc.automation_user != frappe.session.user):
         frappe.throw(_("What a page of money shows, and what is written into it, changes only with a reviewed version of the application. An automation on other records works only in the name of the person who writes it."), frappe.PermissionError)
@@ -133,7 +158,8 @@ def written_on_the_site():
     found += [f"Webhook {name}" for name in frappe.get_all("Webhook", {"enabled": 1}, pluck="name")]
     found += [f"Server Script {name}" for name in frappe.get_all("Server Script", {"disabled": 0}, pluck="name")]
     found += [f"Custom HTML Block {row.name}" for row in frappe.get_all("Custom HTML Block", fields=["name", "script"]) if row.script]
-    found += [f"Notification {row.name}" for row in frappe.get_all("Notification", {"enabled": 1, "set_property_after_alert": ["is", "set"]}, ["name", "document_type"]) if _ours(row.document_type) or row.document_type in MONEY_PAGES]
+    for doctype, live in (("Notification", {"enabled": 1}), ("Assignment Rule", {"disabled": 0}), ("Milestone Tracker", {"disabled": 0})):
+        found += [f"{doctype} {row.name}" for row in frappe.get_all(doctype, live, ["name", "document_type"]) if _ours(row.document_type) or row.document_type in MONEY_PAGES]
     found += [f"Workflow {row.name}" for row in frappe.get_all("Workflow", {"is_active": 1}, ["name", "document_type"]) if _ours(row.document_type) or row.document_type in MONEY_PAGES]
     found += [f"Flow Trigger {name}" for name in frappe.get_all("Flow Trigger", {"enabled": 1}, pluck="name")] + [f"Flow Provider {name}" for name in frappe.get_all("Flow Provider", {"enabled": 1}, pluck="name")]
     found += [f"Auto Email Report {row.name}" for row in frappe.get_all("Auto Email Report", {"enabled": 1}, ["name", "user", "owner"]) if row.user != row.owner]
@@ -155,12 +181,15 @@ def digest(doc, ptype="read", user=None, debug=False):
 
 
 def protection_changed(doc, method=None):
-    """on_update of the system settings and of a role: a weaker sign-in is on record, and the owner is told."""
+    """on_update: a weaker sign-in, another door to the site or a stopped watchman is on record, and the owner is told."""
     before = doc.get_doc_before_save()
-    changes = {field: [before.get(field), doc.get(field)] for field in WATCHED[doc.doctype] if before and doc.meta.has_field(field) and str(before.get(field) or 0) != str(doc.get(field) or 0)}
+    if not before and not _live():
+        return
+    before = before or frappe._dict()
+    changes = {field: [before.get(field), doc.get(field)] for field in WATCHED[doc.doctype] if doc.meta.has_field(field) and str(before.get(field) or 0) != str(doc.get(field) or 0)}
     if changes:
         from egid_core.governance import _write
         from egid_core.notices import _send, _staff
 
         _write(doc, "State changed", changes)
-        _send(doc, _staff("EGID Owner"), "A sign-in protection was changed: {0}", ", ".join(doc.meta.get_label(field) for field in changes))
+        _send(doc, _staff("EGID Owner"), "A protection of the site was changed: {0}", ", ".join(doc.meta.get_label(field) for field in changes))

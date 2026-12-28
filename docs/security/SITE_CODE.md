@@ -16,6 +16,8 @@ The running site refuses these from everybody, `Administrator` included, and eac
 | Hidden code in texts of pages, print formats, letter heads, fields, templates | also with entities, inside JSON, or put together by a template |
 | Server scripts, and queries written as text | they run on the server |
 | Webhooks | they send records to the outside by themselves |
+| Packages, and every import that skips the checks of a record | they go past all guards at once |
+| New scheduled jobs, and changes to those of this application | a job runs with every right |
 | Assistants with an outside model ("Flow"): address, tools, triggers | they work with somebody's rights, and what they read leaves the site |
 | Other labels, hidden fields, conditions or sources in the forms of EGID, payments, bank accounts and users | the approver would see something else than what is approved |
 | A notification that writes into such a record, or a Frappe workflow on it | it acts in the middle of somebody else's step |
@@ -27,9 +29,9 @@ Code is found by the kind of its field, so a new kind of record in a later versi
 
 **How code gets in:** with a reviewed version of the application. Whoever holds the server can also do it there, or set `egid_allow_site_code` in the server's own settings. That key has to stay off, like server scripts.
 
-## Weaker sign-in
+## Weaker sign-in, and other doors
 
-Whoever switches off two-step sign-in, or changes another protection of the sign-in, leaves a line in the governance log, and the owner is told.
+Whoever switches off two-step sign-in or the scheduler, or changes another protection, a sign-in service, an e-mail account or the phone gateway, leaves a line in the governance log, and the owner is told.
 
 ## Before the update
 
