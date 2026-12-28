@@ -165,7 +165,22 @@ def ended(account):
 
 def _raise_when_stored(account, generation):
     if anchor()["generations"] is not None:
-        frappe.db.after_commit.add(lambda: _keep(lambda data: _raise(data, account, generation)))
+        frappe.db.after_commit.add(lambda: _raise_surely(account, generation))
+
+
+def _raise_surely(account, generation):
+    """The step is stored, so what it ended must end. If the file cannot be written, the older confirmations lose their signature in the database, and the account needs a new one."""
+    for turn in range(3):
+        try:
+            return _keep(lambda data: _raise(data, account, generation))
+        except Exception as error:
+            problem = error
+            time.sleep(0.1 * turn)
+    from egid_core.money_seats import SEAT
+
+    frappe.db.sql(f"update `tab{SEAT}` set binding = '' where account = %s and generation < %s", (account, generation))
+    frappe.db.commit()
+    frappe.log_error(title="The owner file could not be written", message=f"{type(problem).__name__}: {problem}\n{account}: the confirmations before number {generation} ended in the database", defer_insert=True)
 
 
 def bound(seat):

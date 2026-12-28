@@ -5,6 +5,10 @@ import click
 import frappe
 from frappe.commands import get_site, pass_context
 
+from egid_core import conflicts
+
+conflicts.own_connections()  # every bench program loads this file before it connects
+
 
 @click.command("egid-owner-recovery")
 @click.argument("action", type=click.Choice(["check", "candidates", "confirm", "restore", "revoke"]))

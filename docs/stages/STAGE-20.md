@@ -109,26 +109,53 @@ At no point there are two. A third run changes nothing either. The owner who is 
 
 ## Two in the same moment
 
-MariaDB tells the second of two requests that a row changed. The whole request is taken back, also what would have happened after the commit. Then the refusal is stored and answered with 403. Nothing goes on after the error (`whole_or_nothing`). `same_moment` runs two decisions on one confirmation three times, and two administrators who revoke at once twice.
+Two people change the same thing, and the database lets one of them win. The other one gets error 1213 (a deadlock) or, on a connection with `innodb_snapshot_isolation = ON`, error 1020. MariaDB has then already undone everything the loser wrote. Whoever swallowed the error and went on would store the second half of a step without the first. So (`conflicts.py`):
+
+| What has to hold | How | Proof |
+|---|---|---|
+| The whole step is undone | after the error the connection only reads, until a full rollback. A write, a savepoint or a commit raises the error again | `test_whoever_swallows_it_still_stores_nothing`, `test_everything_of_the_step_is_undone` |
+| The person gets a clear answer | 409 "Somebody else changed the same thing in the same moment. Nothing of your step was stored. Look at the record again before you repeat it." Also when a function swallowed the error and answered that all went well | `test_the_answer_of_a_request`, `conflict_acceptance:answer` |
+| It is on record, with its reason | after the rollback, by the connection of its own that all refusals use, under `same_moment` | `test_the_refusal_is_on_record_once_and_only_after_the_rollback`, `answer`: 24 of 24 |
+| A record that cannot be written changes nothing | the refusal stands. The record waits in the file, or the log of the server says that it is missing | `test_a_record_that_cannot_be_written_changes_nothing`: three ways to break it |
+| No blind repetition | a request is never repeated. A job that lost while it wrote about money is not run again by itself. Other jobs are tried again by Frappe, from their beginning | `test_a_job_about_money_is_not_run_again_by_itself` |
+| What runs behind a commit is not part of the step | one piece that loses is undone alone. The others still run | `test_what_runs_after_the_commit_does_not_stop_what_waits_behind_it` |
+| Sessions end when they have to | they lose their right to go on in the deciding step itself. The tidying behind the commit is repeated when it loses | `test_what_ends_sessions_does_so_in_its_own_step`, `test_sessions_end_although_their_piece_lost_twice` |
+| A confirmation ends when it has to | if the file on the server cannot be written, it loses its signature in the database | `test_a_confirmation_ends_although_the_file_cannot_be_written` |
+| One payment for a consultation is recorded once | two receipts that surely meet at one locked row: one is stored, the other refused | `review_attack_acceptance:receipts`, 15 of 15 |
 
 ## The database setting this depends on
 
-**Provisional.** Requiring `innodb_snapshot_isolation = OFF` is not the final decision. MariaDB 11.8 starts with ON, and support for ON is being built and tested first. What follows describes commit `cfb9f5e7`.
+**ON was built and tested first. Money is safe with it. Ordinary work is not possible with it, so EGID sets OFF for each of its own connections.** The server may start with either value.
 
-| | |
-|---|---|
-| Name | `innodb_snapshot_isolation` (MariaDB). MariaDB 11.8 starts with `ON` |
-| Needed | `OFF`, together with `transaction_isolation = REPEATABLE-READ` |
-| Why | Of two decisions in the same moment, the second has to wait for the first and then read what it stored. With `ON` it gets error 1020 instead |
-| Seen with `ON` | Exactly one of the two is stored, each time. No money moved twice, no guard was passed. The other person gets a database error (HTTP 500). It is on record, but only as "HTTP 500", without the rule and the reason |
-| Seen with `OFF` | One is stored. The other is refused by EGID, in plain words, on record |
-| What EGID does now | It asks its own connection before each step of money. When the answer differs, payments, deals, receipts, confirmations and the owner's recovery stop with 403, on record (`database_setting.py`). Reading and all other work go on |
-| Does the safety of money depend on it? | Not in anything we tried. We stop anyway: every protection was tested with `OFF`, and the refusal has to say why |
-| Proof | `test_database_setting` changes the connection for real. `database_setting_acceptance` runs against a whole server with both values, in CI too |
+This choice is provisional until the owner has seen it.
 
-Before this, only `bench migrate` printed a warning. Our own test server had lost the setting at a restart, and three checks of `money_attack_acceptance` failed there for that reason:
+The same code (`e5878dae`, without the last step) on a server with each value, asked by the application's own connection before and after each run, and after a restart of the database:
 
-| Check | What happened with `ON` | Did the attack succeed? |
+| | ON | OFF |
+|---|---|---|
+| Decisions and revocations at once (`owner_role:same_moment`) | 5 of 5 | 5 of 5 |
+| Deals at once (`deal_attack:races`) | 18 of 18 | 18 of 18 |
+| Payments, all attacks (`money_attack`) | 284 of 284 | 284 of 284 |
+| The owner decides one payment in four windows, 8 times | one decision each, 24 refused with 409 | one decision each, 24 refused with 417 (already decided) |
+| **Four people save own work at once, 32 pieces** | **8 stored, 24 had to repeat** | 32 stored at once |
+| **24 requests of two clients at once** (`review_attack:same_moment`) | **3 stored** | 24 stored |
+
+**Why OFF is still needed.** All new records of one kind take their number from one counter (`tabSeries`). With ON, whoever looked at anything before another person's number was stored loses the whole step, although the two never touched each other's work. Repeating it by the program would be the blind repetition that must not be. With OFF the second one waits for the number and goes on.
+
+**How it is held.** `conflicts.py` sets it for every connection when it is opened, also for one that is opened again, and for one that was open before the code was loaded. Before each step of money `database_setting.py` asks the connection for this value and for `REPEATABLE-READ`. When one differs, payments, deals, receipts, confirmations and the owner's recovery stop with 403, on record. Reading and other work go on.
+
+**Two configurations are accepted separately, both on a server that starts with ON:**
+
+- *ON baseline*: the connections keep ON. The application has no switch for this. The test environment gets a copy of the code with the two lines taken out that set OFF and ask for it, and the difference is kept with the results.
+- *OFF connection candidate*: the code as it is. Every connection sets OFF before its first question: `commands.py` for every program of `bench` (workers, scheduler, console, migration), the hook of a request for a web server that is started in another way, and each reopened connection. If it cannot be set, the steps of money are refused.
+
+The results for the last commit are with the owner, not in this repository. Neither of them decides which setting is used in the end.
+
+`@@global` belongs to whoever runs the server. A server with another level of isolation stops the steps of money: `database_setting_acceptance`, 6 of 6 with `READ-COMMITTED`, in CI too.
+
+**Before this stage** only `bench migrate` printed a warning. Our own test server had lost the setting at a restart. On `75192abe` with ON, deals at once were 0 of 18 (one winner each time, but the other one got "HTTP 500"), and payments 281 of 284. In none of the three failures did an attack succeed:
+
+| Check | What happened with ON | Did the attack succeed? |
 |---|---|---|
 | One paper sent for approval twice at once | one request stored, the other ended in error 1020 | no |
 | A paper is edited while it is being paid, the edit comes first | the edit was stored, the payment ended in error 1020: nothing booked, status still "Approved" | no |
@@ -148,6 +175,24 @@ Before this, only `bench migrate` printed a warning. Our own test server had los
 | `export_`, `template_acceptance`: the owner's key is made behind the guard | It cannot be made in front of it any more. The attack with that key stays |
 | Synthetic accounts are made two hours older before some checks | Frappe takes sixty new accounts an hour. That limit would answer in place of the guard, and an answer from elsewhere counts as open |
 | Each attack first proves that its target is the owner | Added after one attack was aimed at somebody who was none any more |
+
+### Every line taken out of a test that existed before
+
+`git diff 90b6450b -- frappe_app/egid_core/tests tests` shows them. Nothing was taken out of a test in `tests/`, nor out of `company_bank_`, `money_attack_`, `refusal_acceptance` and `test_guards_in_place.py`: there are only new lines.
+
+| File | What was taken out | What stands there now | Is a check weaker? |
+|---|---|---|---|
+| `deal_attack_`, `payment_`, `tenant_acceptance` | the confirmation of a synthetic person, written with `money_seats.store` (3 places, no check) | `owners.seated`, which also names the owner in the file | no check changed |
+| `deal_attack_acceptance` | an administrator changes the owner's password, `assert answer.ok` | the password is written into the table, and the attack goes on from there. The request itself must be refused with 403: `owner_role_acceptance`, `takeover_acceptance` | no. What had to succeed before must fail now |
+| `export_`, `template_acceptance` | a key for the owner, made in the normal way (no check) | the same key, made behind the guard | no check changed |
+| `messenger_acceptance` | another service for sign-in is opened, and the owner is told | opening it is refused with 403 and nothing is stored. A service that is only prepared is still told to the owner | stricter |
+| `rights_acceptance` | "without the limit the role comes back", expected yes | the administrator gets 403, also without the limit. The check of the limit before it is unchanged | the expectation is turned round, because the specification of this stage says so |
+| `site_code_acceptance` | two-step sign-in switched off in three ways: it happens, is on record, and the owner is told | two of the ways are refused with 403, the setting is still on, the attempt is on record. The third one, for a role of others, has the old check, word for word | stricter |
+| `takeover_acceptance` | three scenes gave the role through the interface (no check) | that is refused now and is an attack of its own. The scenes write the role into the table | no. Six attacks more, and each names the text that stops it |
+| `test_money_seats.py` | three lines about `confirm_from_server`: no right, no reason, and what it stores | the function is gone. In its place the role alone is refused. The command that replaced it is tested for all three: not from the application, not without a reason, and what it records (`recovery`) | no |
+| Emptying the queue of the developer's own test site, one suite at a time on a site | Only on that machine, not in the repository. GitHub starts with an empty site and runs the suites one after the other |
+
+**Mistakes of our own, found on the way:** the first attempt of the base run stopped at a full queue. The recovery could not set a new password for the owner who stands, could not name another owner, and a link from an e-mail was refused by our own guard. All three were found by these tests and repaired before the first commit. The guards compared the owner's name letter by letter, and the database does not: found when the finished code was read once more, shown with an attack, then repaired. The same reading showed that one administrator could have signed a recovery twice, as two spellings of one name. An attack on the user type was aimed at a former owner. All raw output is kept.
 | Emptying the queue of the developer's own test site, one suite at a time on a site | Only on that machine, not in the repository. GitHub starts with an empty site and runs the suites one after the other |
 
 **Mistakes of our own, found on the way:** the first attempt of the base run stopped at a full queue. The recovery could not set a new password for the owner who stands, could not name another owner, and a link from an e-mail was refused by our own guard. All three were found by these tests and repaired before the first commit. The guards compared the owner's name letter by letter, and the database does not: found when the finished code was read once more, shown with an attack, then repaired. The same reading showed that one administrator could have signed a recovery twice, as two spellings of one name. An attack on the user type was aimed at a former owner. All raw output is kept.

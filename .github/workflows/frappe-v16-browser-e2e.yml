@@ -317,16 +317,32 @@ jobs:
             bench --site egid.local execute egid_core.tests.owner_identity_acceptance.run
           '
 
-      - name: No step of money on a database server that is set up in another way
+      - name: Two people in the same moment, on a database server with either setting
         run: |
           for setting in ON OFF; do
             docker exec egid-db mariadb -uroot -pegid_ci_root -e "set global innodb_snapshot_isolation=$setting"
             docker exec -u frappe egid-backend bash -lc '
+              set -e
               export PATH=/usr/local/bin:$PATH
               cd /home/frappe/frappe-bench
+              bench --site egid.local execute egid_core.tests.conflict_acceptance.run
+              bench --site egid.local execute egid_core.tests.review_attack_acceptance.run --args "[\"same_moment\"]"
+              bench --site egid.local execute egid_core.tests.owner_role_acceptance.run --args "[\"same_moment\"]"
+              bench --site egid.local execute egid_core.tests.deal_attack_acceptance.run --args "[\"races\"]"
+              bench --site egid.local execute egid_core.tests.money_attack_acceptance.run
               bench --site egid.local execute egid_core.tests.database_setting_acceptance.run
             '
           done
+
+      - name: No step of money on a database server that is set up in another way
+        run: |
+          docker exec egid-db mariadb -uroot -pegid_ci_root -e "set global transaction isolation level read committed"
+          docker exec -u frappe egid-backend bash -lc '
+            export PATH=/usr/local/bin:$PATH
+            cd /home/frappe/frappe-bench
+            bench --site egid.local execute egid_core.tests.database_setting_acceptance.run
+          '
+          docker exec egid-db mariadb -uroot -pegid_ci_root -e "set global transaction isolation level repeatable read"
 
       - name: Install Playwright Chromium
         run: |

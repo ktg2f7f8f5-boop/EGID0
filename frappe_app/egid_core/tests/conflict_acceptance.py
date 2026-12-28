@@ -86,12 +86,15 @@ class Conflicts(Takeovers):
             words = f"turn {turn} {frappe.generate_hash(length=6)}"
 
             def beside(name):
-                db = _connect_here(site)
-                db.sql("update tabNote set content = %s where name = %s", (words + " beside", name))
-                db.commit()
-                db.close()
+                frappe.init(site)  # a thread knows nothing of the site
+                frappe.connect()
+                try:
+                    frappe.db.sql("update tabNote set content = %s where name = %s", (words + " beside", name))
+                    frappe.db.commit()
+                finally:
+                    frappe.destroy()
 
-            site = dict(frappe.local.conf)
+            site = frappe.local.site
             answers = self.at_once(lambda: self.admin.call("frappe.client.bulk_update", docs=json.dumps([{"doctype": "Note", "docname": name, "content": words} for name in names])), *(lambda name=name: beside(name) for name in names[2:5]))
             frappe.db.rollback()
             mine = [frappe.db.get_value("Note", name, "content") == words for name in names]
@@ -103,14 +106,6 @@ class Conflicts(Takeovers):
         print("     bulk steps:", whole)
         frappe.db.delete("Note", {"name": ["in", names]})
         frappe.db.commit()
-
-
-def _connect_here(conf):
-    """For a thread, which knows nothing of the site."""
-    from frappe.database import get_db
-
-    conf = frappe._dict(conf)
-    return get_db(socket=conf.db_socket, host=conf.db_host, port=conf.db_port, user=conf.db_user or conf.db_name, password=conf.db_password, cur_db_name=conf.db_name)
 
 
 def run(part=None):

@@ -45,8 +45,9 @@ class TestConflicts(IntegrationTestCase):
         self.first, self.other = (frappe.get_doc({"doctype": "Note", "title": f"{word} {frappe.generate_hash(length=8)}"}).insert().name for word in ("first", "other"))
         self.addCleanup(self.away)
         frappe.db.commit()
-        frappe.db.sql("set session innodb_snapshot_isolation = ON")
         database_setting.require_safe_database()  # as each step of money does
+        frappe.db.sql("set session innodb_snapshot_isolation = ON")  # our own connections have OFF
+        self.addCleanup(frappe.db.sql, "set session innodb_snapshot_isolation = OFF")
         frappe.db.rollback()
         frappe.local.egid_refusals = []
         self.enterContext(patch.object(refusals, "request_id", return_value="test-" + frappe.generate_hash(length=12)))
@@ -88,9 +89,9 @@ class TestConflicts(IntegrationTestCase):
         import subprocess
         import sys
 
-        code = "import sys, frappe\nfrappe.init(sys.argv[1], sites_path='.')\nfrappe.connect()\nfrom frappe.database.database import Database as D\nfrom egid_core.database_setting import require_safe_database\nrequire_safe_database()\nprint([bool(getattr(getattr(D, n), 'egid', None)) for n in ('sql', 'commit', 'rollback', 'run_after_transaction_callbacks')])"
+        code = "import sys, frappe\nfrappe.init(sys.argv[1], sites_path='.')\nfrappe.connect()\nfrom frappe.database.database import Database as D\nfrom egid_core.database_setting import require_safe_database\nrequire_safe_database()\nprint([bool(getattr(getattr(D, n), 'egid', None)) for n in ('connect', 'sql', 'commit', 'rollback', 'run_after_transaction_callbacks')])"
         done = subprocess.run([sys.executable, "-c", code, frappe.local.site], cwd=frappe.utils.get_bench_path() + "/sites", capture_output=True, text=True, timeout=60)
-        self.assertEqual(done.stdout.strip(), "[True, True, True, True]", done.stderr[-300:])
+        self.assertEqual(done.stdout.strip(), "[True, True, True, True, True]", done.stderr[-300:])
 
     def test_everything_of_the_step_is_undone(self):
         before = self.titles()
@@ -175,6 +176,38 @@ class TestConflicts(IntegrationTestCase):
         self.assertEqual((ran, logged.call_count, self.titles()), (["last"], 1, ("stored", "last")))
         self.assertIsNone(getattr(frappe.db, "egid_lost", None))
         self.assertIsNone(getattr(frappe.db, "egid_waiting", None))
+
+    def test_sessions_end_although_their_piece_lost_twice(self):
+        """The account is stopped and that is stored. The piece behind the commit then really loses against somebody else, two times."""
+        from frappe.sessions import hash_sid
+
+        from egid_core import account_sessions, session_permits
+
+        user = frappe.get_doc({"doctype": "User", "email": f"lost-{frappe.generate_hash(length=8)}@example.test", "first_name": "Lost", "send_welcome_email": 0}).insert(ignore_permissions=True)
+        sid = hash_sid(frappe.generate_hash(length=40))
+        frappe.db.sql("insert into tabSessions (sid, user, sessiondata, lastupdate, status) values (%s, %s, '{}', %s, 'Active')", (sid, user.name, frappe.utils.now()))
+        session_permits.grant(sid, {user.name})
+        frappe.db.commit()
+        self.addCleanup(lambda: frappe.delete_doc("User", user.name, force=True, ignore_permissions=True) or frappe.db.commit())
+        lost, forget = [], session_permits.forget
+
+        def loses_first(hashes):
+            if len(lost) < 2:
+                lost.append(1)
+                frappe.db.get_value("Note", self.other, "title", cache=False)
+                behind(self.other, f"taken {len(lost)}")
+                change(self.other, "mine")
+            forget(hashes)
+
+        user.reload()
+        user.enabled = 0
+        user.flags.ignore_permissions = True
+        user.save()
+        change(self.first, "stored")
+        with patch.object(session_permits, "forget", loses_first):
+            frappe.db.commit()
+        self.assertEqual((len(lost), self.titles()), (2, ("stored", "taken 2")))
+        self.assertEqual(frappe.db.sql("select count(*) from tabSessions where sid = %s", sid)[0][0], 0)
 
     def test_a_notice_that_lost_is_written_at_the_next_try(self):
         from egid_core import notices

@@ -10,6 +10,7 @@ Frappe checks that an account is enabled only at sign-in, so an open session out
 """
 import base64
 import json
+import time
 from contextlib import suppress
 from datetime import timezone
 
@@ -69,11 +70,12 @@ def _delete(rows, inside_other_work):
     frappe.log_error(title="Sessions of a stopped account are still stored", message=f"{len(rows)} left", defer_insert=True)
 
 
-def end_sessions(user=None):
+def end_sessions(user=None, known=()):
     """End every session of the account, those opened from it as another user, and all that the database has already ended.
+    `known`: sessions that were found before and have no permit any more.
 
     Frappe commits when it deletes a session, so call this between transactions."""
-    rows = permits.sessions_to_end(user)
+    rows = list({row.sid: row for row in (*known, *permits.sessions_to_end(user))}.values())
     hashes = [row.sid for row in rows]
     access = getattr(frappe.local, "egid_access", None)
     if access and access.sid in hashes:
@@ -104,8 +106,24 @@ def clear_ended_sessions():
 
 
 def end_sessions_after_commit(user):
-    """The decision is stored first, as one step. A step that fails and rolls back ends nothing."""
-    frappe.db.after_commit.add(lambda: end_sessions(user))
+    """The sessions lose their right to go on in the same step that decides it: stored together, or undone together. Behind the commit only the tidying is left.
+
+    The session that takes this step still finishes it, and ends behind the commit."""
+    access = getattr(frappe.local, "egid_access", None)
+    rows = [row for row in permits.sessions_of(user) if not access or row.sid != access.sid]
+    permits.forget([row.sid for row in rows])
+    frappe.db.after_commit.add(lambda: _end_surely(user, rows))
+
+
+def _end_surely(user, rows):
+    """Nobody waits for an answer behind a commit, so meeting somebody else must not keep a session. Ending it once more changes nothing."""
+    for turn in range(5):
+        try:
+            return end_sessions(user, rows)
+        except (frappe.QueryDeadlockError, frappe.QueryTimeoutError):
+            frappe.db.rollback()
+            time.sleep(0.05 * 2 ** turn)
+    frappe.log_error(title="Sessions of a stopped account are still stored", message=f"{user}, {len(rows)} known", defer_insert=True)
 
 
 def before_account_enabled(doc, method=None):

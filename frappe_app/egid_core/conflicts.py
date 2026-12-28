@@ -1,7 +1,7 @@
 """Two people change the same thing in the same moment, and the database lets one of them win.
 
-The other one gets error 1020 (the record changed since this request first looked: `innodb_snapshot_isolation = ON`, which is how MariaDB 11.8 starts) or 1213 (a deadlock,
-under any setting). MariaDB has then already undone everything the loser wrote, and the next statement begins something new. So code that swallows the error and goes on
+The other one gets error 1213 (a deadlock), or 1020 (the record changed since this request first looked) on a connection with `innodb_snapshot_isolation = ON`, which is how
+MariaDB 11.8 starts. MariaDB has then already undone everything the loser wrote, and the next statement begins something new. So code that swallows the error and goes on
 would store the second half of a step without the first. Here the loser stops for good:
   - after such an error the connection only reads, until a full rollback. A write, a savepoint or a commit raises the error again, whoever swallowed it before;
   - the answer is 409 with a plain sentence, not "HTTP 500";
@@ -141,6 +141,36 @@ def execute_job(run):
     return runs
 
 
+def connect(run):
+    def opens(self, *args, **kwargs):
+        run(self, *args, **kwargs)
+        _own_setting(self)
+    return opens
+
+
+def _own_setting(db):
+    """Whatever the server starts with, our own connections run with OFF, see database_setting.py. That this really holds is asked before each step of money."""
+    db.egid_set = True
+    if db.db_type != "mariadb":
+        return
+    try:
+        db.sql("set session innodb_snapshot_isolation = OFF")
+    except Exception as error:  # a server from before this setting behaves like that anyway
+        db.logger.warning(f"innodb_snapshot_isolation is not set: {error}")
+
+
+def own_connections():
+    """commands.py loads this before any `bench` program connects: the workers, the scheduler, the console, a migration."""
+    _around("connect", connect)
+
+
+def _around(name, make):
+    old = getattr(Database, name)
+    if not getattr(old, "egid", None):
+        setattr(Database, name, wraps(old)(make(old)))
+        getattr(Database, name).egid = old
+
+
 def install():
     """Loaded with the guard of the sessions, before every request and job."""
     import frappe.api
@@ -150,10 +180,12 @@ def install():
 
     from egid_core.owner_identity import _instead
 
-    for name, make in (("sql", sql), ("commit", commit), ("rollback", rollback), ("run_after_transaction_callbacks", after)):
-        old = getattr(Database, name)
-        if not getattr(old, "egid", None):
-            setattr(Database, name, wraps(old)(make(old)))
-            getattr(Database, name).egid = old
+    for name, make in (("connect", connect), ("sql", sql), ("commit", commit), ("rollback", rollback), ("run_after_transaction_callbacks", after)):
+        _around(name, make)
     for module, name, make in ((frappe.api, "handle", answer), (frappe.handler, "handle", answer), (website, "get_response", answer), (jobs, "execute_job", execute_job)):
         _instead(module, name, make)
+    if getattr(frappe.db, "_conn", None) and not getattr(frappe.db, "egid_set", None):
+        # A web server that is no `bench` program has opened this one before it knew us, and has only looked who asks.
+        if getattr(frappe.local, "request", None) and not frappe.db.transaction_writes:
+            frappe.db.rollback()  # so that nothing was read yet in the transaction that follows
+        _own_setting(frappe.db)

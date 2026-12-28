@@ -161,6 +161,28 @@ class TestOwnerIdentity(IntegrationTestCase):
             with self.subTest(field=field):
                 self.assertFalse(owner_identity.bound(seat))
 
+    def test_a_confirmation_ends_although_the_file_cannot_be_written(self):
+        """A full disk behind the commit. What the step ended has ended all the same, also when the old row is put back afterwards with its status."""
+        seat = self.seat()
+        frappe.db.after_commit.run()  # what the preparation left
+        with patch.object(owner_identity, "_keep", side_effect=OSError(28, "No space left on device")) as tried, patch.object(owner_identity.time, "sleep"), patch.object(frappe.db, "commit"):
+            owner_identity.ended(self.owner)
+            self.assertTrue(owner_identity.bound(self.seat()))  # the step is not stored yet
+            frappe.db.after_commit.run()
+        self.assertEqual(tried.call_count, 3)
+        self.assertFalse(owner_identity.bound(self.seat()))
+        frappe.db.set_value(money_seats.SEAT, seat.name, "status", "Confirmed", update_modified=False)
+        self.assertFalse(owner_identity.bound(self.seat()))
+        seated(self.owner)  # and a new one counts
+        self.assertTrue(owner_identity.bound(self.seat()))
+
+    def test_a_true_confirmation_of_an_owner_counts_only_for_the_owner_of_the_file(self):
+        """Signed, of the right generation, and still not the owner: two could otherwise hold one each."""
+        seat = self.seat()
+        with patch.object(owner_identity, "anchor", return_value={**owner_identity.anchor(), "owner": self.other}):
+            self.assertFalse(owner_identity.bound(seat))
+        self.assertTrue(owner_identity.bound(seat))
+
     def test_an_old_generation_is_dead_and_only_after_the_work_was_stored(self):
         seat = self.seat()
         owner_identity.ended(self.owner)

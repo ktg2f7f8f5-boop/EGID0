@@ -121,6 +121,12 @@ def sessions_to_end(user=None):
         group by s.sid, s.user""", {"user": user or "", "opening": add_to_date(now_datetime(), minutes=-5)}, as_dict=True)
 
 
+def sessions_of(user):
+    """Stored sessions of this account, and those that were opened from it as somebody else."""
+    return frappe.db.sql(f"""select s.sid, s.user from `tabSessions` s left join `{TABLE}` p on p.sid = s.sid
+        where s.user = %(user)s or p.account = %(user)s group by s.sid, s.user""", {"user": user}, as_dict=True)
+
+
 def forget(sid_hashes):
     if sid_hashes:
         frappe.db.sql(f"delete from `{TABLE}` where sid in %s", (tuple(sid_hashes),))

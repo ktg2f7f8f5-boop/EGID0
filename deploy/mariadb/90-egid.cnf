@@ -6,5 +6,5 @@ collation-server = utf8mb4_unicode_ci
 skip-character-set-client-handshake
 # EGID takes no step of money with a weaker level than this one. It is also how MariaDB starts.
 transaction_isolation = REPEATABLE-READ
-# ON (how MariaDB 11.8 starts) and OFF were both tested with the same code. This is the value of most of the test runs.
+# EGID sets this for its own connections, so it also runs on a server that starts with ON (MariaDB 11.8 does). The line is for everything else that works on this database.
 innodb_snapshot_isolation = OFF

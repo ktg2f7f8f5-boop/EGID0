@@ -1,14 +1,15 @@
-"""Money moves only on a database that behaves as it did in the tests.
+"""Money moves only on a connection that behaves as it did in the tests.
 
-Two people may decide on one paper in the same moment. Exactly one of them may win, and the other one has to be refused, whole and on record.
-With `innodb_snapshot_isolation = OFF` the second one waits, reads what the first one stored, and is refused by EGID. With ON, which is how MariaDB 11.8
-starts, the database itself refuses the second one, see conflicts.py. Both were tested on the same code. What both need is `REPEATABLE-READ`: a weaker level
-was never tested. So a server with one takes no step of money at all, and says why. See docs/OPERATIONS_RUNBOOK.md
+Two people may decide on one paper in the same moment. Exactly one of them may win, and the other one has to be refused, whole and on record. That holds with both values of
+`innodb_snapshot_isolation`, see conflicts.py. With ON, which is how MariaDB 11.8 starts, it also hits people who do not touch each other's work: all new records of one kind take
+their number from one counter, and whoever looked before the other one stored loses everything. Of 24 clients who asked at once, 3 were heard. With OFF they wait for each other, and all are.
+So EGID sets OFF for each of its own connections, whatever the server starts with. Here it asks whether that holds, together with `REPEATABLE-READ`, before each step of money.
+When it does not, the step stops and says why. See docs/OPERATIONS_RUNBOOK.md
 """
 import frappe
 from frappe import _
 
-NEEDED = {"innodb_snapshot_isolation": ("ON", "OFF"), "transaction_isolation": ("REPEATABLE-READ",), "tx_isolation": ("REPEATABLE-READ",)}
+NEEDED = {"innodb_snapshot_isolation": "OFF", "transaction_isolation": "REPEATABLE-READ", "tx_isolation": "REPEATABLE-READ"}
 
 
 def differs():
@@ -16,7 +17,7 @@ def differs():
     known = getattr(frappe.local, "egid_database_differs", None)
     if known is None:
         rows = dict(frappe.db.sql("show session variables where variable_name in ('innodb_snapshot_isolation', 'transaction_isolation', 'tx_isolation')"))
-        known = {name: value for name, value in rows.items() if value not in NEEDED[name]}
+        known = {name: value for name, value in rows.items() if value != NEEDED[name]}
         if not rows.keys() & {"transaction_isolation", "tx_isolation"}:
             known["transaction_isolation"] = "unknown"
         frappe.local.egid_database_differs = known
