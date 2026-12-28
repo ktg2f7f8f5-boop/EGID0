@@ -35,3 +35,7 @@ In `before-repair-shared.txt`, every line after the first says `harm=True`, also
 - Whoever holds the server can still change files on the disk. A changed file no longer fits the fingerprint that Frappe stored with it, but nobody compares the two regularly: **OPEN**.
 - An assignment to somebody who may not read the record is now refused, instead of opening the record to that person.
 - An e-mail with a public link to one of these records is refused too: **NOT RUN**, no e-mail is connected.
+
+## A failed attempt, kept
+
+The clean run on `a4daabba` failed in 13 of 27 evidence checks, and so did GitHub's browser run 52197808776, although every attack was refused, recorded and without harm. The check looked for the Arabic words of the refusal only, and a new site answers in English. It now accepts both languages, and was run in both.
