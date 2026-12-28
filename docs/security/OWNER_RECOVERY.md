@@ -58,6 +58,8 @@ It needs a shell on the server. No page, key or job can start it. Passwords are 
 
 `restore` also takes away keys, limits to single records, limits of sign-in, and roles that exclude the owner. All sessions end. Administrators, auditors and both owners get a notice.
 
+**If the command is broken off**, by a restart, a full disk or a lost connection: run the same command again. Until then there is one owner or none, never two, and nobody loses a way to sign in. `STAGE-20.md` lists each point.
+
 ## After an update from a version without this rule
 
 `bench migrate` confirms nobody. It prints who waits.
@@ -82,7 +84,7 @@ This is **tamper-evident, not unchangeable**. A change without the key shows. Wh
 ## Limits
 
 - **Whoever holds the server or the password of the database is outside this protection.** They can stop the owner. With the database alone they cannot become the owner. With the file and the key of the site they can.
-- Whoever can write into Redis can copy the signed note of a waiting job of the owner, as long as the generation holds.
 - `bench backup` does not contain `egid_identity.json`. After a move to another server nobody is confirmed, and `restore` names the owner again. Keep the file with the site configuration, apart from the copy of the database.
 - The recovery asks for passwords, not for the second step on a telephone.
-- **A finance officer and an auditor still read financial data by their role,** and an administrator can give those roles. This is open, see `M17` in the [acceptance register](../EGID_ACCEPTANCE_REGISTER.md).
+- Finance officers and auditors are not part of this page. They are the next stage.
+- The other remaining risks are with the owner and not in this public repository.

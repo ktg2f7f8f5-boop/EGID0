@@ -92,6 +92,21 @@ Frappe stops a few of these ways by itself, on the base commit too: a profile me
 | Any error | means no | `test_any_error_means_no`, `damaged` |
 | What does it cost? | Median of 2000 questions in one process: 0.0008 ms before, 0.0013 ms now for people without the role. For the owner 0.013 ms, and 2.5 ms for the first question of a request, which reads the file and the confirmation (300 questions) | `overhead.txt` in the evidence |
 
+## The recovery is broken off
+
+The process of the command is really killed (signal 9) at each point, and the same command is run again (`broken_off` in `owner_role_acceptance`). 43 checks, all as expected.
+
+| Broken off | Who is the owner then | Who can sign in | The same command again |
+|---|---|---|---|
+| after the sessions were ended | the former one, unchanged | both | ends it |
+| while the account is written | the former one, unchanged | both | ends it |
+| after the database stored it, before the file | nobody. The file still names the former one, whose confirmation has ended | both | ends it |
+| while the file is written | nobody, the same. The old file is whole | both | ends it |
+| the disk takes no file | nobody, the same. The command says so and what to do. Before this change it ended in a bare error | both | ends it |
+| after the file was written | the new one | both | changes nothing |
+
+At no point there are two. A third run changes nothing either. The owner who is locked out and gets a new password in the same step stays locked out until the step is stored whole, and can sign in with the new password from then on. The records of all recoveries still follow one another.
+
 ## Two in the same moment
 
 MariaDB tells the second of two requests that a row changed. The whole request is taken back, also what would have happened after the commit. Then the refusal is stored and answered with 403. Nothing goes on after the error (`whole_or_nothing`). `same_moment` runs two decisions on one confirmation three times, and two administrators who revoke at once twice.
@@ -151,10 +166,10 @@ Seven older alerts (#11 to #17) are not found any more in the base commit. Nothi
 
 ## What stays open
 
-- **M17:** finance officers and auditors read financial data by their role, and an administrator can give these roles. Next pull request.
-- **Whoever holds the server** is outside prevention. With the password of the database alone nobody becomes the owner, but the owner can be stopped.
-- **Between the commit and the file:** if the server dies in the moment after a confirmation was closed in the database and before the file has the new number, a row put back from before would count again until the next change of that account. Needs the database password and that moment.
-- A signed note in Redis can be copied by whoever writes into Redis, as long as the generation holds.
+This repository is public. What is still open, and the remaining risks, go to the owner as a file with its SHA-256 and are not listed here.
+
+- Finance officers and auditors (M17) are the next pull request.
+- Whoever holds the server is outside prevention, see [the page on the recovery](../security/OWNER_RECOVERY.md).
 - `egid_identity.json` is not in `bench backup`. After a move all confirmations are given again.
 - No LDAP server, no real e-mail and no SMS gateway here: those settings are refused, and the services themselves were NOT RUN.
 - No outside reviewer has seen any of this.

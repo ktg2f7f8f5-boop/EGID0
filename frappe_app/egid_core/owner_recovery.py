@@ -188,7 +188,10 @@ def _carry_out(action, account, operator, reason, second, alone, new_password, r
     except Exception as error:
         _refuse(account, operator, f"nothing was changed ({type(error).__name__}: {str(error)[:160]})")
     if after_owner != before_owner or action != "confirm":
-        identity.set_owner(after_owner)  # last. If the server stops just before this line, nobody is the owner, and the same command is run again
+        try:
+            identity.set_owner(after_owner)  # last. If the server stops just before this line, nobody is the owner, and the same command is run again
+        except OSError as error:
+            _refuse(account, operator, f"the account is ready, and the file on the server that names the owner could not be written ({type(error).__name__}: {error}). Nobody is the owner now. Mend that, and run the same command again")
     for name in touched:
         end_sessions(name)
         frappe.clear_cache(user=name)

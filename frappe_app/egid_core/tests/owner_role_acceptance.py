@@ -6,6 +6,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import time
 from unittest.mock import patch
 
@@ -20,7 +21,7 @@ from egid_core.tests.rights_acceptance import Rights
 from egid_core.tests.takeover_acceptance import DECIDE
 from egid_core.tests.tenant_acceptance import BASE, Actor
 
-PARTS = ("record", "keys", "rows", "lines_deleted", "indirect", "account", "later", "lawful", "same_moment", "recovery")
+PARTS = ("record", "keys", "rows", "lines_deleted", "indirect", "account", "later", "lawful", "same_moment", "recovery", "broken_off")
 USER, ROLE = "frappe.core.doctype.user.user.", "EGID Owner"
 RULES = {"owner_kept"}  # the guard that has to answer. Anything else proves nothing about it
 
@@ -60,7 +61,7 @@ class OwnerRole(Rights):
         frappe.db.rollback()
         rows = lambda *query: frappe.db.sql(*query)
         return (rows("select name, email, username, mobile_no, phone, enabled, user_type, api_key, reset_password_key, login_after, login_before, restrict_ip, bypass_restrict_ip_check_if_2fa_enabled from tabUser where name = %s", owner),
-                rows("select fieldname, password from `__Auth` where doctype = 'User' and name = %s order by fieldname", owner), rows("select role from `tabHas Role` where parent = %s order by role", owner),
+                rows("select fieldname, password from `__Auth` where doctype = 'User' and name = %s order by fieldname", owner), rows("select role from `tabHas Role` where parent = %s order by role", owner) + rows("select role_profile from `tabUser Role Profile` where parent = %s order by role_profile", owner),
                 rows("select provider, userid from `tabUser Social Login` where parent = %s order by provider", owner), rows("select defkey, defvalue from tabDefaultValue where defkey like concat(%s, '\\_%%') order by defkey", owner),
                 rows(f"select * from `tab{money_seats.SEAT}` where account = %s order by name", owner))
 
@@ -522,6 +523,78 @@ class OwnerRole(Rights):
         self.replaced(account, second)
         self.alone()
         self.broken_file()
+
+    # -- the command dies half way --------------------------------------------------------------------------------------------------
+    BREAKS = {
+        "after the sessions were ended": "i.mended = lambda: end()",
+        "while the account is written": "r._write = lambda *a: end()",
+        "after the database stored it, before the file": "i.set_owner = lambda *a: end()",
+        "while the file is written": "i.os = types.SimpleNamespace(**{**vars(os), 'replace': lambda *a: end()})",
+        "the disk takes no file": "i.os = types.SimpleNamespace(**{**vars(os), 'replace': lambda *a: (_ for _ in ()).throw(OSError(28, 'No space left on device'))})",
+        "after the file was written": "whole = i.set_owner; i.set_owner = lambda *a: (whole(*a), end())",
+    }
+
+    def broken_off(self):
+        """The process is killed at each point, really, and then the same command is run again. Before, in between and afterwards there is one owner or none,
+        and whoever could sign in still can."""
+        second, me = self.fresh("System Manager"), self.password
+        for point, how in self.BREAKS.items():
+            before, after = self.owner(), self.fresh("Employee")
+            self.dies(point, how, "restore", after, before, second)
+            seen = self.standing(before, after)
+            stored, named = point not in list(self.BREAKS)[:2], point == list(self.BREAKS)[-1]
+            print(f"     {point}: {seen}")
+            self.check(f"broken off {point}: at most one owner, and it is the one of the file", {"file": after if named else before, "works": [after] if named else ([] if stored else [before]), "sign in": [True, True]}, seen)
+            code, done = self.server("restore", after, "--second", second, "--without-backup", "The same command once more, on a test site", typed=(me, me), reason="The company was sold, the new owner was present")
+            self.check(f"broken off {point}: the same command again ends it", (0, {"file": after, "works": [after], "sign in": [True, True]}), (code, self.standing(before, after)), str(done)[-200:] if code else "")
+            code, done = self.server("restore", after, "--second", second, "--without-backup", "The same command once more, on a test site", typed=(me, me), reason="The company was sold, the new owner was present")
+            self.check(f"broken off {point}: and a third time changes nothing", (0, {"file": after, "works": [after], "sign in": [True, True]}), (code, self.standing(before, after)), str(done)[-200:] if code else "")
+        # The locked owner is the only one, and gets a new password in the same step.
+        for point, how in self.BREAKS.items():
+            account = self.locked()
+            self.dies(point, how, "restore", account, account, second, new_password="Back-" + me)
+            old, new = self.can_sign_in(account, me), self.can_sign_in(account, "Back-" + me)
+            self.check(f"locked out, broken off {point}: nothing half done", (False, False) if point in list(self.BREAKS)[:2] else (False, True), (old, new), "the account is stopped until the step is stored whole")
+            code, done = self.server("restore", account, "--second", second, "--set-password", "--without-backup", "The same command once more, on a test site", typed=(me, me, "Back-" + me, "Back-" + me))
+            self.check(f"locked out, broken off {point}: the same command again opens it", (0, [], True), (code, self.harm(account), self.can_sign_in(account, "Back-" + me)), str(done)[-200:] if code else "")
+        code, done = self.server("check", None)
+        self.check("the records of all recoveries still follow one another", 0, code, str(done)[-200:])
+
+    def dies(self, point, how, action, account, before, second, **more):
+        code = ("import json,os,signal,sys,types,frappe\nfrappe.init(sys.argv[1], sites_path='.')\nfrappe.connect()\nfrappe.local.lang='en'\n"
+                "from egid_core import owner_identity as i, owner_recovery as r\nend=lambda: os.kill(os.getpid(), signal.SIGKILL)\n" + how + "\n"
+                "r.recover(**json.loads(sys.stdin.read()))\nprint('went on to its end')\n")
+        words = {"action": action, "account": account, "operator": self.admin.email, "operator_password": self.password, "second": second, "second_password": self.password,
+                 "reason": "The company was sold, the new owner was present", "without_backup": "Broken off on purpose, on a test site", **more}
+        frappe.db.commit()
+        done = subprocess.run([sys.executable, "-c", code, frappe.local.site], cwd=frappe.utils.get_bench_path() + "/sites", input=json.dumps(words), capture_output=True, text=True, timeout=100, env={**os.environ, "PYTHONWARNINGS": "ignore"})
+        frappe.db.rollback()
+        frappe.local.cache.clear()
+        wanted = "Refused" if "no file" in point else -9
+        self.check(f"broken off {point}: the process really ended there", wanted, "Refused" if "no file" in point and "run the same command again" in done.stderr else done.returncode, (done.stdout + done.stderr)[-200:])
+
+    def standing(self, before, after):
+        """Who is the owner now: by the file, by what the two can really do, and whether they still get in."""
+        from egid_core import owner_identity
+
+        owner_identity.forget()
+        works = []
+        for account in (before, after):
+            release = self.waiting()
+            try:
+                Actor("person", account, self.password).call(DECIDE, name=release, decision="Approved", note="checked")
+            except Exception:
+                pass
+            frappe.db.rollback()
+            if frappe.db.get_value("EGID Payment Release", release, "status") == "Approved":
+                works.append(account)
+        return {"file": owner_identity.owner(), "works": works, "sign in": [self.can_sign_in(account, self.password) for account in (before, after)]}
+
+    @staticmethod
+    def can_sign_in(account, password):
+        import requests
+
+        return requests.post(BASE + "/api/method/login", data={"usr": account, "pwd": password}, timeout=60).ok
 
     def approves(self, label, account, password, wanted="Approved"):
         password, self.password = self.password, password

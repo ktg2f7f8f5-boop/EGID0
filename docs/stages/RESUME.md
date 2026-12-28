@@ -11,7 +11,7 @@ Updated with each finished item. The instruction it follows: [MANDATE-20261228-C
 | Steps of money stop on a server that is set up otherwise. **Requiring `innodb_snapshot_isolation = OFF` is provisional** | tested, to be replaced by support for ON if that holds | `cfb9f5e7f94d3287c65017bc5bc6a4c0acf4c80a` |
 | 1. The owner's rights work in the owner's own session only | done, with its tests | the commit before this one |
 | 2. Support for `innodb_snapshot_isolation = ON` | written, being tested | |
-| 3. The recovery is interrupted | tests written, being run | |
+| 3. The recovery is broken off at each point, and run again | done: 43 checks, one repair (a full disk) | the commit "The recovery says what to do when the disk is full" |
 | 4. Guards taken out one by one, changes to older acceptance tests, evidence archive | under way | |
 
 Measured before the support for ON, on `75192abe`, same script:
