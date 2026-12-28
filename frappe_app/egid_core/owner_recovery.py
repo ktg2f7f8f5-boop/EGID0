@@ -107,7 +107,12 @@ def recover(action, account, operator, operator_password, reason, second=None, s
 
     try:
         with filelock("egid_owner_recovery", timeout=2):  # one at a time: who may sign, the signatures, the decision, the backup and the change
-            return _decided(action, account, operator or "", operator_password, reason, second, second_password, alone, new_password, without_backup, reset_two_step, seat)
+            try:
+                return _decided(action, account, operator or "", operator_password, reason, second, second_password, alone, new_password, without_backup, reset_two_step, seat)
+            except Refused:
+                raise
+            except Exception as error:  # also a deadlock, a lock that nobody let go, or a file that cannot be stored
+                _refuse(account, operator, f"it stopped before its end ({type(error).__name__}: {str(error)[:160]}). Look with check, and run the same command again")
     except LockTimeoutError:
         _refuse(account, operator, "another recovery is running. Look again when it is over")
 
@@ -170,6 +175,7 @@ def _carry_out(action, account, operator, reason, second, alone, new_password, r
     mended = identity.mended()
     if identity.owner() != before_owner:
         _refuse(account, operator, "somebody else named the owner in the same moment. Look again")
+    frappe.db.commit()  # the lines above have read already, and what they saw would be seen again below. The first look of the new step is the one that waits
     others = _who_could_sign(account, operator, held=True)  # from here on nobody becomes one or stops being one until this is stored
     if operator != "Administrator" and not _administrator(operator):
         _refuse(account, operator, "the operator may not sign any more")
@@ -212,7 +218,7 @@ def _carry_out(action, account, operator, reason, second, alone, new_password, r
     if after_owner != before_owner or action != "confirm":
         try:
             identity.set_owner(after_owner)  # last. If the server stops just before this line, nobody is the owner, and the same command is run again
-        except OSError as error:
+        except Exception as error:
             now = "The file names the right one already, and a power cut could still undo that" if identity.owner() == after_owner else "Nobody is the owner now"
             _refuse(account, operator, f"the account is ready, and the file on the server that names the owner could not be stored for good ({type(error).__name__}: {error}). {now}. Mend that, and run the same command again")
     for name in touched:
@@ -231,8 +237,8 @@ def _who_could_sign(account, operator, held=False):
     """The owner who stands now, or an administrator who is somebody else. Not whoever is being helped: that would be one person twice.
     `held`: the rows this depends on stay as they are until the step is stored or undone."""
     if held:
+        frappe.db.sql("select name from tabUser where enabled = 1 and user_type = 'System User' for update")  # accounts first and then their roles, in the order in which Frappe stores them
         frappe.db.sql("select name from `tabHas Role` where parenttype = 'User' and role = 'System Manager' for update")
-        frappe.db.sql("select name from tabUser where enabled = 1 and user_type = 'System User' for update")
     people = {row.parent for row in frappe.get_all("Has Role", {"role": "System Manager", "parenttype": "User"}, ["parent"], limit=0)} - {"Administrator"}
     if identity.owner() and cint(frappe.db.get_value("User", identity.owner(), "enabled")):
         people.add(identity.owner())
