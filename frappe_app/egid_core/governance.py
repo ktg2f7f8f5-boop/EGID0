@@ -104,8 +104,32 @@ def record_delete(doc, method=None):
     _write(doc, "Deleted", {key: [value, None] for key, value in _states(doc).items() if value})
 
 
-def refuse_self_approval(doc):
-    """The person who prepared or submitted a record can never approve it."""
-    if frappe.session.user in (doc.owner, doc.modified_by):
+def refuse_old_page(doc):
+    """A Desk button sends which record its page shows and from which moment. Whoever approves has to see what is stored now."""
+    seen = str(frappe.form_dict.get("egid_seen") or "").rsplit("|", 2)
+    if len(seen) == 3 and seen[:2] == [doc.doctype, doc.name] and seen[2] != str(doc.modified):
+        frappe.throw(_("This record changed after you opened it. Load it again and read it before you decide."))
+
+
+STEP_FIELD = re.compile(r"_by$|_on$|note|reason|status|_file$|^modified")
+
+
+def _writers(doc):
+    """Everybody who wrote the text that waits for approval, since the last time it was approved. Steps are not writing."""
+    people = set()
+    for entry in frappe.get_all(LOG, {"record_type": doc.doctype, "record_name": doc.name}, ["user", "action", "changes", "edited_fields"], order_by="creation desc, name desc", limit=500):
+        changes = json.loads(entry.changes or "{}")
+        if any(isinstance(changes.get(field), list) and changes[field][1] == "Approved" for field in ("status", "publication_status", "review_status")):
+            break
+        fields = [*filter(None, (entry.edited_fields or "").split(", ")), *changes]
+        if entry.action == "Created" or any(not STEP_FIELD.search(field) for field in fields):
+            people.add(entry.user)
+    return people
+
+
+def refuse_self_approval(doc, last_step=True):
+    """The person who prepared, changed or submitted a record can never approve it. Where one approver takes two steps in a row, the last step does not count."""
+    refuse_old_page(doc)
+    if frappe.session.user in {doc.owner, doc.modified_by if last_step else None, *_writers(doc)}:
         frappe.throw(_("The person who prepared this record cannot approve it. Another authorized person must do it."),
                      frappe.PermissionError)

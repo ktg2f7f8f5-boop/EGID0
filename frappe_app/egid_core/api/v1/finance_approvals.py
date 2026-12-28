@@ -47,6 +47,8 @@ def finance_review_consultation_payment(service_request, decision, note=None):
     if decision == "Rejected" and not (note or "").strip():
         frappe.throw(_("يلزم تسجيل سبب رفض المراجعة المالية."))
     doc = _locked_request(service_request)
+    from egid_core.api.v1.requests import refuse_own_money_review
+    refuse_own_money_review(doc)
     reviewed_on = now_datetime()
     clean_note = (note or "").strip() or None
     # Keep consultation_payment_status strictly for settlement state (Unpaid/Partially Paid/Paid).

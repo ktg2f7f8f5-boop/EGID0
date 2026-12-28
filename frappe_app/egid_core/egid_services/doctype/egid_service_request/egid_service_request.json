@@ -384,6 +384,14 @@
       "permlevel": 2
     },
     {
+      "fieldname": "money_entered_by",
+      "label": "Amount Entered By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "permlevel": 2
+    },
+    {
       "fieldname": "finance_reviewed_by",
       "label": "Finance Reviewed By",
       "fieldtype": "Link",

@@ -76,6 +76,7 @@ def _make_doc(
     doc.finance_review_status = finance_review_status
     doc.finance_reviewed_by = finance_reviewed_by
     doc.owner_approval_status = "Awaiting Finance Review"
+    doc.consultation_event = None
     doc.reload.return_value = doc
     if raise_on_save:
         doc.save.side_effect = RuntimeError("simulated save failure")
@@ -106,6 +107,7 @@ class TestF02RequestsFlagRestoration(unittest.TestCase):
             with (
                 patch.object(requests_api, "_require_client"),
                 patch.object(requests_api, "_get_owned_consultation", return_value=doc),
+                patch.object(frappe, "get_doc", return_value=doc),
             ):
                 requests_api.request_consultation_slot(doc.name, future_dt)
         elif site == "set_consultation_fee":
@@ -120,6 +122,7 @@ class TestF02RequestsFlagRestoration(unittest.TestCase):
             frappe.session.user = _TEST_FINANCE
             with (
                 patch.object(requests_api, "_require_finance_operator"),
+                patch.object(requests_api, "refuse_own_money_review"),
                 patch.object(frappe.db, "sql"),
                 patch.object(frappe, "get_doc", return_value=doc),
             ):

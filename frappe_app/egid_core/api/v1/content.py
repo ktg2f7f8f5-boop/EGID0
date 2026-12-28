@@ -94,4 +94,6 @@ def set_service_availability(name, availability_status, reason=None):
     if availability_status in ("متوقفة مؤقتًا", "غير متاحة حاليًا", "قيد الإعداد"):
         doc.publication_status = "Archived"
         doc.indexing_status = "Noindex"
+    elif doc.publication_status == "Archived":
+        doc.publication_status = "Draft"  # available again: it takes the usual way through the review
     return _save_content_action(doc)

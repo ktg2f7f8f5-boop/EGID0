@@ -229,6 +229,14 @@ jobs:
             bench --site egid.local execute egid_core.tests.deal_attack_acceptance.run
           '
 
+      - name: Attack consultations, contents, policies, licences and projects, with a session for each role
+        run: |
+          docker exec -u frappe egid-backend bash -lc '
+            export PATH=/usr/local/bin:$PATH
+            cd /home/frappe/frappe-bench
+            bench --site egid.local execute egid_core.tests.review_attack_acceptance.run
+          '
+
       - name: Install Playwright Chromium
         run: |
           npm install --no-save playwright@1.52.0

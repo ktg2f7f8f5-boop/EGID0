@@ -16,10 +16,9 @@ class EGIDExpertProfile(Document):
         if self.approval_status == "Approved":
             if not previous or previous.approval_status != "Approved":
                 require_verification_officer("expert_profile_approval")
-            if not self.reviewed_by:
-                self.reviewed_by = frappe.session.user
-            if not self.reviewed_on:
-                self.reviewed_on = now_datetime()
+                self.reviewed_by, self.reviewed_on = frappe.session.user, now_datetime()
+            else:  # who reviewed it is not for typing
+                self.reviewed_by, self.reviewed_on = previous.reviewed_by, previous.reviewed_on
 
         if self.public_listing_enabled:
             if self.approval_status != "Approved":

@@ -6,7 +6,7 @@ from frappe.model.document import Document
 
 from egid_core.site_content import clear_payload, refuse_unfinished, require_content_editor
 
-CONTENT = ("kind", "item_key", "title_ar", "title_en", "details_ar", "details_en", "link_url")
+CONTENT = ("kind", "item_key", "title_ar", "title_en", "details_ar", "details_en", "points_ar", "points_en", "link_url", "availability")
 
 
 class EGIDSiteItem(Document):

@@ -47,6 +47,7 @@ class TestStage7PaymentIntegration(FrappeTestCase):
         return {
             "client": self._make_user(suffix + "-client", "EGID Client", user_type="Website User"),
             "finance": self._make_user(suffix + "-finance", "EGID Finance Officer"),
+            "reviewer": self._make_user(suffix + "-reviewer", "EGID Finance Officer"),
             "owner": self._make_user(suffix + "-owner", "EGID Owner"),
             "project": self._make_user(suffix + "-project", "EGID Project Manager"),
             "conflicted": self._make_user(
@@ -139,6 +140,10 @@ class TestStage7PaymentIntegration(FrappeTestCase):
                 self._assert_denied_without_changes(service_request, lambda: finance_approvals.finance_review_consultation_payment(service_request, "Approved", "Unauthorized finance review."))
                 self._assert_denied_without_changes(service_request, lambda: finance_approvals.owner_approve_consultation_payment(service_request, "Approved", "Unauthorized owner approval."))
 
+            # Whoever recorded the money does not review it.
+            frappe.set_user(actors["finance"])
+            self._assert_denied_without_changes(service_request, lambda: finance_approvals.finance_review_consultation_payment(service_request, "Approved", "My own record."))
+
             # Appointment confirmation is a separate Project Manager duty.
             # Every other actor, including the dual-role/conflicted account, must
             # be denied before workflow-state validation and leave protected state intact.
@@ -181,17 +186,17 @@ class TestStage7PaymentIntegration(FrappeTestCase):
             )
 
             # Finance review persists actor, timestamp and an audit Comment.
-            frappe.set_user(actors["finance"])
+            frappe.set_user(actors["reviewer"])
             finance_approvals.finance_review_consultation_payment(
                 service_request, "Approved", "Settlement matched to bank evidence."
             )
             persisted = frappe.get_doc("EGID Service Request", service_request)
             self.assertEqual(persisted.finance_review_status, "Approved")
-            self.assertEqual(persisted.finance_reviewed_by, actors["finance"])
+            self.assertEqual(persisted.finance_reviewed_by, actors["reviewer"])
             self.assertTrue(persisted.finance_reviewed_on)
-            finance_audit = frappe.get_all("Comment", filters={"reference_doctype": "EGID Service Request", "reference_name": service_request, "comment_type": "Edit", "content": ["like", "%EGID finance review Approved by " + actors["finance"] + "%"]}, fields=["name", "content", "owner"])
+            finance_audit = frappe.get_all("Comment", filters={"reference_doctype": "EGID Service Request", "reference_name": service_request, "comment_type": "Edit", "content": ["like", "%EGID finance review Approved by " + actors["reviewer"] + "%"]}, fields=["name", "content", "owner"])
             self.assertTrue(finance_audit)
-            self.assertEqual(finance_audit[-1].owner, actors["finance"])
+            self.assertEqual(finance_audit[-1].owner, actors["reviewer"])
             self.assertIn("Settlement matched to bank evidence.", finance_audit[-1].content)
 
             # Finance cannot act as the owner; the separate owner identity can approve.

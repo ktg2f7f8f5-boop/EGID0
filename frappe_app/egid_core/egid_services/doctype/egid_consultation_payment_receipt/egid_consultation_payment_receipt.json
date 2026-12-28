@@ -59,6 +59,7 @@
     },
     {
       "fieldname": "settlement_reference",
+      "search_index": 1,
       "label": "Non-sensitive Internal Reference",
       "fieldtype": "Data",
       "permlevel": 1

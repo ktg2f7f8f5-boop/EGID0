@@ -64,3 +64,7 @@ Now the asset is locked first, and the second one is told that it was already so
 ## Stage 07, written down afterwards
 
 Merged with #152 to #156, last commit `f4a03bbe486a4ee859a7ab67d3726ad3ba716855`, tree `9be012466230b11ccee669e228498f30d5f3c007`, the same tree that was tested as `92929ec9c1adb915ff9d8388734166787713279f`.
+
+## Merge
+
+Merged with #157 as `b6209778045213cc498e4d62bcac4bad9048bd3a`, the same tree that was tested as `c37341e9d36e0dd77009063320e7ac78d3086cc3`. Its workflows: 52187029383, 52187029454, 52187029409, 52187029386, all successful.

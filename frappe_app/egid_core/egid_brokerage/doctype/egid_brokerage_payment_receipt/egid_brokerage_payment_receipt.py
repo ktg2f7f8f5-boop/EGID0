@@ -92,12 +92,9 @@ class EGIDBrokeragePaymentReceipt(Document):
             if duplicate_reference:
                 frappe.throw(_("This commission settlement reference has already been recorded."))
 
-        # One transfer may pay for two commissions, but nobody should find that out later.
         if self.is_new():
-            for field in ("payment_reference", "evidence_file"):
-                twin = self.get(field) and frappe.db.get_value(self.doctype, {field: self.get(field), "commission": ["!=", self.commission], "owner_approval_status": ["!=", "Rejected"]}, "commission")
-                if twin and twin not in (self.confirmation_note or ""):
-                    frappe.throw(_("This payment is already recorded for another commission. If it pays for both, write the number {0} and the reason in the note.").format(twin))
+            from egid_core.api.v1.finance import refuse_second_use
+            refuse_second_use(self, self.payment_reference, self.evidence_file)
 
         existing = frappe.db.sql(
             """

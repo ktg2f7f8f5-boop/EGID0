@@ -2509,9 +2509,27 @@ The mandate has ended. A new offer needs a new mandate.,انتهت مدة الت
 "The terms of a mandate cannot change after it was sent for approval. Take it back first, or prepare a new mandate.",لا يمكن تغيير شروط التفويض بعد إرساله للاعتماد. اسحبه أولًا أو جهّز تفويضًا جديدًا.
 This asset was already sold in deal {0}.,هذا الأصل بيع بالفعل في الصفقة {0}.
 This mandate changed after you opened it. Load it again and read it before you approve.,تغيّر هذا التفويض بعد أن فتحته. أعد تحميله واقرأه قبل الاعتماد.
-"This payment is already recorded for another commission. If it pays for both, write the number {0} and the reason in the note.",هذه الدفعة مسجلة بالفعل لعمولة أخرى. إن كانت تسدد الاثنتين فاكتب الرقم {0} والسبب في الملاحظة.
 Return to Draft,إرجاع إلى مسودة
 Completed deals without a commission record,صفقات مكتملة بدون سجل عمولة
 Published opportunities that are already sold,فرص منشورة تم بيعها بالفعل
 Pause Publication,إيقاف النشر
 A closed case cannot change.,لا يمكن تغيير حالة مغلقة.
+The client asked for a time for the consultation of request {0}.,طلب العميل موعدًا لاستشارة الطلب {0}.
+This record changed after you opened it. Load it again and read it before you decide.,تغيّر هذا السجل بعد أن فتحته. حمّله من جديد واقرأه قبل أن تقرر.
+This consultation has already taken place. Send a new request.,انعقدت هذه الاستشارة بالفعل. أرسل طلبًا جديدًا.
+This request is closed. Send a new one.,هذا الطلب مغلق. أرسل طلبًا جديدًا.
+"This payment is already recorded for {0}. If it pays for both, write that number and the reason in the note.",هذه الدفعة مسجلة بالفعل للسجل {0}. إن كانت تسدد الاثنين معًا فاكتب هذا الرقم والسبب في الملاحظة.
+"A policy is approved or retired only by its own step, and by another administrator.",لا تُعتمد السياسة أو توقف إلا من خطوتها المخصصة، ومن مدير نظام آخر.
+A retired policy cannot change. Write a new version.,لا يمكن تعديل سياسة متوقفة. اكتب إصدارًا جديدًا.
+"The text changed, so it is a draft again and visitors do not see it. Send it for review.",تغيّر النص فعاد مسودة ولا يراه الزوار. أرسله للمراجعة.
+This is what the client wrote. Write your own words in a comment.,هذا ما كتبه العميل. اكتب كلامك في تعليق.
+Step {0} is finished and confirmed. Only its note and its actual cost can still change.,الخطوة {0} انتهت وتأكدت. لا يتغير فيها إلا الملاحظة والتكلفة الفعلية.
+This project already belongs to a client account. Only the owner can hand it to another one.,هذا المشروع مرتبط بحساب عميل بالفعل. المالك وحده ينقله إلى حساب آخر.
+This step changes the client account only.,هذه الخطوة تغيّر حساب العميل فقط.
+Choose an enabled client account.,اختر حساب عميل مفعّلًا.
+Change Client Account,تغيير حساب العميل
+Amount Entered By,مُدخل المبلغ
+"This text was approved in {0}. Change it there, and the owner reads it again.",هذا النص معتمد في {0}. عدّله من هناك ليقرأه المالك من جديد.
+"A licence is approved by its own step, and by an officer who did not prepare it.",يُعتمد الترخيص من خطوته المخصصة، ومن موظف لم يُعدّه.
+"An approved licence cannot change. Put it on hold, correct it and send it for approval again.",لا يمكن تعديل ترخيص معتمد. أوقفه مؤقتًا وصححه ثم أرسله للاعتماد من جديد.
+Changed after It Was Recorded,تغيّر بعد تسجيله

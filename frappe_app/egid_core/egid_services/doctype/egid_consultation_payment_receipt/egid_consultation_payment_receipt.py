@@ -42,6 +42,8 @@ class EGIDConsultationPaymentReceipt(Document):
             {"service_request": self.service_request, "settlement_reference": self.settlement_reference},
         ):
             frappe.throw(_("This consultation settlement reference has already been recorded."))
+        from egid_core.api.v1.finance import refuse_second_use
+        refuse_second_use(self, self.settlement_reference, self.evidence_file)
         existing = frappe.get_all(
             "EGID Consultation Payment Receipt",
             filters={"service_request": self.service_request},

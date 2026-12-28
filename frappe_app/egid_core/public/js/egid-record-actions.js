@@ -33,6 +33,7 @@ if (!window.egidRecordActions) {
       ${row(`${__("Total")} (${safe(message.currency)})`, bids.map((bid) => number(bid.total)))}
       ${row(__("Duration in Days"), bids.map((bid) => bid.duration_days))}${row(__("Warranty in Months"), bids.map((bid) => bid.warranty_months))}
       ${row(__("Technical Score"), bids.map((bid) => bid.technical_score))}
+      ${bids.some((bid) => bid.changes) ? row(__("Changed after It Was Recorded"), bids.map((bid) => bid.changes ? `<span class="text-danger">${bid.changes} · <bdi>${safe(bid.changed_on)}</bdi></span><br><small>${safe(bid.changed_by)}</small>` : "—")) : ""}
       ${message.items.map((item) => row(`${safe(item.item_code)} · ${safe(item.description)}<br><small>${item.quantity} ${safe(item.unit)}</small>`,
     bids.map((bid) => item.prices[bid.name] ? (item.prices[bid.name] === lowest(item) ? `<b>${number(item.prices[bid.name])} ✓</b>` : number(item.prices[bid.name])) : "—"))).join("")}
       </tbody></table></div><p class="text-muted">${__("✓ marks the lowest price of an item. The score advises only; the manager proposes and the owner decides.")}</p>` });
@@ -238,6 +239,10 @@ if (!window.egidRecordActions) {
         fields: (doc) => [pick("availability_status", "Availability", frappe.meta.get_docfield("EGID Service Catalog Item", "availability_status").options, { default: doc.availability_status }),
           field("reason", "Reason", "Small Text", optional)] },
     ],
+    "EGID Project": [
+      { label: "Change Client Account", method: "projects.change_project_client", roles: OWNER, key: "project", when: (doc) => doc.client_user && !["Draft", "Under Review", "Archived"].includes(doc.project_status),
+        fields: () => [field("client_user", "Client Account", "Link", { options: "User" }), field("reason", "Reason", "Small Text")] },
+    ],
     "EGID Finance Policy": [
       { label: "Approve", method: "finance.approve_finance_policy", roles: SYSTEM, when: (doc) => doc.status === "Draft" },
       { label: "Retire", method: "finance.retire_finance_policy", roles: SYSTEM, when: (doc) => doc.status === "Approved" },
@@ -398,7 +403,7 @@ if (!window.egidRecordActions) {
             if (action.run) return action.run(frm.doc);
             const send = (values) => frappe.call({
               method: "egid_core.api.v1." + action.method, type: "POST", freeze: true,
-              args: { [action.key || "name"]: frm.doc.name, ...action.args, ...action.sends?.(frm.doc), ...(action.payload ? { payload: JSON.stringify(values) } : values) },
+              args: { [action.key || "name"]: frm.doc.name, egid_seen: [frm.doctype, frm.doc.name, frm.doc.modified].join("|"), ...action.args, ...action.sends?.(frm.doc), ...(action.payload ? { payload: JSON.stringify(values) } : values) },
               callback: ({ message }) => action.opens && message && message.name ? frappe.set_route("Form", action.opens, message.name) : frm.reload_doc(),
             });
             if (!action.fields) return frappe.confirm(__("{0}?", [__(action.label)]), () => send({}));

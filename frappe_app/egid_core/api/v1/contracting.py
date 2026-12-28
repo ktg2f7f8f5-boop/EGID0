@@ -4,6 +4,7 @@ from frappe import _
 from frappe.utils import cint, flt, getdate, now_datetime, nowdate
 
 from egid_core.egid_projects.doctype.egid_boq.egid_boq import WEIGHTS
+from egid_core.governance import refuse_old_page
 from egid_core.security import record_refusal, require_owner_approver, require_project_manager, require_verification_officer
 from egid_core.workflow_flags import preserve_workflow_flags
 
@@ -17,6 +18,7 @@ def _load(doctype, name, *statuses):
     doc.check_permission("read")
     if doc.status not in statuses:
         frappe.throw(_("This action is not available in the current status."))
+    refuse_old_page(doc)
     return doc
 
 
@@ -120,6 +122,10 @@ def compare_bids(name):
     boq = frappe.get_doc(BOQ, str(name or ""))
     boq.check_permission("read")
     bids = _ranked(boq)
+    # One person writes down the offers and proposes the winner, so the owner sees which offers were written again.
+    for entry in frappe.get_all("EGID Governance Log", {"record_type": BID, "record_name": ["in", [bid.name for bid in bids] or [""]], "action": ["in", ["Edited", "State changed"]]}, ["record_name", "user", "logged_at"], order_by="logged_at asc", limit=0):
+        bid = next(bid for bid in bids if bid.name == entry.record_name)
+        bid.update({"changes": cint(bid.changes) + 1, "changed_on": str(entry.logged_at)[:16], "changed_by": entry.user})
     prices = {}
     for row in frappe.get_all("EGID Bid Price", {"parent": ["in", [bid.name for bid in bids] or [""]], "parenttype": BID},
                               ["parent", "item_code", "unit_price"], limit=0):

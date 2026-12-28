@@ -21,14 +21,15 @@ MONEY = {
     "Payment Entry", "Journal Entry", "Payment Request", "Payment Order", "Purchase Invoice", "Sales Invoice", "POS Invoice", "GL Entry", "Payment Ledger Entry", "Bank Account", "Bank", "Account",
     "Bank Transaction", "Supplier", "Company", "Transaction Deletion Record", "Payment Reconciliation", "Process Payment Reconciliation", "Unreconcile Payment", "Repost Accounting Ledger",
     "Repost Payment Ledger", "Auto Repeat", "EGID Supplier Payment", "EGID Payment Release", "EGID Company Bank Change", "EGID Supplier Change", "EGID Money Seat",
-    "EGID Brokerage Case", "EGID Brokerage Mandate", "EGID Brokerage Offer", "EGID Brokerage Deal", "EGID Brokerage Commission", "EGID Brokerage Payment Receipt", "EGID Consultation Payment Receipt", "EGID Industrial Asset"}
+    "EGID Brokerage Case", "EGID Brokerage Mandate", "EGID Brokerage Offer", "EGID Brokerage Deal", "EGID Brokerage Commission", "EGID Brokerage Payment Receipt", "EGID Consultation Payment Receipt", "EGID Industrial Asset", "EGID Finance Policy", "EGID Service Request"}
 # The method of our own interface, or the start of its name, and the kind of record that it works on.
 STEPS = {"supplier_payments": "EGID Supplier Payment", "payment_releases": "EGID Payment Release", "company_accounts": "EGID Company Bank Change", "master_data": "EGID Supplier Change", "money_seats": "EGID Money Seat",
     **dict.fromkeys(("brokerage.submit_mandate", "brokerage.return_mandate", "brokerage.approve_mandate"), "EGID Brokerage Mandate"), "brokerage.transition_offer": "EGID Brokerage Offer", "brokerage.complete_deal": "EGID Brokerage Deal",
     **dict.fromkeys(("assets.publish_asset", "assets.pause_asset", "assets.review_asset", "asset_steps"), "EGID Industrial Asset"),
     **dict.fromkeys(("brokerage.issue_commission", "brokerage.record_commission"), "EGID Brokerage Commission"), **dict.fromkeys(("brokerage.reconcile_commission", "brokerage.review_commission"), "EGID Brokerage Payment Receipt"),
     **dict.fromkeys(("brokerage.transition_brokerage_case", "brokerage.assign_brokerage_case", "brokerage.qualify_brokerage_case"), "EGID Brokerage Case"),
-    **dict.fromkeys(("finance_approvals", "requests.record_consultation_payment", "requests.review_consultation_payment", "requests.set_consultation_fee", "requests.confirm_service_cost", "requests.approve_service_request_financial"), "EGID Service Request")}
+    **dict.fromkeys(("finance_approvals", "requests.record_consultation_payment", "requests.review_consultation_payment", "requests.set_consultation_fee", "requests.confirm_service_cost", "requests.approve_service_request_financial", "requests.review_service_request_financials"), "EGID Service Request"),
+    **dict.fromkeys(("finance.approve_finance_policy", "finance.retire_finance_policy"), "EGID Finance Policy")}
 AIM = ("payee_account", "our_account", "party_bank_account", "bank_account", "paid_from", "paid_to", "account", "receiver_account", "new_iban", "iban", "bank_account_no")
 COLUMNS = ("rule", "reason", "operation", "channel", "target_account", "request_id")
 ACCOUNT_NUMBER = re.compile(r"\b[A-Za-z]{2}\d{2}(?:[A-Za-z0-9]{11,30}|(?: [A-Za-z0-9]{1,4}){3,8})\b|\d(?: ?\d){9,}")  # an IBAN or ten digits in a row, but not the number of a document

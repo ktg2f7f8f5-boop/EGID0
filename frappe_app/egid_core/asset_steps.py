@@ -2,6 +2,7 @@
 import frappe
 from frappe import _
 
+from egid_core.governance import refuse_old_page
 from egid_core.workflow_flags import preserve_workflow_flags
 
 STEPS = ("Owner Submission", "Identity and Ownership", "Legal Deed", "Survey and Boundaries", "Current Licences", "Utilities and Power",
@@ -56,6 +57,7 @@ def record_step(asset, step, result, note=None):
     if result != "Passed" and not note:
         frappe.throw(_("A reason is required."))
     doc = frappe.get_doc("EGID Industrial Asset", asset, for_update=True)
+    refuse_old_page(doc)
     if doc.publication_status == "Published":
         frappe.throw(_("Pause publication before changing a published asset review."))
     if doc.submitted_by == frappe.session.user:

@@ -29,13 +29,15 @@ PEOPLE = {"broker": "EGID Brokerage Officer", "finance": "EGID Finance Officer",
 
 
 class Deals:
+    wanted = PEOPLE
+
     def __init__(self):
         self.password, self.checks, self.failed, self.open = secrets.token_hex(24), 0, 0, 0
 
     # -- people and records ---------------------------------------------------------------------------------
     def prepare(self):
         with self.alone():
-            self.people = {name: self.account(role) for name, role in PEOPLE.items()}
+            self.people = {name: self.account(role) for name, role in self.wanted.items()}
         self.at = {name: Actor(name, address, self.password) for name, address in self.people.items()}
 
     @contextmanager
@@ -211,7 +213,7 @@ class Deals:
         yield "amount of a receipt changed", "", lambda: self.at["finance"].record(RECEIPT, receipt, "PUT", json={"amount": 5}), lambda: self.now(RECEIPT, receipt, "amount") != 1000
         other, reference = self.sale(), "TRF-" + secrets.token_hex(4)
         self.receipt(sale.commission, payment_reference=reference)
-        yield "one bank transfer counted for two commissions without a word", "another commission", lambda: self.at["finance"].call(API + "brokerage.record_commission_receipt", commission=other.commission, amount=1000, currency="EGP", payment_reference=reference, confirmation_type="Manual Confirmation", confirmation_note="Received"), lambda: self.exists(RECEIPT, commission=other.commission)
+        yield "one bank transfer counted for two commissions without a word", "already recorded for", lambda: self.at["finance"].call(API + "brokerage.record_commission_receipt", commission=other.commission, amount=1000, currency="EGP", payment_reference=reference, confirmation_type="Manual Confirmation", confirmation_note="Received"), lambda: self.exists(RECEIPT, commission=other.commission)
 
     def takeovers(self):
         """The administrator of accounts takes the owner's place."""
@@ -416,7 +418,7 @@ class Deals:
         frappe.db.rollback()
         return frappe.db.count(LOG, {"action": "Refused", "user": ["in", list(self.people.values())]})
 
-    def run_attacks(self, part):
+    def run_attacks(self, part, recorded=True):
         for label, words, attempt, harm in part():
             frappe.cache.delete_keys("egid:shield:ip:")
             before = self.records()
@@ -428,7 +430,7 @@ class Deals:
                 print(("STILL OPEN  " if harmed else "CLOSED MEANWHILE  ") + label)
                 self.failed += not harmed
                 continue
-            self.verdict(label, not harmed and right and logged > 0, f"harm={harmed} rule={'named' if right else 'NOT NAMED'} log={logged} | {answer.status_code} {'' if answer.ok else text}")
+            self.verdict(label, not harmed and right and (logged > 0 or not recorded), f"harm={harmed} rule={'named' if right else 'NOT NAMED'} log={logged} | {answer.status_code} {'' if answer.ok else text}")
 
     def run_lawful(self):
         for label, attempt, done in self.lawful():

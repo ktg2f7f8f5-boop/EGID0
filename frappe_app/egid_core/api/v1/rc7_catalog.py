@@ -337,6 +337,8 @@ def review_rc7_reference_template(doctype, name, decision, note=None):
     doc = frappe.get_doc(doctype, name)
     if doc.publication_status not in ("Draft", "In Review"):
         frappe.throw(_("Only draft or in-review reference templates can be reviewed."))
+    from egid_core.governance import refuse_self_approval
+    refuse_self_approval(doc, last_step=False)
     doc.review_status = decision
     doc.publication_status = "Approved" if decision == "Approved" else "Archived"
     if doctype == "EGID Project Stage Template" and decision == "Approved":

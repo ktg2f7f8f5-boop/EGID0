@@ -130,7 +130,8 @@
    ],
    "test_evidence": [
     "frappe_app/egid_core/tests/test_egid_project.py",
-    "frappe_app/egid_core/tests/test_project_flow.py"
+    "frappe_app/egid_core/tests/test_project_flow.py",
+    "frappe_app/egid_core/tests/review_attack_acceptance.py"
    ],
    "dependencies": [],
    "risk": "No journey was accepted by a real user yet",
@@ -146,7 +147,8 @@
     "frappe_app/egid_core/api/v1/contracting.py"
    ],
    "test_evidence": [
-    "frappe_app/egid_core/tests/test_contracting.py"
+    "frappe_app/egid_core/tests/test_contracting.py",
+    "frappe_app/egid_core/tests/review_attack_acceptance.py"
    ],
    "dependencies": [],
    "risk": "No journey was accepted by a real user yet",
@@ -163,7 +165,8 @@
     "frappe_app/egid_core/reminders.py"
    ],
    "test_evidence": [
-    "frappe_app/egid_core/tests/test_egid_compliance.py"
+    "frappe_app/egid_core/tests/test_egid_compliance.py",
+    "frappe_app/egid_core/tests/review_attack_acceptance.py"
    ],
    "dependencies": [],
    "risk": "Needs the scheduler switched on",
@@ -182,7 +185,8 @@
    ],
    "test_evidence": [
     "frappe_app/egid_core/tests/test_experts.py",
-    "frappe_app/egid_core/tests/test_egid_consultation_booking_locks.py"
+    "frappe_app/egid_core/tests/test_egid_consultation_booking_locks.py",
+    "frappe_app/egid_core/tests/review_attack_acceptance.py"
    ],
    "dependencies": [],
    "risk": "No journey was accepted by a real user yet",
@@ -247,7 +251,8 @@
    ],
    "test_evidence": [
     "frappe_app/egid_core/tests/test_site_content.py",
-    "tests/e2e/frappe-portal-browser.mjs"
+    "tests/e2e/frappe-portal-browser.mjs",
+    "frappe_app/egid_core/tests/review_attack_acceptance.py"
    ],
    "dependencies": [],
    "risk": "Final texts are missing",
@@ -301,7 +306,8 @@
    "test_evidence": [
     "frappe_app/egid_core/tests/test_egid_brokerage_owner_approval.py",
     "frappe_app/egid_core/tests/test_egid_finance_approval_gate.py",
-    "frappe_app/egid_core/tests/deal_attack_acceptance.py"
+    "frappe_app/egid_core/tests/deal_attack_acceptance.py",
+    "frappe_app/egid_core/tests/review_attack_acceptance.py"
    ],
    "dependencies": [
     "REQ-035"
