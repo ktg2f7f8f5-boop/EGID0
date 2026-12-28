@@ -10,7 +10,8 @@ would store the second half of a step without the first. Here the loser stops fo
   - a job that lost while it wrote about money is not run again by itself. Somebody has to look first;
   - what runs after a commit is not part of the step any more. If one piece of it loses, only that piece is undone, and the ones behind it still run: they end
     sessions and raise the number of a confirmation.
-A lock that nobody let go in time (1205) undoes one statement only. The request that meets it is undone whole and gets the same answer.
+A lock that nobody let go in time (1205) undoes one statement only. A step about money that meets it stops for good like the others, whoever swallows the error.
+Any other request that meets it is undone whole and gets the same answer, unless its code expects that error and goes on.
 """
 import re
 import threading
@@ -53,6 +54,10 @@ def sql(run):
             self.egid_money = getattr(self, "egid_money", None) or _money(str(query))
             self.egid_lost = f"somebody else changed the same in the same moment, and everything of this step was undone: {error}"
             raise SameMoment(self.egid_lost) from error
+        except frappe.QueryTimeoutError as error:
+            if money := getattr(self, "egid_money", None) or _money(str(query)):
+                self.egid_money, self.egid_lost = money, f"somebody else held the same for too long, and everything of this step was undone: {error}"
+            raise
     return asks
 
 

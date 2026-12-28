@@ -101,6 +101,32 @@ class TestConflicts(IntegrationTestCase):
         frappe.db.rollback()
         self.assertEqual(self.titles(), (before[0], self.taken))
 
+    def test_a_step_about_money_does_not_go_on_after_a_lock_that_was_never_let_go(self):
+        """The database undoes one statement only. The step stops for good, also when its code swallows the error. A step about something else goes on as before."""
+        frappe.db.sql("set session innodb_snapshot_isolation = OFF")
+        frappe.db.sql("set session innodb_lock_wait_timeout = 1")
+        self.addCleanup(frappe.db.sql, "set session innodb_lock_wait_timeout = default")
+        held = refusals._connect()
+        self.addCleanup(held.close)
+        for money, title in ((True, None), (False, "half")):
+            with self.subTest(money=money), patch.object(refusals, "same_moment") as recorded:
+                frappe.db.rollback()
+                before = self.titles()
+                held.sql("update tabNote set title = 'held' where name = %s", self.other)
+                if money:
+                    frappe.db.sql(f"update `tab{MONEY}` set modified = modified where name = 'nobody'")
+                change(self.first, "half")
+                with self.assertRaises(frappe.QueryTimeoutError):
+                    change(self.other, "mine")  # and the code around it goes on
+                if money:
+                    self.assertRaises(conflicts.SameMoment, change, self.first, "whole")
+                    self.assertRaises(conflicts.SameMoment, frappe.db.commit)
+                else:
+                    frappe.db.commit()
+                held.rollback()
+                self.assertEqual(self.titles(), (title or before[0], before[1]))
+                self.assertEqual(recorded.call_count, int(money))
+
     def test_whoever_swallows_it_still_stores_nothing(self):
         before = self.titles()
         self.lose()
