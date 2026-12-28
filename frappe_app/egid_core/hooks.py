@@ -106,6 +106,9 @@ scheduler_events = {
     "cron": {"*/5 * * * *": ["egid_core.reminders.consultation_start", "egid_core.account_sessions.clear_ended_sessions"]},
 }
 
+# Two pages of Frappe that read past the rules of the records.
+override_doctype_class = {"RQ Job": "egid_core.behind_tables.NamedJob", "Audit Trail": "egid_core.behind_tables.FairComparison"}
+
 doc_events = {
     # Covers every upload route, including Frappe's own upload_file endpoint.
     "File": {"before_insert": "egid_core.security.restrict_file_upload", "before_validate": "egid_core.papers.keep", "on_trash": "egid_core.papers.keep"},
