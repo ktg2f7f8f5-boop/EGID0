@@ -17,6 +17,7 @@ Updated with each finished item. The instruction it follows: [MANDATE-20261228-C
 
 ## Remaining
 
+- [STAGE-21.md](STAGE-21.md), the price of an award, is a commit of its own behind P0. It needs `bench migrate`.
 - One full run in each configuration of [STAGE-20.md](STAGE-20.md) on the last commit with code. A result counts only if its file ends with the end mark and names that commit.
 - Why another guard than the expected one answered on a new site: found. The expected one looked at a second setting of the same step, which a new site has switched on from the start. Now it looks at the step itself, with a test on such a site.
 - Rules for the older tests: only the scene may change, so that it makes a real bound owner. The checks on notices stay, and somebody with the role alone is told nothing. A direct write is reviewed and justified one by one, never just added to the list.

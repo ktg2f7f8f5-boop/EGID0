@@ -26,6 +26,7 @@ Raw results and backups are not in this public repository. Each file here names 
 | [18](STAGE-18.md) | Who may do what | TESTED |
 | [19](STAGE-19.md) | Closing review: every guard taken out once | TESTED |
 | [20](STAGE-20.md) | The one owner: named on the server, not by the role | IN PROGRESS |
+| [21](STAGE-21.md) | The price of an award | IMPLEMENTED, tested by ourselves |
 
 Number 08 is left out, so that nobody takes a file here for **Stage 8**, which is the release gate and is open.
 
