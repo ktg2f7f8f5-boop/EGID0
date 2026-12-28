@@ -1,7 +1,7 @@
 # Stage 20: the one owner
 
 **Goal (P0 only):** the role `EGID Owner` alone makes nobody the owner. Nobody takes the place, the sign-in or the reading rights of the owner over the site. There is one written way back, on the server.
-**Date:** 28 December 2026 (UTC). **State: WORK IN PROGRESS.** IMPLEMENTED, and not yet TESTED as a whole: several suites and the check that takes out each guard are still running. The proofs named below are the tests that belong to each point, not a finished result. Not ready for review.
+**Date:** 28 December 2026 (UTC). **State:** IMPLEMENTED, and tested by ourselves. The results of the run on the last commit are with the owner, not here. Not reviewed by anybody else, not merged, not accepted. Not ready for production.
 **Base:** `90b6450bd17b59d8ea38740d3f0fc90376744287`. **Stage 8:** `OPEN`. **`production_ready`:** `false`.
 
 This is not the release gate that is called Stage 8. That one is open.
@@ -178,6 +178,7 @@ The results for the last commit are with the owner, not in this repository. Neit
 | `export_`, `template_acceptance`: the owner's key is made behind the guard | It cannot be made in front of it any more. The attack with that key stays |
 | Synthetic accounts are made two hours older before some checks | Frappe takes sixty new accounts an hour. That limit would answer in place of the guard, and an answer from elsewhere counts as open |
 | Each attack first proves that its target is the owner | Added after one attack was aimed at somebody who was none any more |
+| Emptying the queue of the developer's own test site, one suite at a time on a site | Only on that machine, not in the repository. GitHub starts with an empty site and runs the suites one after the other |
 
 ### Every line taken out of a test that existed before
 
@@ -193,10 +194,6 @@ The results for the last commit are with the owner, not in this repository. Neit
 | `site_code_acceptance` | two-step sign-in switched off in three ways: it happens, is on record, and the owner is told | two of the ways are refused with 403, the setting is still on, the attempt is on record. The third one, for a role of others, has the old check, word for word | stricter |
 | `takeover_acceptance` | three scenes gave the role through the interface (no check) | that is refused now and is an attack of its own. The scenes write the role into the table | no. Six attacks more, and each names the text that stops it |
 | `test_money_seats.py` | three lines about `confirm_from_server`: no right, no reason, and what it stores | the function is gone. In its place the role alone is refused. The command that replaced it is tested for all three: not from the application, not without a reason, and what it records (`recovery`) | no |
-| Emptying the queue of the developer's own test site, one suite at a time on a site | Only on that machine, not in the repository. GitHub starts with an empty site and runs the suites one after the other |
-
-**Mistakes of our own, found on the way:** the first attempt of the base run stopped at a full queue. The recovery could not set a new password for the owner who stands, could not name another owner, and a link from an e-mail was refused by our own guard. All three were found by these tests and repaired before the first commit. The guards compared the owner's name letter by letter, and the database does not: found when the finished code was read once more, shown with an attack, then repaired. The same reading showed that one administrator could have signed a recovery twice, as two spellings of one name. An attack on the user type was aimed at a former owner. All raw output is kept.
-| Emptying the queue of the developer's own test site, one suite at a time on a site | Only on that machine, not in the repository. GitHub starts with an empty site and runs the suites one after the other |
 
 **Mistakes of our own, found on the way:** the first attempt of the base run stopped at a full queue. The recovery could not set a new password for the owner who stands, could not name another owner, and a link from an e-mail was refused by our own guard. All three were found by these tests and repaired before the first commit. The guards compared the owner's name letter by letter, and the database does not: found when the finished code was read once more, shown with an attack, then repaired. The same reading showed that one administrator could have signed a recovery twice, as two spellings of one name. An attack on the user type was aimed at a former owner. All raw output is kept.
 

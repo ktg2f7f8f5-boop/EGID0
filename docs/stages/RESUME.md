@@ -13,11 +13,11 @@ Updated with each finished item. The instruction it follows: [MANDATE-20261228-C
 - Two people in the same moment: undone whole, on record, 409.
 - Work behind a commit: what has to end, ends.
 - The application sets the database option of its own connections. This is a candidate, not the final policy.
+- Each guard of this stage taken out once, and noticed.
 
 ## Remaining
 
 - The full run on the last commit, in the two configurations that [STAGE-20.md](STAGE-20.md) describes, each with its own results.
-- The guards of the last commits, taken out one by one.
 - The evidence archive, then the review by the owner.
 - Phase 2: a read-only audit of the whole project, with a register outside this repository.
 - Phase 3: design notes only, outside this repository.
