@@ -2546,3 +2546,4 @@ An automatic report works only in the name of the person who writes it.,التق
 The scheduled jobs of the site change only with a reviewed version of the application.,مهام الموقع المجدولة تتغير فقط مع إصدار مُراجَع من التطبيق.
 "A template reads no record that its reader may not open, and changes nothing.",القالب لا يقرأ سجلًا لا يحق لقارئه فتحه، ولا يغيّر شيئًا.
 "Stored passwords, pages drawn from any text, and the switch of all outgoing mail are only for whoever holds the server.","كلمات السر المحفوظة، والصفحات المرسومة من أي نص، ومفتاح كل البريد الصادر، هي فقط لمن يحمل الخادم."
+Only records that you may open are compared.,تُقارَن فقط السجلات التي يحق لك فتحها.
