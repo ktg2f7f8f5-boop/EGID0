@@ -20,6 +20,8 @@ after_migrate = "egid_core.install.after_migrate"
 
 # Customer records are owner-scoped; authorized EGID staff use controlled queues.
 permission_query_conditions = {
+    "Version": "egid_core.exports.version_query",
+    "Deleted Document": "egid_core.exports.deleted_query",
     # Frappe lets every Desk account select any User; keep customer accounts need-to-know.
     "User": "egid_core.permissions.user_directory_query",
     "Report": "egid_core.permissions.erpnext_financial_report_query",
@@ -79,6 +81,7 @@ has_permission = {
     "EGID Consultation Payment Receipt": "egid_core.permissions.egid_finance_record_has_permission",
     # Deny customer access to staff timeline entries on customer-readable records.
     "Comment": "egid_core.permissions.egid_comment_has_permission",
+    **dict.fromkeys(("Version", "Deleted Document"), "egid_core.exports.trail_has_permission"),
 }
 
 add_to_apps_screen = [
