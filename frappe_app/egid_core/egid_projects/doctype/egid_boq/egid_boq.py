@@ -10,7 +10,7 @@ WEIGHTS = ("price_weight", "technical_weight", "duration_weight", "warranty_weig
 class EGIDBOQ(ControlledRecord):
     """Quantities that every contractor prices alike. Frozen once issued, so all bids answer the same list."""
 
-    WORKFLOW_FIELDS = ("status", "proposed_bid", "award_reason", "proposed_by", "decided_by", "decided_on", "decision_note")
+    WORKFLOW_FIELDS = ("status", "proposed_bid", "proposed_total", "award_reason", "proposed_by", "decided_by", "decided_on", "decision_note")
 
     def check(self):
         codes = [(row.item_code or "").strip() for row in self.items]
