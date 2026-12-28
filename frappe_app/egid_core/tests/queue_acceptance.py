@@ -262,8 +262,10 @@ class Queues:
             frappe.db.delete("EGID Log Seal")
             frappe.db.commit()
             ends += twice(log_seal.seal_log)
-            most = max(most, self.stored("EGID Log Seal"))
-        self.check("log seal: two runs at the same moment, most seals over the same hours", (True, {"accepted"}), (most <= 1, set(ends)))
+            seals = frappe.get_all("EGID Log Seal", fields=["sealed_from", "sealed_until"], order_by="sealed_until asc")
+            most = max(most, sum(first.sealed_until > second.sealed_from for first, second in zip(seals, seals[1:])))  # the second may seal the seconds after the first
+            print(f"     round {_round + 1}: {[(str(seal.sealed_from), str(seal.sealed_until)) for seal in seals]}")
+        self.check("log seal: two runs at the same moment, seals over the same hours", (0, {"accepted"}, []), (most, set(ends), log_seal.verify_log()["broken"]))
         self.check("log seal: the log matches its seal", [], log_seal.verify_log()["broken"])
 
 

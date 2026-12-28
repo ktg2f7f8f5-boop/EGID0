@@ -293,6 +293,14 @@ jobs:
             bench --site egid.local execute egid_core.tests.tool_acceptance.run
           '
 
+      - name: Nobody opens a governed record or shuts out the owner by changing rights
+        run: |
+          docker exec -u frappe egid-backend bash -lc '
+            export PATH=/usr/local/bin:$PATH
+            cd /home/frappe/frappe-bench
+            bench --site egid.local execute egid_core.tests.rights_acceptance.run
+          '
+
       - name: Install Playwright Chromium
         run: |
           npm install --no-save playwright@1.52.0
