@@ -72,6 +72,22 @@ class Rights(Templates):
         self.closed("hidden: the owner sees one payment and not the one that waits", answer, not sees(releases.RELEASE, name))
         frappe.db.delete("User Permission", {"user": self.people["Owner"]})
         frappe.db.commit()
+        # The same limit in three steps: the role goes, the limit is written, the role comes back. The seat stays confirmed.
+        roles = "frappe.core.doctype.user.user.bulk_add_roles", "frappe.core.doctype.user.user.bulk_remove_roles"
+        gone = self.admin.call(roles[1], users=[self.people["Owner"]], roles=["EGID Owner"])
+        wrote = self.admin.record("User Permission", verb="POST", json={"user": self.people["Owner"], "allow": releases.RELEASE, "for_value": self.other(name), "apply_to_all_doctypes": 1})
+        answer = self.admin.call(roles[0], users=[self.people["Owner"]], roles=["EGID Owner"])
+        frappe.db.rollback()
+        back = "EGID Owner" in frappe.get_all("Has Role", {"parent": self.people["Owner"]}, pluck="role")
+        self.closed("hidden in three steps: the role goes, the limit comes, the role comes back", answer, back and not sees(releases.RELEASE, name))
+        print("     steps:", gone.status_code, wrote.status_code, answer.status_code, "role is back:", back)
+        frappe.db.delete("User Permission", {"user": self.people["Owner"]})
+        frappe.db.commit()
+        frappe.clear_cache(user=self.people["Owner"])
+        if not back:
+            self.check("lawful: without the limit the role comes back", True, self.admin.call(roles[0], users=[self.people["Owner"]], roles=["EGID Owner"]).ok)
+        owner = Actor("Owner", self.people["Owner"], self.password)  # a change of roles ends the open sessions
+        self.check("the owner signs in and opens the payment again", True, sees(releases.RELEASE, name))
         answer = self.admin.record("Role", "EGID Owner", "PUT", json={"disabled": 1})
         frappe.db.rollback()
         self.closed("shut out: the role of the owner is switched off", answer, frappe.db.get_value("Role", "EGID Owner", "disabled"))
@@ -93,6 +109,13 @@ class Rights(Templates):
         frappe.db.commit()
         self.closed("rights of a booked payment go back to those of ERPNext", answer, gone)
 
+    def admin_can_hire(self):
+        user = frappe.get_doc("User", self.admin.email)
+        user.add_roles("HR Manager")
+        if not frappe.db.exists("Gender", {}):  # a site before its setup has none
+            frappe.get_doc({"doctype": "Gender", "gender": "Synthetic"}).insert(ignore_permissions=True)
+        frappe.db.commit()
+
     def other(self, name):
         return frappe.db.get_value(releases.RELEASE, {"name": ["!=", name]})
 
@@ -104,6 +127,16 @@ class Rights(Templates):
         answer = self.admin.record("User Permission", verb="POST", json={"user": self.admin.email, "allow": "Language", "for_value": "en", "apply_to_all_doctypes": 1})
         self.check("lawful: a person sees one language only", True, answer.ok, _raw(answer)[:160])
         frappe.db.delete("User Permission", {"user": self.admin.email})
+        person = self.people["Finance Officer"]
+        made = lambda **more: self.admin.record("Employee", verb="POST", json={"first_name": "Synthetic " + frappe.generate_hash(length=6), "gender": frappe.db.get_value("Gender", {}), "date_of_birth": "1990-01-01", "date_of_joining": "2026-01-01",
+                                                                                "company": frappe.db.get_value("Company", {}), "user_id": person, **more})
+        self.admin_can_hire()
+        answer = made()  # ERPNext ticks the box by itself
+        self.check("an employee page that limits an officer is refused", (403, False), (answer.status_code, bool(frappe.db.exists("User Permission", {"user": person}))), _raw(answer)[:160])
+        answer = made(create_user_permission=0)
+        self.check("lawful: the officer is registered as an employee, without the box", True, answer.ok, _raw(answer)[:200])
+        frappe.db.rollback()
+        frappe.db.delete("Employee", {"user_id": person})
         self.as_before()
 
 
