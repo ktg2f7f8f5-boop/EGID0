@@ -228,7 +228,9 @@ def _refuse_second_sale(deal):
 
 
 @frappe.whitelist(methods=["POST"])
-def complete_deal(name, agreement_reference=None):
+def complete_deal(name, agreement_reference=None, contract_file=None):
+    """The broker's part: the deal waits with its signed contract until somebody else has compared the two."""
+    from egid_core.deal_check import WAITING, take
     _require_brokerage_operator("brokerage_deal_completion")
     _lock_asset_of(name)
     # Serialize completion requests on the deal row. Read the locked current
@@ -242,19 +244,84 @@ def complete_deal(name, agreement_reference=None):
     if not agreement_reference:
         frappe.throw(_("An agreement reference is required to complete a deal."))
     _refuse_second_sale(doc)
-    doc.status = "Completed"
+    doc.contract_hash = take(doc, contract_file)
+    doc.contract_file = contract_file
+    doc.status = WAITING
     doc.agreement_reference = agreement_reference
-    doc.closed_on = frappe.utils.now_datetime()
-    result = _save_workflow_action(doc)
-    mandate = frappe.get_doc("EGID Brokerage Mandate", doc.mandate)
-    mandate.status = "Completed"
-    with preserve_workflow_flags("egid_brokerage_workflow_action"):
-        mandate.save()
-        case = frappe.get_doc("EGID Brokerage Case", doc.brokerage_case)
-        case.status = "Won"
-        case.save()
+    doc.requested_by = frappe.session.user
+    doc.requested_on = frappe.utils.now_datetime()
+    return _save_workflow_action(doc)
 
-    return result
+
+def _waiting_deal(name):
+    """The deal as it is stored now, held until the end of the step."""
+    from egid_core.deal_check import WAITING
+    _lock_asset_of(name)
+    doc = frappe.get_doc("EGID Brokerage Deal", name, for_update=True)
+    if doc.status != WAITING:
+        frappe.throw(_("This deal does not wait for a contract check."))
+    return doc
+
+
+@frappe.whitelist(methods=["GET"])
+def deal_to_check(name):
+    """What has to be compared with the contract, for whoever may confirm this deal."""
+    from egid_core.deal_check import WAITING, require_checker
+    doc = frappe.get_doc("EGID Brokerage Deal", name)
+    if doc.status != WAITING:
+        frappe.throw(_("This deal does not wait for a contract check."))
+    place, _limit = require_checker(doc)
+    mandate = frappe.db.get_value("EGID Brokerage Mandate", doc.mandate, ["mandate_type", "commission_basis", "commission_value", "commission_payer"], as_dict=True)
+    return {**{field: doc.get(field) for field in ("name", "client", "industrial_asset", "agreement_reference", "contract_file", "contract_hash", "requested_by", "requested_on")}, **mandate, "confirmed_as": place}
+
+
+@frappe.whitelist(methods=["POST"])
+def confirm_deal(name, contract_hash, agreement_reference, amount, currency):
+    """The second person's part. Number, amount and currency are written down from the contract itself, and all have to be those of the deal."""
+    from egid_core.deal_check import contract, require_checker
+    from egid_core.governance import refuse_old_page
+    doc = _waiting_deal(name)
+    place, limit = require_checker(doc, held=True)
+    refuse_old_page(doc)
+    if contract_hash != doc.contract_hash or contract(doc, doc.contract_file) != doc.contract_hash:
+        frappe.throw(_("This is not the contract with which the deal was sent. Return the deal and ask for the right file."))
+    if (str(agreement_reference or "").strip(), frappe.utils.flt(amount, 2), currency) != ((doc.agreement_reference or "").strip(), frappe.utils.flt(doc.agreed_amount, 2), doc.currency):
+        frappe.throw(_("The number, the amount or the currency of the contract is not that of the deal. Return the deal with the reason."))
+    _refuse_second_sale(doc)
+    doc.status = "Completed"
+    doc.closed_on = doc.confirmed_on = frappe.utils.now_datetime()
+    doc.confirmed_by, doc.confirmed_as = frappe.session.user, place
+    if limit:
+        doc.limit_rule, doc.limit_amount, doc.limit_currency, doc.limit_from = limit.name, limit.amount, limit.currency, limit.effective_from
+    mandate = frappe.get_doc("EGID Brokerage Mandate", doc.mandate, for_update=True)
+    case = frappe.get_doc("EGID Brokerage Case", doc.brokerage_case, for_update=True)
+    mandate.status, case.status = "Completed", "Won"
+    with preserve_workflow_flags("egid_brokerage_workflow_action", "egid_deal_check", values={"egid_deal_check": doc.name}):
+        for record in (doc, mandate, case):
+            record.save(ignore_permissions=True)  # each of them asks who confirms
+    return {"name": doc.name, "status": doc.status, "confirmed_as": place}
+
+
+@frappe.whitelist(methods=["POST"])
+def return_deal(name, note):
+    """The broker takes the deal back, or whoever checks returns it. Then it can be corrected and sent again."""
+    from egid_core.deal_check import OWNER, VERIFIER
+    from egid_core.security import require_owner_approver, require_verification_officer
+    if not (note or "").strip():
+        frappe.throw(_("Write the reason."))
+    roles = set(frappe.get_roles())
+    if OWNER in roles:
+        require_owner_approver("brokerage_deal_return")
+    elif VERIFIER in roles:
+        require_verification_officer("brokerage_deal_return")
+    else:
+        _require_brokerage_operator("brokerage_deal_return")
+    doc = _waiting_deal(name)
+    doc.status = "Pending"  # and nothing else: whoever returns a deal has not written it, and may compare it again
+    with preserve_workflow_flags("egid_brokerage_workflow_action", "egid_deal_check", values={"egid_deal_check": doc.name}):
+        doc.save(ignore_permissions=True)
+    doc.add_comment("Comment", frappe.utils.escape_html(note))
+    return {"name": doc.name, "status": doc.status}
 
 
 @frappe.whitelist(methods=["POST"])

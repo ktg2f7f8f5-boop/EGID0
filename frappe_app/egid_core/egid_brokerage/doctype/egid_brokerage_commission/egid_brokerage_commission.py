@@ -13,6 +13,8 @@ class EGIDBrokerageCommission(Document):
         mandate = frappe.get_doc("EGID Brokerage Mandate", deal.mandate)
         if deal.status != "Completed" or mandate.status != "Completed":
             frappe.throw(_("Commission snapshots require a completed deal and mandate."))
+        from egid_core.deal_check import require_stands
+        require_stands(deal)
         self.base_amount = deal.agreed_amount
         self.currency = deal.currency
         self.commission_basis = mandate.commission_basis

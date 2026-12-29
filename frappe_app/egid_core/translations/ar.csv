@@ -2583,3 +2583,50 @@ A line of another record cannot be taken into this one.,لا يمكن نقل ب�
 The account Administrator belongs to the server and is not used here. Sign in with your own account.,حساب Administrator خاص بالخادم ولا يستخدم هنا. سجل الدخول بحسابك.
 "Papers of a record about money are private. This file is public or would become so. Upload it again at the record, it is stored as a private file then.","مستندات السجلات المالية خاصة. هذا الملف عام أو سيصبح عامًا. ارفعه من جديد على السجل نفسه، وسيُحفظ كملف خاص."
 "The record got a private copy. The public file {0} itself is still public.","أُضيفت للسجل نسخة خاصة من الملف. الملف العام {0} نفسه ما زال عامًا."
+A decision does not count for the past.,القرار لا يسري على ما مضى.
+A decision stays as it was made. Make a new one.,القرار يبقى كما صدر. أصدر قرارًا جديدًا.
+A mandate is completed only by its confirmed deal.,لا يكتمل التفويض إلا بصفقته المؤكَّدة.
+Amount of the Limit,مبلغ الحد
+Attach the signed contract to this deal as a private file.,أرفق العقد الموقَّع بهذه الصفقة كملف خاص.
+Awaiting Contract Check,في انتظار مطابقة العقد
+Compare with the Contract,مطابقة العقد
+Completed Before the Contract Check Existed,اكتملت قبل وجود مطابقة العقد
+Completion Asked By,طلب الإتمام
+Completion Asked On,تاريخ طلب الإتمام
+Confirm Deal,تأكيد الصفقة
+Confirmed As,صفة المؤكِّد
+Confirmed By,أكّدها
+Confirmed On,تاريخ التأكيد
+Currency of the Limit,عملة الحد
+Decisions of the owner are kept and cannot be deleted.,قرارات المالك محفوظة ولا يمكن حذفها.
+Digest of the Contract,بصمة العقد
+EGID Deal Rule,قرار إتمام الصفقات
+End a Substitute,إنهاء تعيين بديل
+Ended On,تاريخ الانتهاء
+Leave it empty to start now.,اتركه فارغًا ليبدأ الآن.
+Limit,الحد
+Limit Effective From,بداية سريان الحد
+Limit That Counted,الحد الساري وقت التأكيد
+Name a Substitute,تعيين بديل
+"Open the contract, read it, and write what stands in it. Do not copy it from the deal.",افتح العقد واقرأه واكتب ما فيه. لا تنقله من الصفقة.
+Owner,المالك
+Reason for the End,سبب الإنهاء
+Return Deal,إرجاع الصفقة
+Set the Limit,تحديد الحد
+Signed Contract,العقد الموقَّع
+Somebody who did not prepare the deal compares it with the contract and confirms it.,يطابق الصفقة مع العقد ويؤكدها شخص لم يشارك في إعدادها.
+Substitute,البديل
+Substitute of the Owner,بديل المالك
+The confirmation of this deal does not count any more: its contract is missing or was changed.,تأكيد هذه الصفقة لم يعد ساريًا: عقدها مفقود أو تغيّر.
+"The number, the amount or the currency of the contract is not that of the deal. Return the deal with the reason.",رقم العقد أو مبلغه أو عملته لا يطابق الصفقة. أرجِع الصفقة مع ذكر السبب.
+"The owner confirms this deal: its amount reaches the limit, its currency is another one, or no limit is set.",المالك هو من يؤكد هذه الصفقة: مبلغها بلغ الحد، أو عملتها مختلفة، أو لم يُحدَّد حد.
+"The owner decides this with the buttons, not in the form.",يقرر المالك ذلك من الأزرار وليس من النموذج.
+The owner wrote this deal. Only a substitute whom the owner named before the deal was made can confirm it.,المالك كتب هذه الصفقة. لا يؤكدها إلا بديل عيّنه المالك قبل إنشائها.
+The substitute is another person: a verification officer whom you confirmed for money.,البديل شخص آخر: مسؤول تحقق أكّدت حسابه للأموال.
+This deal does not wait for a contract check.,هذه الصفقة لا تنتظر مطابقة العقد.
+"This deal waits for its check or is completed, so it does not change. Take it back first.",هذه الصفقة تنتظر المطابقة أو اكتملت، فلا تتغير. اسحبها أولًا.
+This is not the contract with which the deal was sent. Return the deal and ask for the right file.,هذا ليس العقد الذي أُرسلت به الصفقة. أرجِع الصفقة واطلب الملف الصحيح.
+This substitute has already ended.,انتهى تعيين هذا البديل من قبل.
+Verification Officer,مسؤول التحقق
+Write an amount above zero and its currency.,اكتب مبلغًا أكبر من صفر وعملته.
+Write the reason.,اكتب السبب.

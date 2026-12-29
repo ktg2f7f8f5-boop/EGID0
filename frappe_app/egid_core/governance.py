@@ -18,7 +18,7 @@ GOVERNED = (
     "EGID Document Template", "EGID Site Example", "EGID Site Item", "EGID Site Section", "EGID Site Text", "EGID Store Product",
     "EGID Log Seal", "EGID Contractor", "EGID BOQ", "EGID Contractor Bid", "EGID Project Drawing", "EGID Handover Certificate",
     "EGID Partner Company", "EGID Company Assignment", "EGID Company Message",
-    "EGID AI Assistant", "EGID AI Answer", "EGID Customer Request", "EGID Supplier Change", "EGID Supplier Payment", "EGID Company Bank Change", "EGID Payment Release", "EGID Money Seat", "EGID Deal Link",
+    "EGID AI Assistant", "EGID AI Answer", "EGID Customer Request", "EGID Supplier Change", "EGID Supplier Payment", "EGID Company Bank Change", "EGID Payment Release", "EGID Money Seat", "EGID Deal Link", "EGID Deal Rule",
 )
 # Only states and check marks keep their values. Names, amounts, contacts and notes are never copied here.
 # The exception is KEPT_VALUES: what an assistant is told and how much it may answer keep their full text before and after.

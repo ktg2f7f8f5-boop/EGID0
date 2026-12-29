@@ -56,6 +56,21 @@ if (!window.egidRecordActions) {
     dialog.show();
   });
 
+  // Whoever confirms a deal reads the contract and writes down what stands in it. The server compares that with the deal.
+  const compareContract = (doc) => frappe.call({ method: "egid_core.api.v1.brokerage.deal_to_check", type: "GET", args: { name: doc.name } }).then(({ message }) => {
+    const safe = (value) => frappe.utils.escape_html(String(value ?? ""));
+    const lines = [["Client", message.client], ["Industrial Asset", message.industrial_asset], ["Mandate Type", __(message.mandate_type)], ["Completion Asked By", message.requested_by]];
+    const dialog = new frappe.ui.Dialog({ title: __("Compare with the Contract"), fields: [
+      { fieldtype: "HTML", options: `<p>${__("Open the contract, read it, and write what stands in it. Do not copy it from the deal.")}</p>
+        <p><a href="${encodeURI(message.contract_file)}" target="_blank" rel="noopener">${__("Signed Contract")}</a></p>
+        <ul>${lines.map(([title, value]) => `<li>${__(title)}: <bdi>${safe(value)}</bdi></li>`).join("")}</ul>` },
+      field("agreement_reference", __("Agreement Reference"), "Data"), field("amount", __("Amount"), "Float"), { ...CURRENCY, label: __("Currency"), default: "" }],
+    primary_action_label: __("Confirm Deal"),
+    primary_action: (values) => frappe.call({ method: "egid_core.api.v1.brokerage.confirm_deal", type: "POST", freeze: true, args: { name: doc.name, contract_hash: message.contract_hash, egid_seen: `${doc.doctype}|${doc.name}|${doc.modified}`, ...values } })
+      .then(() => { dialog.hide(); cur_frm.reload_doc(); }) });
+    dialog.show();
+  });
+
   // Both sides of a request in one window. Staff read everything here and pass a waiting message on without leaving it.
   const followConversation = (request) => {
     const dialog = new frappe.ui.Dialog({ title: `${__("Follow the Conversation")} · ${request}`, size: "large", fields: [{ fieldname: "thread", fieldtype: "HTML" }] });
@@ -147,7 +162,10 @@ if (!window.egidRecordActions) {
     ],
     "EGID Brokerage Deal": [
       { label: "Complete Deal", method: "brokerage.complete_deal", roles: BROKER, when: (doc) => doc.status === "Pending",
-        fields: () => [field("agreement_reference", "Agreement Reference", "Data")] },
+        fields: () => [field("agreement_reference", "Agreement Reference", "Data"), field("contract_file", "Signed Contract", "Attach")] },
+      { label: "Compare with the Contract", roles: [...OWNER, ...VERIFIER], when: (doc) => doc.status === "Awaiting Contract Check", run: (doc) => compareContract(doc) },
+      { label: "Return Deal", method: "brokerage.return_deal", roles: [...BROKER, ...OWNER, ...VERIFIER], when: (doc) => doc.status === "Awaiting Contract Check",
+        fields: () => [field("note", "Reason", "Small Text")] },
       { label: "Create Project", method: "projects.create_project_from_brokerage_deal", roles: MANAGER, key: "brokerage_deal", opens: "EGID Project",
         when: (doc) => doc.status === "Completed", needs: "EGID Project", fields: project },
     ],

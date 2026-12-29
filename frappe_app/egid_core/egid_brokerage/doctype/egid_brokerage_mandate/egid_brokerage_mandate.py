@@ -9,9 +9,13 @@ class EGIDBrokerageMandate(Document):
         from egid_core.security import (
             require_brokerage_mandate_approver, require_brokerage_operator,
         )
+        from egid_core.deal_check import is_result_of_check
         roles = set(frappe.get_roles(frappe.session.user))
         previous = self.get_doc_before_save() if not self.is_new() else None
-        if "EGID Brokerage Officer" in roles:
+        if previous and previous.status == "Active" and self.status == "Completed":
+            if not is_result_of_check("mandate", self.name):
+                frappe.throw(_("A mandate is completed only by its confirmed deal."), frappe.PermissionError)
+        elif "EGID Brokerage Officer" in roles:
             require_brokerage_operator("brokerage_mandate_document_workflow")
         elif (
             "System Manager" in roles

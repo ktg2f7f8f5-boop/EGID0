@@ -7,7 +7,7 @@
 Somebody who administers accounts can set the owner's password or give the owner role to an account of their own. All approvals then come from one person.
 So each step of a payment also asks for an `EGID Money Seat`. This holds for owners, finance officers, verification officers and brokers.
 The owner needs it for **every** decision, and finance for commissions and consultations too.
-A broker needs it to send a mandate, accept an offer and complete a deal, not for the daily work.
+A broker needs it to send a mandate, accept an offer and send a deal for [its check](DEAL_CHECK.md), not for the daily work.
 
 ## Reading needs it too
 

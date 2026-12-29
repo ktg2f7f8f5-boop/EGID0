@@ -46,6 +46,7 @@ permission_query_conditions = {
     "Payment Ledger Entry": "egid_core.permissions.erpnext_financial_record_query",
     "Advance Payment Ledger Entry": "egid_core.permissions.erpnext_financial_record_query",
     "EGID Project": "egid_core.permissions.egid_project_query",
+    "EGID Brokerage Deal": "egid_core.deal_check.deal_query",
     "EGID License Compliance Record": "egid_core.permissions.license_compliance_query",
     "EGID Asset Inquiry": "egid_core.permissions.asset_inquiry_query",
     "EGID Service Request": "egid_core.permissions.service_request_query",
@@ -76,6 +77,7 @@ has_permission = {
     "Payment Ledger Entry": "egid_core.permissions.erpnext_financial_record_has_permission",
     "Advance Payment Ledger Entry": "egid_core.permissions.erpnext_financial_record_has_permission",
     "EGID Project": "egid_core.permissions.egid_project_has_permission",
+    "EGID Brokerage Deal": "egid_core.deal_check.deal_has_permission",
     "EGID License Compliance Record": "egid_core.permissions.license_compliance_has_permission",
     "EGID Asset Inquiry": "egid_core.permissions.asset_inquiry_has_permission",
     "EGID Service Request": "egid_core.permissions.service_request_has_permission",
@@ -169,7 +171,7 @@ doc_events = {
                   "after_delete": "egid_core.governance.record_delete"}
         for doctype, handler in {"EGID Service Request": "on_service_request", "EGID Request Message": "on_request_message",
                                  "EGID Project": "on_project", "EGID Asset Inquiry": "on_asset_inquiry",
-                                 "EGID Brokerage Viewing": "on_viewing", "EGID Industrial Asset": "on_asset", "EGID Money Seat": "on_money_seat",
+                                 "EGID Brokerage Viewing": "on_viewing", "EGID Brokerage Deal": "on_deal", "EGID Industrial Asset": "on_asset", "EGID Money Seat": "on_money_seat",
                                  "EGID Partner Company": "on_partner_company", "EGID Company Assignment": "on_company_assignment",
                                  "EGID Company Message": "on_company_message",
                                  **dict.fromkeys(CONTRACTING, "on_contracting"), **dict.fromkeys(MASTER_DATA, "on_master_data")}.items()
@@ -218,6 +220,7 @@ doctype_list_js = {
     "EGID Store Product": "public/js/egid-store-product-list.js",
     "EGID Site Example": "public/js/egid-site-example-list.js",
     "EGID AI Assistant": "public/js/egid-ai-assistant-list.js",
+    "EGID Deal Rule": "public/js/egid-deal-rule-list.js",
 }
 STEPS = "public/js/egid-record-actions.js"
 doctype_js = {

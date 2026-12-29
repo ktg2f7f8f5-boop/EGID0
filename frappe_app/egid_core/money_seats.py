@@ -21,7 +21,7 @@ ROLES = ("EGID Owner", "EGID Finance Officer", "EGID Verification Officer", "EGI
 # Actions of finance and verification that belong to money. The owner needs the seat for every decision.
 STEPS = ("supplier_change_", "supplier_payment_", "company_bank_change_", "payment_release_", "money_", "brokerage_", "consultation_", "service_request_")
 # What a broker does that binds the company. Without it, whoever makes accounts could be the broker and the approver of a mandate at once.
-BROKER_STEPS = ("brokerage_mandate_submission", "brokerage_mandate_return", "brokerage_offer_workflow", "brokerage_deal_completion")
+BROKER_STEPS = ("brokerage_mandate_submission", "brokerage_mandate_return", "brokerage_offer_workflow", "brokerage_deal_completion", "brokerage_deal_return")
 MARK = "egid_signed_in_with_password"
 WRONG_CODES = 5
 

@@ -21,10 +21,11 @@ MONEY = {
     "Payment Entry", "Journal Entry", "Payment Request", "Payment Order", "Purchase Invoice", "Sales Invoice", "POS Invoice", "GL Entry", "Payment Ledger Entry", "Bank Account", "Bank", "Account",
     "Bank Transaction", "Supplier", "Company", "Transaction Deletion Record", "Payment Reconciliation", "Process Payment Reconciliation", "Unreconcile Payment", "Repost Accounting Ledger",
     "Repost Payment Ledger", "Auto Repeat", "EGID Supplier Payment", "EGID Payment Release", "EGID Company Bank Change", "EGID Supplier Change", "EGID Money Seat",
-    "EGID Brokerage Case", "EGID Brokerage Mandate", "EGID Brokerage Offer", "EGID Brokerage Deal", "EGID Brokerage Commission", "EGID Brokerage Payment Receipt", "EGID Consultation Payment Receipt", "EGID Industrial Asset", "EGID Finance Policy", "EGID Service Request"}
+    "EGID Brokerage Case", "EGID Brokerage Mandate", "EGID Brokerage Offer", "EGID Brokerage Deal", "EGID Deal Rule", "EGID Brokerage Commission", "EGID Brokerage Payment Receipt", "EGID Consultation Payment Receipt", "EGID Industrial Asset", "EGID Finance Policy", "EGID Service Request"}
 # The method of our own interface, or the start of its name, and the kind of record that it works on.
 STEPS = {"supplier_payments": "EGID Supplier Payment", "payment_releases": "EGID Payment Release", "company_accounts": "EGID Company Bank Change", "master_data": "EGID Supplier Change", "money_seats": "EGID Money Seat",
-    **dict.fromkeys(("brokerage.submit_mandate", "brokerage.return_mandate", "brokerage.approve_mandate"), "EGID Brokerage Mandate"), "brokerage.transition_offer": "EGID Brokerage Offer", "brokerage.complete_deal": "EGID Brokerage Deal",
+    **dict.fromkeys(("brokerage.submit_mandate", "brokerage.return_mandate", "brokerage.approve_mandate"), "EGID Brokerage Mandate"), "brokerage.transition_offer": "EGID Brokerage Offer", "deal_rules": "EGID Deal Rule",
+    **dict.fromkeys(("brokerage.complete_deal", "brokerage.confirm_deal", "brokerage.return_deal", "projects.create_project_from_brokerage_deal"), "EGID Brokerage Deal"),
     **dict.fromkeys(("assets.publish_asset", "assets.pause_asset", "assets.review_asset", "asset_steps"), "EGID Industrial Asset"),
     **dict.fromkeys(("brokerage.issue_commission", "brokerage.record_commission"), "EGID Brokerage Commission"), **dict.fromkeys(("brokerage.reconcile_commission", "brokerage.review_commission"), "EGID Brokerage Payment Receipt"),
     **dict.fromkeys(("brokerage.transition_brokerage_case", "brokerage.assign_brokerage_case", "brokerage.qualify_brokerage_case"), "EGID Brokerage Case"),

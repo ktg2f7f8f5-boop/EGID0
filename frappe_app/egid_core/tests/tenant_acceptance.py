@@ -1091,8 +1091,16 @@ class Acceptance:
             industrial_asset=asset[1], client=buyer, agreed_amount=5000000, currency="EGP", status="Pending"), outside)["name"])
         commission = new("EGID Brokerage Commission", commission_reference=f"SYN-C-{tag}", deal=deal[1], currency="EGP", status="Pending")
         self.refused("a commission before the deal is complete", commission(self.actors["finance"]))
-        step("the deal is completed", "broker", act(brokerage + "complete_deal", name=deal[1], agreement_reference=f"SYN-A-{tag}"),
-             outside, deal, "Completed")
+        from egid_core.tests.deals import paper, read_from_contract
+        contract_file = paper(deal[1])
+        frappe.db.commit()
+        step("the deal is sent with its contract", "broker", act(brokerage + "complete_deal", name=deal[1], agreement_reference=f"SYN-A-{tag}", contract_file=contract_file),
+             outside, deal, "Awaiting Contract Check")
+        self.refused("a commission before somebody else has confirmed the deal", commission(self.actors["finance"]))
+        if frappe.db.exists("EGID Deal Rule", {"kind": "Limit"}):  # an earlier suite on this site set one. This deal is then above it, and the owner confirms as without a limit
+            self.check("the owner sets a small limit", self.actors["owner"].call("egid_core.api.v1.deal_rules.set_deal_limit", amount=1, currency="EGP", reason="Synthetic").ok)
+        step("the deal is completed", "owner", act(brokerage + "confirm_deal", **read_from_contract(deal[1])),
+             tuple(who for who in everyone if who != "owner"), deal, "Completed")
         self.check("the mandate and the case end with the deal", (state(mandate), state(case)) == ("Completed", "Won"))
         made = step("the commission is recorded", "finance", commission, tuple(who for who in everyone if who != "finance"))
         record = ("EGID Brokerage Commission", made["name"])

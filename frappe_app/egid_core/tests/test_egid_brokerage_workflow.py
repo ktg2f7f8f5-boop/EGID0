@@ -7,6 +7,7 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 
 from egid_core.api.v1 import brokerage
+from egid_core.database_setting import differs
 
 
 class TestEGIDBrokerageWorkflow(FrappeTestCase):
@@ -15,6 +16,7 @@ class TestEGIDBrokerageWorkflow(FrappeTestCase):
         frappe.utils.now_datetime()
         frappe._("Not permitted")
         frappe.get_meta("Error Log")
+        differs()  # asked once for each connection
 
     def _offer(self):
         offer = MagicMock()
@@ -147,22 +149,26 @@ class TestEGIDBrokerageWorkflow(FrappeTestCase):
                 with patch("egid_core.api.v1.brokerage.frappe.db.sql", return_value=[locked]) as sql:
                     with patch("egid_core.api.v1.brokerage.frappe.get_doc", side_effect=[deal, mandate, case]):
                         with patch("egid_core.api.v1.brokerage.frappe.utils.now_datetime", return_value="2026-12-14 20:00:00"):
-                            with (patch("egid_core.api.v1.brokerage._save_workflow_action", return_value={"name": deal.name, "status": "Completed"}) as save_action,
+                            with (patch("egid_core.api.v1.brokerage._save_workflow_action", return_value={"name": deal.name, "status": "Awaiting Contract Check"}) as save_action,
                                   patch("egid_core.api.v1.brokerage._lock_asset_of"),
+                                  patch("egid_core.deal_check.take", return_value="digest") as taken,
                                   patch("egid_core.api.v1.brokerage._refuse_second_sale") as second_sale):  # needs real records: deal_attack_acceptance
-                                result = brokerage.complete_deal(deal.name, "AGREEMENT-001")
+                                result = brokerage.complete_deal(deal.name, "AGREEMENT-001", "/private/files/contract.pdf")
+        taken.assert_called_once_with(deal, "/private/files/contract.pdf")
         second_sale.assert_called_once_with(deal)
 
-        self.assertEqual(result["status"], "Completed")
-        self.assertEqual(deal.status, "Completed")
+        self.assertEqual(result["status"], "Awaiting Contract Check")
+        self.assertEqual(deal.status, "Awaiting Contract Check")
+        self.assertEqual((deal.contract_file, deal.contract_hash, deal.requested_by), ("/private/files/contract.pdf", "digest", "brokerage-workflow-test@example.test"))
         self.assertEqual(deal.agreement_reference, "AGREEMENT-001")
-        self.assertEqual(mandate.status, "Completed")
-        self.assertEqual(case.status, "Won")
+        # Both end only when somebody else has confirmed the deal: test_deal_check and deal_attack_acceptance.
+        self.assertNotEqual(mandate.status, "Completed")
+        self.assertNotEqual(case.status, "Won")
         self.assertIn("FOR UPDATE", sql.call_args.args[0])
         self.assertEqual(sql.call_count, 1)
         save_action.assert_called_once_with(deal)
-        mandate.save.assert_called_once()
-        case.save.assert_called_once()
+        mandate.save.assert_not_called()
+        case.save.assert_not_called()
 
     def test_complete_deal_rejects_stale_pending_orm_snapshot(self):
         deal = MagicMock()

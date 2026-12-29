@@ -326,6 +326,8 @@ def after_migrate():
     report_candidates()
     ensure_erpnext_finance_doc_permissions()
     ensure_store_master_permissions()
+    from egid_core.deal_check import mark_old_once
+    mark_old_once()
     seed_service_catalog_drafts()
     from egid_core.classification import seed_added_activities_once, seed_building_ratios_once, seed_licence_types_once, seed_once
     seed_once()

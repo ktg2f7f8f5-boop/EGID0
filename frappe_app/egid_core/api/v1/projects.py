@@ -509,6 +509,8 @@ def create_project_from_brokerage_deal(brokerage_deal, project_title, project_ty
     deal = frappe.get_doc("EGID Brokerage Deal", brokerage_deal)
     if deal.status != "Completed":
         frappe.throw(_("لا يمكن إنشاء مشروع تنفيذي من صفقة وساطة قبل إتمامها."))
+    from egid_core.deal_check import require_stands
+    require_stands(deal)
     client = frappe.db.get_value(
         "User", deal.client, ["full_name", "email", "mobile_no"], as_dict=True
     ) or {}
