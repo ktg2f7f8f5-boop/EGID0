@@ -469,24 +469,30 @@ class CompanyBanks(Payments):
         frappe.get_doc(doc.doctype, doc.name).submit()
 
     # -- over HTTP -----------------------------------------------------------------------------------------
+    READ_WITH_A_PASSWORD = ("Verification Officer",)  # the check reads the bank data
+
     def _channel(self, channel, actors):
         method = lambda role, step, **more: actors[role].call(f"egid_core.api.v1.company_accounts.{step}", **more)
         said = lambda label, answer: self.check(f"HTTP {label}, refused by the guard", (403, True), (answer.status_code, any(text in _raw(answer) for text in SAID)), _raw(answer))
         names = {}
         for role, actor in actors.items():
             answer = actor.record(banks.CHANGE, verb="POST", json=self.draft())
-            finance = role in ("Finance Officer", "Reviewer", "Accountant")
-            self._said(f"{channel}, {role} writes a request", 200 if finance else 403, answer)
+            finance = role in self.finance()
+            self._said(f"{channel}, {role} writes a request", 200 if finance and channel != "key" else 403, answer)
+            if finance and channel == "key":  # and in a session with the password it goes
+                answer = self.signed_in[role].record(banks.CHANGE, verb="POST", json=self.draft())
+                self._said(f"{role} writes it in a session with the password", 200, answer)
             names[role] = answer.json()["data"]["name"] if answer.ok else None
             for verb, name, more in (("POST", None, {"account_name": "x " + self.key, "bank": "T Bank", "is_company_account": 1, "company": self.company, "account": self.bare_ledger}),
                                      ("PUT", self.second, {"iban": iban()}), ("DELETE", self.second, {})):
                 answer = actor.record("Bank Account", name or "", verb, json=more)
-                if role == "Books" or (role == "Accountant" and answer.status_code == 403 and any(text in _raw(answer) for text in SAID)):
+                if role == "Books" and channel != "key" or (role == "Accountant" and answer.status_code == 403 and any(text in _raw(answer) for text in SAID)):
                     said(f"{channel}, {role} {verb} on the account itself", answer)
                 else:
                     self._said(f"{channel}, {role} {verb} on the account itself", 403, answer)
         if "Books" in actors:
-            said(f"{channel}, Books sets one value", actors["Books"].call("frappe.client.set_value", doctype="Bank Account", name=self.second, fieldname="disabled", value=1))
+            by_guard = (lambda label, answer: self._said(label, 403, answer)) if channel == "key" else said  # with a key the role reads nothing, so Frappe says no first
+            by_guard(f"{channel}, Books sets one value", actors["Books"].call("frappe.client.set_value", doctype="Bank Account", name=self.second, fieldname="disabled", value=1))
             said(f"{channel}, Books renames it", actors["Books"].call("frappe.client.rename_doc", doctype="Bank Account", old_name=self.second, new_name="Z " + self.key))
             answer = actors["Books"].call("erpnext.accounts.doctype.account.account.merge_account", old=self.bare_ledger, new=self.ledger(self.second))
             self.check(f"HTTP {channel}, Books joins two ledgers", True, not answer.ok, f"{answer.status_code} {_raw(answer)}")
@@ -497,7 +503,7 @@ class CompanyBanks(Payments):
                 if role not in (right, "Accountant") and not (step.startswith("submit") and role == "Reviewer"):
                     self._said(f"{channel}, {role} tries to {step.split('_')[0]}", 403, method(role, step, name=name, **more))
             self._said(f"{channel}, a GET for {step.split('_')[0]}", 403, actors[right].call(f"egid_core.api.v1.company_accounts.{step}", "GET", name=name, **more))
-            actors = self._owner_by_password(channel, actors, right, lambda: method(right, step, name=name, **more))
+            actors = self._by_password(channel, actors, right, lambda: method(right, step, name=name, **more))
             self._said(f"{channel}, {right} may {step.split('_')[0]}", 200, method(right, step, name=name, **more))
             if step.startswith("submit"):
                 self._said(f"{channel}, waiting request edited", 403, actors["Finance Officer"].record(banks.CHANGE, name, "PUT", json={"new_account_no": "1"}))
@@ -506,7 +512,7 @@ class CompanyBanks(Payments):
         self.check(f"HTTP {channel}, the account is open and approved after three people", "Approved", account and self.state(account))
         for role in actors:
             answer = actors[role].call("egid_core.api.v1.company_accounts.free_ledgers", "GET", company=self.company)
-            self._said(f"{channel}, {role} asks for free ledgers", 200 if role in ("Finance Officer", "Reviewer", "Accountant") else 403, answer)
+            self._said(f"{channel}, {role} asks for free ledgers", 200 if role in self.finance() and (channel != "key" or actors[role] is self.signed_in[role]) else 403, answer)
             if role not in ("Finance Officer", "Reviewer", "Accountant", "Verification Officer", "Owner", "Read Only Auditor"):
                 self._said(f"{channel}, {role} reads the request", 403, actors[role].record(banks.CHANGE, name))
 

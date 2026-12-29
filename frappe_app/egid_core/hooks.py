@@ -1,3 +1,4 @@
+from egid_core.finance_readers import BANKS, CHANGES
 from egid_core.governance import GOVERNED
 from egid_core.notices import CONTRACTING, MASTER_DATA
 
@@ -20,6 +21,9 @@ after_migrate = "egid_core.install.after_migrate"
 
 # Customer records are owner-scoped; authorized EGID staff use controlled queues.
 permission_query_conditions = {
+    **dict.fromkeys(BANKS, "egid_core.finance_readers.bank_query"),
+    **dict.fromkeys(CHANGES, "egid_core.finance_readers.change_query"),
+    "Prepared Report": "egid_core.finance_readers.stored_report_query",
     "Version": "egid_core.exports.version_query",
     "Deleted Document": "egid_core.exports.deleted_query",
     "Email Queue": "egid_core.exports.mail_query",
@@ -52,6 +56,9 @@ permission_query_conditions = {
     "EGID Expert Availability": "egid_core.permissions.expert_availability_query",
 }
 has_permission = {
+    **dict.fromkeys(BANKS, "egid_core.finance_readers.bank_has_permission"),
+    **dict.fromkeys(CHANGES, "egid_core.finance_readers.change_has_permission"),
+    "Prepared Report": "egid_core.finance_readers.stored_report_has_permission",
     "Email Queue": "egid_core.exports.mail_has_permission",
     "Report": "egid_core.permissions.erpnext_financial_report_has_permission",
     "Sales Invoice": "egid_core.permissions.erpnext_financial_record_has_permission",
@@ -181,7 +188,7 @@ override_whitelisted_methods = {"frappe.core.doctype.user.user.impersonate": "eg
                                  "frappe.twofactor.reset_otp_secret": "egid_core.owner_identity.reset_otp_secret",
                                  "frappe.core.doctype.user.user.update_password": "egid_core.api.v1.money_seats.update_password",
                                  "frappe.core.page.permission_manager.permission_manager.reset": "egid_core.site_code.reset_rights"}
-before_request = ["egid_core.sign_in_guard.set_visitor_address", "egid_core.bot_shield.guard_request", "egid_core.account_sessions.guard_session", "egid_core.exports.guard_exports", "egid_core.templates.guard_templates"]
+before_request = ["egid_core.sign_in_guard.set_visitor_address", "egid_core.bot_shield.guard_request", "egid_core.account_sessions.guard_session", "egid_core.exports.guard_exports", "egid_core.finance_readers.guard_calls", "egid_core.templates.guard_templates"]
 auth_hooks = ["egid_core.bot_shield.guard_api_keys", "egid_core.account_sessions.guard_token"]
 before_job = ["egid_core.account_sessions.guard_job", "egid_core.templates.guard_templates"]
 after_job = ["egid_core.refusals.after_job", "egid_core.account_sessions.after_job"]

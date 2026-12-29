@@ -1,0 +1,258 @@
+import frappe
+import frappe.core.doctype.file.file as file_module
+import frappe.core.doctype.role.role as role_module
+import frappe.utils.user
+from frappe.model.db_query import DatabaseQuery
+from frappe.tests import IntegrationTestCase
+from frappe.utils.password import update_password
+from unittest.mock import patch
+
+from egid_core import finance_readers, money_seats, owner_identity
+from egid_core.security import INTERNAL_ACTOR_ROLES, UNCONFIRMED_AUDITOR, UNCONFIRMED_FINANCE, has_conflicted_egid_roles
+from egid_core.tests.owners import keep_file, seated
+
+
+class TestFinanceReaders(IntegrationTestCase):
+    """The rule itself. Every door over HTTP is in finance_reader_acceptance."""
+
+    def setUp(self):
+        frappe.set_user("Administrator")
+        allowed = patch.dict(frappe.local.conf, throttle_user_limit=100000)  # more people than Frappe lets one make in an hour
+        allowed.start()
+        self.addCleanup(allowed.stop)
+        keep_file(self)
+        self.people = {role: self._user(role) for role in finance_readers.SEATED}
+        self.addCleanup(frappe.set_user, "Administrator")
+
+    def _user(self, *roles):
+        name = frappe.get_doc({"doctype": "User", "email": f"reads-{frappe.generate_hash(length=8)}@egid.test", "first_name": "Demo", "send_welcome_email": 0, "roles": [{"role": role} for role in roles]}).insert(ignore_permissions=True).name
+        update_password(name, "Seat-" + frappe.generate_hash(length=12))
+        return name
+
+    def in_a_request(self, by_password=True):
+        """What a request sees, without one."""
+        for name, value in (("live", True), ("by_password", by_password)):
+            change = patch.object(owner_identity, name, return_value=value)
+            change.start()
+            self.addCleanup(change.stop)
+        owner_identity.forget()
+
+    def roles_as(self, account):
+        frappe.set_user(account)
+        owner_identity.forget()
+        return set(frappe.get_roles())
+
+    def test_a_role_about_money_counts_only_with_a_seat(self):
+        self.in_a_request()
+        for role, account in self.people.items():
+            with self.subTest(role=role):
+                self.assertNotIn(role, self.roles_as(account))
+                frappe.set_user("Administrator")
+                seated(account)
+                self.assertIn(role, self.roles_as(account))
+                frappe.set_user("Administrator")
+                money_seats.store(account, "Awaiting Owner")
+                self.assertNotIn(role, self.roles_as(account))
+
+    def test_a_session_without_the_password_reads_nothing(self):
+        for account in self.people.values():
+            seated(account)
+        self.in_a_request(by_password=False)
+        for role, account in self.people.items():
+            with self.subTest(role=role):
+                self.assertNotIn(role, self.roles_as(account))
+
+    def test_the_name_of_a_confirmed_person_alone_brings_nothing(self):
+        account = self.people[finance_readers.FINANCE]
+        seated(account)
+        self.in_a_request()
+        for person in ("Administrator", self._user("System Manager"), "Guest"):
+            frappe.set_user(person)
+            owner_identity.forget()
+            with self.subTest(person=person):
+                self.assertNotIn(finance_readers.FINANCE, frappe.get_roles(account))
+                self.assertFalse(frappe.has_permission("GL Entry", "read", user=account))
+
+    def test_the_other_names_give_nothing_and_still_exclude(self):
+        for name, role in ((UNCONFIRMED_FINANCE, "EGID Verification Officer"), (UNCONFIRMED_AUDITOR, "EGID Client")):
+            self.assertIn(name, INTERNAL_ACTOR_ROLES)
+            self.assertTrue(has_conflicted_egid_roles({name, role}))
+            self.assertFalse(frappe.db.exists("Role", name))
+            for table in ("DocPerm", "Custom DocPerm", "Has Role"):
+                self.assertFalse(frappe.db.exists(table, {"role": name}))
+
+    def test_the_shared_list_of_roles_is_never_changed(self):
+        roles = ["Desk User", finance_readers.FINANCE]
+        frappe.set_user(self.people[finance_readers.FINANCE])
+        owner_identity.forget()
+        self.assertEqual(finance_readers.without_a_seat(roles, frappe.session.user), ["Desk User", UNCONFIRMED_FINANCE])
+        self.assertEqual(roles, ["Desk User", finance_readers.FINANCE])
+
+    def test_any_error_means_no(self):
+        account = self.people[finance_readers.FINANCE]
+        seated(account)
+        self.in_a_request()
+        frappe.set_user(account)
+        with patch("egid_core.money_seats.confirmed", side_effect=RuntimeError):
+            owner_identity.forget()
+            self.assertNotIn(finance_readers.FINANCE, frappe.get_roles())
+        with patch.object(owner_identity, "by_password", side_effect=RuntimeError):
+            owner_identity.forget()
+            self.assertNotIn(finance_readers.FINANCE, frappe.get_roles())
+
+    def test_searches_by_role_find_only_confirmed_people(self):
+        """Notifications and mails of Frappe look into the table of roles themselves."""
+        role = finance_readers.FINANCE
+        inside, outside = self.people[role], self._user(role)
+        seated(inside)
+        self.in_a_request()
+        for found in (frappe.utils.user.get_users_with_role(role), role_module.get_users(role), role_module.get_info_based_on_role(role, "email", ignore_permissions=True)):
+            self.assertIn(inside, found)
+            self.assertNotIn(outside, found)
+        from egid_core.notices import _staff
+
+        frappe.set_user(self._user("EGID Project Manager"))  # whoever does something that finance is told about
+        self.assertIn(inside, _staff(role))
+        self.assertNotIn(outside, _staff(role))
+
+    def test_a_private_file_opens_only_as_long_as_what_it_belongs_to(self):
+        """Frappe gives a file to whoever made it, for good."""
+        account = self.people[finance_readers.FINANCE]
+        seated(account)
+        made = lambda kind, name: frappe._dict(name="x", owner=account, is_private=1, attached_to_doctype=kind, attached_to_name=name)
+        about, other = made("Report", "GL Entry"), made(None, None)
+        self.in_a_request()
+        frappe.set_user(account)
+        opens = lambda doc: bool(file_module.has_permission(doc, "read", account))
+        self.assertEqual((opens(about), opens(other)), (True, True))
+        frappe.set_user("Administrator")
+        money_seats.store(account, "Awaiting Owner")
+        frappe.set_user(account)
+        frappe.local.role_permissions = {}
+        self.assertEqual((opens(about), opens(other)), (False, True))
+
+    def test_no_stored_report_is_an_empty_list_and_no_error(self):
+        """Frappe asks for `in ()` when no report opens for somebody."""
+        import frappe.core.doctype.prepared_report.prepared_report as stored
+
+        with patch("frappe.utils.user.UserPermissions.get_all_reports", return_value={}):
+            condition = stored.get_permission_query_condition(self._user("Prepared Report User"))
+            self.assertNotIn("in ()", condition)
+            self.assertEqual(frappe.db.sql(f"select name from `tabPrepared Report` where {condition}"), ())
+        with patch("frappe.utils.user.UserPermissions.get_all_reports", return_value={"General Ledger": {}}):
+            self.assertIn("General Ledger", stored.get_permission_query_condition(self._user("Prepared Report User")))
+        self.assertIsNone(stored.get_permission_query_condition("Administrator"))
+
+    def test_a_second_record_for_the_same_file_opens_nothing(self):
+        account = self.people[finance_readers.FINANCE]
+        seated(account)
+        first = frappe.get_doc({"doctype": "File", "file_name": f"x{frappe.generate_hash(length=6)}.csv", "content": "Synthetic " + frappe.generate_hash(), "is_private": 1}).insert(ignore_permissions=True)
+        frappe.db.set_value("File", first.name, {"owner": account, "attached_to_doctype": "Report", "attached_to_name": "GL Entry"})
+        second = frappe._dict(name="y", owner=account, is_private=1, file_url=first.file_url)
+        self.in_a_request()
+        frappe.set_user(account)
+        self.assertTrue(file_module.has_permission(second, "read", account))
+        frappe.set_user("Administrator")
+        money_seats.store(account, "Awaiting Owner")
+        frappe.set_user(account)
+        frappe.local.role_permissions = {}
+        self.assertFalse(file_module.has_permission(second, "read", account))
+        for url in (frappe.utils.get_url(first.file_url), "HTTPS://other.test" + first.file_url, first.file_url.replace("/files/", "//files/"), first.file_url.replace("private", "%70rivate"),
+                    first.file_url.replace("/files/", "/files/./"), "/files/../.." + first.file_url, "http://other.test/files/x/../../" + first.file_url.lstrip("/")):
+            for private in (1, 0):
+                with self.subTest(url=url, private=private):
+                    self.assertFalse(file_module.has_permission(frappe._dict(second, file_url=url, is_private=private), "read", account))
+        self.assertTrue(file_module.has_permission(frappe._dict(second, file_url="/files/logo.png", is_private=0), "read", account))
+
+    def test_a_paper_of_money_whose_record_is_gone_stays_shut(self):
+        account = self.people[finance_readers.FINANCE]
+        self.in_a_request()
+        frappe.set_user(account)
+        for kind in ("Journal Entry", "Sales Order", "Bank Statement Import Log", "Prepared Report"):
+            with self.subTest(kind):
+                self.assertFalse(file_module.has_permission(frappe._dict(name="x", owner=account, is_private=1, attached_to_doctype=kind, attached_to_name="gone"), "read", account))
+
+    def test_every_kind_of_the_accounting_module_has_an_answer(self):
+        """A new version of ERPNext may bring a new one. Then this fails until somebody decides."""
+        hooks = frappe.get_hooks("permission_query_conditions"), frappe.get_hooks("has_permission")
+        kinds = set(frappe.get_all("DocType", {"module": "Accounts", "istable": 0, "custom": 0}, pluck="name"))
+        self.assertGreater(len(kinds), 70)
+        self.assertEqual(sorted(kind for kind in kinds if kind not in finance_readers.OPEN and not all(kind in asked for asked in hooks)), [])
+        self.assertFalse(set(finance_readers.OPEN) & set(finance_readers.BANKS))
+        self.in_a_request()
+        frappe.set_user(self._user("System Manager", "Sales Manager", "Purchase Manager"))
+        owner_identity.forget()
+        self.assertEqual([kind for kind in finance_readers.BANKS if frappe.has_permission(kind, "read", doc=frappe.new_doc(kind))], [])
+        self.assertEqual([kind for kind in finance_readers.BANKS if "1=0" not in (DatabaseQuery(kind).get_permission_query_conditions() or "")], [])
+
+    def test_a_question_about_a_whole_kind_gets_the_same_answer(self):
+        """ERPNext asks it before it adds up the invoices of a customer or a supplier."""
+        from erpnext.accounts.party import get_dashboard_info
+
+        account = self._user("Accounts User", "Purchase User", "Sales User")
+        kinds = ("Sales Invoice", "Purchase Invoice", "Payment Entry", "GL Entry", "Bank Account")
+        self.in_a_request()
+        frappe.set_user(account)
+        owner_identity.forget()
+        self.assertEqual([kind for kind in kinds if frappe.has_permission(kind, "read")], [])
+        self.assertIsNone(get_dashboard_info("Supplier", "Synthetic"))
+        self.assertIsNone(get_dashboard_info("Customer", "Synthetic"))
+        self.assertTrue(frappe.has_permission("Item", "read"))
+        frappe.set_user("Administrator")
+        seated(account)
+        frappe.set_user(account)
+        owner_identity.forget()
+        self.assertEqual([kind for kind in kinds if not frappe.has_permission(kind, "read")], [])
+
+    def test_work_is_given_to_a_confirmed_person_of_finance(self):
+        """Whoever plans a project sees what the other person is. That lends the planner nothing."""
+        from egid_core.security import validate_project_assignee
+
+        account = self.people[finance_readers.FINANCE]
+        seated(account)
+        self.in_a_request()
+        frappe.set_user(self._user("EGID Project Manager"))
+        owner_identity.forget()
+        self.assertEqual(validate_project_assignee(account, {"EGID Finance Officer"}), account)
+        self.assertNotIn(finance_readers.FINANCE, frappe.get_roles(account))
+        frappe.set_user("Administrator")
+        money_seats.store(account, "Awaiting Owner")
+        frappe.set_user(self._user("EGID Project Manager"))
+        owner_identity.forget()
+        with self.assertRaises(frappe.PermissionError):
+            validate_project_assignee(account, {"EGID Finance Officer"})
+
+    def test_a_second_role_does_not_help_whoever_has_no_seat(self):
+        from egid_core.permissions import _has_separated_compliance_role
+        from egid_core.security import restrict_file_upload
+
+        self.assertTrue(_has_separated_compliance_role({"EGID Project Manager"}))
+        for role in (UNCONFIRMED_FINANCE, UNCONFIRMED_AUDITOR):
+            self.assertFalse(_has_separated_compliance_role({"EGID Project Manager", role}))
+        self.in_a_request()
+        frappe.set_user(self.people["EGID Read Only Auditor"])
+        owner_identity.forget()
+        with self.assertRaises(frappe.PermissionError):
+            restrict_file_upload(frappe._dict())
+
+    def test_a_function_counts_and_not_the_name_that_was_used(self):
+        self.assertTrue(finance_readers.about_money("erpnext.accounts.utils.get_account_balances_coa"))
+        self.assertTrue(finance_readers.about_money("erpnext.setup.doctype.email_digest.email_digest.get_balance_on"))
+        self.assertTrue(finance_readers.about_money("Bank Account/get_closing_balance_as_per_statement"))
+        self.assertTrue(finance_readers.about_money("Payment Entry/get_party_details"), "the same name as a harmless one, and it answers with a balance")
+        self.assertTrue(finance_readers.about_money("erpnext.selling.doctype.customer.customer.send_emails"))
+        self.assertTrue(finance_readers.about_money("Customer/send_emails"))
+        self.assertTrue(finance_readers.about_money("Bank Account/no_such_function"))
+        self.assertFalse(finance_readers.about_money("ToDo/no_such_function"))
+        self.assertTrue(finance_readers.about_money("erpnext.accounts.no_such_function"))
+        for name in ("frappe.client.get_list", "egid_core.api.v1.bootstrap.get_context", "login", "erpnext.accounts.doctype.accounting_dimension.accounting_dimension.get_dimensions",
+                     "erpnext.accounts.doctype.accounting_dimension.accounting_dimension.get_dimensions_for_user", "erpnext.accounts.party.get_party_details", "erpnext.accounts.utils.get_fiscal_year"):
+            self.assertFalse(finance_readers.about_money(name), name)
+
+    def test_nobody_is_confirmed_by_the_version_itself(self):
+        """The seats are asked for and confirmed one by one, by the owner."""
+        before = frappe.db.count(money_seats.SEAT, {"status": "Confirmed"})
+        owner_identity.report_candidates()
+        self.assertEqual(frappe.db.count(money_seats.SEAT, {"status": "Confirmed"}), before)
+        for account in self.people.values():
+            self.assertFalse(money_seats.confirmed(account))

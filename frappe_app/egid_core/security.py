@@ -1,6 +1,8 @@
 """Centralized separation-of-duties guards and security-denial audit events."""
 from functools import wraps
 
+from contextlib import contextmanager
+
 import frappe
 from frappe import _
 
@@ -20,8 +22,9 @@ FINANCE_READ_CONFLICT_ROLES = {
     "EGID Brokerage Officer", "EGID Read Only Auditor",
 }
 UNCONFIRMED = "EGID Owner Unconfirmed"  # what EGID Owner turns into without a confirmed owner behind it, see egid_core.owner_identity
+UNCONFIRMED_FINANCE, UNCONFIRMED_AUDITOR = "EGID Finance Officer Unconfirmed", "EGID Read Only Auditor Unconfirmed"  # the same, see egid_core.finance_readers
 INTERNAL_ACTOR_ROLES = {
-    UNCONFIRMED,
+    UNCONFIRMED, UNCONFIRMED_FINANCE, UNCONFIRMED_AUDITOR,
     "System Manager", "EGID Owner", "EGID Finance Officer",
     "EGID Project Manager", "EGID Verification Officer",
     "EGID Brokerage Officer", "EGID Read Only Auditor",
@@ -55,6 +58,16 @@ def _roles_for(user):
     if not user or user == "Guest":
         return set()
     return set(frappe.get_roles(user))
+
+
+@contextmanager
+def as_they_are():
+    """What other people are, to give them work or to tell them something. A question of somebody else is otherwise answered as if they had no seat."""
+    before, frappe.local.egid_task = getattr(frappe.local, "egid_task", None), True
+    try:
+        yield
+    finally:
+        frappe.local.egid_task = before
 
 
 CLIENT_CONFLICT_ROLES = {
@@ -183,6 +196,8 @@ def require_finance_operator(action="finance_operation"):
     """Only a dedicated Finance Officer account may execute finance operations."""
     user = frappe.session.user
     roles = _roles_for(user)
+    if UNCONFIRMED_FINANCE in roles and not has_conflicted_egid_roles(roles):
+        _seated(action)  # says what is missing
     if (
         user in {"Guest", "Administrator"}
         or "EGID Finance Officer" not in roles
@@ -328,7 +343,8 @@ def validate_project_assignee(user, allowed_roles, action="project_assignment"):
     """Validate an enabled assignee with one non-conflicted EGID identity."""
     if not user:
         return None
-    roles = _roles_for(user)
+    with as_they_are():
+        roles = _roles_for(user)
     if (
         user in {"Guest", "Administrator"}
         or not frappe.db.exists("User", user)
@@ -366,7 +382,7 @@ def restrict_file_upload(doc, method=None):
     internal = frappe.get_cached_value("User", user, "user_type") == "System User"
     if not internal or roles.intersection(EXTERNAL_ACTOR_ROLES):
         _deny("file_upload", user, roles, "external_upload_disabled")
-    if "EGID Read Only Auditor" in roles:
+    if roles & {"EGID Read Only Auditor", UNCONFIRMED_AUDITOR}:
         _deny("file_upload", user, roles, "read_only_role")
 
 

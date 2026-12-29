@@ -1,0 +1,20 @@
+# Stage 22: who reads money
+
+**Date:** 29 December 2026 (UTC). **State:** IMPLEMENTED, tested by ourselves and read by somebody who did not write it. That is no independent check. Not ready for production.
+
+Money is read, printed and taken out by the owner, and by people of finance and audit whom the owner confirmed. A role alone opens nothing. The rule: [money seats](../security/MONEY_SEATS.md).
+
+| What is asked | Where it is tested |
+|---|---|
+| Records, lists, reports, cards and charts, exports, the template of an import, print and PDF, functions of the books, both versions of the interface and the old address | `finance_reader_acceptance`, `doors`: each door opens for somebody who is confirmed, and for nobody else |
+| Whoever writes another person's name into the question | `named` |
+| The seat ends while a session is open. A key, a token | `ended` |
+| Stored reports, exported files, papers of a record, and a second record for the same file | `ready` |
+| Scheduled reports | `jobs` |
+| A confirmation put back in the database, moved to another account, or a password set by somebody else | `forged` |
+| The role given in the account, to many at once, by a profile, or as a row in the database | `given` |
+| A payment goes its whole way with confirmed people, and everybody else works on | `lawful` |
+
+**Tests that changed, because the rule is stricter now.** In `payment_acceptance`, `company_bank_acceptance` and `money_attack_acceptance` people of finance used an API key for some steps. With a key they are refused now, that is checked, and the step goes on in a session with the password. No check was taken out.
+
+**Update:** no migration confirms anybody. After `bench migrate` the server says how many people of finance and audit wait. The owner confirms them one by one. Until then they read no money.

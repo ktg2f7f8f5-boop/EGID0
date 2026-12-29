@@ -4,6 +4,12 @@ from frappe.tests.utils import FrappeTestCase
 
 EACH = ("before_request", "after_request", "auth_hooks", "before_login", "on_login", "on_session_creation", "before_job", "after_job")
 NAMED = ("has_permission", "permission_query_conditions", "override_whitelisted_methods", "override_doctype_class")
+BANKS = (
+    "Bank", "Bank Account", "Bank Account Balance", "Bank Clearance", "Bank Guarantee", "Bank Reconciliation Tool", "Bank Statement Import", "Bank Statement Import Log", "Bank Transaction Rule",
+    "Account Closing Balance", "Bisect Accounting Statements", "Bisect Nodes", "Budget", "Cashier Closing", "Dunning", "Exchange Rate Revaluation", "Invoice Discounting", "Journal Entry Template",
+    "Ledger Health", "Ledger Merge", "Loyalty Point Entry", "Opening Invoice Creation Tool", "Party Link", "Payment Order", "Payment Reconciliation", "Period Closing Voucher", "POS Closing Entry",
+    "POS Invoice", "POS Invoice Merge Log", "POS Opening Entry", "Process Deferred Accounting", "Process Payment Reconciliation", "Process Payment Reconciliation Log", "Process Period Closing Voucher",
+    "Process Statement Of Accounts", "Process Subscription", "Repost Accounting Ledger", "Repost Payment Ledger", "Share Transfer", "Shareholder", "Subscription", "Unreconcile Payment")
 TELL = ("governance.", "notices.", "site_content.")  # the log and the notices have their own test
 # guard: where it stands
 GUARDS = {
@@ -29,6 +35,13 @@ GUARDS = {
     "exports.mail_query": "permission_query_conditions Email Queue",
     "exports.trail_has_permission": "has_permission Version, has_permission Deleted Document",
     "exports.version_query": "permission_query_conditions Version",
+    "finance_readers.bank_has_permission": ", ".join(f"has_permission {kind}" for kind in BANKS),
+    "finance_readers.bank_query": ", ".join(f"permission_query_conditions {kind}" for kind in BANKS),
+    "finance_readers.change_has_permission": "has_permission EGID Company Bank Change, has_permission EGID Supplier Change",
+    "finance_readers.change_query": "permission_query_conditions EGID Company Bank Change, permission_query_conditions EGID Supplier Change",
+    "finance_readers.guard_calls": "before_request",
+    "finance_readers.stored_report_has_permission": "has_permission Prepared Report",
+    "finance_readers.stored_report_query": "permission_query_conditions Prepared Report",
     "http_headers.apply": "after_request",
     "master_data.guard_bank": "Bank before_rename",
     "master_data.guard_bank_account": "Bank Account validate",

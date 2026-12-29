@@ -647,7 +647,10 @@ def assign_project_domain_owner(project, domain, user):
     role, fieldname = assignments[domain]
     if not frappe.db.exists("User", user) or not frappe.db.get_value("User", user, "enabled"):
         frappe.throw(_("المستخدم المحدد غير موجود أو حسابه غير نشط."))
-    if role not in set(frappe.get_roles(user)):
+    from egid_core.security import as_they_are
+    with as_they_are():
+        held = set(frappe.get_roles(user))
+    if role not in held:
         frappe.throw(_("المستخدم لا يحمل الدور المطلوب لهذا الإسناد."))
     doc = _get_project(project)
     setattr(doc, fieldname, user)

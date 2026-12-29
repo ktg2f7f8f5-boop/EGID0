@@ -17,7 +17,7 @@ from egid_core.database_setting import require_safe_database
 from egid_core.owner_identity import REPLACED
 
 SEAT = "EGID Money Seat"
-ROLES = ("EGID Owner", "EGID Finance Officer", "EGID Verification Officer", "EGID Brokerage Officer")
+ROLES = ("EGID Owner", "EGID Finance Officer", "EGID Verification Officer", "EGID Brokerage Officer", "EGID Read Only Auditor", "Accounts User", "Accounts Manager", "Auditor")
 # Actions of finance and verification that belong to money. The owner needs the seat for every decision.
 STEPS = ("supplier_change_", "supplier_payment_", "company_bank_change_", "payment_release_", "money_", "brokerage_", "consultation_", "service_request_")
 # What a broker does that binds the company. Without it, whoever makes accounts could be the broker and the approver of a mandate at once.
@@ -103,7 +103,7 @@ def store(account, status, **values):
 
     require_safe_database("money_seat")
     if not frappe.db.get_value("User", account, "name", for_update=True) or not money_roles(account):
-        frappe.throw(_("This account has no role that approves or pays money."))
+        frappe.throw(_("This account has no role that approves, pays or reads money."))
     if owner_identity.OWNER in money_roles(account) and account != owner_identity.owner():
         frappe.throw(_("There is one owner, and only whoever holds the server names another one."), frappe.PermissionError)
     with preserve_workflow_flags("egid_contracting_action"):

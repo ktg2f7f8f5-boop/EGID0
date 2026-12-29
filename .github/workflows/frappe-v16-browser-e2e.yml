@@ -261,6 +261,14 @@ jobs:
             bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.export_acceptance.run
           '
 
+      - name: Only the owner and people whom the owner confirmed read money, through each door
+        run: |
+          docker exec -u frappe egid-backend bash -lc '
+            export PATH=/usr/local/bin:$PATH
+            cd /home/frappe/frappe-bench
+            bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.finance_reader_acceptance.run
+          '
+
       - name: Nothing works in somebody else's name, neither an assistant nor a report by e-mail
         run: |
           docker exec -u frappe egid-backend bash -lc '
