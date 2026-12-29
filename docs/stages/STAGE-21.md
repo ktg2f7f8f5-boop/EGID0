@@ -11,7 +11,7 @@ The price that the owner approves is the price that stays on the bid.
 | The bill keeps the price that was proposed, visible to the owner. Another price on the bid stops the approval, on record | `contracting.py`, `decide_award` | `test_the_owner_approves_no_other_price_…` |
 | One contractor has one bid on a bill, also when two people write it down at the same moment | `egid_contractor_bid.py` | `test_one_contractor_has_one_bid_…` |
 | A line of a bid or a bill is written with its record, and never by itself. This counts for the lines of all our records | `controlled_record.py`, `line_alone` | `test_a_line_is_written_with_its_record_only` |
-| A record is saved with its own lines and new ones, never with a line of another record. This counts for every record of the site, a draft or a submitted one | `controlled_record.py`, `lines_of_another` | `test_a_line_stays_in_its_record`, `test_the_role_of_a_person_stays_with_the_person`, `test_a_submitted_record_takes_no_line_either` |
+| A record is saved with its own lines and new ones, never with a line of another record. This counts for every record of the site, when it is saved, submitted, changed after that or cancelled | `controlled_record.py`, `lines_of_another` | `test_a_line_stays_in_its_record`, `test_the_role_of_a_person_stays_with_the_person`, `test_no_step_of_a_record_takes_the_line_of_another` |
 | Work before the award goes on as it was | | `test_an_ordinary_change_before_the_award_still_works` |
 
 The tests ran on the code before the repair. Two steps at the same moment can refuse one of them (409), and that one is asked again. No older test was changed.
