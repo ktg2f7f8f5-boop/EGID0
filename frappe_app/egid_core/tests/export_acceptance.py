@@ -33,7 +33,7 @@ class Exports(Takeovers):
         self.count += 1
         if expected != actual:
             self.open.append(label)
-        print("ok  " if expected == actual else "OPEN", label, "->", actual, detail, flush=True)
+        print("ok  " if expected == actual else "OPEN", label, flush=True)  # not what was answered
 
     def attempt(self, label, answer, harm):
         """Refused by our rule, no harm, and in the record of refusals."""

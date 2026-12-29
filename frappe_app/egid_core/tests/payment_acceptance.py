@@ -430,7 +430,7 @@ class Payments:
         self.count += 1
         if got != wanted:
             self.failed.append(label)
-        print("ok  " if got == wanted else "OPEN", label, "->", got, why, flush=True)
+        print("ok  " if got == wanted else "OPEN", label, flush=True)  # not what was answered
 
     def run_cases(self):
         for label, wanted, way in self.cases():
