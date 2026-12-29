@@ -153,7 +153,11 @@ def mark_old_once():
     """after_migrate. What was completed without a check is marked once and not changed otherwise."""
     if frappe.db.get_default("egid_old_deals_marked"):
         return
-    frappe.db.sql(f"update `tab{DEAL}` set {UNCHECKED} = 1 where status = 'Completed' and ifnull(confirmed_by, '') = ''")
+    from egid_core.governance import _write
+
+    for name in frappe.get_all(DEAL, {"status": "Completed", "confirmed_by": ["is", "not set"], UNCHECKED: 0}, pluck="name", limit=0):
+        frappe.db.set_value(DEAL, name, UNCHECKED, 1, update_modified=False)
+        _write(frappe._dict(doctype=DEAL, name=name), "State changed", {UNCHECKED: [0, 1]})
     frappe.db.set_default("egid_old_deals_marked", str(now_datetime()))
 
 

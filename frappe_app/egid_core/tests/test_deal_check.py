@@ -117,9 +117,30 @@ class TestDealCheck(IntegrationTestCase):
         deal_check.mark_old_once()
         self.assertEqual([row[0] for row in read()], [1, 0, 0])
         self.assertEqual([row[1:] for row in read()], [row[1:] for row in old])
+        self.assertEqual([frappe.db.count("EGID Governance Log", {"record_type": deal_check.DEAL, "record_name": name}) for name in names], [1, 0, 0], "each mark has its line")
         frappe.db.sql(f"update `tab{deal_check.DEAL}` set {deal_check.UNCHECKED} = 0 where name = %s", names[0])
         deal_check.mark_old_once()
         self.assertEqual(read()[0][0], 0, "marked once, and never again")
+
+    def test_a_verification_officer_sees_what_waits_and_what_they_confirmed(self):
+        names = {}
+        for label, status, confirmed_by in (("pending", "Pending", None), ("waiting", deal_check.WAITING, None), ("own", "Completed", self.verifier), ("other", "Completed", self.owner)):
+            names[label] = frappe.generate_hash(length=12)
+            frappe.db.sql(f"insert into `tab{deal_check.DEAL}` (name, status, confirmed_by, deal_reference) values (%s, %s, %s, %s)", (names[label], status, confirmed_by, names[label]))
+        for person, wanted in ((self.verifier, {"waiting", "own"}), (self.owner, set(names))):
+            frappe.set_user(person)
+            listed = set(frappe.get_list(deal_check.DEAL, {"name": ["in", list(names.values())]}, pluck="name"))
+            self.assertEqual({label for label in names if names[label] in listed}, wanted)
+            self.assertEqual({label for label in names if deal_check.deal_has_permission(frappe.get_doc(deal_check.DEAL, names[label]))}, wanted)
+
+    def test_a_seat_that_ended_since_the_page_was_opened_does_not_confirm(self):
+        self.rule(deal_rules.set_deal_limit, 100, "EGP", "Synthetic")
+        frappe.set_user(self.verifier)
+        with patch("egid_core.security.require_verification_officer"):  # as the request saw it when it began
+            self.assertEqual(deal_check.require_checker(self.deal(1), held=True)[0], "Verification Officer")
+            frappe.db.sql("update `tabEGID Money Seat` set status = 'Closed' where account = %s", self.verifier)
+            with self.assertRaises(frappe.PermissionError):
+                deal_check.require_checker(self.deal(1), held=True)
 
     def test_only_the_owner_decides_and_a_decision_stays(self):
         for person in (self.verifier, self.broker):
