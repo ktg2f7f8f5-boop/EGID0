@@ -61,10 +61,23 @@ class TestFinanceReaders(IntegrationTestCase):
         seated(account)
         owner_identity.forget()
         self.assertTrue(finance_readers.seated(account))
-        money_seats.store(account, "Awaiting Owner")
         now = finance_readers.time.monotonic()
-        with patch.object(finance_readers.time, "monotonic", return_value=now + 6):
-            self.assertFalse(finance_readers.seated(account))
+        with patch.object(money_seats, "confirmed", return_value=False):  # as another connection has stored it
+            self.assertTrue(finance_readers.seated(account))
+            with patch.object(finance_readers.time, "monotonic", return_value=now + 6):
+                self.assertFalse(finance_readers.seated(account))
+
+    def test_menus_are_made_anew_when_the_same_person_comes_with_or_without_a_seat(self):
+        """Asked before every request, because Frappe keeps them for the person and not for the session."""
+        account = self.people[finance_readers.FINANCE]
+        self.addCleanup(frappe.cache.delete_value, f"egid:reads:{account}")
+        frappe.set_user(account)
+        request = frappe._dict(path="/api/method/ping")
+        with patch.object(frappe.local, "request", request, create=True), patch.object(frappe.local, "form_dict", frappe._dict()), patch.object(frappe, "clear_cache") as cleared:
+            for reads, times in ((False, 1), (False, 1), (True, 2), (True, 2), (False, 3)):
+                with patch.object(finance_readers, "confirmed_reader", return_value=reads):
+                    finance_readers.guard_calls()
+                self.assertEqual(cleared.call_count, times)
 
     def test_our_own_rule_for_a_stored_report(self):
         """Frappe and the site have rules of their own before this one, so it is asked by itself."""
