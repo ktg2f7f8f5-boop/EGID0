@@ -486,7 +486,7 @@
    "dependencies": [
     "REQ-034"
    ],
-   "risk": "Only Administrator can open one today",
+   "risk": "Whoever may act as somebody else can open one. Administrator no longer signs in",
    "next_action": "Independent review of the code",
    "acceptance_criteria": "Stopping any account of the chain ends the session"
   },

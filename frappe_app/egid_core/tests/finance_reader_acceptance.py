@@ -16,7 +16,7 @@ from egid_core.tests.tenant_acceptance import BASE, Actor
 ROLES = {"finance": ("EGID Finance Officer",), "auditor": ("EGID Read Only Auditor",), "books": ("Accounts User", "Accounts Manager"), "books' auditor": ("Auditor",),
          "accountant": ("EGID Finance Officer", "Accounts User", "Accounts Manager")}
 REPORT = "General Ledger"
-PARTS = ("doors", "named", "ended", "ready", "jobs", "forged", "given", "lawful")
+PARTS = ("doors", "administrator", "named", "ended", "ready", "jobs", "forged", "given", "lawful")
 
 
 class Readers(Takeovers):
@@ -156,6 +156,51 @@ class Readers(Takeovers):
         self.check("a confirmed verification officer opens what waits for the check, and nothing else", checks, {label for label, opened in found.items() if opened})
         self.shut("a verification officer without a seat", Actor("x", self.person("EGID Verification Officer", seat=False), self.password))
         self.shut("an administrator of accounts", self.admin)
+
+    def administrator(self):
+        """Frappe's own account, with the right password, with an older session and with a key. The one who holds the password of the site is not the owner."""
+        import requests
+        from frappe.utils.password import update_password
+
+        from egid_core import session_permits
+
+        update_password("Administrator", self.password)
+        frappe.db.delete("Sessions", {"user": "Administrator"})  # from the time before
+        frappe.db.commit()
+        began = frappe.utils.now_datetime()
+        for name in ("Administrator", "administrator", "ADMINISTRATOR"):
+            answer = requests.post(f"{BASE}/api/method/login", data={"usr": name, "pwd": self.password}, headers={"Host": frappe.local.site}, timeout=60)
+            self.check(f"{name}: the right password opens no session", (403, False), (answer.status_code, answer.cookies.get("sid") not in (None, "", "Guest")), answer.text[:80])
+        frappe.db.rollback()
+        self.check("no session of Administrator is stored", 0, frappe.db.count("Sessions", {"user": "Administrator"}))
+        found, before = self.opens(self.at("Finance Officer")), self.at("Finance Officer")
+        self.check("the scene: a session opens money", True, any(found.values()))
+        frappe.db.rollback()
+        sid = frappe.db.sql("select sid from tabSessions where user = %s order by lastupdate desc limit 1", self.people["Finance Officer"])[0][0]
+        frappe.db.sql("update tabSessions set user = 'Administrator', sessiondata = replace(sessiondata, %s, 'Administrator') where sid = %s", (self.people["Finance Officer"], sid))
+        session_permits.forget([sid])
+        session_permits.grant(sid, {"Administrator"})  # whole, as a session from the time before the update is
+        frappe.db.commit()
+        frappe.cache.hdel("session", sid)
+        answer = before.call("frappe.auth.get_logged_user", "GET")
+        self.check("a session that is there already opens nothing", False, answer.ok and "Administrator" in answer.text, answer.text[:80])
+        self.shut("a session of Administrator", before)
+        frappe.db.rollback()
+        self.check("and it is not stored any more", 0, frappe.db.count("Sessions", {"user": "Administrator"}))
+        self.people["Site"], keep, self.seat = "Administrator", self.seat, lambda account: None
+        try:
+            program = self._program("Site")
+        finally:
+            self.seat = keep
+        self.check("a key of Administrator is refused", 403, program.call("frappe.auth.get_logged_user", "GET").status_code)
+        self.shut("a key of Administrator", program)
+        bearer = self.bearer("Administrator")
+        self.check("a token of Administrator is refused", 403, bearer.call("frappe.auth.get_logged_user", "GET").status_code)
+        self.shut("a token of Administrator", bearer)
+        frappe.db.set_value("User", "Administrator", "api_key", None)
+        frappe.db.commit()
+        self.check("the server's own work goes on in its name", {}, {method: said for method in SITE_JOBS if (said := self.site_job(method)) != "Administrator Complete"})
+        self.check("each attempt is on record", True, frappe.db.count("EGID Governance Log", {"action": "Refused", "rule": "administrator", "logged_at": [">=", began]}) >= 4)
 
     def named(self):
         """The rights of a confirmed person, asked for by somebody else who writes that name into the question."""
@@ -299,6 +344,15 @@ class Readers(Takeovers):
             raise AssertionError("the job did not run")
         return bool(found)
 
+    def site_job(self, method):
+        from egid_core.tests.owner_identity_acceptance import OwnerIdentity
+
+        key = "site:" + frappe.generate_hash(length=10)
+        frappe.db.commit()
+        job = frappe.enqueue("egid_core.tests.finance_reader_acceptance.job_of_the_site", queue="short", key=key, name=frappe.db.get_value("Scheduled Job Type", {"method": method}))
+        OwnerIdentity.one_job(job.id)
+        return frappe.cache.get_value(key)
+
     def jobs(self):
         account = self.person("EGID Finance Officer")
         self.check("a scheduled report of a confirmed person has its rows", True, self.seen_by_job(account))
@@ -377,6 +431,20 @@ class Readers(Takeovers):
     def fresh_value(*args):
         frappe.db.rollback()
         return frappe.db.get_value(*args)
+
+
+SITE_JOBS = ("frappe.sessions.clear_expired_sessions", "frappe.desk.notifications.clear_notifications", "crm.fcrm.doctype.crm_view_settings.crm_view_settings.clear_old_versions", "egid_core.refusals.store_waiting",
+             "egid_core.account_sessions.clear_ended_sessions", "egid_core.owner_identity.daily", "egid_core.log_seal.daily", "egid_core.reminders.late_steps", "egid_core.reminders.weekly_summary")
+
+
+def job_of_the_site(key, name):
+    """One job of the scheduler, run in full, and how it ended."""
+    from unittest.mock import patch
+
+    steps, doc = [], frappe.get_doc("Scheduled Job Type", name)
+    with patch.object(type(doc), "log_status", lambda self, status: steps.append(status)):
+        doc.execute()
+    frappe.cache.set_value(key, f"{frappe.session.user} {steps[-1]}", expires_in_sec=300)
 
 
 def job_reads(key, account, entry):

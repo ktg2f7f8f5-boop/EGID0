@@ -63,7 +63,7 @@ R1 to R4 have a fix that is TESTED. They close when someone independent has read
 | R1. A request that is running when its account is stopped can finish | TESTED: nothing is stored, and a queued job does not run | Reading is not stopped |
 | R2. A live connection outlives its account | TESTED: closes at once, or within seconds after a stop in the database | The database cannot send a message, so that case waits for the next question (every 2 seconds). When the web server or Redis is down or hangs, connections close after about a minute, not at once ([tried](stages/STAGE-04.md)) |
 | R3. Stopped and opened again in the database, with no request in between | TESTED: the database ends the session in the same transaction | Someone who switches off foreign keys in the database goes around it |
-| R4. A session opened through several users | TESTED: every account behind it counts | Only Administrator can open such a session today |
+| R4. A session opened through several users | TESTED: every account behind it counts | Whoever may act as somebody else can open such a session. Administrator no longer signs in |
 | R5. The live part needs Frappe's Node server | OPEN, [outside](EXTERNAL_DEPENDENCIES.md) | The optional Python server has no EGID handler. Do not run it |
 | R6. `egid_proxy_hops` has to match the real servers | OPEN, [outside](EXTERNAL_DEPENDENCIES.md) | Can only be checked there |
 | R7. No outside penetration test | OPEN, [outside](EXTERNAL_DEPENDENCIES.md) | outside specialist |

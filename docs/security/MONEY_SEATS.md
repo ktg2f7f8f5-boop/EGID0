@@ -15,6 +15,7 @@ Whoever reads, prints or exports money is the owner, or somebody whom the owner 
 give nothing without a seat, however the account got them, and nothing in a session that was not opened with the password. **An API key reads no money**, and finance does its steps signed in.
 
 - One place answers for lists, records, reports, exports, prints, dashboards, files and functions: `egid_core/finance_readers.py`.
+- `Administrator`, the account of Frappe itself, passes every rule of Frappe. So nobody comes in with it: not with its password, an older session or a key, as soon as the setup of the site is done or somebody is its owner. It works on the server only, for updates and jobs. If the owner cannot sign in, the server brings the account back, see [the one owner of the site](OWNER_RECOVERY.md).
 - When a seat ends, the open sessions of that person, stored reports, exported files and scheduled reports close at the next request.
 - A file about money that also stands in another record, for example a contract on an invoice and on a project, opens only for people who read money.
 - What each role reads did not grow. An auditor still reads what the [matrix](AUTHORIZATION_MATRIX.md) says, and not the books.
@@ -51,5 +52,5 @@ Nothing by itself. Each confirmation is signed and has a generation, and the num
 ## Limits
 
 - **An owner who confirms a code from somebody they do not know** gives the seat away.
-- **Whoever holds the server** can confirm a seat, change the code or read the key of the site. A seat from there says `server recovery`.
+- **Whoever holds the server** reads the database without any application, `Administrator` or not. Only the rights and the encryption of the server protect against that. They also can confirm a seat, change the code or read the key of the site. A seat from there says `server recovery`.
 - Decisions of the project manager, the system manager, and of verification outside money still depend on roles alone.

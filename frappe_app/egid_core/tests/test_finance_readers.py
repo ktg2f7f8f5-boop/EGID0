@@ -67,6 +67,15 @@ class TestFinanceReaders(IntegrationTestCase):
             with patch.object(finance_readers.time, "monotonic", return_value=now + 6):
                 self.assertFalse(finance_readers.seated(account))
 
+    def test_the_account_of_the_site_is_open_only_before_the_setup(self):
+        """A new site has a file without an owner, and somebody has to set it up in the browser. Nothing else opens it."""
+        new = {"owner": None, "generations": {}}
+        for label, anchor, setup, holder, shut in (("a new site", new, False, None, False), ("set up", new, True, None, True), ("somebody has the role of the owner", new, False, "x", True),
+                                                   ("an owner", {**new, "owner": "x"}, False, None, True), ("somebody was confirmed", {**new, "generations": {"x": 1}}, False, None, True),
+                                                   ("the file is lost", {**new, "generations": None}, True, None, True)):
+            with self.subTest(label), patch.object(owner_identity, "anchor", return_value=anchor), patch.object(frappe, "is_setup_complete", return_value=setup), patch.object(frappe.db, "exists", return_value=holder):
+                self.assertEqual(owner_identity.administrator_is_shut(), shut)
+
     def test_menus_are_made_anew_when_the_same_person_comes_with_or_without_a_seat(self):
         """Asked before every request, because Frappe keeps them for the person and not for the session."""
         account = self.people[finance_readers.FINANCE]

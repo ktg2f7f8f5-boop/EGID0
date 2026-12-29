@@ -414,7 +414,7 @@ def install():
                 if role in SEATED and found and live():
                     wanted = args[0] if field and args else kwargs.get("field", field)
                     known = dict(frappe.get_all("User", {"name": ["in", frappe.get_all("Has Role", {"role": role, "parenttype": "User"}, pluck="parent")]}, ["name", wanted or "name"], as_list=True, limit=0))
-                    out = {value for name, value in known.items() if not seated(name) and name != "Administrator"}
+                    out = {value for name, value in known.items() if not seated(name)}
                     return [value for value in found if value not in out]
                 if role != OWNER:
                     return found
@@ -445,6 +445,44 @@ def install():
     _instead(people, "get_users_with_role", only_the_owner(None))
     _instead(role, "get_users", only_the_owner(None))
     _instead(role, "get_info_based_on_role", only_the_owner("email"))
+
+
+def administrator_is_shut():
+    """`Administrator` is the account of Frappe itself. It passes every rule of Frappe, so it belongs to the server and not to a person at a browser.
+    It opens only on a new site, before the setup is done and before anybody is the owner."""
+    return bool(owner() or anchor()["generations"] or frappe.is_setup_complete() or frappe.db.exists("Has Role", {"role": OWNER, "parenttype": "User", "parent": ["!=", "Administrator"]}))
+
+
+def administrator_signs_in(login_manager):
+    """Before the session is made, whatever way of signing in was used."""
+    if _is_administrator(login_manager.user) and administrator_is_shut():
+        _no_administrator("somebody signed in as Administrator")
+
+
+def administrator_asks():
+    """Before every request does anything: Frappe asks here for each session, and for each key or token that it has accepted. A session from before this version ends here too. Jobs, the scheduler and the server are no request."""
+    if not _is_administrator(frappe.session.user) or not administrator_is_shut():
+        return
+    if not frappe.flags.read_only:
+        from egid_core.account_sessions import end_sessions
+
+        end_sessions("Administrator")  # with the live connections, and those opened from it in another name
+        if not frappe.get_request_header("Authorization"):
+            frappe.local.login_manager.clear_cookies()
+    _no_administrator("a session or key of Administrator was used")
+
+
+def _is_administrator(user):
+    if user in (None, "", "Guest") or "@" in user:  # every other account is an address
+        return False
+    return user == "Administrator" or as_stored(user) == "Administrator"
+
+
+def _no_administrator(why):
+    try:
+        _refuse("administrator", why, "Administrator", _("The account Administrator belongs to the server and is not used here. Sign in with your own account."))
+    finally:
+        frappe.set_user("Guest")
 
 
 def password_only():

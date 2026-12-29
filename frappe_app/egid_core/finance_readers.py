@@ -77,6 +77,7 @@ def without_a_seat(roles, account):
 
 
 def reads_finance(user=None):
+    """`Administrator` stands for the server here: jobs, updates and our own steps. Nobody comes in with it, see administrator_is_shut in owner_identity.py."""
     user = user or frappe.session.user
     return user == "Administrator" or bool(READERS & set(frappe.get_roles(user)))
 

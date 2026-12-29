@@ -13,6 +13,8 @@ BANKS = (
 TELL = ("governance.", "notices.", "site_content.")  # the log and the notices have their own test
 # guard: where it stands
 GUARDS = {
+    "owner_identity.administrator_signs_in": "on_login",
+    "owner_identity.administrator_asks": "auth_hooks",
     "account_phone.normalize_user_phone": "User validate",
     "account_sessions.after_account_change": "User on_update",
     "account_sessions.after_account_delete": "User after_delete",
