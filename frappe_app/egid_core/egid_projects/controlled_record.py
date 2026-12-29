@@ -16,7 +16,7 @@ def line_alone(doc, method=None):
 
 
 def lines_of_another(doc, method=None):
-    """Every document: before_validate. A record is saved with its own lines and new ones. Frappe finds a line by its name alone, whichever record it belongs to."""
+    """Every document: before_validate, and before_update_after_submit where Frappe leaves that out. A record is saved with its own lines and new ones. Frappe finds a line by its name alone, whichever record it belongs to."""
     if frappe.flags.in_install or frappe.flags.in_migrate:  # the server's holder, and forms that come with a version
         return
     for field in doc.meta.get_table_fields():

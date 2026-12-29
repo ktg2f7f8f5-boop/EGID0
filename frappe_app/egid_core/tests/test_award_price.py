@@ -232,6 +232,15 @@ class TestTheApprovedPriceStays(FrappeTestCase):
             profile.save(ignore_permissions=True)
         self.assertEqual(frappe.db.get_value("Has Role", role.name, ["parent", "parenttype"]), (self.manager, "User"))
 
+    def test_a_submitted_record_takes_no_line_either(self):
+        """Frappe asks a submitted record at another place than a draft."""
+        role = frappe.get_doc("Has Role", frappe.db.get_value("Has Role", {"parent": self.manager, "parenttype": "User"}))
+        profile = frappe.get_doc({"doctype": "Role Profile", "role_profile": "Synthetic " + frappe.generate_hash(length=6), "roles": [{"role": "Desk User"}]}).insert(ignore_permissions=True)
+        profile.append("roles", {**role.as_dict(), "__islocal": 0})
+        profile._action = "update_after_submit"
+        with self.assertRaisesRegex(frappe.PermissionError, "line of another record"):
+            profile.run_before_save_methods()
+
     def test_one_contractor_has_one_bid_also_when_two_people_write_it_down(self):
         frappe.set_user(self.manager)
         other = self._contractor()

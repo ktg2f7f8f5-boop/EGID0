@@ -119,6 +119,7 @@ doc_events = {
     # Code comes with a reviewed version of the application, never from a form of the running site.
     # A line of our records is written with its record.
     "*": {"before_validate": ["egid_core.site_code.unchecked", "egid_core.egid_projects.controlled_record.line_alone", "egid_core.egid_projects.controlled_record.lines_of_another"], "validate": "egid_core.site_code.site_code",
+          "before_update_after_submit": "egid_core.egid_projects.controlled_record.lines_of_another",
           "on_trash": "egid_core.egid_projects.controlled_record.line_alone"},
     **dict.fromkeys(("System Settings", "Social Login Key", "LDAP Settings", "SMS Settings", "Email Account"),
                     {**dict.fromkeys(("before_validate", "validate"), "egid_core.site_code.sign_in_kept"), "on_update": "egid_core.site_code.protection_changed"}),
