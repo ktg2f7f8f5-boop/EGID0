@@ -216,7 +216,7 @@ class TestTheApprovedPriceStays(FrappeTestCase):
         draft = client.insert({"doctype": BOQ, **{field: value for field, value in mine.items() if field not in ("name", "creation", "modified", "owner", "modified_by", "status", "items") and not field.startswith("_")},
                                "items": [{field: value for field, value in line.items() if field not in ("name", "parent", "creation", "modified")}]})
         before = frappe.db.get_value("EGID BOQ Item", line.name, ["parent", "quantity"])
-        taken = {**line, "quantity": 999}
+        taken = {**line, "item_code": "OTHER", "quantity": 999}
         with self.assertRaisesRegex(frappe.PermissionError, "line of another record"):
             client.save({**draft, "items": [*draft["items"], taken]})
         self.assertEqual(frappe.db.get_value("EGID BOQ Item", line.name, ["parent", "quantity"]), before)
