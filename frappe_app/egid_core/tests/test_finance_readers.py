@@ -88,6 +88,17 @@ class TestFinanceReaders(IntegrationTestCase):
         self.assertIn("Item Manager", roles)
         self.assertEqual({role for role in roles if role.startswith("EGID") or role in finance_readers.SEATED}, set())
 
+    def test_a_file_in_a_field_of_a_record_about_money_does_not_become_public(self):
+        """Also where the list of files does not know the record, as for a row of a table."""
+        from egid_core import money_files
+
+        file = frappe.get_doc({"doctype": "File", "file_name": f"f{frappe.generate_hash(length=8)}.txt", "content": frappe.generate_hash(length=20), "is_private": 1}).insert(ignore_permissions=True)
+        file.is_private = 0
+        money_files.papers_kept(file)  # nothing rests on it yet
+        frappe.get_doc({"doctype": "EGID Industrial Asset", "name": frappe.generate_hash(length=10), "asset_title": "Demo", "asset_type": "Factory", "cad_source_file": file.file_url}).db_insert()
+        with self.assertRaisesRegex(frappe.PermissionError, "about money are private"):
+            money_files.papers_kept(file)
+
     def test_menus_are_made_anew_when_the_same_person_comes_with_or_without_a_seat(self):
         """Asked before every request, because Frappe keeps them for the person and not for the session."""
         account = self.people[finance_readers.FINANCE]

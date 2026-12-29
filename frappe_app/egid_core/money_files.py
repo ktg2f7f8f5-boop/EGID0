@@ -13,7 +13,7 @@ from frappe import _
 from frappe.core.doctype.file.file import File
 from frappe.utils import cint
 
-from egid_core.papers import WRITTEN
+from egid_core.papers import WRITTEN, keep
 from egid_core.security import recorded
 
 PICTURES = {("Company", "company_logo"), ("Supplier", "image")}  # and `image` in the rows of goods, which comes from the item
@@ -117,6 +117,7 @@ class MoneyFile(File):
     def before_validate(self):
         if not self.is_new() and not self.get("content"):  # it says which files have the same content, so nobody writes it
             self.content_hash = frappe.db.get_value("File", self.name, "content_hash")
+        keep(self, "before_validate")  # a paper behind an approval has a stricter rule, which gives its own reason
         papers_kept(self)
         super().before_validate()
 

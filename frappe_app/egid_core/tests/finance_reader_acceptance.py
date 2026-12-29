@@ -383,7 +383,7 @@ class Readers(Takeovers):
                 self.check(f"{who} asks for {'the private' if 'private' in address else 'a public'} address{' with its number' if 'fid' in address else ''}", (nothing if address == public else 403, False), (answer.status_code, self.sign in answer.text), answer.status_code)
         name = f"c{frappe.generate_hash(length=8)}.txt"
         first = text()
-        self.upload(maker, first, name, **form, chunk_index=0, total_chunk_count=2, chunk_byte_offset=0, total_file_size=len(first) * 2)
+        self.upload(maker, first, name, **{**form, "is_private": ""}, chunk_index=0, total_chunk_count=2, chunk_byte_offset=0, total_file_size=len(first) * 2)
         self.check("nor is a piece of a large file public while it comes in", False, self.reads(visitor, f"/files/.temp-{name}"))
         # a file that is public already
         own = maker.record("File", verb="POST", json=new()).json()["data"]
@@ -400,7 +400,7 @@ class Readers(Takeovers):
             found[way] = (answer.status_code, body.get("is_private"), address.startswith("/private/files/"), *(address.startswith("/") and self.reads(actor, address) for actor in (maker, visitor, without)))
         self.check("the record gets a private copy of it", dict.fromkeys(copies, (200, 1, True, True, False, False)), found)
         copied = frappe.get_doc("File", own["name"]).create_attachment_copy("Journal Entry", self.entry, ignore_permissions=True)  # as when a cancelled record is written anew
-        letter = frappe.get_doc({"doctype": "File", "file_url": own["file_url"], "is_private": 1, "attached_to_doctype": "Communication", "attached_to_name": "Synthetic"})
+        letter = frappe.get_doc({"doctype": "File", "file_url": own["file_url"], "attached_to_doctype": "Communication", "attached_to_name": "Synthetic"})
         letter.flags.ignore_links = True
         letter.insert(ignore_permissions=True, ignore_links=True)
         frappe.db.commit()
