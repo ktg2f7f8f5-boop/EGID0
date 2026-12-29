@@ -205,7 +205,7 @@ class TestTheApprovedPriceStays(FrappeTestCase):
                 self.assertEqual(frappe.db.get_value(doctype, line.name, field), was)
 
     def test_a_line_stays_in_its_record(self):
-        """Another draft that names a line of an awarded bill, when it is saved and when it is new."""
+        """Another draft that names a line of an awarded bill."""
         from frappe import client
 
         mine = frappe.get_doc(BOQ, self.boq).as_dict()
@@ -222,6 +222,15 @@ class TestTheApprovedPriceStays(FrappeTestCase):
         self.assertEqual(frappe.db.get_value("EGID BOQ Item", line.name, ["parent", "quantity"]), before)
         again = client.save({**client.get(BOQ, draft["name"]), "notes": "Synthetic"})  # its own lines are saved as before
         self.assertEqual(len(again["items"]), 1)
+
+    def test_the_role_of_a_person_stays_with_the_person(self):
+        """The rule counts for the lines of every record, also of Frappe's own."""
+        role = frappe.get_doc("Has Role", frappe.db.get_value("Has Role", {"parent": self.manager, "parenttype": "User"}))
+        profile = frappe.get_doc({"doctype": "Role Profile", "role_profile": "Synthetic " + frappe.generate_hash(length=6), "roles": [{"role": "Desk User"}]}).insert(ignore_permissions=True)
+        profile.append("roles", {**role.as_dict(), "__islocal": 0})
+        with self.assertRaisesRegex(frappe.PermissionError, "line of another record"):
+            profile.save(ignore_permissions=True)
+        self.assertEqual(frappe.db.get_value("Has Role", role.name, ["parent", "parenttype"]), (self.manager, "User"))
 
     def test_one_contractor_has_one_bid_also_when_two_people_write_it_down(self):
         frappe.set_user(self.manager)
