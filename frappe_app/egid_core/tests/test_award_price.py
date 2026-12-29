@@ -204,6 +204,25 @@ class TestTheApprovedPriceStays(FrappeTestCase):
                     client.delete(doctype, line.name)  # Frappe saves the record without the line, and the record refuses
                 self.assertEqual(frappe.db.get_value(doctype, line.name, field), was)
 
+    def test_a_line_stays_in_its_record(self):
+        """Another draft that names a line of an awarded bill, when it is saved and when it is new."""
+        from frappe import client
+
+        mine = frappe.get_doc(BOQ, self.boq).as_dict()
+        self._award()
+        frappe.db.rollback()
+        frappe.set_user(self.manager)
+        line = frappe.get_doc("EGID BOQ Item", frappe.db.get_value("EGID BOQ Item", {"parent": self.boq})).as_dict()
+        draft = client.insert({"doctype": BOQ, **{field: value for field, value in mine.items() if field not in ("name", "creation", "modified", "owner", "modified_by", "status", "items") and not field.startswith("_")},
+                               "items": [{field: value for field, value in line.items() if field not in ("name", "parent", "creation", "modified")}]})
+        before = frappe.db.get_value("EGID BOQ Item", line.name, ["parent", "quantity"])
+        taken = {**line, "quantity": 999}
+        with self.assertRaisesRegex(frappe.PermissionError, "line of another record"):
+            client.save({**draft, "items": [*draft["items"], taken]})
+        self.assertEqual(frappe.db.get_value("EGID BOQ Item", line.name, ["parent", "quantity"]), before)
+        again = client.save({**client.get(BOQ, draft["name"]), "notes": "Synthetic"})  # its own lines are saved as before
+        self.assertEqual(len(again["items"]), 1)
+
     def test_one_contractor_has_one_bid_also_when_two_people_write_it_down(self):
         frappe.set_user(self.manager)
         other = self._contractor()

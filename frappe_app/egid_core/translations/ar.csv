@@ -2578,3 +2578,4 @@ Steps of money are stopped: the database server is not set up as EGID needs it. 
 Price Proposed to the Owner,السعر المقدم للمالك
 "The price of this bid is not the price that was proposed. Return the award, so that it is proposed again.","سعر هذا العرض ليس السعر الذي قُدِّم. أعد الترسية ليُقدَّم من جديد."
 A line is changed with its record. Open the record and save it there.,يُعدَّل البند من داخل سجله. افتح السجل واحفظ التعديل فيه.
+A line of another record cannot be taken into this one.,لا يمكن نقل بند من سجل آخر إلى هذا السجل.

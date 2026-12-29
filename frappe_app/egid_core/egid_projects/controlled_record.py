@@ -15,6 +15,19 @@ def line_alone(doc, method=None):
         frappe.throw(said, frappe.PermissionError)
 
 
+def lines_of_another(doc, method=None):
+    """Every document: before_validate. A record is saved with its own lines and new ones. Frappe finds a line by its name alone, whichever record it belongs to."""
+    for field in doc.meta.get_table_fields():
+        if frappe.local.module_app.get(frappe.scrub(frappe.get_meta(field.options).module or "")) != "egid_core":
+            continue
+        names = [row.name for row in doc.get(field.fieldname) or [] if row.name]
+        for line in frappe.get_all(field.options, {"name": ["in", names]}, ["parent", "parenttype", "parentfield"], limit=0) if names else ():
+            if (line.parent, line.parenttype, line.parentfield) != (doc.name, doc.doctype, field.fieldname):
+                said = _("A line of another record cannot be taken into this one.")
+                record_refusal("line_of_another", said, frappe._dict(doctype=line.parenttype, name=line.parent))
+                frappe.throw(said, frappe.PermissionError)
+
+
 class ControlledRecord(Document):
     WORKFLOW_FIELDS = ()
     EDITABLE = ("Draft",)
