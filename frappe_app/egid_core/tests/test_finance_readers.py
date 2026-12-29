@@ -2,6 +2,7 @@ import frappe
 import frappe.core.doctype.file.file as file_module
 import frappe.core.doctype.role.role as role_module
 import frappe.utils.user
+from frappe.desk import query_report
 from frappe.model.db_query import DatabaseQuery
 from frappe.tests import IntegrationTestCase
 from frappe.utils.password import update_password
@@ -202,12 +203,22 @@ class TestFinanceReaders(IntegrationTestCase):
 
         account = self._user("Accounts User", "Purchase User", "Sales User")
         kinds = ("Sales Invoice", "Purchase Invoice", "Payment Entry", "GL Entry", "Bank Account")
+        for kind in ("Purchase Invoice", "Sales Invoice"):
+            frappe.get_doc({"doctype": "Custom DocPerm", "parent": kind, "role": "Purchase User", "permlevel": 0, **dict.fromkeys(("read", "select", "report", "export", "print", "email"), 1)}).db_insert()
+        frappe.clear_cache()
+        self.addCleanup(frappe.clear_cache)
+        self.addCleanup(frappe.db.rollback)
         self.in_a_request()
         frappe.set_user(account)
         owner_identity.forget()
         self.assertEqual([kind for kind in kinds if frappe.has_permission(kind, "read")], [])
         self.assertIsNone(get_dashboard_info("Supplier", "Synthetic"))
         self.assertIsNone(get_dashboard_info("Customer", "Synthetic"))
+        self.assertEqual([(kind, step) for kind in kinds for step in ("read", "report", "export", "print", "email") if frappe.has_permission(kind, step)], [])
+        self.assertEqual(frappe.get_list("Purchase Invoice"), [])  # a list stays an empty list, also when the site gave the role this right
+        for report in ("Accounts Payable", "Purchase Register", "Accounts Receivable", "Sales Register"):
+            with self.subTest(report), self.assertRaises(frappe.PermissionError):
+                query_report.run(report, {"company": "Synthetic"})
         self.assertTrue(frappe.has_permission("Item", "read"))
         frappe.set_user("Administrator")
         seated(account)
