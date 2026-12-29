@@ -2577,3 +2577,4 @@ The owner's password was changed by a link from an e-mail. The account has to be
 Steps of money are stopped: the database server is not set up as EGID needs it. Whoever runs the server finds the setting in the operations runbook.,خطوات الأموال متوقفة: خادم قاعدة البيانات غير مضبوط بالطريقة التي يحتاجها EGID. من يدير الخادم يجد الإعداد في دليل التشغيل.
 Price Proposed to the Owner,السعر المقدم للمالك
 "The price of this bid is not the price that was proposed. Return the award, so that it is proposed again.","سعر هذا العرض ليس السعر الذي قُدِّم. أعد الترسية ليُقدَّم من جديد."
+A line is changed with its record. Open the record and save it there.,يُعدَّل البند من داخل سجله. افتح السجل واحفظ التعديل فيه.

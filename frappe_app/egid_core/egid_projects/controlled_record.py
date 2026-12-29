@@ -6,6 +6,15 @@ from frappe.model.document import Document
 from egid_core.security import record_refusal
 
 
+def line_alone(doc, method=None):
+    """Every document: before_validate and on_trash. Frappe calls these for a line only when it is written or deleted by itself. A line belongs to its record: the record is saved,
+    with its rules, its locks and its entry in the log."""
+    if doc.meta.istable and frappe.local.module_app.get(frappe.scrub(doc.meta.module or "")) == "egid_core":
+        said = _("A line is changed with its record. Open the record and save it there.")
+        record_refusal("line_alone", said, frappe._dict(doctype=doc.get("parenttype") or doc.doctype, name=doc.get("parent") or doc.name))
+        frappe.throw(said, frappe.PermissionError)
+
+
 class ControlledRecord(Document):
     WORKFLOW_FIELDS = ()
     EDITABLE = ("Draft",)

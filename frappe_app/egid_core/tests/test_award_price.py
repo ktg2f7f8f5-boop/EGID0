@@ -167,13 +167,52 @@ class TestTheApprovedPriceStays(FrappeTestCase):
         doc.proposed_total = 1
         self.assertRaises(frappe.PermissionError, doc.save)
 
+    def test_the_owner_decides_on_the_bids_and_contractors_of_now(self):
+        """The request looked before somebody else changed the bid, or stopped the contractor."""
+        contractor = frappe.db.get_value(BID, self.bid, "contractor")
+        for doctype, name, change, back in ((BID, self.bid, {"total": 420}, {"total": 140}), ("EGID Contractor", contractor, {"status": "Suspended"}, {"status": frappe.db.get_value("EGID Contractor", contractor, "status")})):
+            with self.subTest(doctype=doctype):
+                if frappe.db.get_value(BOQ, self.boq, "status") == "Issued":
+                    contracting.propose_award(self.boq, self.bid, "Best price")
+                frappe.db.commit()
+                frappe.db.get_value(doctype, name, list(change))  # the first look
+                self.assertNotIsInstance(self._elsewhere("Administrator", lambda: frappe.db.set_value(doctype, name, change)), Exception)
+                with self.assertRaises(Exception):
+                    self._as(self.owner, contracting.decide_award, self.boq, "Approved")
+                frappe.db.rollback()
+                self.assertEqual(frappe.db.get_value(BOQ, self.boq, "status"), "Awaiting Owner")
+                frappe.db.set_value(doctype, name, back)
+                frappe.db.commit()
+        self.assertEqual(self._as(self.owner, contracting.decide_award, self.boq, "Approved")["status"], "Awarded")
+
+    def test_a_line_is_written_with_its_record_only(self):
+        """Before the award and after it, for the bid and for the bill, as the interface does it."""
+        from frappe import client
+
+        self._award()
+        frappe.db.rollback()
+        frappe.set_user(self.manager)
+        for doctype, parent, field in (("EGID Bid Price", self.bid, "unit_price"), ("EGID BOQ Item", self.boq, "quantity")):
+            line = frappe.get_doc(doctype, frappe.db.get_value(doctype, {"parent": parent}))
+            was = line.get(field)
+            with self.subTest(doctype=doctype):
+                with self.assertRaisesRegex(frappe.PermissionError, "changed with its record"):
+                    client.save({**line.as_dict(), field: 999})
+                with self.assertRaisesRegex(frappe.PermissionError, "changed with its record"):
+                    frappe.delete_doc(doctype, line.name)
+                with self.assertRaises((frappe.PermissionError, frappe.ValidationError)):
+                    client.delete(doctype, line.name)  # Frappe saves the record without the line, and the record refuses
+                self.assertEqual(frappe.db.get_value(doctype, line.name, field), was)
+
     def test_one_contractor_has_one_bid_also_when_two_people_write_it_down(self):
         frappe.set_user(self.manager)
         other = self._contractor()
         frappe.db.commit()
         self.assertEqual(frappe.db.count(BID, {"boq": self.boq}), 1)
         self.assertFalse(isinstance(self._elsewhere(self.manager, lambda: self._bid(self.boq, 1, 1, contractor=other).name), Exception))
-        self.assertRaises(Exception, self._bid, self.boq, 2, 2, contractor=other)
+        with self.assertRaises(Exception) as refused:
+            self._bid(self.boq, 2, 2, contractor=other)
+        self.assertTrue("already has a bid" in str(refused.exception) or type(refused.exception).__name__ == "SameMoment", refused.exception)
         frappe.db.rollback()
         self.assertEqual(frappe.db.count(BID, {"boq": self.boq, "contractor": other}), 1)
 

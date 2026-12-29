@@ -7,7 +7,8 @@ from egid_core.egid_projects.controlled_record import ControlledRecord
 
 class EGIDContractorBid(ControlledRecord):
     """One contractor's prices. Items and quantities always come from the bill, never from the bid.
-    Every step on a bid holds its bill, as the proposal and the award do. So one comes after the other, and the later one reads what the earlier one stored."""
+    Every step on a bid holds its bill, as the proposal and the award do. So one comes after the other, and the later one reads what the earlier one stored.
+    Frappe holds a bid that is deleted before its bill. Against an award in the same moment one of the two is refused, and is asked again."""
 
     def check_if_latest(self):
         if self.boq:
