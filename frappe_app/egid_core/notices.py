@@ -122,6 +122,17 @@ def _warn_about_contacts(doc, request):
         _send(doc, _staff("EGID Owner"), "Repeated attempts to exchange contact details on request {0}", request)
 
 
+def on_deal(doc, method=None):
+    from egid_core.deal_check import WAITING
+
+    if not _changed(doc, "status"):
+        return
+    if doc.status == WAITING:
+        _send(doc, set(_staff("EGID Owner", "EGID Verification Officer")) - {doc.owner, doc.requested_by}, "{0} {1} awaits your decision", doc.doctype, doc.name)
+    elif doc.requested_by:
+        _send(doc, {doc.owner, doc.requested_by}, "{0} {1}: {2}", doc.doctype, doc.name, doc.status)
+
+
 def on_partner_company(doc, method=None):
     if not _changed(doc, "status"):
         return

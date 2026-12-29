@@ -412,7 +412,7 @@ class TestEGIDFoundation(FrappeTestCase):
         for method in (
             "qualify_brokerage_case", "assign_brokerage_case", "transition_brokerage_case",
             "submit_mandate", "approve_mandate", "transition_viewing",
-            "transition_offer", "complete_deal", "issue_commission_invoice",
+            "transition_offer", "complete_deal", "confirm_deal", "return_deal", "issue_commission_invoice",
             "record_commission_receipt", "reconcile_commission_receipt",
         ):
             self.assertTrue(
@@ -424,7 +424,7 @@ class TestEGIDFoundation(FrappeTestCase):
         for method in (
             "qualify_brokerage_case", "assign_brokerage_case", "transition_brokerage_case",
             "submit_mandate", "approve_mandate", "transition_viewing",
-            "transition_offer", "complete_deal", "issue_commission_invoice",
+            "transition_offer", "complete_deal", "confirm_deal", "return_deal", "issue_commission_invoice",
             "record_commission_receipt", "reconcile_commission_receipt",
         ):
             fn = frappe.get_attr(f"egid_core.api.v1.brokerage.{method}")
@@ -1230,6 +1230,7 @@ class TestEGIDFoundation(FrappeTestCase):
 
         with (
             patch.dict(frappe.session, {"user": "egid-finance-test@example.test"}),
+            patch.object(EGIDBrokeragePaymentReceipt, "_deal_stands"),  # there is no deal behind these made-up answers; deal_attack_acceptance asks about it
             patch("frappe.db.sql", side_effect=[
                 [frappe._dict(status="Invoiced", currency="EGP", commission_amount=100)],
                 [],

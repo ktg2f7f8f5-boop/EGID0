@@ -91,8 +91,97 @@
       "label": "Status",
       "fieldtype": "Select",
       "reqd": 1,
-      "options": "Pending\nCompleted\nCancelled",
+      "options": "Pending\nAwaiting Contract Check\nCompleted\nCancelled",
       "in_list_view": 1
+    },
+    {
+      "fieldname": "contract_file",
+      "label": "Signed Contract",
+      "fieldtype": "Attach",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "contract_hash",
+      "label": "Digest of the Contract",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "requested_by",
+      "label": "Completion Asked By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "requested_on",
+      "label": "Completion Asked On",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "confirmed_by",
+      "label": "Confirmed By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "confirmed_on",
+      "label": "Confirmed On",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "confirmed_as",
+      "label": "Confirmed As",
+      "fieldtype": "Select",
+      "options": "\nOwner\nVerification Officer\nSubstitute of the Owner",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "limit_rule",
+      "label": "Limit That Counted",
+      "fieldtype": "Link",
+      "options": "EGID Deal Rule",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "limit_amount",
+      "label": "Amount of the Limit",
+      "fieldtype": "Currency",
+      "options": "limit_currency",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "limit_currency",
+      "label": "Currency of the Limit",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "limit_from",
+      "label": "Limit Effective From",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "completed_without_check",
+      "label": "Completed Before the Contract Check Existed",
+      "fieldtype": "Check",
+      "read_only": 1,
+      "no_copy": 1
     },
     {
       "fieldname": "notes",
@@ -138,6 +227,22 @@
       "read": 1,
       "write": 1,
       "permlevel": 1
+    },
+    {
+      "role": "EGID Owner",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "report": 1,
+      "permlevel": 0
+    },
+    {
+      "role": "EGID Verification Officer",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "report": 0,
+      "permlevel": 0
     }
   ],
   "sort_field": "modified",

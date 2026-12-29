@@ -4,10 +4,19 @@ from frappe.model.document import Document
 
 
 class EGIDBrokeragePaymentReceipt(Document):
+    def _deal_stands(self):
+        """Money is written down, and approved by the owner, only for a deal whose confirmation still counts. A refusal is always possible."""
+        from egid_core.deal_check import require_stands
+
+        deal = (self.is_new() or self.has_value_changed("owner_approval_status") and self.owner_approval_status == "Approved") and frappe.db.get_value("EGID Brokerage Commission", self.commission, "deal")
+        if deal:
+            require_stands(deal)
+
     def validate(self):
         if self.is_new():
             from egid_core.security import require_finance_operator
             require_finance_operator("brokerage_receipt_document_create")
+        self._deal_stands()
         if not self.receipt_reference:
             self.receipt_reference = self.name
         if self.amount is None or self.amount <= 0:

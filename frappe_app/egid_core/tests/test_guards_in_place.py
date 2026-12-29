@@ -31,6 +31,8 @@ GUARDS = {
     "bot_shield.guard_api_keys": "auth_hooks",
     "bot_shield.guard_request": "before_request",
     "bot_shield.record_key_use": "after_request",
+    "deal_check.deal_has_permission": "has_permission EGID Brokerage Deal",
+    "deal_check.deal_query": "permission_query_conditions EGID Brokerage Deal",
     "exports.deleted_query": "permission_query_conditions Deleted Document",
     "exports.guard_exports": "before_request",
     "exports.mail_has_permission": "has_permission Email Queue",

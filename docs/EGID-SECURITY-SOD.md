@@ -10,6 +10,7 @@ Status: enforced in application APIs and DocType controllers; runtime verificati
 | Final owner approval of financial disclosure/settlement | EGID Owner | Finance Officer, System Manager, Project Manager, Verification Officer, Brokerage Officer, Read Only Auditor |
 | Project execution and ordinary project workflow | EGID Project Manager | System Manager, Owner, Finance Officer, Verification Officer, Brokerage Officer, Read Only Auditor |
 | Brokerage case, offer, viewing, and deal execution | EGID Brokerage Officer | System Manager, Owner, Finance Officer, Project Manager, Verification Officer, Read Only Auditor |
+| Confirmation of a deal against its signed contract, see [two people complete a deal](security/DEAL_CHECK.md). Whoever wrote or sent the deal never confirms it | Verification Officer below the limit, Owner for the rest, a substitute named by the owner when the owner touched the deal | Whoever wrote the deal or its offer, or sent it, and every role in the row above |
 | Brokerage mandate activation. The broker who sent it needs an [account that the owner confirmed](security/MONEY_SEATS.md) | System Manager (separate approver) | Brokerage Officer, Owner, Finance Officer, Project Manager, Verification Officer, Read Only Auditor |
 | Independent verification and approval | EGID Verification Officer | System Manager, Owner, Finance Officer, Project Manager, Brokerage Officer, Read Only Auditor |
 | License preparation | Project Manager or Verification Officer | System Manager, Owner, Finance Officer; combined PM + Verifier is denied |

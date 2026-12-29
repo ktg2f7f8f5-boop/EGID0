@@ -18,7 +18,7 @@ A client and a company have almost no row here on purpose: they work through the
 | EGID BOQ | R | · | RCWD | R | · | · | R | · | · | · | · | · | · |
 | EGID Brokerage Case | · | RCW | · | · | RCW | · | R | · | · | · | · | · | · |
 | EGID Brokerage Commission | R | · | · | · | · | RCW | · | · | · | · | · | · | · |
-| EGID Brokerage Deal | · | R | · | · | RCW | · | R | · | · | · | · | · | · |
+| EGID Brokerage Deal | R | R | · | R | RCW | · | R | · | · | · | · | · | · |
 | EGID Brokerage Mandate | · | RCW | · | · | RCW | · | R | · | · | · | · | · | · |
 | EGID Brokerage Offer | · | RCW | · | · | RCW | · | R | · | · | · | · | · | · |
 | EGID Brokerage Payment Receipt | R | · | · | · | · | RCW | · | · | · | · | · | · | · |
@@ -38,6 +38,7 @@ A client and a company have almost no row here on purpose: they work through the
 | EGID Control Center | RW | RW | RW | · | · | · | R | · | · | · | · | · | · |
 | EGID Customer Request | R | · | RCWD | · | · | R | R | · | · | · | · | · | · |
 | EGID Deal Link | R | · | R | · | RCWD | · | R | · | · | · | · | · | · |
+| EGID Deal Rule | R | · | · | R | · | · | R | · | · | · | · | · | · |
 | EGID Document Template | RCWD | RCWD | RCWD | · | R | R | R | · | · | · | · | · | · |
 | EGID Expert Availability | RCW | RCW | RCW | · | · | · | · | · | RCW | · | · | · | · |
 | EGID Expert Profile | RCW | RCW | RCW | RCW | · | · | · | R | · | · | · | · | · |

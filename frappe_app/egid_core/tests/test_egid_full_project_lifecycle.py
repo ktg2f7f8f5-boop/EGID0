@@ -6,6 +6,7 @@ than mocking the domain workflow. FrappeTestCase rolls the transaction back.
 import frappe
 from frappe.tests.utils import FrappeTestCase
 from egid_core.tests.asset_approval import approve
+from egid_core.tests.owners import one_owner
 
 
 class TestEGIDFullProjectLifecycle(FrappeTestCase):
@@ -455,9 +456,35 @@ class TestEGIDFullProjectLifecycle(FrappeTestCase):
                 "status": "Pending",
             })
             deal.insert()
+            from egid_core.tests.deals import paper, read_from_contract
             brokerage.complete_deal(
-                name=deal.name, agreement_reference=f"SIGNED-AGREEMENT-{suffix}"
+                name=deal.name, agreement_reference=f"SIGNED-AGREEMENT-{suffix}", contract_file=paper(deal.name)
             )
+            self.assertEqual(
+                frappe.db.get_value("EGID Brokerage Deal", deal.name, "status"), "Awaiting Contract Check"
+            )
+            with self.assertRaises(frappe.PermissionError):
+                brokerage.confirm_deal(**read_from_contract(deal.name))
+            # An import of a file and a job write records without a form. They complete nothing either.
+            for label, place, flag, value in (("an import", frappe.flags, "in_import", True), ("a job", frappe.local, "job", frappe._dict(method="x"))):
+                before = getattr(place, flag, None)
+                setattr(place, flag, value)
+                try:
+                    with self.subTest(label), self.assertRaises((frappe.ValidationError, frappe.PermissionError)):
+                        written = frappe.get_doc("EGID Brokerage Deal", deal.name)
+                        written.update({"status": "Completed", "confirmed_by": brokerage_email})
+                        written.save()
+                finally:
+                    setattr(place, flag, before)
+                self.assertEqual(frappe.db.get_value("EGID Brokerage Deal", deal.name, "status"), "Awaiting Contract Check")
+            # The account of the owner is made by the administrator, and confirmed as the server does it.
+            frappe.set_user("Administrator")
+            owner_email = frappe.get_doc({"doctype": "User", "email": f"egid-owner-{suffix}@example.test", "first_name": "EGID Owner", "user_type": "System User",
+                                          "send_welcome_email": 0, "roles": [{"role": "EGID Owner"}]}).insert(ignore_permissions=True).name
+            one_owner(self, owner_email)
+            frappe.set_user(owner_email)
+            brokerage.confirm_deal(**read_from_contract(deal.name))
+            frappe.set_user(brokerage_email)
             self.assertEqual(
                 frappe.db.get_value("EGID Brokerage Deal", deal.name, "status"), "Completed"
             )

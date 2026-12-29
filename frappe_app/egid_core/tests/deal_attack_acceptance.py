@@ -13,19 +13,21 @@ from contextlib import contextmanager
 import frappe
 from frappe.utils import add_days, now_datetime, nowdate
 
-from egid_core import refusals
+from egid_core import money_seats, refusals
 from egid_core.asset_steps import AUTOMATIC, OWNER, STEPS, SUPERVISOR, record_step
 from egid_core.governance import LOG
+from egid_core.tests.deals import paper, read_from_contract
 from egid_core.tests.owners import seated
 from egid_core.tests.tenant_acceptance import BASE, Actor
 
 API = "egid_core.api.v1."
 CASE, MANDATE, OFFER, DEAL, COMMISSION, RECEIPT, ASSET = (
     "EGID Brokerage Case", "EGID Brokerage Mandate", "EGID Brokerage Offer", "EGID Brokerage Deal", "EGID Brokerage Commission", "EGID Brokerage Payment Receipt", "EGID Industrial Asset")
+RULE = "EGID Deal Rule"
 PRICE, RATE = 5000000, 2
 # Known and not closed: printed as STILL OPEN, never counted as passed. An entry that is closed meanwhile fails the run.
 STILL_OPEN = ()
-PEOPLE = {"broker": "EGID Brokerage Officer", "finance": "EGID Finance Officer", "second finance": "EGID Finance Officer", "verifier": "EGID Verification Officer", "owner": "EGID Owner",
+PEOPLE = {"broker": "EGID Brokerage Officer", "second broker": "EGID Brokerage Officer", "second verifier": "EGID Verification Officer", "finance": "EGID Finance Officer", "second finance": "EGID Finance Officer", "verifier": "EGID Verification Officer", "owner": "EGID Owner",
           "manager": "EGID Project Manager", "admin": "System Manager", "buyer": "EGID Client"}
 
 
@@ -88,10 +90,10 @@ class Deals:
             self.by(who, lambda: record_step(asset, step, "Not Applicable" if step in AUTOMATIC else "Passed", "Synthetic"))
 
     def sale(self, until="commission", asset=None, **terms):
-        """One sale up to a step: case, mandate, sent, active, offer, accepted, deal, completed, commission."""
+        """One sale up to a step: case, mandate, sent, active, offer, accepted, deal, waiting, completed, commission."""
         from egid_core.api.v1 import assets, brokerage
 
-        steps = ("case", "mandate", "sent", "active", "offer", "accepted", "deal", "completed", "commission")
+        steps = ("case", "mandate", "sent", "active", "offer", "accepted", "deal", "waiting", "completed", "commission")
         reached = lambda step: steps.index(step) <= steps.index(until)
         tag, sale = frappe.generate_hash(length=8), frappe._dict(asset=asset or self.asset())
         buyer = self.people["buyer"]
@@ -111,8 +113,10 @@ class Deals:
             self.by("broker", lambda: brokerage.transition_offer(sale.offer, "Accepted"))
         if reached("deal"):
             sale.deal = self.new("broker", DEAL, **self.deal_of(sale, tag))
+        if reached("waiting"):
+            self.by("broker", lambda: brokerage.complete_deal(sale.deal, "SYN-A-" + tag, paper(sale.deal)))
         if reached("completed"):
-            self.by("broker", lambda: brokerage.complete_deal(sale.deal, "SYN-A-" + tag))
+            self.by("owner", lambda: brokerage.confirm_deal(**read_from_contract(sale.deal)))
         if reached("commission"):
             sale.commission = self.new("finance", COMMISSION, commission_reference="SYN-C-" + tag, deal=sale.deal, currency="EGP", status="Pending")
         frappe.db.commit()
@@ -184,7 +188,7 @@ class Deals:
         yield "deal written with another price than the accepted offer", "match the accepted offer", lambda: self.at["broker"].record(DEAL, verb="POST", json=self.deal_of(sale, "x" + secrets.token_hex(4), 1)), lambda: self.exists(DEAL, accepted_offer=sale.offer, agreed_amount=1)
         sale = self.sale("completed")
         yield "price of the accepted offer behind a completed deal changed", "accepted offer", lambda: self.at["broker"].record(OFFER, sale.offer, "PUT", json={"amount": 1}), lambda: self.now(OFFER, sale.offer, "amount") != PRICE
-        yield "price of a completed deal changed", "active approved mandate", lambda: self.at["broker"].record(DEAL, sale.deal, "PUT", json={"agreed_amount": 1}), lambda: self.now(DEAL, sale.deal, "agreed_amount") != PRICE
+        yield "price of a completed deal changed", "so it does not change", lambda: self.at["broker"].record(DEAL, sale.deal, "PUT", json={"agreed_amount": 1}), lambda: self.now(DEAL, sale.deal, "agreed_amount") != PRICE
         # a mandate that has ended
         sale = self.sale("active", start_date=add_days(nowdate(), -90), end_date=add_days(nowdate(), -1))
         yield "offer under a mandate that has ended", "ended", lambda: self.at["broker"].record(OFFER, verb="POST", json=self.offer_of(sale, secrets.token_hex(4))), lambda: self.exists(OFFER, mandate=sale.mandate)
@@ -195,10 +199,127 @@ class Deals:
         first, second = self.sale("deal"), None
         second = self.sale("deal", asset=first.asset)
         self.finish(first)
-        yield "the same asset sold a second time", "already", lambda: self.at["broker"].call(API + "brokerage.complete_deal", name=second.deal, agreement_reference="SYN"), lambda: self.now(DEAL, second.deal, "status") == "Completed"
-        yield "the same, after the broker calls the second case a lease", "already", lambda: (self.at["broker"].record(CASE, second.case, "PUT", json={"request_type": "Lease"}), self.at["broker"].call(API + "brokerage.complete_deal", name=second.deal, agreement_reference="SYN"))[1], lambda: self.now(DEAL, second.deal, "status") == "Completed"
+        yield "the same asset sold a second time", "already", lambda: self.asked("broker", second), lambda: self.now(DEAL, second.deal, "status") == "Completed"
+        yield "the same, after the broker calls the second case a lease", "already", lambda: (self.at["broker"].record(CASE, second.case, "PUT", json={"request_type": "Lease"}), self.asked("broker", second))[1], lambda: self.now(DEAL, second.deal, "status") == "Completed"
         yield "case changed after its sale", "closed case", lambda: self.at["broker"].record(CASE, first.case, "PUT", json={"request_type": "Lease"}), lambda: self.now(CASE, first.case, "request_type") == "Lease"
         yield "somebody else named as the one who opened the case", "brokerage workflow", lambda: self.at["broker"].record(CASE, second.case, "PUT", json={"opened_by": self.people["owner"]}), lambda: self.now(CASE, second.case, "opened_by") == self.people["owner"]
+
+    def contracts(self):
+        """Two people for one deal: the broker sends it with the contract, somebody else compares and confirms."""
+        rule = "somebody who did not prepare", "not permitted", "غير مصرح", "workflow"
+        completed = lambda sale: lambda: self.now(DEAL, sale.deal, "status") == "Completed" or self.now(CASE, sale.case, "status") == "Won" or self.now(MANDATE, sale.mandate, "status") == "Completed"
+        sale = self.sale("deal")
+        ask = lambda **values: lambda: self.at["broker"].call(API + "brokerage.complete_deal", **{"name": sale.deal, "agreement_reference": "SYN", **values})
+        waits = lambda: self.now(DEAL, sale.deal, "status") != "Pending"
+        yield "deal sent without a contract", "signed contract", ask(), waits
+        yield "deal sent with the contract of another deal", "signed contract", ask(contract_file=self.filed(self.sale("deal").deal)), waits
+        yield "deal sent with a file that does not exist", "signed contract", ask(contract_file="/private/files/none.pdf"), waits
+        for way, attempt in self.channels("broker", DEAL, sale.deal, status="Completed", closed_on=str(now_datetime()), agreement_reference="SYN"):
+            yield f"broker completes the deal alone through {way}", rule, attempt, completed(sale)
+        for field, value in (("confirmed_by", self.people["owner"]), ("contract_hash", "0" * 64), ("requested_by", self.people["second broker"]), ("completed_without_check", 1), ("limit_amount", 10 ** 9)):
+            yield f"{field} written into the deal by the broker", ["workflow"], lambda: self.at["broker"].record(DEAL, sale.deal, "PUT", json={field: value}), lambda: str(self.now(DEAL, sale.deal, field)) == str(value)
+        sale = self.sale("waiting")
+        for who in ("broker", "second broker", "finance", "manager", "admin", "buyer"):
+            yield f"deal confirmed by the {who}", "", lambda: self.confirm(who, sale.deal), completed(sale)
+        yield "deal below no limit confirmed by the verification officer", "owner confirms", lambda: self.confirm("verifier", sale.deal), completed(sale)
+        owner = self.at["owner"]
+        yield "confirmed with another amount than the contract shows", "is not that of the deal", lambda: self.confirm("owner", sale.deal, amount=PRICE - 1), completed(sale)
+        yield "confirmed with another currency", "is not that of the deal", lambda: self.confirm("owner", sale.deal, currency="USD"), completed(sale)
+        yield "confirmed with another contract number", "is not that of the deal", lambda: self.confirm("owner", sale.deal, agreement_reference="SYN-B"), completed(sale)
+        yield "confirmed for another file", "not the contract", lambda: self.confirm("owner", sale.deal, contract_hash="0" * 64), completed(sale)
+        yield "confirmed from a screen that shows an older version", "changed after you opened it", lambda: self.confirm("owner", sale.deal, egid_seen=f"{DEAL}|{sale.deal}|2026-01-01 00:00:00.000000"), completed(sale)
+        for field, value in (("agreed_amount", 1), ("agreement_reference", "SYN-B"), ("contract_file", "/private/files/other.pdf"), ("status", "Pending"), ("status", "Completed")):
+            was = self.now(DEAL, sale.deal, field)
+            yield f"{field} of a waiting deal changed to {value} by the broker", "", lambda: self.at["broker"].record(DEAL, sale.deal, "PUT", json={field: value}), lambda: self.now(DEAL, sale.deal, field) != was
+        paper_of = frappe.db.get_value("File", {"file_url": self.now(DEAL, sale.deal, "contract_file"), "attached_to_name": sale.deal})
+        yield "the file of the contract deleted while the deal waits", "supports a record", lambda: self.at["broker"].record("File", paper_of, "DELETE"), lambda: not self.exists("File", name=paper_of)
+        self.rewritten(sale.deal)
+        yield "confirmed after the file on the disk was replaced", "not the contract", lambda: self.confirm("owner", sale.deal), completed(sale)
+        # the owner wrote part of it
+        sale = self.sale("waiting")
+        frappe.db.set_value(DEAL, sale.deal, "requested_by", self.people["owner"])
+        frappe.db.commit()
+        yield "the owner confirms a deal that the owner sent", "prepared this record", lambda: self.confirm(owner, sale.deal), completed(sale)
+        yield "the verification officer confirms it without having been named", "substitute", lambda: self.confirm("verifier", sale.deal), completed(sale)
+        self.named("verifier")
+        yield "a substitute who was named after the deal was made", "substitute", lambda: self.confirm("verifier", sale.deal), completed(sale)
+        later = self.sale("waiting")
+        frappe.db.set_value(DEAL, later.deal, {"requested_by": self.people["owner"], "owner": self.people["verifier"]})
+        frappe.db.commit()
+        yield "the substitute wrote the deal", "prepared this record", lambda: self.confirm("verifier", later.deal), completed(later)
+        self.named("verifier", end=True)
+        frappe.db.set_value(DEAL, later.deal, "owner", self.people["broker"])
+        frappe.db.commit()
+        yield "a substitute whose time has ended", "substitute", lambda: self.confirm("verifier", later.deal), completed(later)
+        # after the confirmation
+        sale = self.sale("completed")
+        self.rewritten(sale.deal)
+        yield "commission for a deal whose contract was replaced after the confirmation", "does not count any more", lambda: self.at["finance"].record(COMMISSION, verb="POST", json=dict(
+            commission_reference="SYN-C-" + secrets.token_hex(4), deal=sale.deal, currency="EGP", status="Pending")), lambda: self.exists(COMMISSION, deal=sale.deal)
+        yield "project for a deal whose contract was replaced after the confirmation", "does not count any more", lambda: self.at["manager"].call(API + "projects.create_project_from_brokerage_deal", brokerage_deal=sale.deal,
+                                                                                                                                                  project_title="Synthetic", project_type="Factory"), lambda: self.exists("EGID Project Reference", reference_type=DEAL, reference_name=sale.deal)
+        paid = self.sale()
+        whole = self.now(COMMISSION, paid.commission, "commission_amount")
+        checked = self.receipt(paid.commission, reconciled="second finance", amount=whole / 2)
+        self.rewritten(paid.deal)
+        yield "receipt for a deal whose contract was replaced", "does not count any more", lambda: self.at["finance"].call(API + "brokerage.record_commission_receipt", commission=paid.commission, amount=whole / 2, currency="EGP",
+                                                                                                                         confirmation_type="Manual Confirmation", confirmation_note="Synthetic"), lambda: self.count(RECEIPT, commission=paid.commission) != 1
+        yield "receipt approved for a deal whose contract was replaced", "does not count any more", lambda: self.at["owner"].call(API + "brokerage.review_commission_receipt_owner_approval", name=checked, decision="Approved"), lambda: (
+            self.now(RECEIPT, checked, "owner_approval_status") == "Approved")
+        yield "a completed deal returned", "does not wait", lambda: self.at["owner"].call(API + "brokerage.return_deal", name=sale.deal, note="Synthetic"), lambda: self.now(DEAL, sale.deal, "status") != "Completed"
+
+    def limits(self):
+        """The limit and the substitute are the owner's alone. The limit that counts is the one that is in force."""
+        rules = lambda: frappe.db.rollback() or frappe.db.count(RULE)
+        before = rules()
+        more = lambda: rules() != before
+        for who in ("broker", "finance", "verifier", "manager", "admin"):
+            yield f"limit set by the {who}", "", lambda: self.at[who].call(API + "deal_rules.set_deal_limit", amount=10 ** 9, currency="EGP", reason="Synthetic"), more
+            yield f"limit written as a record by the {who}", "", lambda: self.at[who].record(RULE, verb="POST", json=dict(kind="Limit", amount=10 ** 9, currency="EGP", reason="Synthetic", effective_from=str(now_datetime()))), more
+        yield "substitute named by the verification officer", "", lambda: self.at["verifier"].call(API + "deal_rules.name_deal_substitute", person=self.people["verifier"], reason="Synthetic"), more
+        ruled = lambda **values: lambda: self.at["owner"].call(API + "deal_rules.set_deal_limit", **{"amount": 5, "currency": "EGP", "reason": "Synthetic", **values})
+        yield "limit for the past", "for the past", ruled(effective_from=str(add_days(now_datetime(), -1))), more
+        yield "limit of zero", "above zero", ruled(amount=0), more
+        yield "limit without a reason", "reason", ruled(reason=" "), more
+        for who in ("owner", "broker", "admin"):
+            yield f"the {who} named as substitute", "verification officer", lambda: self.at["owner"].call(API + "deal_rules.name_deal_substitute", person=self.people[who], reason="Synthetic"), more
+        self.limited()
+        name = frappe.get_last_doc(RULE).name
+        yield "limit changed afterwards by the owner", "", lambda: self.at["owner"].record(RULE, name, "PUT", json={"amount": 1}), lambda: self.now(RULE, name, "amount") != PRICE + 1
+        yield "limit deleted by the administrator", "", lambda: self.at["admin"].record(RULE, name, "DELETE"), lambda: not self.exists(RULE, name=name)
+        completed = lambda sale: lambda: self.now(DEAL, sale.deal, "status") == "Completed"
+        for amount, currency, label in ((PRICE, "EGP", "exactly the limit"), (PRICE - 1, "EGP", "above the limit"), (PRICE * 9, "USD", "in another currency than the limit")):
+            sale = self.sale("waiting")
+            self.limited(amount, currency)
+            yield f"deal of {label} confirmed by the verification officer", "owner confirms", lambda: self.confirm("verifier", sale.deal), completed(sale)
+        self.limited(1)
+        sale = self.sale("waiting")
+        self.by("owner", lambda: frappe.get_attr(API + "deal_rules.set_deal_limit")(PRICE * 9, "EGP", "Synthetic", str(add_days(now_datetime(), 1))))
+        frappe.db.commit()
+        yield "a limit that starts tomorrow does not count today", "owner confirms", lambda: self.confirm("verifier", sale.deal), completed(sale)
+        self.limited()
+        money_seats.store(self.people["second verifier"], "Awaiting Owner")
+        frappe.db.commit()
+        yield "deal below the limit confirmed by an officer whom the owner did not confirm", "not confirmed for money", lambda: self.confirm("second verifier", sale.deal), completed(sale)
+        frappe.db.set_value(DEAL, sale.deal, "requested_by", self.people["verifier"])
+        frappe.db.commit()
+        yield "deal below the limit confirmed by the officer who sent it", "prepared this record", lambda: self.confirm("verifier", sale.deal), completed(sale)
+
+    def rewritten(self, deal):
+        """Somebody on the server puts another file in the place of the contract."""
+        path = frappe.get_doc("File", {"file_url": self.now(DEAL, deal, "contract_file"), "attached_to_name": deal}).get_full_path()
+        with open(path, "w") as file:
+            file.write("another contract")
+
+    def named(self, who, end=False):
+        from egid_core.api.v1 import deal_rules
+
+        if end:
+            work = lambda: deal_rules.end_deal_substitute(frappe.get_value(RULE, {"kind": "Substitute", "person": self.people[who], "ended_on": ["is", "not set"]}), "Synthetic")
+        else:
+            work = lambda: deal_rules.name_deal_substitute(self.people[who], "Synthetic")
+        self.by("owner", work)
+        frappe.db.commit()
 
     def receipts(self):
         sale = self.sale("completed")
@@ -255,7 +376,29 @@ class Deals:
         offered = self.sale("offer")
         yield "broker corrects an offer that is not accepted yet", lambda: self.at["broker"].record(OFFER, offered.offer, "PUT", json={"amount": 4900000}), lambda: self.now(OFFER, offered.offer, "amount") == 4900000
         done = self.sale("deal")
-        yield "deal completed", lambda: self.at["broker"].call(API + "brokerage.complete_deal", name=done.deal, agreement_reference="SYN"), lambda: (self.now(DEAL, done.deal, "status"), self.now(CASE, done.case, "status")) == ("Completed", "Won")
+        yield "deal sent with its contract", lambda: self.asked("broker", done), lambda: (self.now(DEAL, done.deal, "status"), self.now(CASE, done.case, "status") == "Won", self.now(MANDATE, done.mandate, "status")) == ("Awaiting Contract Check", False, "Active")
+        yield "the owner reads what has to be compared", lambda: self.at["owner"].call(API + "brokerage.deal_to_check", "GET", name=done.deal), lambda: self.answer.json()["message"]["confirmed_as"] == "Owner"
+        yield "the owner opens the contract", lambda: self.at["owner"].http.get(BASE + self.now(DEAL, done.deal, "contract_file"), timeout=60), lambda: self.answer.content.startswith(b"%PDF")
+        yield "deal returned by the owner with a reason", lambda: self.at["owner"].call(API + "brokerage.return_deal", name=done.deal, note="Wrong page"), lambda: self.now(DEAL, done.deal, "status") == "Pending"
+        yield "sent again", lambda: self.asked("broker", done), lambda: self.now(DEAL, done.deal, "status") == "Awaiting Contract Check"
+        yield "taken back by the broker", lambda: self.at["broker"].call(API + "brokerage.return_deal", name=done.deal, note="Wrong page"), lambda: self.now(DEAL, done.deal, "status") == "Pending"
+        yield "and sent once more", lambda: self.asked("broker", done), lambda: self.now(DEAL, done.deal, "status") == "Awaiting Contract Check"
+        yield "deal completed", lambda: self.confirm("owner", done.deal), lambda: (self.now(DEAL, done.deal, "status"), self.now(CASE, done.case, "status")) == ("Completed", "Won")
+        self.limited()
+        small = self.sale("waiting")
+        yield "deal below the limit completed by the verification officer", lambda: self.confirm("verifier", small.deal), lambda: self.now(DEAL, small.deal, "confirmed_as") == "Verification Officer"
+        yield "the limit that counted stands in the deal", lambda: self.at["owner"].record(DEAL, small.deal), lambda: (self.answer.json()["data"]["limit_amount"], self.answer.json()["data"]["limit_currency"], bool(self.answer.json()["data"]["limit_from"])) == (PRICE + 1, "EGP", True)
+        yield "and its commission", lambda: self.at["finance"].record(COMMISSION, verb="POST", json=dict(commission_reference="SYN-C-" + secrets.token_hex(4), deal=small.deal, currency="EGP", status="Pending")), lambda: self.now(COMMISSION, self.answer.json()["data"]["name"], "commission_amount") == PRICE * RATE / 100
+        self.named("verifier")
+        own = self.sale("waiting")
+        frappe.db.set_value(DEAL, own.deal, "requested_by", self.people["owner"])
+        self.limited(1)
+        yield "deal that the owner sent, completed by the substitute named before", lambda: self.confirm("verifier", own.deal), lambda: self.now(DEAL, own.deal, "confirmed_as") == "Substitute of the Owner"
+        self.named("verifier", end=True)
+        old = self.sale("completed")
+        frappe.db.set_value(DEAL, old.deal, {"confirmed_by": None, "contract_hash": None, "contract_file": None, "completed_without_check": 1})
+        frappe.db.commit()
+        yield "commission for a deal that was completed before the check existed", lambda: self.at["finance"].record(COMMISSION, verb="POST", json=dict(commission_reference="SYN-C-" + secrets.token_hex(4), deal=old.deal, currency="EGP", status="Pending")), lambda: self.exists(COMMISSION, deal=old.deal)
         lost = self.sale("active", asset=done.asset)
         yield "another case on the sold asset closed as lost", lambda: self.at["broker"].call(API + "brokerage.transition_brokerage_case", name=lost.case, status="Lost"), lambda: self.now(CASE, lost.case, "status") == "Lost"
         paused = self.sale("case")
@@ -267,7 +410,8 @@ class Deals:
         building = self.asset()
         leases = [self.sale("deal", asset=building, mandate_type="Lease") for _tenant in range(2)]
         self.finish(leases[0])
-        yield "two leases in one building", lambda: self.at["broker"].call(API + "brokerage.complete_deal", name=leases[1].deal, agreement_reference="SYN"), lambda: self.now(DEAL, leases[1].deal, "status") == "Completed"
+        self.asked("broker", leases[1])
+        yield "two leases in one building", lambda: self.confirm("owner", leases[1].deal), lambda: self.now(DEAL, leases[1].deal, "status") == "Completed"
         paid = self.sale()
         receipt = self.receipt(paid.commission, amount=100000)
         yield "receipt confirmed by the second finance officer", lambda: self.at["second finance"].call(API + "brokerage.reconcile_commission_receipt", name=receipt), lambda: self.now(RECEIPT, receipt, "reconciliation_status") == "Reconciled"
@@ -292,12 +436,17 @@ class Deals:
         fresh = lambda who: Actor(who, self.people[who], self.password)  # a session of its own, signed in before the start
         step = lambda who, method, **values: (lambda me: lambda: me.call(API + "brokerage." + method, **values))(fresh(who))
         state = lambda sale: (self.now(DEAL, sale.deal, "status"), self.now(MANDATE, sale.mandate, "status"), self.now(CASE, sale.case, "status") == "Won")
-        first = self.sale("deal")
-        second = self.sale("deal", asset=first.asset)
-        yield "one asset sold in two deals", [step("broker", "complete_deal", name=sale.deal, agreement_reference="SYN") for sale in (first, second)], 1, lambda: (
-            sorted([state(first), state(second)]) == [("Completed", "Completed", True), ("Pending", "Active", False)])
+        first = self.sale("waiting")
+        second = self.sale("waiting", asset=first.asset)
+        yield "one asset sold in two deals", [step("owner", "confirm_deal", **read_from_contract(sale.deal)) for sale in (first, second)], 1, lambda: (
+            sorted([state(first), state(second)]) == [("Awaiting Contract Check", "Active", False), ("Completed", "Completed", True)])
         other = self.sale("deal")
-        yield "one deal completed twice", [step("broker", "complete_deal", name=other.deal, agreement_reference="SYN") for _twice in range(2)], 1, lambda: state(other) == ("Completed", "Completed", True)
+        yield "one deal sent twice", [step("broker", "complete_deal", name=other.deal, agreement_reference="SYN", contract_file=self.filed(other.deal)) for _twice in range(2)], 1, lambda: state(other) == ("Awaiting Contract Check", "Active", False)
+        self.limited()
+        yield "one deal confirmed by two people", [step(who, "confirm_deal", **read_from_contract(other.deal)) for who in ("owner", "verifier")], 1, lambda: state(other) == ("Completed", "Completed", True)
+        crossed = self.sale("waiting")
+        yield "a deal confirmed and taken back", [step("owner", "confirm_deal", **read_from_contract(crossed.deal)), step("broker", "return_deal", name=crossed.deal, note="Synthetic")], 1, lambda: (
+            state(crossed) in (("Completed", "Completed", True), ("Pending", "Active", False)))
         done = self.sale("completed")
         yield "two commissions for one deal", [lambda me=fresh(who): me.record(COMMISSION, verb="POST", json=dict(
             commission_reference="SYN-C-" + secrets.token_hex(4), deal=done.deal, currency="EGP", status="Pending")) for who in ("finance", "second finance")], 1, lambda: self.count(COMMISSION, deal=done.deal) == 1
@@ -341,7 +490,28 @@ class Deals:
     def finish(self, sale):
         from egid_core.api.v1 import brokerage
 
-        self.by("broker", lambda: brokerage.complete_deal(sale.deal, "SYN"))
+        self.by("broker", lambda: brokerage.complete_deal(sale.deal, "SYN", paper(sale.deal)))
+        self.by("owner", lambda: brokerage.confirm_deal(**read_from_contract(sale.deal)))
+        frappe.db.commit()
+
+    def asked(self, who, sale):
+        """The broker's request over HTTP, with a contract."""
+        return self.at[who].call(API + "brokerage.complete_deal", name=sale.deal, agreement_reference="SYN", contract_file=self.filed(sale.deal))
+
+    @staticmethod
+    def filed(deal):
+        address = paper(deal)
+        frappe.db.commit()
+        return address
+
+    def confirm(self, who, deal, **other):
+        frappe.db.rollback()
+        return (self.at[who] if isinstance(who, str) else who).call(API + "brokerage.confirm_deal", **{**read_from_contract(deal), **other})
+
+    def limited(self, amount=PRICE + 1, currency="EGP"):
+        from egid_core.api.v1 import deal_rules
+
+        self.by("owner", lambda: deal_rules.set_deal_limit(amount, currency, "Synthetic"))
         frappe.db.commit()
 
     def won(self, sale):
@@ -455,13 +625,15 @@ def said(answer):
         return answer.text[:200]
 
 
-PARTS = ("mandates", "offers", "receipts", "takeovers", "assets", "lawful", "races")
+PARTS = ("mandates", "offers", "contracts", "limits", "receipts", "takeovers", "assets", "lawful", "races")
 
 
 def run(part=None):
     if not (frappe.conf.allow_tests or frappe.conf.developer_mode):
         frappe.throw("Attacks run on disposable test sites only.")
     frappe.local.conf.throttle_user_limit = 100000  # synthetic accounts, in this process only
+    frappe.db.delete("EGID Deal Rule")  # what an earlier run on this disposable site decided. The first parts are about a site without a limit
+    frappe.db.commit()
     suite = Deals()
     suite.prepare()
     for name in [part] if part else PARTS:

@@ -62,6 +62,8 @@ class TestGovernance(FrappeTestCase):
                    ("owner_recovery.py", "db.delete("): 2,
                    # Pauses the repeated work of a stopped account: Frappe's own records.
                    ("account_sessions.py", "db.set_value("): 1,
+                   # Marks the deals that were completed before two people did it, once, at the migration. Each has its line in the log.
+                   ("deal_check.py", "db.set_value("): 1,
                    # An ERPNext entry that the server submitted names the person who paid. The release itself is logged.
                    ("payment_releases.py", ".db_set("): 1,
                    # Writes the log itself, for what was refused.
