@@ -162,6 +162,17 @@ class TestFinanceReaders(IntegrationTestCase):
             for private in (1, 0):
                 with self.subTest(url=url, private=private):
                     self.assertFalse(file_module.has_permission(frappe._dict(second, file_url=url, is_private=private), "read", account))
+        name = first.file_url.rpartition("/")[2]
+        for bare in ({"file_url": None, "file_name": name}, {"file_url": "", "file_name": name}, {"file_url": name, "file_name": "x"}):
+            with self.subTest(bare=bare):
+                self.assertFalse(file_module.has_permission(frappe._dict(second, **bare), "read", account))
+        for odd in ("a%41.csv", "a#b.csv", "a?b.csv", "a b.csv", "ملف.csv", "a\\b.csv"):
+            frappe.set_user("Administrator")
+            frappe.db.set_value("File", first.name, "file_url", "/private/files/" + odd)
+            frappe.set_user(account)
+            with self.subTest(odd=odd):
+                self.assertFalse(file_module.has_permission(frappe._dict(second, file_url="/private/files/" + odd), "read", account))
+                self.assertTrue(file_module.has_permission(frappe._dict(second, file_url="/private/files/other" + frappe.generate_hash(length=5) + odd[-4:]), "read", account))
         self.assertTrue(file_module.has_permission(frappe._dict(second, file_url="/files/logo.png", is_private=0), "read", account))
 
     def test_a_paper_of_money_whose_record_is_gone_stays_shut(self):

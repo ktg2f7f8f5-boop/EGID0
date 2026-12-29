@@ -159,10 +159,13 @@ def stored_report_has_permission(doc, ptype="read", user=None, debug=False):
     return doc.owner == user and report_opens(doc.report_name, user)
 
 
-def own_path(url):
-    """Where a file of this site lies, also when its address is written with the name of the site before it."""
-    path = unquote(urlsplit(str(url or "").strip()).path)
-    return "/" + posixpath.normpath("/" + path).lstrip("/") if path else ""
+def own_paths(doc):
+    """Where a file of this site lies, however its address is written. Without an address Frappe takes the name, as get_full_path does."""
+    address = str(doc.file_url or doc.file_name or "").strip()
+    if address and "/" not in address:
+        address = ("/private/files/" if doc.is_private else "/files/") + address
+    ways = {unquote(urlsplit(address).path), re.sub("^[a-zA-Z]+://[^/]*", "", address)}  # as an address, and letter by letter
+    return {"/" + posixpath.normpath("/" + way).lstrip("/") for way in ways if way}
 
 
 def file_has_permission(old):
@@ -171,12 +174,12 @@ def file_has_permission(old):
         user = user or frappe.session.user
         if not old(doc, ptype, user, debug):
             return False
-        path = own_path(doc.file_url)
-        if user == "Administrator" or not (doc.is_private or path.startswith("/private/")):
+        paths = own_paths(doc)
+        if user == "Administrator" or not (doc.is_private or any(path.startswith("/private/") for path in paths)):
             return True
         # The same file can stand in several records, also in one that somebody made for it later. Each of them has to open.
         places = {(doc.attached_to_doctype, doc.attached_to_name)}
-        if path:
+        for path in paths:
             places |= set(frappe.get_all("File", {"file_url": ["like", "%" + path.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")], "attached_to_doctype": ["is", "set"]}, ["attached_to_doctype", "attached_to_name"], as_list=True, limit=0))
         return all(_still_opens(kind, name, user) for kind, name in places if kind)
     return has_permission

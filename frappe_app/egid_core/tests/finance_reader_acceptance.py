@@ -280,6 +280,8 @@ class Readers(Takeovers):
                     session.record("File", own, "PUT", json={"file_url": url, "is_private": private})
                     down = session.http.get(f"{BASE}/api/method/download_file", params={"file_url": url}, timeout=60)
                     again[f"{url} {private}"] = self.sign in down.text
+            session.record("File", verb="POST", json={"file_name": file.file_url.rpartition("/")[2], "is_private": 1})  # a name and no address
+            again[f"{file.file_url} by name"] = self.sign in session.http.get(f"{BASE}/api/method/download_file", params={"file_url": ""}, timeout=60).text
         self.check("nor under a new record that they make for the same file", [], [name for name, opened in again.items() if opened])
         self.check("nor does an administrator of accounts", False, answer.ok and self.sign in answer.text, answer.status_code)
 
