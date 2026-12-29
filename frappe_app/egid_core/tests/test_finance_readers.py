@@ -55,6 +55,32 @@ class TestFinanceReaders(IntegrationTestCase):
                 money_seats.store(account, "Awaiting Owner")
                 self.assertNotIn(role, self.roles_as(account))
 
+    def test_a_long_job_notices_that_the_seat_ended(self):
+        """Nobody calls forget() here, only the time passes."""
+        account = self.people[finance_readers.FINANCE]
+        seated(account)
+        owner_identity.forget()
+        self.assertTrue(finance_readers.seated(account))
+        money_seats.store(account, "Awaiting Owner")
+        now = finance_readers.time.monotonic()
+        with patch.object(finance_readers.time, "monotonic", return_value=now + 6):
+            self.assertFalse(finance_readers.seated(account))
+
+    def test_our_own_rule_for_a_stored_report(self):
+        """Frappe and the site have rules of their own before this one, so it is asked by itself."""
+        account = self.people[finance_readers.FINANCE]
+        report = frappe._dict(doctype="Prepared Report", name="x", owner=account, report_name="General Ledger")
+        self.addCleanup(frappe.db.rollback)
+        frappe.get_doc({"doctype": "Prepared Report", "name": frappe.generate_hash(length=10), "report_name": "General Ledger", "owner": account}).db_insert()
+        frappe.db.set_value("Prepared Report", {"report_name": "General Ledger", "owner": "Administrator"}, "owner", account)
+        self.assertTrue(frappe.db.exists("Prepared Report", {"owner": account}))
+        for opens in (True, False):
+            with self.subTest(opens=opens), patch.object(finance_readers, "report_opens", return_value=opens):
+                self.assertEqual(finance_readers.stored_report_has_permission(report, "read", account), opens)
+                self.assertFalse(finance_readers.stored_report_has_permission(report, "read", self.people["Auditor"]))
+                self.assertEqual("General Ledger" in finance_readers.stored_report_query(account), opens)
+                self.assertEqual(finance_readers.stored_report_query(self.people["Auditor"]), "1=0")
+
     def test_a_session_without_the_password_reads_nothing(self):
         for account in self.people.values():
             seated(account)
