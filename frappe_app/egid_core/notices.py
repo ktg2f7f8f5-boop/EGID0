@@ -10,8 +10,13 @@ REQUEST_STAFF = ("EGID Project Manager", "EGID Brokerage Officer")
 
 
 def _staff(*roles):
-    from egid_core.security import has_conflicted_egid_roles
+    from egid_core.security import as_they_are, has_conflicted_egid_roles
 
+    with as_they_are():  # and not what the one who is signed in may do
+        return _staff_now(roles, has_conflicted_egid_roles)
+
+
+def _staff_now(roles, has_conflicted_egid_roles):
     users = frappe.get_all("Has Role", {"role": ["in", roles], "parenttype": "User"}, pluck="parent", distinct=True)
     active = frappe.get_all("User", {"name": ["in", users or [""]], "enabled": 1, "user_type": "System User"}, pluck="name")
     told = [user for user in active if user != "Administrator" and not has_conflicted_egid_roles(set(frappe.get_roles(user)))]

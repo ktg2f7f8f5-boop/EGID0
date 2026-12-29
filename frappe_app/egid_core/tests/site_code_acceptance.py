@@ -266,6 +266,12 @@ class SiteCode(Takeovers):
         for doctype, field in (("System Settings", "session_expiry"), ("Website Settings", "disable_signup"), ("Accounts Settings", "delete_linked_ledger_entries"), ("Global Defaults", "disable_rounded_total")):
             now = frappe.db.get_single_value(doctype, field)
             answer = self.store(self.admin, doctype, {field: now, **(_as_found() if doctype == "System Settings" else {})}, doctype)
+            if doctype == "Accounts Settings":  # these belong to whoever leads the books. Since the money seats the role alone is not enough, also when an administrator gives it to the own account
+                self.check(f"{doctype} are not saved with a role that the owner did not confirm", 403, answer.status_code, _raw(answer)[:200])
+                account = self._user("Accounts Manager", "Accounts User")
+                frappe.db.commit()
+                books = Actor("books", account, self.password)
+                answer = self.store(books, doctype, {field: now}, doctype)
             self.check(f"lawful: {doctype} are saved", True, answer.ok, "" if answer.ok else _raw(answer)[:200])
         self.check("lawful: a payment still reaches the owner and is approved", "Approved", frappe.db.get_value(RELEASE, self.move_release(self.reviewed(), "Approved"), "status"))
 

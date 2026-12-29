@@ -41,17 +41,17 @@ ERPNext Report records with a financial `ref_doctype` are filtered and permissio
 
 Automatic account lockout is not enabled. Locking an account solely because of denied requests can be abused to deny service to legitimate finance/owner accounts. Security-log monitoring, alert thresholds, retention, and incident response must be configured operationally before production.
 
-## Frappe Administrator limitation — production blocker
+## Frappe Administrator limitation
 
 Frappe v16's `frappe.permissions.has_permission` returns `True` immediately when the user is `Administrator`, before DocType permission hooks are evaluated. Consequently, ordinary DocType permissions and `has_permission` hooks cannot prevent the built-in Administrator superuser from directly reading records in Desk.
 
 **For money this boundary is closed:** approving or paying needs an [`EGID Money Seat`](security/MONEY_SEATS.md), which the owner confirms for each account. The owner needs a seat for every decision. For the other roles the boundary remains: a Frappe System Manager can administer Users and Role Profiles and could provision a separate account with a privileged EGID role. EGID detects conflicting roles on the same effective account (including roles expanded from a Role Profile), but privileged role assignment across different accounts is not yet restricted by an EGID-owned approval workflow. Before production, restrict assignment of EGID Owner, Finance Officer, Verification Officer, Brokerage Officer, and Project Manager roles to a designated trusted role-provisioning process and audit every change.
 
-EGID's sensitive APIs and DocType write controllers explicitly reject `Administrator` for finance operations and owner approvals. This does **not** make direct Desk reads by Administrator impossible. Treat Administrator as a break-glass technical identity only, never as a business operator. Enforce MFA, credential vaulting, limited custodians, session monitoring, and review of administrative access. If the business requirement is that even the platform superuser must not read financial records, standard Frappe role permissions are insufficient; this needs a separately designed and independently tested data-isolation/encryption boundary before production.
+EGID's sensitive APIs and DocType write controllers explicitly reject `Administrator` for finance operations and owner approvals. Since [stage 22](stages/STAGE-22.md) nobody signs in as `Administrator` once the site is set up: no password, session, key or token of it is accepted over the web. It works on the server only. **What remains open for production:** whoever holds the server reads the database directly. Limit those people, keep the credentials in a vault, record the access and encrypt the server. This needs its own independent test.
 
 ## Test evidence required before closing this gate
 
 - Static checks and DocType schema validation.
 - Frappe v16 + MariaDB runtime tests for role combinations, controller bypass attempts, denial logging, and field-level visibility.
 - Browser acceptance of RC7 customer guide, reference stages, operating workflows, published service/opportunity catalog states, guide search/navigation, and Arabic RTL / English LTR behavior.
-- No production-readiness claim until the above are green and the Administrator limitation has an approved operational/security treatment.
+- No production-readiness claim until the above are green and the access to the server has an approved operational/security treatment.

@@ -99,7 +99,7 @@ def _keep_name(path):
 
 def forget():
     """What this request knew about the owner."""
-    frappe.local.egid_anchor = frappe.local.egid_owners = frappe.local.egid_known_until = None
+    frappe.local.egid_anchor = frappe.local.egid_owners = frappe.local.egid_known_until = frappe.local.egid_readers = None
 
 
 def ensure_file():
@@ -276,6 +276,12 @@ def report_candidates():
     print(f"EGID owner on this site: {'named on the server' if owner() else 'none'}. Confirmations that wait for whoever holds the server: {len(waiting)}")
     if waiting or not owner():
         print("  Nobody is confirmed by a migration. Look: bench --site <site> egid-owner-recovery candidates    See docs/security/OWNER_RECOVERY.md")
+    from egid_core.finance_readers import SEATED
+    from egid_core.money_seats import confirmed
+
+    holders = set(frappe.get_all("Has Role", {"role": ["in", list(SEATED)], "parenttype": "User"}, pluck="parent")) & set(frappe.get_all("User", {"enabled": 1}, pluck="name")) - {"Administrator"}
+    if without := [account for account in holders if not confirmed(account)]:
+        print(f"  People of finance and audit who read no money until the owner confirms them: {len(without)}. See docs/security/MONEY_SEATS.md")
 
 
 def daily():
@@ -380,15 +386,22 @@ def _gets_a_task(account):
 def install():
     """`frappe.get_roles` is where Frappe, ERPNext, CRM and this application ask what somebody is. The others below look for the people of a role, to write to them.
     Loaded before every request and job. If this fails, the module that calls it does not load, and no request is served."""
+    import frappe.core.doctype.file.file as files
+    import frappe.core.doctype.prepared_report.prepared_report as stored
     import frappe.core.doctype.role.role as role
     import frappe.desk.form.assign_to as assign_to
+    import frappe.desk.page.setup_wizard.setup_wizard as wizard
     import frappe.permissions as permissions
     import frappe.utils.user as people
+
+    from egid_core.finance_readers import SEATED, file_has_permission, kind_has_permission, none_is_no_error, seated, without_a_seat
 
     def roles_of(held):
         def get_roles(user=None, with_standard=True):
             roles = held(user, with_standard)
             account = user or frappe.session.user
+            if account != "Administrator" and live():
+                roles = without_a_seat(roles, account)
             if OWNER not in roles or account == "Administrator" or not live() or recognised(account) or _gets_a_task(account):
                 return roles
             # The other name grants nothing and still counts as a role that excludes others. A new list: the one above may be shared.
@@ -399,6 +412,11 @@ def install():
         def make(search):
             def people_of(role, *args, **kwargs):
                 found = search(role, *args, **kwargs)
+                if role in SEATED and found and live():
+                    wanted = args[0] if field and args else kwargs.get("field", field)
+                    known = dict(frappe.get_all("User", {"name": ["in", frappe.get_all("Has Role", {"role": role, "parenttype": "User"}, pluck="parent")]}, ["name", wanted or "name"], as_list=True, limit=0))
+                    out = {value for name, value in known.items() if not seated(name)}
+                    return [value for value in found if value not in out]
                 if role != OWNER:
                     return found
                 wanted = args[0] if field and args else kwargs.get("field", field)
@@ -420,11 +438,59 @@ def install():
                 frappe.local.role_permissions = {}
         return _add
 
+    def first_person(roles):
+        """Frappe gives the first person of a new site every role there is. That one administers the site. The roles of EGID exclude each other, and those about money need the owner, so they are given afterwards."""
+        def _get_default_roles():
+            return {role for role in roles() if not role.startswith("EGID ") and role not in SEATED}
+        return _get_default_roles
+
     _instead(assign_to, "_add", task)
+    _instead(wizard, "_get_default_roles", first_person)
     _instead(permissions, "get_roles", roles_of)
+    _instead(permissions, "has_permission", kind_has_permission)
+    _instead(files, "has_permission", file_has_permission)
+    _instead(stored, "get_permission_query_condition", none_is_no_error)
     _instead(people, "get_users_with_role", only_the_owner(None))
     _instead(role, "get_users", only_the_owner(None))
     _instead(role, "get_info_based_on_role", only_the_owner("email"))
+
+
+def administrator_is_shut():
+    """`Administrator` is the account of Frappe itself. It passes every rule of Frappe, so it belongs to the server and not to a person at a browser.
+    It opens only on a new site, before the setup is done and before anybody is the owner."""
+    return bool(owner() or anchor()["generations"] or frappe.is_setup_complete() or frappe.db.exists("Has Role", {"role": OWNER, "parenttype": "User", "parent": ["!=", "Administrator"]}))
+
+
+def administrator_signs_in(login_manager):
+    """Before the session is made, whatever way of signing in was used."""
+    if _is_administrator(login_manager.user) and administrator_is_shut():
+        _no_administrator("somebody signed in as Administrator")
+
+
+def administrator_asks():
+    """Before every request does anything: Frappe asks here for each session, and for each key or token that it has accepted. A session from before this version ends here too. Jobs, the scheduler and the server are no request."""
+    if not _is_administrator(frappe.session.user) or not administrator_is_shut():
+        return
+    if not frappe.flags.read_only:
+        from egid_core.account_sessions import end_sessions
+
+        end_sessions("Administrator")  # with the live connections, and those opened from it in another name
+        if not frappe.get_request_header("Authorization"):
+            frappe.local.login_manager.clear_cookies()
+    _no_administrator("a session or key of Administrator was used")
+
+
+def _is_administrator(user):
+    if user in (None, "", "Guest") or "@" in user:  # every other account is an address
+        return False
+    return user == "Administrator" or as_stored(user) == "Administrator"
+
+
+def _no_administrator(why):
+    try:
+        _refuse("administrator", why, "Administrator", _("The account Administrator belongs to the server and is not used here. Sign in with your own account."))
+    finally:
+        frappe.set_user("Guest")
 
 
 def password_only():

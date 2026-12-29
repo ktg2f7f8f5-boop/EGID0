@@ -9,6 +9,18 @@ So each step of a payment also asks for an `EGID Money Seat`. This holds for own
 The owner needs it for **every** decision, and finance for commissions and consultations too.
 A broker needs it to send a mandate, accept an offer and complete a deal, not for the daily work.
 
+## Reading needs it too
+
+Whoever reads, prints or exports money is the owner, or somebody whom the owner confirmed. The roles `EGID Finance Officer`, `EGID Read Only Auditor`, and `Accounts User`, `Accounts Manager` and `Auditor` of ERPNext
+give nothing without a seat, however the account got them, and nothing in a session that was not opened with the password. **An API key reads no money**, and finance does its steps signed in.
+
+- One place answers for lists, records, reports, exports, prints, dashboards, files and functions: `egid_core/finance_readers.py`.
+- `Administrator`, the account of Frappe itself, passes every rule of Frappe. So nobody comes in with it: not with its password, an older session or a key, as soon as the setup of the site is done or somebody is its owner. It works on the server only, for updates and jobs. If the owner cannot sign in, the server brings the account back, see [the one owner of the site](OWNER_RECOVERY.md).
+- When a seat ends, the open sessions of that person, stored reports, exported files and scheduled reports close at the next request.
+- A file about money that also stands in another record, for example a contract on an invoice and on a project, opens only for people who read money.
+- What each role reads did not grow. An auditor still reads what the [matrix](AUTHORIZATION_MATRIX.md) says, and not the books.
+- The confirmed verification officer reads the changes of bank data that wait for a check. A project manager reads those they wrote.
+
 ## Getting a seat
 
 1. The holder signs in, opens their own user page and presses **Confirm My Account for Money**. They choose a new password that nobody else knows.
@@ -20,7 +32,7 @@ The owner has to recognise the person. This step is what keeps an administrator 
 
 **The owner** is not confirmed here. The server names the one owner, see [the one owner of the site](OWNER_RECOVERY.md).
 
-**After this version is installed nobody can pay, and the owner cannot decide anything, until the seats are confirmed.** The owner comes first, then the others.
+**After this version is installed nobody can pay, nobody but the owner reads money, and the owner cannot decide anything, until the seats are confirmed.** The owner comes first, then finance and the auditors. No migration confirms anybody.
 
 ## What breaks it
 
@@ -40,5 +52,5 @@ Nothing by itself. Each confirmation is signed and has a generation, and the num
 ## Limits
 
 - **An owner who confirms a code from somebody they do not know** gives the seat away.
-- **Whoever holds the server** can confirm a seat, change the code or read the key of the site. A seat from there says `server recovery`.
+- **Whoever holds the server** reads the database without any application, `Administrator` or not. Only the rights and the encryption of the server protect against that. They also can confirm a seat, change the code or read the key of the site. A seat from there says `server recovery`.
 - Decisions of the project manager, the system manager, and of verification outside money still depend on roles alone.

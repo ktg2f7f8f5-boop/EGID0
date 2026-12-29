@@ -36,6 +36,11 @@ REPLACED = {
     "frappe.utils.user:get_users_with_role": ("(role: str) -> list[str]", [("frappe.workflow.doctype.workflow_action.workflow_action:get_users_next_action_data", None)], "test_owner_identity.test_searches_by_role_find_only_the_owner"),
     "frappe.core.doctype.role.role:get_users": ("(role)", [("erpnext.stock.doctype.stock_ledger_entry.stock_ledger_entry:StockLedgerEntry.validate_with_last_transaction_posting_time", "get_users")], "test_owner_identity.test_searches_by_role_find_only_the_owner"),
     "frappe.core.doctype.role.role:get_info_based_on_role": ("(role, field='email', ignore_permissions=False)", [("frappe.email.doctype.notification.notification:Notification.get_list_of_recipients", "get_info_based_on_role")], "test_owner_identity.test_searches_by_role_find_only_the_owner"),
+    "frappe.core.doctype.file.file:has_permission": ("(doc, ptype=None, user=None, debug=False)", [("frappe.core.doctype.file.file:File.is_downloadable", "has_permission")], "test_finance_readers.test_a_private_file_opens_only_as_long_as_what_it_belongs_to"),
+    "frappe.permissions:has_permission": ("(doctype, ptype='read', doc=None, user=None, *, parent_doctype=None, print_logs=True, debug=False, ignore_share_permissions=False) -> bool",
+                                         [("frappe:has_permission", "has_permission"), ("frappe.model.document:Document.has_permission", "has_permission")], "test_finance_readers.test_a_question_about_a_whole_kind_gets_the_same_answer"),
+    "frappe.core.doctype.prepared_report.prepared_report:get_permission_query_condition": ("(user)", [("frappe.core.doctype.prepared_report.prepared_report:has_permission", None)], "test_finance_readers.test_no_stored_report_is_an_empty_list_and_no_error"),
+    "frappe.desk.page.setup_wizard.setup_wizard:_get_default_roles": ("() -> set[str]", [("frappe.desk.page.setup_wizard.setup_wizard:create_or_update_user", "_get_default_roles")], "test_finance_readers.test_the_first_person_of_a_new_site_administers_it"),
     "frappe.desk.form.assign_to:_add": ("(args=None, *, ignore_permissions=False, validate_assignees=False)", [("frappe.desk.form.assign_to:add", "_add")], "test_replaced_functions.test_while_a_task_is_made_the_question_about_the_owner_gets_the_true_answer"),
 }
 # Frappe's own place for this: a function in the place of one that is called over HTTP.

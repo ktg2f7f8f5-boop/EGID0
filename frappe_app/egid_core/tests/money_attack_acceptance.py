@@ -317,7 +317,10 @@ class Attacks(CompanyBanks):
         names = {}
         for role, actor in actors.items():
             answer = actor.record(releases.RELEASE, verb="POST", json={**values, "evidence_reference": frappe.generate_hash(length=8)})
-            self._said(f"{channel}, {role} writes a release", 200 if role in self.finance() else 403, answer)
+            self._said(f"{channel}, {role} writes a release", 200 if role in self.finance() and channel != "key" else 403, answer)
+            if role in self.finance() and channel == "key":  # and in a session with the password it goes
+                answer = self.signed_in[role].record(releases.RELEASE, verb="POST", json={**values, "evidence_reference": frappe.generate_hash(length=8)})
+                self._said(f"{role} writes it in a session with the password", 200, answer)
             names[role] = answer.json()["data"]["name"] if answer.ok else None
         name = names["Finance Officer"]
         note = {"decision": "Approved", "note": "x"}
@@ -327,8 +330,9 @@ class Attacks(CompanyBanks):
                     self._said(f"{channel}, {role} tries to {step.split('_')[0]}", 403, call(role, step, **more))
             if step.startswith("review"):
                 self._said(f"{channel}, the writer reviews the own release", 403, call("Finance Officer", step, **more))
+            actors = self._by_password(channel, actors, "Reviewer", lambda: call("Reviewer", "pay_release"))
             self.check(f"HTTP {channel}, paid before the step {step.split('_')[0]}", (417, before), (call("Reviewer", "pay_release").status_code, books()))
-            actors = self._owner_by_password(channel, actors, right, lambda: call(right, step, **more))
+            actors = self._by_password(channel, actors, right, lambda: call(right, step, **more))
             self._said(f"{channel}, {right} may {step.split('_')[0]}", 200, call(right, step, **more))
         for role in actors:
             if role not in self.finance():

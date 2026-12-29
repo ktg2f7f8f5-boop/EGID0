@@ -2494,7 +2494,8 @@ Not Confirmed,غير مؤكد
 "Ask the person for the code by phone or face to face. Do not accept it from anybody else.","اطلب الكود من صاحب الحساب نفسه بالهاتف أو وجهًا لوجه. لا تقبله من أي شخص آخر."
 Choose a password that nobody else knows and that was not used before.,اختر كلمة مرور لا يعرفها غيرك ولم تُستخدم من قبل.
 "Your account is not confirmed for money, or its password, key or roles changed since. Sign in with your password and ask for the confirmation from your user page.","حسابك غير مؤكد للصرف، أو تغيّرت كلمة مروره أو مفتاحه أو أدواره بعد التأكيد. سجّل الدخول بكلمة مرورك واطلب التأكيد من صفحة حسابك."
-This account has no role that approves or pays money.,ليس لهذا الحساب دور يعتمد الأموال أو يصرفها.
+"This account has no role that approves, pays or reads money.",ليس لهذا الحساب دور يعتمد الأموال أو يصرفها أو يطّلع عليها.
+"Only the owner, and people of finance and auditors whom the owner confirmed, read this.",لا يطّلع على هذا إلا المالك ومن أكّده المالك من المالية والمراجعين.
 This runs on the server only.,يعمل هذا على الخادم فقط.
 The account changed after this request. Its holder has to ask again.,تغيّر الحساب بعد هذا الطلب. على صاحبه أن يطلب من جديد.
 "This is not the code of this request. Ask its holder again, by phone or face to face.","هذا ليس كود هذا الطلب. اسأل صاحبه مرة أخرى بالهاتف أو وجهًا لوجه."
@@ -2579,3 +2580,6 @@ Price Proposed to the Owner,السعر المقدم للمالك
 "The price of this bid is not the price that was proposed. Return the award, so that it is proposed again.","سعر هذا العرض ليس السعر الذي قُدِّم. أعد الترسية ليُقدَّم من جديد."
 A line is changed with its record. Open the record and save it there.,يُعدَّل البند من داخل سجله. افتح السجل واحفظ التعديل فيه.
 A line of another record cannot be taken into this one.,لا يمكن نقل بند من سجل آخر إلى هذا السجل.
+The account Administrator belongs to the server and is not used here. Sign in with your own account.,حساب Administrator خاص بالخادم ولا يستخدم هنا. سجل الدخول بحسابك.
+"Papers of a record about money are private. This file is public or would become so. Upload it again at the record, it is stored as a private file then.","مستندات السجلات المالية خاصة. هذا الملف عام أو سيصبح عامًا. ارفعه من جديد على السجل نفسه، وسيُحفظ كملف خاص."
+"The record got a private copy. The public file {0} itself is still public.","أُضيفت للسجل نسخة خاصة من الملف. الملف العام {0} نفسه ما زال عامًا."

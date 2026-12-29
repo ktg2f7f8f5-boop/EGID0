@@ -12,7 +12,7 @@ const askForMoneySeat = (frm) => frappe.prompt([
 
 frappe.ui.form.on("User", {
   refresh(frm) {
-    if (frm.doc.name === frappe.session.user && ["EGID Owner", "EGID Owner Unconfirmed", "EGID Finance Officer", "EGID Verification Officer", "EGID Brokerage Officer"].some((role) => frappe.user_roles.includes(role))) {
+    if (frm.doc.name === frappe.session.user && frm.doc.user_type === "System User") { // without a seat some roles are not in the list of the session, so the server says who needs one
       frappe.call({ method: "egid_core.api.v1.money_seats.my_money_seat", type: "GET" }).then(({ message }) => {
         if (!message || !message.needed) return;
         frm.dashboard.add_indicator(__("Money: {0}", [__(message.status)]), message.status === "Confirmed" ? "green" : "orange");

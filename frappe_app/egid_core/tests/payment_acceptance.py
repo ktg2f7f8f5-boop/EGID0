@@ -472,7 +472,7 @@ class Payments:
             while keys["Owner"].call("frappe.auth.get_logged_user", "GET").status_code != 200 and time.time() < end:
                 time.sleep(3)
             self._channel("session", {role: Actor(role, name, self.password) for role, name in self.people.items()})
-            self.signed_in = Actor("Owner", self.people["Owner"], self.password)
+            self.signed_in = {role: Actor(role, self.people[role], self.password) for role in keys}
             self._channel("key", keys)
             self._stopped_key(keys)
         finally:
@@ -492,12 +492,17 @@ class Payments:
         program.http.headers["Authorization"] = f"token {key}:{secret}"
         return program
 
-    def _owner_by_password(self, channel, actors, right, attempt):
-        """The owner decides in a session that was opened with the password. With a key of the own account it is refused, and the work goes on in such a session."""
-        if (channel, right) != ("key", "Owner"):
+    READ_WITH_A_PASSWORD = ()  # others than finance whose step reads records about money
+
+    def _by_password(self, channel, actors, right, attempt):
+        """The owner and people of finance work in a session that was opened with the password. With a key of the own account it is refused, and the work goes on in such a session."""
+        if channel != "key" or right not in ("Owner", *self.finance(), *self.READ_WITH_A_PASSWORD) or actors[right] is self.signed_in[right]:
             return actors
-        self._said("key, the owner tries to decide with a key of the own account", 403, attempt())
-        return {**actors, "Owner": self.signed_in}
+        self._said(f"key, {right} tries it with a key of the own account", 403, attempt())
+        return {**actors, right: self.signed_in[right]}
+
+    def finance(self):
+        return [role for role in ("Finance Officer", "Reviewer", "Accountant") if role in self.people]
 
     def _said(self, label, wanted, answer):
         self.check(f"HTTP {label}", wanted, answer.status_code, "" if answer.ok else _raw(answer))
@@ -518,8 +523,11 @@ class Payments:
         names = {}
         for role, actor in actors.items():
             answer = actor.record(payments.PAYMENT, verb="POST", json={**values, "evidence_reference": frappe.generate_hash(length=8)})
-            finance = role in ("Finance Officer", "Reviewer", "Accountant")
-            self._said(f"{channel}, {role} writes a payment request", 200 if finance else 403, answer)
+            finance = role in self.finance()
+            self._said(f"{channel}, {role} writes a payment request", 200 if finance and channel != "key" else 403, answer)
+            if finance and channel == "key":  # and in a session with the password it goes
+                answer = self.signed_in[role].record(payments.PAYMENT, verb="POST", json={**values, "evidence_reference": frappe.generate_hash(length=8)})
+                self._said(f"{role} writes it in a session with the password", 200, answer)
             names[role] = answer.json()["data"]["name"] if answer.ok else None
             self._said(f"{channel}, {role} writes a payment entry", 403, actor.record("Payment Entry", verb="POST", json=self.entry(self.mine)))
             self._said(f"{channel}, {role} writes and submits a payment entry", 403, actor.record("Payment Entry", verb="POST", json={**self.entry(self.mine), "docstatus": 1}))
@@ -531,9 +539,10 @@ class Payments:
             for role in actors:
                 if role not in (right, "Accountant") and not (step == "submit" and role == "Reviewer"):
                     self._said(f"{channel}, {role} tries to {step}", 403, call(role, step, **more))
+            actors = self._by_password(channel, actors, "Reviewer", lambda: call("Reviewer", "pay"))
             too_early = call("Reviewer", "pay")
             self.check(f"HTTP {channel}, paid before the step {step}", (417, before), (too_early.status_code, books()), _raw(too_early))
-            actors = self._owner_by_password(channel, actors, right, lambda: call(right, step, **more))
+            actors = self._by_password(channel, actors, right, lambda: call(right, step, **more))
             self._said(f"{channel}, {right} may {step}", 200, call(right, step, **more))
         for role in actors:
             if role not in ("Finance Officer", "Reviewer", "Accountant"):
@@ -560,7 +569,7 @@ class Payments:
         self.check("HTTP key, nothing in the books", ("Approved", 0, 0, 0), self.traces_of(name))
         frappe.db.set_value("User", self.people["Reviewer"], "enabled", 1)
         frappe.db.commit()
-        self._said("key of somebody else pays it", 200, keys["Finance Officer"].call("egid_core.api.v1.supplier_payments.pay_supplier", name=name))
+        self._said("somebody else of finance pays it, signed in with the password", 200, self.signed_in["Finance Officer"].call("egid_core.api.v1.supplier_payments.pay_supplier", name=name))
 
     # -- two processes, each with its own database connection --------------------------------------
     def scene(self):
