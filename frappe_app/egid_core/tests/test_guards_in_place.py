@@ -3,7 +3,7 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 
 EACH = ("before_request", "after_request", "auth_hooks", "before_login", "on_login", "on_session_creation", "before_job", "after_job")
-NAMED = ("has_permission", "permission_query_conditions", "override_whitelisted_methods", "override_doctype_class")
+NAMED = ("has_permission", "permission_query_conditions", "override_whitelisted_methods", "override_doctype_class", "extend_doctype_class")
 BANKS = (
     "Bank", "Bank Account", "Bank Account Balance", "Bank Clearance", "Bank Guarantee", "Bank Reconciliation Tool", "Bank Statement Import", "Bank Statement Import Log", "Bank Transaction Rule",
     "Account Closing Balance", "Bisect Accounting Statements", "Bisect Nodes", "Budget", "Cashier Closing", "Dunning", "Exchange Rate Revaluation", "Invoice Discounting", "Journal Entry Template",
@@ -70,6 +70,9 @@ GUARDS = {
     "site_code.sign_in_kept": ", ".join(f"{one} {event}" for one in ("System Settings", "Social Login Key", "LDAP Settings", "SMS Settings", "Email Account", "Role") for event in ("before_validate", "validate")),
     "owner_identity.owner_kept": ("User before_validate, User validate, User on_trash, User before_rename, Has Role before_validate, Has Role on_trash, User Role Profile before_validate, "
         "User Role Profile on_trash, User Social Login before_validate, User Social Login on_trash, Role Profile before_validate"),
+    "money_files.MoneyFile": "extend_doctype_class File",
+    "money_files.guard_uploads": "before_request",
+    "money_files.no_public_paper": "* validate, * before_update_after_submit",
     "papers.keep": "File before_validate, File on_trash",
     "papers.no_share": "DocShare validate, Document Share Key validate",
     "permissions.asset_inquiry_has_permission": "has_permission EGID Asset Inquiry",

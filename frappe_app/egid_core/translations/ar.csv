@@ -2581,3 +2581,5 @@ Price Proposed to the Owner,السعر المقدم للمالك
 A line is changed with its record. Open the record and save it there.,يُعدَّل البند من داخل سجله. افتح السجل واحفظ التعديل فيه.
 A line of another record cannot be taken into this one.,لا يمكن نقل بند من سجل آخر إلى هذا السجل.
 The account Administrator belongs to the server and is not used here. Sign in with your own account.,حساب Administrator خاص بالخادم ولا يستخدم هنا. سجل الدخول بحسابك.
+"Papers of a record about money are private. This file is public or would become so. Upload it again at the record, it is stored as a private file then.","مستندات السجلات المالية خاصة. هذا الملف عام أو سيصبح عامًا. ارفعه من جديد على السجل نفسه، وسيُحفظ كملف خاص."
+"The record got a private copy. The public file {0} itself is still public.","أُضيفت للسجل نسخة خاصة من الملف. الملف العام {0} نفسه ما زال عامًا."

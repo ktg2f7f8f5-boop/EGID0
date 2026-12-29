@@ -114,6 +114,7 @@ scheduler_events = {
 }
 
 # Two pages of Frappe that read past the rules of the records.
+extend_doctype_class = {"File": "egid_core.money_files.MoneyFile"}
 override_doctype_class = {"RQ Job": "egid_core.behind_tables.NamedJob", "Audit Trail": "egid_core.behind_tables.FairComparison"}
 
 doc_events = {
@@ -125,8 +126,8 @@ doc_events = {
                     "after_delete": ["egid_core.site_content.on_translation", "egid_core.governance.record_delete"]},
     # Code comes with a reviewed version of the application, never from a form of the running site.
     # A line of our records is written with its record.
-    "*": {"before_validate": ["egid_core.site_code.unchecked", "egid_core.egid_projects.controlled_record.line_alone", "egid_core.egid_projects.controlled_record.lines_of_another"], "validate": "egid_core.site_code.site_code",
-          "before_update_after_submit": "egid_core.egid_projects.controlled_record.lines_of_another", "before_cancel": "egid_core.egid_projects.controlled_record.lines_of_another",
+    "*": {"before_validate": ["egid_core.site_code.unchecked", "egid_core.egid_projects.controlled_record.line_alone", "egid_core.egid_projects.controlled_record.lines_of_another"], "validate": ["egid_core.site_code.site_code", "egid_core.money_files.no_public_paper"],
+          "before_update_after_submit": ["egid_core.egid_projects.controlled_record.lines_of_another", "egid_core.money_files.no_public_paper"], "before_cancel": "egid_core.egid_projects.controlled_record.lines_of_another",
           "on_trash": "egid_core.egid_projects.controlled_record.line_alone"},
     **dict.fromkeys(("System Settings", "Social Login Key", "LDAP Settings", "SMS Settings", "Email Account"),
                     {**dict.fromkeys(("before_validate", "validate"), "egid_core.site_code.sign_in_kept"), "on_update": "egid_core.site_code.protection_changed"}),
@@ -188,7 +189,7 @@ override_whitelisted_methods = {"frappe.core.doctype.user.user.impersonate": "eg
                                  "frappe.twofactor.reset_otp_secret": "egid_core.owner_identity.reset_otp_secret",
                                  "frappe.core.doctype.user.user.update_password": "egid_core.api.v1.money_seats.update_password",
                                  "frappe.core.page.permission_manager.permission_manager.reset": "egid_core.site_code.reset_rights"}
-before_request = ["egid_core.sign_in_guard.set_visitor_address", "egid_core.bot_shield.guard_request", "egid_core.account_sessions.guard_session", "egid_core.exports.guard_exports", "egid_core.finance_readers.guard_calls", "egid_core.templates.guard_templates"]
+before_request = ["egid_core.sign_in_guard.set_visitor_address", "egid_core.bot_shield.guard_request", "egid_core.account_sessions.guard_session", "egid_core.exports.guard_exports", "egid_core.finance_readers.guard_calls", "egid_core.money_files.guard_uploads", "egid_core.templates.guard_templates"]
 auth_hooks = ["egid_core.owner_identity.administrator_asks", "egid_core.bot_shield.guard_api_keys", "egid_core.account_sessions.guard_token"]
 before_job = ["egid_core.account_sessions.guard_job", "egid_core.templates.guard_templates"]
 after_job = ["egid_core.refusals.after_job", "egid_core.account_sessions.after_job"]

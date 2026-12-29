@@ -5,6 +5,7 @@ Run with: bench --site <site> execute egid_core.tests.finance_reader_acceptance.
 import json
 
 import frappe
+from frappe.utils import cint
 from frappe.utils import nowdate
 
 from egid_core import money_seats
@@ -16,7 +17,7 @@ from egid_core.tests.tenant_acceptance import BASE, Actor
 ROLES = {"finance": ("EGID Finance Officer",), "auditor": ("EGID Read Only Auditor",), "books": ("Accounts User", "Accounts Manager"), "books' auditor": ("Auditor",),
          "accountant": ("EGID Finance Officer", "Accounts User", "Accounts Manager")}
 REPORT = "General Ledger"
-PARTS = ("doors", "administrator", "named", "ended", "ready", "jobs", "forged", "given", "lawful")
+PARTS = ("doors", "administrator", "named", "ended", "ready", "papers", "jobs", "forged", "given", "lawful")
 
 
 class Readers(Takeovers):
@@ -343,6 +344,142 @@ class Readers(Takeovers):
         if found is None:
             raise AssertionError("the job did not run")
         return bool(found)
+
+    # -- papers are never public ---------------------------------------------------------------------------------
+    def upload(self, actor, text, name="", **form):
+        return actor.http.post(f"{BASE}/api/method/upload_file", files={"file": (name or f"u{frappe.generate_hash(length=8)}.txt", text.encode())}, data=form, timeout=60)
+
+    def reads(self, actor, address):
+        """What the server gives out for the bare address of a file."""
+        return self.sign in actor.http.get(BASE + address, timeout=60).text
+
+    def row(self, name):
+        frappe.db.rollback()
+        return frappe.db.get_value("File", name, ["file_url", "is_private", "attached_to_doctype", "attached_to_name"], as_dict=True)
+
+    def papers(self):
+        """Whichever way a file comes to a record about money, its address opens nothing for a visitor or for a person without a seat."""
+        account = self.person(*ROLES["accountant"])
+        maker, without, visitor = Actor("maker", account, self.password), Actor("without", self.person("EGID Finance Officer", seat=False), self.password), Actor("visitor")
+        at = {"attached_to_doctype": "Journal Entry", "attached_to_name": self.entry}
+        form = {"doctype": "Journal Entry", "docname": self.entry, "is_private": 0}
+        text = lambda: f"{self.sign} {frappe.generate_hash(length=8)}"
+        new = lambda **more: {"file_name": f"n{frappe.generate_hash(length=8)}.txt", "content": text(), "is_private": 0, **more}
+        made = {"the form of the Desk": self.upload(maker, text(), **form), "the interface": maker.record("File", verb="POST", json=new(**at)),
+                "the second version of the interface": maker.http.post(f"{BASE}/api/v2/document/File", json=new(**at), timeout=60), "a record that has no name yet": self.upload(maker, text(), **{**form, "docname": ""})}
+        found = {}
+        for way, answer in made.items():
+            body = answer.json() if answer.ok else {}
+            body = body.get("message") or body.get("data") or {}
+            found[way] = (answer.status_code, cint(body.get("is_private")), str(body.get("file_url")).startswith("/private/files/"))
+        self.check("a new file at a record about money is private", {way: (200, 1, True) for way in made}, found)
+        paper = made["the interface"].json()["data"]
+        public = paper["file_url"].replace("/private/", "/", 1)
+        self.check("its reader opens it", True, self.reads(maker, paper["file_url"]))
+        nothing = visitor.http.get(f"{BASE}/files/{frappe.generate_hash(length=12)}.txt", timeout=60).status_code  # what this server says where no file lies
+        for who, actor in (("a visitor without a session", visitor), ("a role without a seat", without), ("an administrator of accounts", self.admin)):
+            for address in (paper["file_url"], paper["file_url"] + f"?fid={paper['name']}", public):
+                answer = actor.http.get(BASE + address, timeout=60)
+                self.check(f"{who} asks for {'the private' if 'private' in address else 'a public'} address{' with its number' if 'fid' in address else ''}", (nothing if address == public else 403, False), (answer.status_code, self.sign in answer.text), answer.status_code)
+        name = f"c{frappe.generate_hash(length=8)}.txt"
+        first = text()
+        self.upload(maker, first, name, **form, chunk_index=0, total_chunk_count=2, chunk_byte_offset=0, total_file_size=len(first) * 2)
+        self.check("nor is a piece of a large file public while it comes in", False, self.reads(visitor, f"/files/.temp-{name}"))
+        # a file that is public already
+        own = maker.record("File", verb="POST", json=new()).json()["data"]
+        self.check("the scene: a file of the site without a record is public", (0, True), (cint(own["is_private"]), self.reads(visitor, own["file_url"])))
+        ways = {"by the interface": lambda: maker.record("File", own["name"], "PUT", json=at), "with the whole address": lambda: maker.record("File", verb="POST", json={"file_url": frappe.utils.get_url(own["file_url"]), **at})}
+        copies = {"as a new file with the same address": lambda: maker.record("File", verb="POST", json={"file_url": own["file_url"], **at}), "from the library of the Desk": lambda: maker.http.post(f"{BASE}/api/method/upload_file", data={**form, "library_file_name": own["name"]}, timeout=60),
+                  "by its address in the form of the Desk": lambda: maker.http.post(f"{BASE}/api/method/upload_file", data={**form, "file_url": own["file_url"]}, timeout=60)}
+        self.check("a public file is not connected with a record about money", dict.fromkeys(ways, 403), {way: step().status_code for way, step in ways.items()})
+        found = {}
+        for way, step in copies.items():
+            answer = step()
+            body = answer.json().get("data") or answer.json().get("message") if answer.ok else {}
+            address = str(body.get("file_url"))
+            found[way] = (answer.status_code, body.get("is_private"), address.startswith("/private/files/"), *(address.startswith("/") and self.reads(actor, address) for actor in (maker, visitor, without)))
+        self.check("the record gets a private copy of it", dict.fromkeys(copies, (200, 1, True, True, False, False)), found)
+        copied = frappe.get_doc("File", own["name"]).create_attachment_copy("Journal Entry", self.entry, ignore_permissions=True)  # as when a cancelled record is written anew
+        letter = frappe.get_doc({"doctype": "File", "file_url": own["file_url"], "is_private": 1, "attached_to_doctype": "Communication", "attached_to_name": "Synthetic"})
+        letter.flags.ignore_links = True
+        letter.insert(ignore_permissions=True, ignore_links=True)
+        frappe.db.commit()
+        self.check("so do the steps of Frappe that copy attachments, and a letter", [(1, False), (1, False)], [(file.is_private, self.reads(visitor, file.file_url)) for file in (copied, letter)])
+        self.check("and stays what it was", (own["file_url"], 0, None, True), (*list(self.row(own["name"]).values())[:3], self.reads(visitor, own["file_url"])))
+        asset = lambda address: self.admin.record("EGID Industrial Asset", verb="POST", json={"asset_title": f"Synthetic {frappe.generate_hash(length=6)}", "asset_type": "Factory", "cad_source_file": address})
+        free = self.admin.record("File", verb="POST", json=new(is_private=1)).json()["data"]
+        accepted = asset(free["file_url"])
+        self.check("a private file goes into a field of a record about money", 200, accepted.status_code, accepted.text)
+        for label, address in (("the address", own["file_url"]), ("the whole address", frappe.utils.get_url(own["file_url"])), ("a crooked address", "/files/./" + own["file_url"].rpartition("/")[2])):
+            answer = asset(address)
+            self.check(f"{label} of a public file does not", (403, True), (answer.status_code, "private" in answer.text), answer.text)
+        kept = accepted.json()["data"]["name"] if accepted.ok else ""
+        self.check("nor later on", 403, self.admin.call("frappe.client.set_value", doctype="EGID Industrial Asset", name=kept, fieldname="cad_source_file", value=own["file_url"]).status_code)
+        # a paper that somebody makes public
+        def steps(maker, account, file):
+            whole = maker.record("File", file["name"]).json()["data"]
+            return {"the interface": lambda: maker.record("File", file["name"], "PUT", json={"is_private": 0}), "one value": lambda: maker.call("frappe.client.set_value", doctype="File", name=file["name"], fieldname="is_private", value=0),
+                    "the form of the Desk": lambda: maker.call("frappe.desk.form.save.savedocs", doc=json.dumps({**whole, "is_private": 0}), action="Save"),
+                    "many at once": lambda: maker.call("frappe.desk.doctype.bulk_update.bulk_update.submit_cancel_or_update_docs", doctype="File", docnames=json.dumps([file["name"]]), action="update", data=json.dumps({"is_private": 0})),
+                    "an import": lambda: self.imported(file["name"], account)}
+
+        opened = {}
+        for way in ("the interface", "one value", "the form of the Desk", "many at once", "an import"):
+            other = maker.record("File", verb="POST", json=new(is_private=1)).json()["data"]
+            steps(maker, account, other)[way]()
+            opened[way] = self.row(other["name"]).is_private
+        self.check("the scene: each way makes a file public that belongs to no such record", dict.fromkeys(opened, 0), opened)
+        same = maker.record("File", verb="POST", json={"file_name": f"s{frappe.generate_hash(length=8)}.txt", "content": f"{self.sign} twice", "is_private": 1}).json()["data"]
+        twin = maker.record("File", verb="POST", json={"file_name": f"t{frappe.generate_hash(length=8)}.txt", "content": f"{self.sign} twice", "is_private": 1, **at}).json()["data"]
+        for label, whose, file, watched in (("a paper", (maker, account), paper, paper), ("a file in a field", (self.admin, self.admin.email), free, free), ("a copy with the same content", (maker, account), same, twin)):
+            for way, step in steps(*whose, file).items():
+                step()
+                now = self.row(watched["name"])
+                self.check(f"{label} does not become public by {way}", (watched["file_url"], 1, False), (now.file_url, now.is_private, self.reads(visitor, now.file_url)))
+        # through another file of one's own
+        digest = lambda name: frappe.db.get_value("File", name, "content_hash")
+        for label, change in (("the address of a paper", lambda: {"file_url": paper["file_url"]}), ("its whole address", lambda: {"file_url": frappe.utils.get_url(paper["file_url"])}), ("its content", lambda: {"content_hash": digest(paper["name"])})):
+            for private in (0, 1):
+                other = maker.record("File", verb="POST", json=new(is_private=1 - private)).json()["data"]
+                kept = (paper["file_url"], 1, digest(paper["name"]))
+                maker.record("File", other["name"], "PUT", json={**change(), "is_private": private})
+                now = self.row(paper["name"])
+                self.check(f"another file with {label} and is_private = {private} changes nothing at the paper", (*kept, False, True), (now.file_url, now.is_private, digest(paper["name"]), self.reads(visitor, public), self.reads(maker, paper["file_url"])))
+        self.check("a paper is not taken away from its record", 403, maker.record("File", paper["name"], "PUT", json={"attached_to_doctype": None, "attached_to_name": None}).status_code)
+        # pictures of the site
+        logo = frappe.get_doc({"doctype": "File", "file_name": f"l{frappe.generate_hash(length=6)}.svg", "content": f"<svg xmlns='http://www.w3.org/2000/svg'><!--{text()}--></svg>", "is_private": 0, "attached_to_doctype": "Company", "attached_to_name": self.company, "attached_to_field": "company_logo"}).insert()
+        letter = frappe.get_doc({"doctype": "File", "file_name": f"l{frappe.generate_hash(length=6)}.txt", "content": text(), "is_private": 0, "attached_to_doctype": "Company", "attached_to_name": self.company, "attached_to_field": "company_logo"}).insert()
+        frappe.db.commit()
+        self.check("a logo stays public, and another file in its place does not", (True, False), (self.reads(visitor, logo.file_url), self.reads(visitor, letter.file_url)))
+        # what was public before this rule
+        from egid_core import money_files
+
+        before = money_files.public_ones()["count"]
+        frappe.db.set_value("File", own["name"], at, update_modified=False)
+        frappe.db.commit()
+        asked, stored = money_files.public_ones(), self.row(own["name"])
+        self.check("what was public before is counted and not changed", (before + 1, True, own["file_url"], 0, True), (asked["count"], own["name"] in {file.name for file in asked["files"]}, stored.file_url, stored.is_private, self.reads(visitor, own["file_url"])))
+        self.check("its reader may make it private", 200, maker.record("File", own["name"], "PUT", json={"is_private": 1}).status_code)
+        stored = self.row(own["name"])
+        self.check("then neither address opens it", (False, False), (self.reads(visitor, own["file_url"]), self.reads(visitor, stored.file_url)))
+        self.check("the open session reads the paper before the seat ends", True, self.reads(maker, paper["file_url"]))
+        self.revoke(account)
+        answer = maker.http.get(BASE + paper["file_url"], timeout=60)
+        self.check("and not after it, in the same session", (403, False), (answer.status_code, self.sign in answer.text))
+
+    def imported(self, name, account):
+        """The step of an import that writes one row, in the name of whoever started it."""
+        from frappe.core.doctype.data_import.importer import Importer
+
+        frappe.db.rollback()
+        frappe.set_user(account)
+        try:
+            Importer.update_record(frappe._dict(doctype="File", data_import=frappe._dict(submit_after_import=0, mute_emails=1)), frappe._dict(name=name, is_private=0))
+            frappe.db.commit()
+        except frappe.PermissionError:
+            frappe.db.rollback()
+        finally:
+            frappe.set_user("Administrator")
 
     def site_job(self, method):
         from egid_core.tests.owner_identity_acceptance import OwnerIdentity
