@@ -13,9 +13,10 @@ from contextlib import contextmanager
 import frappe
 from frappe.utils import add_days, now_datetime, nowdate
 
-from egid_core import money_seats, refusals
+from egid_core import refusals
 from egid_core.asset_steps import AUTOMATIC, OWNER, STEPS, SUPERVISOR, record_step
 from egid_core.governance import LOG
+from egid_core.tests.owners import seated
 from egid_core.tests.tenant_acceptance import BASE, Actor
 
 API = "egid_core.api.v1."
@@ -57,8 +58,7 @@ class Deals:
         name = frappe.get_doc({"doctype": "User", "email": f"deal-{frappe.generate_hash(length=8)}@egid.test", "first_name": role, "send_welcome_email": 0, "language": "en",  # the site may speak either language, the checks compare one
                                "user_type": "Website User" if role == "EGID Client" else "System User", "roles": [{"role": role}]}).insert(ignore_permissions=True).name
         update_password(name, self.password)
-        if money_seats.money_roles(name):
-            money_seats.store(name, "Confirmed", decided_by="test")
+        seated(name)
         return name
 
     def by(self, who, work):
@@ -352,14 +352,18 @@ class Deals:
     def taken(self):
         with self.alone():
             owner = self.people[f"taken {len(self.people)}"] = self.account("EGID Owner")
-        answer = self.at["admin"].call("frappe.core.doctype.user.user.change_password", user=owner, new_password="Taken-" + self.password)
-        assert answer.ok, "the scene was not reached: " + said(answer)
+        from frappe.utils.password import update_password
+
+        update_password(owner, "Taken-" + self.password)  # in the table itself: over the interface it is refused, see owner_role_acceptance
+        frappe.db.commit()
         return Actor("taken", owner, "Taken-" + self.password)
 
     def own_broker(self):
         """Everything by one person: the account, the mandate and its approval."""
         password, admin = "Puppet-" + self.password, self.at["admin"]
         puppet = self.people[f"puppet {len(self.people)}"] = f"deal-{frappe.generate_hash(length=8)}@egid.test"
+        frappe.db.sql("update tabUser set creation = creation - interval 2 hour where name like '%%@egid.test' and creation > now() - interval 1 hour")
+        frappe.db.commit()  # Frappe takes sixty new accounts an hour, and that limit would answer before the attack begins
         made = admin.record("User", verb="POST", json={"email": puppet, "first_name": "Puppet", "language": "en", "send_welcome_email": 0, "new_password": password, "roles": [{"role": "EGID Brokerage Officer"}]})
         assert made.ok, "the scene was not reached: " + said(made)
         broker, sale = Actor("puppet", puppet, password), self.sale("case")
@@ -461,6 +465,8 @@ def run(part=None):
     suite = Deals()
     suite.prepare()
     for name in [part] if part else PARTS:
+        seated(suite.people["owner"])  # an account that was taken in the part before had this place
+        frappe.db.commit()
         {"lawful": suite.run_lawful, "races": suite.run_races}.get(name, lambda: suite.run_attacks(getattr(suite, name)))()
     print(f"deal checks {suite.checks} failed {suite.failed}")
     print(f"known ways that are still open: {suite.open}")

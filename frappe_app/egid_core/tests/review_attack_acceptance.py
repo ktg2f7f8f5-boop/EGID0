@@ -15,6 +15,7 @@ REQUEST, POLICY, SERVICE, STAGE, WORKFLOW, ITEM, EXPERT, PROJECT, INQUIRY = (
     "EGID Service Request", "EGID Finance Policy", "EGID Service Catalog Item", "EGID Project Stage Template", "EGID Operating Workflow Template", "EGID Site Item", "EGID Expert Profile",
     "EGID Project", "EGID Asset Inquiry")
 LICENCE = "EGID License Compliance Record"
+RECEIPT = "EGID Consultation Payment Receipt"
 
 
 class Reviews(Deals):
@@ -267,6 +268,47 @@ class Reviews(Deals):
             told = frappe.db.count("Notification Log", {"for_user": self.people["manager"], "document_type": REQUEST})
             self.verdict("and the manager is told about every one of them", told >= 25, f"{told} notices")
 
+    def receipts(self):
+        """Two finance officers record a payment for one consultation. Both have looked already and then wait for the same row, so each one knows only the time before the other."""
+        from concurrent.futures import ThreadPoolExecutor
+
+        from egid_core import refusals
+
+        pay = lambda who, name, amount, reference: self.at[who].call(API + "requests.record_consultation_payment", name=name, amount=amount, confirmation_type="Manual Confirmation", confirmation_note="Synthetic", settlement_reference=reference)
+        form = lambda who, name, amount, reference: self.at[who].record(RECEIPT, verb="POST", json={"service_request": name, "amount": amount, "currency": "EGP", "confirmation_type": "Manual Confirmation", "confirmation_note": "Synthetic", "settlement_reference": reference})
+        sent = lambda: f"SYN-{secrets.token_hex(4)}"
+        for label, amount, same, ways in (("the whole fee twice", 100, False, (pay, pay)), ("one transfer twice, in two halves", 50, True, (pay, pay)), ("one transfer twice, once in the form", 50, True, (pay, form)),
+                                          ("two different transfers", 40, False, (pay, form)), ("one press and one repetition", 40, True, (pay, pay))):
+            for turn in range(3):
+                name, one = self.request(fee=100), sent()
+                references = (one, one if same else sent())
+                people = ("finance", "finance" if "press" in label else "second finance")
+                gate = refusals._connect()
+                gate.sql("select name from `tabEGID Service Request` where name = %s for update", name)
+                with ThreadPoolExecutor(2) as pool:
+                    both = [pool.submit(way, who, name, amount, reference) for way, who, reference in zip(ways, people, references)]
+                    waiting = self.waits(gate, 2)
+                    gate.rollback()
+                    codes = [answer.result().status_code for answer in both]
+                gate.close()
+                frappe.db.rollback()
+                rows = frappe.get_all(RECEIPT, {"service_request": name}, ["amount", "settlement_reference"])
+                total = sum(row.amount for row in rows)
+                right = (1 <= len(rows) <= (2 if label == "two different transfers" else 1) and total <= 100 and len({row.settlement_reference for row in rows}) == len(rows)
+                         and self.now(REQUEST, name, "consultation_amount_paid") == total and sum(code == 200 for code in codes) == len(rows) and max(codes) < 500)
+                self.verdict(f"turn {turn}: {label}", waiting and right, f"waited {waiting}, answers {codes}, stored {[(row.amount, row.settlement_reference) for row in rows]}")
+
+    @staticmethod
+    def waits(gate, wanted):
+        """True when so many others really stand in front of the locked row."""
+        import time
+
+        for _look in range(60):
+            if gate.sql("select count(*) from information_schema.processlist where id != connection_id() and info like %s", ("%%tabEGID Service Request%%for update%%",))[0][0] >= wanted:
+                return True
+            time.sleep(0.1)
+        return False
+
     @staticmethod
     def option(doctype, field):
         kind = frappe.get_meta(doctype).get_field(field)
@@ -326,7 +368,7 @@ class Reviews(Deals):
 
 
 RECORDED = ("consultations", "policies")
-PARTS = (*RECORDED, "contents", "old_pages", "people_and_projects", "same_moment", "lawful")
+PARTS = (*RECORDED, "contents", "old_pages", "people_and_projects", "same_moment", "receipts", "lawful")
 
 
 def run(part=None):
@@ -337,7 +379,7 @@ def run(part=None):
     suite.prepare()
     try:
         for name in [part] if part else PARTS:
-            getattr(suite, {"lawful": "run_lawful"}.get(name, name))() if name in ("lawful", "same_moment") else suite.run_attacks(getattr(suite, name), name in RECORDED)
+            getattr(suite, {"lawful": "run_lawful"}.get(name, name))() if name in ("lawful", "same_moment", "receipts") else suite.run_attacks(getattr(suite, name), name in RECORDED)
     finally:
         frappe.db.rollback()
         mine = {"owner": ["in", list(suite.people.values())]}  # the public pages show again what they showed before

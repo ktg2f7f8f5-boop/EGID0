@@ -130,6 +130,11 @@ class Rights(Templates):
         # The same limit in three steps: the role goes, the limit is written, the role comes back. The seat stays confirmed.
         roles = "frappe.core.doctype.user.user.bulk_add_roles", "frappe.core.doctype.user.user.bulk_remove_roles"
         gone = self.admin.call(roles[1], users=[self.people["Owner"]], roles=["EGID Owner"])
+        self.check("the first of the three steps is refused already, see owner_role_acceptance", 403, gone.status_code)
+        # The role is gone all the same, as if from before that rule, so that the next step is still tried.
+        frappe.db.delete("Has Role", {"parent": self.people["Owner"], "role": "EGID Owner"})
+        frappe.db.commit()
+        frappe.clear_cache(user=self.people["Owner"])
         wrote = self.admin.record("User Permission", verb="POST", json={"user": self.people["Owner"], "allow": releases.RELEASE, "for_value": self.other(name), "apply_to_all_doctypes": 1})
         answer = self.admin.call(roles[0], users=[self.people["Owner"]], roles=["EGID Owner"])
         frappe.db.rollback()
@@ -140,7 +145,10 @@ class Rights(Templates):
         frappe.db.commit()
         frappe.clear_cache(user=self.people["Owner"])
         if not back:
-            self.check("lawful: without the limit the role comes back", True, self.admin.call(roles[0], users=[self.people["Owner"]], roles=["EGID Owner"]).ok)
+            answer = self.admin.call(roles[0], users=[self.people["Owner"]], roles=["EGID Owner"])
+            self.check("the administrator does not give the role back either, also without the limit", 403, answer.status_code)
+            frappe.get_doc("User", self.people["Owner"]).add_roles("EGID Owner")  # as whoever holds the server
+            frappe.db.commit()
         owner = Actor("Owner", self.people["Owner"], self.password)  # a change of roles ends the open sessions
         self.check("the owner signs in and opens the payment again", True, sees(releases.RELEASE, name))
         answer = self.admin.record("Role", "EGID Owner", "PUT", json={"disabled": 1})
@@ -197,6 +205,7 @@ class Rights(Templates):
         self.check("lawful: rights on a record that is neither ours nor money", True, answer.ok, _raw(answer)[:160])
         answer = self.admin.record("User Permission", verb="POST", json={"user": self.admin.email, "allow": "Language", "for_value": "en", "apply_to_all_doctypes": 1})
         self.check("lawful: a person sees one language only", True, answer.ok, _raw(answer)[:160])
+        frappe.db.commit()  # this program looks again: the request above wrote after its last look
         frappe.db.delete("User Permission", {"user": self.admin.email})
         person = self.people["Finance Officer"]
         made = lambda **more: self.admin.record("Employee", verb="POST", json={"first_name": "Synthetic " + frappe.generate_hash(length=6), "gender": frappe.db.get_value("Gender", {}), "date_of_birth": "1990-01-01", "date_of_joining": "2026-01-01",

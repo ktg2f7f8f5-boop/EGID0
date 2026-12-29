@@ -18,8 +18,7 @@ A broker needs it to send a mandate, accept an offer and complete a deal, not fo
 
 The owner has to recognise the person. This step is what keeps an administrator out, and no software can do it for the owner.
 
-**The first owner**, or an only owner after a forgotten password, is confirmed by whoever holds the server:
-`bench --site <site> execute egid_core.money_seats.confirm_from_server --kwargs "{'account': '…', 'note': '…'}"`
+**The owner** is not confirmed here. The server names the one owner, see [the one owner of the site](OWNER_RECOVERY.md).
 
 **After this version is installed nobody can pay, and the owner cannot decide anything, until the seats are confirmed.** The owner comes first, then the others.
 
@@ -34,8 +33,12 @@ The owner has to recognise the person. This step is what keeps an administrator 
 
 A session counts only when it was opened with the password: not by acting as somebody else, not by a link, not by another sign-in service. The second step on the telephone works with it.
 
+## What a row in the database is worth
+
+Nothing by itself. Each confirmation is signed and has a generation, and the number that counts lies in a file on the server. A seat that was closed or replaced does not come back when somebody puts its old row back.
+
 ## Limits
 
 - **An owner who confirms a code from somebody they do not know** gives the seat away.
-- **Whoever holds the server** can confirm a seat, change the code or read the key of the site. Such a seat says `server console`.
+- **Whoever holds the server** can confirm a seat, change the code or read the key of the site. A seat from there says `server recovery`.
 - Decisions of the project manager, the system manager, and of verification outside money still depend on roles alone.

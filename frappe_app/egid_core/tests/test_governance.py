@@ -54,6 +54,12 @@ class TestGovernance(FrappeTestCase):
                    ("session_permits.py", 'delete from `{TABLE}` where sid in %s", (tuple(sid_hashes),))'): 1,
                    ("session_permits.py", 'delete from `{TABLE}` where sid = %s", _account_key(user))'): 1,
                    ("session_permits.py", 'insert into `{TABLE}` (sid, account, enabled, since) select %s, name, enabled, %s from `tabUser` where name = %s and enabled = 1",'): 1,
+                   # Signs a confirmation that was written, with its line in the log, one step before. The signature covers the stored row, so it comes after it.
+                   ("money_seats.py", ".db_set("): 1,
+                   # Takes the signature from confirmations that have ended when the owner file cannot be written. It only takes away, and each has its line in the log.
+                   ("owner_identity.py", """update `tab{SEAT}` set binding = '' where account = %s and generation < %s", (account, generation))"""): 1,
+                   # The recovery on the server: Frappe's own limits to single records, and the old second step. Both are in its sealed record, before and after.
+                   ("owner_recovery.py", "db.delete("): 2,
                    # Pauses the repeated work of a stopped account: Frappe's own records.
                    ("account_sessions.py", "db.set_value("): 1,
                    # An ERPNext entry that the server submitted names the person who paid. The release itself is logged.

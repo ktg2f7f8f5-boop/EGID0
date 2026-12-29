@@ -14,11 +14,17 @@
 ## What the server needs
 
 1. Frappe, ERPNext, CRM and MariaDB in the versions of [`frappe-runtime-lock.md`](frappe-runtime-lock.md).
-   MariaDB takes [`deploy/mariadb/90-egid.cnf`](../deploy/mariadb/90-egid.cnf), above all `innodb_snapshot_isolation = OFF`: all tests run with it, and 11.8 starts with `ON`. Every
-   `bench migrate` prints a warning when the server differs. Check by hand: `select @@global.innodb_snapshot_isolation` answers 0.
+   MariaDB takes [`deploy/mariadb/90-egid.cnf`](../deploy/mariadb/90-egid.cnf). **`transaction_isolation = REPEATABLE-READ` is a condition for running EGID, not advice.** It is also how MariaDB starts.
+   Before each step of money EGID asks its own connection. When the level is another one, payments, deals, receipts, confirmations and the owner's recovery stop with "Steps of money are stopped",
+   and the refusal is in the governance log under `database_setting`, `guard_payment` or `guard_payment_cancel`. Everything else goes on. `bench migrate` prints a warning.
+   Put the value into the file and not only into the running server: `set global` is lost at the next restart.
+   `innodb_snapshot_isolation` may be ON or OFF on the server. EGID needs OFF and sets it for each of its own connections. The steps of money check that too.
+   The web server is started with `egid_core.wsgi:application`, not with `frappe.app:application`: then the setting is there before the first question to the database. With the other one the first request ends what it has read and begins again.
 2. In front of it, a proxy with TLS. Only ports 80 and 443 are open to the internet. MariaDB, Redis, the application port and the live-updates port are not.
 3. Processes under a supervisor: web, the **Node** live-updates server (`bench socketio`), the scheduler, and workers for `short`, `default` and `long`. Never `frappe.realtime.server`.
 4. `site_config.json`, owned by the bench user, mode 600: `encryption_key`, `egid_owner_user`, `egid_proxy_hops`. It is never in git, in a ticket or in a chat.
+   `egid_identity.json` beside it names [the one owner](security/OWNER_RECOVERY.md). `bench backup` does not contain it. Keep it with the configuration, apart from the copy of the database.
+   `egid_owner_user` only gives the role during a migration. The role alone gives nothing.
 5. Two-step sign-in for every staff account, and no daily work as Administrator.
 
 ## Release

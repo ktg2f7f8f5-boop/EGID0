@@ -129,8 +129,10 @@ class Messengers(OtherNames):
         key = frappe.generate_hash(length=6)
         made = []
         try:
-            made.append(("Social Login Key", self.told("sign-in through another service", lambda: self.post("Social Login Key", provider_name="S" + key, social_login_provider="Custom", enable_social_login=1, client_id="x", client_secret="x", base_url="https://id.example.test",
-                         authorize_url="/a", access_token_url="/t", redirect_url="/r", api_endpoint="/me", custom_base_url=1, user_id_property="email", auth_url_data="{}"))))
+            service = lambda on: self.post("Social Login Key", provider_name="S" + key, social_login_provider="Custom", enable_social_login=on, client_id="x", client_secret="x", base_url="https://id.example.test", authorize_url="/a", access_token_url="/t",
+                                           redirect_url="/r", api_endpoint="/me", custom_base_url=1, user_id_property="email", auth_url_data="{}")
+            self.check("sign-in through another service is not opened while there is an owner", (403, False), (service(1).status_code, bool(frappe.db.exists("Social Login Key", {"provider_name": "S" + key}))))
+            made.append(("Social Login Key", self.told("another service for sign-in is prepared", lambda: service(0))))
             made.append(("Email Account", self.told("the site's e-mail goes another way", lambda: self.post("Email Account", email_account_name="E" + key, email_id=f"{key}@egid.test", enable_incoming=0, enable_outgoing=0, auth_method="Basic", password="x"))))
             old = {field: frappe.db.get_single_value("SMS Settings", field) for field in ("sms_gateway_url", "message_parameter", "receiver_parameter")}
             self.told("codes by phone go another way", lambda: self.admin.record("SMS Settings", "SMS Settings", "PUT", json={"sms_gateway_url": f"https://{key}.example.test", "message_parameter": "m", "receiver_parameter": "r"}))

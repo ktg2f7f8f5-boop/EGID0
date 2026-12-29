@@ -31,7 +31,7 @@ Code is found by the kind of its field, so a new kind of record in a later versi
 
 ## Weaker sign-in, and other doors
 
-Whoever switches off two-step sign-in or the scheduler, or changes another protection, a sign-in service, an e-mail account or the phone gateway, leaves a line in the governance log, and the owner is told.
+Whoever switches off the scheduler or changes another protection leaves a line in the governance log, and the owner is told. A change that weakens how the owner signs in, or moves its codes and links elsewhere, is [refused](OWNER_RECOVERY.md) as soon as there is an owner.
 
 ## Before the update
 

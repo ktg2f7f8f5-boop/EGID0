@@ -100,7 +100,7 @@ add_to_apps_screen = [
 ]
 
 scheduler_events = {
-    "daily": ["egid_core.reminders.licence_expiry", "egid_core.reminders.late_steps", "egid_core.reminders.recovery_codes", "egid_core.log_seal.daily"],
+    "daily": ["egid_core.reminders.licence_expiry", "egid_core.reminders.late_steps", "egid_core.reminders.recovery_codes", "egid_core.log_seal.daily", "egid_core.owner_identity.daily"],
     "weekly": ["egid_core.reminders.weekly_summary"],
     "hourly": ["egid_core.refusals.store_waiting"],
     "cron": {"*/5 * * * *": ["egid_core.reminders.consultation_start", "egid_core.account_sessions.clear_ended_sessions"]},
@@ -118,13 +118,19 @@ doc_events = {
                     "after_delete": ["egid_core.site_content.on_translation", "egid_core.governance.record_delete"]},
     # Code comes with a reviewed version of the application, never from a form of the running site.
     "*": {"before_validate": "egid_core.site_code.unchecked", "validate": "egid_core.site_code.site_code"},
-    **dict.fromkeys(("System Settings", "Social Login Key", "LDAP Settings", "SMS Settings", "Email Account"), {"on_update": "egid_core.site_code.protection_changed"}),
-    "Role": {"on_update": "egid_core.site_code.protection_changed", **dict.fromkeys(("on_trash", "before_rename"), "egid_core.site_code.rights_kept")},
+    **dict.fromkeys(("System Settings", "Social Login Key", "LDAP Settings", "SMS Settings", "Email Account"),
+                    {**dict.fromkeys(("before_validate", "validate"), "egid_core.site_code.sign_in_kept"), "on_update": "egid_core.site_code.protection_changed"}),
+    "Role": {**dict.fromkeys(("before_validate", "validate"), "egid_core.site_code.sign_in_kept"), "on_update": "egid_core.site_code.protection_changed", **dict.fromkeys(("on_trash", "before_rename"), "egid_core.site_code.rights_kept")},
     "Custom DocPerm": dict.fromkeys(("on_trash", "before_rename"), "egid_core.site_code.rights_kept"),
     # A stopped account keeps no open session.
-    "User": {"validate": ["egid_core.account_phone.normalize_user_phone", "egid_core.account_sessions.before_account_enabled"],
-             "on_update": "egid_core.account_sessions.after_account_change",
+    # A confirmed owner stays the owner, on the record, its lines and its profile.
+    "User": {**dict.fromkeys(("before_validate", "on_trash", "before_rename"), "egid_core.owner_identity.owner_kept"),
+             "validate": ["egid_core.owner_identity.owner_kept", "egid_core.account_phone.normalize_user_phone", "egid_core.account_sessions.before_account_enabled"],
+             "on_update": ["egid_core.owner_identity.owner_changed", "egid_core.account_sessions.after_account_change"],
              "after_delete": "egid_core.account_sessions.after_account_delete"},
+    **{doctype: dict.fromkeys(("before_validate", "on_trash"), "egid_core.owner_identity.owner_kept") for doctype in ("Has Role", "User Role Profile", "User Social Login")},
+    "Domain Settings": {"validate": "egid_core.owner_identity.domains_kept"},
+    "Role Profile": {"before_validate": "egid_core.owner_identity.owner_kept"},
     # ERPNext customers and the bank and tax data of suppliers change only through their approved EGID record.
     "Customer": {"before_insert": "egid_core.master_data.guard_customer", "before_rename": "egid_core.master_data.guard_merge"},
     "Supplier": {"validate": "egid_core.master_data.guard_supplier", "before_rename": "egid_core.master_data.guard_merge"},
@@ -168,7 +174,9 @@ before_login = ["egid_core.sign_in_guard.set_visitor_address"]
 on_login = ["egid_core.sign_in_guard.use_code_once"]
 on_session_creation = ["egid_core.account_sessions.after_sign_in", "egid_core.money_seats.after_sign_in"]
 # A holder who changes the password with the old one keeps the right to move money.
-override_whitelisted_methods = {"frappe.core.doctype.user.user.update_password": "egid_core.api.v1.money_seats.update_password",
+override_whitelisted_methods = {"frappe.core.doctype.user.user.impersonate": "egid_core.owner_identity.impersonate",
+                                 "frappe.twofactor.reset_otp_secret": "egid_core.owner_identity.reset_otp_secret",
+                                 "frappe.core.doctype.user.user.update_password": "egid_core.api.v1.money_seats.update_password",
                                  "frappe.core.page.permission_manager.permission_manager.reset": "egid_core.site_code.reset_rights"}
 before_request = ["egid_core.sign_in_guard.set_visitor_address", "egid_core.bot_shield.guard_request", "egid_core.account_sessions.guard_session", "egid_core.exports.guard_exports", "egid_core.templates.guard_templates"]
 auth_hooks = ["egid_core.bot_shield.guard_api_keys", "egid_core.account_sessions.guard_token"]

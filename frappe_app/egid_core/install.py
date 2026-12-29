@@ -225,6 +225,11 @@ def ensure_configured_owner_roles():
         return False
     if not frappe.db.exists("User", owner_user):
         frappe.throw("Configured EGID owner user does not exist: {0}".format(owner_user))
+    from egid_core.owner_identity import owner
+
+    if owner() not in (None, owner_user):
+        print("egid_owner_user names another account than the owner of this site. Its role is not given. See docs/security/OWNER_RECOVERY.md")
+        return False
     user_doc = frappe.get_doc("User", owner_user)
     # Earlier EGID bootstrap versions granted System Manager to the business Owner.
     # Remove that direct grant; never remove roles inherited from a Role Profile silently.
@@ -290,18 +295,21 @@ def before_install():
 
 
 def after_install():
+    from egid_core.owner_identity import ensure_file
+
     ensure_table()
     ensure_roles()
     ensure_cairo_time()
+    ensure_file()
 
 
 def warn_about_database_setting():
-    """All tests run with OFF. MariaDB 11.8 starts with ON, and older versions do not know the setting."""
-    row = frappe.db.sql("show global variables like 'innodb_snapshot_isolation'")
-    if row and row[0][1] == "ON":
-        click.secho("EGID: MariaDB runs with innodb_snapshot_isolation=ON. Set it to OFF (deploy/mariadb/90-egid.cnf).", fg="red")
-        return True
-    return False
+    """Steps of money stop on such a server. Better to hear it now."""
+    from egid_core.database_setting import differs
+
+    if wrong := differs():
+        click.secho("EGID: steps of money will stop, the database is set up in another way: " + ", ".join(f"{name}={value}" for name, value in sorted(wrong.items())) + ". See docs/OPERATIONS_RUNBOOK.md", fg="red")
+    return bool(wrong)
 
 
 def after_migrate():
@@ -313,6 +321,9 @@ def after_migrate():
     ensure_egyptian_currency()
     ensure_roles()
     ensure_configured_owner_roles()
+    from egid_core.owner_identity import ensure_file, report_candidates
+    ensure_file()
+    report_candidates()
     ensure_erpnext_finance_doc_permissions()
     ensure_store_master_permissions()
     seed_service_catalog_drafts()

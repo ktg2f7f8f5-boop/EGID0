@@ -48,6 +48,13 @@ GUARDS = {
     "master_data.guard_payment_cancel": "Sales Invoice before_cancel, Payment Entry before_cancel, Journal Entry before_cancel",
     "master_data.guard_supplier": "Supplier validate",
     "money_seats.after_sign_in": "on_session_creation",
+    "owner_identity.domains_kept": "Domain Settings validate",
+    "owner_identity.impersonate": "override_whitelisted_methods frappe.core.doctype.user.user.impersonate",
+    "owner_identity.reset_otp_secret": "override_whitelisted_methods frappe.twofactor.reset_otp_secret",
+    "owner_identity.owner_changed": "User on_update",
+    "site_code.sign_in_kept": ", ".join(f"{one} {event}" for one in ("System Settings", "Social Login Key", "LDAP Settings", "SMS Settings", "Email Account", "Role") for event in ("before_validate", "validate")),
+    "owner_identity.owner_kept": ("User before_validate, User validate, User on_trash, User before_rename, Has Role before_validate, Has Role on_trash, User Role Profile before_validate, "
+        "User Role Profile on_trash, User Social Login before_validate, User Social Login on_trash, Role Profile before_validate"),
     "papers.keep": "File before_validate, File on_trash",
     "papers.no_share": "DocShare validate, Document Share Key validate",
     "permissions.asset_inquiry_has_permission": "has_permission EGID Asset Inquiry",
@@ -119,6 +126,14 @@ class TestGuardsInPlace(FrappeTestCase):
                 for one in doctype if isinstance(doctype, tuple) else [doctype]:
                     note(functions, f"{one} {event}")
         self.assertEqual({name: set(places.split(", ")) for name, places in GUARDS.items()}, found)
+
+    def test_each_step_of_money_asks_the_database_first(self):
+        """These stand in the code and not in the hooks. That they refuse is in test_database_setting."""
+        from inspect import getsource, unwrap
+
+        for name in ("money_seats.require_seat", "money_seats.store", "api.v1.money_seats.decide_money_seat", "api.v1.money_seats.close_money_seat", "master_data.guard_payment", "master_data.guard_payment_cancel", "owner_recovery.recover"):
+            asked = getsource(unwrap(frappe.get_attr("egid_core." + name)))
+            self.assertRegex(asked, r"\n\s+(require_safe_database\(|if wrong := database_setting\.differs\(\):)", name)
 
     def test_each_guard_exists(self):
         for name in GUARDS:

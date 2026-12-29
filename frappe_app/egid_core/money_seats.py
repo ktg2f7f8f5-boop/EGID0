@@ -12,6 +12,10 @@ import frappe
 from frappe import _
 from frappe.utils import now_datetime
 
+from egid_core import owner_identity
+from egid_core.database_setting import require_safe_database
+from egid_core.owner_identity import REPLACED
+
 SEAT = "EGID Money Seat"
 ROLES = ("EGID Owner", "EGID Finance Officer", "EGID Verification Officer", "EGID Brokerage Officer")
 # Actions of finance and verification that belong to money. The owner needs the seat for every decision.
@@ -29,8 +33,15 @@ def _keyed(*parts):
     return hmac.new(get_encryption_key().encode(), frappe.as_json(parts, indent=None).encode(), hashlib.sha256).hexdigest()
 
 
+def held_roles(account):
+    """What stands in the account. For an owner that is not yet what it is worth, see owner_identity."""
+    from frappe.permissions import get_roles
+
+    return getattr(get_roles, "egid", get_roles)(account)
+
+
 def money_roles(account):
-    return sorted(set(frappe.get_roles(account)).intersection(ROLES))
+    return sorted(set(held_roles(account)).intersection(ROLES))
 
 
 def fingerprint(account):
@@ -41,7 +52,9 @@ def fingerprint(account):
 
 
 def confirmed(account):
-    return bool(frappe.get_all(SEAT, {"account": account, "status": "Confirmed", "seal": fingerprint(account)}, limit=1))
+    """The account is as it was when somebody confirmed it, and the signature of that confirmation is right."""
+    found = frappe.get_all(SEAT, {"account": account, "status": "Confirmed", "seal": fingerprint(account)}, ["name", "account", "status", "roles", "seal", "decided_by", "decided_on", "generation", "binding"], limit=0)
+    return any(owner_identity.bound(seat) for seat in found)
 
 
 def signed_in_with_password():
@@ -53,6 +66,8 @@ def mark_session():
     """This session was opened with the account's own password. Not one opened by acting as somebody, by a link or by another service."""
     frappe.local.session_obj.data.data[MARK] = 1
     frappe.local.session_obj.update(force=True)
+    owner_identity.forget()
+    frappe.cache.hdel("bootinfo", frappe.session.user)  # what the Desk remembers may come from a session without the password
 
 
 def after_sign_in(login_manager=None):
@@ -64,6 +79,7 @@ def after_sign_in(login_manager=None):
 
 def require_seat(action):
     """Called for each step of a payment. Whoever works in the server console holds the site anyway and is outside this rule."""
+    require_safe_database(action)
     request = getattr(frappe.local, "request", None)
     if not request and not getattr(frappe.local, "job", None):
         return
@@ -85,26 +101,26 @@ def store(account, status, **values):
     """Closes what the account had before and writes the new seat."""
     from egid_core.workflow_flags import preserve_workflow_flags
 
+    require_safe_database("money_seat")
     if not frappe.db.get_value("User", account, "name", for_update=True) or not money_roles(account):
         frappe.throw(_("This account has no role that approves or pays money."))
+    if owner_identity.OWNER in money_roles(account) and account != owner_identity.owner():
+        frappe.throw(_("There is one owner, and only whoever holds the server names another one."), frappe.PermissionError)
     with preserve_workflow_flags("egid_contracting_action"):
         for name in frappe.get_all(SEAT, {"account": account, "status": ["in", ["Awaiting Owner", "Confirmed"]]}, pluck="name"):
             old = frappe.get_doc(SEAT, name)
-            old.update({"status": "Closed", "closed_by": frappe.session.user, "closing_note": "Replaced by a newer one"})
+            old.update({"status": "Closed", "closed_by": frappe.session.user, "closing_note": REPLACED, "binding": None})
             old.save(ignore_permissions=True)
         person = frappe.db.get_value("User", account, ["full_name", "email", "api_key"], as_dict=True)
-        return frappe.get_doc({"doctype": SEAT, "account": account, "status": status, "holder_name": person.full_name, "email": person.email, "has_key": int(bool(person.api_key)),
+        seat = frappe.get_doc({"doctype": SEAT, "account": account, "status": status, "holder_name": person.full_name, "email": person.email, "has_key": int(bool(person.api_key)),
                                "roles": ", ".join(money_roles(account)), "asked_on": now_datetime(), "seal": fingerprint(account), **values}).insert(ignore_permissions=True)
+    if status == "Confirmed":
+        seat.db_set(owner_identity.signed(seat), update_modified=False)
+    else:
+        owner_identity.ended(account)
+    owner_identity.forget()
+    return seat
 
 
 def new_code():
     return "".join(secrets.choice("0123456789") for _digit in range(8))
-
-
-def confirm_from_server(account, note):
-    """The first owner, or the only one after a forgotten password. Only for whoever holds the server: bench --site <site> execute egid_core.money_seats.confirm_from_server"""
-    if getattr(frappe.local, "request", None) or getattr(frappe.local, "job", None):
-        frappe.throw(_("This runs on the server only."), frappe.PermissionError)
-    if not str(note or "").strip():
-        frappe.throw(_("A reason is required."))
-    return store(account, "Confirmed", decided_by="server console", decided_on=now_datetime(), decision_note=note).name

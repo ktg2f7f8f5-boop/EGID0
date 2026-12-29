@@ -61,6 +61,13 @@ def record(rule, reason, doc=None, record_type=None, record_name=None, user=None
     return stored
 
 
+def same_moment(reason, table):
+    """The step lost against another one in the same moment, and the database undid it. Called after the rollback. A job or a command names only the table that it was about."""
+    request = getattr(frappe.local, "request", None)
+    aimed = _aimed_at(request.path, frappe.local.form_dict or {}) if request else (None, None, None)
+    return record("same_moment", reason, record_type=aimed[0] or table, record_name=aimed[1], doc=aimed[2] if aimed[0] else None)
+
+
 def request_id():
     """The same for everything one request or job was refused. A refused request gets it back in its answer."""
     from frappe.monitor import get_trace_id
@@ -168,7 +175,8 @@ def after_request(response=None, request=None):
         _hidden(doctype, name, _answer(response).get("message"), request.path)
     elif not getattr(frappe.local, "egid_refusals", None) and (request.method not in ("GET", "HEAD", "OPTIONS")) and (doctype in MONEY or _step(form.get("cmd") or request.path) or _beside_money(doctype, name, form)):
         answer = _answer(response)
-        record(f"HTTP {response.status_code}", _said(answer) or response.status, record_type=doctype, record_name=name, doc=doc)
+        lost = getattr(frappe.local, "egid_same_moment", None)
+        record("same_moment" if lost else f"HTTP {response.status_code}", lost or _said(answer) or response.status, record_type=doctype, record_name=name, doc=doc)
     if getattr(frappe.local, "egid_refusals", None):
         response.headers["X-Frappe-Request-Id"] = request_id()
 
@@ -179,6 +187,14 @@ def _beside_money(doctype, name, form):
         from egid_core.papers import supports
 
         return (supports(frappe.db.get_value("File", name, "file_url")) or [None])[0] in MONEY
+    if doctype == "DefaultValue":  # Frappe keeps the secret of the second sign-in step there
+        from egid_core.owner_identity import owner_account
+
+        return owner_account(str((name and frappe.db.get_value(doctype, name, "defkey")) or form.get("defkey") or "").rpartition("_")[0])
+    if doctype in ("User", "Has Role", "User Role Profile", "User Social Login"):  # the account of an owner
+        from egid_core.owner_identity import OWNER, owner_account
+
+        return form.get("role") == OWNER or owner_account(name if doctype == "User" else frappe.db.get_value(doctype, name, "parent") if name else form.get("parent"))
     return doctype in ("DocShare", "Document Share Key") and (form.get("share_doctype") or form.get("reference_doctype")) in MONEY
 
 

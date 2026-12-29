@@ -7,6 +7,7 @@ from frappe.utils import now_datetime
 from egid_core import asset_steps, classification, log_seal, reminders
 from egid_core.api.v1 import assets, requests
 from egid_core.tests.asset_approval import approve, staff
+from egid_core.tests.owners import one_owner
 
 
 class TestAssetSteps(FrappeTestCase):
@@ -26,9 +27,14 @@ class TestAssetSteps(FrappeTestCase):
 
     def test_publishing_waits_for_every_step_and_the_owner(self):
         self.assertRaises(frappe.ValidationError, assets.publish_asset, asset=self.asset)
-        users = approve(self.asset, until=asset_steps.OWNER)
+        frappe.set_user("Administrator")
+        owner, role_only = staff("EGID Owner"), staff("EGID Owner")
+        one_owner(self, owner)
+        frappe.set_user(self.verifier)
+        users = approve(self.asset, until=asset_steps.OWNER, owner=owner)
         self.assertEqual(frappe.db.get_value("EGID Industrial Asset", self.asset, "approval_status"), "Awaiting Owner")
         self.assertRaises(frappe.ValidationError, assets.publish_asset, asset=self.asset)
+        self.assertFalse(frappe.db.exists("Notification Log", {"for_user": role_only}))
         self.assertTrue(frappe.db.exists("Notification Log", {"for_user": users[asset_steps.OWNER], "document_name": self.asset}))
         frappe.set_user(users[asset_steps.OWNER])
         asset_steps.record_step(self.asset, asset_steps.OWNER, "Passed")
@@ -101,7 +107,8 @@ class TestGovernanceAdditions(FrappeTestCase):
         self.assertEqual(frappe.db.get_value("EGID Service Request", name, "status"), "Excluded")
 
     def test_reminders_for_recovery_codes_and_the_week(self):
-        user, owner = staff("EGID Verification Officer"), staff("EGID Owner")
+        user, owner, role_only = staff("EGID Verification Officer"), staff("EGID Owner"), staff("EGID Owner")
+        one_owner(self, owner)
         told = lambda person: frappe.db.count("Notification Log", {"for_user": person})
         frappe.db.set_single_value("System Settings", "enable_two_factor_auth", 1)
         set_default(user + "_otpsecret", "synthetic")
@@ -111,3 +118,4 @@ class TestGovernanceAdditions(FrappeTestCase):
         reminders.weekly_summary("2026-12-27")
         reminders.weekly_summary("2026-12-27")
         self.assertEqual(told(owner), 1)
+        self.assertEqual(told(role_only), 0)

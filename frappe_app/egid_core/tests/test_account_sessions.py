@@ -96,6 +96,20 @@ class TestAccountSessions(FrappeTestCase):
         frappe.db.after_commit.reset()
         self.assertEqual(self._stored(mine), 1)
 
+    def test_what_ends_sessions_does_so_in_its_own_step(self):
+        """Not only behind the commit: whatever fails there, no session goes on. The one that takes the step finishes it."""
+        mine, through, own, others = self._open(self.user), self._open(self.other, self.user), self._open(self.user), self._open(self.other)
+        self._access(self.user, own)
+        frappe.db.savepoint("egid_step")
+        sessions.end_sessions_after_commit(self.user)
+        self.assertEqual([self._ended(one) for one in (mine, through, own, others)], [True, True, False, False])
+        frappe.db.rollback(save_point="egid_step")
+        self.assertEqual([self._ended(one) for one in (mine, through)], [False, False])
+        frappe.db.after_commit.reset()
+        sessions.end_sessions_after_commit(self.user)
+        frappe.db.after_commit.run()
+        self.assertEqual((self._stored(mine, through, own), self._stored(others)), (0, 1))
+
     def test_another_change_of_the_account_keeps_its_sessions(self):
         mine = self._open(self.user)
         doc = frappe.get_doc("User", self.user)

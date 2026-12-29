@@ -497,6 +497,7 @@ class CompanyBanks(Payments):
                 if role not in (right, "Accountant") and not (step.startswith("submit") and role == "Reviewer"):
                     self._said(f"{channel}, {role} tries to {step.split('_')[0]}", 403, method(role, step, name=name, **more))
             self._said(f"{channel}, a GET for {step.split('_')[0]}", 403, actors[right].call(f"egid_core.api.v1.company_accounts.{step}", "GET", name=name, **more))
+            actors = self._owner_by_password(channel, actors, right, lambda: method(right, step, name=name, **more))
             self._said(f"{channel}, {right} may {step.split('_')[0]}", 200, method(right, step, name=name, **more))
             if step.startswith("submit"):
                 self._said(f"{channel}, waiting request edited", 403, actors["Finance Officer"].record(banks.CHANGE, name, "PUT", json={"new_account_no": "1"}))

@@ -10,6 +10,7 @@ import re
 
 import frappe
 from frappe import _
+from frappe.utils import cint
 
 from egid_core.security import recorded
 
@@ -139,6 +140,8 @@ def _settings(doc):
     _rights(doc)
     if doc.doctype == "Package Import":
         _no_code()
+    if doc.doctype == "System Settings" and doc.disable_user_pass_login and doc.has_value_changed("disable_user_pass_login"):
+        frappe.throw(_("Owners and finance decide only after signing in with their password, so it is not switched off here."), frappe.PermissionError)
     if doc.doctype in TELLS and (_ours(doc.document_type) or doc.document_type in MONEY_PAGES):
         _no_other_page()
     if doc.doctype == "Scheduled Job Type" and (doc.is_new() or doc.has_value_changed("method") or doc.has_value_changed("server_script") or str(doc.method).startswith("egid_core.")):
@@ -242,6 +245,47 @@ def own_report_query(user=None, doctype=None):
 def digest(doc, ptype="read", user=None, debug=False):
     """The summary adds up the books without asking who reads it, so it is for those who may read the books."""
     return bool(frappe.has_permission("GL Entry", "read", user=user or frappe.session.user))
+
+
+# What makes the sign-in of the owner weaker: a new value, compared with the one before.
+LESS, MORE = (lambda old, new: new < old), (lambda old, new: new > old)
+WEAKER = {"enable_two_factor_auth": LESS, "deny_multiple_sessions": LESS, "enable_password_policy": LESS, "minimum_password_score": LESS, "allow_login_after_fail": LESS,
+          "bypass_2fa_for_retricted_ip_users": MORE, "bypass_restrict_ip_check_if_2fa_enabled": MORE, "login_with_email_link": MORE, "disable_user_pass_login": MORE}
+
+
+def _weakens(doc, before):
+    """Fields that open the sign-in of an owner, or send its codes and links another way."""
+    old, new = (lambda field: before.get(field)), (lambda field: doc.get(field))
+    changed = [field for field in WATCHED[doc.doctype] if doc.meta.has_field(field) and str(old(field) or 0) != str(new(field) or 0)]
+    if doc.doctype == "System Settings":
+        tries = lambda value: cint(value) or 10**6  # none means no limit
+        return ([field for field, weaker in WEAKER.items() if weaker(cint(old(field)), cint(new(field)))]
+                + (["allow_consecutive_login_attempts"] if tries(new("allow_consecutive_login_attempts")) > tries(old("allow_consecutive_login_attempts")) else [])
+                + (["two_factor_method"] if cint(old("enable_two_factor_auth")) and old("two_factor_method") == "OTP App" != new("two_factor_method") else []))
+    if doc.doctype == "Role":
+        return ["two_factor_auth"] if doc.name == "EGID Owner" and cint(old("two_factor_auth")) and not cint(new("two_factor_auth")) else []
+    if doc.doctype == "Social Login Key":
+        return changed if cint(new("enable_social_login")) else []
+    if doc.doctype == "LDAP Settings":
+        return changed if cint(new("enabled")) else []
+    if doc.doctype == "SMS Settings":
+        return changed if old("sms_gateway_url") else []  # the first one is set up by the administrator
+    others = frappe.db.exists("Email Account", {"enable_outgoing": 1, "default_outgoing": 1, "name": ["!=", doc.name or ""]})
+    return changed if cint(old("enable_outgoing")) or cint(new("enable_outgoing")) and cint(new("default_outgoing")) and others else []
+
+
+@recorded
+def sign_in_kept(doc, method=None):
+    """before_validate, before Frappe tries the new server, and validate: as soon as there is an owner, nobody weakens how the owner signs in, or moves its codes and links to another place.
+    Whoever holds the server opens this for a planned change, with the same switch as for code: egid_allow_site_code."""
+    from egid_core.owner_identity import OWNER, anchor, proved_again
+
+    if not _live() or not _weakens(doc, doc.get_doc_before_save() or frappe._dict()) or not (anchor()["owner"] or anchor()["generations"] is None):
+        return
+    if OWNER in frappe.get_roles() and proved_again():
+        return
+    frappe.throw(_("This would weaken how the owner signs in, or send its codes and links to another place. "
+                   "Whoever holds the server allows a planned change, see the page on the owner's recovery."), frappe.PermissionError)
 
 
 def protection_changed(doc, method=None):

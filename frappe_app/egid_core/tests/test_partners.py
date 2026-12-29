@@ -6,6 +6,7 @@ from frappe.tests.utils import FrappeTestCase
 
 from egid_core.api.v1 import messages, partners, requests
 from egid_core.contact_filter import find_contacts
+from egid_core.tests.owners import one_owner
 
 
 class TestContactFilter(FrappeTestCase):
@@ -133,6 +134,9 @@ class TestPartners(FrappeTestCase):
         self.assertNotIn(self.request, frappe.as_json(self._as(self.account, partners.get_my_assignments)))
 
     def test_contact_details_are_blocked_kept_for_staff_and_reported(self):
+        frappe.set_user("Administrator")
+        role_only = self._user("EGID Owner")
+        one_owner(self, self.owner)
         for sender, call, target, doctype in ((self.account, partners.send_company_message, self.assignment, "EGID Company Message"),
                                               (self.client, messages.send_message, self.request, "EGID Request Message")):
             answer = self._as(sender, call, target, "My number is ٠١٠١٢٣٤٥٦٧٨")
@@ -144,6 +148,7 @@ class TestPartners(FrappeTestCase):
             self._as(sender, call, target, "www.example.com")
             third = self._as(sender, call, target, "a@example.com")["name"]
             self.assertIn(third, told(self.owner))
+            self.assertEqual(told(role_only), [])
         self.assertEqual((self._client_sees(), self._company_sees()), ([], []))
         self._refused(self.manager, partners.pass_to_client, frappe.db.get_value("EGID Company Message", {"assignment": self.assignment}))
 
