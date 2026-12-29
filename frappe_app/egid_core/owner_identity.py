@@ -390,6 +390,7 @@ def install():
     import frappe.core.doctype.prepared_report.prepared_report as stored
     import frappe.core.doctype.role.role as role
     import frappe.desk.form.assign_to as assign_to
+    import frappe.desk.page.setup_wizard.setup_wizard as wizard
     import frappe.permissions as permissions
     import frappe.utils.user as people
 
@@ -437,7 +438,14 @@ def install():
                 frappe.local.role_permissions = {}
         return _add
 
+    def first_person(roles):
+        """Frappe gives the first person of a new site every role there is. That one administers the site. The roles of EGID exclude each other, and those about money need the owner, so they are given afterwards."""
+        def _get_default_roles():
+            return {role for role in roles() if not role.startswith("EGID ") and role not in SEATED}
+        return _get_default_roles
+
     _instead(assign_to, "_add", task)
+    _instead(wizard, "_get_default_roles", first_person)
     _instead(permissions, "get_roles", roles_of)
     _instead(permissions, "has_permission", kind_has_permission)
     _instead(files, "has_permission", file_has_permission)

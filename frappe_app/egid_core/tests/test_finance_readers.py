@@ -76,6 +76,18 @@ class TestFinanceReaders(IntegrationTestCase):
             with self.subTest(label), patch.object(owner_identity, "anchor", return_value=anchor), patch.object(frappe, "is_setup_complete", return_value=setup), patch.object(frappe.db, "exists", return_value=holder):
                 self.assertEqual(owner_identity.administrator_is_shut(), shut)
 
+    def test_the_first_person_of_a_new_site_administers_it(self):
+        """The step of Frappe's own wizard, as it runs in the browser. It gives no role of EGID and none about money, and the site can be set up."""
+        from frappe.desk.page.setup_wizard.setup_wizard import create_or_update_user
+
+        email = f"first-{frappe.generate_hash(length=8)}@egid.test"
+        with patch.object(owner_identity, "live", return_value=True):  # as in a request
+            create_or_update_user(frappe._dict(email=email, full_name="Synthetic First", password="Demo-" + frappe.generate_hash(length=20)))
+        roles = set(frappe.get_all("Has Role", {"parent": email, "parenttype": "User"}, pluck="role"))
+        self.assertIn("System Manager", roles)
+        self.assertIn("Item Manager", roles)
+        self.assertEqual({role for role in roles if role.startswith("EGID") or role in finance_readers.SEATED}, set())
+
     def test_menus_are_made_anew_when_the_same_person_comes_with_or_without_a_seat(self):
         """Asked before every request, because Frappe keeps them for the person and not for the session."""
         account = self.people[finance_readers.FINANCE]

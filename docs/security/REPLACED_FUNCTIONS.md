@@ -21,6 +21,7 @@ For each: the test checks the version, the words that the function takes, that t
 | `frappe.core.doctype.role.role` | `get_info_based_on_role` | `(role, field, ignore_permissions)` | the same | standard notices | `test_owner_identity`, `handed` |
 | `frappe.core.doctype.file.file` | `has_permission` | `(doc, ptype, user, debug)` | a private file about money opens for its maker only as long as what it belongs to opens | `File.is_downloadable`, each download | `test_finance_readers`, `finance_reader_acceptance` |
 | `frappe.desk.form.assign_to` | `_add` | `(args, *, ignore_permissions, validate_assignees)` | while a task is made, the question whether the owner may read gets the true answer. So nothing is shared that the role reads anyway | `assign_to.add` | `handed`, `test_replaced_functions` |
+| `frappe.desk.page.setup_wizard.setup_wizard` | `_get_default_roles` | `()` | the first person of a new site administers it and gets no role of EGID and none about money | `create_or_update_user` | `test_finance_readers` |
 | `frappe.utils.safe_exec` | `render_safe_globals`, `is_render_exec_enabled` | `()` | a written template asks with the rights of its reader | every template | `test_guards_in_place`, `template_acceptance` |
 | `frappe.email.doctype.notification.notification` | `get_safe_globals` (a name taken there) | `()` | the same | `get_context` | `template_acceptance` |
 | `jinja2.sandbox` | `SandboxedEnvironment.is_safe_attribute` | `(self, obj, attr, value)` | a record in a template is not saved or deleted | every template | `template_acceptance` |

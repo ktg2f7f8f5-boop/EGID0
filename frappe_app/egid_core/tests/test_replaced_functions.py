@@ -40,6 +40,7 @@ REPLACED = {
     "frappe.permissions:has_permission": ("(doctype, ptype='read', doc=None, user=None, *, parent_doctype=None, print_logs=True, debug=False, ignore_share_permissions=False) -> bool",
                                          [("frappe:has_permission", "has_permission"), ("frappe.model.document:Document.has_permission", "has_permission")], "test_finance_readers.test_a_question_about_a_whole_kind_gets_the_same_answer"),
     "frappe.core.doctype.prepared_report.prepared_report:get_permission_query_condition": ("(user)", [("frappe.core.doctype.prepared_report.prepared_report:has_permission", None)], "test_finance_readers.test_no_stored_report_is_an_empty_list_and_no_error"),
+    "frappe.desk.page.setup_wizard.setup_wizard:_get_default_roles": ("() -> set[str]", [("frappe.desk.page.setup_wizard.setup_wizard:create_or_update_user", "_get_default_roles")], "test_finance_readers.test_the_first_person_of_a_new_site_administers_it"),
     "frappe.desk.form.assign_to:_add": ("(args=None, *, ignore_permissions=False, validate_assignees=False)", [("frappe.desk.form.assign_to:add", "_add")], "test_replaced_functions.test_while_a_task_is_made_the_question_about_the_owner_gets_the_true_answer"),
 }
 # Frappe's own place for this: a function in the place of one that is called over HTTP.
