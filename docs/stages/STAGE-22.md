@@ -15,6 +15,6 @@ Money is read, printed and taken out by the owner, and by people of finance and 
 | The role given in the account, to many at once, by a profile, or as a row in the database | `given` |
 | A payment goes its whole way with confirmed people, and everybody else works on | `lawful` |
 
-**Tests that changed, because the rule is stricter now.** In `payment_acceptance`, `company_bank_acceptance` and `money_attack_acceptance` people of finance used an API key for some steps. With a key they are refused now, that is checked, and the step goes on in a session with the password. No check was taken out.
+**Tests that changed, because the rule is stricter now.** In `payment_acceptance`, `company_bank_acceptance` and `money_attack_acceptance` people of finance used an API key for some steps. With a key they are refused now, that is checked, and the step goes on in a session with the password. In `site_code_acceptance` the settings of the books were saved by an administrator who gave the role to the own account. That is refused now and checked, and a confirmed person saves them. No check was taken out.
 
 **Update:** no migration confirms anybody. After `bench migrate` the server says how many people of finance and audit wait. The owner confirms them one by one. Until then they read no money.

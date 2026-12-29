@@ -136,8 +136,10 @@ def kind_has_permission(old):
     def has_permission(doctype, *args, **kwargs):
         from egid_core.permissions import ERP_FINANCIAL_REPORT_DOCTYPES
 
-        if doctype in BANKS or doctype in ERP_FINANCIAL_REPORT_DOCTYPES:
-            user = kwargs.get("user") or (args[2] if len(args) > 2 else None)
+        ptype, doc, user = [*args, *(None,) * 3][:3]
+        ptype, doc, user = kwargs.get("ptype", ptype) or "read", kwargs.get("doc", doc), kwargs.get("user", user)
+        # A list asks with its parent or for "select". It stays an empty list, each record has its own rule.
+        if ptype == "read" and not doc and not kwargs.get("parent_doctype") and (doctype in BANKS or doctype in ERP_FINANCIAL_REPORT_DOCTYPES):
             if not reads_finance(user):
                 return False
         return old(doctype, *args, **kwargs)
