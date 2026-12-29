@@ -102,6 +102,8 @@ GUARDS = {
     "site_code.rights_kept": "Role on_trash, Role before_rename, Custom DocPerm on_trash, Custom DocPerm before_rename",
     "site_code.site_code": "* validate",
     "site_code.unchecked": "* before_validate",
+    "egid_projects.controlled_record.lines_of_another": "* before_validate, * before_update_after_submit, * before_cancel",
+    "egid_projects.controlled_record.line_alone": "* before_validate, * on_trash",
     "templates.guard_templates": "before_request, before_job",
 }
 

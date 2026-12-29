@@ -117,7 +117,10 @@ doc_events = {
     "Translation": {"on_update": ["egid_core.site_content.on_translation", "egid_core.governance.record_save"],
                     "after_delete": ["egid_core.site_content.on_translation", "egid_core.governance.record_delete"]},
     # Code comes with a reviewed version of the application, never from a form of the running site.
-    "*": {"before_validate": "egid_core.site_code.unchecked", "validate": "egid_core.site_code.site_code"},
+    # A line of our records is written with its record.
+    "*": {"before_validate": ["egid_core.site_code.unchecked", "egid_core.egid_projects.controlled_record.line_alone", "egid_core.egid_projects.controlled_record.lines_of_another"], "validate": "egid_core.site_code.site_code",
+          "before_update_after_submit": "egid_core.egid_projects.controlled_record.lines_of_another", "before_cancel": "egid_core.egid_projects.controlled_record.lines_of_another",
+          "on_trash": "egid_core.egid_projects.controlled_record.line_alone"},
     **dict.fromkeys(("System Settings", "Social Login Key", "LDAP Settings", "SMS Settings", "Email Account"),
                     {**dict.fromkeys(("before_validate", "validate"), "egid_core.site_code.sign_in_kept"), "on_update": "egid_core.site_code.protection_changed"}),
     "Role": {**dict.fromkeys(("before_validate", "validate"), "egid_core.site_code.sign_in_kept"), "on_update": "egid_core.site_code.protection_changed", **dict.fromkeys(("on_trash", "before_rename"), "egid_core.site_code.rights_kept")},

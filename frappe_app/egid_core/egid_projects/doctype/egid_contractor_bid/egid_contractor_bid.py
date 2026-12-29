@@ -6,15 +6,22 @@ from egid_core.egid_projects.controlled_record import ControlledRecord
 
 
 class EGIDContractorBid(ControlledRecord):
-    """One contractor's prices. Items and quantities always come from the bill, never from the bid."""
+    """One contractor's prices. Items and quantities always come from the bill, never from the bid.
+    Every step on a bid holds its bill, as the proposal and the award do. So one comes after the other, and the later one reads what the earlier one stored.
+    Frappe holds a bid that is deleted before its bill. Against an award in the same moment one of the two is refused, and is asked again."""
+
+    def check_if_latest(self):
+        if self.boq:
+            frappe.db.get_value("EGID BOQ", self.boq, "name", for_update=True)  # the bill first, then the bid: the order of the award
+        super().check_if_latest()
 
     def check(self):
-        boq = frappe.get_doc("EGID BOQ", self.boq)
+        boq = frappe.get_doc("EGID BOQ", self.boq, for_update=True)
         if boq.status != "Issued":
             frappe.throw(_("Bids are recorded only while the bill of quantities is issued."))
         if not frappe.get_doc("EGID Contractor", self.contractor).is_qualified:
             frappe.throw(_("This contractor is not qualified, or the qualification has ended."))
-        if frappe.db.exists("EGID Contractor Bid", {"boq": self.boq, "contractor": self.contractor, "name": ["!=", self.name or ""]}):
+        if frappe.db.get_value("EGID Contractor Bid", {"boq": self.boq, "contractor": self.contractor, "name": ["!=", self.name or ""]}, "name", for_update=True):
             frappe.throw(_("This contractor already has a bid here. Edit it instead."))
         if boq.bids_due_on and str(self.received_on) > str(boq.bids_due_on):
             frappe.throw(_("The bid arrived after the last day for bids."))
@@ -31,5 +38,5 @@ class EGIDContractorBid(ControlledRecord):
 
     def on_trash(self):
         super().on_trash()
-        if frappe.db.get_value("EGID BOQ", self.boq, "status") != "Issued":
+        if frappe.db.get_value("EGID BOQ", self.boq, "status", for_update=True) != "Issued":
             frappe.throw(_("Bids are recorded only while the bill of quantities is issued."))
