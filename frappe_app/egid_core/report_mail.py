@@ -45,6 +45,13 @@ BIG = r"(?:\d{1,3}(?:[,٬]\d{3})+|\d{5,})"
 SUM_WORD = r"(?:balance|amount|total|price|outstanding|commission|رصيد|الرصيد|مبلغ|المبلغ|إجمالي|الإجمالي|السعر|العمولة)"
 NUMBERED = r"(?:account\s{0,3}(?:no\.?|number|#)|bank account|رقم الحساب|حساب بنكي|الحساب البنكي)"
 AMOUNT = re.compile(rf"(?<![a-z]){SIGN}\s{{0,3}}-?{NUMBER}|{NUMBER}{SCALE}\s{{0,3}}{SIGN}(?![a-z])|\b{SUM_WORD}[^\d\n]{{0,20}}{BIG}|{NUMBERED}[^\d\n]{{0,20}}\d[\d\s-]{{6,}}", re.I)
+# Two things look like an amount and are none: a measured area, length or weight behind "total", and "try 3 times", where TRY is no currency.
+UNIT = r"(?:m2|m²|sqm|sq\.?\s?m|(?:square\s)?met(?:er|re)s?|km2|km²|feddans?|acres?|hectares?|kg|tons?|م2|م²|(?:متر|أمتار|مترا|مترًا)(?:\s(?:مربع|مربعة|مربعا|مربعًا))?|فدان|قيراط|هكتار|كجم|طن)(?!\w)"
+OF_WHAT = r"(?:\s|:|\b(?:of|the|is|land|built|plot|area|space|surface|length|weight)\b|\b(?:هي|هو|مساحة|المساحة|الأرض|أرض|المباني|القطعة|الطول|الوزن)\b)"
+MEASURED = re.compile(rf"\b(?:total|إجمالي|الإجمالي)\b{OF_WHAT}{{1,8}}(?:\d{{1,3}}(?:[,٬]\d{{3}}){{1,2}}|\d{{5,7}})\s{{0,3}}{UNIT}", re.I)
+TRIES = re.compile(r"(?<![\w\d])[Tt]ry\s{1,3}\d{1,2}\s{1,3}(?:more\s|other\s)?(?:times|days|hours|minutes|browsers|options|steps|ways)\b")
+# Beside a measure only these numbers say nothing about money. Any other number may be its price.
+HARMLESS = re.compile(r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}:\d{2}\b|\bEGID-[A-Z]+-\d+\b|\b(?:plot|block|phase|قطعة|القطعة|بلوك|مرحلة|المرحلة)\s\d{1,4}\b(?!\s{0,3}(?:/|per\b))", re.I)
 IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}")
 
 
@@ -52,6 +59,17 @@ def _high():
     from egid_core.refusals import MONEY
 
     return MONEY - MIDDLE
+
+
+def has_amount(text):
+    """An amount in the text. What is doubtful counts as one."""
+    if not AMOUNT.search(text):
+        return False
+    rest = TRIES.sub(lambda found: found[0] if re.search(r"\d\s*$", text[max(0, found.start() - 20):found.start()]) else " ", text)
+    without = MEASURED.sub(" ", rest)
+    if without == rest:
+        return bool(AMOUNT.search(rest))
+    return bool(AMOUNT.search(without) or re.search(r"\d", HARMLESS.sub(" ", without)))
 
 
 def _plain(text):
@@ -67,7 +85,7 @@ def level_of(columns, rows, about):
     said = [_plain(value) for row in rows for value in (row.values() if isinstance(row, dict) else row) if isinstance(value, str)]
     if kinds & _high() or any(HIGH_WORD.search(f"{column.get('label')} {column.get('fieldname')}".replace("_", " ")) for column in columns) or any(IBAN.search(text) for text in said):
         return "High"
-    if amounts or any(AMOUNT.search(text) for text in said):
+    if amounts or any(has_amount(text) for text in said):
         return "Medium" if about in MIDDLE else "High"
     return "Medium" if texts else "Ordinary"
 
@@ -313,7 +331,7 @@ def why_not(doc):
     kind, name = doc.reference_doctype, doc.reference_name
     if kind in ("Email Digest", REPORT):
         return "a summary of the books inside a letter"
-    if AMOUNT.search(text) or IBAN.search(text):
+    if has_amount(text) or IBAN.search(text):
         return "an amount inside a letter"
     if any(one in papers or printed and about_money(one) for one, printed in files) or files and kind in papers:
         return "a paper or print of a record about money"

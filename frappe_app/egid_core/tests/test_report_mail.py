@@ -158,6 +158,13 @@ class TestReportMail(IntegrationTestCase):
         for person in (expert, nobody):
             frappe.db.set_value("User", person, "user_type", "System User")
         self.assertEqual([report_mail.account_of(person) for person in (staff, expert, nobody, "somebody@example.com")], [staff, None, None, None])
+        both = frappe.get_doc("User", self._user("EGID Client"))  # works here and is a client too: not somebody of the staff
+        both.append("roles", {"role": PROJECTS})
+        both.flags.ignore_validate = True
+        both.save(ignore_permissions=True)
+        self.assertLessEqual({"EGID Client", PROJECTS}, set(owner_identity.stored_roles(both.name)), "the scene")
+        frappe.db.set_value("User", both.name, "user_type", "System User")
+        self.assertIsNone(report_mail.account_of(both.name))
 
     def test_an_address_outside_gets_nothing_whatever_is_approved(self):
         """Somebody wrote it past the form. Nothing is sent there, and the attempt is on record."""
@@ -292,6 +299,28 @@ class TestReportMail(IntegrationTestCase):
                 frappe.clear_document_cache(doctype, record)
                 self.assertTrue(opens(person))
 
+    def test_the_link_of_one_approved_person_is_closed_to_another(self):
+        """Both may read this very report. Each of them has a link of their own."""
+        one, two = self._user(PROJECTS), self._user(PROJECTS)
+        schedule = self.schedule(self.report("ToDo", ["status"]), "Administrator", one, two)
+        keys = {}
+        for person in (one, two):
+            self.approved(schedule, person)
+        with patch("frappe.sendmail") as sent:
+            schedule.send()
+        for call in sent.call_args_list:
+            keys[call.kwargs["recipients"][0]] = call.kwargs["message"].split("key=")[1].split('"')[0]
+        self.assertEqual(set(keys), {one, two})
+        for person, other in ((one, two), (two, one)):
+            frappe.set_user(person)
+            try:
+                with patch.object(owner_identity, "by_password", return_value=True):
+                    self.assertTrue(report_mail.opened(keys[person]))
+                    with self.assertRaises(frappe.PermissionError):
+                        report_mail.opened(keys[other])
+            finally:
+                frappe.set_user("Administrator")
+
     # -- every other letter ----------------------------------------------------------------------------------------
     def letter(self, text, kind=None, name=None, attachments=(), files=(), to="somebody@example.com", subject="Synthetic"):
         mail = MIMEMultipart()
@@ -305,7 +334,10 @@ class TestReportMail(IntegrationTestCase):
 
     def test_no_letter_carries_an_amount_or_a_paper_about_money(self):
         for text in ("We received 5,000 EGP", "المبلغ ٥٠٠٠ جنيه", "Total: $ 12.50", "تم سداد 1500 ج.م", "EG380019000500000000263180002", "5000 egp", "1.5 million EGP", "QAR 5000", "5,000 L.E.", "5,000&nbsp;EGP", "Balance 1,234,567", "Account number: 1000 2345 678",
-                     "رصيد الحساب 1,234,567", "٥ مليون جنيه"):
+                     "رصيد الحساب 1,234,567", "٥ مليون جنيه",
+                     "TRY 5000", "5000 TRY", "5000 try", "try 5000", "TRY 3 times", "5000 try 3 times", "Try 3 times, then pay 5000 EGP", "إجمالي 25000", "إجمالي المبلغ 25000", "Total 25000", "Total price 25000 m2", "Total 25,000 million",
+                     "Total area 25000 m2 for 900000", "Total area 25000 m2 at 50", "Total area 25000 m2, 90 per meter", "Total area 25000 m2 = 5000 EGP", "إجمالي المساحة 25000 متر بسعر 900", "إجمالي المساحة 25000 متر والمبلغ 900000",
+                     "Total area 25000 m2 and total 90000", "Total cost of the area 25000 m2", "إجمالي سعر المساحة 25000 متر"):
             with self.subTest(text=text):
                 self.assertTrue(self.letter(text))
         self.assertTrue(self.letter("Hello", subject="دفعة 5,000 جنيه"))
@@ -347,7 +379,8 @@ class TestReportMail(IntegrationTestCase):
         self.assertTrue(frappe.db.exists("Notification Log", name))
 
     def test_ordinary_letters_still_go(self):
-        for text in ("Your code is 123456", "Meeting on 2026-12-28 at 10:30", "رقم الطلب EGID-SRQ-00012", "Call 01000000001", '<a href="https://egid.test/update-password?key=Ab12">Reset</a><style>p{margin:12.50px}</style>'):
+        for text in ("Your code is 123456", "Meeting on 2026-12-28 at 10:30", "رقم الطلب EGID-SRQ-00012", "Call 01000000001", "إجمالي المساحة 25000 متر", "إجمالي المساحة: ٢٥٬٠٠٠ متر مربع", "Total area 25000 m2", "Total land area: 25,000 m²", "Plot 12: total area 25000 m2, meeting on 2026-12-28 at 10:30",
+                     "Please try 3 times", "Try 2 other browsers", '<a href="https://egid.test/update-password?key=Ab12">Reset</a><style>p{margin:12.50px}</style>'):
             with self.subTest(text=text):
                 self.assertIsNone(self.letter(text))
         brochure = self.filed("Lead", "L")
