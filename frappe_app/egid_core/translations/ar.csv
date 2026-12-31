@@ -2673,3 +2673,12 @@ The filters of this report cannot be read.,تعذرت قراءة عوامل ال
 This report is switched off. Its links would open nothing.,هذا التقرير متوقف، وروابطه لن تفتح شيئًا.
 What the owner approves does not change. Ask again.,ما يوافق عليه المالك لا يتغير. قدّم طلبًا جديدًا.
 Links that went out are kept on record and cannot be deleted. Cancel the link.,الروابط التي أُرسلت تبقى في السجل ولا تُحذف. ألغِ الرابط.
+Exported,تم التصدير
+Opened,تم الفتح
+Emailed,أُرسل بالبريد
+Left the Site,خرج من الموقع
+How It Happened,كيف حدث ذلك
+Not given out: {0},لم يُسلَّم: {0}
+The export broke off: {0},توقف التصدير: {0}
+"This recipient has no approval that counts now, or may not read the report.",ليس لهذا المستلم موافقة سارية الآن، أو لا يحق له قراءة التقرير.
+"This could not be recorded, so nothing was given out. Try again, and tell whoever holds the server.",تعذر تسجيل هذه العملية، لذلك لم يُسلَّم شيء. حاول مرة أخرى وأبلغ المسؤول عن السيرفر.

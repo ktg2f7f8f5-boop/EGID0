@@ -14,7 +14,7 @@ from egid_core.tests.tenant_acceptance import BASE, Actor
 
 APPROVAL, LINK = "EGID Report Recipient", "EGID Report Link"
 STEP = "egid_core.api.v1.report_recipients."
-PARTS = ("recipients", "content", "links", "letters", "jobs")
+PARTS = ("recipients", "content", "links", "letters", "jobs", "trail")
 LOG = "EGID Governance Log"
 
 
@@ -222,6 +222,60 @@ class ReportMail(Readers):
         self.check("the scheduler sends the link", 1, run())
         self.revoke(person)
         self.check("after the seat of the recipient ended it sends nothing more", 1, run())
+
+
+    # -- what is written down -------------------------------------------------------------------------------------------------
+    def trail(self):
+        """Every export, download and letter leaves a line, also a refused one: who, what, to whom, and how it ended. No amount stands in it."""
+        since = now_datetime()
+        filters = {"company": self.company, "from_date": frappe.utils.nowdate(), "to_date": frappe.utils.nowdate(), "voucher_no": self.entry, "categorize_by": "", "group_by": ""}
+        file = frappe.get_doc({"doctype": "File", "file_name": f"p{self.key}.txt", "content": self.sign, "is_private": 1, "attached_to_doctype": "Journal Entry", "attached_to_name": self.entry}).insert(ignore_permissions=True)
+        frappe.db.commit()
+        schedule = self.scheduled(self.reader)
+        get = lambda path, **params: lambda actor: actor.http.get(BASE + path, params=params, timeout=90)
+        listed = {"doctype": "Journal Entry", "fields": json.dumps(["`tabJournal Entry`.`name`", "`tabJournal Entry`.`user_remark`"]), "filters": json.dumps([["Journal Entry", "name", "=", self.entry]]), "file_format_type": "CSV"}
+        books = {"report_name": "General Ledger", "file_format_type": "CSV", "filters": json.dumps(filters)}
+        clerk = self.person("EGID Finance Officer", "Accounts User")  # opens the reports of ERPNext too
+        clerk = Actor(clerk, clerk, self.password)
+        doors = (
+            ("an export of a list", get("/api/method/frappe.desk.reportview.export_query", **listed), "Journal Entry", "(list)"),
+            ("an export of a report", get("/api/method/frappe.desk.query_report.export_query", **books), "Report", "General Ledger"),
+            ("an export through the old address", get("/", cmd="frappe.desk.query_report.export_query", **books), "Report", "General Ledger"),
+            ("an export through the second version", get("/api/v2/method/frappe.desk.query_report.export_query", **books), "Report", "General Ledger"),
+            ("a print as a file", get("/api/method/frappe.utils.print_format.download_pdf", doctype="Journal Entry", name=self.entry, format="Standard", no_letterhead=1), "Journal Entry", self.entry),
+            ("a page for printing", get("/printview", doctype="Journal Entry", name=self.entry, format="Standard", no_letterhead=1), "Journal Entry", self.entry),
+            ("a private file", get(file.file_url), "Journal Entry", self.entry),
+            ("a private file by its function", get("/api/method/frappe.core.doctype.file.file.download_file", file_url=file.file_url), "Journal Entry", self.entry),
+            ("a scheduled report as a file", get("/api/method/frappe.email.doctype.auto_email_report.auto_email_report.download", name=schedule), "Report", self.report),
+        )
+        lines = lambda **where: frappe.db.rollback() or frappe.get_all(LOG, {"creation": [">=", since], **where}, ["name", "action", "user", "recipient", "approved_by", "operation"], order_by="creation asc", limit=0)
+        for label, ask, kind, name in doors:
+            for who, actor, action in (("the accountant", self.by_maker if "scheduled" in label else clerk, "Exported"), ("a broker", self.at("Brokerage Officer"), "Refused")):
+                before = {one: len(lines(action=one, record_type=kind, record_name=name, user=actor.email)) for one in ("Exported", "Refused")}
+                answer = ask(actor)
+                if "print as a file" in label and answer.status_code == 500:  # the program that draws it does not reach the site from here. Then nothing went out, and that is on record too
+                    action = "Refused"
+                got = lines(action=action, record_type=kind, record_name=name, user=actor.email)
+                self.check(f"{label}, {who}: one line", (answer.ok if "print as a file" in label and answer.status_code == 500 else action == "Exported", 1, actor.email if action == "Exported" else True),
+                           (answer.ok, len(got) - before[action], (got[-1].recipient if action == "Exported" else True) if got else None), f"{answer.status_code} {'' if answer.ok else answer.text[:200]}")
+        # the letter with the link, the reading behind it, and somebody without an approval
+        before = len(lines(action="Refused", recipient=self.reader))
+        self.by_maker.call("frappe.email.doctype.auto_email_report.auto_email_report.send_now", name=schedule)
+        self.check("a recipient without an approval: the attempt is on record", True, len(lines(action="Refused", recipient=self.reader)) > before)
+        self.approved(schedule, self.reader)
+        key = self.key_for(schedule, self.reader)
+        self.check("the recipient reads the report", True, self.shows(self.by_reader, key))
+        owner = self.people["Owner"]
+        for action in ("Emailed", "Opened"):
+            self.check(f"{action}: the report, the recipient and who approved it", [(self.reader, owner)], [(row.recipient, row.approved_by) for row in lines(action=action, record_type="Report", record_name=self.report)])
+        self.schedule("outside@example.com")
+        self.check("an address outside: the attempt names it", 1, len(lines(action="Refused", recipient="outside@example.com")))
+        # nobody changes it, and it tells no amount
+        row = lines(action="Emailed", record_name=self.report)[-1].name
+        for label, actor in (("the maker", self.by_maker), ("the owner", self.by_owner), ("an administrator", self.admin)):
+            self.check(f"{label} changes or deletes a line", (False, False), (actor.record(LOG, row, "PUT", json={"recipient": "x"}).ok, actor.record(LOG, row, "DELETE").ok))
+        whole = json.dumps(frappe.get_all(LOG, {"creation": [">=", since], "action": ["in", ["Exported", "Emailed", "Opened", "Refused"]]}, ["*"], limit=0), default=str)
+        self.check("no text and no amount of the entry in the trail", (False, False), (self.sign in whole, self.amount() in whole))
 
 
 def run(part=None):

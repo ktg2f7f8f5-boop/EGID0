@@ -123,7 +123,7 @@ doc_events = {
     # Covers every upload route, including Frappe's own upload_file endpoint.
     "File": {"before_insert": "egid_core.security.restrict_file_upload", "before_validate": "egid_core.papers.keep", "on_trash": "egid_core.papers.keep"},
     **dict.fromkeys(("DocShare", "Document Share Key"), {"validate": "egid_core.papers.no_share"}),
-    "Email Queue": {"before_insert": "egid_core.report_mail.guard_mail"},
+    "Email Queue": {"before_insert": "egid_core.report_mail.guard_mail", "after_insert": "egid_core.money_trail.letter_queued"},
     # A new language for the site dictionary reaches visitors at once.
     "Translation": {"on_update": ["egid_core.site_content.on_translation", "egid_core.governance.record_save"],
                     "after_delete": ["egid_core.site_content.on_translation", "egid_core.governance.record_delete"]},
@@ -195,8 +195,8 @@ override_whitelisted_methods = {"frappe.core.doctype.user.user.impersonate": "eg
 before_request = ["egid_core.sign_in_guard.set_visitor_address", "egid_core.bot_shield.guard_request", "egid_core.account_sessions.guard_session", "egid_core.exports.guard_exports", "egid_core.finance_readers.guard_calls", "egid_core.money_files.guard_uploads", "egid_core.templates.guard_templates"]
 auth_hooks = ["egid_core.owner_identity.administrator_asks", "egid_core.bot_shield.guard_api_keys", "egid_core.account_sessions.guard_token"]
 before_job = ["egid_core.account_sessions.guard_job", "egid_core.templates.guard_templates"]
-after_job = ["egid_core.refusals.after_job", "egid_core.account_sessions.after_job"]
-after_request = ["egid_core.http_headers.apply", "egid_core.bot_shield.record_key_use", "egid_core.refusals.after_request", "egid_core.account_sessions.after_request"]
+after_job = ["egid_core.refusals.after_job", "egid_core.money_trail.after_job", "egid_core.account_sessions.after_job"]
+after_request = ["egid_core.http_headers.apply", "egid_core.bot_shield.record_key_use", "egid_core.refusals.after_request", "egid_core.money_trail.after_request", "egid_core.account_sessions.after_request"]
 
 standard_portal_menu_items = [
     {

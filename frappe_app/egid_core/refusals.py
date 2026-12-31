@@ -32,12 +32,19 @@ STEPS = {"supplier_payments": "EGID Supplier Payment", "payment_releases": "EGID
     **dict.fromkeys(("finance_approvals", "requests.record_consultation_payment", "requests.review_consultation_payment", "requests.set_consultation_fee", "requests.confirm_service_cost", "requests.approve_service_request_financial", "requests.review_service_request_financials"), "EGID Service Request"),
     **dict.fromkeys(("finance.approve_finance_policy", "finance.retire_finance_policy"), "EGID Finance Policy")}
 AIM = ("payee_account", "our_account", "party_bank_account", "bank_account", "paid_from", "paid_to", "account", "receiver_account", "new_iban", "iban", "bank_account_no")
-COLUMNS = ("rule", "reason", "operation", "channel", "target_account", "request_id")
+COLUMNS = ("rule", "reason", "operation", "channel", "target_account", "request_id", "recipient", "approved_by")
 ACCOUNT_NUMBER = re.compile(r"\b[A-Za-z]{2}\d{2}(?:[A-Za-z0-9]{11,30}|(?: [A-Za-z0-9]{1,4}){3,8})\b|\d(?: ?\d){9,}")  # an IBAN or ten digits in a row, but not the number of a document
 
 
-def record(rule, reason, doc=None, record_type=None, record_name=None, user=None, roles=None):
-    """Stores one refusal and says whether the database has it."""
+def record(rule, reason, doc=None, record_type=None, record_name=None, user=None, roles=None, action="Refused", recipient=None, approved_by=None):
+    """Stores one refusal, or with another action something that left the site, and says whether it is kept: in the database, or in the file that waits for it."""
+    row = line(rule, reason, doc, record_type, record_name, user, roles, action, recipient, approved_by)
+    if action == "Refused":
+        frappe.local.egid_refusals = [*getattr(frappe.local, "egid_refusals", []), (row["record_type"], row["record_name"])]
+    return _store(row) or _wait(row)
+
+
+def line(rule, reason, doc=None, record_type=None, record_name=None, user=None, roles=None, action="Refused", recipient=None, approved_by=None):
     from egid_core.security import _roles_for
 
     user = user or frappe.session.user or "Guest"
@@ -54,12 +61,9 @@ def record(rule, reason, doc=None, record_type=None, record_name=None, user=None
     }
     limits = {"reason": 300, "roles": 1000, "target_account": 300}
     row = {field: value if field in ("name", "request_id") else _plain(value, limits.get(field, 140)) for field, value in row.items()}
-    row["logged_at"] = str(now_datetime())
-    frappe.local.egid_refusals = [*getattr(frappe.local, "egid_refusals", []), (row["record_type"], row["record_name"])]
-    stored = _store(row)
-    if not stored:
-        _wait(row)
-    return stored
+    # An address is kept as it is. Who got something is the point of the line.
+    row |= {"action": action, "logged_at": str(now_datetime()), "recipient": " ".join(str(recipient or "").split())[:300], "approved_by": str(approved_by or "")[:140]}
+    return row
 
 
 def same_moment(reason, table):
@@ -103,9 +107,10 @@ def _store(row):
     try:
         db = _connect()
         db.sql("set session innodb_lock_wait_timeout = 3, lock_wait_timeout = 3")  # a refusal does not hang because somebody holds the table
-        row = {**row, "record_name": _known(db, row["record_type"], row["record_name"])}
+        row = {"recipient": "", "approved_by": "", "action": "Refused", **row}  # a line that waited since before these existed
+        row["record_name"] = _known(db, row["record_type"], row["record_name"])
         # It is created when it is stored: a record that waited must not slip behind a seal that is already written.
-        values = {**row, "owner": row["user"], "modified_by": row["user"], "action": "Refused", "now": now_datetime()}
+        values = {**row, "owner": row["user"], "modified_by": row["user"], "now": now_datetime()}
         db.sql(f"""insert into `tab{LOG}` (name, creation, modified, owner, modified_by, docstatus, idx, logged_at, action, record_type, record_name, user, roles, {', '.join(COLUMNS)})
             values (%(name)s, %(now)s, %(now)s, %(owner)s, %(modified_by)s, 0, 0, %(logged_at)s, %(action)s, %(record_type)s, %(record_name)s, %(user)s, %(roles)s, {', '.join(f'%({field})s' for field in COLUMNS)})
             on duplicate key update name = values(name)""", values)  # a row that waited in the file is stored once
@@ -143,6 +148,7 @@ def _wait(row):
             file.write(json.dumps(row, ensure_ascii=False) + "\n")
             file.flush()
             os.fsync(file.fileno())
+        return True
     except Exception as error:
         _shout(f"EGID refusal neither in the database nor in the file ({type(error).__name__}): {json.dumps(row)}")
 

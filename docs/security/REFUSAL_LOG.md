@@ -44,8 +44,26 @@ Nobody inside the application: not by form, list, API, bulk action, rename, impo
 Whoever has the database password can, and the daily seal shows it afterwards. **Two limits:** records of the last hour are not sealed yet, and whoever has the database password **and** the key in the
 site configuration can write a new seal. A copy outside the server closes both, and it depends on the storage that the owner chooses (DEFERRED).
 
+## What left the site
+
+The same log says what about money went out, and what was refused on the way: `money_trail.py`.
+
+| Action | When |
+|---|---|
+| Exported | a list, a report, a print or a private file about money was handed out, also by a job in the background |
+| Emailed | the link to a scheduled report was put into the queue, or a letter that belongs to a record about money |
+| Opened | the recipient opened the report behind the link |
+| Refused | each of these that was refused or broke off |
+
+Each line says who, what, to whom, when, how it ended, and who approved the recipient. The address stands there in full, because who got something is the point of the line. **No row, amount or text of the report is in it.**
+
+The line is stored first. When it can be stored neither in the database nor in the file that waits for it, nothing is handed out and the answer is 503.
+The recipient and the approver are under the daily seal like the rest. Seals from before stay valid.
+
+A line says that the site handed something over. Whether a letter arrived, or what somebody does with a file afterwards, it cannot say.
+
 ## What is not recorded
 
-- Reading. A refused read of financial data goes to the file `egid_security.log` as before.
+- Reading on the screen. A refused read of financial data goes to the file `egid_security.log` as before.
 - Requests turned away by the request limit (429). They are counted in `egid_shield.log`, so that a flood cannot fill the log.
 - What somebody does in the database without the application.

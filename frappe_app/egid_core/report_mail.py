@@ -158,7 +158,7 @@ class LinkedReport(AutoEmailReport):
             if not person or not may_receive(person, level, self.report):
                 from egid_core.security import record_refusal
 
-                record_refusal("report_recipient", "a recipient who may not read this report", self)
+                record_refusal("report_recipient", "a recipient who may not read this report", self, address)
                 frappe.throw(_("{0} cannot receive this report. A recipient is an open account of this site's staff that may read the report itself.").format(frappe.bold(frappe.utils.escape_html(address))), frappe.PermissionError)
 
     def _is_empty(self):
@@ -171,6 +171,8 @@ class LinkedReport(AutoEmailReport):
 
     def send(self):
         """At the moment of sending everything is asked again. Whoever is left out is named to the owner, nobody disappears without a word."""
+        from egid_core.money_trail import not_sent
+
         if not self.enabled:
             frappe.throw(_("This report is switched off. Its links would open nothing."))
         if cint(self.send_if_data) and self._is_empty():
@@ -182,6 +184,7 @@ class LinkedReport(AutoEmailReport):
             if given:
                 send_link(self, person, given)
             else:
+                not_sent(self, address)
                 left.append(person or _("(no account)"))
         if left:
             from egid_core.notices import report_not_sent
@@ -196,6 +199,7 @@ def _hashed(key):
 
 def send_link(schedule, person, given):
     """Neither the letter nor the address of the link says what the report is about."""
+    from egid_core.money_trail import link_sent
     from egid_core.workflow_flags import preserve_workflow_flags
 
     key = frappe.generate_hash(length=40)
@@ -206,6 +210,7 @@ def send_link(schedule, person, given):
     address = frappe.utils.get_url(f"/egid-report?key={key}")
     text = _("A report is ready for you. Sign in with your own account to read it. This link opens nothing for anybody else.", lang=language)
     frappe.sendmail(recipients=[frappe.db.get_value("User", person, "email")], subject=_("A report is ready", lang=language), message=f'<p>{text}</p><p><a href="{address}">{_("Open the Report", lang=language)}</a></p>', add_unsubscribe_link=0)
+    link_sent(schedule, person, given.name)
 
 
 def opened(key):
@@ -228,8 +233,10 @@ def opened(key):
 def page(key):
     link, schedule = opened(key)
     columns, rows = _data(schedule, frappe.session.user)
+    from egid_core.money_trail import opened as trail
     from egid_core.workflow_flags import preserve_workflow_flags
 
+    trail(schedule, frappe.session.user, link.approval)
     seen = frappe.get_doc(LINK, link.name, for_update=True)
     seen.update({"opened_on": now_datetime(), "times_opened": cint(seen.times_opened) + 1})
     with preserve_workflow_flags("egid_report_mail_action"):
@@ -334,5 +341,5 @@ def guard_mail(doc, method=None):
     if reason := why_not(doc):
         from egid_core.security import record_refusal
 
-        record_refusal("mail_about_money", reason, frappe._dict(doctype=doc.reference_doctype or "Email Queue", name=doc.reference_name or "(new)"))
+        record_refusal("mail_about_money", reason, frappe._dict(doctype=doc.reference_doctype or "Email Queue", name=doc.reference_name or "(new)"), ", ".join(row.recipient for row in doc.recipients))
         frappe.throw(_("Amounts, and papers of records about money, do not leave by e-mail. Send the person a link inside the site, or a scheduled report that the owner approved."), MoneyInLetter)
