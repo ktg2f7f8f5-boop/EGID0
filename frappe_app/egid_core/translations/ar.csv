@@ -2682,3 +2682,4 @@ Not given out: {0},لم يُسلَّم: {0}
 The export broke off: {0},توقف التصدير: {0}
 "This recipient has no approval that counts now, or may not read the report.",ليس لهذا المستلم موافقة سارية الآن، أو لا يحق له قراءة التقرير.
 "This could not be recorded, so nothing was given out. Try again, and tell whoever holds the server.",تعذر تسجيل هذه العملية، لذلك لم يُسلَّم شيء. حاول مرة أخرى وأبلغ المسؤول عن السيرفر.
+"An administrator of accounts does not take lists of clients, assets, projects, service requests or brokerage out as a file. Ask whoever is responsible for these records.",مسؤول الحسابات لا يُخرج قوائم العملاء أو الأصول أو المشاريع أو طلبات الخدمة أو الوساطة في ملف. اطلب ذلك من المسؤول عن هذه السجلات.

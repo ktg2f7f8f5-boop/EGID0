@@ -1,0 +1,42 @@
+"""Which kinds of record stay on the site, compared with what is installed. A new kind that holds people or clients is noticed here."""
+import frappe
+from frappe.tests.utils import FrappeTestCase
+
+from egid_core import export_rights as rights
+from egid_core.permissions import ERP_FINANCIAL_REPORT_DOCTYPES
+from egid_core.refusals import MONEY
+
+CLIENTS = {"Customer", "Lead", "Opportunity", "Prospect", "CRM Lead", "CRM Deal", "CRM Organization", "Contact"}
+# Read one by one: settings and goods where a client is an exception, purchasing, staff, and mail settings.
+HARMLESS = {
+    "Coupon Code", "POS Profile", "Pricing Rule", "Promotional Scheme", "Tax Rule", "Item Price", "Production Plan", "Company", "Employee", "Purchase Receipt", "Request for Quotation", "Warehouse", "ToDo", "Email Account", "Email Queue",
+    "Email Rule", "Notification", "Custom DocPerm", "Subcontracting Order", "Subcontracting Receipt", "Process Statement Of Accounts", "Item", "Stock Entry", "Quality Inspection"}
+
+
+class TestExportRights(FrappeTestCase):
+    def test_every_kind_with_people_or_clients_is_known(self):
+        new = []
+        for kind in frappe.get_all("DocType", {"istable": 0, "issingle": 0, "is_virtual": 0}, pluck="name"):
+            fields = frappe.get_meta(kind).fields
+            about = any(field.fieldtype == "Link" and field.options in CLIENTS or field.fieldtype == "Data" and field.options in ("Phone", "Email") for field in fields)
+            if about and not rights.stays(kind) and kind not in HARMLESS and kind not in MONEY and kind not in ERP_FINANCIAL_REPORT_DOCTYPES and frappe.get_meta(kind).module != "Accounts":
+                new.append(kind)
+        self.assertEqual(new, [])
+
+    def test_a_line_counts_as_its_record(self):
+        self.assertEqual([rights.stays(kind) for kind in ("Contact Email", "Contact Phone", "EGID Project", "EGID Service Request", "EGID Brokerage Deal")], [True] * 5)
+        self.assertEqual([rights.stays(kind) for kind in ("ToDo", "Item", "EGID Document Template", "EGID Site Item", "EGID Service Catalog Item", None)], [False] * 6)
+
+    def test_the_table_of_rights_says_the_same(self):
+        kinds = frappe.get_all("DocPerm", {"role": rights.ADMIN, "export": 1, "parent": ["like", "EGID %"]}, pluck="parent")
+        self.assertEqual([kind for kind in kinds if rights.stays(kind)], [])
+
+    def test_what_a_list_and_a_report_are_made_of(self):
+        self.assertIn("Contact", rights.behind("ToDo", ["`tabToDo`.`name`", "`tabContact`.`email_id`"]))
+        self.assertIn("Customer", rights.behind("Item Price", ["customer.mobile_no"]))
+        self.assertIn("Customer", rights.behind("Item Price", "`customer`.`mobile_no`"))
+        self.assertEqual(rights.behind("ToDo", ["`tabToDo`.`name`"]), {"ToDo"})
+        self.assertEqual(rights.of_columns(["Client:Link/Customer:120", {"fieldtype": "Link", "options": "Lead"}, {"doctype": "Contact", "fieldname": "email_id"}, "Total:Currency"]), {"Customer", "Lead", "Contact"})
+        first = frappe.get_doc({"doctype": "Report", "report_name": "EGID T " + frappe.generate_hash(length=8), "report_type": "Report Builder", "ref_doctype": "Contact", "is_standard": "No", "module": "Core"}).insert(ignore_permissions=True)
+        second = frappe.get_doc({"doctype": "Report", "report_name": "EGID T " + frappe.generate_hash(length=8), "report_type": "Custom Report", "ref_doctype": "ToDo", "reference_report": first.name, "is_standard": "No", "module": "Core"}).insert(ignore_permissions=True)
+        self.assertIn("Contact", rights.of_report(second.name))

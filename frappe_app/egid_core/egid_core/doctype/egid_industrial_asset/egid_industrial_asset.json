@@ -626,7 +626,6 @@
       "create": 1,
       "delete": 0,
       "report": 1,
-      "export": 1,
       "share": 1,
       "permlevel": 0
     },

@@ -189,9 +189,12 @@ def file_has_permission(old):
 
 
 def _still_opens(kind, name, user):
+    from egid_core.export_rights import file_stays
     from egid_core.permissions import ERP_FINANCIAL_REPORT_DOCTYPES
     from egid_core.refusals import MONEY
 
+    if file_stays(kind, name, user):
+        return False
     if kind == "Report":  # an export that was made in the background. A list carries the name of its kind of record
         if frappe.db.exists("Report", name):
             return report_opens(name, user)

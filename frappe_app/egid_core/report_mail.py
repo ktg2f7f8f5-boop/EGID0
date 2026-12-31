@@ -190,6 +190,14 @@ class LinkedReport(AutoEmailReport):
             frappe.clear_last_message()
             return False
 
+    def get_report_content(self):
+        """The file of the report, for whoever takes it and with the rights of the person that it names."""
+        from egid_core.export_rights import of_report, refuse
+
+        for person in {frappe.session.user, self.user}:
+            refuse(of_report(self.report), person)
+        return super().get_report_content()
+
     def send(self):
         """At the moment of sending everything is asked again. Whoever is left out is named to the owner, nobody disappears without a word."""
         from egid_core.money_trail import not_sent

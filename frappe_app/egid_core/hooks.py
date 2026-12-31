@@ -192,6 +192,7 @@ override_whitelisted_methods = {"frappe.core.doctype.user.user.impersonate": "eg
                                  "frappe.twofactor.reset_otp_secret": "egid_core.owner_identity.reset_otp_secret",
                                  "frappe.core.doctype.user.user.update_password": "egid_core.api.v1.money_seats.update_password",
                                  "frappe.core.page.permission_manager.permission_manager.reset": "egid_core.site_code.reset_rights"}
+extend_bootinfo = ["egid_core.export_rights.no_button"]
 before_request = ["egid_core.sign_in_guard.set_visitor_address", "egid_core.bot_shield.guard_request", "egid_core.account_sessions.guard_session", "egid_core.exports.guard_exports", "egid_core.finance_readers.guard_calls", "egid_core.money_files.guard_uploads", "egid_core.templates.guard_templates"]
 auth_hooks = ["egid_core.owner_identity.administrator_asks", "egid_core.bot_shield.guard_api_keys", "egid_core.account_sessions.guard_token"]
 before_job = ["egid_core.account_sessions.guard_job", "egid_core.templates.guard_templates"]
