@@ -44,9 +44,9 @@ class Payments:
             install_fixtures.install("Egypt")
             _new(doctype="Company", company_name="EGID Synthetic Co", abbr="ESC", default_currency="EGP", country="Egypt",
                  create_chart_of_accounts_based_on="Standard Template", chart_of_accounts="Standard")
-        year = nowdate()[:4]
-        if not frappe.db.exists("Fiscal Year", {"year_start_date": ["<=", nowdate()], "year_end_date": [">=", nowdate()]}):
-            _new(doctype="Fiscal Year", year=year, year_start_date=f"{year}-01-01", year_end_date=f"{year}-12-31")
+        for day in (nowdate(), add_days(nowdate(), 1)):  # tomorrow too: a run may begin in one year and end in the next
+            if not frappe.db.exists("Fiscal Year", {"year_start_date": ["<=", day], "year_end_date": [">=", day]}):
+                _new(doctype="Fiscal Year", year=day[:4], year_start_date=f"{day[:4]}-01-01", year_end_date=f"{day[:4]}-12-31")
         self.company = frappe.db.get_value("Company", {}, "name")
         self.cash, self.payable = (self._account(kind) for kind in ("Cash", "Payable"))
         self.bank_ledger = _new(doctype="Account", account_name="Test Bank " + self.key, company=self.company, account_type="Bank",
