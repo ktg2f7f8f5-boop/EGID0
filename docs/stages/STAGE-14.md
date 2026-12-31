@@ -30,5 +30,5 @@ Frappe brings assistants that work with an outside language model ("Flow"). An a
 
 ## What stays open
 
-- A finance officer can still send an own report, or the summary, to any address. That is the officer's right to read, passed on: a rule about recipients is a decision of the owner.
+- To whom a finance officer may send a report was open here. [Stage 24](STAGE-24.md) refuses every address outside and asks the owner for each recipient inside.
 - E-mails were not sent: **NOT RUN**, no e-mail is connected.

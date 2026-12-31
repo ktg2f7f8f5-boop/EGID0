@@ -1,6 +1,6 @@
 # Project register
 
-**Date:** 27 December 2026. **Stage 8:** `OPEN`. **`production_ready`:** `false`. **Project complete:** no.
+**Date:** 31 December 2026. **Stage 8:** `OPEN`. **`production_ready`:** `false`. **Project complete:** no.
 
 The requirements, each with its state, evidence, risk, next step and acceptance rule, are in [`requirements.json`](requirements.json).
 A test fails when one says TESTED without proof, or names a file that is not there. Parts and open risks in words: [`EGID_ACCEPTANCE_REGISTER.md`](EGID_ACCEPTANCE_REGISTER.md).
@@ -10,9 +10,9 @@ A test fails when one says TESTED without proof, or names a file that is not the
 | Module | Records |
 |---|---|
 | Core | industrial asset, inquiry, classification, control center, site texts, sections, items and examples, document template |
-| Governance | client onboarding, client company, company member, shared access, governance log, log seal |
-| Brokerage | case, mandate, viewing, offer, deal, deal link, commission, payment receipt |
-| Finance | finance policy, customer request, supplier change, supplier payment |
+| Governance | client onboarding, client company, company member, shared access, money seat, report recipient, report link, governance log, log seal |
+| Brokerage | case, mandate, viewing, offer, deal, deal link, deal rule, commission, payment receipt |
+| Finance | finance policy, customer request, supplier change, supplier payment, company bank change, payment release |
 | Projects | project, stage and workflow templates, contractor, bill, bid, drawing, handover |
 | Services | service catalogue, request, messages, consultation receipt, experts, sessions, reviews, client requirement, store product, partner company, its assignments and messages |
 | Compliance | licence record |
@@ -30,7 +30,8 @@ Exact rights: [`security/AUTHORIZATION_MATRIX.md`](security/AUTHORIZATION_MATRIX
 | Browser: both languages, phone width, sign-in, main journeys | `tests/e2e/` | browser workflow |
 | Contracts between browser and server, matrix, this register | `tests/*.test.mjs` | core checks |
 | Secrets, unsafe code | CodeQL and secret scanning | on each pull request |
-| Restore, going back a version | [`OPERATIONS_RUNBOOK.md`](OPERATIONS_RUNBOOK.md) | by hand |
+| Restore with the owner, on one machine | `frappe_app/egid_core/tests/owner_restore_acceptance.py` | browser workflow |
+| Upgrade from the version before, going back a version, restore on a second server | [`OPERATIONS_RUNBOOK.md`](OPERATIONS_RUNBOOK.md) | by hand. A second server: not tested |
 | Load on a real server, outside penetration test, real iPhone | nowhere yet | needs a server |
 
 ### Load, measured once on a local bench

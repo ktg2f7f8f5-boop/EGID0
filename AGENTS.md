@@ -3,8 +3,8 @@
 ## Authority and branch scope
 - Repository: `ktg2f7f8f5-boop/EGID0`.
 - Canonical target branch: `EGID-UNIFIED-FRAPPE-CORE`.
-- Current authorized cleanup branch: `chore/frappe-only-repository-cleanup` (PR #104). Continue there until the PR is reviewed and merged.
-- Do not create branches or change branch protection without explicit approval.
+- The cleanup branch of PR #104 is merged and closed. Work goes on the one branch that the owner has authorized for the current task, one stage at a time, with a draft pull request. Where the work stands: `docs/stages/RESUME.md`.
+- Do not create other branches or change branch protection without explicit approval.
 - Never modify EGID1, EGID3, or `main`.
 - Do not merge, deploy, or mutate production infrastructure without explicit user approval.
 - Use synthetic/demo data only. Never commit credentials, real customer data, identity documents or payment evidence.

@@ -1,7 +1,7 @@
 # Stage 20: the one owner
 
 **Goal (P0 only):** the role `EGID Owner` alone makes nobody the owner. Nobody takes the place, the sign-in or the reading rights of the owner over the site. There is one written way back, on the server.
-**Date:** 28 December 2026 (UTC). **State:** IMPLEMENTED, and tested by ourselves. The results of the run on the last commit are with the owner, not here. Not reviewed by anybody else, not merged, not accepted. Not ready for production.
+**Date:** 28 December 2026 (UTC). **State:** IMPLEMENTED, and tested by ourselves. The results are with the owner, and [their fingerprints here](EVIDENCE-SHA256.md). Merged with PR #168 as `8e85e3cf348dee21dbd1e5f69864d1bc0012288b`. Not reviewed by anybody independent, not accepted by the owner on a running site. Not ready for production.
 **Base:** `90b6450bd17b59d8ea38740d3f0fc90376744287`. **Stage 8:** `OPEN`. **`production_ready`:** `false`.
 
 This is not the release gate that is called Stage 8. That one is open.
@@ -215,8 +215,8 @@ Read only. The list of alerts answers 403 for this account, so the same version 
 | Alert | Place | Flow | Judgement |
 |---|---|---|---|
 | #18 `py/clear-text-logging-sensitive-data` | `tests/payment_acceptance.py:433` | a made-up IBAN from `refusal_acceptance.py:19` through `money_attack_acceptance.py:787` into the printed line of a check | test data, no secret |
-| #19 `py/clear-text-logging-sensitive-data` | `tests/export_acceptance.py:34` | a made-up marker from `rights_acceptance.py:67` through `_raw()` into the printed line of a check | test data, no secret. The line prints up to 160 characters of an answer, which should become shorter |
-| `actions/missing-workflow-permissions` | `.github/workflows/datadog-synthetics.yml:14` | the file names no permissions | real, small. Not part of P0 |
+| #19 `py/clear-text-logging-sensitive-data` | `tests/export_acceptance.py:34` | a made-up marker from `rights_acceptance.py:67` through `_raw()` into the printed line of a check | test data, no secret. Since PR #170 the line shows no answer any more |
+| `actions/missing-workflow-permissions` | `.github/workflows/datadog-synthetics.yml:14` | the file names no permissions | real, small. Closed in [stage 24](STAGE-24.md) |
 
 Seven older alerts (#11 to #17) are not found any more in the base commit. Nothing was dismissed. **On this version:** the same three alerts and no new one. Two of them moved down or up by a line or two, because lines above them changed. The check "CodeQL" of the pull request itself is named there.
 
