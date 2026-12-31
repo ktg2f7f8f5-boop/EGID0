@@ -44,9 +44,11 @@ class TestReportMail(IntegrationTestCase):
         return frappe.get_doc({"doctype": "Report", "report_name": name, "ref_doctype": doctype, "report_type": "Report Builder", "is_standard": "No", "json": json.dumps({"fields": [[field, doctype] for field in fields]}), **values}).insert(ignore_permissions=True)
 
     def schedule(self, report, maker, *people):
+        """It is sent although nothing stands in it: a new site has no tasks, and then Frappe sends nothing and the test would show nothing."""
         frappe.set_user(maker)
         try:
-            return frappe.get_doc({"doctype": "Auto Email Report", "report": report.name, "report_type": report.report_type, "user": maker, "enabled": 1, "email_to": "\n".join(people), "frequency": "Daily", "format": "HTML", "no_of_rows": 5}).insert(ignore_permissions=True)
+            return frappe.get_doc({"doctype": "Auto Email Report", "report": report.name, "report_type": report.report_type, "user": maker, "enabled": 1, "email_to": "\n".join(people), "frequency": "Daily", "format": "HTML", "no_of_rows": 5,
+                                   "send_if_data": 0}).insert(ignore_permissions=True)
         finally:
             frappe.set_user("Administrator")
 
