@@ -47,11 +47,11 @@ NUMBERED = r"(?:account\s{0,3}(?:no\.?|number|#)|bank account|رقم الحسا�
 AMOUNT = re.compile(rf"(?<![a-z]){SIGN}\s{{0,3}}-?{NUMBER}|{NUMBER}{SCALE}\s{{0,3}}{SIGN}(?![a-z])|\b{SUM_WORD}[^\d\n]{{0,20}}{BIG}|{NUMBERED}[^\d\n]{{0,20}}\d[\d\s-]{{6,}}", re.I)
 # Two things look like an amount and are none: a measured area, length or weight behind "total", and "try 3 times", where TRY is no currency.
 UNIT = r"(?:m2|m²|sqm|sq\.?\s?m|(?:square\s)?met(?:er|re)s?|km2|km²|feddans?|acres?|hectares?|kg|tons?|م2|م²|(?:متر|أمتار|مترا|مترًا)(?:\s(?:مربع|مربعة|مربعا|مربعًا))?|فدان|قيراط|هكتار|كجم|طن)(?!\w)"
-OF_WHAT = r"(?:\s|:|\b(?:of|the|is|land|built|plot|area|space|surface|length|weight)\b|\b(?:هي|هو|مساحة|المساحة|الأرض|أرض|المباني|القطعة|الطول|الوزن)\b)"
-MEASURED = re.compile(rf"\b(?:total|إجمالي|الإجمالي)\b{OF_WHAT}{{1,8}}(?:\d{{1,3}}(?:[,٬]\d{{3}}){{1,2}}|\d{{5,7}})\s{{0,3}}{UNIT}", re.I)
+OF_WHAT = r"(?:\s|:|\b(?:of|the|is|land|built(?:-up)?|plot|area|space|surface|length|weight)\b|\b(?:هي|هو|مساحة|المساحة|الأرض|أرض|المباني|القطعة|الطول|الوزن)\b)"
+MEASURED = re.compile(rf"\b(?:total|إجمالي|الإجمالي|المساحة\s(?:الإجمالية|الاجمالية))\b{OF_WHAT}{{1,8}}(?:\d{{1,3}}(?:[,٬]\d{{3}}){{1,2}}|\d{{5,7}})\s{{0,3}}{UNIT}", re.I)
 TRIES = re.compile(r"(?<![\w\d])[Tt]ry\s{1,3}\d{1,2}\s{1,3}(?:more\s|other\s)?(?:times|days|hours|minutes|browsers|options|steps|ways)\b")
-# Beside a measure only these numbers say nothing about money. Any other number may be its price.
-HARMLESS = re.compile(r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}:\d{2}\b|\bEGID-[A-Z]+-\d+\b|\b(?:plot|block|phase|قطعة|القطعة|بلوك|مرحلة|المرحلة)\s\d{1,4}\b(?!\s{0,3}(?:/|per\b))", re.I)
+# Beside a measure only these numbers say nothing about money: a mobile number of Egypt, a date, a time, a number of ours, a plot. Any other number may be its price.
+HARMLESS = re.compile(r"(?<![\w+,.٬٫])(?:\+20|[0٠])[1١][0125٠١٢٥]\d{8}(?![\d,.٬٫]*\d)|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}:\d{2}\b|\bEGID-[A-Z]+-\d+\b|\b(?:plot|block|phase|قطعة|القطعة|بلوك|مرحلة|المرحلة)\s\d{1,4}\b(?!\s{0,3}(?:/|per\b))", re.I)
 IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}")
 
 

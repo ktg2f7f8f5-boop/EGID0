@@ -26,7 +26,7 @@ Only a digest of the key is stored, and each opening is counted.
 
 `guard_mail` stands before the queue through which each letter of Frappe, ERPNext and the CRM goes. A refused letter is an entry of the governance log. Messages inside the site keep working, and so do ordinary letters.
 
-A person can still type words about money into a letter. The rule finds amounts with a currency, account numbers, and the amounts of the record to which the letter belongs. A measured total, such as "Total area 25000 m2", is no amount, unless another number stands beside it. It does not read pictures or files. So a file goes only when it was uploaded and belongs to no record about money. What a program made for the letter, such as the statement of a customer, does not go.
+A person can still type words about money into a letter. The rule finds amounts with a currency, account numbers, and the amounts of the record to which the letter belongs. A measured total, such as "Total area 25000 m2", is no amount, unless another number stands beside it. A mobile number of Egypt, a date, a time and the number of a plot or of a request may stand there. **Known limit:** any other number beside a measure keeps the letter back, also when it is no price. It does not read pictures or files. So a file goes only when it was uploaded and belongs to no record about money. What a program made for the letter, such as the statement of a customer, does not go.
 
 ## Not tested
 

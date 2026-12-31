@@ -337,7 +337,8 @@ class TestReportMail(IntegrationTestCase):
                      "رصيد الحساب 1,234,567", "٥ مليون جنيه",
                      "TRY 5000", "5000 TRY", "5000 try", "try 5000", "TRY 3 times", "5000 try 3 times", "Try 3 times, then pay 5000 EGP", "إجمالي 25000", "إجمالي المبلغ 25000", "Total 25000", "Total price 25000 m2", "Total 25,000 million",
                      "Total area 25000 m2 for 900000", "Total area 25000 m2 at 50", "Total area 25000 m2, 90 per meter", "Total area 25000 m2 = 5000 EGP", "إجمالي المساحة 25000 متر بسعر 900", "إجمالي المساحة 25000 متر والمبلغ 900000",
-                     "Total area 25000 m2 and total 90000", "Total cost of the area 25000 m2", "إجمالي سعر المساحة 25000 متر"):
+                     "Total area 25000 m2 and total 90000", "Total cost of the area 25000 m2", "إجمالي سعر المساحة 25000 متر", "المساحة الإجمالية 25000 متر بسعر 900", "المساحة الإجمالية 25000 متر، المبلغ 01000000001 جنيه", "إجمالي المساحة 25000 متر، المطلوب 1000000001", "إجمالي المساحة 25000 متر، التواصل 01000000001، 900000",
+                     "Total built-up area 25000 m2, 4000", "Total built-up area 25000", "Total area 25000 m2, 01000000001 EGP", "Total area 25000 m2, 010000000019", "القيمة الإجمالية 25000 متر"):
             with self.subTest(text=text):
                 self.assertTrue(self.letter(text))
         self.assertTrue(self.letter("Hello", subject="دفعة 5,000 جنيه"))
@@ -380,7 +381,7 @@ class TestReportMail(IntegrationTestCase):
 
     def test_ordinary_letters_still_go(self):
         for text in ("Your code is 123456", "Meeting on 2026-12-28 at 10:30", "رقم الطلب EGID-SRQ-00012", "Call 01000000001", "إجمالي المساحة 25000 متر", "إجمالي المساحة: ٢٥٬٠٠٠ متر مربع", "Total area 25000 m2", "Total land area: 25,000 m²", "Plot 12: total area 25000 m2, meeting on 2026-12-28 at 10:30",
-                     "Please try 3 times", "Try 2 other browsers", '<a href="https://egid.test/update-password?key=Ab12">Reset</a><style>p{margin:12.50px}</style>'):
+                     "إجمالي المساحة 25000 متر، التواصل 01000000001", "إجمالي المساحة 25000 متر، التواصل ٠١٠٠٠٠٠٠٠٠١", "المساحة الإجمالية 25000 متر", "Total built-up area 25000 m2", "Total area 25000 m2, call +201000000001", "Please try 3 times", "Try 2 other browsers", '<a href="https://egid.test/update-password?key=Ab12">Reset</a><style>p{margin:12.50px}</style>'):
             with self.subTest(text=text):
                 self.assertIsNone(self.letter(text))
         brochure = self.filed("Lead", "L")
