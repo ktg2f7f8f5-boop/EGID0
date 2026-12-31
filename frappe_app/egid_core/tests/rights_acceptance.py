@@ -98,7 +98,6 @@ class Rights(Templates):
         frappe.db.commit()
         lists = lambda: [doctype for doctype in MESSAGES if secret in both.call("frappe.client.get_list", "GET", doctype=doctype, limit_page_length=0).text]
         opens = lambda: [doctype for doctype in MESSAGES if both.record(doctype, secret).ok]
-        print("     lists", lists(), "opens", opens())
         self.check("scene: a project manager lists the messages and needs of clients", list(MESSAGES), lists())
         self.check("scene: and opens them", list(MESSAGES), opens())
         frappe.get_doc({"doctype": "Has Role", "parent": email, "parenttype": "User", "parentfield": "roles", "role": "EGID Finance Officer"}).db_insert()

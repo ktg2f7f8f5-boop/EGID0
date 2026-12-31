@@ -3,7 +3,7 @@
 One file for each stage. A stage's own final commit cannot name itself, so its merge commit and the checks on it are written in the next stage's change.
 
 States, never mixed: IMPLEMENTED, TESTED, VERIFIED, ACCEPTED_BY_OWNER, DEFERRED, BLOCKED, NOT_STARTED.
-Raw results and backups are not in this public repository. Each file here names them with their SHA-256.
+Raw results and backups are not in this public repository. Stages 09 to 19 name their files with their SHA-256. For stages 01 to 07 and 20 to 24 there is [one page of fingerprints](EVIDENCE-SHA256.md).
 
 | Stage | Subject | State |
 |---|---|---|
@@ -25,10 +25,11 @@ Raw results and backups are not in this public repository. Each file here names 
 | [17](STAGE-17.md) | What stands in no table | TESTED |
 | [18](STAGE-18.md) | Who may do what | TESTED |
 | [19](STAGE-19.md) | Closing review: every guard taken out once | TESTED |
-| [20](STAGE-20.md) | The one owner: named on the server, not by the role | IN PROGRESS |
+| [20](STAGE-20.md) | The one owner: named on the server, not by the role | IMPLEMENTED, tested by ourselves |
 | [21](STAGE-21.md) | The price of an award | IMPLEMENTED, tested by ourselves |
 | [22](STAGE-22.md) | Who reads money | IMPLEMENTED, tested by ourselves |
 | [23](STAGE-23.md) | Two people complete a deal | IMPLEMENTED, tested by ourselves |
+| [24](STAGE-24.md) | What leaves the site, and what comes back | IMPLEMENTED, tested by ourselves. In review |
 
 Number 08 is left out, so that nobody takes a file here for **Stage 8**, which is the release gate and is open.
 

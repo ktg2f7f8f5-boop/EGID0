@@ -133,6 +133,18 @@ def on_deal(doc, method=None):
         _send(doc, {doc.owner, doc.requested_by}, "{0} {1}: {2}", doc.doctype, doc.name, doc.status)
 
 
+def on_report_recipient(doc, method=None):
+    if doc.get_doc_before_save() is None:
+        _send(doc, _staff("EGID Owner"), "{0} {1} awaits your decision", doc.doctype, doc.name)
+    elif _changed(doc, "status"):
+        _send(doc, {doc.requested_by}, "{0} {1}: {2}", doc.doctype, doc.name, doc.status)
+
+
+def report_not_sent(schedule, people):
+    """A scheduled job: whoever was left out is named to the owner and to whoever prepares the report."""
+    _send(schedule, {*_staff("EGID Owner"), schedule.user}, "The scheduled report {0} was not sent to: {1}", schedule.name, ", ".join(people), include_actor=True, at_once=True)
+
+
 def on_partner_company(doc, method=None):
     if not _changed(doc, "status"):
         return

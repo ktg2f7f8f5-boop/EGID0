@@ -16,12 +16,13 @@ from frappe.utils import now_datetime
 from egid_core import money_seats
 from egid_core.governance import LOG
 from egid_core.security import has_conflicted_egid_roles
+from egid_core.tests.diagnostics import note, stopped
 from egid_core.tests.payment_acceptance import _raw
 from egid_core.tests.rights_acceptance import Rights
 from egid_core.tests.takeover_acceptance import DECIDE
 from egid_core.tests.tenant_acceptance import BASE, Actor
 
-PARTS = ("record", "keys", "rows", "lines_deleted", "indirect", "account", "later", "lawful", "same_moment", "recovery", "broken_off", "broken_off_with_backup")
+PARTS = ("record", "keys", "rows", "lines_deleted", "indirect", "account", "later", "lawful", "same_moment", "recovery", "server_revokes", "broken_off", "broken_off_with_backup")
 USER, ROLE = "frappe.core.doctype.user.user.", "EGID Owner"
 RULES = {"owner_kept"}  # the guard that has to answer. Anything else proves nothing about it
 
@@ -321,7 +322,8 @@ class OwnerRole(Rights):
                 try:
                     execute_job(**{**job.kwargs, "is_async": False})
                 except Exception as error:
-                    print("     job:", type(error).__name__, str(error)[:120])
+                    print("     job:", type(error).__name__)
+                    note("job", error=str(error))
                 finally:
                     frappe.local.job = None
                     frappe.set_user("Administrator")
@@ -420,16 +422,45 @@ class OwnerRole(Rights):
         for _turn in range(3):
             self.two_decisions()
         self.two_revocations()
+        self.two_on_the_owners_seat()
+
+    @staticmethod
+    def at_once(*ways):
+        """Each in a thread of its own, and none begins before all of them stand ready."""
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+
+        start = Barrier(len(ways))
+        with ThreadPoolExecutor(len(ways)) as pool:
+            return [job.result() for job in [pool.submit(lambda way=way: (start.wait(60), way())[1]) for way in ways]]
+
+    def file_of_the_owner(self):
+        with open(frappe.get_site_path("egid_identity.json"), "rb") as file:
+            return file.read()
+
+    def two_on_the_owners_seat(self):
+        """The confirmation of the owner is closed twice in the same moment. Nobody may, so both leave nothing but their record."""
+        owner, second = self.owner(), Actor("admin", self.fresh("System Manager"), self.password)
+        self.target, seat = owner, frappe.db.get_value(money_seats.SEAT, {"account": owner, "status": "Confirmed"})
+        windows = [Actor("owner", owner, self.password) for _window in range(2)]
+        close = lambda actor, note: lambda: actor.call("egid_core.api.v1.money_seats.close_money_seat", name=seat, note=note).status_code
+        write = lambda actor: lambda: actor.record(money_seats.SEAT, seat, "PUT", json={"status": "Closed"}).status_code
+        for label, ways in (("the owner in two windows", [close(windows[0], "one window"), close(windows[1], "other window")]), ("two administrators", [close(self.admin, "one"), close(second, "other")]),
+                            ("the owner and an administrator", [close(windows[0], "owner"), close(self.admin, "administrator")]), ("two administrators who write the status", [write(self.admin), write(second)])):
+            for turn in range(3):
+                stood, file, since = self.state(owner), self.file_of_the_owner(), now_datetime()
+                codes = self.at_once(*ways)
+                refused = lambda: frappe.db.rollback() or frappe.db.count(LOG, {"action": "Refused", "creation": [">=", since], "record_type": money_seats.SEAT, "record_name": seat})
+                self.check(f"two at once on the confirmation of the owner, {label}, turn {turn + 1}: account, role, binding, seat and file as before, both on record", ([403, 403], True, True, True, True, 2),
+                           (codes, self.state(owner) == stood, self.file_of_the_owner() == file, self.bound(owner), not self.harm(owner), refused()))
+        self.works("after all of these")
 
     def two_decisions(self):
         """The owner closes the confirmation of an officer twice in the same moment, from two windows."""
-        from concurrent.futures import ThreadPoolExecutor
-
         owner, officer = self.owner(), self.fresh("EGID Finance Officer")
         seat, person = frappe.db.get_value(money_seats.SEAT, {"account": officer, "status": "Confirmed"}), Actor("owner", owner, self.password)
         stood, since = self.state(owner), now_datetime()
-        with ThreadPoolExecutor(2) as pool:
-            codes = [job.result().status_code for job in [pool.submit(person.call, "egid_core.api.v1.money_seats.close_money_seat", name=seat, note=note) for note in ("one window", "other window")]]
+        codes = self.at_once(*(lambda note=note: person.call("egid_core.api.v1.money_seats.close_money_seat", name=seat, note=note).status_code for note in ("one window", "other window")))
         frappe.db.rollback()
         stored = len(frappe.get_all(LOG, {"record_type": money_seats.SEAT, "record_name": seat, "action": "State changed", "creation": [">=", since]}))
         self.check("two decisions on one confirmation: one is stored, the other left nothing, and the owner is as before", (1, 1, True, "Closed"),
@@ -437,16 +468,13 @@ class OwnerRole(Rights):
 
     def two_revocations(self):
         """Two administrators, in the same moment, on the same owner. One takes the role, the other stops the account."""
-        from concurrent.futures import ThreadPoolExecutor
-
         second = Actor("admin", self.fresh("System Manager"), self.password)
         for one, other in (("the role twice", None), ("the role and the account", "stop")):
             owner = self.owner()
             stood, since = self.state(owner), frappe.utils.now_datetime()
             take = lambda admin: admin.call(USER + "bulk_remove_roles", users=[owner], roles=[ROLE])
             ways = (lambda: take(self.admin), (lambda: second.record("User", owner, "PUT", json={"enabled": 0})) if other else lambda: take(second))
-            with ThreadPoolExecutor(2) as pool:
-                codes = [job.result().status_code for job in [pool.submit(way) for way in ways]]
+            codes = [answer.status_code for answer in self.at_once(*ways)]
             changed = self.state(owner) != stood
             refused = frappe.db.count(LOG, {"action": "Refused", "record_name": owner, "creation": [">=", since]})
             self.check(f"attack: two administrators at once, {one}: owner, role, binding and seat as before, both on record", ([403, 403], False, True), (codes, changed, refused >= 2), self.harm(owner))
@@ -495,7 +523,7 @@ class OwnerRole(Rights):
         second, me = self.fresh("System Manager"), self.password
         account = self.locked()
         broken = self.harm(account)
-        print("     locked out:", broken)
+        note("locked out", broken=broken)
         tried = lambda label, why, *words, **more: self.tried(label, self.server(more.pop("action", "restore"), account, *words, **more), account, broken, why)
         two = ("--second", second)
         tried("wrong password of the operator", "the operator did not sign", *two, typed=("wrong", me))
@@ -523,6 +551,91 @@ class OwnerRole(Rights):
         self.replaced(account, second)
         self.alone()
         self.broken_file()
+
+    # -- two revocations on the server at once ---------------------------------------------------------------------------------------
+    WAITS = ("import json,sys,frappe\nfrappe.init(sys.argv[1], sites_path='.')\nfrappe.connect()\nfrappe.local.lang='en'\n"
+             "from frappe.utils import synchronization as s\nfrom egid_core import owner_recovery as r\nwords, whole = json.loads(sys.stdin.readline()), s.filelock\n"
+             "def lock(name, *a, **k):\n    if name == 'egid_owner_recovery':\n        print('READY', flush=True)\n        sys.stdin.readline()\n    return whole(name, *a, **k)\n"
+             "s.filelock = lock\nr.recover(**words)\n")
+
+    def server_revokes(self):
+        """Two people take the owner away on the server in the same moment. One of them does it, whole, and the other changes nothing."""
+        second, me = self.fresh("System Manager"), self.password
+        sides = [(self.admin.email, second), (second, self.admin.email)]
+        reason = "The telephone and the password of this owner were stolen"
+        # What one revoke alone does to the number in the file that ends older confirmations. Two at once may not raise it further.
+        account, before = self.owner(), self.raised()
+        code, _done = self.server("revoke", account, "--second", second, typed=(me, me), reason=reason)
+        self.rise = self.raised(account) - before.get(account, 0)
+        self.check("scene: one revoke alone is done", (0, True), (code, self.rise > 0), self.said[-200:])
+        for label, good in (("both signed", (True, True)), ("one of them did not sign", (True, False)), ("nobody signed", (False, False))):
+            # The real command, asked for its passwords. Both get them in the same moment.
+            self.revoked(f"the command, {label}", good, [self.prompted(account_of, sides[number], good[number], reason) for number, account_of in enumerate((lambda: self.target,) * 2)], exactly=not any(good))
+        # The same step, stopped where only one may go on: both processes stand before the lock, and are let go together.
+        words = lambda number, good: {"action": "revoke", "account": self.target, "operator": sides[number][0], "operator_password": me if good else "wrong", "second": sides[number][1], "second_password": me, "reason": reason}
+        for label, good in (("both signed", (True, True)), ("nobody signed", (False, False))):
+            for turn in range(2):
+                self.revoked(f"before the lock, {label}, turn {turn + 1}", good, [self.waiting_child(lambda number=number: words(number, good[number])) for number in range(2)], exactly=True)
+        code, done = self.server("check", None)
+        self.check("two revokes: the records of all recoveries still follow one another", (0, []), (code, done["recovery_records_changed_behind_the_application"] if code == 0 else done))
+        self.target = self.owner()
+
+    def raised(self, account=None):
+        known = json.loads(self.file_of_the_owner())["generations"]
+        return known.get(account, 0) if account else known
+
+    def prompted(self, account, side, good, reason):
+        def start():
+            command = [shutil.which("bench"), "--site", frappe.local.site, "egid-owner-recovery", "revoke", "--account", account(), "--operator", side[0], "--second", side[1], "--reason", reason]
+            process = subprocess.Popen(command, cwd=frappe.utils.get_bench_path(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True, env={**os.environ, "PYTHONWARNINGS": "ignore"})
+            seen = b""
+            while b"Password of" not in seen:
+                piece = process.stderr.read1(4096)
+                if not piece:
+                    raise stopped("the command ended before it asked", said=seen.decode(errors="replace"))
+                seen += piece
+            return process, f"{self.password if good else 'wrong'}\n{self.password}\n".encode()
+        return start
+
+    def waiting_child(self, words):
+        def start():
+            process = subprocess.Popen([sys.executable, "-c", self.WAITS, frappe.local.site], cwd=frappe.utils.get_bench_path() + "/sites", stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                       env={**os.environ, "PYTHONWARNINGS": "ignore"})
+            process.stdin.write(json.dumps(words()).encode() + b"\n")
+            process.stdin.flush()
+            line = b""
+            while b"READY" not in line:
+                line = process.stdout.readline()
+                if not line:
+                    raise stopped("the step ended before it began", said=process.stderr.read().decode(errors="replace"))
+            return process, b"go\n"
+        return start
+
+    def revoked(self, label, good, starts, exactly):
+        owner = self.target = self.owner()
+        stood, file, since = self.state(owner), json.loads(self.file_of_the_owner()), now_datetime()
+        waiting = [start() for start in starts]  # one after the other, so that both stand ready
+        ends = self.at_once(*(lambda process=process, word=word: (process.communicate(word, timeout=300), process.returncode) for process, word in waiting))
+        frappe.db.rollback()
+        frappe.local.cache.clear()
+        from egid_core import owner_identity
+
+        owner_identity.forget()
+        done = [code == 0 for _said, code in ends]
+        said = [(out + error).decode(errors="replace")[-200:] for (out, error), _code in ends]
+        log = lambda **where: frappe.get_all(LOG, {"creation": [">=", since], **where}, ["name", "changes"], limit=0)
+        steps = [row for row in log(action="State changed", record_type="User", record_name=owner) if '"owner_recovery"' in (row.changes or "")]
+        refused = len(log(action="Refused", rule="owner_recovery", record_name=owner))
+        now = json.loads(self.file_of_the_owner())
+        self.check(f"two revokes, {label}: at most one is done, and only one that was signed", (True, True), (sum(done) <= 1 if not exactly else sum(done) == int(any(good)), all(signed or not worked for signed, worked in zip(good, done, strict=True))), said)
+        if any(done):
+            seats = frappe.get_all(money_seats.SEAT, {"account": owner}, ["name", "status"])
+            closed = [row for row in log(action="State changed", record_type=money_seats.SEAT) if row]
+            self.check(f"two revokes, {label}: it is whole, once: no owner in the file, no role, no binding, the seat closed once, one record, one refusal", (None, self.rise, True, False, {"Closed"}, 1, 1, 1),
+                       (now["owner"], now["generations"].get(owner, 0) - file["generations"].get(owner, 0), "role taken" in self.harm(owner), self.bound(owner), {row.status for row in seats}, len(closed), len(steps), refused), said)
+        else:
+            self.check(f"two revokes, {label}: nothing changed, the owner is whole, and both are on record", (True, True, True, [], 0, 2), (self.state(owner) == stood, now == file, self.bound(owner), self.harm(owner), len(steps), refused), said)
+            self.works(f"two revokes, {label}")
 
     # -- the command dies half way --------------------------------------------------------------------------------------------------
     BREAKS = {

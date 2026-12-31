@@ -13,6 +13,8 @@ from egid_core.governance import LOG
 SEAL = "EGID Log Seal"
 FIELDS = ("name", "creation", "logged_at", "action", "record_type", "record_name", "user", "roles", "changes", "edited_fields", "reason_recorded")
 REFUSED = ("rule", "reason", "operation", "channel", "target_account", "request_id")  # sealed for refusals only, so that older seals still match
+LEFT = ("Exported", "Opened", "Emailed")
+TO = ("recipient", "approved_by")  # sealed where one of them stands, for the same reason
 
 
 def _digest(start, end, previous):
@@ -20,9 +22,11 @@ def _digest(start, end, previous):
     from frappe.utils.password import get_encryption_key
 
     seal = hmac.new(get_encryption_key().encode(), (previous or "").encode(), hashlib.sha256)
-    rows = frappe.get_all(LOG, filters=[["creation", ">", start], ["creation", "<=", end]], fields=[*FIELDS, *REFUSED], order_by="creation asc, name asc", limit=0)
+    rows = frappe.get_all(LOG, filters=[["creation", ">", start], ["creation", "<=", end]], fields=[*FIELDS, *REFUSED, *TO], order_by="creation asc, name asc", limit=0)
     for row in rows:
-        fields = (*FIELDS, *REFUSED) if row.action == "Refused" else FIELDS
+        fields = (*FIELDS, *REFUSED) if row.action in ("Refused", *LEFT) else FIELDS
+        if any(row[field] for field in TO):
+            fields = (*fields, *TO)
         seal.update(json.dumps([str(row[field] or "") for field in fields], ensure_ascii=False).encode())
     return seal.hexdigest(), len(rows)
 

@@ -1,6 +1,6 @@
 # Acceptance register
 
-**Date:** 27 December 2026. **Stage 8:** `OPEN`. **`production_ready`:** `false`.
+**Date:** 31 December 2026. **Stage 8:** `OPEN`. **`production_ready`:** `false`.
 
 One row for each part of the system, with the highest state that has evidence:
 
@@ -74,13 +74,13 @@ R1 to R4 have a fix that is TESTED. They close when someone independent has read
 | M5. Money leaves in another way: direct expense, clearing account, another party type | TESTED: every payment to anybody but a supplier needs an `EGID Payment Release` with three people, [map of all ways](security/MONEY_MAP.md) | A supplier under a new name, a new account and no tax number. The reviewer and the owner have to notice it |
 | M6. Our own bank accounts are added and changed without an approval | TESTED: finance asks, a verification officer reviews, the owner decides, and an account without that moves no money, [with proof](security/PAYMENTS_AND_JOBS.md#our-own-bank-accounts) | Existing accounts wait for the owner's confirmation. The database password (M2) goes around the guards, and the state of the account shows it afterwards |
 | M7. One administrator of accounts takes the owner's place, or gives the owner role to an own account, and approves money | TESTED: every step of a payment needs a [money seat](security/MONEY_SEATS.md) that the owner confirms with a code from its holder | The owner has to recognise the person who gives the code. Whoever holds the server can confirm a seat |
-| M17. Reading financial data | OPEN | Kept with the owner |
-| M18. Somebody holds the role of the owner without being the owner, or takes the owner's role, account or sign-in | IN PROGRESS: [built and tested by ourselves, waits for the owner's review](stages/STAGE-20.md). The server names [one owner](security/OWNER_RECOVERY.md) | Whoever holds the server is outside this. A copy of the recovery records outside the server is still to come |
+| M17. Reading financial data | TESTED: [the owner, and people whom the owner confirmed](stages/STAGE-22.md) | Files that were public before stay so until the owner has looked at them |
+| M18. Somebody holds the role of the owner without being the owner, or takes the owner's role, account or sign-in | TESTED: [merged with PR #168](stages/STAGE-20.md). The server names [one owner](security/OWNER_RECOVERY.md), and the owner [comes back after a restore](stages/STAGE-24.md) | Whoever holds the server is outside this. A copy of the recovery records outside the server is still to come |
 | M16. An administrator takes the owner's rights away, or gives themselves the right to read | TESTED: [refused, and recorded](stages/STAGE-18.md) | [Also in three steps](stages/STAGE-19.md). For the owner's account see M18 |
 | M15. A sign-in code is read in a waiting job, or a payment in a comparison | TESTED: [closed](stages/STAGE-17.md) | Stopping a running job not tried |
 | M14. A template approves a waiting payment, or reads what its reader may not | TESTED: [refused, and recorded](stages/STAGE-16.md) | Pages of ERPNext without test data not printed |
 | M13. A package replaces a waiting payment by an approved one | TESTED: [refused, and recorded](stages/STAGE-15.md) | The server's holder is above the rule |
-| M12. An assistant or an automatic report works with the owner's or finance's rights | TESTED: [refused, and recorded](stages/STAGE-14.md) | To whom finance may send a report is the owner's decision |
+| M12. An assistant or an automatic report works with the owner's or finance's rights, or money leaves by e-mail | TESTED: [refused, and recorded](stages/STAGE-14.md). A report goes [as a link to staff whom the owner approved](security/REPORT_MAIL.md), and [what left is on record](security/REFUSAL_LOG.md#what-left-the-site). In review, not merged | A person can still type words about money into a letter. No real mail server was tried |
 | M11. An administrator of accounts downloads the whole database, or reads payments through the console | TESTED: [refused, and recorded](stages/STAGE-13.md) | The server's holder still has all of it |
 | M10. The proof behind an approved payment is deleted or replaced | TESTED: [refused, and recorded](stages/STAGE-12.md) | Files on the server's disk are not compared with their fingerprint regularly |
 | M9. One administrator writes a script or a setting, and a payment is approved in the owner's name | TESTED: [no code is written on the running site](security/SITE_CODE.md) | What was written before the update has to be read once. The server's holder is above the rule |

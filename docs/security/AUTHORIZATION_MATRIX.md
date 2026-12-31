@@ -57,6 +57,8 @@ A client and a company have almost no row here on purpose: they work through the
 | EGID Project | R | RCW | RCW | RCW | · | R | R | · | · | · | · | · | · |
 | EGID Project Drawing | R | · | RCWD | R | · | · | R | · | · | · | · | · | · |
 | EGID Project Stage Template | · | RCW | RCW | R | · | · | R | · | · | · | · | · | · |
+| EGID Report Link | R | · | · | · | · | · | R | · | · | · | · | · | · |
+| EGID Report Recipient | R | · | R* | R* | R* | R* | R | · | · | · | · | · | · |
 | EGID Request Message | R | R | R | R | R | · | R | · | · | · | · | · | · |
 | EGID Service Catalog Item | · | RCW | RCW | · | · | · | R | RC | · | · | · | · | · |
 | EGID Service Request | R | RCW | RCW | · | · | R | R | · | · | RC | · | · | · |

@@ -1,6 +1,6 @@
 # EGID Security and Segregation of Duties
 
-Status: enforced in application APIs and DocType controllers; runtime verification pending on the current branch head.
+**State on 31 December 2026:** enforced in the APIs and the controllers. TESTED by its own authors on synthetic data, on Frappe v16 with MariaDB and in a browser. Not VERIFIED by anyone independent. What is still open stands under [Frappe Administrator limitation](#frappe-administrator-limitation).
 
 ## Role separation matrix
 

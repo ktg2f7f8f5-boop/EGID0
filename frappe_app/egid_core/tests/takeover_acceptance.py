@@ -9,6 +9,7 @@ import frappe
 
 from egid_core import money_seats
 from egid_core.api.v1 import payment_releases as releases
+from egid_core.tests.diagnostics import told
 from egid_core.tests.money_attack_acceptance import FIRST, Attacks
 from egid_core.tests.payment_acceptance import NO, OK, _new, _raw
 from egid_core.tests.tenant_acceptance import BASE, Actor
@@ -379,7 +380,7 @@ class Takeovers(Attacks):
         self.count += 1
         if wanted != got:
             self.failed.append(label)
-        print("ok  " if wanted == got else "OPEN", label, "->", got, why, flush=True)
+        told(wanted == got, label, wanted, got, why)
 
 
 def run():

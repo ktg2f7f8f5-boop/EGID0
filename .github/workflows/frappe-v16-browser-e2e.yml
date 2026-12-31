@@ -161,7 +161,7 @@ jobs:
           '
           for attempt in $(seq 1 60); do
             if curl --silent --fail http://127.0.0.1:8000/api/method/ping >/dev/null; then exit 0; fi
-            if [ "$attempt" -eq 60 ]; then docker exec egid-backend cat /tmp/egid-web.log; exit 1; fi
+            if [ "$attempt" -eq 60 ]; then docker exec egid-backend python3 /home/frappe/frappe-bench/apps/egid_core/egid_core/tests/public_log.py /tmp/egid-web.log; exit 1; fi
             sleep 2
           done
 
@@ -269,6 +269,14 @@ jobs:
             bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.finance_reader_acceptance.run
           '
 
+      - name: What about money leaves by e-mail is a link for approved people of this site
+        run: |
+          docker exec -u frappe egid-backend bash -lc '
+            export PATH=/usr/local/bin:$PATH
+            cd /home/frappe/frappe-bench
+            bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.report_mail_acceptance.run
+          '
+
       - name: Nothing works in somebody else's name, neither an assistant nor a report by e-mail
         run: |
           docker exec -u frappe egid-backend bash -lc '
@@ -323,6 +331,14 @@ jobs:
             export PATH=/usr/local/bin:$PATH
             cd /home/frappe/frappe-bench
             bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.owner_identity_acceptance.run
+          '
+
+      - name: The owner comes back on another site, only with the encrypted key and owner file
+        run: |
+          docker exec -u frappe -e EGID_DB_ROOT_PASSWORD=egid_ci_root egid-backend bash -lc '
+            export PATH=/usr/local/bin:$PATH
+            cd /home/frappe/frappe-bench
+            bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.owner_restore_acceptance.run
           '
 
       - name: Two people in the same moment, on a database server with either setting
@@ -395,7 +411,7 @@ jobs:
         if: failure()
         run: |
           docker logs egid-db || true
-          docker exec egid-backend cat /tmp/egid-web.log || true
+          docker exec egid-backend python3 /home/frappe/frappe-bench/apps/egid_core/egid_core/tests/public_log.py /tmp/egid-web.log || true
 
       - name: Upload browser evidence
         if: always()

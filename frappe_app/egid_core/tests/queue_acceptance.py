@@ -15,6 +15,8 @@ from frappe.utils import add_days, nowdate
 from frappe.utils.background_jobs import get_queue, get_redis_conn
 from rq import Worker
 
+from egid_core.tests.diagnostics import told
+
 SELF = "egid_core.tests.queue_acceptance."
 SEND = "egid_core.api.v1.account_security.send_phone_code"
 
@@ -91,7 +93,7 @@ class Queues:
         self.count += 1
         if wanted != got:
             self.failed.append(label)
-        print("ok  " if wanted == got else "OPEN", label, "->", got, flush=True)
+        told(wanted == got, label, wanted, got)
 
     def worker(self, queue="short"):
         worker = subprocess.Popen([shutil.which("bench"), "worker", "--queue", queue, "--quiet"], cwd=frappe.utils.get_bench_path(),

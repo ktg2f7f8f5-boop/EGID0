@@ -11,6 +11,7 @@ from cryptography.fernet import Fernet
 
 from egid_core.api.v1 import payment_releases as releases
 from egid_core.governance import LOG
+from egid_core.tests.diagnostics import told
 from egid_core.tests.owners import seated
 from egid_core.tests.payment_acceptance import _raw
 from egid_core.tests.takeover_acceptance import DECIDE, Takeovers
@@ -33,7 +34,7 @@ class Exports(Takeovers):
         self.count += 1
         if expected != actual:
             self.open.append(label)
-        print("ok  " if expected == actual else "OPEN", label, flush=True)  # not what was answered
+        told(expected == actual, label, expected, actual, detail)
 
     def attempt(self, label, answer, harm):
         """Refused by our rule, no harm, and in the record of refusals."""

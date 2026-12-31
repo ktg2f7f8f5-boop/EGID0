@@ -9,6 +9,10 @@ on:
   pull_request:
     branches: [ "main" ]
 
+# It reads the code and nothing else. The keys of Datadog are not GitHub's token.
+permissions:
+  contents: read
+
 jobs:
   synthetics:
     runs-on: ubuntu-latest

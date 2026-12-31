@@ -18,6 +18,13 @@ A passing test proves the case that it checks, not the absence of every weakness
 | A two-step code signs in once, and a visitor cannot forge an address | `sign_in_guard.py` | `test_sign_in_guard.py`, `tests/tenant_acceptance.py` (L01) |
 | Only a verification officer or the system manager gives, suspends and returns the client role | `api/v1/onboarding.py` | `test_egid_client_onboarding.py`, `tests/tenant_acceptance.py` (V01) |
 | One company never reads another company's records or files | `permissions.py` | `tests/tenant_acceptance.py` (C01) |
+| One owner, named on the server and not by a role | `owner_identity.py`, `site_code.py` | `owner_identity_acceptance.py`, `owner_role_acceptance.py`, `test_owner_identity.py` |
+| The owner is taken away or named again only on the server, by signatures, whole or not at all, one at a time | `owner_recovery.py`, `commands.py` | `test_owner_recovery.py`, `owner_role_acceptance.py` (`recovery`, `server_revokes`, `broken_off`) |
+| The owner comes back after a restore, only with the encrypted key and owner file | `owner_secrets.py` | `owner_restore_acceptance.py` (one machine) |
+| Money is read by the owner and by people whom the owner confirmed | `finance_readers.py`, `money_files.py`, `money_seats.py` | `finance_reader_acceptance.py`, `test_finance_readers.py` |
+| Two people complete a deal | `deal_check.py`, `api/v1/deal_rules.py` | `test_deal_check.py`, `deal_attack_acceptance.py` |
+| What about money leaves by e-mail is a link for approved staff | `report_mail.py`, `api/v1/report_recipients.py` | `test_report_mail.py`, `report_mail_acceptance.py` |
+| Every export, download and letter about money is on record | `money_trail.py`, `refusals.py`, `log_seal.py` | `test_money_trail.py`, `report_mail_acceptance.py` (`trail`) |
 | The governance log is not edited, deleted or forged | `governance.py`, `log_seal.py`, `refusals.py` | `test_governance.py`, `refusal_acceptance.py` |
 | A sale moves only by the role of each step, and no commission invoice is issued yet | `api/v1/brokerage.py`, record controllers | `tests/tenant_acceptance.py` (D01) |
 | Money needs finance review, then the owner | `api/v1/finance*.py`, `api/v1/brokerage.py` | `test_egid_finance_approval_gate.py`, `test_financial_disclosure_approvals.py` |

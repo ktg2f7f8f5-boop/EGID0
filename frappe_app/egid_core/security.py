@@ -137,11 +137,11 @@ def recorded(guard):
     return runs
 
 
-def record_refusal(action, reason, doc=None):
+def record_refusal(action, reason, doc=None, recipient=None):
     from egid_core import refusals
 
     user = frappe.session.user
-    refusals.record(action, reason, doc)
+    refusals.record(action, reason, doc, recipient=recipient)
     _record_denial(action, user, _roles_for(user), frappe.utils.strip_html(reason), f"{doc.doctype} {doc.name or '(new)'}" if doc else None)
 
 
