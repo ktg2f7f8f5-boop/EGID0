@@ -333,6 +333,14 @@ jobs:
             bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.owner_identity_acceptance.run
           '
 
+      - name: The owner comes back on another site, only with the encrypted key and owner file
+        run: |
+          docker exec -u frappe -e EGID_DB_ROOT_PASSWORD=egid_ci_root egid-backend bash -lc '
+            export PATH=/usr/local/bin:$PATH
+            cd /home/frappe/frappe-bench
+            bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.owner_restore_acceptance.run
+          '
+
       - name: Two people in the same moment, on a database server with either setting
         run: |
           for setting in ON OFF; do

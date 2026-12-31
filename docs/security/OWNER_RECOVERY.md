@@ -86,7 +86,8 @@ This is **tamper-evident, not unchangeable**. A change without the key shows. Wh
 ## Limits
 
 - **Whoever holds the server or the password of the database is outside this protection.** They can stop the owner. With the database alone they cannot become the owner. With the file and the key of the site they can.
-- `bench backup` does not contain `egid_identity.json`. After a move to another server nobody is confirmed, and `restore` names the owner again. Keep the file with the site configuration, apart from the copy of the database.
+- `bench backup` does not contain `egid_identity.json`. It is saved with the key of the site, encrypted ([how](../OPERATIONS_RUNBOOK.md#backup-and-restore)), apart from the copy of the database. With both, the owner and the confirmations stand after a move. Without them nobody is confirmed, and `restore` names the owner again.
+- An older copy of that file brings back what stood at its time, also an owner who was taken away since. So it is saved anew after each recovery, and `check` is run after each restore.
 - **The two signatures are two passwords and no second factor.** Whoever knows the passwords of two administrators and has a shell on the server can use this command. A second step on a telephone is not asked for here, on purpose: a lost telephone is one of the reasons for a recovery.
 - **What is on the disk after a power cut.** The file is written, stored, given its name, and then its folder is stored too. A file system that cannot store a folder (it answers `EINVAL` or `ENOTSUP`) keeps the name as safely as it can by itself. Any other error fails the step, and the command says what the file names now. A killed process is tested at each point. A real power cut is **not tested**.
 - This page is about the owner only.

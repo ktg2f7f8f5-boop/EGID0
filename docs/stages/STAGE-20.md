@@ -225,6 +225,6 @@ Seven older alerts (#11 to #17) are not found any more in the base commit. Nothi
 This repository is public. What is still open, and the remaining risks, go to the owner as a file with its SHA-256 and are not listed here.
 
 - Whoever holds the server is outside prevention, see [the page on the recovery](../security/OWNER_RECOVERY.md).
-- `egid_identity.json` is not in `bench backup`. After a move all confirmations are given again.
+- `egid_identity.json` is not in `bench backup`. It is saved with the key of the site, encrypted ([how](../OPERATIONS_RUNBOOK.md#backup-and-restore)). With both, the owner and the confirmations stand after a move. Without them nobody is confirmed and the owner is named again on the server.
 - No LDAP server, no real e-mail and no SMS gateway here: those settings are refused, and the services themselves were NOT RUN.
 - No outside reviewer has seen any of this.
