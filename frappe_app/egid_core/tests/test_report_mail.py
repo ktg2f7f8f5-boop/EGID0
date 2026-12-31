@@ -228,6 +228,25 @@ class TestReportMail(IntegrationTestCase):
         frappe.db.set_value(APPROVAL, name, "valid_until", add_days(now_datetime(), -1))
         self.assertIsNone(report_mail.approval(schedule, person))
 
+    def test_a_report_that_changed_after_the_request_is_not_approved(self):
+        """The owner decides about what was asked for, and not about what the report became."""
+        report, person = self.report("ToDo", ["status"]), self._user(PROJECTS)
+        schedule = self.schedule(report, "Administrator", person)
+        name = self.asked(schedule, person)
+        frappe.db.set_value("Auto Email Report", schedule.name, "no_of_rows", 50)
+        with self.assertRaises(frappe.ValidationError):
+            self.as_owner(steps.decide_recipient, name, "Approved")
+        frappe.db.set_value("Auto Email Report", schedule.name, "no_of_rows", 5)
+        frappe.db.set_value("Report", report.name, "json", json.dumps({"fields": [["description", "ToDo"]]}))
+        frappe.clear_document_cache("Report", report.name)
+        with self.assertRaises(frappe.ValidationError):
+            self.as_owner(steps.decide_recipient, name, "Approved")
+        self.assertEqual(frappe.db.get_value(APPROVAL, name, "status"), "Awaiting Owner")
+        frappe.db.set_value("Report", report.name, "json", report.json)
+        frappe.clear_document_cache("Report", report.name)
+        self.as_owner(steps.decide_recipient, name, "Approved")
+        self.assertTrue(report_mail.approval(schedule, person))
+
     def test_only_the_owner_approves_and_an_approval_does_not_change(self):
         person = self._user(PROJECTS)
         schedule = self.schedule(self.report("ToDo", ["status"]), person, person)
