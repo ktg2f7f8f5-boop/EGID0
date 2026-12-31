@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-27",
+ "updated": "2026-12-31",
  "states": [
   "NOT_STARTED",
   "IN_PROGRESS",
@@ -69,7 +69,7 @@
   },
   {
    "id": "REQ-004",
-   "description": "Inquiry, case, mandate, viewing, offer and deal",
+   "description": "Inquiry, case, mandate, viewing, offer and deal. A second person confirms a deal before it is completed",
    "category": "Brokerage",
    "status": "TESTED",
    "implementation_evidence": [
@@ -596,7 +596,7 @@
   },
   {
    "id": "REQ-032",
-   "description": "Backup, restore under another database user, going back a version",
+   "description": "Backup, restore under another database user, going back a version, and the owner after a restore",
    "category": "Operations",
    "status": "TESTED",
    "implementation_evidence": [
@@ -605,7 +605,8 @@
    ],
    "test_evidence": [
     "docs/PROJECT_STRUCTURE_AND_RELEASE_GATES.md",
-    "docs/stages/STAGE-05.md"
+    "docs/stages/STAGE-05.md",
+    "frappe_app/egid_core/tests/owner_restore_acceptance.py"
    ],
    "dependencies": [
     "REQ-033"
@@ -842,6 +843,49 @@
    "risk": "Whoever holds the database password goes around it. The state of the account shows that afterwards",
    "next_action": "Independent review, then the owner's acceptance. The owner confirms each account that exists already",
    "acceptance_criteria": "Every kind of change needs three people, every other way is refused, and no document moves money on an unapproved account"
+  },
+  {
+   "id": "REQ-051",
+   "description": "The site has one owner, named on the server. Whoever reads or moves money is confirmed by the owner, and Administrator does not sign in over the web",
+   "category": "Security",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/owner_identity.py",
+    "frappe_app/egid_core/money_seats.py",
+    "frappe_app/egid_core/finance_readers.py"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/owner_role_acceptance.py",
+    "frappe_app/egid_core/tests/owner_identity_acceptance.py",
+    "frappe_app/egid_core/tests/finance_reader_acceptance.py"
+   ],
+   "dependencies": [
+    "REQ-034"
+   ],
+   "risk": "Whoever holds the server stands above it. Not tested from outside",
+   "next_action": "Independent review, then the owner's acceptance",
+   "acceptance_criteria": "No account reads or decides about money by its role alone"
+  },
+  {
+   "id": "REQ-052",
+   "description": "A report leaves the site as a link for approved staff only, and every export, download and letter about money is on record",
+   "category": "Finance",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/report_mail.py",
+    "frappe_app/egid_core/money_trail.py"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/test_report_mail.py",
+    "frappe_app/egid_core/tests/test_money_trail.py",
+    "frappe_app/egid_core/tests/report_mail_acceptance.py"
+   ],
+   "dependencies": [
+    "REQ-033"
+   ],
+   "risk": "No letter went over a real mail server yet",
+   "next_action": "Try it with the real mail server, then the owner's acceptance",
+   "acceptance_criteria": "Nothing about money reaches an address outside, and each attempt has a line in the log"
   }
  ]
 }

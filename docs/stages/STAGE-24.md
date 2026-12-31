@@ -17,6 +17,10 @@
 
 Parts 1, 2, 5 and 7 have tests that fail on the version before this one and pass now. Part 3 is a protection that stood already and was never tried in this way: the tests fail when the lock of the recovery, or the rule about the owner's own confirmation, is taken out. Part 4 shows both in one run: without the two files nobody is the owner, with them the same owner decides.
 
+**Two of the runs on the version before broke off.** `recipients` and `trail` ask for functions that did not exist there, and stopped with an error after 7 and 19 failed checks. They show that these checks fail there, and nothing about the checks behind them. They are not whole runs.
+
+**What counts for this version** is the full run on the last commit: GitHub's checks, the same steps on our own bench, and the update from the base. The results of the single parts were taken while the commits were being arranged and only show each part before and after.
+
 ## Tests that changed
 
 - `other_name_acceptance`: the lawful report lists the states of tasks and no names, because a report with names needs a confirmed recipient. One check more asks that names are refused. **Stricter.**
