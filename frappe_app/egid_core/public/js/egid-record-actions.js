@@ -169,6 +169,13 @@ if (!window.egidRecordActions) {
       { label: "Create Project", method: "projects.create_project_from_brokerage_deal", roles: MANAGER, key: "brokerage_deal", opens: "EGID Project",
         when: (doc) => doc.status === "Completed", needs: "EGID Project", fields: project },
     ],
+    "EGID Report Recipient": [
+      { label: "Decide", method: "report_recipients.decide_recipient", roles: OWNER, when: (doc) => doc.status === "Awaiting Owner", fields: () => [decision, field("note", "Note", "Small Text", optional)] },
+      { label: "End", method: "report_recipients.end_recipient", roles: [...OWNER, ...FINANCE, ...MANAGER, ...BROKER, ...VERIFIER], when: (doc) => ["Awaiting Owner", "Approved"].includes(doc.status), fields: () => [field("reason", "Reason", "Small Text")] },
+    ],
+    "EGID Report Link": [
+      { label: "Cancel the Link", method: "report_recipients.cancel_link", roles: OWNER, when: (doc) => !doc.cancelled_on },
+    ],
     "EGID Brokerage Commission": [
       { label: "Record Settlement", method: "brokerage.record_commission_receipt", roles: FINANCE, key: "commission", when: (doc) => !["Paid", "Waived"].includes(doc.status),
         fields: (doc) => [field("amount", "Amount", "Currency"), { ...CURRENCY, default: doc.currency }, pick("confirmation_type", "Confirmation Type", PROOF),

@@ -132,10 +132,15 @@ class OtherNames(Exports):
 
     def lawful(self):
         key = frappe.generate_hash(length=6)
-        frappe.get_doc({"doctype": "Report", "report_name": "Tasks " + key, "ref_doctype": "ToDo", "report_type": "Report Builder", "is_standard": "No", "json": json.dumps({"fields": [["name", "ToDo"]], "filters": []})}).insert(ignore_permissions=True)
+        frappe.get_doc({"doctype": "Report", "report_name": "Tasks " + key, "ref_doctype": "ToDo", "report_type": "Report Builder", "is_standard": "No", "json": json.dumps({"fields": [["status", "ToDo"]], "filters": []})}).insert(ignore_permissions=True)
         frappe.db.commit()
         answer = self.post("Auto Email Report", report="Tasks " + key, report_type="Report Builder", user=self.admin.email, email_to=self.admin.email, frequency="Daily", format="CSV", enabled=0, no_of_rows=10, filters="{}")
         self.check("lawful: a report in one's own name", True, answer.ok, "" if answer.ok else _raw(answer)[:200])
+        # With names in it the recipient needs a seat. An administrator of accounts has none.
+        frappe.get_doc({"doctype": "Report", "report_name": "Names " + key, "ref_doctype": "ToDo", "report_type": "Report Builder", "is_standard": "No", "json": json.dumps({"fields": [["name", "ToDo"]], "filters": []})}).insert(ignore_permissions=True)
+        frappe.db.commit()
+        named = self.post("Auto Email Report", report="Names " + key, report_type="Report Builder", user=self.admin.email, email_to=self.admin.email, frequency="Daily", format="CSV", enabled=0, no_of_rows=10, filters="{}")
+        self.check("report: names go only to somebody whom the owner confirmed", False, named.ok, named.status_code)
         if answer.ok:
             got = self.admin.http.get(f"{BASE}/api/method/frappe.email.doctype.auto_email_report.auto_email_report.download", params={"name": answer.json()["data"]["name"]}, timeout=60)
             self.check("lawful: and it is downloaded", True, got.ok, got.status_code)

@@ -1,0 +1,114 @@
+{
+ "doctype": "DocType",
+ "name": "EGID Report Link",
+ "module": "EGID Governance",
+ "custom": 0,
+ "istable": 0,
+ "track_changes": 1,
+ "autoname": "hash",
+ "title_field": "auto_report",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "is_submittable": 0,
+ "in_create": 1,
+ "fields": [
+  {
+   "fieldname": "approval",
+   "label": "Approval",
+   "fieldtype": "Link",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "EGID Report Recipient",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "auto_report",
+   "label": "Scheduled Report",
+   "fieldtype": "Link",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "Auto Email Report",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "recipient",
+   "label": "Recipient",
+   "fieldtype": "Link",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "User",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "key_digest",
+   "label": "Digest of the Key",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "no_copy": 1,
+   "reqd": 1,
+   "unique": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "valid_until",
+   "label": "Valid Until",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "no_copy": 1,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cancelled_by",
+   "label": "Cancelled By",
+   "fieldtype": "Link",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "User"
+  },
+  {
+   "fieldname": "cancelled_on",
+   "label": "Cancelled On",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "opened_on",
+   "label": "Last Opened On",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "times_opened",
+   "label": "Times Opened",
+   "fieldtype": "Int",
+   "read_only": 1,
+   "no_copy": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "EGID Owner",
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "permlevel": 0,
+   "report": 1
+  },
+  {
+   "role": "EGID Read Only Auditor",
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "permlevel": 0,
+   "report": 1
+  }
+ ]
+}

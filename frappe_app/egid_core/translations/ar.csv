@@ -2632,3 +2632,44 @@ Write an amount above zero and its currency.,اكتب مبلغًا أكبر من
 Write the reason.,اكتب السبب.
 "This person is named already. End that first, if it is to begin anew.",هذا الشخص معيّن بالفعل. أنهِ تعيينه أولًا إذا كان سيبدأ من جديد.
 The confirmation of this account has ended.,انتهى تأكيد هذا الحساب.
+{0} cannot receive this report. A recipient is an open account of this site's staff that may read the report itself.,لا يمكن إرسال هذا التقرير إلى {0}. المستلم حساب مفتوح لأحد العاملين في هذا الموقع وله حق قراءة التقرير نفسه.
+(no account),(بلا حساب)
+A report is ready for you. Sign in with your own account to read it. This link opens nothing for anybody else.,يوجد تقرير جاهز لك. سجّل الدخول بحسابك لقراءته. هذا الرابط لا يفتح شيئًا لأي شخص آخر.
+A report is ready,تقرير جاهز
+Open the Report,فتح التقرير
+This link does not open a report for your account. It may have ended. Ask whoever prepares the report.,هذا الرابط لا يفتح تقريرًا لحسابك، وربما انتهت مدته. راجع معدّ التقرير.
+"Amounts, and papers of records about money, do not leave by e-mail. Send the person a link inside the site, or a scheduled report that the owner approved.",المبالغ ومستندات السجلات المالية لا تُرسل بالبريد. أرسل للشخص رابطًا داخل الموقع، أو تقريرًا مجدولًا وافق عليه المالك.
+First write this person into the report as a recipient.,أضف هذا الشخص أولًا إلى مستلمي التقرير.
+"Write how many days, at most {0}.",اكتب عدد الأيام، بحد أقصى {0}.
+This request already waits for the owner.,هذا الطلب ينتظر المالك بالفعل.
+This request does not wait for a decision.,هذا الطلب لا ينتظر قرارًا.
+The report changed after this request. Ask again.,تغيّر التقرير بعد هذا الطلب. قدّم طلبًا جديدًا.
+This has ended already.,انتهى هذا بالفعل.
+Report,التقرير
+Nothing to show.,لا يوجد ما يُعرض.
+EGID Report Recipient,مستلم تقرير
+Scheduled Report,التقرير المجدول
+Recipient,المستلم
+How Much It Tells,درجة حساسية المحتوى
+Days,الأيام
+Digest of the Content,بصمة المحتوى
+Asked By,طلبه
+Ended By,أنهاه
+Ended,منتهٍ
+Ordinary,عادي
+Medium,متوسط
+EGID Report Link,رابط تقرير
+Digest of the Key,بصمة المفتاح
+Cancelled By,ألغاه
+Cancelled On,أُلغي في
+Last Opened On,آخر فتح
+Times Opened,مرات الفتح
+"Each recipient gets a link, not the report itself. The owner approves each of them, for this content and for a time.",يصل إلى كل مستلم رابط وليس التقرير نفسه. ويوافق المالك على كل مستلم، لهذا المحتوى ولمدة محددة.
+Ask for a Recipient,طلب إضافة مستلم
+Only the person who prepares the report asks for its recipients.,لا يطلب إضافة المستلمين إلا معدّ التقرير نفسه.
+"The owner approves the recipients, and nobody approves an own report. Somebody else has to prepare it.",المالك هو من يوافق على المستلمين، ولا يوافق أحد على تقرير أعدّه بنفسه. يجب أن يعدّه شخص آخر.
+Nobody approves an own report. Somebody else has to prepare it.,لا يوافق أحد على تقرير أعدّه بنفسه. يجب أن يعدّه شخص آخر.
+The filters of this report cannot be read.,تعذرت قراءة عوامل التصفية في هذا التقرير.
+This report is switched off. Its links would open nothing.,هذا التقرير متوقف، وروابطه لن تفتح شيئًا.
+What the owner approves does not change. Ask again.,ما يوافق عليه المالك لا يتغير. قدّم طلبًا جديدًا.
+Links that went out are kept on record and cannot be deleted. Cancel the link.,الروابط التي أُرسلت تبقى في السجل ولا تُحذف. ألغِ الرابط.

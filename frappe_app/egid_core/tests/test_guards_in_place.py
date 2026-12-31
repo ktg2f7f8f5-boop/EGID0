@@ -110,6 +110,8 @@ GUARDS = {
     "refusals.after_job": "after_job",
     "refusals.after_request": "after_request",
     "refusals.import_ended": "Data Import on_change",
+    "report_mail.LinkedReport": "override_doctype_class Auto Email Report",
+    "report_mail.guard_mail": "Email Queue before_insert",
     "security.restrict_file_upload": "File before_insert",
     "sign_in_guard.set_visitor_address": "before_request, before_login",
     "sign_in_guard.use_code_once": "on_login",

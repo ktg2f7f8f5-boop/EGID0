@@ -117,12 +117,13 @@ scheduler_events = {
 
 # Two pages of Frappe that read past the rules of the records.
 extend_doctype_class = {"File": "egid_core.money_files.MoneyFile"}
-override_doctype_class = {"RQ Job": "egid_core.behind_tables.NamedJob", "Audit Trail": "egid_core.behind_tables.FairComparison"}
+override_doctype_class = {"Auto Email Report": "egid_core.report_mail.LinkedReport", "RQ Job": "egid_core.behind_tables.NamedJob", "Audit Trail": "egid_core.behind_tables.FairComparison"}
 
 doc_events = {
     # Covers every upload route, including Frappe's own upload_file endpoint.
     "File": {"before_insert": "egid_core.security.restrict_file_upload", "before_validate": "egid_core.papers.keep", "on_trash": "egid_core.papers.keep"},
     **dict.fromkeys(("DocShare", "Document Share Key"), {"validate": "egid_core.papers.no_share"}),
+    "Email Queue": {"before_insert": "egid_core.report_mail.guard_mail"},
     # A new language for the site dictionary reaches visitors at once.
     "Translation": {"on_update": ["egid_core.site_content.on_translation", "egid_core.governance.record_save"],
                     "after_delete": ["egid_core.site_content.on_translation", "egid_core.governance.record_delete"]},
@@ -171,7 +172,7 @@ doc_events = {
                   "after_delete": "egid_core.governance.record_delete"}
         for doctype, handler in {"EGID Service Request": "on_service_request", "EGID Request Message": "on_request_message",
                                  "EGID Project": "on_project", "EGID Asset Inquiry": "on_asset_inquiry",
-                                 "EGID Brokerage Viewing": "on_viewing", "EGID Brokerage Deal": "on_deal", "EGID Industrial Asset": "on_asset", "EGID Money Seat": "on_money_seat",
+                                 "EGID Brokerage Viewing": "on_viewing", "EGID Brokerage Deal": "on_deal", "EGID Report Recipient": "on_report_recipient", "EGID Industrial Asset": "on_asset", "EGID Money Seat": "on_money_seat",
                                  "EGID Partner Company": "on_partner_company", "EGID Company Assignment": "on_company_assignment",
                                  "EGID Company Message": "on_company_message",
                                  **dict.fromkeys(CONTRACTING, "on_contracting"), **dict.fromkeys(MASTER_DATA, "on_master_data")}.items()
@@ -227,6 +228,7 @@ doctype_js = {
     "EGID Request Message": ["public/js/egid-request-message.js", STEPS],
     "EGID Service Request": ["public/js/egid-service-request.js", STEPS],
     "EGID Project": "public/js/egid-project.js",
+    "Auto Email Report": "public/js/egid-auto-email-report.js",
     "EGID License Compliance Record": "public/js/egid-license-compliance-record.js",
     "EGID Industrial Asset": ["public/js/egid-industrial-asset.js", STEPS],
     "EGID Classification": "public/js/egid-classification.js",
@@ -243,6 +245,6 @@ doctype_js = {
         "EGID Brokerage Commission", "EGID Brokerage Payment Receipt", "EGID Expert Session", "EGID License Compliance Record",
         "EGID Service Catalog Item", "EGID Finance Policy", "EGID Document Template",
         "EGID Site Item", "EGID Session Review", "EGID Project Stage Template", "EGID Operating Workflow Template",
-        "EGID Partner Company", "EGID Company Assignment", "EGID Company Message", "EGID AI Assistant", "EGID AI Answer", "EGID Money Seat", *CONTRACTING, *MASTER_DATA,
+        "EGID Partner Company", "EGID Company Assignment", "EGID Company Message", "EGID AI Assistant", "EGID AI Answer", "EGID Money Seat", "EGID Report Recipient", "EGID Report Link", *CONTRACTING, *MASTER_DATA,
     )},
 }
