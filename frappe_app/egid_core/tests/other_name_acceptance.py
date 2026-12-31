@@ -9,6 +9,7 @@ from unittest.mock import patch
 import frappe
 
 from egid_core.api.v1 import payment_releases as releases
+from egid_core.tests.diagnostics import note
 from egid_core.tests.export_acceptance import Exports
 from egid_core.tests.payment_acceptance import _raw
 from egid_core.tests.takeover_acceptance import USER
@@ -127,7 +128,7 @@ class OtherNames(Exports):
         if digest.ok:
             said = self.admin.http.get(f"{BASE}/api/method/erpnext.setup.doctype.email_digest.email_digest.get_digest_msg", params={"name": digest.json()["data"]["name"]}, timeout=60)
             words = said.text
-            print("     digest:", said.status_code, frappe.utils.strip_html(str(said.json().get("message")))[:300].split() if said.ok else _raw(said)[:200])
+            note("digest", status=said.status_code, text=said.text[:2000])
         self.check("report: the balances of the books in a summary", False, "Bank Balance" in words or "رصيد" in words, digest.status_code)
 
     def lawful(self):

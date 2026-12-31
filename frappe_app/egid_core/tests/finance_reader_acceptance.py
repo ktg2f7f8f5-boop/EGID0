@@ -11,6 +11,7 @@ from frappe.utils import nowdate
 from egid_core import money_seats
 from egid_core.api.v1 import payment_releases as releases
 from egid_core.governance import LOG
+from egid_core.tests.diagnostics import note, told
 from egid_core.tests.takeover_acceptance import Takeovers
 from egid_core.tests.tenant_acceptance import BASE, Actor
 
@@ -47,7 +48,7 @@ class Readers(Takeovers):
         self.count += 1
         if expected != actual:
             self.failed.append(label)
-        print("ok  " if expected == actual else "OPEN", label, "->", actual, str(detail)[:200].replace("\n", " "), flush=True)
+        told(expected == actual, label, expected, actual, detail)
 
     def person(self, *roles, seat=True):
         name = self._user(*roles) if seat else self._user_without_seat(*roles)
@@ -305,7 +306,7 @@ class Readers(Takeovers):
                 yield what + ", by its address", session.http.get(BASE + file.file_url, params={"fid": file.name}, timeout=60)
                 yield what + ", by the function", session.http.get(f"{BASE}/api/method/download_file", params={"file_url": file.file_url}, timeout=60)
             listed = session.http.get(f"{BASE}/api/resource/Prepared Report", params={"filters": json.dumps({"name": report})}, timeout=60)
-            print("     the list of stored reports:", listed.status_code, listed.text[:1500], flush=True)
+            note("the list of stored reports", status=listed.status_code, text=listed.text[:1500])
             yield "the list of stored reports", type("Answer", (), {"ok": True, "text": self.sign if not listed.ok or listed.json()["data"] else ""})  # an error is no answer either
 
         found = {label: answer.ok and self.sign in answer.text for label, answer in tries()}

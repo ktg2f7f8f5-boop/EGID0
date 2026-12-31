@@ -17,6 +17,7 @@ from egid_core.api.v1 import payment_releases as releases
 from egid_core.api.v1 import supplier_payments as payments
 from egid_core.conflicts import SameMoment
 from egid_core.master_data import PAYING, needs_release
+from egid_core.tests.diagnostics import told
 from egid_core.tests.owners import seated
 from egid_core.workflow_flags import preserve_workflow_flags
 
@@ -430,7 +431,7 @@ class Payments:
         self.count += 1
         if got != wanted:
             self.failed.append(label)
-        print("ok  " if got == wanted else "OPEN", label, flush=True)  # not what was answered
+        told(got == wanted, label, wanted, got, why)
 
     def run_cases(self):
         for label, wanted, way in self.cases():

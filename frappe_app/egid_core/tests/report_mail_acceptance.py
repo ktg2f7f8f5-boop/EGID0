@@ -9,6 +9,7 @@ import re
 import frappe
 from frappe.utils import add_days, now_datetime
 
+from egid_core.tests.diagnostics import stopped
 from egid_core.tests.finance_reader_acceptance import Readers
 from egid_core.tests.tenant_acceptance import BASE, Actor
 
@@ -39,7 +40,7 @@ class ReportMail(Readers):
     def scheduled(self, *people):
         answer = self.schedule(*people)
         if not answer.ok:
-            raise AssertionError("the scene was not reached: " + answer.text[:300])
+            raise stopped("the scene was not reached", status=answer.status_code, text=answer.text)
         return answer.json()["data"]["name"]
 
     def asked(self, schedule, person, actor=None, **values):
@@ -50,7 +51,7 @@ class ReportMail(Readers):
         name = asked.json()["message"]["name"]
         decided = self.by_owner.call(STEP + "decide_recipient", name=name, decision="Approved")
         if not decided.ok:
-            raise AssertionError("the scene was not reached: " + decided.text[:300])
+            raise stopped("the scene was not reached", status=decided.status_code, text=decided.text)
         return name
 
     def letters_to(self, person):

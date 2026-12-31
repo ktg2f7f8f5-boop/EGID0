@@ -161,7 +161,7 @@ jobs:
           '
           for attempt in $(seq 1 60); do
             if curl --silent --fail http://127.0.0.1:8000/api/method/ping >/dev/null; then exit 0; fi
-            if [ "$attempt" -eq 60 ]; then docker exec egid-backend cat /tmp/egid-web.log; exit 1; fi
+            if [ "$attempt" -eq 60 ]; then docker exec egid-backend python3 /home/frappe/frappe-bench/apps/egid_core/egid_core/tests/public_log.py /tmp/egid-web.log; exit 1; fi
             sleep 2
           done
 
@@ -403,7 +403,7 @@ jobs:
         if: failure()
         run: |
           docker logs egid-db || true
-          docker exec egid-backend cat /tmp/egid-web.log || true
+          docker exec egid-backend python3 /home/frappe/frappe-bench/apps/egid_core/egid_core/tests/public_log.py /tmp/egid-web.log || true
 
       - name: Upload browser evidence
         if: always()

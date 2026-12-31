@@ -10,6 +10,7 @@ import frappe
 
 from egid_core.api.v1 import payment_releases as releases
 from egid_core.governance import LOG
+from egid_core.tests.diagnostics import told
 from egid_core.tests.payment_acceptance import _raw
 from egid_core.tests.takeover_acceptance import DECIDE, Takeovers
 from egid_core.tests.tenant_acceptance import Actor
@@ -27,7 +28,7 @@ class Conflicts(Takeovers):
         self.count += 1
         if expected != got:
             self.open.append(label)
-        print("ok  " if expected == got else "OPEN", label, "->", got, more if expected != got else "")
+        told(expected == got, label, expected, got, more)
 
     def at_once(self, *works):
         with ThreadPoolExecutor(len(works)) as pool:

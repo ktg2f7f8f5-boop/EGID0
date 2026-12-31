@@ -16,6 +16,7 @@ from frappe.utils import add_days, now_datetime, nowdate
 from egid_core import money_seats, refusals
 from egid_core.asset_steps import AUTOMATIC, OWNER, STEPS, SUPERVISOR, record_step
 from egid_core.governance import LOG
+from egid_core.tests.diagnostics import told
 from egid_core.tests.deals import paper, read_from_contract
 from egid_core.tests.owners import seated
 from egid_core.tests.tenant_acceptance import BASE, Actor
@@ -615,7 +616,7 @@ class Deals:
     def verdict(self, label, passed, detail):
         self.checks += 1
         self.failed += not passed
-        print(("ok    " if passed else "OPEN  ") + label + " -> " + detail[:260], flush=True)
+        told(passed, label, True, passed, detail)
 
 
 def said(answer):

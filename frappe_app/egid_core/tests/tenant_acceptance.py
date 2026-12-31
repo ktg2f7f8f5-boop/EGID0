@@ -18,6 +18,7 @@ from frappe.utils import cint
 from egid_core import owner_identity
 from egid_core.bot_shield import REQUESTS_PER_MINUTE
 from egid_core.install import EGID_ROLES
+from egid_core.tests.diagnostics import note
 from egid_core.tests.owners import seated
 
 BASE = os.environ.get("EGID_ACCEPTANCE_URL", "http://127.0.0.1:8000")
@@ -58,7 +59,9 @@ class Acceptance:
         self.results, self.case = {}, None
 
     def check(self, label, passed, detail=""):
-        self.results.setdefault(self.case, []).append({"check": label, "passed": bool(passed), "detail": str(detail)[:160]})
+        self.results.setdefault(self.case, []).append({"check": label, "passed": bool(passed)})
+        if not passed:
+            note(label, case=self.case, detail=str(detail))
 
     def s13(self):
         """Too many requests is a refusal of its own. It says 429 and when to come back, and it never stands in for the refusal of a key."""

@@ -16,6 +16,7 @@ from frappe.utils import now_datetime
 from egid_core import money_seats
 from egid_core.governance import LOG
 from egid_core.security import has_conflicted_egid_roles
+from egid_core.tests.diagnostics import note, stopped
 from egid_core.tests.payment_acceptance import _raw
 from egid_core.tests.rights_acceptance import Rights
 from egid_core.tests.takeover_acceptance import DECIDE
@@ -321,7 +322,8 @@ class OwnerRole(Rights):
                 try:
                     execute_job(**{**job.kwargs, "is_async": False})
                 except Exception as error:
-                    print("     job:", type(error).__name__, str(error)[:120])
+                    print("     job:", type(error).__name__)
+                    note("job", error=str(error))
                 finally:
                     frappe.local.job = None
                     frappe.set_user("Administrator")
@@ -521,7 +523,7 @@ class OwnerRole(Rights):
         second, me = self.fresh("System Manager"), self.password
         account = self.locked()
         broken = self.harm(account)
-        print("     locked out:", broken)
+        note("locked out", broken=broken)
         tried = lambda label, why, *words, **more: self.tried(label, self.server(more.pop("action", "restore"), account, *words, **more), account, broken, why)
         two = ("--second", second)
         tried("wrong password of the operator", "the operator did not sign", *two, typed=("wrong", me))
@@ -590,7 +592,7 @@ class OwnerRole(Rights):
             while b"Password of" not in seen:
                 piece = process.stderr.read1(4096)
                 if not piece:
-                    raise AssertionError("the command ended before it asked: " + seen.decode(errors="replace")[-300:])
+                    raise stopped("the command ended before it asked", said=seen.decode(errors="replace"))
                 seen += piece
             return process, f"{self.password if good else 'wrong'}\n{self.password}\n".encode()
         return start
@@ -605,7 +607,7 @@ class OwnerRole(Rights):
             while b"READY" not in line:
                 line = process.stdout.readline()
                 if not line:
-                    raise AssertionError("the step ended before it began: " + process.stderr.read().decode(errors="replace")[-300:])
+                    raise stopped("the step ended before it began", said=process.stderr.read().decode(errors="replace"))
             return process, b"go\n"
         return start
 
