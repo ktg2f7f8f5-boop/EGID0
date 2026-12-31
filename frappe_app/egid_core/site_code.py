@@ -136,6 +136,15 @@ def unchecked(doc, method=None):
         site_code(doc)
 
 
+def _in_own_name(doc):
+    """A scheduled report reads with the eyes of its user. This is asked before anything of it is read."""
+    if _live() and doc.user != frappe.session.user:
+        frappe.throw(_("An automatic report works only in the name of the person who writes it."), frappe.PermissionError)
+
+
+in_own_name = recorded(_in_own_name)
+
+
 def _settings(doc):
     _rights(doc)
     if doc.doctype == "Package Import":
@@ -148,8 +157,8 @@ def _settings(doc):
         frappe.throw(_("The scheduled jobs of the site change only with a reviewed version of the application."), frappe.PermissionError)
     if doc.meta.module == "Flow" and doc.doctype not in TALKS:
         _no_code()
-    if doc.doctype == "Auto Email Report" and doc.user != frappe.session.user:
-        frappe.throw(_("An automatic report works only in the name of the person who writes it."), frappe.PermissionError)
+    if doc.doctype == "Auto Email Report":
+        _in_own_name(doc)
     amount_in_words = (doc.get("doc_type"), doc.get("field_name"), doc.get("property")) == ("Payment Entry", "in_words", "hidden")  # ERPNext's own switch in Global Defaults
     if doc.doctype == "Property Setter" and (_ours(doc.doc_type) or doc.doc_type in MONEY_PAGES) and not amount_in_words:
         _no_other_page()

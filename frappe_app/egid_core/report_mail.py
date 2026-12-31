@@ -169,6 +169,9 @@ class LinkedReport(AutoEmailReport):
     """Frappe's own record of a scheduled report. What it sends is a link."""
 
     def validate(self):
+        from egid_core.site_code import in_own_name
+
+        in_own_name(self)
         super().validate()
         level = measured(self)
         for address in self.email_to.split():

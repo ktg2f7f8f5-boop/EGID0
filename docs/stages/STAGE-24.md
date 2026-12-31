@@ -19,6 +19,8 @@ Parts 1, 2, 5 and 7 have tests that fail on the version before this one and pass
 
 **Two of the runs on the version before broke off.** `recipients` and `trail` ask for functions that did not exist there, and stopped with an error after 7 and 19 failed checks. They show that these checks fail there, and nothing about the checks behind them. They are not whole runs.
 
+**One rule had moved behind another.** GitHub's browser run on `3e4cd424` failed in `other_name_acceptance`: a report in somebody else's name was refused, but for its recipient and not for the name. The question about the name now comes first again, before anything of the report is read. The test did not change.
+
 **What counts for this version** is the full run on the last commit: GitHub's checks, the same steps on our own bench, and the update from the base. The results of the single parts were taken while the commits were being arranged and only show each part before and after.
 
 ## Tests that changed
