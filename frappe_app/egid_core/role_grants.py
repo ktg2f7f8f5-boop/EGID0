@@ -29,8 +29,7 @@ UPDATE, SITE = "The update", "The site"  # who asked, or who confirmed, when it 
 SINCE = "roles_since"  # in the owner's file: from here on nobody goes on without an approval
 # Read one by one, for what they open. Every other role that is not named here, also one that somebody makes tomorrow, is sensitive.
 ORDINARY = {
-    "All", "Guest", "Desk User", "Employee", "Inbox User", "Academics User", "Analytics", "Support Team", "Knowledge Base Contributor", "Knowledge Base Editor", "Newsletter Manager", "Marketing Manager",
-    "Fleet Manager", "Fulfillment User", "Prepared Report User",
+    "All", "Guest", "Desk User", "Employee", "Academics User", "Analytics", "Knowledge Base Contributor", "Knowledge Base Editor", "Fulfillment User",
     "EGID Client", "EGID Company", "EGID Expert", "EGID Consultant", "Customer", "Supplier"}  # these are people from outside, with their own way in
 
 

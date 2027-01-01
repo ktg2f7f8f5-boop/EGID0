@@ -15,7 +15,8 @@ ADMIN, SALES, OFFICER = "System Manager", "Sales Manager", "EGID Verification Of
 READ = {  # what each role of Frappe, ERPNext and CRM is, as the list for the owner says. A role that is not here is sensitive
     "sensitive": {ADMIN, "Script Manager", "Website Manager", "Workspace Manager", "Dashboard Manager", "Report Manager", "Flow User", "Translator", "EGID Project Manager", OFFICER, "EGID Brokerage Officer",
                   "EGID AI Operations Manager", "EGID AI Agent Supervisor", SALES, "Sales Master Manager", "Sales User", "Purchase Manager", "Purchase Master Manager", "Purchase User", "HR Manager", "HR User",
-                  "Stock Manager", "Stock User", "Item Manager", "Quality Manager", "Manufacturing Manager", "Manufacturing User", "Projects Manager", "Projects User", "Maintenance Manager", "Maintenance User", "Delivery Manager", "Delivery User"},
+                  "Stock Manager", "Stock User", "Item Manager", "Quality Manager", "Manufacturing Manager", "Manufacturing User", "Projects Manager", "Projects User", "Maintenance Manager", "Maintenance User", "Delivery Manager", "Delivery User",
+                  *(OPENS := {"Newsletter Manager": "Email Group Member", "Support Team": "Issue", "Inbox User": "Email Account", "Prepared Report User": "Prepared Report", "Fleet Manager": "Driver", "Marketing Manager": "UTM Campaign"})},
     "ordinary": role_grants.ORDINARY, "by a seat": set(SEATED), "the owner": {owner_identity.OWNER}}
 
 
@@ -50,11 +51,19 @@ class TestRoleGrants(IntegrationTestCase):
         self.assertTrue(role_grants.sensitive("A role from tomorrow"))
         self.assertFalse([role for role in shipped - known if not role_grants.sensitive(role)])
 
+    def test_roles_that_open_letters_people_and_reports(self):
+        """The owner counts these among the sensitive ones."""
+        for role, kind in OPENS.items():
+            with self.subTest(role=role):
+                waits, works = self.person(role), self.person(role, grant=[role])
+                with asked():
+                    self.assertEqual([frappe.permissions.get_role_permissions(frappe.get_meta(kind), user=name).get("read") or 0 for name in (waits, works)], [0, 1])
+
     def test_the_two_places(self):
-        name = self.person(ADMIN, SALES, "Newsletter Manager", grant=[SALES])
+        name = self.person(ADMIN, SALES, "Knowledge Base Editor", grant=[SALES])
         with asked():
             roles = set(frappe.get_roles(name))
-            self.assertEqual({SALES, "Newsletter Manager", ADMIN + " Unconfirmed"} - roles, set())
+            self.assertEqual({SALES, "Knowledge Base Editor", ADMIN + " Unconfirmed"} - roles, set())
             self.assertNotIn(ADMIN, roles)
             self.assertEqual(role_grants.came_through(name), set())
             self.assertFalse(frappe.has_permission("Error Log", user=name))
@@ -120,12 +129,12 @@ class TestRoleGrants(IntegrationTestCase):
     def test_a_role_that_waits_still_excludes_others(self):
         from egid_core.security import has_conflicted_egid_roles
 
-        self.assertEqual([has_conflicted_egid_roles({"EGID Project Manager", role}) for role in (OFFICER, OFFICER + " Unconfirmed", "Newsletter Manager")], [True, True, False])
+        self.assertEqual([has_conflicted_egid_roles({"EGID Project Manager", role}) for role in (OFFICER, OFFICER + " Unconfirmed", "Knowledge Base Editor")], [True, True, False])
 
     def test_a_role_does_not_take_its_rights_to_another_name(self):
         role = frappe.get_doc({"doctype": "Role", "role_name": "Synthetic " + frappe.generate_hash(length=6)}).insert()
         with patch("egid_core.site_code._live", return_value=True):
-            self.assertRaises(frappe.PermissionError, frappe.rename_doc, "Role", role.name, "Newsletter Manager", merge=True, force=True)
+            self.assertRaises(frappe.PermissionError, frappe.rename_doc, "Role", role.name, "Knowledge Base Editor", merge=True, force=True)
 
     def test_what_changed_past_every_page_is_asked_again(self):
         name = self.person(SALES, grant=[SALES])

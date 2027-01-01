@@ -10,8 +10,8 @@
 |---|---|---|
 | The owner | `EGID Owner` | named on the server, see [the one owner](OWNER_RECOVERY.md) |
 | About money | `EGID Finance Officer`, `EGID Read Only Auditor`, `Accounts Manager`, `Accounts User`, `Auditor` | a [money seat](MONEY_SEATS.md) |
-| **Sensitive** | every other role that is not in the next line: `System Manager`, the other roles of EGID's staff, and those of sales, purchase, stock, staff, production and projects in ERPNext and the CRM | an approval on this page |
-| Ordinary | `Employee`, `Desk User`, `Inbox User`, `Academics User`, `Analytics`, `Support Team`, `Knowledge Base Contributor`, `Knowledge Base Editor`, `Newsletter Manager`, `Marketing Manager`, `Fleet Manager`, `Fulfillment User`, `Prepared Report User` | nothing |
+| **Sensitive** | every other role that is not in the next line: `System Manager`, the other roles of EGID's staff, and those of sales, purchase, stock, staff, production and projects in ERPNext and the CRM, and `Newsletter Manager`, `Support Team`, `Inbox User`, `Prepared Report User`, `Fleet Manager`, `Marketing Manager` | an approval on this page |
+| Ordinary | `Employee`, `Desk User`, `Academics User`, `Analytics`, `Knowledge Base Contributor`, `Knowledge Base Editor`, `Fulfillment User` | nothing |
 | From outside | `EGID Client`, `EGID Company`, `EGID Expert`, `EGID Consultant`, `Customer`, `Supplier` | their own way in |
 
 A role that is on no list is sensitive, also one that somebody makes tomorrow. The list is `ORDINARY` in `egid_core/role_grants.py`. A verification officer and a broker need both: this approval for the role, and the seat for a step of money.
