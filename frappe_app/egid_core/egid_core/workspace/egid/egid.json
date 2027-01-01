@@ -26,7 +26,7 @@
    "hidden": 0,
    "is_query_report": 0,
    "onboard": 0,
-   "link_count": 2,
+   "link_count": 3,
    "link_type": "DocType"
   },
   {
@@ -43,6 +43,16 @@
    "type": "Link",
    "label": "EGID Control Center",
    "link_to": "EGID Control Center",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Availability Change",
+   "link_to": "EGID Availability Change",
    "link_type": "DocType",
    "hidden": 0,
    "is_query_report": 0,

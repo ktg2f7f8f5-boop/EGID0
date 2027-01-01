@@ -17,6 +17,7 @@ A client and a company have almost no row here on purpose: they work through the
 | EGID AI Answer | R | R | · | · | · | · | R | · | · | · | · | RCWD | R |
 | EGID AI Assistant | R | R | · | · | · | · | R | · | · | · | · | RCWD | R |
 | EGID Asset Inquiry | · | RCW | R | · | RW | · | R | · | · | RC* | · | · | · |
+| EGID Availability Change | R | R | R | · | · | · | R | · | · | · | · | · | · |
 | EGID BOQ | R | · | RCWD | R | · | · | R | · | · | · | · | · | · |
 | EGID Brokerage Case | · | RCW | · | · | RCW | · | R | · | · | · | · | · | · |
 | EGID Brokerage Commission | R | · | · | · | · | RCW | · | · | · | · | · | · | · |
@@ -63,7 +64,7 @@ A client and a company have almost no row here on purpose: they work through the
 | EGID Report Recipient | R | · | R* | R* | R* | R* | R | · | · | · | · | · | · |
 | EGID Request Message | R | R | R | R | R | · | R | · | · | · | · | · | · |
 | EGID Role Grant | R | R | · | · | · | · | R | · | · | · | · | · | · |
-| EGID Service Catalog Item | · | RCW | RCW | · | · | · | R | RC | · | · | · | · | · |
+| EGID Service Catalog Item | RW | RCW | RCW | · | · | · | R | RC | · | · | · | · | · |
 | EGID Service Request | R | RCW | RCW | · | · | R | R | · | · | RC | · | · | · |
 | EGID Session Review | R | R | R | R | · | · | · | · | · | · | · | · | · |
 | EGID Shared Access | R | · | RCWD | · | · | · | R | · | · | · | · | · | · |

@@ -27,7 +27,7 @@ def save_my_requirement(requirement):
         frappe.throw(_("Invalid requirement details."))
     limit_submissions("client_requirement")
     existing = frappe.db.get_value(DOCTYPE, {"client_user": user})
-    doc = frappe.get_doc(DOCTYPE, existing) if existing else frappe.new_doc(DOCTYPE)
+    doc = frappe.get_doc(DOCTYPE, existing) if existing else frappe.new_doc(DOCTYPE)  # a closed section refuses a new one: `control_center.guard_new`
     doc.client_user = user
     for field in CHOICES:
         doc.set(field, str(values.get(field) or "").strip()[:140])

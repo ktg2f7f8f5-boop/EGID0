@@ -1,0 +1,129 @@
+{
+ "doctype": "DocType",
+ "name": "EGID Availability Change",
+ "module": "EGID Core",
+ "custom": 0,
+ "istable": 0,
+ "in_create": 1,
+ "autoname": "format:EGID-AC-{#####}",
+ "track_changes": 0,
+ "sort_field": "changed_on",
+ "sort_order": "DESC",
+ "permissions": [
+  {
+   "role": "EGID Owner",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "EGID Project Manager",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "EGID Read Only Auditor",
+   "read": 1,
+   "report": 1
+  }
+ ],
+ "fields": [
+  {
+   "fieldname": "record_type",
+   "label": "Kind",
+   "fieldtype": "Select",
+   "read_only": 1,
+   "options": "Section\nService\nSite Item",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "record_name",
+   "label": "Name",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "from_state",
+   "label": "From",
+   "fieldtype": "Select",
+   "read_only": 1,
+   "options": "\nOpen\nIn Preparation\nComing Soon\nUnder Maintenance\nArchived",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "to_state",
+   "label": "To",
+   "fieldtype": "Select",
+   "read_only": 1,
+   "options": "Open\nIn Preparation\nComing Soon\nUnder Maintenance\nArchived",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "from_value",
+   "label": "Earlier Word",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "to_value",
+   "label": "New Word",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reason",
+   "label": "Reason",
+   "fieldtype": "Small Text",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "reopens_on",
+   "label": "Reopens On",
+   "fieldtype": "Datetime",
+   "read_only": 1
+  },
+  {
+   "fieldname": "changed_by",
+   "label": "Changed By",
+   "fieldtype": "Link",
+   "read_only": 1,
+   "options": "User",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "changed_on",
+   "label": "Changed On",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "by_schedule",
+   "label": "By the Registered Time",
+   "fieldtype": "Check",
+   "read_only": 1,
+   "default": "0"
+  },
+  {
+   "fieldname": "clients_told",
+   "label": "Clients Told",
+   "fieldtype": "Check",
+   "read_only": 1,
+   "default": "0"
+  }
+ ]
+}

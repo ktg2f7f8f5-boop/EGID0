@@ -99,6 +99,9 @@ def build_payload():
     from egid_core.control_center import closed_sections
     # Licence types serve the staff records only.
     classification = [row for row in items() if row.kind != "Licence Type"]
+    from egid_core.control_center import ITEM_STATES
+    for row in listed:
+        row["state"] = ITEM_STATES.get(row.availability) if row.kind == "Service" else None
     return {"texts": texts, "hidden": hidden, "sections": sections, "examples": examples, "items": listed,
             "classification": classification, "closed": closed_sections(), "languages": added_languages(listed + classification)}
 

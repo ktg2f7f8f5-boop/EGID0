@@ -4,7 +4,7 @@ Shared records and settings: assets, editable lists, site content and the contro
 
 ## Records
 
-`EGID Industrial Asset` and its inquiry, source and review steps; `EGID Classification` (governorates, cities, activities, building ratios, licence types); `EGID Control Center`; `EGID Site Item`, `EGID Site Text`, `EGID Site Section`, `EGID Hidden Block`, `EGID Site Example`; `EGID Document Template`.
+`EGID Industrial Asset` and its inquiry, source and review steps; `EGID Classification` (governorates, cities, activities, building ratios, licence types); `EGID Control Center` and `EGID Availability Change`; `EGID Site Item`, `EGID Site Text`, `EGID Site Section`, `EGID Hidden Block`, `EGID Site Example`; `EGID Document Template`.
 
 ## Rules
 

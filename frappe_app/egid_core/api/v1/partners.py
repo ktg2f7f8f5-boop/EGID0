@@ -222,6 +222,8 @@ def send_company_message(assignment, body):
     user, row = _my_assignment(assignment, "company_message_send")
     if row.status != "Open" or not _request_open(row.service_request):
         frappe.throw(_("This assignment is closed."))
+    from egid_core.control_center import require_messages
+    require_messages(frappe.db.get_value("EGID Service Request", row.service_request, "request_type"))
     text = _text(body)
     limit_submissions("company_message")
     earlier = frappe.get_all(MESSAGE, {"assignment": row.name, "author": user}, pluck="body", order_by="creation desc", limit=2)

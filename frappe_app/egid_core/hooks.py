@@ -112,7 +112,7 @@ scheduler_events = {
     "daily": ["egid_core.reminders.licence_expiry", "egid_core.reminders.late_steps", "egid_core.reminders.recovery_codes", "egid_core.log_seal.daily", "egid_core.owner_identity.daily", "egid_core.role_grants.daily"],
     "weekly": ["egid_core.reminders.weekly_summary"],
     "hourly": ["egid_core.refusals.store_waiting"],
-    "cron": {"*/5 * * * *": ["egid_core.reminders.consultation_start", "egid_core.account_sessions.clear_ended_sessions", "egid_core.agent_runtime.sync"]},
+    "cron": {"*/5 * * * *": ["egid_core.reminders.consultation_start", "egid_core.account_sessions.clear_ended_sessions", "egid_core.agent_runtime.sync", "egid_core.control_center.turn"]},
 }
 
 # Two pages of Frappe that read past the rules of the records.
@@ -129,7 +129,7 @@ doc_events = {
                     "after_delete": ["egid_core.site_content.on_translation", "egid_core.governance.record_delete"]},
     # Code comes with a reviewed version of the application, never from a form of the running site.
     # A line of our records is written with its record.
-    "*": {"before_validate": ["egid_core.site_code.unchecked", "egid_core.egid_projects.controlled_record.line_alone", "egid_core.egid_projects.controlled_record.lines_of_another"], "validate": ["egid_core.site_code.site_code", "egid_core.money_files.no_public_paper"],
+    "*": {"before_insert": "egid_core.control_center.guard_new", "before_validate": ["egid_core.site_code.unchecked", "egid_core.egid_projects.controlled_record.line_alone", "egid_core.egid_projects.controlled_record.lines_of_another"], "validate": ["egid_core.site_code.site_code", "egid_core.money_files.no_public_paper"],
           "before_update_after_submit": ["egid_core.egid_projects.controlled_record.lines_of_another", "egid_core.money_files.no_public_paper"], "before_cancel": "egid_core.egid_projects.controlled_record.lines_of_another",
           "on_trash": "egid_core.egid_projects.controlled_record.line_alone"},
     **dict.fromkeys(("System Settings", "Social Login Key", "LDAP Settings", "SMS Settings", "Email Account"),

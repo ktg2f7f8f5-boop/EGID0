@@ -284,17 +284,19 @@ def approved_financials(request_names):
         fields=[
             "name", "consultation_fee_amount", "consultation_fee_currency",
             "consultation_amount_paid", "consultation_remaining_balance",
-            "consultation_payment_status", "consultation_due_date",
+            "consultation_payment_status", "consultation_due_date", "finance_reviewed_on",
         ],
         limit_page_length=50,
     )
+    from egid_core.control_center import pauses, waited
+    periods = pauses("Consulting and Experts") if rows else []
     return {row.name: {
         "fee_amount": row.consultation_fee_amount,
         "currency": row.consultation_fee_currency,
         "amount_paid": row.consultation_amount_paid,
         "remaining_balance": row.consultation_remaining_balance,
         "payment_state": row.consultation_payment_status,
-        "due_date": row.consultation_due_date,
+        "due_date": waited(row.consultation_due_date, periods, row.get("finance_reviewed_on")),
     } for row in rows}
 
 

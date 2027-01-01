@@ -19,6 +19,12 @@ from egid_core.api.v1.rc7_content import (
 )
 
 PUBLIC_AVAILABILITY = ["متاحة", "متاحة بشروط", "إحالة إلى مقدم خارجي معتمد"]
+PUBLIC_FIELDS = (
+    "name", "service_code", "title_ar", "title_en", "category_ar",
+    "category_en", "description_ar", "description_en", "deliverables_ar", "deliverables_en",
+    "limitations_ar", "limitations_en", "availability_status",
+    "slug_ar", "slug_en", "modified",
+)
 
 
 STAFF_ROLES = {
@@ -136,16 +142,28 @@ def get_published_service_catalog(start=0, page_length=50, category=None):
     rows = frappe.get_all(
         "EGID Service Catalog Item",
         filters=filters,
-        fields=[
-            "name", "service_code", "title_ar", "title_en", "category_ar",
-            "category_en", "description_ar", "description_en", "deliverables_ar", "deliverables_en",
-            "limitations_ar", "limitations_en", "availability_status",
-            "slug_ar", "slug_en", "modified",
-        ],
+        fields=list(PUBLIC_FIELDS),
         order_by="category_ar asc, title_ar asc",
         start=start,
         page_length=page_length,
     )
+    return {"items": _clean(rows), "start": start, "page_length": page_length}
+
+
+@frappe.whitelist(allow_guest=True, methods=["GET"])
+def get_stopped_services():
+    """Published services that take no new request now, each with its state and the text for visitors."""
+    from egid_core.control_center import SERVICE_STATES, texts_of
+
+    rows = _clean(frappe.get_all("EGID Service Catalog Item", filters={"publication_status": "Published", "availability_status": ["not in", PUBLIC_AVAILABILITY]},
+                                 fields=[*PUBLIC_FIELDS, "returns_on"], order_by="category_ar asc, title_ar asc", limit=100))
+    for row in rows:
+        row["state"] = SERVICE_STATES[row.availability_status]
+        row.update(texts_of(frappe._dict(status=row["state"])))
+    return {"items": rows}
+
+
+def _clean(rows):
     for row in rows:
         row["description_ar"] = strip_html(row.get("description_ar") or "")
         row["description_en"] = strip_html(row.get("description_en") or "")
@@ -153,7 +171,7 @@ def get_published_service_catalog(start=0, page_length=50, category=None):
         row["deliverables_en"] = strip_html(row.get("deliverables_en") or "")
         row["limitations_ar"] = strip_html(row.get("limitations_ar") or "")
         row["limitations_en"] = strip_html(row.get("limitations_en") or "")
-    return {"items": rows, "start": start, "page_length": page_length}
+    return rows
 
 
 @frappe.whitelist(methods=["POST"])

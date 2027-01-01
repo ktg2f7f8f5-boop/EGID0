@@ -11,7 +11,7 @@ GOVERNED = (
     "EGID Asset Inquiry", "EGID Brokerage Case", "EGID Brokerage Commission", "EGID Brokerage Deal",
     "EGID Brokerage Mandate", "EGID Brokerage Offer", "EGID Brokerage Payment Receipt", "EGID Brokerage Viewing",
     "EGID Classification", "EGID Client Company", "EGID Client Onboarding", "EGID Client Requirement", "EGID Company Member",
-    "EGID Control Center", "EGID Consultation Payment Receipt", "EGID Expert Availability", "EGID Expert Profile",
+    "EGID Control Center", "EGID Availability Change", "EGID Consultation Payment Receipt", "EGID Expert Availability", "EGID Expert Profile",
     "EGID Expert Session", "EGID Finance Policy", "EGID Hidden Block", "EGID Industrial Asset",
     "EGID License Compliance Record", "EGID Operating Workflow Template", "EGID Project",
     "EGID Project Stage Template", "EGID Service Catalog Item", "EGID Request Message", "EGID Service Request", "EGID Session Review", "EGID Shared Access",

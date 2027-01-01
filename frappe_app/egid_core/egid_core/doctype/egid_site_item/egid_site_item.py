@@ -4,6 +4,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
+from egid_core.control_center import ITEM_STATES, OPEN, record_change, require_owner_to_open
 from egid_core.site_content import clear_payload, refuse_unfinished, require_content_editor
 
 CONTENT = ("kind", "item_key", "title_ar", "title_en", "details_ar", "details_en", "points_ar", "points_en", "link_url", "availability")
@@ -24,7 +25,9 @@ class EGIDSiteItem(Document):
         if self.link_url and not re.fullmatch(r"https://[^\s\"'<>]+", self.link_url):
             frappe.throw(_("Write a full link that starts with https://"))
         if self.kind != "Service":
-            self.availability = None
+            self.availability = self.availability_reason = None
+        elif previous and not frappe.flags.egid_seed_site_items:
+            self._check_state(previous)
         if self.kind != "Information Page":
             self.item_key = None
             return
@@ -36,7 +39,21 @@ class EGIDSiteItem(Document):
             if frappe.db.exists("EGID Site Item", {"kind": self.kind, "item_key": self.item_key, "published": 1, "name": ["!=", self.name]}):
                 frappe.throw(_("Another published page uses the key {0}. Unpublish it first.").format(self.item_key))
 
+    def _check_state(self, previous):
+        before, after = (ITEM_STATES.get(doc.availability) for doc in (previous, self))
+        if before == after or not before:
+            return
+        if after == OPEN:
+            require_owner_to_open("site_item_open")
+        reason = (self.availability_reason or "").strip()
+        if not reason or reason == (previous.availability_reason or "").strip():
+            frappe.throw(_("Write a new reason for this change: {0}").format(self.title_en or self.title_ar))
+
     def on_update(self):
+        previous = self.get_doc_before_save()
+        if previous and self.kind == "Service" and previous.availability != self.availability:
+            record_change("Site Item", self.name, ITEM_STATES.get(previous.availability), ITEM_STATES.get(self.availability) or OPEN,
+                          self.availability_reason, values=(previous.availability, self.availability))
         clear_payload()
 
     def on_trash(self):

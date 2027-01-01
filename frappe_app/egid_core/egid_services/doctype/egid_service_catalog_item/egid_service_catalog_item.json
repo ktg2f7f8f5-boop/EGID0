@@ -82,6 +82,18 @@
       "in_list_view": 1
     },
     {
+      "fieldname": "returns_on",
+      "label": "Returns On",
+      "fieldtype": "Datetime",
+      "description": "The service returns by itself at this time. Empty keeps it stopped until the owner opens it."
+    },
+    {
+      "fieldname": "site_section",
+      "label": "Site Section",
+      "fieldtype": "Data",
+      "description": "The name of a section of the control center. Closing that section also stops new requests for this service."
+    },
+    {
       "fieldname": "service_policy_section",
       "label": "Service Governance",
       "fieldtype": "Section Break"
@@ -242,6 +254,12 @@
       "read": 1,
       "write": 1,
       "create": 1,
+      "report": 1
+    },
+    {
+      "role": "EGID Owner",
+      "read": 1,
+      "write": 1,
       "report": 1
     },
     {
