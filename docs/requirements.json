@@ -900,7 +900,8 @@
    "test_evidence": [
     "frappe_app/egid_core/tests/role_grant_acceptance.py",
     "frappe_app/egid_core/tests/test_role_grants.py",
-    "frappe_app/egid_core/tests/export_acceptance.py"
+    "frappe_app/egid_core/tests/export_acceptance.py",
+    "frappe_app/egid_core/tests/test_export_rights.py"
    ],
    "dependencies": [
     "REQ-051"

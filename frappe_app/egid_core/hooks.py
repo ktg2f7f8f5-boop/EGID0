@@ -199,7 +199,7 @@ setup_wizard_complete = "egid_core.role_grants.first_administrator"
 extend_bootinfo = ["egid_core.export_rights.no_button"]
 before_request = ["egid_core.sign_in_guard.set_visitor_address", "egid_core.bot_shield.guard_request", "egid_core.account_sessions.guard_session", "egid_core.exports.guard_exports", "egid_core.finance_readers.guard_calls", "egid_core.money_files.guard_uploads", "egid_core.templates.guard_templates"]
 auth_hooks = ["egid_core.owner_identity.administrator_asks", "egid_core.role_grants.guard_step", "egid_core.bot_shield.guard_api_keys", "egid_core.account_sessions.guard_token"]
-before_job = ["egid_core.account_sessions.guard_job", "egid_core.role_grants.guard_job", "egid_core.templates.guard_templates"]
+before_job = ["egid_core.account_sessions.guard_job", "egid_core.role_grants.guard_job", "egid_core.export_rights.guard_job", "egid_core.templates.guard_templates"]
 after_job = ["egid_core.refusals.after_job", "egid_core.money_trail.after_job", "egid_core.account_sessions.after_job"]
 after_request = ["egid_core.http_headers.apply", "egid_core.bot_shield.record_key_use", "egid_core.refusals.after_request", "egid_core.money_trail.after_request", "egid_core.account_sessions.after_request"]
 

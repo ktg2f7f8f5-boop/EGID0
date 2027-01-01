@@ -228,9 +228,11 @@ def reset_staff_authenticator(account, reason):
     if account == "administrator" or not frappe.db.exists("User", {"name": account, "enabled": 1, "user_type": "System User"}):
         frappe.throw(_("Enter the email of an active staff account."))
     from egid_core.owner_identity import two_step_kept
+    from egid_core.role_grants import stop
     from frappe.twofactor import clear_default
 
     two_step_kept(account)
+    stop(account, "The second sign-in step was taken away by somebody else")
     clear_default(account + "_recovery")
     _forget_authenticator(account)
     frappe.get_doc("User", account).add_comment("Info", _("The authenticator was reset by {0}. Reason: {1}").format(actor, frappe.utils.escape_html(reason)))

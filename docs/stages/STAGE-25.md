@@ -1,6 +1,6 @@
 # Stage 25: a role is a request
 
-**Date:** 1 January 2027 (UTC). **State:** IMPLEMENTED, tested by ourselves. No independent check. In review, not merged. Not ready for production.
+**Date:** 1 January 2027 (UTC). **State:** IMPLEMENTED, tested by ourselves. No independent check. Merged as `775560b74ede7f520ef434c7cbd9a23d5afb0d57` (PR #174). Not ready for production.
 **Base:** `74db67d0bb51fecfb9c3fa5395dbc98cacc20184`. **Stage 8:** `OPEN`. **`production_ready`:** `false`.
 
 | Part | What it does | Where it is tested |

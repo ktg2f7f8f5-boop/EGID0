@@ -6,6 +6,8 @@
 | 21, the price of an award | `3017bf5018fe50cb04b19986c74ce42bb688192b` in `EGID-UNIFIED-FRAPPE-CORE` | merged (PR #169) | see the check runs of that commit |
 | 22, who reads money | `433e4ed5a56c71208ff00592c512dcb2861225fa` in `EGID-UNIFIED-FRAPPE-CORE` | merged (PR #171) | see the check runs of that commit |
 | 23, two people complete a deal | `7a0acee829e640c2ce36bc8867c1169bda52f47c` in `EGID-UNIFIED-FRAPPE-CORE` | merged (PR #172) | see the check runs of that commit |
-| 24, what leaves the site | the head of its branch, from the commit above | in review, not merged | see the check runs of the pull request |
+| 24, what leaves the site | `74db67d0bb51fecfb9c3fa5395dbc98cacc20184` in `EGID-UNIFIED-FRAPPE-CORE` | merged (PR #173) | see the check runs of that commit |
+| 25, a role is a request | `775560b74ede7f520ef434c7cbd9a23d5afb0d57` in `EGID-UNIFIED-FRAPPE-CORE` | merged (PR #174) | see the check runs of that commit |
+| 26, notes of the review of stage 25 | the head of its branch, from the commit above | in review, not merged (PR #175) | see the check runs of the pull request |
 
 Stage 8: `OPEN`. `production_ready`: `false`.

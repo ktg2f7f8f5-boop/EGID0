@@ -1,6 +1,6 @@
 # Stage 24: what leaves the site, and what comes back
 
-**Date:** 31 December 2026 (UTC). **State:** IMPLEMENTED, tested by ourselves. No independent check. In review, not merged. Not ready for production.
+**Date:** 31 December 2026 (UTC). **State:** IMPLEMENTED, tested by ourselves. No independent check. Merged as `74db67d0bb51fecfb9c3fa5395dbc98cacc20184` (PR #173). Not ready for production.
 **Base:** `7a0acee829e640c2ce36bc8867c1169bda52f47c`. **Stage 8:** `OPEN`. **`production_ready`:** `false`.
 
 | Part | What it does | Where it is tested |

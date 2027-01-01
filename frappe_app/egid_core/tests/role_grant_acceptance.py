@@ -321,7 +321,7 @@ class RoleGrants(Exports):
 
         other = "Other-" + self.password
 
-        def second_step(name):
+        def second_step(name, method="frappe.twofactor.reset_otp_secret", who="user", **more):
             fields = ("enable_two_factor_auth", "two_factor_method")
             before = {field: frappe.db.get_single_value("System Settings", field) for field in fields}
             get_otpsecret_for_(name)
@@ -329,7 +329,7 @@ class RoleGrants(Exports):
             frappe.db.commit()
             frappe.clear_cache()
             try:
-                return self.admin.call("frappe.twofactor.reset_otp_secret", user=name)
+                return self.admin.call(method, **{who: name}, **more)
             finally:
                 frappe.db.rollback()
                 frappe.db.set_single_value("System Settings", before)
@@ -340,6 +340,7 @@ class RoleGrants(Exports):
             "the password is set by somebody else": (lambda name: self.admin.record("User", name, "PUT", json={"new_password": other}), other),
             "a key is made by somebody else": (lambda name: self.admin.call(USER + "generate_keys", user=name), None),
             "the second step is taken away by somebody else": (second_step, None),
+            "the second step is taken away by somebody else, with EGID's button": (lambda name: second_step(name, "egid_core.api.v1.account_security.reset_staff_authenticator", "account", reason="Synthetic"), None),
             "the number is changed by somebody else": (lambda name: self.admin.record("User", name, "PUT", json={"mobile_no": f"010{int(frappe.generate_hash(length=7), 16) % 10**8:08d}"}), None),
             "another door is opened by somebody else": (lambda name: self.admin.record("User", name, "PUT", json={"social_logins": [{"provider": "google", "userid": "synthetic"}]}), None),
         }
@@ -364,6 +365,16 @@ class RoleGrants(Exports):
         update_password(name, other)
         frappe.db.commit()
         self.check("a password written past every page: the role does nothing", [], self.works(name, ADMIN, actor=Actor("again", name, other)))
+        name = self.fresh("Employee", ADMIN)
+        person = Actor("person", name, self.password)
+        before = self.works(name, ADMIN, actor=person)
+        frappe.db.sql("update tabUser set mobile_no = %s where name = %s", (f"010{int(frappe.generate_hash(length=7), 16) % 10**8:08d}", name))
+        frappe.db.commit()
+        time.sleep(6)  # what a process knows about an approval, it asks again after five seconds
+        self.check("a number written past every page: an open session goes on without the role", ([ADMIN], [], 200), (before, self.works(name, ADMIN, actor=person), person.record("User", name).status_code))
+        grants.daily()
+        frappe.db.commit()
+        self.check("and ends at the daily look, where the owner is asked", (True, True), (person.record("User", name).status_code in (401, 403), bool(self.waits(name, ADMIN))))
         name = self.fresh(OFFICER)
         acted = self.admin.call(USER + "impersonate", user=name, reason="Synthetic")
         self.check("an administrator acts as a person with another approved role", (False, True), (acted.ok, "approved for them alone" in _raw(acted)), _raw(acted)[:200])  # helping others: owner_role_acceptance
@@ -383,10 +394,14 @@ class RoleGrants(Exports):
         name = self.fresh("Employee", ADMIN)
         person = Actor("person", name, self.password)
         form = person.record("User", name, "PUT", json={"new_password": new})
-        self.check("the own password without the old one: refused at once, and nothing is lost", (False, [ADMIN]), (form.ok, self.works(name, ADMIN)), _raw(form)[:200])
+        self.check("the own password without the old one: refused at once, and nothing is lost", (False, [ADMIN]), (form.ok, self.works(name, ADMIN, actor=Actor("again", name, new if form.ok else self.password))), _raw(form)[:200])  # signs in with whichever password stands, so that a lost rule is a failed check and no broken run
         again = person.call("egid_core.api.v1.money_seats.enter_password_again", password=self.password)
         form = person.record("User", name, "PUT", json={"new_password": "Form-" + new})
         self.check("lawful: in the form, after the password was typed again: the role goes on", (True, True, [ADMIN]), (again.ok, form.ok, self.works(name, ADMIN, actor=Actor("again", name, "Form-" + new))), _raw(form)[:200])
+        name = self.fresh("Employee", ADMIN)
+        person = Actor("person", name, self.password)
+        number = person.record("User", name, "PUT", json={"mobile_no": f"010{int(frappe.generate_hash(length=7), 16) % 10**8:08d}"})
+        self.check("lawful: the own number: the role goes on", (True, [ADMIN]), (number.ok, self.works(name, ADMIN, actor=person)), _raw(number)[:200])
         name = self.fresh("Employee", ADMIN)
         link = frappe.generate_hash(length=32)
         frappe.db.set_value("User", name, {"reset_password_key": frappe.utils.sha256_hash(link), "last_reset_password_key_generated_on": frappe.utils.now_datetime()})
