@@ -8,7 +8,10 @@
 | 1. Printed files | The rule of stage 25 about lists also holds for files that are made by printing, at once and in the background. One record is printed as before | `test_export_rights`, `export_acceptance` (`printed`) |
 | 2. The own password in the form | No change of the rule. Without it, the test now fails at its own check. Before, the run broke | `role_grant_acceptance` (`kept`) |
 | 3. The owner and the update | No change. A test shows that the update of stage 25 leaves the same owner | `test_role_grants` |
-| 4. Other files with many records | The rule also holds for the answer of a record as a file and for many files in one | `test_export_rights`, `export_acceptance` (`printed`) |
+| 4. The second sign-in step | When somebody else takes it away with EGID's own button, the sensitive roles wait for the owner again, as with Frappe's button | `role_grant_acceptance` (`sign_in`) |
+| 5. [The seal of an approval](../security/ROLE_GRANTS.md#what-ends-an-approval) | It holds everything about how a person signs in: also the name, the telephones, and the hours and places that are allowed | `test_role_grants` |
+| 6. A change past every page | The daily look also ends the open sessions | `test_role_grants`, `role_grant_acceptance` (`sign_in`) |
+| 7. Other files with many records | The rule also holds for the answer of a record as a file and for many files in one | `test_export_rights`, `export_acceptance` (`printed`) |
 
 Found on the way: work in the background that prints records of several kinds ended with an error after it was done. It ends well now.
 
@@ -16,9 +19,9 @@ For everybody else printing is as before. An administrator of accounts still pri
 
 ## Tests that changed
 
-No check was taken out. `role_grant_acceptance`: one check signs in with whichever password stands. What it asks is the same. `test_replaced_functions`: rows for the new functions, and one test more.
+No check was taken out. `role_grant_acceptance`: one check signs in with whichever password stands. What it asks is the same. `test_replaced_functions`: rows for the new functions, and one test more. `test_role_grants`: the check of the daily look asks one thing more, whether the sessions end. **Stricter.**
 
-**Update:** nothing to migrate.
+**Update:** `bench migrate` seals the approvals that still hold anew, once. Any other approval waits for the owner. Read [the page](../security/ROLE_GRANTS.md#the-update-and-a-new-site) before the update.
 
 ## Not tested
 

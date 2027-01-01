@@ -32,10 +32,14 @@ A role that is on no list is sensitive, also one that somebody makes tomorrow. T
 At once, and the open sessions end with it:
 
 - the role is taken from the account, or the owner takes the approval back
-- somebody else than the holder changes the password, the address, the telephone, the second sign-in step, a key or a door of another sign-in service
+- somebody else than the holder changes the password, the address, the name to sign in with, the telephone, the hours or the places a sign-in is allowed from, the second sign-in step, a key or a door of another sign-in service
 - the holder sets a new password by the link from an e-mail, because somebody else may have read that e-mail
 
-The owner is then asked again. The holder keeps the approval when the own password is changed with the old one, or an own key is made, in a session with the password.
+The owner is then asked again. The holder keeps the approval when the own password is changed with the old one, or an own key or telephone is changed, in a session with the password.
+
+A change that was written past every page ends the approval as well: a few seconds later the role does nothing, also in a session that is open. On a site that has an owner, the daily look then ends the sessions and asks the owner. When somebody takes back exactly what was changed before that look, the approval counts again.
+
+**The key of a link for a forgotten password is not part of the seal.** Any visitor can ask for such a link with an address, and would end the approvals of somebody else. The link alone opens nothing that counts here: whoever uses it sets a new password, and that ends the approval.
 
 ## What makes it hold
 
@@ -49,6 +53,7 @@ Two places ask, and neither relies on the other:
 ## The update, and a new site
 
 - **The update to this version:** the administrators of accounts who are there go on until the owner decides. `bench migrate` prints their names, once, and the list is closed for good. This holds as well for a site whose setup page was never finished. All other sensitive roles stop until the owner approves them. Each later `bench migrate` prints whose roles do nothing. Nothing is approved by itself, and no role is deleted.
+- **The update to stage 26:** the seal reads more of an account than before. An approval whose older seal and signature still hold is sealed anew, once, and goes on. Any other one waits for the owner. The owner's file keeps when this was done, and it is never done again. `bench migrate` prints how many.
 - **Before the update:** the owner needs an account that works, because the owner approves the staff afterwards.
 - **A new site:** the first person of the setup administers it and has no other sensitive role. That person cannot name an owner. Whoever holds the server does, see [the one owner](OWNER_RECOVERY.md).
 - **Back:** through a pull request that takes this change out. No role was deleted, so the roles work again as they stand.
