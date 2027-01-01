@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from egid_agents import agent_profiles, delegation, registry, worker
+from egid_agents import agent_profiles, delegation, registry, worker, switch
 
 
 class WorkerTests(unittest.TestCase):
@@ -23,6 +23,7 @@ class WorkerTests(unittest.TestCase):
             "industrial_asset", "human:test-manager", "human:test-owner", "Test supervisor"
         )
         registry.transition_agent("industrial_asset", "active", "human:test-admin", "Approved for isolated test", "APPROVAL")
+        switch.set_switch(True, "switch-of-the-tests", ["industrial_asset", "brokerage"], "human:test-owner", "Synthetic tests", ["human:test-owner"])
         self.task = delegation.create_task(
             "asset_review", "Worker test task", "Analyze sanitized asset metadata only.",
             "human:test-admin"

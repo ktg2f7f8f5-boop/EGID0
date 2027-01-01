@@ -225,6 +225,8 @@ def assign_task(task_id: str, agent_id: str, actor_id: str, reason: str,
                                else {supervision["manager_id"], supervision.get("backup_manager_id")})
         if actor_id not in permitted_reviewers and actor_id not in owners:
             raise PermissionError("Only the task's assigned manager, backup manager, or configured EGID owner may reassign it.")
+        if review and review["review_status"] == "escalated" and actor_id not in owners:
+            raise PermissionError("An escalated task waits for the EGID owner.")
         required = TASK_CAPABILITIES[task["task_type"]]
         if required not in ROLE_CAPABILITIES.get(agent_id, set()):
             raise ValueError("Agent capability contract does not cover this task type.")
@@ -257,8 +259,10 @@ def assign_task(task_id: str, agent_id: str, actor_id: str, reason: str,
                 db.execute("UPDATE worker_task_leases SET retry_count=attempt_count WHERE attempt_count>0")
             if "next_attempt_at" not in worker_columns:
                 db.execute("ALTER TABLE worker_task_leases ADD COLUMN next_attempt_at INTEGER NOT NULL DEFAULT 0")
+            if "held_attempt" not in worker_columns:
+                db.execute("ALTER TABLE worker_task_leases ADD COLUMN held_attempt INTEGER NOT NULL DEFAULT 0")
             db.execute("""UPDATE worker_task_leases SET worker_id='',lease_token='',
-                lease_expires_at=0,heartbeat_at=?,retry_count=0,next_attempt_at=0,
+                lease_expires_at=0,heartbeat_at=?,retry_count=0,next_attempt_at=0,held_attempt=0,
                 state='retry',last_error='Requeued by authorized human reassignment',updated_at=?
                 WHERE task_id=?""", (now, now, task_id))
         db.execute("""INSERT INTO task_human_reviews
@@ -473,7 +477,8 @@ def list_human_review_queue(limit: int = 100, reviewer_id: str = "",
 
 
 def review_task(task_id: str, reviewer_id: str, decision: str, reason: str,
-                authorized_owner_ids=None, authorized_admin_ids=None):
+                authorized_owner_ids=None, authorized_admin_ids=None, expected_updated_at: str = ""):
+    """One decision for one state of the review. `expected_updated_at` is the state that the reviewer read: when it is no longer that one, nothing is recorded."""
     initialize_delegation()
     reviewer_id = reviewer_id.strip()
     reason = reason.strip()
@@ -502,6 +507,12 @@ def review_task(task_id: str, reviewer_id: str, decision: str, reason: str,
         is_operations_admin = reviewer_id in admins
         if not (is_assigned_manager or is_owner or (decision == "escalate" and is_operations_admin)):
             raise PermissionError("Confirm/return requires the assigned manager, backup manager, or EGID owner. Operations administrators may escalate only.")
+        if expected_updated_at and review["updated_at"] != expected_updated_at:
+            raise ValueError("The review changed after it was read. Read the task again.")
+        if review["review_status"] == "escalated" and (not is_owner or decision == "escalate"):
+            raise PermissionError("An escalated task waits for the decision of the EGID owner.")
+        if review["review_status"] == "returned" and decision != "escalate":
+            raise ValueError("The task was returned. It needs a new result before the next decision.")
         status = {"confirm": "confirmed", "return": "returned", "escalate": "escalated"}[decision]
         db.execute("""UPDATE task_human_reviews SET review_status=?,reviewer_id=?,
             review_reason=?,reviewed_at=?,updated_at=? WHERE task_id=?""",
