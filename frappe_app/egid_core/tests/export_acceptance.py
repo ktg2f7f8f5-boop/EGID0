@@ -308,8 +308,12 @@ class Exports(Takeovers):
                 frappe.db.rollback()
                 self.check(label, True, refused)
             self.check("no file was made by the worker", before, frappe.db.count("File"))
-            job(doctype={"ToDo": tasks}, name="x", format=sheets["ToDo"])
-            self.check("lawful: tasks printed by the worker, by kinds", before + 1, frappe.db.count("File"))
+            try:
+                job(doctype={"ToDo": tasks}, name="x", format=sheets["ToDo"])
+                ended = "well"
+            except Exception as error:
+                ended = type(error).__name__
+            self.check("lawful: tasks printed by the worker, by kinds", ("well", before + 1), (ended, frappe.db.count("File")))
         finally:
             frappe.set_user("Administrator")
         # what goes on
