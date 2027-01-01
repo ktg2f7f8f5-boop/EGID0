@@ -1,0 +1,141 @@
+{
+ "doctype": "DocType",
+ "name": "EGID Agent Decision",
+ "module": "EGID Operations",
+ "custom": 0,
+ "istable": 0,
+ "in_create": 1,
+ "autoname": "format:EGID-AD-{#####}",
+ "track_changes": 0,
+ "sort_field": "decided_on",
+ "sort_order": "DESC",
+ "permissions": [
+  {
+   "role": "EGID AI Operations Manager",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "EGID AI Agent Supervisor",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "EGID Owner",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "EGID Read Only Auditor",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1
+  }
+ ],
+ "fields": [
+  {
+   "fieldname": "task_id",
+   "label": "Task",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "agent_id",
+   "label": "Agent",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "decision",
+   "label": "Decision",
+   "fieldtype": "Select",
+   "read_only": 1,
+   "options": "confirm\nreturn\nescalate",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "reason",
+   "label": "Reason",
+   "fieldtype": "Small Text",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "decided_by",
+   "label": "Decided By",
+   "fieldtype": "Link",
+   "read_only": 1,
+   "options": "User",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "decided_on",
+   "label": "Decided On",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "acted_as",
+   "label": "Decided As",
+   "fieldtype": "Select",
+   "read_only": 1,
+   "options": "Supervisor\nBackup Supervisor\nOperations Manager\nOwner",
+   "reqd": 1
+  },
+  {
+   "fieldname": "escalation_part",
+   "label": "Escalation",
+   "fieldtype": "Section Break",
+   "read_only": 1
+  },
+  {
+   "fieldname": "escalated_to",
+   "label": "Escalated To",
+   "fieldtype": "Link",
+   "read_only": 1,
+   "options": "User"
+  },
+  {
+   "fieldname": "escalation",
+   "label": "Answers the Escalation",
+   "fieldtype": "Link",
+   "read_only": 1,
+   "options": "EGID Agent Decision"
+  },
+  {
+   "fieldname": "escalated_by",
+   "label": "Escalated By",
+   "fieldtype": "Link",
+   "read_only": 1,
+   "options": "User"
+  },
+  {
+   "fieldname": "escalation_reason",
+   "label": "Why It Was Escalated",
+   "fieldtype": "Small Text",
+   "read_only": 1
+  },
+  {
+   "fieldname": "service_event",
+   "label": "Number in the Agent Service",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "unique": 1,
+   "reqd": 1
+  }
+ ]
+}

@@ -48,7 +48,29 @@ class TestGovernance(FrappeTestCase):
         root = Path(frappe.get_app_path("egid_core"))
         direct = re.compile(r"\.db_set\(|\.db_update\(|\.db_insert\(|db\.set_value\(|db\.bulk_update\(|db\.delete\("
                             r"|qb\.(?:update|into)\(|\b(?:INSERT|UPDATE|DELETE)\s+(?:IGNORE\s+)?(?:INTO|FROM|`tab)[^\n]*", re.I)
-        allowed = {("install.py", "db.set_value("): 2, ("requests.py", "INSERT IGNORE INTO `tabEGID Consultation Day Lock`"): 1}
+        allowed = {("install.py", "db.set_value("): 2, ("requests.py", "INSERT IGNORE INTO `tabEGID Consultation Day Lock`"): 1,
+                   # The permits of open sessions: a technical table, not a record of anyone's work.
+                   ("session_permits.py", "insert into `{TABLE}` (sid, account, enabled)"): 1,
+                   ("session_permits.py", 'delete from `{TABLE}` where sid in %s", (tuple(sid_hashes),))'): 1,
+                   ("session_permits.py", 'delete from `{TABLE}` where sid = %s", _account_key(user))'): 1,
+                   ("session_permits.py", 'insert into `{TABLE}` (sid, account, enabled, since) select %s, name, enabled, %s from `tabUser` where name = %s and enabled = 1",'): 1,
+                   # Signs a confirmation that was written, with its line in the log, one step before. The signature covers the stored row, so it comes after it.
+                   ("money_seats.py", ".db_set("): 1,
+                   # Takes the signature from confirmations that have ended when the owner file cannot be written. It only takes away, and each has its line in the log.
+                   ("owner_identity.py", """update `tab{SEAT}` set binding = '' where account = %s and generation < %s", (account, generation))"""): 1,
+                   # The same two for a sensitive role: signed one step after it was written, and the signature taken away when the owner file cannot be written.
+                   ("role_grants.py", ".db_set("): 1,
+                   ("role_grants.py", """update `tab{GRANT}` set binding = '' where account = %s and role = %s and generation < %s", (account, role, generation))"""): 1,
+                   # The recovery on the server: Frappe's own limits to single records, and the old second step. Both are in its sealed record, before and after.
+                   ("owner_recovery.py", "db.delete("): 2,
+                   # Pauses the repeated work of a stopped account: Frappe's own records.
+                   ("account_sessions.py", "db.set_value("): 1,
+                   # Marks the deals that were completed before two people did it, once, at the migration. Each has its line in the log.
+                   ("deal_check.py", "db.set_value("): 1,
+                   # An ERPNext entry that the server submitted names the person who paid. The release itself is logged.
+                   ("payment_releases.py", ".db_set("): 1,
+                   # Writes the log itself, for what was refused.
+                   ("refusals.py", "insert into `tab{LOG}` (name, creation, modified, owner, modified_by, docstatus, idx, logged_at, action, record_type, record_name, user, roles, {', '.join(COLUMNS)})"): 1}
         found = {}
         for path in root.rglob("*.py"):
             if "tests" in path.relative_to(root).parts:

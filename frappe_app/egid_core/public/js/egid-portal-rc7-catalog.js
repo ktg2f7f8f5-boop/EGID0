@@ -308,9 +308,13 @@
       done(message);
     }, error:fail});
   }
-  call("egid_core.api.v1.assets.list_published", {start:0, page_length:50}, (r) => renderAssets(r.items || []), () => {
+  const loadAssets = (start, before) => call("egid_core.api.v1.assets.list_published", {start, page_length:50}, (r) => {
+    const items = before.concat(r.items || []);
+    if ((r.items || []).length === 50 && start < 1950) loadAssets(start + 50, items); else renderAssets(items);
+  }, () => {
     section.querySelector("#egid-v16-opportunities").textContent = t("تعذر تحميل الفرص المنشورة من الخادم.", "Published opportunities could not be loaded from the server.");
   });
+  loadAssets(0, []);
   call("egid_core.api.v1.rc7_catalog.get_published_service_catalog", {start:0, page_length:100}, (r) => renderServices(r.items || []), () => {
     section.querySelector("#egid-v16-services").textContent = t("تعذر تحميل كتالوج الخدمات.", "The service catalog could not be loaded.");
   });

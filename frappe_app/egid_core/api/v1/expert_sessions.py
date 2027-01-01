@@ -156,6 +156,8 @@ def delete_expert_availability(name=None):
 def request_expert_session(payload=None):
     from egid_core.security import require_egid_client
     user = require_egid_client("expert_session_request")
+    from egid_core.control_center import require_open
+    require_open("Consulting and Experts")
     roles = set(frappe.get_roles(user))
     data = _payload(payload)
     allowed = {"service_request", "session_type", "preferred_start", "preferred_end", "session_mode", "client_notes"}

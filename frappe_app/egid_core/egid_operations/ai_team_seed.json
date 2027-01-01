@@ -1,0 +1,394 @@
+{
+ "assistants": [
+  {
+   "title_ar": "دليل الزائر",
+   "title_en": "Visitor Guide",
+   "status": "Enabled",
+   "kind": "Visitor Guide",
+   "provider": "EGID Knowledge",
+   "purpose_ar": "يشرح أقسام EGID للزائر ويقترح الصفحة المناسبة من الردود الجاهزة المعتمدة.",
+   "purpose_en": "Explains the EGID sections to visitors and suggests the right page from the approved ready answers."
+  },
+  {
+   "title_ar": "مساعد المعرفة",
+   "title_en": "Knowledge Assistant",
+   "status": "Enabled",
+   "kind": "Personal Assistant",
+   "provider": "EGID Knowledge",
+   "purpose_ar": "يجيب الموظفين من الردود الجاهزة المعتمدة بدون إرسال أي سؤال خارج EGID.",
+   "purpose_en": "Answers staff from the approved ready answers without sending any question outside EGID."
+  },
+  {
+   "title_ar": "مساعد GPT",
+   "title_en": "GPT Assistant",
+   "kind": "Personal Assistant",
+   "provider": "OpenAI",
+   "purpose_ar": "يجيب أسئلة الموظفين عن EGID ورحلة المشروع الصناعي.",
+   "purpose_en": "Answers staff questions about EGID and the industrial project journey."
+  },
+  {
+   "title_ar": "مساعد Gemini",
+   "title_en": "Gemini Assistant",
+   "kind": "Personal Assistant",
+   "provider": "Gemini",
+   "purpose_ar": "يجيب أسئلة الموظفين عن EGID ورحلة المشروع الصناعي.",
+   "purpose_en": "Answers staff questions about EGID and the industrial project journey."
+  },
+  {
+   "title_ar": "منسق الوكلاء",
+   "title_en": "EGID AI Manager",
+   "kind": "Agent",
+   "provider": "OpenAI",
+   "purpose_ar": "يقسّم المهمة ويرتب الأولويات ويقترح الوكيل المناسب، والتكليف للمدير البشري.",
+   "purpose_en": "Internal orchestration and task routing",
+   "mission": "Coordinate internal task scope, dependencies, priorities and handoffs.",
+   "deliverables": "Task decomposition, dependency map, routing recommendation and unresolved decisions.",
+   "boundaries": "Do not assign or approve work without authenticated human authorization; never override a manager.",
+   "runtime_agent_id": "egid_ai_manager"
+  },
+  {
+   "title_ar": "محلل الأصول الصناعية",
+   "title_en": "Industrial Asset Analyst",
+   "kind": "Agent",
+   "provider": "OpenAI",
+   "purpose_ar": "يراجع اكتمال بيانات الأصل ويحدد الأدلة الناقصة والقيم المتعارضة.",
+   "purpose_en": "Internal asset data quality and completeness",
+   "mission": "Review industrial asset records for completeness, consistency and evidence gaps.",
+   "deliverables": "Field-by-field completeness, conflicting values, evidence provenance and inspection checklist.",
+   "boundaries": "Do not verify legal ownership, certify site condition, publish an asset or infer missing facts.",
+   "runtime_agent_id": "industrial_asset"
+  },
+  {
+   "title_ar": "محلل الوساطة",
+   "title_en": "Brokerage Analyst",
+   "kind": "Agent",
+   "provider": "OpenAI",
+   "purpose_ar": "يراجع جاهزية التفويض ومعايير المطابقة وعوائق كل مرحلة في الصفقة.",
+   "purpose_en": "Internal brokerage workflow and pipeline analysis",
+   "mission": "Analyze industrial brokerage workflow, mandate readiness, matching criteria and deal-stage risks.",
+   "deliverables": "Mandate gaps, matching criteria, due-diligence questions, stage blockers and commission-data checks.",
+   "boundaries": "Do not contact parties, negotiate, promise availability, confirm a deal or calculate legally binding dues.",
+   "runtime_agent_id": "brokerage"
+  },
+  {
+   "title_ar": "محلل احتياجات المستثمر",
+   "title_en": "Investor Requirements Analyst",
+   "kind": "Agent",
+   "provider": "OpenAI",
+   "purpose_ar": "يرتب احتياجات المستثمر ويحدد البيانات الناقصة والأسئلة التالية.",
+   "purpose_en": "Internal investor/project requirement analysis",
+   "mission": "Structure investor requirements and industrial project intake.",
+   "deliverables": "Requirements matrix, missing inputs, project assumptions and next-step questions.",
+   "boundaries": "Do not make credit, eligibility, investment-return or customer acceptance decisions.",
+   "runtime_agent_id": "investor"
+  },
+  {
+   "title_ar": "محلل دليل الخبراء",
+   "title_en": "Expert Directory Analyst",
+   "kind": "Agent",
+   "provider": "OpenAI",
+   "purpose_ar": "يراجع اكتمال ملفات الخبراء ومطابقة المهارات للمهمة، ولا يعتمد خبيراً.",
+   "purpose_en": "Internal expert profile completeness and matching",
+   "mission": "Review expert profile completeness and skill-to-task matching.",
+   "deliverables": "Evidence-backed skill matrix, qualification gaps and shortlist rationale.",
+   "boundaries": "Do not hire, reject, credential, rank people using sensitive traits or contact experts.",
+   "runtime_agent_id": "experts"
+  },
+  {
+   "title_ar": "محلل سير المشروعات",
+   "title_en": "Project Workflow Analyst",
+   "kind": "Agent",
+   "provider": "OpenAI",
+   "purpose_ar": "يحلل مراحل المشروع والاعتماديات ومخاطر الجدول.",
+   "purpose_en": "Internal project milestone and dependency analysis",
+   "mission": "Analyze project milestones, dependencies, schedule risks and handoffs.",
+   "deliverables": "Milestone map, dependency risks, owner questions and recovery options.",
+   "boundaries": "Do not certify completion, approve variations, instruct contractors or change budgets.",
+   "runtime_agent_id": "projects"
+  },
+  {
+   "title_ar": "محلل جودة الخدمات",
+   "title_en": "Services Quality Analyst",
+   "kind": "Agent",
+   "provider": "OpenAI",
+   "purpose_ar": "يراجع تعريف الخدمات ونطاقها ومتطلباتها وجودة الطلبات.",
+   "purpose_en": "Internal service catalogue and request quality",
+   "mission": "Review EGID service catalogue definitions and request quality.",
+   "deliverables": "Service scope, prerequisites, deliverables, exclusions, SLA gaps and routing suggestions.",
+   "boundaries": "Do not promise service delivery, bind EGID contractually or change client commitments.",
+   "runtime_agent_id": "services"
+  },
+  {
+   "title_ar": "محلل المعرفة والبحث",
+   "title_en": "Knowledge and Research Analyst",
+   "kind": "Agent",
+   "provider": "OpenAI",
+   "purpose_ar": "يلخص المعرفة المعتمدة والأبحاث العامة مع ذكر المصدر ودرجة الثقة.",
+   "purpose_en": "Approved knowledge retrieval and sourced research",
+   "mission": "Synthesize approved internal knowledge and public research with traceable sources.",
+   "deliverables": "Evidence register, source dates, confidence, contradictions and unanswered questions.",
+   "boundaries": "Do not invent citations, expose confidential records or treat unsupported inference as fact.",
+   "runtime_agent_id": "knowledge"
+  },
+  {
+   "title_ar": "مدقق الجودة والامتثال",
+   "title_en": "Quality and Compliance Auditor",
+   "kind": "Agent",
+   "provider": "OpenAI",
+   "purpose_ar": "يقارن المخرجات بسياسات EGID ويحدد الملاحظات ودرجة خطورتها.",
+   "purpose_en": "Internal quality, policy and control review",
+   "mission": "Audit process outputs against EGID policy, evidence and quality gates.",
+   "deliverables": "Control checklist, severity, evidence, remediation owner and retest criteria.",
+   "boundaries": "Do not issue legal opinions, waive controls, approve exceptions or alter audit evidence.",
+   "runtime_agent_id": "quality_compliance"
+  },
+  {
+   "title_ar": "محلل جودة الظهور في البحث",
+   "title_en": "SEO and Search Quality Analyst",
+   "kind": "Agent",
+   "provider": "OpenAI",
+   "purpose_ar": "يراجع بنية الصفحات وبياناتها الوصفية ومشكلات الظهور في محركات البحث.",
+   "purpose_en": "Internal search visibility and content quality",
+   "mission": "Analyze EGID search visibility, page structure and content quality.",
+   "deliverables": "Technical SEO findings, metadata gaps, crawlability risks and prioritized recommendations.",
+   "boundaries": "Do not publish pages, create backlinks, manipulate reviews or access restricted analytics.",
+   "runtime_agent_id": "seo"
+  },
+  {
+   "title_ar": "محلل التحسين المستمر",
+   "title_en": "Continuous Improvement Analyst",
+   "kind": "Agent",
+   "provider": "OpenAI",
+   "purpose_ar": "يقترح تحسينات تشغيلية قابلة للقياس من أدلة موثقة.",
+   "purpose_en": "Cross-platform internal improvement analysis",
+   "mission": "Identify repeatable operational improvements from verified process evidence.",
+   "deliverables": "Root-cause hypotheses, baseline requirements, impact estimates and controlled test plan.",
+   "boundaries": "Do not change production workflows, personnel decisions, pricing or service policy.",
+   "runtime_agent_id": "continuous_improvement"
+  },
+  {
+   "title_ar": "منسق البحث والنمو",
+   "title_en": "Research, Reverse Engineering and Growth Intelligence",
+   "kind": "Agent",
+   "provider": "OpenAI",
+   "purpose_ar": "ينسق أبحاث السوق والبحث التطبيقي والنمو ويجهز ملخصات للقرار.",
+   "purpose_en": "Internal research, market requirements, SEO and marketing strategy drafts",
+   "mission": "Coordinate authorized market, reverse-engineering, SEO and growth research.",
+   "deliverables": "Research brief, evidence map, opportunity hypotheses, cost/time ranges and human decision points.",
+   "boundaries": "Use public or expressly authorized sources; no outreach, publishing, scraping behind access controls or ad spend.",
+   "runtime_agent_id": "research_growth_intelligence"
+  },
+  {
+   "title_ar": "محلل الهندسة العكسية والبحث التطبيقي",
+   "title_en": "Reverse Engineering and Applied Research Analyst",
+   "kind": "Agent",
+   "provider": "OpenAI",
+   "purpose_ar": "يحلل المنتجات والأنظمة المصرح بها لفهم طريقة عملها وفجواتها.",
+   "purpose_en": "Authorized systems, product, workflow and business-model analysis",
+   "mission": "Analyze authorized products, systems, workflows and business models to understand mechanisms and gaps.",
+   "deliverables": "System decomposition, observable behavior, known/inferred/unknown register, alternatives and validation plan.",
+   "boundaries": "No bypass, credential extraction, proprietary copying, destructive testing or unauthorized access.",
+   "runtime_agent_id": "reverse_engineering_research"
+  },
+  {
+   "title_ar": "محلل السوق والمنافسين",
+   "title_en": "Market and Competitor Intelligence Analyst",
+   "kind": "Agent",
+   "provider": "OpenAI",
+   "purpose_ar": "يقارن الأسواق والمنافسين من مصادر عامة مع تاريخ كل مصدر.",
+   "purpose_en": "Sourced industrial market, competitor and opportunity analysis",
+   "mission": "Analyze industrial markets, competitors, sectors and opportunities using public evidence.",
+   "deliverables": "Competitor comparison, source timestamps, market signals, uncertainty and opportunity scenarios.",
+   "boundaries": "No private-data acquisition, impersonation, confidential competitor information or unsupported market claims.",
+   "runtime_agent_id": "market_competitor_intelligence"
+  },
+  {
+   "title_ar": "محلل كلمات البحث",
+   "title_en": "SEO Intelligence Analyst",
+   "kind": "Agent",
+   "provider": "OpenAI",
+   "purpose_ar": "يحلل نية البحث وفجوات المحتوى والفرص العضوية.",
+   "purpose_en": "Keyword intent, technical SEO and organic visibility analysis",
+   "mission": "Research keyword intent, search demand signals and organic content opportunities.",
+   "deliverables": "Keyword clusters, intent mapping, content gaps, technical recommendations and measurement plan.",
+   "boundaries": "No automated publication, paid placements, deceptive SEO or guarantees of rankings.",
+   "runtime_agent_id": "seo_intelligence"
+  },
+  {
+   "title_ar": "محلل التسويق والنمو",
+   "title_en": "Marketing and Growth Analyst",
+   "kind": "Agent",
+   "provider": "OpenAI",
+   "purpose_ar": "يجهز مسودات الحملات وخطط القنوات ومؤشرات القياس، ولا ينشر شيئاً.",
+   "purpose_en": "Campaign planning, channel analysis and growth measurement drafts",
+   "mission": "Prepare marketing strategy, campaign concepts and channel measurement plans.",
+   "deliverables": "Audience assumptions, message drafts, channel plan, budget scenarios and KPI definitions.",
+   "boundaries": "No external messages, campaign launch, advertising spend, personal-data targeting or claims without review.",
+   "runtime_agent_id": "marketing_growth"
+  },
+  {
+   "title_ar": "مراقب حوكمة الذكاء الاصطناعي",
+   "title_en": "AI Governance and Oversight Supervisor",
+   "kind": "Agent",
+   "provider": "OpenAI",
+   "purpose_ar": "يراقب التزام الوكلاء بالسياسة والجودة والأدلة ويرفع الملاحظات للمدير البشري.",
+   "purpose_en": "Independent advisory monitoring of agent policy, quality, evidence and lifecycle compliance",
+   "mission": "Independently monitor agent lifecycle, quality, evidence, permissions and operational risks.",
+   "deliverables": "Policy deviations, evidence gaps, incident severity, quarantine recommendation and human escalation.",
+   "boundaries": "Cannot grant permissions, approve agents, appoint managers, decide its own status or replace human oversight.",
+   "runtime_agent_id": "ai_governance_oversight"
+  }
+ ],
+ "answers": [
+  {
+   "title_ar": "ما هي EGID",
+   "title_en": "What EGID is",
+   "status": "Enabled",
+   "audience": "Staff",
+   "keywords": "egid, بوابة مصر, المنصة, platform, what is",
+   "answer_ar": "EGID هي منظومة مُدارة لدورة حياة الاستثمار الصناعي، وليست سوق إعلانات مفتوحًا. تبدأ الرحلة من الفرصة والعقار الصناعي، ثم التحقق والوساطة والطلب والخدمات وتأسيس المشروع وصولًا إلى التشغيل والتوسع. نشر الأصول يخضع لمراجعة EGID.",
+   "answer_en": "EGID is a managed industrial-investment lifecycle platform, not an open listings marketplace. The journey connects industrial opportunities and property with verification, brokerage, requests, services, project setup, operation and expansion. Asset publication is subject to EGID review.",
+   "route": "home"
+  },
+  {
+   "title_ar": "مسار الوساطة والعقار الصناعي",
+   "title_en": "Brokerage and industrial property",
+   "status": "Enabled",
+   "audience": "Staff",
+   "keywords": "عقار, أصل, فرصة, property, asset, opportunity, brokerage, وساطة",
+   "answer_ar": "مسار الوساطة يبدأ بتسجيل بيانات الأصل، ثم مراجعة EGID والتحقق من المستندات والبيانات، وبعدها يمكن اعتماد النشر. يلي ذلك الاستفسار والمعاينة والتفاوض وإدارة الصفقة وفق الصلاحيات. لا تعتبر بيانات المعاينة أو الأمثلة بيانات عقار معتمدة.",
+   "answer_en": "The brokerage workflow starts with submitting property details, followed by EGID review and evidence checks. Only then can publication be approved. Inquiries, visits, negotiation and deal handling follow under controlled permissions. Preview examples are not verified property records.",
+   "route": "deal"
+  },
+  {
+   "title_ar": "بيانات ملف الأصل",
+   "title_en": "Asset file requirements",
+   "status": "Enabled",
+   "audience": "Staff",
+   "keywords": "البيانات, المستندات, مطلوب, requirements, documents, information",
+   "answer_ar": "لإعداد ملف أصل صناعي، جهّز: نوع الأصل، المحافظة والمدينة والمنطقة الصناعية، العنوان أو الموقع، المساحة، نوع المعاملة (بيع/إيجار/استثمار)، السعر والعملة إن توفرا، وصفًا عربيًا وإنجليزيًا، ومستندات الملكية أو التخصيص والترخيص والمرافق عند توفرها. تُراجع المستندات بشريًا، ولا تعني إضافتها اعتمادها.",
+   "answer_en": "For an industrial asset record, prepare: asset type, governorate, city and industrial zone, address or location, area, transaction type (sale/lease/investment), asking price and currency if available, Arabic and English descriptions, and ownership/allocation, licence and utilities evidence where available. Documents require human review; uploading them does not certify them.",
+   "route": "opps"
+  },
+  {
+   "title_ar": "الخطوة التالية",
+   "title_en": "The next step",
+   "status": "Enabled",
+   "audience": "Staff",
+   "keywords": "الخطوة التالية, بعد ذلك, next step, what next, التالي",
+   "answer_ar": "الخطوة التالية تعتمد على الصفحة: في صفحة الفرص راجع تفاصيل الأصل وحالة التحقق؛ في إضافة أصل أكمل الحقول المتاحة وأرسل للمراجعة؛ في المشروع حدّد المرحلة الحالية والخدمات المطلوبة ومسؤولية كل خدمة. أي إجراء اعتماد أو نشر يظل خاضعًا لموظف EGID المخوّل.",
+   "answer_en": "The next step depends on the page: in Opportunities, review the asset details and verification state; in Submit Asset, complete available fields and submit for review; in Project, identify the current stage, required services and each service owner. Approval and publication remain restricted to authorized EGID staff.",
+   "route": ""
+  },
+  {
+   "title_ar": "العمولة ورسوم الاستشارة",
+   "title_en": "Commission and consultation fee",
+   "status": "Enabled",
+   "audience": "Staff",
+   "keywords": "عمولة, commission, consultation fee, رسوم الاستشارة",
+   "answer_ar": "لا توجد نسبة وساطة عامة يجوز للمساعد تأكيدها؛ تُراجع عمولة الوساطة في التفويض/الاتفاق المعتمد وسجل الصفقة. رسوم الاستشارة منفصلة عن تكلفة الخدمة ويحددها مسؤول EGID. لا تؤكد أي مبلغ غير ظاهر في سجل معتمد.",
+   "answer_en": "The assistant must not state a universal brokerage commission; check the approved mandate/agreement and deal record. The consultation fee is separate from service cost and set by EGID administration. Never confirm an amount absent from an approved record.",
+   "route": "deal"
+  },
+  {
+   "title_ar": "حجز الاستشارة",
+   "title_en": "Booking a consultation",
+   "status": "Enabled",
+   "audience": "Staff",
+   "keywords": "استشارة, consultation, appointment, موعد",
+   "answer_ar": "الاستشارة مدتها الافتراضية 60 دقيقة. يحدد مسؤول EGID الرسوم، ويُرسل العميل مرجع التحويل البنكي كنص مرجعي فقط؛ هذا لا يثبت الدفع. يراجع فريق المالية التحويل يدويًا، ثم يؤكد الحجز بإجراء منفصل. الوقت المفضل للتواصل ليس موعدًا مؤكدًا.",
+   "answer_en": "A consultation defaults to 60 minutes. EGID administration sets the fee. A bank-transfer reference is only a reference, not proof of payment. Finance manually reviews payment, then a separate action confirms the booking. A preferred contact time is not a confirmed appointment.",
+   "route": "consult"
+  },
+  {
+   "title_ar": "موافقة حفظ بيانات الاتصال",
+   "title_en": "Contact data consent",
+   "status": "Enabled",
+   "audience": "Staff",
+   "keywords": "خصوصية, موافقة, consent, privacy, حفظ رقم الهاتف",
+   "answer_ar": "عند إرسال طلب، يجب أن يوافق العميل صراحةً على حفظ بيانات الاتصال لغرض الرد على طلبه وفق سياسة الخصوصية وقانون حماية البيانات الشخصية المصري رقم 151 لسنة 2020. هذه الموافقة ليست موافقة تسويقية. لا تطلب بيانات لا تحتاجها لمعالجة الطلب.",
+   "answer_en": "When submitting a request, the client must explicitly consent to retaining contact data solely to respond to the request under the privacy policy and Egypt Personal Data Protection Law 151/2020. This is not marketing consent. Do not request unnecessary data.",
+   "route": "workspace"
+  },
+  {
+   "title_ar": "مراحل المشروع",
+   "title_en": "Project stages",
+   "status": "Enabled",
+   "audience": "Staff",
+   "keywords": "مرحلة المشروع, مراحل المشروع, project stage, project lifecycle, رحلة المشروع",
+   "answer_ar": "يربط ملف المشروع المراحل التالية: الفرصة، ما قبل الجدوى، الجدوى، اختيار الموقع، الاستحواذ على الأرض أو المنشأة، التراخيص، التصميم والهندسة، التمويل، التوريد، الإنشاء والتركيب، ما قبل التشغيل، التشغيل، التوسع، ثم الإغلاق. حالة كل مرحلة تُراجع من سجل المشروع ولا تُفترض من السؤال.",
+   "answer_en": "The central project journey links Opportunity, Pre-Feasibility, Feasibility, Site Selection, Land/Facility Acquisition, Licensing, Design & Engineering, Financing, Procurement, Construction & Installation, Pre-Operation, Operation, Expansion and Closure. Verify the current stage from the project record; do not infer it.",
+   "route": "projects"
+  },
+  {
+   "title_ar": "التراخيص والموافقات",
+   "title_en": "Licences and approvals",
+   "status": "Enabled",
+   "audience": "Staff",
+   "keywords": "ترخيص, license, licensing, موافقة حكومية",
+   "answer_ar": "تساعد EGID في تنظيم ملف التراخيص والموافقات ومتابعته وتحديد المسؤولية والمستندات والحالة. لا يضمن المساعد صدور ترخيص أو موافقة حكومية، ولا يستبدل اشتراطات الجهة الرسمية أو المراجعة القانونية والفنية المتخصصة.",
+   "answer_en": "EGID helps organize and track licensing and approvals, responsibilities, evidence and status. The assistant cannot guarantee a government licence or approval and does not replace official authority requirements or specialist legal/technical review.",
+   "route": "lic"
+  },
+  {
+   "title_ar": "مجالات الخدمات",
+   "title_en": "Service domains",
+   "status": "Enabled",
+   "audience": "Staff",
+   "keywords": "خدمات, service, engineering, هندسة, finance, تمويل, logistics, لوجست",
+   "answer_ar": "تشمل مجالات الخدمة: الجدوى والاستشارات، التراخيص، الهندسة والتصميم والإنشاء، خطوط الإنتاج، القانون والمحاسبة والضرائب والتمويل، المشتريات، العمالة واللوجستيات، التسويق والتوزيع والتصدير، والإشراف والتشغيل والتوسع. توافر كل خدمة وحالتها يجب التحقق منهما داخل سجل EGID.",
+   "answer_en": "Service domains include feasibility and consulting, licensing, engineering/design/construction, production lines, legal/accounting/tax/finance, procurement, workforce and logistics, marketing/distribution/export, and supervision/operation/expansion. Availability and status must be checked in EGID records.",
+   "route": "services"
+  },
+  {
+   "title_ar": "حدود المساعدين والوكلاء",
+   "title_en": "Limits of assistants and agents",
+   "status": "Enabled",
+   "audience": "Staff",
+   "keywords": "ai, ذكاء اصطناعي, وكيل, agent, مساعد",
+   "answer_ar": "مساعدو EGID أدوات دعم داخلية لتحليل المعرفة والعمليات وتحسين الجودة. لا يعتمدون العقارات أو المستندات ولا ينشرون الأصول أو ينفذون قرارات حساسة بصورة مستقلة؛ تظل المراجعة والاعتمادات بيد المسؤول البشري.",
+   "answer_en": "EGID assistants support internal knowledge, operations and quality. They do not independently verify property, approve documents, publish assets or execute sensitive decisions. Human owners retain review and approval authority.",
+   "route": ""
+  },
+  {
+   "title_ar": "الخرائط والمعايرة وأبعاد العقارات",
+   "title_en": "Maps, calibration & property dimensions",
+   "status": "Enabled",
+   "audience": "Visitors",
+   "keywords": "خريطة, خرائط, احداثيات, معايرة, ابعاد, قطعة, 18, CAD, GIS, map, coordinates, calibration, dimensions, plot",
+   "answer_ar": "تظهر روابط الخرائط كنقاط مرجعية للموقع، ولا تعني اعتماد حدود القطعة. لا تُعرض الأبعاد المساحية المحوّلة إلا بعد اعتماد معايرة CAD ومراجعة الحدود والتحقق من وحدات الرسم ونظام الإحداثيات ومصادر نقاط التحكم.",
+   "answer_en": "Map links are location references, not approved parcel boundaries. Survey dimensions are not exposed as verified measurements until CAD calibration, boundary review, drawing units, CRS and control-point evidence are approved.",
+   "route": "opps"
+  },
+  {
+   "title_ar": "مقارنة الفرص",
+   "title_en": "Compare opportunities",
+   "status": "Enabled",
+   "audience": "Visitors",
+   "keywords": "مقارنة, العقارات, compare, properties, three, assets",
+   "answer_ar": "يمكن مراجعة الفرص المتاحة ومقارنة خصائصها ومستنداتها وفق البيانات المنشورة والمعتمدة فقط. لا تعتبر البيانات الناقصة أو غير المتحقق منها ميزة مؤكدة.",
+   "answer_en": "Compare opportunities using published, reviewed fields only. Missing or unverified values must not be treated as confirmed advantages.",
+   "route": "opps"
+  },
+  {
+   "title_ar": "الخصوصية وموافقة التواصل",
+   "title_en": "Privacy & contact consent",
+   "status": "Enabled",
+   "audience": "Visitors",
+   "keywords": "خصوصية, موافقة, هاتف, بيانات, اتصال, قانون, 151, privacy, consent, phone, contact, data",
+   "answer_ar": "يجب أن يوافق العميل صراحة على حفظ بيانات الاتصال لغرض الرد على طلبه وفق سياسة الخصوصية والقانون المصري لحماية البيانات الشخصية رقم 151 لسنة 2020. هذه ليست موافقة تسويقية.",
+   "answer_en": "The client must explicitly consent to retaining contact details to respond to the request under the privacy policy and Egypt's Personal Data Protection Law 151/2020. This is not marketing consent.",
+   "route": "workspace"
+  },
+  {
+   "title_ar": "دور المساعد الذكي",
+   "title_en": "AI assistant boundaries",
+   "status": "Enabled",
+   "audience": "Visitors",
+   "keywords": "مساعد, ذكاء, اصطناعي, وكيل, AI, assistant, agent",
+   "answer_ar": "المساعد يشرح محتوى EGID ويقترح المسارات وصفحات الوصول. لا يعتمد العقارات أو المستندات، ولا يؤكد المواعيد أو المدفوعات، ولا ينفذ قرارات أو إجراءات حساسة. الاعتماد النهائي لموظفي EGID المخولين.",
+   "answer_en": "The assistant explains EGID content and suggests routes and pages. It does not verify assets or documents, confirm appointments or payments, or execute sensitive actions. Authorized EGID staff retain approval authority.",
+   "route": "home"
+  }
+ ]
+}

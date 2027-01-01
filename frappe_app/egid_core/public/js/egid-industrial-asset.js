@@ -27,7 +27,7 @@ frappe.ui.form.on("EGID Industrial Asset", {
           description: role === "EGID Verification Officer" ? __("The survey and the current licence pass by themselves after their own approval. Enter them here only when they are not applicable.") : "" },
         { fieldname: "result", label: __("Result"), fieldtype: "Select", reqd: 1, options: options(role === "EGID Verification Officer" ? ["Passed", "Not Applicable", "Failed"] : ["Passed", "Failed"]) },
         { fieldname: "note", label: __("Note"), fieldtype: "Small Text", description: __("Required unless the check passed. Staff only.") },
-      ], (values) => frappe.call({ method: "egid_core.asset_steps.record_step", args: { asset: frm.doc.name, ...values }, freeze: true }).then(() => frm.reload_doc()),
+      ], (values) => frappe.call({ method: "egid_core.asset_steps.record_step", args: { asset: frm.doc.name, ...values, egid_seen: [frm.doctype, frm.doc.name, frm.doc.modified].join("|") }, freeze: true }).then(() => frm.reload_doc()),
       __("Record a Check"), __("Save"));
     });
     if (frappe.user.has_role(["EGID Verification Officer", "System Manager"])) frm.add_custom_button(__("Asset Review"), () => frappe.set_route("egid-asset-review"));

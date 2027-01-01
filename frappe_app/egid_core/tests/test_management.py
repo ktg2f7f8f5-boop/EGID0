@@ -1,14 +1,20 @@
 """The management dashboard: who opens it, what it counts, and what it never shows."""
+from unittest.mock import patch
+
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-from egid_core.api.v1.management import DECISIONS, get_management_overview
+from egid_core.api.v1.management import DECISIONS, get_management_overview, get_management_report
 
 
 class TestManagement(FrappeTestCase):
     def setUp(self):
         self.addCleanup(frappe.set_user, "Administrator")
         frappe.set_user("Administrator")
+        # The whole suite makes more accounts than Frappe allows in one hour; the live limit stays as it is.
+        limit = patch.dict(frappe.local.conf, {"throttle_user_limit": 10000})
+        limit.start()
+        self.addCleanup(limit.stop)
 
     def _as(self, *roles, user_type="System User"):
         frappe.set_user("Administrator")
@@ -47,3 +53,32 @@ class TestManagement(FrappeTestCase):
         for doctype, filters in ((row[1], row[2]) for rows in DECISIONS.values() for row in rows):
             for field, value in filters.items():
                 self.assertIn(value, frappe.get_meta(doctype).get_field(field).options.split("\n"), (doctype, field))
+
+    def test_the_report_counts_the_period_and_the_one_before_it(self):
+        self._as("EGID Owner")
+        today = frappe.utils.nowdate()
+        report = get_management_report(today, today)
+        self.assertEqual(report["previous_to"], frappe.utils.add_days(today, -1))
+        self.assertTrue(all({"label", "count", "previous"} == set(row) for row in report["activity"]))
+        before = report["activity"][0]["count"]
+        frappe.set_user("Administrator")
+        doc = frappe.new_doc("EGID Service Request")
+        doc.update({"request_type": "Service Request", "subject": "Demo", "contact_name": "Private Person", "status": "Received"})
+        doc.name = "SR-" + frappe.generate_hash(length=8)
+        doc.db_insert()
+        self._as("EGID Owner")
+        report = get_management_report(today, today)
+        self.assertEqual(report["activity"][0]["count"], before + 1)
+        self.assertNotIn("Private Person", frappe.as_json(report))
+
+    def test_the_report_shows_money_to_the_owner_and_the_auditor_only(self):
+        today = frappe.utils.nowdate()
+        for role, sees in (("EGID Owner", True), ("EGID Read Only Auditor", True), ("EGID Project Manager", False)):
+            self._as(role)
+            self.assertEqual(get_management_report(today, today)["money"] is not None, sees, role)
+        for role in ("EGID Finance Officer", "EGID Brokerage Officer"):
+            self._as(role)
+            self.assertRaises(frappe.PermissionError, get_management_report, today, today)
+        self._as("EGID Owner")
+        self.assertRaises(frappe.ValidationError, get_management_report, today, frappe.utils.add_days(today, -1))
+        self.assertRaises(frappe.ValidationError, get_management_report, "2020-01-01", today)

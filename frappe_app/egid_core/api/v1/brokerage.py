@@ -39,11 +39,33 @@ def submit_mandate(name):
 
 
 @frappe.whitelist(methods=["POST"])
-def approve_mandate(name):
+def return_mandate(name, note):
+    """Back to draft, so that its terms can change: its broker takes it back, or the approver returns it."""
+    if "EGID Brokerage Officer" in frappe.get_roles():
+        _require_brokerage_operator("brokerage_mandate_return")
+    else:
+        _require_brokerage_mandate_approver()
+    note = str(note or "").strip()[:500]
+    if not note:
+        frappe.throw(_("A reason is required."))
+    doc = frappe.get_doc("EGID Brokerage Mandate", name, for_update=True)
+    if doc.status != "Pending Approval":
+        frappe.throw(_("Only mandates pending approval can be returned."))
+    doc.status = "Draft"
+    result = _save_workflow_action(doc)
+    doc.add_comment("Comment", frappe.utils.escape_html(note))
+    return result
+
+
+@frappe.whitelist(methods=["POST"])
+def approve_mandate(name, seen=None):
+    """`seen` is when the version on the approver's screen was stored. A newer one has to be read first."""
     _require_brokerage_mandate_approver()
-    doc = frappe.get_doc("EGID Brokerage Mandate", name)
+    doc = frappe.get_doc("EGID Brokerage Mandate", name, for_update=True)
     if doc.status != "Pending Approval":
         frappe.throw(_("Only mandates pending approval can be activated."))
+    if seen and str(seen) != str(doc.modified):
+        frappe.throw(_("This mandate changed after you opened it. Load it again and read it before you approve."))
     if doc.document_template:
         template = frappe.db.get_value("EGID Document Template", doc.document_template, ["status", "body"], as_dict=True)
         if template.status != "Approved":
@@ -186,9 +208,31 @@ def _lock_brokerage_deal(deal_name):
     return rows[0]
 
 
+def _lock_asset_of(deal_name):
+    """Before the deal itself: two deals of one asset wait for each other here, instead of each holding what the other one needs."""
+    asset = frappe.db.get_value("EGID Brokerage Deal", deal_name, "industrial_asset")
+    frappe.db.get_value("EGID Industrial Asset", asset, "name", for_update=True)
+
+
+def _refuse_second_sale(deal):
+    """An asset that was sold is offered again only after it was reviewed and published again."""
+    kind = lambda mandate: frappe.db.get_value("EGID Brokerage Mandate", mandate, "mandate_type")  # approved by somebody else, and fixed since
+    published = frappe.db.get_value("EGID Industrial Asset", deal.industrial_asset, "published_on", for_update=True)
+    if kind(deal.mandate) == "Lease":
+        return
+    done = frappe.db.sql("""select name, mandate, closed_on from `tabEGID Brokerage Deal`
+        where industrial_asset = %s and status = 'Completed' and name != %s for update""", (deal.industrial_asset, deal.name), as_dict=True)
+    for other in done:
+        if kind(other.mandate) != "Lease" and (not published or other.closed_on >= published):
+            frappe.throw(_("This asset was already sold in deal {0}.").format(other.name))
+
+
 @frappe.whitelist(methods=["POST"])
-def complete_deal(name, agreement_reference=None):
+def complete_deal(name, agreement_reference=None, contract_file=None):
+    """The broker's part: the deal waits with its signed contract until somebody else has compared the two."""
+    from egid_core.deal_check import WAITING, take
     _require_brokerage_operator("brokerage_deal_completion")
+    _lock_asset_of(name)
     # Serialize completion requests on the deal row. Read the locked current
     # state because the ORM document may otherwise reflect an older snapshot.
     locked_deal = _lock_brokerage_deal(name)
@@ -199,19 +243,85 @@ def complete_deal(name, agreement_reference=None):
         frappe.throw(_("Only pending deals can be completed."))
     if not agreement_reference:
         frappe.throw(_("An agreement reference is required to complete a deal."))
-    doc.status = "Completed"
+    _refuse_second_sale(doc)
+    doc.contract_hash = take(doc, contract_file)
+    doc.contract_file = contract_file
+    doc.status = WAITING
     doc.agreement_reference = agreement_reference
-    doc.closed_on = frappe.utils.now_datetime()
-    result = _save_workflow_action(doc)
-    mandate = frappe.get_doc("EGID Brokerage Mandate", doc.mandate)
-    mandate.status = "Completed"
-    with preserve_workflow_flags("egid_brokerage_workflow_action"):
-        mandate.save()
-        case = frappe.get_doc("EGID Brokerage Case", doc.brokerage_case)
-        case.status = "Won"
-        case.save()
+    doc.requested_by = frappe.session.user
+    doc.requested_on = frappe.utils.now_datetime()
+    return _save_workflow_action(doc)
 
-    return result
+
+def _waiting_deal(name):
+    """The deal as it is stored now, held until the end of the step."""
+    from egid_core.deal_check import WAITING
+    _lock_asset_of(name)
+    doc = frappe.get_doc("EGID Brokerage Deal", name, for_update=True)
+    if doc.status != WAITING:
+        frappe.throw(_("This deal does not wait for a contract check."))
+    return doc
+
+
+@frappe.whitelist(methods=["GET"])
+def deal_to_check(name):
+    """What has to be compared with the contract, for whoever may confirm this deal."""
+    from egid_core.deal_check import WAITING, require_checker
+    doc = frappe.get_doc("EGID Brokerage Deal", name)
+    if doc.status != WAITING:
+        frappe.throw(_("This deal does not wait for a contract check."))
+    place, _limit = require_checker(doc)
+    mandate = frappe.db.get_value("EGID Brokerage Mandate", doc.mandate, ["mandate_type", "commission_basis", "commission_value", "commission_payer"], as_dict=True)
+    return {**{field: doc.get(field) for field in ("name", "client", "industrial_asset", "agreement_reference", "contract_file", "contract_hash", "requested_by", "requested_on")}, **mandate, "confirmed_as": place}
+
+
+@frappe.whitelist(methods=["POST"])
+def confirm_deal(name, contract_hash, agreement_reference, amount, currency):
+    """The second person's part. Number, amount and currency are written down from the contract itself, and all have to be those of the deal."""
+    from egid_core.deal_check import contract, require_checker
+    from egid_core.governance import refuse_old_page
+    doc = _waiting_deal(name)
+    place, limit = require_checker(doc, held=True)
+    refuse_old_page(doc)
+    if contract_hash != doc.contract_hash or contract(doc, doc.contract_file) != doc.contract_hash:
+        frappe.throw(_("This is not the contract with which the deal was sent. Return the deal and ask for the right file."))
+    if (str(agreement_reference or "").strip(), frappe.utils.flt(amount, 2), currency) != ((doc.agreement_reference or "").strip(), frappe.utils.flt(doc.agreed_amount, 2), doc.currency):
+        frappe.throw(_("The number, the amount or the currency of the contract is not that of the deal. Return the deal with the reason."))
+    _refuse_second_sale(doc)
+    doc.status = "Completed"
+    doc.closed_on = doc.confirmed_on = frappe.utils.now_datetime()
+    doc.confirmed_by, doc.confirmed_as = frappe.session.user, place
+    if limit:
+        doc.limit_rule, doc.limit_amount, doc.limit_currency, doc.limit_from = limit.name, limit.amount, limit.currency, limit.effective_from
+    mandate = frappe.get_doc("EGID Brokerage Mandate", doc.mandate, for_update=True)
+    case = frappe.get_doc("EGID Brokerage Case", doc.brokerage_case, for_update=True)
+    mandate.status, case.status = "Completed", "Won"
+    with preserve_workflow_flags("egid_brokerage_workflow_action", "egid_deal_check", values={"egid_deal_check": doc.name}):
+        for record in (doc, mandate, case):
+            record.save(ignore_permissions=True)  # each of them asks who confirms
+    return {"name": doc.name, "status": doc.status, "confirmed_as": place}
+
+
+@frappe.whitelist(methods=["POST"])
+def return_deal(name, note):
+    """The broker takes the deal back, or whoever checks returns it. Then it can be corrected and sent again."""
+    from egid_core.deal_check import OWNER, VERIFIER
+    from egid_core.security import require_owner_approver, require_verification_officer
+    if not (note or "").strip():
+        frappe.throw(_("Write the reason."))
+    roles = set(frappe.get_roles())
+    if OWNER in roles:
+        require_owner_approver("brokerage_deal_return")
+    elif VERIFIER in roles:
+        require_verification_officer("brokerage_deal_return")
+    else:
+        _require_brokerage_operator("brokerage_deal_return")
+    doc = _waiting_deal(name)
+    doc.status = "Pending"  # and nothing else: whoever returns a deal has not written it, and may compare it again
+    with preserve_workflow_flags("egid_brokerage_workflow_action", "egid_deal_check", values={"egid_deal_check": doc.name}):
+        doc.save(ignore_permissions=True)
+    doc.add_comment("Comment", frappe.utils.escape_html(note))
+    return {"name": doc.name, "status": doc.status}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -355,7 +465,7 @@ def review_commission_receipt_owner_approval(name, decision, approval_note=None)
     doc.reconciled_by = locked_receipt.reconciled_by
     if doc.reconciliation_status != "Reconciled":
         frappe.throw(_("Finance must reconcile the receipt before owner approval."))
-    if doc.reconciled_by == frappe.session.user:
+    if frappe.session.user in (doc.reconciled_by, doc.recorded_by):
         frappe.throw(_("The owner approver must be independent from the Finance reviewer."))
     if (doc.owner_approval_status or "Pending Owner Approval") != "Pending Owner Approval":
         frappe.throw(_("This receipt has already received an owner decision."))
@@ -403,6 +513,8 @@ def reconcile_commission_receipt(name, reconciliation_status="Reconciled", recon
         frappe.throw(_("Only pending receipt evidence may be reconciled."))
     if doc.owner_approval_status != "Pending Owner Approval":
         frappe.throw(_("Owner decision must remain pending until Finance review is complete."))
+    from egid_core.api.v1.contracting import _different
+    _different(frappe.session.user, doc.recorded_by)
     doc.reconciliation_status = reconciliation_status
     doc.reconciled_by = frappe.session.user
     doc.reconciled_on = frappe.utils.now_datetime()

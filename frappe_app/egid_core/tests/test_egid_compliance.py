@@ -48,8 +48,11 @@ class TestEGIDCompliance(FrappeTestCase):
             "requirement_status": "Required",
             "status": "Approved",
         })
+        doc._doc_before_save = frappe.copy_doc(doc)
+        doc._doc_before_save.status = "Under Review"
         with (
             patch.dict(frappe.session, {"user": "independent-verifier@example.test"}),
+            patch.dict(frappe.flags, {"egid_license_workflow_action": True}),
             patch("egid_core.security.frappe.get_roles", return_value={"EGID Verification Officer"}),
         ):
             with self.assertRaises(frappe.ValidationError):
@@ -125,3 +128,31 @@ class TestEGIDCompliance(FrappeTestCase):
         })
         with self.assertRaises(frappe.ValidationError):
             doc.validate()
+
+    def test_the_licence_type_comes_from_the_managed_list(self):
+        from egid_core.classification import find, set_licence_type
+
+        def record(**values):
+            return frappe.get_doc({"doctype": "EGID License Compliance Record", "license_subject": "Test", **values})
+
+        # A record that gives only the older name is matched to the list.
+        doc = record(license_type="Building Permit")
+        set_licence_type(doc)
+        self.assertEqual(doc.license_class, find("Licence Type", "Building Permit").name)
+        # A type that staff add works at once.
+        with patch("egid_core.egid_core.doctype.egid_classification.egid_classification.require_content_editor"):
+            added = frappe.get_doc({"doctype": "EGID Classification", "kind": "Licence Type", "title_ar": "ترخيص تجريبي", "title_en": "Demo Licence", "enabled": 1}).insert()
+            doc = record(license_class=added.name)
+            set_licence_type(doc)
+            self.assertEqual((doc.license_type, doc.other_license_type), ("Other", "ترخيص تجريبي"))
+            added.enabled = 0
+            added.save()
+        wrong = frappe.db.get_value("EGID Classification", {"kind": "Governorate"})
+        for values in ({"license_class": added.name}, {"license_class": wrong}, {}):
+            with self.assertRaises(frappe.ValidationError):
+                set_licence_type(record(**values))
+
+    def test_licence_types_stay_out_of_the_public_lists(self):
+        from egid_core.site_content import build_payload
+
+        self.assertNotIn("Licence Type", {row["kind"] for row in build_payload()["classification"]})

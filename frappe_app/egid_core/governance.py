@@ -11,16 +11,20 @@ GOVERNED = (
     "EGID Asset Inquiry", "EGID Brokerage Case", "EGID Brokerage Commission", "EGID Brokerage Deal",
     "EGID Brokerage Mandate", "EGID Brokerage Offer", "EGID Brokerage Payment Receipt", "EGID Brokerage Viewing",
     "EGID Classification", "EGID Client Company", "EGID Client Onboarding", "EGID Client Requirement", "EGID Company Member",
-    "EGID Control Center", "EGID Consultation Payment Receipt", "EGID Expert Availability", "EGID Expert Profile",
+    "EGID Control Center", "EGID Availability Change", "EGID Consultation Payment Receipt", "EGID Expert Availability", "EGID Expert Profile",
     "EGID Expert Session", "EGID Finance Policy", "EGID Hidden Block", "EGID Industrial Asset",
     "EGID License Compliance Record", "EGID Operating Workflow Template", "EGID Project",
     "EGID Project Stage Template", "EGID Service Catalog Item", "EGID Request Message", "EGID Service Request", "EGID Session Review", "EGID Shared Access",
     "EGID Document Template", "EGID Site Example", "EGID Site Item", "EGID Site Section", "EGID Site Text", "EGID Store Product",
     "EGID Log Seal", "EGID Contractor", "EGID BOQ", "EGID Contractor Bid", "EGID Project Drawing", "EGID Handover Certificate",
+    "EGID Partner Company", "EGID Company Assignment", "EGID Company Message",
+    "EGID AI Assistant", "EGID AI Answer", "EGID Agent Runtime Switch", "EGID Agent Decision", "EGID Customer Request", "EGID Supplier Change", "EGID Supplier Payment", "EGID Company Bank Change", "EGID Payment Release", "EGID Money Seat", "EGID Role Grant", "EGID Deal Link", "EGID Deal Rule", "EGID Report Recipient", "EGID Report Link",
 )
 # Only states and check marks keep their values. Names, amounts, contacts and notes are never copied here.
+# The exception is KEPT_VALUES: what an assistant is told and how much it may answer keep their full text before and after.
 STATE_FIELD = re.compile(r"status|stage|verified|confirmed|signed|agreed|consent$|is_demo|published|decision|^result$")
 REASON_FIELD = re.compile(r"note|reason")
+KEPT_VALUES = {"EGID AI Assistant": ("title_en", "purpose_en", "mission", "deliverables", "boundaries", "instructions", "daily_limit"), "EGID Agent Runtime Switch": ("egid_agent_runtime_enabled",)}
 
 
 def _states(doc):
@@ -28,6 +32,7 @@ def _states(doc):
         field.fieldname: doc.get(field.fieldname) for field in doc.meta.fields
         if field.fieldtype in ("Select", "Check") and STATE_FIELD.search(field.fieldname)
     }
+    states.update({name: doc.get(name) for name in KEPT_VALUES.get(doc.doctype, ())})
     for table in doc.meta.get_table_fields():
         for row in doc.get(table.fieldname) or []:
             states.update({f"{table.fieldname}[{row.name}].{key}": value for key, value in _states(row).items()})
@@ -66,6 +71,7 @@ def _edited_fields(doc, before, changes):
 
 
 def _write(doc, action, changes=None, fields=None, reason=False):
+    from egid_core.egid_governance.doctype.egid_governance_log.egid_governance_log import WRITER
     from egid_core.security import _roles_for
 
     user = frappe.session.user
@@ -76,6 +82,7 @@ def _write(doc, action, changes=None, fields=None, reason=False):
         "edited_fields": ", ".join(fields or [])[:1000], "reason_recorded": int(bool(reason)),
     })
     # A step that cannot be recorded does not happen: a failure here cancels the whole action.
+    entry.flags.writer = WRITER
     entry.insert(ignore_permissions=True)
 
 
@@ -97,8 +104,32 @@ def record_delete(doc, method=None):
     _write(doc, "Deleted", {key: [value, None] for key, value in _states(doc).items() if value})
 
 
-def refuse_self_approval(doc):
-    """The person who prepared or submitted a record can never approve it."""
-    if frappe.session.user in (doc.owner, doc.modified_by):
+def refuse_old_page(doc):
+    """A Desk button sends which record its page shows and from which moment. Whoever approves has to see what is stored now."""
+    seen = str(frappe.form_dict.get("egid_seen") or "").rsplit("|", 2)
+    if len(seen) == 3 and seen[:2] == [doc.doctype, doc.name] and seen[2] != str(doc.modified):
+        frappe.throw(_("This record changed after you opened it. Load it again and read it before you decide."))
+
+
+STEP_FIELD = re.compile(r"_by$|_on$|note|reason|status|_file$|^modified")
+
+
+def _writers(doc):
+    """Everybody who wrote the text that waits for approval, since the last time it was approved. Steps are not writing."""
+    people = set()
+    for entry in frappe.get_all(LOG, {"record_type": doc.doctype, "record_name": doc.name}, ["user", "action", "changes", "edited_fields"], order_by="creation desc, name desc", limit=500):
+        changes = json.loads(entry.changes or "{}")
+        if any(isinstance(changes.get(field), list) and changes[field][1] == "Approved" for field in ("status", "publication_status", "review_status")):
+            break
+        fields = [*filter(None, (entry.edited_fields or "").split(", ")), *changes]
+        if entry.action == "Created" or any(not STEP_FIELD.search(field) for field in fields):
+            people.add(entry.user)
+    return people
+
+
+def refuse_self_approval(doc, last_step=True):
+    """The person who prepared, changed or submitted a record can never approve it. Where one approver takes two steps in a row, the last step does not count."""
+    refuse_old_page(doc)
+    if frappe.session.user in {doc.owner, doc.modified_by if last_step else None, *_writers(doc)}:
         frappe.throw(_("The person who prepared this record cannot approve it. Another authorized person must do it."),
                      frappe.PermissionError)

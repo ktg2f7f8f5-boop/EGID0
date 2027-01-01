@@ -35,6 +35,7 @@
     "On Hold": "موقوف مؤقتًا", "Active": "نشط", "Draft": "مسودة", "Approved": "معتمد",
     "Service Request": "طلب خدمة", "Consultation": "استشارة", "Industrial Opportunity": "فرصة صناعية / وساطة",
     "Product Quotation": "طلب عرض سعر", "Complaint": "شكوى", "Expert or Supplier Application": "طلب انضمام خبير أو مورد", "Personal Data Request": "طلب يخص البيانات الشخصية", "Partnership or Investment": "شراكة أو استثمار",
+    "Contract Manufacturing": "تصنيع لدى الغير", "Supply Request": "طلب توريد",
     "Inquiry": "استفسار", "Viewing": "معاينة", "Deal": "بدء صفقة", "Flexible": "أي فترة مناسبة", "New": "جديد", "Contacted": "تم التواصل",
     "Scheduled": "مجدولة", "No Show": "لم يتم الحضور", "Owner or Lessor": "المالك أو المؤجر", "Buyer or Lessee": "المشتري أو المستأجر", "Both Parties": "الطرفان",
     "Tax Added to Commission": "تُضاف إلى العمولة", "Tax Included in Commission": "داخلة في العمولة", "To Be Confirmed by Accountant": "يؤكدها المحاسب", "In Stock": "متوفر", "Made to Order": "يُصنع عند الطلب", "Out of Stock": "غير متوفر حاليًا",
@@ -121,6 +122,7 @@
     return context;
   }
   const isClient = () => Boolean(context && context.capabilities && context.capabilities.view_own_portal);
+  const isCompany = () => Boolean(context && context.capabilities && context.capabilities.view_company_portal);
 
   function loadOverview(force) {
     if (force) { overview = null; overviewRequest = null; }
@@ -493,7 +495,9 @@
     const box = document.createElement("section");
     box.innerHTML = `<div class="hdr">${tr("المنتجات", "Products")}</div>
       <input id="egid-store-search" class="srch-inline" type="text" inputmode="search" maxlength="80" style="width:100%;margin-bottom:10px" aria-label="${tr("بحث في المنتجات", "Search products")}" placeholder="${tr("بحث في المنتجات", "Search products")}" />
-      <div class="group" id="egid-store-products" aria-live="polite"></div>`;
+      <div class="group" id="egid-store-products" aria-live="polite"></div>
+      <div class="card"><h3>${tr("لم تجد طلبك؟", "Did not find it?")}</h3><p class="note">${tr("اطلب لشركتك أو لنفسك. تتابع EGID الطلب والردود مع الشركة المناسبة.", "Ask for your company or for yourself. EGID follows the request and the replies with the right company.")}</p>
+        ${ASKS.slice(0, 2).map(([type, ar, en]) => `<button class="btn sec" type="button" data-egid-new-request="${type}">${tr(ar, en)}</button>`).join("")}</div>`;
     page.insertBefore(box, page.querySelector(":scope > .v13-page-actions"));
     let timer;
     box.querySelector("input").addEventListener("input", (event) => {
@@ -548,6 +552,7 @@
     }
     (context ? Promise.resolve(context) : loadContext()).then((ctx) => {
       if (!ctx.authenticated) return signInPanel() + (name === "workspace" ? exampleRequests() : "");
+      if (isCompany()) return companyPanel();
       if (!isClient()) return staffPanel();
       return loadOverview().then(build);
     }).catch((error) => `<div class="card"><h3>${tr("تعذر تحميل بياناتك", "Could not load your records")}</h3>
@@ -555,8 +560,20 @@
       .then((html) => {
         if (!panel.isConnected) return;
         panel.innerHTML = html;
-        if (name === "acc") refreshAccountCounts(page);
+        if (name === "acc" && isCompany()) companyAccount(page);
+        else if (name === "acc") refreshAccountCounts(page);
       });
+  }
+
+  // A company account has no projects, requests or bookings, so its page shows only its own work first.
+  function companyAccount(page) {
+    const card = page.querySelector(":scope > .dark-card");
+    if (card) {
+      card.querySelector(".tier-tag").textContent = tr("حساب شركة", "Company account");
+      card.querySelector("h3").textContent = tr("شركة متعاونة مع EGID", "EGID partner company");
+      card.after(page.querySelector("#egid-live-journey"));
+    }
+    page.querySelectorAll('.kpi3, .cell[data-go="workspace"], .cell[data-go="projects"], .cell[data-go="consult"]').forEach(hide);
   }
 
   function refreshAccountCounts(page) {
@@ -707,7 +724,7 @@
       });
     }
     // Visitor analytics are for staff, not customers or guests.
-    if (!context || !context.authenticated || isClient()) {
+    if (!context || !context.authenticated || isClient() || isCompany()) {
       page.querySelectorAll('.v13-page-actions button[onclick="openPrintExportHub()"]').forEach(hide);
     }
     page.querySelectorAll(".crumb-mid").forEach((node) => {
@@ -888,7 +905,7 @@
   // The bell shows this account's own notices from the server.
   let notices = null;
   function loadNotices() {
-    if (!isClient()) return Promise.resolve();
+    if (!isClient() && !isCompany()) return Promise.resolve();
     return api.getMyNotices().then((data) => {
       notices = data;
       const badge = document.getElementById("bellN");
@@ -898,7 +915,7 @@
   async function openNotices() {
     const title = "🔔 " + tr("الإشعارات", "Notifications");
     if (!context) await loadContext().catch(() => {});
-    if (!isClient()) { showSheet(title, context && context.authenticated ? staffPanel() : signInPanel()); return; }
+    if (!isClient() && !isCompany()) { showSheet(title, context && context.authenticated ? staffPanel() : signInPanel()); return; }
     try {
       await loadNotices();
       showSheet(title, `<div data-egid-fixed><div class="group">${notices.items.length ? notices.items.map((item) => `<div class="cell" data-go="${item.about === "project" ? "projects" : "acc"}">
@@ -914,18 +931,68 @@
       const { messages } = await api.getRequestMessages(name);
       showSheet(tr("رسائل الطلب", "Request messages") + " · " + esc(name), `<div data-egid-fixed>
         ${messages.length ? messages.map((item) => `<div style="margin:0 0 8px;padding:10px 12px;border-radius:12px;border:1px solid ${item.from_egid ? "var(--gold)" : "var(--line)"}">
-          <small style="color:var(--sec)">${item.from_egid ? tr("رد رسمي من EGID", "Official EGID reply") : tr("رسالتك", "Your message")} · ${esc(minute(item.sent_on))}</small>
+          <small style="color:var(--sec)">${item.from_company ? tr("رد الشركة عبر EGID", "Company reply through EGID") : item.from_egid ? tr("رد رسمي من EGID", "Official EGID reply") : tr("رسالتك", "Your message")} · ${esc(minute(item.sent_on))}</small>
           <div style="white-space:pre-wrap;margin-top:3px">${esc(item.body)}</div></div>`).join("") : empty(tr("لا توجد رسائل بعد", "No messages yet"))}
-        <textarea id="egid-message-body" rows="4" style="margin:8px 0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;padding:10px 12px;font:inherit;width:100%" maxlength="5000" aria-label="${tr("رسالتك", "Your message")}" placeholder="${tr("اكتب رسالتك إلى فريق EGID", "Write to the EGID team")}"></textarea>
+        ${contactRule()}<textarea id="egid-message-body" rows="4" style="margin:8px 0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;padding:10px 12px;font:inherit;width:100%" maxlength="5000" aria-label="${tr("رسالتك", "Your message")}" placeholder="${tr("اكتب رسالتك إلى فريق EGID", "Write to the EGID team")}"></textarea>
         <button class="btn" type="button" data-egid-send-message="${esc(name)}">${tr("إرسال الرسالة", "Send message")}</button></div>`);
     } catch (error) { toastM(esc(error.message)); }
+  }
+  // The company sees its assignments and its conversation with EGID, never the client.
+  const contactRule = () => `<p class="note">🔒 ${tr("ممنوع كتابة أرقام أو عناوين أو إيميلات أو لينكات. الرسالة المخالفة لا تصل، ويوصل تنبيه لفريق EGID.", "Phone numbers, addresses, emails and links are not allowed. Such a message is not delivered, and the EGID team is alerted.")}</p>`;
+  const blockedNotice = (result) => {
+    const box = document.getElementById("egid-message-body");
+    let note = document.getElementById("egid-message-blocked");
+    if (!note) {
+      note = document.createElement("p");
+      note.id = "egid-message-blocked";
+      note.className = "note";
+      note.setAttribute("role", "alert");
+      note.style.cssText = "border:1px solid #c0392b;border-radius:12px;padding:10px 12px";
+      box.before(note);
+    }
+    note.textContent = "⛔ " + result.message;
+  };
+  const ASKS = [["Supply Request", "اطلب توريد منتج", "Request the supply of a product"], ["Contract Manufacturing", "اطلب تصنيعًا لدى الغير", "Request contract manufacturing"],
+    ["Service Request", "اطلب خدمة", "Request a service"]];
+  async function companyPanel() {
+    const { company, items, requests } = await api.getMyAssignments();
+    return `<div class="hdr">🏭 ${esc(company)} · ${tr("الطلبات المسندة إليكم", "Your assigned requests")}</div><div class="group">${items.length ? items.map((item) => `<button type="button" class="cell" data-egid-assignment="${esc(item.name)}" style="display:block;width:100%;text-align:start;background:none;color:inherit;font:inherit">
+      <b>${esc(item.assignment_title)}</b><small style="display:block;color:var(--sec);margin-top:3px">${esc(item.name)} · ${item.status === "Open" ? tr("مفتوح", "Open") : tr("مغلق", "Closed")}</small></button>`).join("") : empty(tr("لا توجد طلبات مسندة إليكم الآن.", "No requests are assigned to you now."))}</div>
+      <p class="note">${tr("ردكم يراجعه موظف EGID ثم يصل إلى العميل. بيانات العميل محفوظة لدى EGID.", "An EGID officer reviews your reply, then it reaches the client. The client's details stay with EGID.")}</p>
+      <div class="hdr">🛒 ${tr("طلبات شركتكم من EGID", "Your company's own requests")}</div>
+      ${ASKS.map(([type, ar, en]) => `<button class="btn sec" type="button" data-egid-new-request="${type}">${tr(ar, en)}</button>`).join("")}
+      <div class="group">${requests.length ? requests.map(requestRow).join("") : empty(tr("لم تطلبوا منتجًا أو خدمة بعد.", "You have not asked for a product or a service yet."))}</div>`;
+  }
+  const COMPANY_STATUS = { New: ["قيد مراجعة EGID", "Under EGID review"], "Passed On": ["وصلت إلى العميل", "Delivered to the client"], Returned: ["أعادها EGID", "Returned by EGID"] };
+  async function openAssignment(name) {
+    try {
+      const data = await api.getCompanyMessages(name);
+      showSheet(esc(data.title), `<div data-egid-fixed><div class="card"><p class="note" style="white-space:pre-wrap">${esc(data.brief)}</p></div>
+        ${data.messages.map((item) => `<div style="margin:0 0 8px;padding:10px 12px;border-radius:12px;border:1px solid ${item.from_egid ? "var(--gold)" : "var(--line)"}">
+          <small style="color:var(--sec)">${item.from_egid ? tr("من خلال EGID", "Through EGID") : tr("رسالتكم", "Your message") + " · " + tr(...COMPANY_STATUS[item.status])} · ${esc(minute(item.sent_on))}</small>
+          <div style="white-space:pre-wrap;margin-top:3px">${esc(item.body)}</div>${item.reason ? `<small>${tr("السبب", "Reason")}: ${esc(item.reason)}</small>` : ""}</div>`).join("") || empty(tr("لا توجد رسائل بعد", "No messages yet"))}
+        ${data.open ? `${contactRule()}<textarea id="egid-message-body" rows="4" style="margin:8px 0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;padding:10px 12px;font:inherit;width:100%" maxlength="5000" aria-label="${tr("ردكم", "Your reply")}" placeholder="${tr("اكتبوا ردكم", "Write your reply")}"></textarea>
+        <button class="btn" type="button" data-egid-send-company="${esc(name)}">${tr("إرسال للمراجعة", "Send for review")}</button>` : `<p class="note">${tr("هذا الطلب مغلق.", "This request is closed.")}</p>`}</div>`);
+    } catch (error) { toastM(esc(error.message)); }
+  }
+  async function sendCompanyMessage(node) {
+    const body = value("egid-message-body");
+    if (!body) { toastM(tr("اكتب الرسالة أولًا.", "Write the message first.")); return; }
+    node.disabled = true;
+    try {
+      const result = await api.sendCompanyMessage(node.dataset.egidSendCompany, body);
+      if (result.blocked) { node.disabled = false; blockedNotice(result); return; }
+      toastM(tr("أُرسل ردكم لمراجعة EGID.", "Your reply was sent for EGID review."));
+      await openAssignment(node.dataset.egidSendCompany);
+    } catch (error) { node.disabled = false; toastM(tr("لم تُرسل الرسالة: ", "The message was not sent: ") + esc(error.message)); }
   }
   async function sendMessage(node) {
     const body = value("egid-message-body");
     if (!body) { toastM(tr("اكتب الرسالة أولًا.", "Write the message first.")); return; }
     node.disabled = true;
     try {
-      await api.sendRequestMessage(node.dataset.egidSendMessage, body);
+      const result = await api.sendRequestMessage(node.dataset.egidSendMessage, body);
+      if (result.blocked) { node.disabled = false; blockedNotice(result); return; }
       toastM(tr("تم إرسال رسالتك.", "Your message was sent."));
       await openMessages(node.dataset.egidSendMessage);
     } catch (error) { node.disabled = false; toastM(tr("لم تُرسل الرسالة: ", "The message was not sent: ") + esc(error.message)); }
@@ -999,7 +1066,7 @@
       return;
     }
     if (!context.authenticated) { showSheet(tr("تسجيل الدخول", "Sign in"), signInPanel()); return; }
-    if (!isClient()) { showSheet(tr("حساب تشغيل", "Staff account"), staffPanel()); return; }
+    if (!isClient() && !isCompany()) { showSheet(tr("حساب تشغيل", "Staff account"), staffPanel()); return; }
     draft = next;
     const input = 'style="width:100%"';
     showSheet(tr("تأكيد الطلب", "Confirm request"), `
@@ -1007,7 +1074,8 @@
       <input id="egid-rq-subject" ${input} maxlength="140" value="${esc(next.subject || "")}" placeholder="${tr("عنوان الطلب", "Request title")}" />
       ${next.store_product ? `<input id="egid-rq-quantity" ${input} type="number" inputmode="decimal" min="0" step="any" placeholder="${tr("الكمية المطلوبة", "Quantity needed")}" />` : ""}
       <input id="egid-rq-name" ${input} autocomplete="name" value="${esc((context.contact || {}).full_name || "")}" placeholder="${tr("الاسم الكامل", "Full name")}" />
-      <input id="egid-rq-company" ${input} autocomplete="organization" placeholder="${tr("اسم المنشأة (اختياري)", "Company (optional)")}" />
+      ${isCompany() ? "" : `<select id="egid-rq-buyer" ${input} aria-label="${tr("الطلب لصالح", "Requested for")}"><option value="Individual">${tr("الطلب لفرد", "For an individual")}</option><option value="Company">${tr("الطلب لشركة أو منشأة", "For a company")}</option></select>
+      <input id="egid-rq-company" ${input} autocomplete="organization" placeholder="${tr("اسم المنشأة (لطلبات الشركات)", "Company name (for company requests)")}" />`}
       <input id="egid-rq-phone" ${input} type="tel" autocomplete="tel" value="${esc((context.contact || {}).mobile_no || "")}" placeholder="${tr("رقم الهاتف", "Phone number")}" />
       <input id="egid-rq-email" ${input} type="email" autocomplete="email" value="${esc(context.user.includes("@") ? context.user : "")}" placeholder="${tr("البريد الإلكتروني", "Email")}" />
       <select id="egid-rq-channel" ${input}><option value="Phone">${tr("التواصل بالهاتف", "Contact by phone")}</option><option value="WhatsApp">${tr("التواصل بواتساب", "Contact by WhatsApp")}</option><option value="Email">${tr("التواصل بالبريد", "Contact by email")}</option></select>
@@ -1030,6 +1098,7 @@
     problem.hidden = true;
     if (!draft || !value("egid-rq-subject") || !value("egid-rq-name")) return fail(tr("اكتب عنوان الطلب والاسم.", "Enter the request title and your name."));
     if (draft.store_product && !(Number(value("egid-rq-quantity")) > 0)) return fail(tr("اكتب الكمية المطلوبة.", "Enter the quantity you need."));
+    if (value("egid-rq-buyer") === "Company" && !value("egid-rq-company")) return fail(tr("اكتب اسم المنشأة.", "Enter the company name."));
     if (!value("egid-rq-phone") && !value("egid-rq-email")) return fail(tr("اكتب رقم هاتف أو بريدًا إلكترونيًا.", "Enter a phone number or an email."));
     if (draft.asset && !value("egid-rq-phone")) return fail(tr("اكتب رقم الهاتف.", "Enter your phone number."));
     if (!document.getElementById("egid-rq-consent").checked) return fail(tr("يلزم الموافقة على حفظ بيانات التواصل.", "Consent to store your contact details is required."));
@@ -1065,6 +1134,7 @@
         subject: value("egid-rq-subject"),
         contact_name: value("egid-rq-name"),
         company_name: value("egid-rq-company") || null,
+        buyer_type: value("egid-rq-company") ? "Company" : value("egid-rq-buyer") || null,
         contact_phone: value("egid-rq-phone") || null,
         contact_email: value("egid-rq-email") || null,
         preferred_channel: value("egid-rq-channel"),
@@ -1092,7 +1162,7 @@
       toastM(note);
       // Show the list that holds the new request.
       state.wsTab = "req";
-      loadOverview(true).catch(() => {});
+      if (!isCompany()) loadOverview(true).catch(() => {});
       go("workspace");
     } catch (error) {
       fail(tr("لم يُرسل الطلب: ", "The request was not sent: ") + error.message);
@@ -1175,6 +1245,8 @@
     ["[data-egid-reload]", () => { overviewRequest = null; context = null; rerender(); }],
     ["[data-egid-notices-read]", () => api.markNoticesRead().then(loadNotices).then(() => closeAll()).catch((error) => toastM(esc(error.message)))],
     ["[data-egid-messages]", (node) => openMessages(node.dataset.egidMessages)],
+    ["[data-egid-assignment]", (node) => openAssignment(node.dataset.egidAssignment)],
+    ["[data-egid-send-company]", (node) => sendCompanyMessage(node)],
     ["[data-egid-send-message]", (node) => sendMessage(node)],
     ["[data-egid-expert]", (node) => openExpert(node.dataset.egidExpert)],
     ["[data-egid-book-expert]", (node) => bookExpert(node.dataset.egidBookExpert)],

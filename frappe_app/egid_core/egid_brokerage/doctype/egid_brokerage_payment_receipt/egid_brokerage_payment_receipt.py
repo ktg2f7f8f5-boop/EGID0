@@ -4,10 +4,19 @@ from frappe.model.document import Document
 
 
 class EGIDBrokeragePaymentReceipt(Document):
+    def _deal_stands(self):
+        """Money is written down, and approved by the owner, only for a deal whose confirmation still counts. A refusal is always possible."""
+        from egid_core.deal_check import require_stands
+
+        deal = (self.is_new() or self.has_value_changed("owner_approval_status") and self.owner_approval_status == "Approved") and frappe.db.get_value("EGID Brokerage Commission", self.commission, "deal")
+        if deal:
+            require_stands(deal)
+
     def validate(self):
         if self.is_new():
             from egid_core.security import require_finance_operator
             require_finance_operator("brokerage_receipt_document_create")
+        self._deal_stands()
         if not self.receipt_reference:
             self.receipt_reference = self.name
         if self.amount is None or self.amount <= 0:
@@ -91,6 +100,10 @@ class EGIDBrokeragePaymentReceipt(Document):
             )
             if duplicate_reference:
                 frappe.throw(_("This commission settlement reference has already been recorded."))
+
+        if self.is_new():
+            from egid_core.api.v1.finance import refuse_second_use
+            refuse_second_use(self, self.payment_reference, self.evidence_file)
 
         existing = frappe.db.sql(
             """

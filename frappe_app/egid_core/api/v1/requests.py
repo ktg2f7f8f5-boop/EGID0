@@ -9,8 +9,7 @@ from egid_core.workflow_flags import preserve_workflow_flags
 MAX_REQUEST_UPLOAD_BYTES = 10 * 1024 * 1024
 
 
-ALWAYS_OPEN = ("Complaint", "Personal Data Request")
-REQUEST_SECTIONS = {"Consultation": "Consulting and Experts", "Product Quotation": "Company Store", "Industrial Opportunity": "Opportunities"}
+COMPANY_REQUESTS = ("Service Request", "Product Quotation", "Contract Manufacturing", "Supply Request", "Complaint", "Personal Data Request")
 
 
 def _temporary_flag(flag_name, value=True):
@@ -19,8 +18,8 @@ def _temporary_flag(flag_name, value=True):
 
 
 def _require_client():
-    from egid_core.security import require_egid_client
-    return require_egid_client("service_request_submission")
+    from egid_core.security import require_requester
+    return require_requester("service_request_submission")
 
 
 def _require_service_request_staff(action):
@@ -78,19 +77,28 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
                            contact_email=None, company_name=None, preferred_channel="Phone",
                            preferred_contact_window="Flexible", service_catalog_item=None,
                            project_reference=None, request_details=None, contact_data_consent=0,
-                           store_product=None, requested_quantity=None, preferred_expert=None):
+                           store_product=None, requested_quantity=None, preferred_expert=None, buyer_type=None,
+                           site_section=None, site_item=None):
     _require_client()
-    from egid_core.control_center import require_open
-    # A complaint or a personal data request is a right of the client, so no closing stops it.
-    if request_type not in ALWAYS_OPEN:
-        require_open(REQUEST_SECTIONS.get(request_type, "Services"))
+    from egid_core.api.v1.partners import requesting_company
+    # A company account always asks in its own reviewed name.
+    own_company = requesting_company()
+    if own_company:
+        if request_type not in COMPANY_REQUESTS:
+            frappe.throw(_("A company account can ask for a product, a service, supply or contract manufacturing."))
+        company_name, buyer_type = own_company, "Company"
+    from egid_core.control_center import known_section, request_sections, require_open
+    site_section = known_section(site_section)
+    sections = request_sections(request_type, site_section, service_catalog_item)
+    if sections:
+        require_open(*sections)
     from egid_core.security import limit_submissions
     limit_submissions("service_request")
     if str(contact_data_consent).lower() not in ("1", "true", "yes"):
         frappe.throw(_("يلزم قبول موافقة الخصوصية قبل إرسال الطلب."))
     if request_type not in ("Service Request", "Consultation", "Industrial Opportunity", "Product Quotation",
                             "Complaint", "Personal Data Request", "Expert or Supplier Application",
-                            "Partnership or Investment"):
+                            "Partnership or Investment", "Contract Manufacturing", "Supply Request"):
         frappe.throw(_("نوع الطلب غير صحيح."))
     if project_reference and frappe.db.get_value(
         "EGID Project", project_reference, "client_user"
@@ -113,9 +121,12 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
         "contact_phone": contact_phone,
         "contact_email": contact_email,
         "company_name": company_name,
+        "buyer_type": buyer_type if buyer_type in ("Individual", "Company") else None,
         "preferred_channel": preferred_channel,
         "preferred_contact_window": preferred_contact_window,
         "service_catalog_item": service_catalog_item,
+        "site_section": site_section,
+        "site_item": site_item or None,
         "store_product": store_product,
         "requested_quantity": requested_quantity,
         "preferred_expert": preferred_expert,
@@ -205,6 +216,8 @@ def transition_service_request(name, status, assigned_to=None):
     with preserve_workflow_flags("egid_service_request_workflow_action"):
         doc.save(ignore_permissions=True)
 
+    if status in ("Rejected", "Excluded") and doc.consultation_event:
+        _give_time_back(doc)
     if status == "Assigned" and not doc.follow_up_event:
         # Internal reminder only; it is not a confirmed customer appointment.
         starts_on = frappe.utils.now_datetime() + timedelta(days=1)
@@ -327,6 +340,25 @@ def upload_private_request_file(doctype, docname, fieldname):
             "attached_to_field": fieldname, "is_private": 1}
 
 
+def _await_money_review(doc):
+    """An approval belongs to the amount that was read. Another amount waits for finance and the owner again."""
+    doc.update({
+        "money_entered_by": frappe.session.user, "finance_review_status": "Pending Review", "finance_reviewed_by": None, "finance_reviewed_on": None, "finance_review_note": None,
+        "consultation_payment_reviewed_by": None, "consultation_payment_reviewed_on": None, "consultation_payment_review_note": None,
+        "owner_approval_status": "Awaiting Finance Review", "owner_approved_by": None, "owner_approved_on": None, "owner_approval_note": None,
+    })
+
+
+def refuse_own_money_review(doc):
+    """Whoever wrote the fee, the cost or a payment cannot also confirm it."""
+    from egid_core.api.v1.contracting import _different
+    from egid_core.governance import refuse_old_page
+
+    frappe.local.egid_loaded = doc
+    refuse_old_page(doc)
+    _different(frappe.session.user, doc.money_entered_by, *frappe.get_all("EGID Consultation Payment Receipt", {"service_request": doc.name}, pluck="recorded_by", limit=0))
+
+
 @frappe.whitelist(methods=["POST"])
 def confirm_service_cost(name, service_cost, confirmation_file):
     _require_finance_operator()
@@ -335,14 +367,15 @@ def confirm_service_cost(name, service_cost, confirmation_file):
         frappe.throw(_("يجب أن تكون التكلفة أكبر من صفر."))
     if not confirmation_file or not frappe.db.get_value("File", {"file_url": confirmation_file, "is_private": 1}, "name"):
         frappe.throw(_("يجب إرفاق مستند خاص لتأكيد التكلفة كتابياً."))
-    doc = frappe.get_doc("EGID Service Request", name)
+    doc = frappe.get_doc("EGID Service Request", name, for_update=True)
+    _await_money_review(doc)
     doc.service_cost = amount
     doc.service_cost_confirmation_file = confirmation_file
     doc.service_cost_confirmed = 1
     doc.service_cost_confirmed_on = frappe.utils.now_datetime()
     # Finance officers may perform this controlled operation only through this
     # role-checked endpoint; they do not receive generic document write access.
-    with preserve_workflow_flags("egid_service_request_finance_action"):
+    with preserve_workflow_flags("egid_service_request_finance_action", "egid_finance_approval_action"):
         doc.save(ignore_permissions=True)
 
     return {"name": doc.name, "service_cost": doc.service_cost, "service_cost_confirmed": 1}
@@ -359,15 +392,36 @@ def _get_owned_consultation(name):
     return doc
 
 
+def _give_time_back(doc):
+    """The calendar entry of a consultation that will not take place stops blocking that hour."""
+    event = frappe.get_doc("Event", doc.consultation_event)
+    if event.status != "Cancelled":
+        event.status = "Cancelled"
+        event.save(ignore_permissions=True)
+
+
 @frappe.whitelist(methods=["POST"])
 def request_consultation_slot(name, requested_datetime):
     _require_client()
     doc = _get_owned_consultation(name)
     if doc.requested_by != frappe.session.user:
         frappe.throw(_("لا يمكنك تعديل هذا الطلب."), frappe.PermissionError)
+    from egid_core.control_center import require_open, was_paused
+    require_open("Consulting and Experts")
     slot = frappe.utils.get_datetime(requested_datetime)
     if slot <= frappe.utils.now_datetime():
         frappe.throw(_("يجب اختيار موعد مستقبلي."))
+    doc = frappe.get_doc(doc.doctype, doc.name, for_update=True)
+    if doc.status in ("Completed", "Closed", "Rejected", "Excluded", "Cancelled"):
+        frappe.throw(_("This request is closed. Send a new one."))
+    if doc.consultation_event:
+        # The confirmed time is given back, and the manager confirms the new one.
+        # A consultation whose hour fell into a maintenance did not take place.
+        if frappe.utils.get_datetime(doc.requested_consultation_datetime) <= frappe.utils.now_datetime() \
+                and not was_paused("Consulting and Experts", doc.requested_consultation_datetime):
+            frappe.throw(_("This consultation has already taken place. Send a new request."))
+        _give_time_back(doc)
+        doc.consultation_event = None
     doc.requested_consultation_datetime = slot
     doc.consultation_duration_minutes = 60
     doc.consultation_appointment_status = "Requested"
@@ -419,17 +473,7 @@ def set_consultation_fee(name, fee_amount, currency="EGP", due_date=None):
         "Partially Paid" if paid > 0 else "Unpaid"
     )
     # Any change to the agreed fee invalidates prior financial disclosure approvals.
-    doc.consultation_payment_reviewed_by = None
-    doc.consultation_payment_reviewed_on = None
-    doc.consultation_payment_review_note = None
-    doc.finance_review_status = "Pending Review"
-    doc.finance_reviewed_by = None
-    doc.finance_reviewed_on = None
-    doc.finance_review_note = None
-    doc.owner_approval_status = "Awaiting Finance Review"
-    doc.owner_approved_by = None
-    doc.owner_approved_on = None
-    doc.owner_approval_note = None
+    _await_money_review(doc)
     with preserve_workflow_flags(
         "egid_consultation_payment_action", "egid_finance_approval_action"
     ):
@@ -590,6 +634,7 @@ def review_service_request_financials(name, decision, review_note=None):
     doc = frappe.get_doc("EGID Service Request", name)
     if decision == "Rejected" and not (review_note or "").strip():
         frappe.throw(_("يلزم تسجيل سبب رفض المراجعة المالية."))
+    refuse_own_money_review(doc)
     doc.finance_review_status = decision
     doc.finance_reviewed_by = frappe.session.user
     doc.finance_reviewed_on = frappe.utils.now_datetime()
@@ -624,6 +669,8 @@ def approve_service_request_financial_disclosure(name, decision, approval_note=N
         name,
     )
     doc = frappe.get_doc("EGID Service Request", name)
+    from egid_core.governance import refuse_old_page
+    refuse_old_page(doc)
     if doc.finance_review_status != "Approved":
         frappe.throw(_("لا يمكن اعتماد إظهار البيانات قبل اعتماد الإدارة المالية."))
     if not doc.finance_reviewed_by:

@@ -1,0 +1,10 @@
+# Copy to /etc/mysql/mariadb.conf.d/90-egid.cnf on the database server and restart MariaDB.
+# These are the values of GitHub's workflows, so what was tested is what runs. `bench migrate` warns when the server differs.
+[mysqld]
+character-set-server = utf8mb4
+collation-server = utf8mb4_unicode_ci
+skip-character-set-client-handshake
+# EGID takes no step of money with a weaker level than this one. It is also how MariaDB starts.
+transaction_isolation = REPEATABLE-READ
+# EGID sets this for its own connections, so it also runs on a server that starts with ON (MariaDB 11.8 does). The line is for everything else that works on this database.
+innodb_snapshot_isolation = OFF

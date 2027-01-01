@@ -9,10 +9,18 @@ from egid_core.api.v1 import projects, requests
 
 class TestFinancialDisclosureApprovals(unittest.TestCase):
     def setUp(self):
+        # Settings, texts and record types are read once here, so that a mock below never meets a cold cache.
+        requests.frappe.utils.now_datetime()
+        requests.frappe._("Not permitted")
+        requests.frappe.get_meta("Error Log")
         # Administrator is always denied, so the actor must not depend on earlier tests.
         actor = patch.dict(requests.frappe.session, {"user": "disclosure-actor@example.test"})
         actor.start()
         self.addCleanup(actor.stop)
+        # Who entered the amount is checked against the database in review_attack_acceptance.
+        entered = patch.object(requests, "refuse_own_money_review")
+        entered.start()
+        self.addCleanup(entered.stop)
         self.doc = SimpleNamespace(
             name="SR-TEST-0001",
             finance_review_status="Pending Review",

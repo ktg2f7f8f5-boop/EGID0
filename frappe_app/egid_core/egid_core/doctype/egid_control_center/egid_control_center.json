@@ -12,6 +12,42 @@
    "label": "Site Sections",
    "fieldtype": "Table",
    "options": "EGID Section Control"
+  },
+  {
+   "fieldname": "texts_part",
+   "label": "Texts for Visitors",
+   "fieldtype": "Section Break",
+   "description": "Shown when a section has no text of its own."
+  },
+  {
+   "fieldname": "preparing_ar",
+   "label": "In Preparation: Arabic Text",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "preparing_en",
+   "label": "In Preparation: English Text",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "soon_ar",
+   "label": "Coming Soon: Arabic Text",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "soon_en",
+   "label": "Coming Soon: English Text",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "maintenance_ar",
+   "label": "Under Maintenance: Arabic Text",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "maintenance_en",
+   "label": "Under Maintenance: English Text",
+   "fieldtype": "Small Text"
   }
  ],
  "permissions": [

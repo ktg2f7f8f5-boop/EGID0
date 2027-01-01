@@ -79,8 +79,12 @@ def publish_service_catalog_item(name, index_page=0):
 
 
 @frappe.whitelist(methods=["POST"])
-def set_service_availability(name, availability_status, reason=None):
-    _require_role("EGID Project Manager", "System Manager")
+def set_service_availability(name, availability_status, reason=None, returns_on=None):
+    if "EGID Owner" in frappe.get_roles():
+        from egid_core.security import require_owner_approver
+        require_owner_approver("service_availability")
+    else:
+        _require_role("EGID Project Manager", "System Manager")
     allowed = {
         "قيد الإعداد", "متاحة", "متاحة بشروط",
         "إحالة إلى مقدم خارجي معتمد", "متوقفة مؤقتًا", "غير متاحة حاليًا",
@@ -91,7 +95,12 @@ def set_service_availability(name, availability_status, reason=None):
     doc.availability_status = availability_status
     if reason:
         doc.availability_reason = reason
+    doc.returns_on = returns_on or None
     if availability_status in ("متوقفة مؤقتًا", "غير متاحة حاليًا", "قيد الإعداد"):
+        if doc.publication_status == "Published":
+            return _save_content_action(doc)  # visitors see the page with its state, and no new request is taken
         doc.publication_status = "Archived"
         doc.indexing_status = "Noindex"
+    elif doc.publication_status == "Archived":
+        doc.publication_status = "Draft"  # available again: it takes the usual way through the review
     return _save_content_action(doc)

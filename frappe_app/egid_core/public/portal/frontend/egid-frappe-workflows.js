@@ -197,7 +197,7 @@
 
   async function refreshPublishedAssets() {
     if (!configured()) return [];
-    const response = await client().listPublishedAssets({ start: 0, page_length: 50 });
+    const response = await client().listPublishedAssets();
     const rows = Array.isArray(response && response.items) ? response.items : [];
     window.EGID_REMOTE_ASSETS = rows.map(mapAsset);
     window.EGID_REMOTE_ASSETS_LOADED = true;
@@ -459,6 +459,7 @@
     "EGID Project Manager": ["مدير المشروعات", "Project Manager"],
     "EGID Consultant": ["مستشار", "Consultant"],
     "EGID Expert": ["خبير خارجي", "External Expert"],
+    "EGID Company": ["شركة متعاونة", "Partner company"],
     "EGID Read Only Auditor": ["مراجع اطلاع فقط", "Read-only Auditor"],
     "EGID AI Operations Manager": ["مدير عمليات الذكاء الاصطناعي", "AI Operations Manager"],
     "EGID AI Agent Supervisor": ["مشرف وكلاء الذكاء الاصطناعي", "AI Agent Supervisor"]

@@ -31,5 +31,5 @@ test("Frappe v16 is the active branch shell while external legacy preview owners
   assert.match(adr, /legacy preview domain that remains deployed outside this branch/);
   assert.match(adr, /Frappe DocTypes on MariaDB are the active implementation and target transaction model in this branch/);
   assert.ok(adr.includes("private archive repository"));
-  assert.match(readme, /module directories are architectural scaffolding/);
+  assert.match(readme, /Nothing was accepted on a running site yet/);
 });

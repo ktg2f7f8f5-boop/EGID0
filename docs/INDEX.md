@@ -4,6 +4,9 @@ Use this index as the entry point for current Frappe architecture, implementatio
 
 ## Current authority and layout
 
+- [Project register](PROJECT_REGISTER.md) — what exists, which test proves it, and what is left; every requirement is in [`requirements.json`](requirements.json).
+- [Operations runbook](OPERATIONS_RUNBOOK.md) — server needs, release, going back, backup, monitoring and the launch checklist.
+- [What needs somebody outside](EXTERNAL_DEPENDENCIES.md) — independent restore, R5, R6, R7 and WhatsApp: what each needs, and whose step is next.
 - [Frappe runtime lock](frappe-runtime-lock.md) — pinned framework, ERPNext and CRM references used by all disposable setup workflows.
 
 - [Repository layout and naming standard](repository-layout.md) — authoritative ownership of paths, file types, naming conventions, deployment boundaries and safe path-change procedure.
@@ -37,6 +40,11 @@ Use this index as the entry point for current Frappe architecture, implementatio
 - [AI agent quality gates](AI_AGENT_EVALUATION_AND_QUALITY_GATES.md).
 - [AI operations center MVP](EGID_AI_OPERATIONS_CENTER_MVP_2026-12-12.md).
 - [Security baseline](../SECURITY_BASELINE.md) — required privacy, security, AI and release controls.
+- [Security evidence map](security/SECURITY_EVIDENCE_MAP.md) — each control with its code and test; draft for the reviewer.
+- [The switch of the agents](security/AGENT_RUNTIME.md) — what stops when it is off, and who decides on the work of an agent.
+- [Authorization matrix](security/AUTHORIZATION_MATRIX.md) — what each role may do on each record, checked against the code by a test.
+- [Master data ownership](MASTER_DATA_OWNERSHIP.md) — which system owns each record; draft for the owner.
+- [Acceptance register](EGID_ACCEPTANCE_REGISTER.md) — each part with the highest state that has evidence, what is off, and open risks.
 - [Backup and disaster recovery plan](EGID_BACKUP_AND_DISASTER_RECOVERY_PLAN_2026-12-12.md).
 - [Runtime backup/restore drill runbook](EGID_RUNTIME_BACKUP_RESTORE_DRILL_RUNBOOK_2026-12-12.md).
 

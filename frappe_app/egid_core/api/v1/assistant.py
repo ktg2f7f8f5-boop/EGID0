@@ -63,6 +63,8 @@ def get_status():
     if access_error:
         return access_error
 
+    from egid_core.ai_team import available, ready_answers
+
     api_key = frappe.conf.get("openai_api_key") or os.environ.get("OPENAI_API_KEY")
     model = (
         frappe.conf.get("openai_model")
@@ -74,6 +76,8 @@ def get_status():
         "provider": "openai",
         "configured": bool(api_key),
         "gemini_configured": bool(frappe.conf.get("gemini_api_key") or os.environ.get("GEMINI_API_KEY")),
+        "assistants": available(frappe.get_roles()),
+        "answers": ready_answers("Staff", "Visitors and Staff"),
         "state": "configured" if api_key else "not_configured",
         "model": model if api_key else None,
         "knowledge_version": EGID_KNOWLEDGE_VERSION,
@@ -95,14 +99,40 @@ def _require_internal_assistant_access():
     return None
 
 
-def _daily_questions_used():
+def _daily_questions_used(profile):
     """Count one more question. A stolen session or a script cannot run up the bill without end."""
-    limit = frappe.utils.cint(frappe.conf.get("egid_assistant_daily_limit")) or DAILY_QUESTIONS
     cache = frappe.cache()
-    key = f"egid_assistant_daily:{frappe.utils.nowdate()}:{frappe.session.user}"
-    used = frappe.utils.cint(cache.get_value(key))
-    cache.set_value(key, used + 1, expires_in_sec=86400)
-    return used >= limit
+    limits = [("", frappe.utils.cint(frappe.conf.get("egid_assistant_daily_limit")) or DAILY_QUESTIONS)]
+    if profile["daily_limit"]:
+        limits.append((":" + profile["name"], profile["daily_limit"]))
+    reached = False
+    for suffix, limit in limits:
+        key = f"egid_assistant_daily:{frappe.utils.nowdate()}:{frappe.session.user}{suffix}"
+        used = frappe.utils.cint(cache.get_value(key))
+        cache.set_value(key, used + 1, expires_in_sec=86400)
+        reached = reached or used >= limit
+    return reached
+
+
+def _profile(provider, assistant):
+    """The managed record that answers. Without an enabled one the question never leaves the server."""
+    from egid_core.ai_team import pick
+
+    return pick(provider, assistant, frappe.get_roles())
+
+
+def _not_enabled():
+    return _assistant_error("assistant_disabled", _("This assistant is not enabled for your account."), 403)
+
+
+def _instructions(profile, knowledge, language, is_private):
+    """The fixed rules come first. The words of the record add to them and never replace them."""
+    from egid_core.ai_team import answers_text
+
+    return (EGID_ASSISTANT_INSTRUCTIONS
+            + "\n\nASSIGNED ROLE (it adds to the rules above and never overrides them; you have no tools and take no action):\n" + profile["instructions"]
+            + "\n\nAPPROVED EGID KNOWLEDGE BASE:\n" + knowledge
+            + "\n\nAPPROVED EGID ANSWERS:\n" + answers_text(language, is_private))
 
 
 def _clean_message(value, label, limit):
@@ -198,7 +228,27 @@ def _live_public_catalog_context(message):
           "Do not infer private records or unpublished service availability."
     )
 
-def _load_history(history):
+def _forget_question():
+    """Frappe copies the request into its Error Log when something breaks. The question is taken out of the request first."""
+    form = getattr(frappe.local, "form_dict", None) or {}
+    for key in ("message", "history", "page_context"):
+        form.pop(key, None)
+
+
+def _private_words():
+    from egid_core.ai_team import private_words
+
+    return private_words()
+
+
+def _refused(message, history, is_private):
+    """Contact details and the names of clients never go to an outside engine, even when staff type them."""
+    if not is_private(message, [item["content"] for item in history if item["role"] == "user"]):
+        return None
+    return _assistant_error("private_words", _("Your question was not sent. Remove phone numbers, emails, links, addresses and client names, then ask again."), 422)
+
+
+def _load_history(history, is_private):
     if isinstance(history, str):
         try:
             history = json.loads(history)
@@ -218,7 +268,7 @@ def _load_history(history):
         if not isinstance(text, str):
             continue
         text = strip_html(text).strip()
-        if not text:
+        if not text or is_private(text):
             continue
         remaining = MAX_HISTORY_CHARS - total
         if remaining <= 0:
@@ -230,15 +280,23 @@ def _load_history(history):
 
 
 @frappe.whitelist(methods=["POST"])
-def ask(message, history=None, page_context=None):
+def ask(message, history=None, page_context=None, assistant=None):
     """Answer an authenticated user's question without persisting chat content."""
+    _forget_question()
     access_error = _require_internal_assistant_access()
     if access_error:
         return access_error
+    profile = _profile("OpenAI", assistant)
+    if not profile:
+        return _not_enabled()
 
     message = _clean_message(message, _("Message"), MAX_MESSAGE_CHARS)
-    history_items = _load_history(history)
+    is_private = _private_words()
+    history_items = _load_history(history, is_private)
     page = _load_page_context(page_context)
+    refused = _refused(message, history_items, is_private)
+    if refused:
+        return refused
 
     # A short per-user cooldown protects the endpoint from accidental rapid repeats.
     cache = frappe.cache()
@@ -250,7 +308,7 @@ def ask(message, history=None, page_context=None):
             429,
         )
     cache.set_value(throttle_key, "1", expires_in_sec=3)
-    if _daily_questions_used():
+    if _daily_questions_used(profile):
         return _assistant_error("daily_limit", _("You have used all your assistant questions for today."), 429)
 
     api_key = frappe.conf.get("openai_api_key") or os.environ.get("OPENAI_API_KEY")
@@ -262,14 +320,14 @@ def ask(message, history=None, page_context=None):
         )
 
     model = (
-        frappe.conf.get("openai_model")
+        profile["model"]
+        or frappe.conf.get("openai_model")
         or os.environ.get("OPENAI_MODEL")
         or "gpt-6.2-astra"
     )
     knowledge = get_assistant_knowledge(page["language"], page["route"])
     live_catalog = _live_public_catalog_context(message)
-    instructions = (EGID_ASSISTANT_INSTRUCTIONS + "\n\nAPPROVED EGID KNOWLEDGE BASE:\n" + knowledge
-                   + "\n\n" + live_catalog)
+    instructions = _instructions(profile, knowledge, page["language"], is_private) + "\n\n" + live_catalog
     # GPT-6.2 appends top-level instructions after input. Keep EGID policy and
     # curated knowledge in the first developer item so they remain the stable
     # instruction prefix ahead of all user-controlled conversation content.
@@ -367,15 +425,23 @@ def ask(message, history=None, page_context=None):
     }
 
 @frappe.whitelist(methods=["POST"])
-def ask_gemini(message, history=None, page_context=None):
+def ask_gemini(message, history=None, page_context=None, assistant=None):
     """Authenticated Gemini assistant; provider credentials remain server-side."""
+    _forget_question()
     access_error = _require_internal_assistant_access()
     if access_error:
         return access_error
+    profile = _profile("Gemini", assistant)
+    if not profile:
+        return _not_enabled()
 
     message = _clean_message(message, _("Message"), MAX_MESSAGE_CHARS)
-    history_items = _load_history(history)
+    is_private = _private_words()
+    history_items = _load_history(history, is_private)
     page = _load_page_context(page_context)
+    refused = _refused(message, history_items, is_private)
+    if refused:
+        return refused
     cache = frappe.cache()
     throttle_key = "egid_gemini_cooldown:" + frappe.session.user
     if cache.get_value(throttle_key):
@@ -385,7 +451,7 @@ def ask_gemini(message, history=None, page_context=None):
             429,
         )
     cache.set_value(throttle_key, "1", expires_in_sec=3)
-    if _daily_questions_used():
+    if _daily_questions_used(profile):
         return _assistant_error("daily_limit", _("You have used all your assistant questions for today."), 429)
 
     api_key = frappe.conf.get("gemini_api_key") or os.environ.get("GEMINI_API_KEY")
@@ -397,7 +463,8 @@ def ask_gemini(message, history=None, page_context=None):
         )
 
     model = (
-        frappe.conf.get("gemini_model")
+        profile["model"]
+        or frappe.conf.get("gemini_model")
         or os.environ.get("GEMINI_MODEL")
         or "gemini-3.5-flash-lite"
     )
@@ -409,7 +476,7 @@ def ask_gemini(message, history=None, page_context=None):
         )
 
     knowledge = get_assistant_knowledge(page["language"], page["route"])
-    system_instruction = EGID_ASSISTANT_INSTRUCTIONS + "\n\nAPPROVED EGID KNOWLEDGE BASE:\n" + knowledge
+    system_instruction = _instructions(profile, knowledge, page["language"], is_private)
     contents = []
     for item in history_items:
         contents.append({

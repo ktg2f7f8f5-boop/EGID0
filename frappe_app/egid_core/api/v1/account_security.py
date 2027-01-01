@@ -9,10 +9,11 @@ from frappe.rate_limiter import rate_limit
 from egid_core.account_phone import normalize_phone
 
 CODE_SECONDS = 600
+TICKET_SECONDS = 8 * 86400  # longer than a failed job stays in the queue
 MAX_TRIES = 5
 CODES_PER_HOUR = 3
 # Staff accounts reset by email only: a stolen SIM card must never open an internal account.
-PHONE_ROLES = {"EGID Client", "EGID Expert"}
+PHONE_ROLES = {"EGID Client", "EGID Expert", "EGID Company"}
 STAFF_ROLES = (
     "System Manager", "EGID Owner", "EGID Finance Officer", "EGID Project Manager", "EGID Verification Officer",
     "EGID Brokerage Officer", "EGID Consultant", "EGID Read Only Auditor", "EGID AI Operations Manager", "EGID AI Agent Supervisor",
@@ -45,7 +46,9 @@ def _account(phone):
     if len(names) != 1:
         return None
     roles = set(frappe.get_roles(names[0]))
-    return names[0] if roles & PHONE_ROLES and not roles & set(STAFF_ROLES) else None
+    from egid_core.security import INTERNAL_ACTOR_ROLES
+
+    return names[0] if roles & PHONE_ROLES and not roles & {*STAFF_ROLES, *INTERNAL_ACTOR_ROLES} else None
 
 
 @frappe.whitelist(allow_guest=True)
@@ -63,11 +66,14 @@ def request_phone_code(phone):
     if not _sms_ready():
         frappe.throw(_("Recovery by phone is not active yet. Use your email or contact EGID."))
     if _count(f"egid:phone-recovery-sent:{phone}", 3600) <= CODES_PER_HOUR:
-        frappe.enqueue(send_phone_code, queue="short", phone=phone)
+        frappe.enqueue(send_phone_code, queue="short", phone=phone, ticket=frappe.generate_hash())
     return {"message": _("If this phone belongs to an account, a code was sent to it. The code works for 10 minutes.")}
 
 
-def send_phone_code(phone):
+def send_phone_code(phone, ticket):
+    """One message for each request. A job that runs again, after a crash or by hand, finds its ticket used; the person asks again."""
+    if not frappe.cache.set(frappe.cache.make_key(f"egid:phone-code-ticket:{ticket}"), 1, nx=True, ex=TICKET_SECONDS):
+        return
     user = _account(phone)
     if not user:
         return
@@ -148,12 +154,12 @@ RECOVERY_CODES = 8
 
 def _forget_authenticator(user):
     """The next sign-in sends a new setup code to the account's own email. Every open session ends."""
-    from frappe.sessions import clear_sessions
+    from egid_core.account_sessions import end_sessions
     from frappe.twofactor import clear_default
 
     clear_default(user + "_otplogin")
     clear_default(user + "_otpsecret")
-    clear_sessions(user=user, force=True)
+    end_sessions(user)
 
 
 def _log(user, field, before, after, reason=False):
@@ -175,6 +181,9 @@ def create_recovery_codes():
     user = frappe.session.user
     if user in ("Guest", "Administrator") or not two_factor_is_enabled(user):
         frappe.throw(_("Two-step sign-in is not active for your account."), frappe.PermissionError)
+    from egid_core.owner_identity import two_step_kept
+
+    two_step_kept(user)
     codes = [secrets.token_hex(8) for _index in range(RECOVERY_CODES)]
     set_default(user + "_recovery", frappe.as_json([_recovery_hash(user, code) for code in codes]))
     frappe.get_doc("User", user).add_comment("Info", _("New two-step recovery codes were created."))
@@ -218,8 +227,12 @@ def reset_staff_authenticator(account, reason):
         frappe.throw(_("A reason is required."))
     if account == "administrator" or not frappe.db.exists("User", {"name": account, "enabled": 1, "user_type": "System User"}):
         frappe.throw(_("Enter the email of an active staff account."))
+    from egid_core.owner_identity import two_step_kept
+    from egid_core.role_grants import stop
     from frappe.twofactor import clear_default
 
+    two_step_kept(account)
+    stop(account, "The second sign-in step was taken away by somebody else")
     clear_default(account + "_recovery")
     _forget_authenticator(account)
     frappe.get_doc("User", account).add_comment("Info", _("The authenticator was reset by {0}. Reason: {1}").format(actor, frappe.utils.escape_html(reason)))

@@ -5,8 +5,12 @@ import frappe
 from frappe import _
 from frappe.utils import getdate, today
 
+from egid_core.control_center import pauses, waited
+from egid_core.governance import _plain
 from egid_core.egid_projects.project_paths import EXCLUDED_STAGES
 
+# What the officer confirmed when a step was finished.
+FACTS = ("milestone_title", "title_en", "lifecycle_stage", "responsible_user", "planned_start", "started_on", "target_date", "completed_on", "completed_by", "planned_cost", "delay_reason")
 FINISHED = ("Completed", "Cancelled", "Archived")
 STEP_CODE = re.compile(r"S(\d+)")
 STOP_INPUT = ("cause", "reason", "responsible_party", "responsible_name", "required_action",
@@ -90,7 +94,7 @@ def _check_schedule(row, old):
     if postponed and (not reason or reason == (old.delay_reason or "").strip()):
         frappe.throw(_("Record a new delay reason before moving the date of step {0}.").format(row.step_code))
     finished_late = row.status == "Completed" and old.status != "Completed" and row.target_date \
-        and getdate(row.completed_on) > getdate(row.target_date)
+        and getdate(row.completed_on) > waited(row.target_date, pauses("Projects"), row.creation)
     if finished_late and not reason:
         frappe.throw(_("Step {0} ended after its date. Record the delay reason.").format(row.step_code))
 
@@ -105,6 +109,8 @@ def _check_milestones(doc, previous):
     for row in doc.milestones or []:
         old = old_rows.get(row.name)
         _check_schedule(row, old)
+        if old and old.status == "Completed" and not by_flow and any(_plain(row, row.meta.get_field(field)) != _plain(old, row.meta.get_field(field)) for field in FACTS):
+            frappe.throw(_("Step {0} is finished and confirmed. Only its note and its actual cost can still change.").format(row.step_code), frappe.PermissionError)
         if not old and row.status not in ("Not Started", "Deferred"):
             frappe.throw(_("A new step always starts as Not Started."), frappe.PermissionError)
         if old and not by_flow and (
@@ -139,6 +145,12 @@ def _check_stops(doc, previous):
     open_rows = [] if doc.project_status in FINISHED else [row for row in doc.stop_reasons or [] if not row.ended_on]
     doc.open_stops = len(open_rows)
     doc.stop_review_date = min((getdate(row.review_date) for row in open_rows), default=None)
+
+
+def _check_client(doc, previous):
+    """Whoever is written here sees the whole project. Once work has started, only the owner hands it to another account."""
+    if previous and previous.client_user and doc.client_user != previous.client_user and previous.project_status not in ("Draft", "Under Review") and not frappe.flags.egid_project_client_action:
+        frappe.throw(_("This project already belongs to a client account. Only the owner can hand it to another one."), frappe.PermissionError)
 
 
 def _check_links(doc, previous):
@@ -201,6 +213,7 @@ def _check_progress(doc, previous, stage_order):
 def validate(doc, previous, stage_order):
     assign_step_codes(doc)
     _check_step_graph(doc)
+    _check_client(doc, previous)
     _check_links(doc, previous)
     _check_milestones(doc, previous)
     _check_progress(doc, previous, stage_order)

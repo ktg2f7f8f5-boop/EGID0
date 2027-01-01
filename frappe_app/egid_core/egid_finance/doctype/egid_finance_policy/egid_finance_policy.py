@@ -7,6 +7,13 @@ class EGIDFinancePolicy(Document):
     def validate(self):
         from egid_core.security import require_system_manager
         require_system_manager("finance_policy_document_governance")
+        previous = self.get_doc_before_save() if not self.is_new() else None
+        if not frappe.flags.egid_finance_policy_action:
+            decided = {"status": previous.status if previous else "Draft", "approved_by": previous.approved_by if previous else None, "approved_on": previous.approved_on if previous else None}
+            if any(self.has_value_changed(field) if previous else self.get(field) for field in ("approved_by", "approved_on")) or self.status != decided["status"]:
+                frappe.throw(_("A policy is approved or retired only by its own step, and by another administrator."), frappe.PermissionError)
+        if previous and previous.status == "Retired":
+            frappe.throw(_("A retired policy cannot change. Write a new version."))
         if not self.policy_code or not self.policy_name:
             frappe.throw(_("يلزم تحديد رمز السياسة واسمها."))
         if not self.policy_version or self.policy_version < 1:
@@ -33,7 +40,6 @@ class EGIDFinancePolicy(Document):
                 frappe.throw(_("اعتماد السياسة يتم حصرياً من إجراء الاعتماد المعتمد."))
             self._validate_no_approved_overlap()
 
-        previous = self.get_doc_before_save() if not self.is_new() else None
         if previous and previous.status == "Approved":
             immutable_fields = (
                 "policy_code", "policy_name", "policy_version", "policy_basis",

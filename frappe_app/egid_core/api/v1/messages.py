@@ -3,6 +3,7 @@ import frappe
 from frappe import _
 from frappe.utils import now_datetime
 
+from egid_core.contact_filter import blocked_answer, find_contacts, refuse_contacts
 from egid_core.workflow_flags import preserve_workflow_flags
 
 DOCTYPE = "EGID Request Message"
@@ -55,9 +56,9 @@ def _require_approver(action):
 
 
 def _own_request(service_request, action):
-    from egid_core.security import require_egid_client
+    from egid_core.security import require_requester
 
-    user = require_egid_client(action)
+    user = require_requester(action)
     row = frappe.db.get_value("EGID Service Request", str(service_request or ""), ["requested_by", "status"], as_dict=True)
     if not row or (row.requested_by != user and not _company_reply(user, row.requested_by)):
         frappe.throw(_("This request was not found in your account."), frappe.PermissionError)
@@ -77,11 +78,11 @@ def get_messages(service_request):
     _own_request(service_request, "request_messages_read")
     rows = frappe.get_all(
         DOCTYPE,
-        filters={"service_request": service_request},
+        filters={"service_request": service_request, "status": ["!=", "Blocked"]},
         or_filters=[["kind", "=", "Client Message"], ["status", "=", "Sent"]],
         fields=["kind", "body", "creation", "sent_on"], limit=200,
     )
-    messages = [{"from_egid": row.kind == "Official Reply", "body": row.body, "sent_on": row.sent_on or row.creation} for row in rows]
+    messages = [{"from_egid": row.kind != "Client Message", "from_company": row.kind == "Company Reply", "body": row.body, "sent_on": row.sent_on or row.creation} for row in rows]
     return {"messages": sorted(messages, key=lambda row: row["sent_on"])}
 
 
@@ -92,9 +93,16 @@ def send_message(service_request, body):
     user, status = _own_request(service_request, "request_message_send")
     if status in CLOSED:
         frappe.throw(_("This request is closed. Send a new request instead."))
+    from egid_core.control_center import require_messages
+    require_messages(frappe.db.get_value("EGID Service Request", service_request, "request_type"))
     text = _text(body)
     limit_submissions("request_message")
-    return _save(frappe.new_doc(DOCTYPE), service_request=service_request, kind="Client Message", status="New", body=text, author=user)
+    earlier = frappe.get_all(DOCTYPE, {"service_request": service_request, "author": user, "kind": "Client Message"}, pluck="body",
+                             order_by="creation desc", limit=2)
+    found = find_contacts(text, earlier[::-1])
+    saved = _save(frappe.new_doc(DOCTYPE), service_request=service_request, kind="Client Message", status="Blocked" if found else "New",
+                  body=text, author=user, blocked_for=", ".join(found) or None)
+    return {**saved, **(blocked_answer(found) if found else {})}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -103,11 +111,19 @@ def mark_read(name):
     return _save(_load(name, "New", kind="Client Message"), status="Read")
 
 
+def _company_words(service_request):
+    """Names and emails of the companies assigned to a request: they stay with EGID."""
+    companies = frappe.get_all("EGID Company Assignment", {"service_request": service_request}, pluck="partner_company")
+    rows = frappe.get_all("EGID Partner Company", {"name": ["in", companies or [""]]}, ["company_name", "representative_name", "representative_email"])
+    return [word for row in rows for word in row.values() if word]
+
+
 @frappe.whitelist(methods=["POST"])
 def write_reply(service_request, body, name=None):
     """Create a draft reply, or let its author correct a draft or a rejected one."""
     user = _require_writer("official_reply_write")
     text = _text(body)
+    refuse_contacts(text, _company_words(service_request))
     if name:
         doc = _load(name, "Draft", "Rejected")
         if doc.author != user or doc.service_request != service_request:

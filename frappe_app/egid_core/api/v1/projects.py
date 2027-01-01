@@ -284,17 +284,19 @@ def approved_financials(request_names):
         fields=[
             "name", "consultation_fee_amount", "consultation_fee_currency",
             "consultation_amount_paid", "consultation_remaining_balance",
-            "consultation_payment_status", "consultation_due_date",
+            "consultation_payment_status", "consultation_due_date", "finance_reviewed_on",
         ],
         limit_page_length=50,
     )
+    from egid_core.control_center import pauses, waited
+    periods = pauses("Consulting and Experts") if rows else []
     return {row.name: {
         "fee_amount": row.consultation_fee_amount,
         "currency": row.consultation_fee_currency,
         "amount_paid": row.consultation_amount_paid,
         "remaining_balance": row.consultation_remaining_balance,
         "payment_state": row.consultation_payment_status,
-        "due_date": row.consultation_due_date,
+        "due_date": waited(row.consultation_due_date, periods, row.get("finance_reviewed_on")),
     } for row in rows}
 
 
@@ -509,6 +511,8 @@ def create_project_from_brokerage_deal(brokerage_deal, project_title, project_ty
     deal = frappe.get_doc("EGID Brokerage Deal", brokerage_deal)
     if deal.status != "Completed":
         frappe.throw(_("لا يمكن إنشاء مشروع تنفيذي من صفقة وساطة قبل إتمامها."))
+    from egid_core.deal_check import require_stands
+    require_stands(deal)
     client = frappe.db.get_value(
         "User", deal.client, ["full_name", "email", "mobile_no"], as_dict=True
     ) or {}
@@ -647,7 +651,10 @@ def assign_project_domain_owner(project, domain, user):
     role, fieldname = assignments[domain]
     if not frappe.db.exists("User", user) or not frappe.db.get_value("User", user, "enabled"):
         frappe.throw(_("المستخدم المحدد غير موجود أو حسابه غير نشط."))
-    if role not in set(frappe.get_roles(user)):
+    from egid_core.security import as_they_are
+    with as_they_are():
+        held = set(frappe.get_roles(user))
+    if role not in held:
         frappe.throw(_("المستخدم لا يحمل الدور المطلوب لهذا الإسناد."))
     doc = _get_project(project)
     setattr(doc, fieldname, user)
@@ -689,6 +696,31 @@ def assign_egid_project_manager(project, project_manager):
         doc.save()
 
     return {"name": doc.name, "project_manager": doc.project_manager}
+
+
+@frappe.whitelist(methods=["POST"])
+def change_project_client(project, client_user, reason):
+    """The owner hands a running project, with its sub-projects, to another client account. The old account stops seeing it at once."""
+    from egid_core.governance import refuse_old_page
+    from egid_core.security import require_owner_approver
+
+    require_owner_approver("project_client_change")
+    reason = str(reason or "").strip()[:500]
+    if not reason:
+        frappe.throw(_("A reason is required."))
+    if not frappe.db.get_value("User", client_user, "enabled") or "EGID Client" not in frappe.get_roles(client_user):
+        frappe.throw(_("Choose an enabled client account."))
+    names, changed = [project], []
+    while names:
+        doc = frappe.get_doc("EGID Project", names.pop(), for_update=True)
+        if not changed:
+            refuse_old_page(doc)
+        doc.client_user, doc.last_status_note = client_user, reason
+        with preserve_workflow_flags("egid_project_client_action"):
+            doc.save(ignore_permissions=True)
+        changed.append(doc.name)
+        names += frappe.get_all("EGID Project", {"parent_project": doc.name}, pluck="name", limit=0)
+    return {"project": project, "client_user": client_user, "changed": changed}
 
 
 MILESTONE_ROLES = {

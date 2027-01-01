@@ -88,7 +88,7 @@ def list_published(start=0, page_length=20, city=None, asset_type=None, governor
             "cad_transformed_vertices_json", "cad_map_vertices_json",
             "verification_status", "publication_status", "modified",
         ],
-        order_by="modified desc",
+        order_by="modified desc, name desc",
         start=start,
         page_length=page_length,
     )
@@ -342,9 +342,9 @@ def submit_inquiry(asset, subject, contact_name, contact_phone, contact_email=No
                    contact_data_consent=0, inquiry_kind="Inquiry", preferred_date=None,
                    preferred_contact_window="Flexible"):
     from egid_core.security import limit_submissions, require_egid_client
-    from egid_core.control_center import require_open
+    from egid_core.control_center import inquiry_sections, require_open
     require_egid_client("industrial_asset_inquiry_submission")
-    require_open("Opportunities")
+    require_open(*inquiry_sections(inquiry_kind))
     limit_submissions("inquiry")
     if str(contact_data_consent).lower() not in ("1", "true", "yes"):
         frappe.throw(_("Consent to store contact details is required before submitting an inquiry."))

@@ -1,0 +1,147 @@
+{
+ "doctype": "DocType",
+ "name": "EGID Customer Request",
+ "module": "EGID Finance",
+ "custom": 0,
+ "istable": 0,
+ "track_changes": 1,
+ "autoname": "format:EGID-CUS-{#####}",
+ "title_field": "customer_name",
+ "show_title_field_in_link": 1,
+ "search_fields": "client_user,status",
+ "fields": [
+  {
+   "fieldname": "customer_name",
+   "label": "Customer Name",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "options": "Draft\nAwaiting Review\nApproved\nRejected",
+   "default": "Draft",
+   "reqd": 1,
+   "in_standard_filter": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "client_user",
+   "label": "Client Account",
+   "fieldtype": "Link",
+   "options": "User",
+   "reqd": 1,
+   "search_index": 1,
+   "in_list_view": 1,
+   "description": "One ERPNext customer for each client. An account alone is not a reason to create one."
+  },
+  {
+   "fieldname": "customer_type",
+   "label": "Customer Type",
+   "fieldtype": "Select",
+   "options": "Company\nIndividual",
+   "default": "Company",
+   "reqd": 1
+  },
+  {
+   "fieldname": "dealing_section",
+   "label": "Commercial Dealing",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "source_type",
+   "label": "Dealing Type",
+   "fieldtype": "Select",
+   "options": "EGID Brokerage Deal\nEGID Service Request\nEGID Project",
+   "reqd": 1
+  },
+  {
+   "fieldname": "source_name",
+   "label": "Dealing",
+   "fieldtype": "Dynamic Link",
+   "options": "source_type",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "The deal, request or project that belongs to this client."
+  },
+  {
+   "fieldname": "accounting_need",
+   "label": "Accounting Need",
+   "fieldtype": "Small Text",
+   "reqd": 1,
+   "description": "What has to be recorded in the accounts, and why now."
+  },
+  {
+   "fieldname": "decision_section",
+   "label": "Decision",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "erpnext_customer",
+   "label": "ERPNext Customer",
+   "fieldtype": "Link",
+   "options": "Customer",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "submitted_by",
+   "label": "Submitted By",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "decided_by",
+   "label": "Decided By",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "decided_on",
+   "label": "Decided On",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "decision_note",
+   "label": "Decision Note",
+   "fieldtype": "Small Text",
+   "read_only": 1,
+   "no_copy": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "EGID Project Manager",
+   "read": 1,
+   "report": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "EGID Finance Officer",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "EGID Owner",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "EGID Read Only Auditor",
+   "read": 1,
+   "report": 1
+  }
+ ]
+}

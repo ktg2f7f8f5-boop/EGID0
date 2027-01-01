@@ -33,12 +33,98 @@ if (!window.egidRecordActions) {
       ${row(`${__("Total")} (${safe(message.currency)})`, bids.map((bid) => number(bid.total)))}
       ${row(__("Duration in Days"), bids.map((bid) => bid.duration_days))}${row(__("Warranty in Months"), bids.map((bid) => bid.warranty_months))}
       ${row(__("Technical Score"), bids.map((bid) => bid.technical_score))}
+      ${bids.some((bid) => bid.changes) ? row(__("Changed after It Was Recorded"), bids.map((bid) => bid.changes ? `<span class="text-danger">${bid.changes} · <bdi>${safe(bid.changed_on)}</bdi></span><br><small>${safe(bid.changed_by)}</small>` : "—")) : ""}
       ${message.items.map((item) => row(`${safe(item.item_code)} · ${safe(item.description)}<br><small>${item.quantity} ${safe(item.unit)}</small>`,
     bids.map((bid) => item.prices[bid.name] ? (item.prices[bid.name] === lowest(item) ? `<b>${number(item.prices[bid.name])} ✓</b>` : number(item.prices[bid.name])) : "—"))).join("")}
       </tbody></table></div><p class="text-muted">${__("✓ marks the lowest price of an item. The score advises only; the manager proposes and the owner decides.")}</p>` });
   });
 
+  // The officer calls a number that was here before the request. The server lists those numbers and checks the choice again.
+  const recordCall = (doc) => frappe.call({ method: "egid_core.api.v1.master_data.trusted_numbers", type: "GET", args: { name: doc.name } }).then(({ message }) => {
+    const numbers = message || [], none = "eval:doc.result=='Number Unreachable'";
+    const dialog = new frappe.ui.Dialog({ title: __("Record the Call"), fields: [
+      { fieldtype: "HTML", options: `<p>${numbers.length ? __("Call one of these numbers. Never call a number that came with the request.") : __("No number was recorded long enough before this request. Record it as an exception.")}</p>
+        <ul>${numbers.map((row) => `<li>${frappe.utils.escape_html(row.person || row.contact)} · <bdi>${frappe.utils.escape_html(row.number)}</bdi></li>`).join("")}</ul>` },
+      pick("result", __("Result"), [...(numbers.length ? ["Confirmed"] : []), "Refused", "Number Unreachable"]),
+      { ...pick("number", __("Recorded Number"), numbers.map((row) => row.number)), reqd: 0, depends_on: "eval:doc.result=='Confirmed'", mandatory_depends_on: "eval:doc.result=='Confirmed'" },
+      field("exception_reason", __("Why the Recorded Number Failed"), "Small Text", { reqd: 0, depends_on: none, mandatory_depends_on: none }),
+      field("exception_evidence", __("Other Evidence"), "Small Text", { reqd: 0, depends_on: none, mandatory_depends_on: none }),
+      field("note", __("Note"), "Small Text")],
+    primary_action_label: __("Save"),
+    primary_action: (values) => frappe.call({ method: "egid_core.api.v1.master_data.review_supplier_change", type: "POST", freeze: true, args: { name: doc.name, ...values } })
+      .then(() => { dialog.hide(); cur_frm.reload_doc(); }) });
+    dialog.show();
+  });
+
+  // Whoever confirms a deal reads the contract and writes down what stands in it. The server compares that with the deal.
+  const compareContract = (doc) => frappe.call({ method: "egid_core.api.v1.brokerage.deal_to_check", type: "GET", args: { name: doc.name } }).then(({ message }) => {
+    const safe = (value) => frappe.utils.escape_html(String(value ?? ""));
+    const lines = [["Client", message.client], ["Industrial Asset", message.industrial_asset], ["Mandate Type", __(message.mandate_type)], ["Completion Asked By", message.requested_by]];
+    const dialog = new frappe.ui.Dialog({ title: __("Compare with the Contract"), fields: [
+      { fieldtype: "HTML", options: `<p>${__("Open the contract, read it, and write what stands in it. Do not copy it from the deal.")}</p>
+        <p><a href="${encodeURI(message.contract_file)}" target="_blank" rel="noopener">${__("Signed Contract")}</a></p>
+        <ul>${lines.map(([title, value]) => `<li>${__(title)}: <bdi>${safe(value)}</bdi></li>`).join("")}</ul>` },
+      field("agreement_reference", __("Agreement Reference"), "Data"), field("amount", __("Amount"), "Float"), { ...CURRENCY, label: __("Currency"), default: "" }],
+    primary_action_label: __("Confirm Deal"),
+    primary_action: (values) => frappe.call({ method: "egid_core.api.v1.brokerage.confirm_deal", type: "POST", freeze: true, args: { name: doc.name, contract_hash: message.contract_hash, egid_seen: `${doc.doctype}|${doc.name}|${doc.modified}`, ...values } })
+      .then(() => { dialog.hide(); cur_frm.reload_doc(); }) });
+    dialog.show();
+  });
+
+  // Both sides of a request in one window. Staff read everything here and pass a waiting message on without leaving it.
+  const followConversation = (request) => {
+    const dialog = new frappe.ui.Dialog({ title: `${__("Follow the Conversation")} · ${request}`, size: "large", fields: [{ fieldname: "thread", fieldtype: "HTML" }] });
+    const safe = (value) => frappe.utils.escape_html(String(value ?? ""));
+    const box = dialog.fields_dict.thread.$wrapper;
+    const load = () => frappe.call({ method: "egid_core.api.v1.partners.get_conversation", type: "GET", args: { service_request: request } }).then(({ message }) => {
+      const open = message.assignments.filter((row) => row.status === "Open");
+      const act = (row, index, action, label) => `<button type="button" class="btn btn-xs btn-default" data-row="${index}" data-act="${action}">${__(label)}</button>`;
+      box.html(`<p class="text-muted">${message.assignments.map((row) => `${safe(row.company)} · ${safe(row.title)} · ${__(row.status)}`).join("<br>") || __("No company is assigned to this request.")}</p>
+        ${message.messages.map((row, index) => `<div style="margin:0 0 8px;padding:10px 12px;border:1px solid ${row.status === "Blocked" ? "var(--red-500)" : "var(--border-color)"};border-radius:10px">
+          <small class="text-muted"><b>${row.side === "Client" ? __("Client") : safe(row.side)}</b> · ${__(row.status)} · <bdi>${safe(String(row.creation).slice(0, 16))}</bdi></small>
+          <div style="white-space:pre-wrap;margin:4px 0">${safe(row.body)}</div>
+          ${row.blocked_for ? `<small class="text-danger">${row.blocked_for.split(", ").map((kind) => __(kind)).join(" · ")}</small>` : ""}
+          ${message.can_pass && row.kind === "From Company" && row.status === "New" ? act(row, index, "client", "Pass to the Client") + " " + act(row, index, "return", "Return to the Company") : ""}
+          ${message.can_pass && row.kind === "Client Message" && ["New", "Read"].includes(row.status) && open.length ? act(row, index, "company", "Pass to the Company") : ""}
+        </div>`).join("") || `<p>${__("No messages yet.")}</p>`}`);
+      const text = (row) => field("body", __("Message Text"), "Text", { default: row.body });
+      const send = (method, args) => frappe.call({ method: "egid_core.api.v1.partners." + method, type: "POST", args, freeze: true }).then(load);
+      box.find("[data-act]").on("click", (event) => {
+        const { act: action, row: index } = event.currentTarget.dataset, row = message.messages[Number(index)], name = row.name;
+        if (action === "client") frappe.prompt([text(row)], ({ body }) => send("pass_to_client", { name, body }), __("Pass to the Client"));
+        if (action === "return") frappe.prompt([field("reason", __("Reason"), "Small Text")], ({ reason }) => send("return_to_company", { name, reason }), __("Return to the Company"));
+        if (action === "company") frappe.prompt([pick("assignment", __("Company Assignment"), open.map((item) => ({ value: item.name, label: `${item.company} · ${item.title}` })), { default: open[0].name }), text(row)],
+          ({ assignment, body }) => send("pass_to_company", { name, assignment, body }), __("Pass to the Company"));
+      });
+    });
+    dialog.show();
+    load();
+  };
+  const FOLLOWERS = [...MANAGER, ...BROKER, ...OWNER, ...VERIFIER, "EGID Read Only Auditor"];
+
+  // Assistants, agents and ready answers share the same steps: prepare, enable, stop, replace.
+  const AI_MANAGER = ["EGID AI Operations Manager"], AI_STAFF = [...AI_MANAGER, "EGID AI Agent Supervisor"];
+  const aiSteps = (doctype, copied) => [
+    { label: "Submit for Approval", method: "ai_team.submit_record", roles: AI_MANAGER, args: { doctype }, when: (doc) => ["Draft", "Returned", "Disabled"].includes(doc.status) },
+    { label: "Decide", method: "ai_team.decide_record", roles: OWNER, args: { doctype }, when: (doc) => doc.status === "Awaiting Approval",
+      fields: () => [pick("decision", "Decision", ["Enabled", "Returned"]), field("note", "Note", "Small Text", optional)] },
+    { label: "Disable", method: "ai_team.disable_record", roles: [...OWNER, ...AI_STAFF], args: { doctype }, when: (doc) => ["Enabled", "Awaiting Approval"].includes(doc.status),
+      fields: () => [field("note", "Reason", "Small Text")] },
+    { label: "Prepare a Replacement", roles: AI_MANAGER, when: (doc) => doc.status === "Enabled",
+      run: (doc) => frappe.new_doc(doctype, { ...Object.fromEntries(copied.map((name) => [name, doc[name]])), replaces: doc.name }) },
+  ];
+  // One question to an enabled assistant. A draft never sends anything to an outside engine.
+  const tryAssistant = (doc) => frappe.prompt([{ ...field("message", "Question", "Small Text"), label: __("Question") }], ({ message }) => frappe.call({
+    method: `egid_core.api.v1.assistant.${doc.provider === "Gemini" ? "ask_gemini" : "ask"}`, type: "POST", freeze: true, args: { message, assistant: doc.name },
+  }).then(({ message: reply }) => frappe.msgprint({ title: __("Trial Answer"), message: frappe.utils.escape_html(reply.ok ? reply.answer : reply.message).replace(/\n/g, "<br>") })), __("Try It"));
+
   const ACTIONS = {
+    "EGID AI Assistant": [
+      ...aiSteps("EGID AI Assistant", ["title_ar", "title_en", "kind", "provider", "model", "sort_order", "purpose_ar", "purpose_en", "mission", "deliverables",
+        "boundaries", "instructions", "human_manager", "daily_limit", "runtime_agent_id"]),
+      { label: "Try It", roles: AI_STAFF, when: (doc) => doc.provider !== "EGID Knowledge" && doc.status === "Enabled", run: tryAssistant },
+    ],
+    "EGID AI Answer": aiSteps("EGID AI Answer", ["title_ar", "title_en", "audience", "keywords", "answer_ar", "answer_en", "route", "sort_order"]),
     "EGID Asset Inquiry": [
       { label: "Open Brokerage Case", method: "brokerage.open_case_from_inquiry", roles: BROKER, key: "inquiry", opens: "EGID Brokerage Case",
         fields: () => [pick("request_type", "Request Type", ["Purchase", "Sale", "Lease", "Investment"])] },
@@ -50,7 +136,7 @@ if (!window.egidRecordActions) {
         fields: () => [field("broker", "Assigned Broker", "Link", { options: "User" })] },
       move("brokerage.transition_brokerage_case", BROKER, {
         Qualified: ["On Hold", "Lost"], Assigned: ["Viewing", "Offer", "Negotiation", "On Hold", "Lost"], Viewing: ["Offer", "Negotiation", "On Hold", "Lost"],
-        Offer: ["Negotiation", "Won", "On Hold", "Lost"], Negotiation: ["Won", "On Hold", "Lost"], "On Hold": ["Qualified", "Assigned", "Lost"],
+        Offer: ["Negotiation", "On Hold", "Lost"], Negotiation: ["On Hold", "Lost"], "On Hold": ["Qualified", "Assigned", "Lost"],
       }, [field("transition_notes", "Note", "Small Text", optional)]),
       ...[["New Viewing", "EGID Brokerage Viewing"], ["New Mandate", "EGID Brokerage Mandate"]].map(([label, doctype]) => ({
         label, roles: BROKER, when: (doc) => !["New", "Lost", "On Hold"].includes(doc.status),
@@ -58,7 +144,9 @@ if (!window.egidRecordActions) {
     ],
     "EGID Brokerage Mandate": [
       { label: "Submit for Approval", method: "brokerage.submit_mandate", roles: BROKER, when: (doc) => doc.status === "Draft" },
-      { label: "Approve Mandate", method: "brokerage.approve_mandate", roles: SYSTEM, when: (doc) => doc.status === "Pending Approval" },
+      { label: "Approve Mandate", method: "brokerage.approve_mandate", roles: SYSTEM, sends: (doc) => ({ seen: doc.modified }), when: (doc) => doc.status === "Pending Approval" },
+      { label: "Return to Draft", method: "brokerage.return_mandate", roles: [...BROKER, ...SYSTEM], when: (doc) => doc.status === "Pending Approval",
+        fields: () => [field("note", "Reason", "Small Text")] },
       { label: "New Offer", roles: BROKER, when: (doc) => doc.status === "Active",
         run: (doc) => frappe.new_doc("EGID Brokerage Offer", { brokerage_case: doc.brokerage_case, mandate: doc.name, industrial_asset: doc.industrial_asset, currency: doc.currency }) },
     ],
@@ -74,9 +162,19 @@ if (!window.egidRecordActions) {
     ],
     "EGID Brokerage Deal": [
       { label: "Complete Deal", method: "brokerage.complete_deal", roles: BROKER, when: (doc) => doc.status === "Pending",
-        fields: () => [field("agreement_reference", "Agreement Reference", "Data")] },
+        fields: () => [field("agreement_reference", "Agreement Reference", "Data"), field("contract_file", "Signed Contract", "Attach")] },
+      { label: "Compare with the Contract", roles: [...OWNER, ...VERIFIER], when: (doc) => doc.status === "Awaiting Contract Check", run: (doc) => compareContract(doc) },
+      { label: "Return Deal", method: "brokerage.return_deal", roles: [...BROKER, ...OWNER, ...VERIFIER], when: (doc) => doc.status === "Awaiting Contract Check",
+        fields: () => [field("note", "Reason", "Small Text")] },
       { label: "Create Project", method: "projects.create_project_from_brokerage_deal", roles: MANAGER, key: "brokerage_deal", opens: "EGID Project",
         when: (doc) => doc.status === "Completed", needs: "EGID Project", fields: project },
+    ],
+    "EGID Report Recipient": [
+      { label: "Decide", method: "report_recipients.decide_recipient", roles: OWNER, when: (doc) => doc.status === "Awaiting Owner", fields: () => [decision, field("note", "Note", "Small Text", optional)] },
+      { label: "End", method: "report_recipients.end_recipient", roles: [...OWNER, ...FINANCE, ...MANAGER, ...BROKER, ...VERIFIER], when: (doc) => ["Awaiting Owner", "Approved"].includes(doc.status), fields: () => [field("reason", "Reason", "Small Text")] },
+    ],
+    "EGID Report Link": [
+      { label: "Cancel the Link", method: "report_recipients.cancel_link", roles: OWNER, when: (doc) => !doc.cancelled_on },
     ],
     "EGID Brokerage Commission": [
       { label: "Record Settlement", method: "brokerage.record_commission_receipt", roles: FINANCE, key: "commission", when: (doc) => !["Paid", "Waived"].includes(doc.status),
@@ -84,7 +182,26 @@ if (!window.egidRecordActions) {
           field("evidence_file", "Evidence File", "Attach", optional), field("payment_reference", "Payment Reference", "Data", optional),
           field("confirmation_note", "Confirmation Note", "Small Text", optional)] },
     ],
+    "EGID Brokerage Payment Receipt": [
+      ...[["Confirm Settlement", "Reconciled", optional], ["Reject Settlement", "Rejected", {}]].map(([label, reconciliation_status, extra]) => ({
+        label, method: "brokerage.reconcile_commission_receipt", roles: FINANCE, args: { reconciliation_status }, when: (doc) => doc.reconciliation_status === "Pending Reconciliation",
+        fields: () => [field("reconciliation_note", "Note", "Small Text", extra)] })),
+      { label: "Owner Decision", method: "brokerage.review_commission_receipt_owner_approval", roles: OWNER,
+        when: (doc) => doc.reconciliation_status === "Reconciled" && doc.owner_approval_status === "Pending Owner Approval",
+        fields: () => [decision, field("approval_note", "Note", "Small Text", optional)] },
+    ],
+    "EGID Industrial Asset": [
+      { label: "Pause Publication", method: "assets.pause_asset_publication", roles: VERIFIER, key: "asset", when: (doc) => doc.publication_status === "Published",
+        fields: () => [field("reason", "Reason", "Small Text")] },
+    ],
     "EGID Service Request": [
+      { label: "Follow the Conversation", roles: FOLLOWERS, run: (doc) => followConversation(doc.name) },
+      { label: "Assign to a Company", method: "partners.assign_request", roles: MANAGER, key: "service_request", opens: "EGID Company Assignment",
+        when: (doc) => !["Completed", "Closed", "Rejected", "Excluded", "Cancelled"].includes(doc.status),
+        fields: (doc) => [field("partner_company", "Company", "Link", { options: "EGID Partner Company", get_query: () => ({ filters: { status: "Active" } }), ...optional,
+          description: __("Leave it empty to use the supplier of the requested product.") }),
+        field("title", "Title for the Company", "Data", { default: doc.subject }), field("brief", "What the Company Sees", "Text", { default: doc.request_details,
+          description: __("Write the need only. The client's name, phone, email and address stay with EGID.") })] },
       { ...move("requests.transition_service_request", [...MANAGER, ...SYSTEM], {}), when: (doc) => !["Closed", "Rejected"].includes(doc.status),
         fields: () => [pick("status", "Status", ["Under Review", "Contacting", "Qualified", "Assigned", "In Progress", "Completed", "Closed", "Rejected"]),
           field("assigned_to", "Assigned To", "Link", { options: "User", ...optional })] },
@@ -147,6 +264,10 @@ if (!window.egidRecordActions) {
         fields: (doc) => [pick("availability_status", "Availability", frappe.meta.get_docfield("EGID Service Catalog Item", "availability_status").options, { default: doc.availability_status }),
           field("reason", "Reason", "Small Text", optional)] },
     ],
+    "EGID Project": [
+      { label: "Change Client Account", method: "projects.change_project_client", roles: OWNER, key: "project", when: (doc) => doc.client_user && !["Draft", "Under Review", "Archived"].includes(doc.project_status),
+        fields: () => [field("client_user", "Client Account", "Link", { options: "User" }), field("reason", "Reason", "Small Text")] },
+    ],
     "EGID Finance Policy": [
       { label: "Approve", method: "finance.approve_finance_policy", roles: SYSTEM, when: (doc) => doc.status === "Draft" },
       { label: "Retire", method: "finance.retire_finance_policy", roles: SYSTEM, when: (doc) => doc.status === "Approved" },
@@ -181,6 +302,93 @@ if (!window.egidRecordActions) {
       submit("EGID Handover Certificate", ["Draft", "Returned"]),
       { label: "Decide Handover", method: "contracting.decide_handover", roles: OWNER, when: (doc) => doc.status === "Awaiting Owner", fields: ruling },
     ],
+    "EGID Partner Company": [
+      { label: "Submit for Approval", method: "partners.submit_company", roles: MANAGER, when: (doc) => ["Draft", "Rejected", "Suspended"].includes(doc.status) },
+      { label: "Review Company", method: "partners.review_company", roles: VERIFIER, when: (doc) => doc.status === "Awaiting Review",
+        fields: () => [pick("decision", "Decision", ["Active", "Rejected"]), field("note", "Note", "Small Text")] },
+      { label: "Suspend", method: "partners.suspend_company", roles: MANAGER, when: (doc) => doc.status === "Active", fields: () => [field("note", "Reason", "Small Text")] },
+    ],
+    "EGID Company Assignment": [
+      { label: "Submit for Approval", method: "partners.submit_assignment", roles: MANAGER, when: (doc) => ["Draft", "Returned"].includes(doc.status) },
+      { label: "Decide Assignment", method: "partners.decide_assignment", roles: [...OWNER, ...MANAGER], when: (doc) => doc.status === "Awaiting Approval", fields: ruling },
+      { label: "Write to the Company", method: "partners.write_to_company", roles: [...MANAGER, ...BROKER], when: (doc) => doc.status === "Open",
+        fields: () => [field("body", "Message Text", "Text")] },
+      { label: "Follow the Conversation", roles: FOLLOWERS, run: (doc) => followConversation(doc.service_request) },
+      { label: "Close Assignment", method: "partners.close_assignment", roles: MANAGER, when: (doc) => doc.status === "Open", fields: () => [field("note", "Reason", "Small Text")] },
+    ],
+    "EGID Company Message": [
+      { label: "Pass to the Client", method: "partners.pass_to_client", roles: [...MANAGER, ...BROKER], when: (doc) => doc.kind === "From Company" && doc.status === "New",
+        fields: (doc) => [field("body", "Message Text", "Text", { default: doc.body })] },
+      { label: "Return to the Company", method: "partners.return_to_company", roles: [...MANAGER, ...BROKER], when: (doc) => doc.kind === "From Company" && doc.status === "New",
+        fields: () => [field("reason", "Reason", "Small Text")] },
+    ],
+    "EGID Request Message": [
+      { label: "Pass to the Company", method: "partners.pass_to_company", roles: [...MANAGER, ...BROKER], when: (doc) => doc.kind === "Client Message" && ["New", "Read"].includes(doc.status),
+        fields: (doc) => [field("assignment", "Company Assignment", "Link", { options: "EGID Company Assignment",
+          get_query: () => ({ filters: { service_request: doc.service_request, status: "Open" } }) }), field("body", "Message Text", "Text", { default: doc.body })] },
+    ],
+    "EGID Customer Request": [
+      { label: "Submit for Approval", method: "master_data.submit_customer", roles: MANAGER, when: (doc) => ["Draft", "Rejected"].includes(doc.status) },
+      { label: "Decide", method: "master_data.decide_customer", roles: FINANCE, when: (doc) => doc.status === "Awaiting Review",
+        fields: (doc) => [decision, field("note", "Note", "Small Text"),
+          field("existing_customer", "Existing Customer", "Link", { options: "Customer", ...optional, description: __("Choose it when this client is already an ERPNext customer."),
+            get_query: () => ({ filters: { customer_name: ["like", `%${doc.customer_name}%`] } }) }),
+          field("not_the_same", "A customer with the same name is someone else", "Check", optional)] },
+    ],
+    "EGID Supplier Change": [
+      { label: "Submit for Approval", method: "master_data.submit_supplier_change", roles: FINANCE, when: (doc) => doc.status === "Draft" },
+      { label: "Record the Call", roles: VERIFIER, when: (doc) => doc.status === "Awaiting Review", run: recordCall },
+      { label: "Decide Exception", method: "master_data.confirm_supplier_exception", roles: MANAGER, when: (doc) => doc.status === "Awaiting Second Review",
+        fields: () => [decision, field("note", "Note", "Small Text")] },
+      { label: "Decide", method: "master_data.decide_supplier_change", roles: OWNER, when: (doc) => doc.status === "Awaiting Owner",
+        fields: () => [decision, field("note", "Note", "Small Text")] },
+    ],
+    "EGID Supplier Payment": [
+      { label: "Submit for Approval", method: "supplier_payments.submit_supplier_payment", roles: FINANCE, when: (doc) => doc.status === "Draft" },
+      { label: "Review", method: "supplier_payments.review_supplier_payment", roles: FINANCE,
+        when: (doc) => doc.status === "Awaiting Review" && ![doc.owner, doc.submitted_by].includes(frappe.session.user),
+        fields: () => [decision, field("note", "Note", "Small Text")] },
+      { label: "Decide", method: "supplier_payments.decide_supplier_payment", roles: OWNER, when: (doc) => doc.status === "Awaiting Owner",
+        fields: () => [decision, field("note", "Note", "Small Text")] },
+      { label: "Pay Now", method: "supplier_payments.pay_supplier", roles: FINANCE, when: (doc) => doc.status === "Approved" },
+      { label: "Withdraw", method: "supplier_payments.withdraw_supplier_payment", roles: FINANCE, when: (doc) => ["Awaiting Review", "Awaiting Owner", "Approved"].includes(doc.status),
+        fields: () => [field("note", "Note", "Small Text")] },
+      { label: "Reverse Payment", method: "supplier_payments.reverse_supplier_payment", roles: OWNER, when: (doc) => doc.status === "Paid",
+        fields: () => [field("note", "Note", "Small Text")] },
+    ],
+    "EGID Payment Release": [
+      { label: "Submit for Approval", method: "payment_releases.submit_payment_release", roles: FINANCE, when: (doc) => doc.status === "Draft" },
+      { label: "Review", method: "payment_releases.review_payment_release", roles: FINANCE,
+        when: (doc) => doc.status === "Awaiting Review" && ![doc.owner, doc.submitted_by].includes(frappe.session.user),
+        fields: () => [decision, field("note", "Note", "Small Text")] },
+      { label: "Decide", method: "payment_releases.decide_payment_release", roles: OWNER, when: (doc) => doc.status === "Awaiting Owner",
+        fields: () => [decision, field("note", "Note", "Small Text")] },
+      { label: "Pay Now", method: "payment_releases.pay_release", roles: FINANCE, when: (doc) => doc.status === "Approved" },
+      { label: "Withdraw", method: "payment_releases.withdraw_payment_release", roles: FINANCE, when: (doc) => ["Awaiting Review", "Awaiting Owner", "Approved"].includes(doc.status),
+        fields: () => [field("note", "Note", "Small Text")] },
+      { label: "Reverse Payment", method: "payment_releases.reverse_payment_release", roles: OWNER, when: (doc) => doc.status === "Paid",
+        fields: () => [field("note", "Note", "Small Text")] },
+    ],
+    "EGID Money Seat": [
+      { label: "Decide", method: "money_seats.decide_money_seat", roles: OWNER, when: (doc) => doc.status === "Awaiting Owner" && doc.account !== frappe.session.user,
+        fields: () => [pick("decision", "Decision", ["Confirmed", "Rejected"]),
+          field("code", "Code", "Data", { ...optional, description: __("Ask the person for the code by phone or face to face. Do not accept it from anybody else.") }), field("note", "Note", "Small Text")] },
+      { label: "Close", method: "money_seats.close_money_seat", roles: OWNER, when: (doc) => ["Awaiting Owner", "Confirmed"].includes(doc.status),
+        fields: () => [field("note", "Note", "Small Text")] },
+    ],
+    "EGID Role Grant": [
+      { label: "Decide", method: "role_grants.decide_role_grant", roles: OWNER, when: (doc) => doc.status === "Awaiting Owner" && ![doc.account, doc.asked_by].includes(frappe.session.user),
+        fields: () => [pick("decision", "Decision", ["Confirmed", "Refused"]), field("note", "Note", "Small Text")] },
+      { label: "Withdraw", method: "role_grants.withdraw_role_grant", roles: OWNER, when: (doc) => ["Awaiting Owner", "Confirmed"].includes(doc.status),
+        fields: () => [field("note", "Note", "Small Text")] },
+    ],
+    "EGID Company Bank Change": [
+      { label: "Submit for Approval", method: "company_accounts.submit_company_bank_change", roles: FINANCE, when: (doc) => doc.status === "Draft" },
+      { label: "Review", method: "company_accounts.review_company_bank_change", roles: VERIFIER, when: (doc) => doc.status === "Awaiting Review",
+        fields: () => [decision, field("note", "Note", "Small Text")] },
+      { label: "Decide", method: "company_accounts.decide_company_bank_change", roles: OWNER, when: (doc) => doc.status === "Awaiting Owner",
+        fields: () => [decision, field("note", "Note", "Small Text")] },
+    ],
     "EGID Site Item": [
       { label: "Approve Content", method: "site_content.approve_item", roles: OWNER, when: (doc) => doc.review_status === "Under Review" },
     ],
@@ -197,6 +405,24 @@ if (!window.egidRecordActions) {
         fields: () => [field("allow_indexing", "Show in Search Engines", "Check", optional)] });
   }
 
+  const freeLedgers = async (frm) => {
+    if (frm.doc.status !== "Draft" || !frm.doc.company || !FINANCE.some((role) => frappe.user_roles.includes(role))) return;
+    const { message } = await frappe.call({ method: "egid_core.api.v1.company_accounts.free_ledgers", type: "GET", args: { company: frm.doc.company } });
+    frm.fields_dict.use_ledger.set_data(message || []);
+  };
+  frappe.ui.form.on("EGID Payment Release", {
+    setup(frm) {
+      frm.set_query("voucher_no", () => ({ filters: { company: frm.doc.company, docstatus: 0 } }));
+    },
+  });
+  frappe.ui.form.on("EGID Company Bank Change", {
+    setup(frm) {
+      frm.set_query("bank_account", () => ({ filters: { company: frm.doc.company, is_company_account: 1, include_disabled: 1 } }));
+    },
+    refresh: freeLedgers,
+    company: freeLedgers,
+  });
+
   for (const [doctype, actions] of Object.entries(ACTIONS)) {
     frappe.ui.form.on(doctype, {
       refresh(frm) {
@@ -208,7 +434,7 @@ if (!window.egidRecordActions) {
             if (action.run) return action.run(frm.doc);
             const send = (values) => frappe.call({
               method: "egid_core.api.v1." + action.method, type: "POST", freeze: true,
-              args: { [action.key || "name"]: frm.doc.name, ...action.args, ...(action.payload ? { payload: JSON.stringify(values) } : values) },
+              args: { [action.key || "name"]: frm.doc.name, egid_seen: [frm.doctype, frm.doc.name, frm.doc.modified].join("|"), ...action.args, ...action.sends?.(frm.doc), ...(action.payload ? { payload: JSON.stringify(values) } : values) },
               callback: ({ message }) => action.opens && message && message.name ? frappe.set_route("Form", action.opens, message.name) : frm.reload_doc(),
             });
             if (!action.fields) return frappe.confirm(__("{0}?", [__(action.label)]), () => send({}));

@@ -21,7 +21,7 @@
       "fieldname": "request_type",
       "label": "Request Type",
       "fieldtype": "Select",
-      "options": "Service Request\nConsultation\nIndustrial Opportunity\nProduct Quotation\nComplaint\nPersonal Data Request\nExpert or Supplier Application\nPartnership or Investment",
+      "options": "Service Request\nConsultation\nIndustrial Opportunity\nProduct Quotation\nComplaint\nPersonal Data Request\nExpert or Supplier Application\nPartnership or Investment\nContract Manufacturing\nSupply Request",
       "reqd": 1,
       "in_list_view": 1
     },
@@ -37,6 +37,18 @@
       "label": "Requested Service",
       "fieldtype": "Link",
       "options": "EGID Service Catalog Item"
+    },
+    {
+      "fieldname": "site_section",
+      "label": "Site Section",
+      "fieldtype": "Data",
+      "read_only": 1
+    },
+    {
+      "fieldname": "site_item",
+      "label": "Service Listed on the Site",
+      "fieldtype": "Data",
+      "read_only": 1
     },
     {
       "fieldname": "preferred_expert",
@@ -74,6 +86,14 @@
       "label": "Contact Name",
       "fieldtype": "Data",
       "reqd": 1
+    },
+    {
+      "fieldname": "buyer_type",
+      "label": "Requested For",
+      "fieldtype": "Select",
+      "options": "\nIndividual\nCompany",
+      "in_standard_filter": 1,
+      "description": "Company: business to business (B2B). Individual: business to consumer (B2C)."
     },
     {
       "fieldname": "company_name",
@@ -376,6 +396,14 @@
       "permlevel": 2
     },
     {
+      "fieldname": "money_entered_by",
+      "label": "Amount Entered By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "permlevel": 2
+    },
+    {
       "fieldname": "finance_reviewed_by",
       "label": "Finance Reviewed By",
       "fieldtype": "Link",
@@ -437,7 +465,6 @@
       "create": 1,
       "delete": 0,
       "report": 1,
-      "export": 1,
       "share": 1
     },
     {

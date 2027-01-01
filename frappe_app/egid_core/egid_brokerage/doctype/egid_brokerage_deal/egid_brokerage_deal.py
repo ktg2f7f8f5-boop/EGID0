@@ -11,12 +11,20 @@ class EGIDBrokerageDeal(Document):
             frappe.throw(_("An accepted brokerage offer can have only one deal record."))
 
     def validate(self):
+        from egid_core.deal_check import is_checking, keep_steps, require_checker
         from egid_core.security import require_brokerage_operator
-        require_brokerage_operator("brokerage_deal_document_workflow")
+        before = self.get_doc_before_save() if not self.is_new() else None
+        if not is_checking(self, before):
+            require_brokerage_operator("brokerage_deal_document_workflow")
+            if self.status == "Completed" and before and before.status != "Completed":
+                frappe.throw(_("Somebody who did not prepare the deal compares it with the contract and confirms it."), frappe.PermissionError)
+        elif self.status == "Completed":
+            require_checker(before)
+        keep_steps(self, before)
         if self.is_new() and (self.status != "Pending" or self.closed_on):
             frappe.throw(_("New deals must start as Pending and cannot be pre-completed."))
         previous = self.get_doc_before_save() if not self.is_new() else None
-        if previous and any(previous.get(field) != self.get(field) for field in ("status", "closed_on")) and not getattr(frappe.flags, "egid_brokerage_workflow_action", False):
+        if previous and any(map(self.has_value_changed, ("status", "closed_on"))) and not getattr(frappe.flags, "egid_brokerage_workflow_action", False):
             frappe.throw(_("Deal completion and status changes must use the EGID brokerage workflow."))
         mandate = frappe.get_doc("EGID Brokerage Mandate", self.mandate)
         if mandate.brokerage_case != self.brokerage_case:

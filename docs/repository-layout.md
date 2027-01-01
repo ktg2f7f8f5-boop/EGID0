@@ -2,7 +2,7 @@
 
 ## Authority
 - Canonical branch: `EGID-UNIFIED-FRAPPE-CORE`.
-- Current authorized cleanup branch: `chore/frappe-only-repository-cleanup` (PR #104).
+- The cleanup branch of PR #104 is merged. The branch of the current stage is in `docs/stages/RESUME.md`.
 - React/Supabase historical source is isolated in the private archive repository; it is not part of the Frappe branch.
 
 ## Active ownership map

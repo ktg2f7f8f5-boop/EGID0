@@ -1,0 +1,118 @@
+{
+ "doctype": "DocType",
+ "name": "EGID Deal Rule",
+ "module": "EGID Brokerage",
+ "custom": 0,
+ "istable": 0,
+ "track_changes": 1,
+ "autoname": "format:EGID-DRL-{#####}",
+ "title_field": "kind",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "is_submittable": 0,
+ "fields": [
+  {
+   "fieldname": "kind",
+   "label": "Kind",
+   "fieldtype": "Select",
+   "options": "Limit\nSubstitute",
+   "reqd": 1,
+   "in_list_view": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "amount",
+   "label": "Amount",
+   "fieldtype": "Currency",
+   "options": "currency",
+   "in_list_view": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "currency",
+   "label": "Currency",
+   "fieldtype": "Select",
+   "options": "\nEGP\nUSD\nEUR",
+   "in_list_view": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "person",
+   "label": "Substitute",
+   "fieldtype": "Link",
+   "options": "User",
+   "in_list_view": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "effective_from",
+   "label": "Effective From",
+   "fieldtype": "Datetime",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "ended_on",
+   "label": "Ended On",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "end_reason",
+   "label": "Reason for the End",
+   "fieldtype": "Small Text",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "reason",
+   "label": "Reason",
+   "fieldtype": "Small Text",
+   "reqd": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "set_by",
+   "label": "Decided By",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "EGID Owner",
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "report": 1,
+   "permlevel": 0
+  },
+  {
+   "role": "EGID Verification Officer",
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "report": 1,
+   "permlevel": 0
+  },
+  {
+   "role": "EGID Read Only Auditor",
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "report": 1,
+   "permlevel": 0
+  }
+ ]
+}

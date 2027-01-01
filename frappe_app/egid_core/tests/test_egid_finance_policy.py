@@ -75,6 +75,7 @@ class TestEGIDFinancePolicy(FrappeTestCase):
         with (
             patch.dict(frappe.session, {"user": "policy-admin@example.test"}),
             patch("egid_core.security.frappe.get_roles", return_value={"System Manager"}),
+            patch.dict(frappe.flags, {"egid_finance_policy_action": True}),
         ):
             doc = EGIDFinancePolicy({
                 "doctype": "EGID Finance Policy",

@@ -25,7 +25,8 @@ API module: `egid_core.api.v1.brokerage`
 - `approve_mandate`
 - `transition_viewing`
 - `transition_offer`
-- `complete_deal`
+- `complete_deal`: the broker sends the deal with the signed contract. It then waits.
+- `confirm_deal`, `return_deal`: somebody who did not touch the deal compares the contract with it, and confirms or returns it.
 - `issue_commission_invoice`
 - `record_commission_receipt`
 

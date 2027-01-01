@@ -1,0 +1,203 @@
+{
+ "doctype": "DocType",
+ "name": "EGID Report Recipient",
+ "module": "EGID Governance",
+ "custom": 0,
+ "istable": 0,
+ "track_changes": 1,
+ "autoname": "format:EGID-RPR-{#####}",
+ "title_field": "report",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "is_submittable": 0,
+ "in_create": 1,
+ "fields": [
+  {
+   "fieldname": "auto_report",
+   "label": "Scheduled Report",
+   "fieldtype": "Link",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "Auto Email Report",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "report",
+   "label": "Report",
+   "fieldtype": "Link",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "Report",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "recipient",
+   "label": "Recipient",
+   "fieldtype": "Link",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "User",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "Awaiting Owner\nApproved\nRejected\nEnded",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "level",
+   "label": "How Much It Tells",
+   "fieldtype": "Select",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "Ordinary\nMedium\nHigh",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "reason",
+   "label": "Reason",
+   "fieldtype": "Small Text",
+   "read_only": 1,
+   "no_copy": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "days",
+   "label": "Days",
+   "fieldtype": "Int",
+   "read_only": 1,
+   "no_copy": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "digest",
+   "label": "Digest of the Content",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "no_copy": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "requested_by",
+   "label": "Asked By",
+   "fieldtype": "Link",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "User"
+  },
+  {
+   "fieldname": "decided_by",
+   "label": "Decided By",
+   "fieldtype": "Link",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "User"
+  },
+  {
+   "fieldname": "decided_on",
+   "label": "Decided On",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "decision_note",
+   "label": "Decision Note",
+   "fieldtype": "Small Text",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "valid_until",
+   "label": "Valid Until",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "ended_by",
+   "label": "Ended By",
+   "fieldtype": "Link",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "User"
+  },
+  {
+   "fieldname": "ended_on",
+   "label": "Ended On",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "end_reason",
+   "label": "Reason for the End",
+   "fieldtype": "Small Text",
+   "read_only": 1,
+   "no_copy": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "EGID Owner",
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "permlevel": 0,
+   "report": 1
+  },
+  {
+   "role": "EGID Read Only Auditor",
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "permlevel": 0,
+   "report": 1
+  },
+  {
+   "role": "EGID Finance Officer",
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "permlevel": 0,
+   "if_owner": 1
+  },
+  {
+   "role": "EGID Project Manager",
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "permlevel": 0,
+   "if_owner": 1
+  },
+  {
+   "role": "EGID Brokerage Officer",
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "permlevel": 0,
+   "if_owner": 1
+  },
+  {
+   "role": "EGID Verification Officer",
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "permlevel": 0,
+   "if_owner": 1
+  }
+ ]
+}

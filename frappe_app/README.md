@@ -9,16 +9,7 @@ Frappe Desk is the staff/administration interface; Frappe Web Portal is the cust
 
 ## Current implementation status
 
-The app currently contains a first vertical slice, not a complete EGID ERP:
-- EGID Industrial Asset — industrial property records, verification and publication gates.
-- EGID Asset Inquiry — authenticated inquiry linked only to a verified and published asset.
-- Restricted review and brokerage queues.
-- Public catalogue with a safe field projection.
-- Context API for authentication, language and role-derived capabilities.
-- EGID AI Operations Desk page for internal supervision and human review.
-- Authenticated `/egid-portal` route with owner-scoped request/project overview and Arabic/English RTL/LTR switching.
-
-The module directories are architectural scaffolding. They do not claim that all module DocTypes, workflows, permissions, screens or end-to-end business journeys are implemented.
+What exists, with its evidence and what is missing: [`docs/PROJECT_REGISTER.md`](../docs/PROJECT_REGISTER.md) and [`docs/EGID_ACCEPTANCE_REGISTER.md`](../docs/EGID_ACCEPTANCE_REGISTER.md). Nothing was accepted on a running site yet.
 
 All customer and staff UI, web templates, Desk pages, controllers, JavaScript and CSS are part of this Frappe application package. There is no separate root-level frontend.
 
@@ -42,6 +33,6 @@ The app provisions EGID Client, Verification Officer, Brokerage Officer, Project
 
 ## Not production-ready
 
-The repository does not provision a persistent Bench, reverse proxy, backup policy or public live API endpoint. The current browser test covers the implemented portal slice, not the complete EGID business lifecycle. Remaining modules, workflows, document controls, notifications, performance, backup/restore and complete lifecycle acceptance remain release gates.
+The repository does not provision a persistent Bench, reverse proxy, backup policy or public live API endpoint. What has to happen first is in [`docs/OPERATIONS_RUNBOOK.md`](../docs/OPERATIONS_RUNBOOK.md).
 
 Secrets belong only in private Frappe site configuration or a secret manager. Never commit credentials, session identifiers, runtime bearer tokens or customer data.

@@ -9,18 +9,23 @@
   {
    "fieldname": "section",
    "label": "Site Section",
-   "fieldtype": "Select",
+   "fieldtype": "Data",
    "reqd": 1,
-   "read_only": 1,
    "in_list_view": 1,
    "columns": 2,
-   "options": "Whole Site\nOpportunities\nServices\nConsulting and Experts\nCompany Store\nSupply\nLicences\nProjects\nWorkspace\nDeal Room\nRooms\nFeasibility Calculator\nMessages\nExport and Print\nDirectories and News\nAccount Registration"
+   "read_only_depends_on": "eval:!doc.__islocal"
+  },
+  {
+   "fieldname": "title_ar",
+   "label": "Arabic Name",
+   "fieldtype": "Data",
+   "description": "For a section that you add."
   },
   {
    "fieldname": "status",
    "label": "Status",
    "fieldtype": "Select",
-   "options": "Open\nUnder Maintenance",
+   "options": "Open\nIn Preparation\nComing Soon\nUnder Maintenance",
    "default": "Open",
    "reqd": 1,
    "in_list_view": 1,
@@ -53,7 +58,14 @@
    "fieldname": "closing_reason",
    "label": "Internal Closing Reason",
    "fieldtype": "Small Text",
-   "description": "Staff only. Required to close a section."
+   "description": "Staff only. Required for every change of the state."
+  },
+  {
+   "fieldname": "archived",
+   "label": "Archived",
+   "fieldtype": "Check",
+   "default": "0",
+   "description": "Visitors do not reach the section. Its data stays, and you can bring it back."
   }
  ],
  "permissions": []

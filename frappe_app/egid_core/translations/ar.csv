@@ -926,6 +926,7 @@ Invalid brokerage case status transition.,انتقال حالة الوساطة �
 Invalid content change.,تعديل المحتوى غير صالح.
 Invalid offer status transition.,انتقال حالة العرض غير صالح.
 Invalid request details.,بيانات الطلب غير صحيحة.
+Invalid request.,الطلب غير صالح.
 Invalid requirement details.,بيانات الاحتياج غير صالحة.
 Invalid review queue limit.,حد قائمة المراجعة غير صالح.
 Invalid viewing status transition.,انتقال حالة المعاينة غير صالح.
@@ -1884,7 +1885,6 @@ The settlement receipt commission link changed; reload and retry.,تغيّر ا�
 The signed paper certificate. EGID has no electronic signature yet.,المحضر الورقي الموقّع. لا يوجد توقيع إلكتروني في EGID حتى الآن.
 The stage must be between 1 and {0}.,يجب أن تكون المرحلة بين 1 و{0}.
 The survey and the current licence pass by themselves after their own approval. Enter them here only when they are not applicable.,المراجعة المساحية والتراخيص القائمة تُسجل تلقائيًا بعد اعتمادها. أدخلها هنا فقط لو لا تنطبق.
-The terms of an approved mandate cannot change. Prepare a new mandate.,لا يمكن تغيير شروط تفويض معتمد. جهّز تفويضًا جديدًا.
 The uploaded file exceeds the maximum allowed size of 10 MB.,يتجاوز الملف المرفوع الحد الأقصى المسموح وهو 10 ميجابايت.
 The uploaded file is empty.,الملف المرفوع فارغ.
 "The writer, the reviewer and the approver must be different people.",يجب أن يكون الكاتب والمراجع والمعتمد أشخاصًا مختلفين.
@@ -2126,3 +2126,652 @@ Automated AI programs may not use this site.,غير مسموح لبرامج ال
 "Too many requests. Wait a minute, then try again.",طلبات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.
 API keys are closed on this site.,مفاتيح الربط البرمجي مغلقة على هذا الموقع.
 You have used all your assistant questions for today.,استخدمت كل أسئلة المساعد المتاحة لك اليوم.
+EGID Company Assignment,إسناد طلب لشركة
+Title for the Company,العنوان الظاهر للشركة
+Awaiting Approval,بانتظار الموافقة
+What the Company Sees,ما تراه الشركة
+"Write the need only. The client's name, phone, email and address stay with EGID.",اكتب الاحتياج فقط. اسم العميل وهاتفه وبريده وعنوانه تبقى لدى EGID.
+EGID Partner Company,شركة متعاونة مع EGID
+Services and Products,الخدمات والمنتجات
+Authorized Representative,الممثل المفوض
+Representative Name,اسم الممثل
+Representative Email,بريد الممثل
+The company signs in with this email after the review.,تدخل الشركة بهذا البريد بعد المراجعة.
+Sign-in Account,حساب الدخول
+Company Reply,رد شركة
+Passed On,تم تمريرها
+Blocked Contact Details,بيانات التواصل المحظورة
+EGID Company Message,رسالة شركة
+Company Assignment,إسناد الشركة
+From Company,من الشركة
+To Company,إلى الشركة
+Client Conversation Message,الرسالة في محادثة العميل
+A message on request {0} was blocked: it carried contact details,حُظرت رسالة على الطلب {0} لأنها تحتوي بيانات تواصل
+Repeated attempts to exchange contact details on request {0},محاولات متكررة لتبادل بيانات التواصل على الطلب {0}
+A company replied to your request {0} through EGID.,وصلك رد من شركة على طلبك {0} من خلال EGID.
+A company message on request {0} awaits your review,رسالة شركة على الطلب {0} تنتظر مراجعتك
+Your message on assignment {0} was returned with a reason,أُعيدت رسالتك على الإسناد {0} مع ذكر السبب
+EGID sent you a message on assignment {0}.,أرسلت لك EGID رسالة على الإسناد {0}.
+EGID assigned you a request: {0}.,أسندت إليك EGID طلبًا: {0}.
+Assignment {0} was closed.,أُغلق الإسناد {0}.
+This text names the other side or shows their details. Remove that first.,النص يذكر اسم الطرف الآخر أو بياناته. احذفها أولًا.
+"Your message was not delivered. It contains: {0}. Phone numbers, emails, links and addresses are not allowed in the conversation. EGID was notified.",لم تصل رسالتك لأنها تحتوي: {0}. غير مسموح بتبادل الأرقام أو الإيميلات أو اللينكات أو العناوين داخل المحادثة. تم تنبيه فريق EGID.
+Remove the contact details first: {0},احذف بيانات التواصل أولًا: {0}
+This request is already assigned to this company.,هذا الطلب مسند بالفعل إلى هذه الشركة.
+This email already belongs to another company.,هذا البريد مسجل لشركة أخرى.
+The account is ready. No email was sent; the representative sets a password from “Forgot password” once email works.,الحساب جاهز. لم يُرسل بريد؛ يضبط الممثل كلمة المرور من «نسيت كلمة المرور» بعد تفعيل البريد.
+The company account is not active.,حساب الشركة غير مفعّل.
+This assignment was not found in your account.,لم يُعثر على هذا الإسناد في حسابك.
+This assignment is closed.,هذا الإسناد مغلق.
+Choose an assignment of the same request.,اختر إسنادًا لنفس الطلب.
+This email already belongs to an account of another kind. Use a separate email for the company.,هذا البريد مستخدم لحساب من نوع آخر. استخدم بريدًا مستقلًا للشركة.
+Review Company,مراجعة الشركة
+Decide Assignment,قرار الإسناد
+Write to the Company,كتابة رسالة للشركة
+Close Assignment,إغلاق الإسناد
+Pass to the Client,تمرير إلى العميل
+Return to the Company,إعادة إلى الشركة
+Pass to the Company,تمرير إلى الشركة
+Phone Number,رقم هاتف
+Email Address,بريد إلكتروني
+Link,رابط
+Address,عنوان
+Company assignments,إسنادات الشركات
+Company messages,رسائل الشركات
+Licence Type,نوع الترخيص
+Licence Type (Managed List),نوع الترخيص (من القائمة)
+The list is managed under EGID Classification. A new type needs no programming.,تُدار القائمة من تصنيفات EGID، وإضافة نوع جديد لا تحتاج إلى برمجة.
+Choose a licence type from the list.,اختر نوع الترخيص من القائمة.
+Choose a period of one year or less.,اختر فترة لا تزيد على سنة.
+Complaints received,شكاوى واردة
+Client accounts approved,حسابات عملاء معتمدة
+Opportunities published,فرص منشورة خلال الفترة
+Deals completed,صفقات مكتملة خلال الفترة
+Projects started,مشروعات بدأت
+Projects completed,مشروعات اكتملت
+Handover certificates approved,محاضر تسليم معتمدة
+Expert sessions held,جلسات خبراء تمت
+Messages blocked for contact details,رسائل محظورة لوجود بيانات تواصل
+Commissions paid by clients,عمولات سددها العملاء
+Consultation fees paid by clients,أتعاب استشارات سددها العملاء
+Management Report,تقرير الإدارة العليا
+Print Period Report,طباعة تقرير الفترة
+Period,الفترة
+Activity in the Period,النشاط خلال الفترة
+This Period,هذه الفترة
+Previous Period,الفترة السابقة
+Recorded Money,المبالغ المسجلة
+Nothing recorded,لا يوجد مسجل
+EGID records payments made outside the system. This is not an accounting statement.,تسجل EGID المدفوعات التي تتم خارج المنظومة. هذا ليس بيانًا محاسبيًا.
+Now,الآن
+Count,العدد
+Made on,أُعد في
+From Date,من تاريخ
+To Date,إلى تاريخ
+Allow pop-up windows to print the report.,اسمح بالنوافذ المنبثقة لطباعة التقرير.
+Print,طباعة
+ERPNext Supplier,المورد في ERPNext
+Store and supply requests for this supplier's products are offered to this company.,طلبات المتجر والتوريد لمنتجات هذا المورد تُعرض على هذه الشركة.
+This supplier is already linked to another company.,هذا المورد مرتبط بشركة أخرى.
+Choose the company. No active company is linked to the supplier of this product.,اختر الشركة. لا توجد شركة مفعّلة مرتبطة بمورد هذا المنتج.
+Follow the Conversation,متابعة المحادثة
+No company is assigned to this request.,لا توجد شركة مسندة لهذا الطلب.
+No messages yet.,لا توجد رسائل بعد.
+Assign to a Company,إسناد إلى شركة
+Leave it empty to use the supplier of the requested product.,اتركه فارغًا لاختيار مورد المنتج المطلوب.
+Requested For,الطلب لصالح
+Company: business to business (B2B). Individual: business to consumer (B2C).,شركة: تعامل بين الشركات (B2B). فرد: تعامل مع المستهلك (B2C).
+Supply Request,طلب توريد
+Write the company name.,اكتب اسم الشركة.
+"A company account can ask for a product, a service, supply or contract manufacturing.",حساب الشركة يطلب منتجًا أو خدمة أو توريدًا أو تصنيعًا لدى الغير.
+A company cannot be assigned its own request.,لا يُسند إلى الشركة طلبها هي.
+EGID AI Assistant,مساعد أو وكيل ذكاء اصطناعي
+AI Assistants,المساعدون والوكلاء
+Disabled,معطّل
+Kind,النوع
+Visitor Guide,دليل الزائر
+Personal Assistant,مساعد شخصي
+Engine,المحرك
+EGID Knowledge answers from the ready answers only. The others need a key on the server.,معرفة EGID تجيب من الردود الجاهزة فقط. المحركات الأخرى تحتاج مفتاحاً على الخادم.
+EGID Knowledge,معرفة EGID
+OpenAI,OpenAI
+Gemini,Gemini
+Model Name,اسم الموديل
+Leave it empty to use the model set on the server.,اتركه فارغاً لاستخدام الموديل المضبوط على الخادم.
+Work,العمل
+Arabic Purpose,الغرض بالعربية
+English Purpose,الغرض بالإنجليزية
+Mission,المهمة
+Deliverables,المخرجات
+Boundaries,الحدود
+Extra Instructions,تعليمات إضافية
+"They add to the fixed safety rules and never replace them. Do not write passwords, keys or client data here.",تُضاف إلى قواعد الأمان الثابتة ولا تلغيها. لا تكتب هنا كلمات مرور أو مفاتيح أو بيانات عملاء.
+Control,الرقابة
+Human Manager,المدير البشري
+Required for an outside engine. The person answers for what the assistant writes.,مطلوب للمحرك الخارجي. هذا الشخص مسؤول عما يكتبه المساعد.
+Questions per Person per Day,عدد الأسئلة اليومي لكل شخص
+0 keeps the general limit of the server.,0 يبقي الحد العام للخادم.
+Replaces,يحل محل
+That one stops when this one is enabled.,يتوقف القديم عند تفعيل هذا.
+Agent Service ID,معرّف الوكيل في خدمة الوكلاء
+"The name of this agent on the separate agent service, if it has one.",اسم هذا الوكيل في خدمة الوكلاء المنفصلة إن وجد.
+Who May Use It,من يستخدمه
+Empty means every EGID staff role.,إذا تُركت فارغة يستخدمه كل موظفي EGID.
+EGID AI Answer,رد جاهز
+Shown To,يظهر لـ
+Visitors,الزوار
+Staff,الموظفون
+Visitors and Staff,الزوار والموظفون
+Keywords,كلمات البحث
+"Words of the question in Arabic and English, separated by commas.",كلمات السؤال بالعربية والإنجليزية وبينها فاصلة.
+Arabic Answer,الرد بالعربية
+English Answer,الرد بالإنجليزية
+Page to Open,الصفحة المقترحة
+home,الرئيسية
+opps,الفرص
+services,الخدمات
+projects,المشروعات
+deal,الوساطة
+consult,الاستشارات
+lic,التراخيص
+fin,التمويل
+export,التصدير
+workspace,مساحة العمل
+This text holds a secret key. Keys belong in the server settings only.,هذا النص يحتوي على مفتاح سري. مكان المفاتيح إعدادات الخادم فقط.
+A record cannot replace itself.,لا يمكن للسجل أن يحل محل نفسه.
+"Disable it first, then delete it.",عطّله أولاً ثم احذفه.
+The model name is not valid.,اسم الموديل غير صحيح.
+"The agent service ID may hold small English letters, numbers and _ only.",معرّف الوكيل يقبل حروفاً إنجليزية صغيرة وأرقاماً و_ فقط.
+"Choose EGID staff roles only. Clients, experts and companies cannot use an internal assistant.",اختر أدوار موظفي EGID فقط. العملاء والخبراء والشركات لا يستخدمون المساعد الداخلي.
+The visitor guide answers from the ready answers only.,دليل الزائر يجيب من الردود الجاهزة فقط.
+Write at least one keyword.,اكتب كلمة بحث واحدة على الأقل.
+Choose the human manager first.,اختر المدير البشري أولاً.
+The human manager must be an active account with an AI operations role only.,المدير البشري يجب أن يكون حساباً نشطاً له دور في إدارة الذكاء الاصطناعي فقط.
+Replaced by {0}.,حل محله {0}.
+This agent is not enabled in the assistants list.,هذا الوكيل غير مفعّل في قائمة المساعدين.
+This assistant is not enabled for your account.,هذا المساعد غير مفعّل لحسابك.
+Question,السؤال
+Trial Answer,رد تجريبي
+Try It,جرّبه
+Decide,القرار
+Disable,تعطيل
+Prepare a Replacement,تجهيز بديل
+Stop All Outside Engines,إيقاف كل المحركات الخارجية
+Stopped: {0},تم إيقاف: {0}
+"Your question was not sent. Remove phone numbers, emails, links, addresses and client names, then ask again.",لم يُرسل سؤالك. احذف أرقام الهواتف والإيميلات والروابط والعناوين وأسماء العملاء، ثم اسأل مرة أخرى.
+These words go to an outside engine. Remove contact details and the names of clients and companies first.,هذا النص يخرج إلى محرك خارجي. احذف منه أولًا بيانات التواصل وأسماء العملاء والشركات.
+Your session has ended. Sign in again.,انتهت جلستك. سجّل الدخول مرة أخرى.
+This code was already used. Wait for the next one.,هذا الكود استُخدم من قبل. انتظر الكود التالي.
+"Your permissions changed while this was being saved. Nothing was saved. Open the page again.",تغيّرت صلاحياتك أثناء الحفظ. لم يُحفظ شيء. افتح الصفحة مرة أخرى.
+EGID needs a MariaDB database.,يحتاج نظام EGID إلى قاعدة بيانات MariaDB.
+Accounting Need,الاحتياج المحاسبي
+Applied Bank Account,الحساب البنكي المعتمد
+A cancelled deal cannot be linked.,لا يمكن ربط صفقة ملغاة.
+A customer with the same name is someone else,عميل آخر يحمل الاسم نفسه
+"A customer with this name exists. Choose it, or confirm that it is someone else.",يوجد عميل بهذا الاسم. اختره، أو أكّد أنه شخص آخر.
+An ERPNext customer is created only from an approved EGID Customer Request.,لا يُنشأ عميل في ERPNext إلا من طلب عميل معتمد في EGID.
+Another change for this supplier is waiting: {0}.,يوجد تغيير آخر لهذا المورد قيد الانتظار: {0}.
+As it was when the request was submitted.,كما كانت وقت تقديم الطلب.
+Awaiting Second Review,بانتظار المراجعة الثانية
+Bank Account,حساب بنكي
+Branch Code,رمز الفرع
+Call one of these numbers. Never call a number that came with the request.,اتصل بأحد هذه الأرقام. لا تتصل أبدًا برقم جاء مع الطلب.
+Check with the Supplier,التحقق مع المورد
+Checked Through,طريقة التحقق
+Choose a number that was recorded well before this request.,اختر رقمًا كان مسجلًا قبل هذا الطلب بمدة كافية.
+Choose it when this client is already an ERPNext customer.,اختره إذا كان هذا العميل مسجلًا بالفعل في ERPNext.
+"Choose the deal, request or project that this customer comes from.",اختر الصفقة أو الطلب أو المشروع الذي نشأ عنه هذا العميل.
+Client Account,حساب العميل
+Commercial Dealing,التعامل التجاري
+Customer Name,اسم العميل
+Customer Type,نوع العميل
+Dealing,التعامل
+Dealing Type,نوع التعامل
+Decide Exception,البت في الاستثناء
+EGID Customer Request,طلب إنشاء عميل
+EGID Deal Link,ربط صفقتين
+EGID Supplier Change,تغيير بيانات مورد
+ERPNext Customer,عميل ERPNext
+Existing Customer,عميل مسجل
+Exception,استثناء
+IBAN,رقم الحساب الدولي (IBAN)
+New Data,البيانات الجديدة
+No number was recorded long enough before this request. Record it as an exception.,لا يوجد رقم مسجل قبل هذا الطلب بمدة كافية. سجّله كاستثناء.
+Number Unreachable,الرقم لا يرد
+Old Account Number,رقم الحساب القديم
+Old Bank,البنك القديم
+Old Bank Account,الحساب البنكي القديم
+Old Branch Code,رمز الفرع القديم
+Old Data,البيانات القديمة
+Old IBAN,رقم الحساب الدولي القديم
+Old Tax Number,الرقم الضريبي القديم
+One ERPNext customer for each client. An account alone is not a reason to create one.,عميل واحد في ERPNext لكل عميل. وجود الحساب وحده ليس سببًا لإنشائه.
+Other Evidence,دليل آخر
+Record the Call,تسجيل الاتصال
+Recorded Contact,جهة الاتصال المسجلة
+Recorded Number,الرقم المسجل
+Refused,مرفوض من المورد
+Review Note,ملاحظة المراجعة
+Second Review Note,ملاحظة المراجعة الثانية
+Second Review On,تاريخ المراجعة الثانية
+Second Reviewer,المراجع الثاني
+Supplier data changes,تغييرات بيانات الموردين
+Tax Number,الرقم الضريبي
+The bank and tax data of a supplier change only through an approved EGID Supplier Change.,لا تتغير البيانات البنكية والضريبية للمورد إلا من خلال طلب تغيير معتمد في EGID.
+The client's account is not active.,حساب العميل غير نشط.
+"The deal, request or project that belongs to this client.",الصفقة أو الطلب أو المشروع الخاص بهذا العميل.
+The supplier's data changed after this request. Reject it and write a new one.,تغيرت بيانات المورد بعد هذا الطلب. ارفضه واكتب طلبًا جديدًا.
+These records cannot be merged.,لا يمكن دمج هذين السجلين.
+This client already has an ERPNext customer through {0}.,لهذا العميل عميل مسجل في ERPNext بالفعل من خلال {0}.
+This customer already belongs to another client.,هذا العميل مرتبط بعميل آخر.
+This customer was not found.,هذا العميل غير موجود.
+This deal is already linked.,هذه الصفقة مرتبطة بالفعل.
+This dealing does not belong to the chosen client.,هذا التعامل لا يخص العميل المختار.
+This IBAN is not correct. Check every digit.,رقم الحساب الدولي غير صحيح. راجع كل خانة.
+This record only links the two deals. Neither one changes the other.,هذا السجل يربط الصفقتين فقط، ولا تغيّر إحداهما الأخرى.
+What Changes,ما الذي سيتغير
+"What has to be recorded in the accounts, and why now.",ما الذي يجب تسجيله في الحسابات، ولماذا الآن.
+"Where the supplier's letter is kept. Never write passwords, codes or card numbers here.",مكان حفظ خطاب المورد. لا تكتب هنا كلمات مرور أو رموزًا أو أرقام بطاقات.
+Why the Recorded Number Failed,لماذا لم يفد الرقم المسجل
+Why these two describe the same sale.,لماذا يصف السجلان عملية البيع نفسها.
+"Write the bank, the account name, and the IBAN or the account number.",اكتب البنك واسم الحساب ورقم الحساب الدولي أو رقم الحساب.
+Write the new tax number.,اكتب الرقم الضريبي الجديد.
+Bank,البنك
+Account Number,رقم الحساب
+Brokerage Deal,صفقة وساطة
+Account Name,اسم الحساب
+The account behind this job was stopped.,تم إيقاف الحساب صاحب هذه المهمة.
+This bank account is not an approved account of this supplier.,هذا الحساب البنكي ليس حسابًا معتمدًا لهذا المورد.
+A payment to a supplier needs the supplier and its approved bank account.,الدفع لمورد يحتاج المورد وحسابه البنكي المعتمد.
+EGID Supplier Accounts,حسابات الموردين البنكية
+Never Approved,لم يُعتمد
+Changed After Approval,تغيّر بعد الاعتماد
+Created On,تاريخ الإنشاء
+Supplier bank accounts with no valid approval,حسابات موردين بنكية بلا موافقة سارية
+This API key was taken back. Nothing was saved.,أُلغي مفتاح الـAPI هذا. لم يُحفظ أي شيء.
+EGID Supplier Payment,دفعة لمورد
+Pay From,الدفع من حساب
+Supplier's Approved Account,حساب المورد المعتمد
+Supplier Bank Account,حساب المورد البنكي
+Payment Made By,نفّذ الدفع
+Closing Note,ملاحظة الإغلاق
+Reversed,أُلغي قيده
+Pay Now,ادفع الآن
+Reverse Payment,إلغاء الدفعة
+Supplier payments,دفعات الموردين
+Write an amount above zero.,اكتب مبلغًا أكبر من صفر.
+Choose an open bank account of our own company.,اختر حسابًا بنكيًا مفتوحًا لشركتنا.
+Only payments in the company's currency are supported.,المتاح الدفع بعملة الشركة فقط.
+"Choose a submitted invoice of this supplier and this company, in the company's currency.",اختر فاتورة مرحّلة لهذا المورد وهذه الشركة وبعملة الشركة.
+The amount is more than what is still owed on this invoice.,المبلغ أكبر من المتبقي على هذه الفاتورة.
+There is already a payment for the same paper: {0}.,توجد دفعة لنفس المستند: {0}.
+The supplier's bank account changed after this payment was approved. Withdraw it and write a new one.,تغيّر حساب المورد البنكي بعد اعتماد هذه الدفعة. اسحبها واكتب دفعة جديدة.
+"Only the owner can reverse this payment, in its EGID Supplier Payment.",إلغاء هذه الدفعة للمالك فقط، من سجل دفعة المورد الخاص بها.
+"Money leaves our accounts with this entry, so somebody other than its writer has to submit it.",هذا القيد يُخرج مالًا من حساباتنا، فلا بد أن يرحّله شخص غير كاتبه.
+Pay a supplier through an EGID Supplier Payment. The server writes the payment entry after its approval.,ادفع للمورد من خلال سجل دفعة لمورد. الخادم يكتب سند الدفع بعد الاعتماد.
+EGID Company Bank Change,تغيير حساب بنكي للشركة
+New Account,حساب جديد
+Change Account,تغيير بيانات الحساب
+Confirm Account,تأكيد حساب موجود
+Make Default,جعله الحساب الافتراضي
+Enable Again,إعادة التفعيل
+Delete,حذف
+Default Account,الحساب الافتراضي
+Default Account Before,الحساب الافتراضي السابق
+Existing Ledger,حساب دفتري موجود
+Ledger,الحساب الدفتري
+Leave it empty and the server opens a new ledger after the approval.,اتركه فارغًا وسيفتح الخادم حسابًا دفتريًا جديدًا بعد الاعتماد.
+Old Currency,العملة القديمة
+Old Ledger,الحساب الدفتري القديم
+Was Disabled,كان معطلًا
+Was the Default Account,كان الحساب الافتراضي
+"Where the bank's letter is kept. Never write passwords, codes or card numbers here.",مكان حفظ خطاب البنك. لا تكتب هنا كلمات مرور أو رموزًا أو أرقام بطاقات.
+"Write the bank, the account name, the currency, and the IBAN or the account number.",اكتب البنك واسم الحساب والعملة ورقم الحساب الدولي أو رقم الحساب.
+Another change for this bank account is waiting: {0}.,يوجد طلب آخر لهذا الحساب البنكي قيد الانتظار: {0}.
+Another open bank account has this IBAN.,يوجد حساب بنكي مفتوح آخر بنفس رقم الحساب الدولي.
+"Approved bank accounts name this bank, so its name stays.",توجد حسابات بنكية معتمدة باسم هذا البنك، لذلك لا يتغير اسمه.
+Choose a bank account of this company.,اختر حسابًا بنكيًا لهذه الشركة.
+Choose a bank ledger of this company that no other bank account uses.,اختر حسابًا دفتريًا بنكيًا لهذه الشركة لا يستخدمه حساب بنكي آخر.
+Money moves only through a bank account of ours that the owner approved. See EGID Company Bank Change.,لا تتحرك الأموال إلا من خلال حساب بنكي للشركة اعتمده المالك. راجع سجل تغيير حساب بنكي للشركة.
+Nothing changes. Write the new data.,لا يوجد تغيير. اكتب البيانات الجديدة.
+Only an approved bank account can become the default one.,لا يصبح الحساب البنكي افتراضيًا إلا إذا كان معتمدًا.
+Our own bank accounts change only through an approved EGID Company Bank Change.,لا تتغير حسابات الشركة البنكية إلا من خلال طلب معتمد لتغيير حساب بنكي للشركة.
+The bank account changed after this request. Reject it and write a new one.,تغيّر الحساب البنكي بعد هذا الطلب. ارفضه واكتب طلبًا جديدًا.
+The currency of the ledger is {0}.,عملة الحساب الدفتري هي {0}.
+This bank account is approved already.,هذا الحساب البنكي معتمد بالفعل.
+This bank account is closed.,هذا الحساب البنكي مغلق.
+This bank account is open already.,هذا الحساب البنكي مفتوح بالفعل.
+"This bank account was used, so it stays on file. Ask to disable it.",استُخدم هذا الحساب البنكي، لذلك يبقى محفوظًا. اطلب تعطيله.
+This company has no group for bank ledgers. Choose an existing ledger.,لا توجد لهذه الشركة مجموعة لحسابات البنوك الدفترية. اختر حسابًا دفتريًا موجودًا.
+This is the default bank account already.,هذا هو الحساب البنكي الافتراضي بالفعل.
+Changes to our bank accounts,تغييرات حسابات الشركة البنكية
+Our bank accounts with no valid approval,حسابات الشركة البنكية بدون اعتماد صالح
+The books of a company are never deleted or joined with another company's.,لا تُحذف دفاتر الشركة أبدًا ولا تُدمج مع دفاتر شركة أخرى.
+"This ledger already holds entries of a bank or cash account, so its kind stays.",يحتوي هذا الحساب الدفتري على قيود حساب بنكي أو نقدي، لذلك لا يتغير نوعه.
+Money leaves our accounts only with a payment entry or a journal entry that names the account. A sale is refunded with a payment entry.,لا تخرج الأموال من حساباتنا إلا بسند دفع أو قيد يومية يذكر الحساب. رد قيمة البيع يكون بسند دفع.
+"This payment is booked. Its receiver, accounts and amounts stay as they were approved.",تم قيد هذه الدفعة. يبقى المستفيد والحسابات والمبالغ كما اعتُمدت.
+Somebody other than the person who booked this money has to cancel it.,يجب أن يلغي هذا القيد شخص غير الذي قيّده.
+"A supplier is owed less after this entry, so somebody other than its writer has to submit it.",يقلل هذا القيد المستحق للمورد، لذلك يجب أن يعتمده شخص غير كاتبه.
+EGID Payment Release,اعتماد صرف
+Payment Document,مستند الدفع
+Document Number,رقم المستند
+Who Receives the Money,المستفيد من المبلغ
+IBAN or Account Number of the Receiver,رقم الحساب الدولي أو رقم حساب المستفيد
+Write Cash when the money is handed over in cash.,اكتب Cash إذا كان المبلغ يُسلّم نقدًا.
+The draft that an accountant prepared. It is not submitted by hand.,المسودة التي أعدها المحاسب. لا تُعتمد يدويًا.
+Number of the bill or decision. One paper is paid once.,رقم الفاتورة أو القرار. كل ورقة تُصرف مرة واحدة.
+What Is Approved,ما الذي يتم اعتماده
+Fingerprint of the Contents,بصمة المحتوى
+Choose a draft of this company that is not submitted.,اختر مسودة لهذه الشركة لم تُعتمد بعد.
+"No money leaves our accounts with this document, or it is a transfer between them. It needs no release.",لا تخرج أموال من حساباتنا بهذا المستند، أو هو تحويل بينها، فلا يحتاج إلى اعتماد صرف.
+This receiver is a supplier. Pay a supplier through an EGID Supplier Payment.,هذا المستفيد مورد. ادفع للمورد من خلال سجل دفعة لمورد.
+Money leaves our accounts with this entry. It is submitted only through an EGID Payment Release that the owner approved.,تخرج أموال من حساباتنا بهذا القيد. لا يُعتمد إلا من خلال اعتماد صرف وافق عليه المالك.
+"Only the owner can reverse this payment, in its EGID Payment Release.",إلغاء هذه الدفعة للمالك فقط، من سجل اعتماد الصرف الخاص بها.
+The document of this release does not exist any more. Withdraw the release.,مستند هذا الاعتماد لم يعد موجودًا. اسحب الطلب.
+The payment document changed after this request. Withdraw it and write a new one.,تغيّر مستند الدفع بعد هذا الطلب. اسحبه واكتب طلبًا جديدًا.
+Payments that wait for a release,مدفوعات بانتظار الاعتماد
+Refused Attempt,محاولة مرفوضة
+Rule That Refused,القاعدة التي رفضت
+Reason for the Refusal,سبب الرفض
+Target Account,الحساب المستهدف
+Channel,القناة
+Request ID,معرّف الطلب
+Journal Entry,قيد يومية
+Money Seat,مقعد الصرف
+EGID Money Seat,مقعد صرف EGID
+Name of the Person,اسم الشخص
+Has an API Key,له مفتاح API
+A key works only for accounts that are listed on the server.,يعمل المفتاح للحسابات المدرجة على الخادم فقط.
+Asked On,تاريخ الطلب
+Wrong Codes,أكواد خاطئة
+Fingerprint of the Account,بصمة الحساب
+Accounts to confirm for money,حسابات بانتظار التأكيد للصرف
+Code for the Owner,كود للمالك
+Confirm My Account for Money,تأكيد حسابي للصرف
+Money: {0},الصرف: {0}
+Not Confirmed,غير مؤكد
+"Tell the owner this code yourself, by phone or face to face. Do not write it in a message. It is not shown again.","قل هذا الكود للمالك بنفسك، بالهاتف أو وجهًا لوجه. لا تكتبه في رسالة. لن يظهر مرة أخرى."
+"Ask the person for the code by phone or face to face. Do not accept it from anybody else.","اطلب الكود من صاحب الحساب نفسه بالهاتف أو وجهًا لوجه. لا تقبله من أي شخص آخر."
+Choose a password that nobody else knows and that was not used before.,اختر كلمة مرور لا يعرفها غيرك ولم تُستخدم من قبل.
+"Your account is not confirmed for money, or its password, key or roles changed since. Sign in with your password and ask for the confirmation from your user page.","حسابك غير مؤكد للصرف، أو تغيّرت كلمة مروره أو مفتاحه أو أدواره بعد التأكيد. سجّل الدخول بكلمة مرورك واطلب التأكيد من صفحة حسابك."
+"This account has no role that approves, pays or reads money.",ليس لهذا الحساب دور يعتمد الأموال أو يصرفها أو يطّلع عليها.
+"Only the owner, and people of finance and auditors whom the owner confirmed, read this.",لا يطّلع على هذا إلا المالك ومن أكّده المالك من المالية والمراجعين.
+This runs on the server only.,يعمل هذا على الخادم فقط.
+The account changed after this request. Its holder has to ask again.,تغيّر الحساب بعد هذا الطلب. على صاحبه أن يطلب من جديد.
+"This is not the code of this request. Ask its holder again, by phone or face to face.","هذا ليس كود هذا الطلب. اسأل صاحبه مرة أخرى بالهاتف أو وجهًا لوجه."
+Code,الكود
+Account,الحساب
+A case is won only by its completed deal.,الحالة لا تُعد ناجحة إلا بصفقتها المكتملة.
+An accepted offer or a closed one cannot change. Write a new offer.,لا يمكن تغيير عرض مقبول أو مغلق. اكتب عرضًا جديدًا.
+Only mandates pending approval can be returned.,يمكن إرجاع التفويضات التي تنتظر الاعتماد فقط.
+Pause publication before you change what visitors see. The owner approves the new facts before they are published again.,أوقف النشر قبل تغيير ما يراه الزوار. يعتمد المالك البيانات الجديدة قبل نشرها مرة أخرى.
+Payment and invoice details of a commission are written by the finance workflow only.,بيانات سداد العمولة وفاتورتها يكتبها مسار المالية فقط.
+The mandate has ended. A new offer needs a new mandate.,انتهت مدة التفويض. العرض الجديد يحتاج تفويضًا جديدًا.
+"The terms of a mandate cannot change after it was sent for approval. Take it back first, or prepare a new mandate.",لا يمكن تغيير شروط التفويض بعد إرساله للاعتماد. اسحبه أولًا أو جهّز تفويضًا جديدًا.
+This asset was already sold in deal {0}.,هذا الأصل بيع بالفعل في الصفقة {0}.
+This mandate changed after you opened it. Load it again and read it before you approve.,تغيّر هذا التفويض بعد أن فتحته. أعد تحميله واقرأه قبل الاعتماد.
+Return to Draft,إرجاع إلى مسودة
+Completed deals without a commission record,صفقات مكتملة بدون سجل عمولة
+Published opportunities that are already sold,فرص منشورة تم بيعها بالفعل
+Pause Publication,إيقاف النشر
+A closed case cannot change.,لا يمكن تغيير حالة مغلقة.
+The client asked for a time for the consultation of request {0}.,طلب العميل موعدًا لاستشارة الطلب {0}.
+This record changed after you opened it. Load it again and read it before you decide.,تغيّر هذا السجل بعد أن فتحته. حمّله من جديد واقرأه قبل أن تقرر.
+This consultation has already taken place. Send a new request.,انعقدت هذه الاستشارة بالفعل. أرسل طلبًا جديدًا.
+This request is closed. Send a new one.,هذا الطلب مغلق. أرسل طلبًا جديدًا.
+"This payment is already recorded for {0}. If it pays for both, write that number and the reason in the note.",هذه الدفعة مسجلة بالفعل للسجل {0}. إن كانت تسدد الاثنين معًا فاكتب هذا الرقم والسبب في الملاحظة.
+"A policy is approved or retired only by its own step, and by another administrator.",لا تُعتمد السياسة أو توقف إلا من خطوتها المخصصة، ومن مدير نظام آخر.
+A retired policy cannot change. Write a new version.,لا يمكن تعديل سياسة متوقفة. اكتب إصدارًا جديدًا.
+"The text changed, so it is a draft again and visitors do not see it. Send it for review.",تغيّر النص فعاد مسودة ولا يراه الزوار. أرسله للمراجعة.
+This is what the client wrote. Write your own words in a comment.,هذا ما كتبه العميل. اكتب كلامك في تعليق.
+Step {0} is finished and confirmed. Only its note and its actual cost can still change.,الخطوة {0} انتهت وتأكدت. لا يتغير فيها إلا الملاحظة والتكلفة الفعلية.
+This project already belongs to a client account. Only the owner can hand it to another one.,هذا المشروع مرتبط بحساب عميل بالفعل. المالك وحده ينقله إلى حساب آخر.
+This step changes the client account only.,هذه الخطوة تغيّر حساب العميل فقط.
+Choose an enabled client account.,اختر حساب عميل مفعّلًا.
+Change Client Account,تغيير حساب العميل
+Amount Entered By,مُدخل المبلغ
+"This text was approved in {0}. Change it there, and the owner reads it again.",هذا النص معتمد في {0}. عدّله من هناك ليقرأه المالك من جديد.
+"A licence is approved by its own step, and by an officer who did not prepare it.",يُعتمد الترخيص من خطوته المخصصة، ومن موظف لم يُعدّه.
+"An approved licence cannot change. Put it on hold, correct it and send it for approval again.",لا يمكن تعديل ترخيص معتمد. أوقفه مؤقتًا وصححه ثم أرسله للاعتماد من جديد.
+Changed after It Was Recorded,تغيّر بعد تسجيله
+"No code is written on the running site, and no automatic connection to the outside. Both come with a reviewed version of the application.",لا يُكتب كود على الموقع وهو يعمل، ولا اتصال تلقائي بالخارج. كلاهما يأتي مع إصدار مُراجَع من التطبيق.
+"What a page of money shows, and what is written into it, changes only with a reviewed version of the application.",ما تعرضه صفحات الأموال وما يُكتب فيها لا يتغير إلا مع إصدار مُراجَع من التطبيق.
+"What a page of money shows, and what is written into it, changes only with a reviewed version of the application. An automation on other records works only in the name of the person who writes it.",ما تعرضه صفحات الأموال وما يُكتب فيها لا يتغير إلا مع إصدار مُراجَع من التطبيق. والتشغيل التلقائي على السجلات الأخرى يعمل باسم من كتبه فقط.
+A protection of the site was changed: {0},تغيّرت إحدى حمايات الموقع: {0}
+No code written on the running site,لا يوجد كود مكتوب على الموقع
+"This file supports a record, so it is not deleted, replaced or made public. First put another file into the record.",هذا الملف سند لسجل، فلا يُحذف ولا يُستبدل ولا يصبح عامًا. ضع ملفًا آخر في السجل أولًا.
+Records of EGID are not opened to single people or by a link. Who reads them follows from the role and from the record itself.,سجلات EGID لا تُفتح لأشخاص بعينهم ولا برابط. من يقرأها يتحدد بالدور وبالسجل نفسه.
+No record opened to single people,لا يوجد سجل مفتوح لأشخاص بعينهم
+"Copies of the whole site, and questions straight to the database, are only for whoever holds the server.","نسخ الموقع الكاملة والاستعلام المباشر من قاعدة البيانات لمن يدير الخادم فقط."
+An automatic report works only in the name of the person who writes it.,التقرير التلقائي يعمل باسم من يكتبه فقط.
+The scheduled jobs of the site change only with a reviewed version of the application.,مهام الموقع المجدولة تتغير فقط مع إصدار مُراجَع من التطبيق.
+"A template reads no record that its reader may not open, and changes nothing.",القالب لا يقرأ سجلًا لا يحق لقارئه فتحه، ولا يغيّر شيئًا.
+"Stored passwords, pages drawn from any text, and the switch of all outgoing mail are only for whoever holds the server.","كلمات السر المحفوظة، والصفحات المرسومة من أي نص، ومفتاح كل البريد الصادر، هي فقط لمن يحمل الخادم."
+Only records that you may open are compared.,تُقارَن فقط السجلات التي يحق لك فتحها.
+Who may do what on the records of EGID and of money changes only with a reviewed version of the application. One line here can also take a right away from everybody else.,صلاحيات سجلات EGID والأموال تتغير فقط مع إصدار مُراجَع من التطبيق. سطر واحد هنا قد يسحب الصلاحية من كل من سواه.
+"Staff of EGID are not limited to single records. Remove the User Permission of this account, or do not tick Create User Permission in the page of the employee.","لا يُقيَّد موظفو EGID بسجلات بعينها. احذف صلاحية المستخدم (User Permission) لهذا الحساب، أو لا تفعّل خيار إنشاء صلاحية المستخدم في صفحة الموظف."
+No staff account limited to single records,لا يوجد حساب موظف مقيَّد بسجلات بعينها
+Nobody acts as an owner. Ask the owner to do this step.,لا أحد يتصرف باسم المالك. اطلب من المالك تنفيذ هذه الخطوة.
+"Owners and finance decide only after signing in with their password, so it is not switched off here.",لا يتخذ المالك والمالية قراراً إلا بعد الدخول بكلمة السر؛ لذلك لا تُوقَف من هنا.
+"Sign out, and sign in with your password. This account is not used over a link, a key or another service.",سجّل الخروج، ثم ادخل بكلمة السر. هذا الحساب لا يُستخدم من رابط أو مفتاح أو خدمة دخول أخرى.
+Enter your password again first: open your user page and press Enter My Password Again. It holds for five minutes.,اكتب كلمة السر مرة أخرى أولاً: افتح صفحة حسابك واضغط «إدخال كلمة السر مرة أخرى». تبقى صالحة خمس دقائق.
+"This is the owner's account. Nobody takes its role, stops it, or changes how it signs in from here. In an emergency, whoever holds the server follows the written recovery.",هذا حساب المالك. لا أحد يسحب دوره أو يوقفه أو يغيّر طريقة دخوله من هنا. في الطوارئ يتبع من يدير الخادم إجراء الاسترجاع المكتوب.
+"The role of the owner is not given here. There is one owner, and only whoever holds the server names another one.",دور المالك لا يُمنح من هنا. للموقع مالك واحد، ولا يحدد غيره إلا من يدير الخادم.
+A branch of business on this site would switch off roles of EGID. That changes with a reviewed version of the application.,مجال نشاط على هذا الموقع كان سيوقف أدواراً من EGID. هذا يتغير مع إصدار مُراجَع من التطبيق.
+"Only the owner changes the own second sign-in step. For a lost phone, whoever holds the server follows the written recovery.",المالك وحده يغيّر خطوة الدخول الثانية لحسابه. إذا ضاع الهاتف، يتبع من يدير الخادم إجراء الاسترجاع المكتوب.
+"This would weaken how the owner signs in, or send its codes and links to another place. Whoever holds the server allows a planned change, see the page on the owner's recovery.",هذا التغيير يُضعف دخول المالك أو يرسل أكواده وروابطه إلى مكان آخر. من يدير الخادم يسمح بالتغيير المخطط له، راجع صفحة استرجاع المالك.
+"There is one owner, and only whoever holds the server names another one.",للموقع مالك واحد، ولا يحدد غيره إلا من يدير الخادم.
+Somebody else changed the same thing in the same moment. Nothing of your step was stored. Look at the record again before you repeat it.,غيّر شخص آخر الشيء نفسه في اللحظة نفسها. لم يُحفظ أي جزء من خطوتك. راجع السجل من جديد قبل أن تكررها.
+Changed in the same moment,تغيّر في اللحظة نفسها
+"The owner's account is confirmed by whoever holds the server, see the page on the owner's recovery.",حساب المالك يؤكده من يدير الخادم، راجع صفحة استرجاع المالك.
+Too many attempts. Wait ten minutes.,محاولات كثيرة. انتظر عشر دقائق.
+The password is wrong.,كلمة السر غير صحيحة.
+Enter My Password Again,إدخال كلمة السر مرة أخرى
+Current Password,كلمة السر الحالية
+You can change your sign-in for five minutes. Afterwards you sign in again.,يمكنك تغيير بيانات دخولك خلال خمس دقائق. بعدها تسجّل الدخول من جديد.
+The server's written recovery was used on the owner's account: {0},استُخدم إجراء الاسترجاع المكتوب من الخادم على حساب المالك: {0}
+One person alone used the server's written recovery on the owner's account: {0}. Others who could have signed: {1},استخدم شخص واحد بمفرده إجراء الاسترجاع المكتوب من الخادم على حساب المالك: {0}. عدد من كان بإمكانهم التوقيع معه: {1}
+Generation,رقم الإصدار
+Binding,توقيع الربط
+"The owner's account is not confirmed, or it changed since. Its {0} scheduled reports are not sent. Whoever holds the server follows the written recovery. {1}",حساب المالك غير مؤكَّد، أو تغيّر بعد تأكيده. لا تُرسَل تقاريره المجدولة وعددها {0}. يتبع من يدير الخادم إجراء الاسترجاع المكتوب. {1}
+The owner's password was changed by a link from an e-mail. The account has to be confirmed on the server again.,تغيّرت كلمة سر المالك من رابط في بريد إلكتروني. يجب تأكيد الحساب من الخادم من جديد.
+Steps of money are stopped: the database server is not set up as EGID needs it. Whoever runs the server finds the setting in the operations runbook.,خطوات الأموال متوقفة: خادم قاعدة البيانات غير مضبوط بالطريقة التي يحتاجها EGID. من يدير الخادم يجد الإعداد في دليل التشغيل.
+Price Proposed to the Owner,السعر المقدم للمالك
+"The price of this bid is not the price that was proposed. Return the award, so that it is proposed again.","سعر هذا العرض ليس السعر الذي قُدِّم. أعد الترسية ليُقدَّم من جديد."
+A line is changed with its record. Open the record and save it there.,يُعدَّل البند من داخل سجله. افتح السجل واحفظ التعديل فيه.
+A line of another record cannot be taken into this one.,لا يمكن نقل بند من سجل آخر إلى هذا السجل.
+The account Administrator belongs to the server and is not used here. Sign in with your own account.,حساب Administrator خاص بالخادم ولا يستخدم هنا. سجل الدخول بحسابك.
+"Papers of a record about money are private. This file is public or would become so. Upload it again at the record, it is stored as a private file then.","مستندات السجلات المالية خاصة. هذا الملف عام أو سيصبح عامًا. ارفعه من جديد على السجل نفسه، وسيُحفظ كملف خاص."
+"The record got a private copy. The public file {0} itself is still public.","أُضيفت للسجل نسخة خاصة من الملف. الملف العام {0} نفسه ما زال عامًا."
+A decision does not count for the past.,القرار لا يسري على ما مضى.
+A decision stays as it was made. Make a new one.,القرار يبقى كما صدر. أصدر قرارًا جديدًا.
+A mandate is completed only by its confirmed deal.,لا يكتمل التفويض إلا بصفقته المؤكَّدة.
+Amount of the Limit,مبلغ الحد
+Attach the signed contract to this deal as a private file.,أرفق العقد الموقَّع بهذه الصفقة كملف خاص.
+Awaiting Contract Check,في انتظار مطابقة العقد
+Compare with the Contract,مطابقة العقد
+Completed Before the Contract Check Existed,اكتملت قبل وجود مطابقة العقد
+Completion Asked By,طلب الإتمام
+Completion Asked On,تاريخ طلب الإتمام
+Confirm Deal,تأكيد الصفقة
+Confirmed As,صفة المؤكِّد
+Confirmed By,أكّدها
+Confirmed On,تاريخ التأكيد
+Currency of the Limit,عملة الحد
+Decisions of the owner are kept and cannot be deleted.,قرارات المالك محفوظة ولا يمكن حذفها.
+Digest of the Contract,بصمة العقد
+EGID Deal Rule,قرار إتمام الصفقات
+End a Substitute,إنهاء تعيين بديل
+Ended On,تاريخ الانتهاء
+Leave it empty to start now.,اتركه فارغًا ليبدأ الآن.
+Limit,الحد
+Limit Effective From,بداية سريان الحد
+Limit That Counted,الحد الساري وقت التأكيد
+Name a Substitute,تعيين بديل
+"Open the contract, read it, and write what stands in it. Do not copy it from the deal.",افتح العقد واقرأه واكتب ما فيه. لا تنقله من الصفقة.
+Owner,المالك
+Reason for the End,سبب الإنهاء
+Return Deal,إرجاع الصفقة
+Set the Limit,تحديد الحد
+Signed Contract,العقد الموقَّع
+Somebody who did not prepare the deal compares it with the contract and confirms it.,يطابق الصفقة مع العقد ويؤكدها شخص لم يشارك في إعدادها.
+Substitute,البديل
+Substitute of the Owner,بديل المالك
+The confirmation of this deal does not count any more: its contract is missing or was changed.,تأكيد هذه الصفقة لم يعد ساريًا: عقدها مفقود أو تغيّر.
+"The number, the amount or the currency of the contract is not that of the deal. Return the deal with the reason.",رقم العقد أو مبلغه أو عملته لا يطابق الصفقة. أرجِع الصفقة مع ذكر السبب.
+"The owner confirms this deal: its amount reaches the limit, its currency is another one, or no limit is set.",المالك هو من يؤكد هذه الصفقة: مبلغها بلغ الحد، أو عملتها مختلفة، أو لم يُحدَّد حد.
+"The owner decides this with the buttons, not in the form.",يقرر المالك ذلك من الأزرار وليس من النموذج.
+The owner wrote this deal. Only a substitute whom the owner named before the deal was made can confirm it.,المالك كتب هذه الصفقة. لا يؤكدها إلا بديل عيّنه المالك قبل إنشائها.
+The substitute is another person: a verification officer whom you confirmed for money.,البديل شخص آخر: مسؤول تحقق أكّدت حسابه للأموال.
+This deal does not wait for a contract check.,هذه الصفقة لا تنتظر مطابقة العقد.
+"This deal waits for its check or is completed, so it does not change. Take it back first.",هذه الصفقة تنتظر المطابقة أو اكتملت، فلا تتغير. اسحبها أولًا.
+This is not the contract with which the deal was sent. Return the deal and ask for the right file.,هذا ليس العقد الذي أُرسلت به الصفقة. أرجِع الصفقة واطلب الملف الصحيح.
+This substitute has already ended.,انتهى تعيين هذا البديل من قبل.
+Verification Officer,مسؤول التحقق
+Write an amount above zero and its currency.,اكتب مبلغًا أكبر من صفر وعملته.
+Write the reason.,اكتب السبب.
+"This person is named already. End that first, if it is to begin anew.",هذا الشخص معيّن بالفعل. أنهِ تعيينه أولًا إذا كان سيبدأ من جديد.
+The confirmation of this account has ended.,انتهى تأكيد هذا الحساب.
+{0} cannot receive this report. A recipient is an open account of this site's staff that may read the report itself.,لا يمكن إرسال هذا التقرير إلى {0}. المستلم حساب مفتوح لأحد العاملين في هذا الموقع وله حق قراءة التقرير نفسه.
+(no account),(بلا حساب)
+A report is ready for you. Sign in with your own account to read it. This link opens nothing for anybody else.,يوجد تقرير جاهز لك. سجّل الدخول بحسابك لقراءته. هذا الرابط لا يفتح شيئًا لأي شخص آخر.
+A report is ready,تقرير جاهز
+Open the Report,فتح التقرير
+This link does not open a report for your account. It may have ended. Ask whoever prepares the report.,هذا الرابط لا يفتح تقريرًا لحسابك، وربما انتهت مدته. راجع معدّ التقرير.
+"Amounts, and papers of records about money, do not leave by e-mail. Send the person a link inside the site, or a scheduled report that the owner approved.",المبالغ ومستندات السجلات المالية لا تُرسل بالبريد. أرسل للشخص رابطًا داخل الموقع، أو تقريرًا مجدولًا وافق عليه المالك.
+First write this person into the report as a recipient.,أضف هذا الشخص أولًا إلى مستلمي التقرير.
+"Write how many days, at most {0}.",اكتب عدد الأيام، بحد أقصى {0}.
+This request already waits for the owner.,هذا الطلب ينتظر المالك بالفعل.
+This request does not wait for a decision.,هذا الطلب لا ينتظر قرارًا.
+The report changed after this request. Ask again.,تغيّر التقرير بعد هذا الطلب. قدّم طلبًا جديدًا.
+This has ended already.,انتهى هذا بالفعل.
+Report,التقرير
+Nothing to show.,لا يوجد ما يُعرض.
+EGID Report Recipient,مستلم تقرير
+Scheduled Report,التقرير المجدول
+Recipient,المستلم
+How Much It Tells,درجة حساسية المحتوى
+Days,الأيام
+Digest of the Content,بصمة المحتوى
+Asked By,طلبه
+Ended By,أنهاه
+Ended,منتهٍ
+Ordinary,عادي
+Medium,متوسط
+EGID Report Link,رابط تقرير
+Digest of the Key,بصمة المفتاح
+Cancelled By,ألغاه
+Cancelled On,أُلغي في
+Last Opened On,آخر فتح
+Times Opened,مرات الفتح
+"Each recipient gets a link, not the report itself. The owner approves each of them, for this content and for a time.",يصل إلى كل مستلم رابط وليس التقرير نفسه. ويوافق المالك على كل مستلم، لهذا المحتوى ولمدة محددة.
+Ask for a Recipient,طلب إضافة مستلم
+Only the person who prepares the report asks for its recipients.,لا يطلب إضافة المستلمين إلا معدّ التقرير نفسه.
+"The owner approves the recipients, and nobody approves an own report. Somebody else has to prepare it.",المالك هو من يوافق على المستلمين، ولا يوافق أحد على تقرير أعدّه بنفسه. يجب أن يعدّه شخص آخر.
+Nobody approves an own report. Somebody else has to prepare it.,لا يوافق أحد على تقرير أعدّه بنفسه. يجب أن يعدّه شخص آخر.
+The filters of this report cannot be read.,تعذرت قراءة عوامل التصفية في هذا التقرير.
+This report is switched off. Its links would open nothing.,هذا التقرير متوقف، وروابطه لن تفتح شيئًا.
+What the owner approves does not change. Ask again.,ما يوافق عليه المالك لا يتغير. قدّم طلبًا جديدًا.
+Links that went out are kept on record and cannot be deleted. Cancel the link.,الروابط التي أُرسلت تبقى في السجل ولا تُحذف. ألغِ الرابط.
+Exported,تم التصدير
+Opened,تم الفتح
+Emailed,أُرسل بالبريد
+Left the Site,خرج من الموقع
+How It Happened,كيف حدث ذلك
+Not given out: {0},لم يُسلَّم: {0}
+The export broke off: {0},توقف التصدير: {0}
+"This recipient has no approval that counts now, or may not read the report.",ليس لهذا المستلم موافقة سارية الآن، أو لا يحق له قراءة التقرير.
+"This could not be recorded, so nothing was given out. Try again, and tell whoever holds the server.",تعذر تسجيل هذه العملية، لذلك لم يُسلَّم شيء. حاول مرة أخرى وأبلغ المسؤول عن السيرفر.
+"An administrator of accounts does not take lists of clients, assets, projects, service requests or brokerage out as a file. Ask whoever is responsible for these records.",مسؤول الحسابات لا يُخرج قوائم العملاء أو الأصول أو المشاريع أو طلبات الخدمة أو الوساطة في ملف. اطلب ذلك من المسؤول عن هذه السجلات.
+EGID Role Grant,موافقة على دور
+Role,الدور
+Stopped,متوقف
+A role of this account waits for the approval of the owner.,في هذا الحساب دور ينتظر موافقة المالك.
+"Nobody gives a role to the own account: {0}. Another administrator asks for it, and the owner decides.",لا يمنح أحد دورًا لحسابه: {0}. يطلبه مسؤول آخر ويقرر المالك.
+"Change your password on the page for a new password, with the old one. In this form your roles would wait for the owner again.",غيّر كلمة المرور من صفحة كلمة المرور الجديدة، مع كتابة القديمة. من هذه الشاشة ستنتظر أدوارك موافقة المالك من جديد.
+These roles work when the owner approved them: {0},تعمل هذه الأدوار بعد موافقة المالك عليها: {0}
+These roles do nothing yet: {0},هذه الأدوار لا تعمل بعد: {0}
+Nobody asks for the own account. Another administrator does it.,لا يطلب أحد لحسابه. يطلب ذلك مسؤول آخر.
+"This role is not in the account any more, or the account is stopped.",لم يعد هذا الدور في الحساب، أو الحساب موقوف.
+This role excludes another role of the account. Take one of them away first.,هذا الدور يتعارض مع دور آخر في الحساب. اسحب أحدهما أولًا.
+"The person has not chosen a password yet. Approve the role after that, because a new password would end the approval.",لم يختر صاحب الحساب كلمة مرور بعد. وافق على الدور بعد ذلك، لأن كلمة المرور الجديدة تنهي الموافقة.
+This person has a role that the owner approved for them alone. Ask them to do this step.,لهذا الشخص دور وافق عليه المالك له وحده. اطلب منه تنفيذ هذه الخطوة.
+Waiting for the owner: {0},بانتظار المالك: {0}
+Without an approval: {0},بلا موافقة: {0}
+Ask the Owner for These Roles,طلب موافقة المالك على هذه الأدوار
+Roles to approve,أدوار تنتظر الموافقة
+The agents are switched off. Only the owner can switch them on.,الوكلاء متوقفون. المالك وحده يستطيع تشغيلهم.
+The agent service did not show this task. No decision was recorded.,خدمة الوكلاء لم تعرض هذه المهمة. لم يُسجَّل أي قرار.
+The agent service did not confirm this decision. Send it again: it is never recorded twice.,خدمة الوكلاء لم تؤكد هذا القرار. أرسله مرة أخرى: لا يُسجَّل مرتين أبدًا.
+Only the supervisor of this task decides on it.,مشرف هذه المهمة وحده يقرر فيها.
+This task waits for the decision of the owner.,هذه المهمة في انتظار قرار المالك.
+This task does not wait for this decision.,هذه المهمة لا تنتظر هذا القرار.
+This task was not escalated to you.,هذه المهمة لم تُصعَّد إليك.
+"This site has no owner yet, so there is nobody to escalate to.",لا يوجد مالك لهذا الموقع بعد، فلا يوجد من تُصعَّد إليه المهمة.
+An agent task waits for your decision: {0},مهمة وكيل في انتظار قرارك: {0}
+EGID Agent Runtime Switch,مفتاح تشغيل الوكلاء
+EGID Agent Decision,قرار على عمل وكيل
+Agents Enabled,الوكلاء يعملون
+"Off: no agent takes, continues or repeats a task, and no outside model is asked.",مغلق: لا يستلم أي وكيل مهمة ولا يكملها ولا يعيدها، ولا يُسأل أي نموذج خارجي.
+Agent Service,خدمة الوكلاء
+Without a new word from this site the agent service stops by itself within fifteen minutes.,من دون رسالة جديدة من هذا الموقع تتوقف خدمة الوكلاء وحدها خلال خمس عشرة دقيقة.
+Last Word to the Service,آخر رسالة إلى الخدمة
+Number of the Opening,رقم التشغيل
+Decided As,صفة صاحب القرار
+Escalated To,صُعِّدت إلى
+Answers the Escalation,رد على التصعيد
+Escalated By,صعّدها
+Why It Was Escalated,سبب التصعيد
+Number in the Agent Service,الرقم في خدمة الوكلاء
+Changed By,غيّره
+Changed On,وقت التغيير
+Not Sent,لم تُرسل
+No Answer,لا رد
+Supervisor,المشرف
+Backup Supervisor,المشرف البديل
+Operations Manager,مدير التشغيل
+confirm,اعتماد
+return,إرجاع
+escalate,تصعيد
+The approvals of this account cannot be checked now. Nothing was changed. Try again in a few minutes.,لا يمكن مراجعة موافقات هذا الحساب الآن. لم يتغير شيء. حاول مرة أخرى بعد دقائق قليلة.
+"Only the owner opens this again, or the return time that was registered when it was closed.",المالك وحده يعيد التشغيل، أو موعد الرجوع المسجل وقت الإيقاف.
+This site section does not exist: {0},هذا القسم غير موجود في الموقع: {0}
+Write a short English name for the new section.,اكتب اسمًا إنجليزيًا قصيرًا للقسم الجديد.
+Write the Arabic name of the new section.,اكتب الاسم العربي للقسم الجديد.
+The whole site cannot be archived.,لا يمكن أرشفة الموقع كله.
+Write a new reason for this change: {0},اكتب سببًا جديدًا لهذا التغيير: {0}
+The registered return time was reached.,حان موعد الرجوع المسجل.
+"The owner changes only the state of a service here, not its text.",المالك يغيّر هنا حالة الخدمة فقط، وليس نصها.
+Record why the service stops.,سجل سبب إيقاف الخدمة.
+"{0} is under maintenance. Your request {1} is safe, and its appointments and dates wait until the section returns.",{0}: تحت الصيانة. طلبك {1} محفوظ، ومواعيده متوقفة حتى عودة القسم.
+"{0} works again. Your request {1} goes on, and its dates moved by the time of the maintenance. If its appointment passed, choose a new one.",{0}: يعمل من جديد. طلبك {1} مستمر، ومواعيده تحركت بمدة الصيانة. إن فات موعد استشارتك فاختر موعدًا جديدًا.
+EGID Availability Change,تغيير حالة قسم أو خدمة
+In Preparation,تحت التجهيز
+Arabic Name,الاسم العربي
+For a section that you add.,للقسم الذي تضيفه.
+Staff only. Required for every change of the state.,للفريق فقط. مطلوب مع كل تغيير للحالة.
+"Visitors do not reach the section. Its data stays, and you can bring it back.",لا يصل الزوار إلى القسم. بياناته باقية، ويمكنك استرجاعه.
+Texts for Visitors,نصوص للزوار
+Shown when a section has no text of its own.,تظهر عندما لا يكون للقسم نص خاص به.
+In Preparation: Arabic Text,تحت التجهيز: النص العربي
+In Preparation: English Text,تحت التجهيز: النص الإنجليزي
+Coming Soon: Arabic Text,قريبًا: النص العربي
+Coming Soon: English Text,قريبًا: النص الإنجليزي
+Under Maintenance: Arabic Text,في الصيانة: النص العربي
+Under Maintenance: English Text,في الصيانة: النص الإنجليزي
+Returns On,موعد الرجوع
+The service returns by itself at this time. Empty keeps it stopped until the owner opens it.,تعود الخدمة تلقائيًا في هذا الموعد. اتركه فارغًا لتبقى متوقفة حتى يشغلها المالك.
+The name of a section of the control center. Closing that section also stops new requests for this service.,اسم قسم من مركز التحكم. إيقاف القسم يوقف أيضًا الطلبات الجديدة لهذه الخدمة.
+Staff only. Required to stop a service or to open it again.,للفريق فقط. مطلوب لإيقاف الخدمة أو إعادة تشغيلها.
+From,من
+To,إلى
+Earlier Word,الحالة السابقة بنصها
+New Word,الحالة الجديدة بنصها
+By the Registered Time,بالموعد المسجل
+Clients Told,تم إبلاغ العملاء
+Site Item,عنصر في الموقع
+Name,الاسم
+This service is not listed on the site.,هذه الخدمة غير موجودة في قائمة الموقع.
+{0} takes no new requests now: {1}.,{0}: لا تُستقبل طلبات جديدة الآن ({1}).
+It is no longer listed as a service.,لم تعد مدرجة كخدمة.
+Service Listed on the Site,الخدمة المدرجة في الموقع

@@ -8,7 +8,7 @@ This file records the exact application identity and framework references used b
 | ERPNext | tag v16.63.0 | Installed before EGID Core |
 | Frappe CRM | tag v16.9.0, exact commit 77a694a4e0c6820781923654da9b48237ec53b96 | Frappe CRM release 16.9.0, commit dated 2026-12-15; each workflow asserts the checked-out HEAD before install |
 | EGID application | package/app name egid_core, version 0.1.0 | frappe_app/setup.py, hooks.py and Python package must agree |
-| Transaction database | MariaDB 11.8 | Disposable CI database; not a production topology declaration |
+| Transaction database | MariaDB 11.8, `REPEATABLE-READ`. EGID sets `innodb_snapshot_isolation=OFF` for its own connections | Disposable CI database; not a production topology declaration. A server takes `deploy/mariadb/90-egid.cnf` with the same values |
 | Cache and queue | Redis 7 | Separate disposable cache and queue services |
 | Bench runtime | Python 3.14 in Frappe v16 setup workflow | Agent sidecar uses its own Python 3.11 runtime and is not a Frappe dependency |
 

@@ -119,7 +119,17 @@
       getReferenceCatalog: () => request("egid_core.api.v1.rc7_catalog.get_reference_catalog"),
       getPublishedServiceCatalog: (filters) => request("egid_core.api.v1.rc7_catalog.get_published_service_catalog", filters || {}),
       listPublishedServiceCatalog: (filters) => request("egid_core.api.v1.rc7_catalog.get_published_service_catalog", filters || {}),
-      listPublishedAssets: (filters) => request("egid_core.api.v1.assets.list_published", filters || {}),
+      // The server gives fifty at a time. The site shows them all, so an older asset does not vanish behind the fiftieth.
+      listPublishedAssets: async (filters) => {
+        const found = new Map();
+        for (let start = 0; start < 2000; start += 50) {
+          const page = await request("egid_core.api.v1.assets.list_published", { ...filters, start, page_length: 50 });
+          const rows = (page && page.items) || [];
+          rows.forEach((row) => found.set(row.name, row));
+          if (rows.length < 50) break;
+        }
+        return { items: [...found.values()] };
+      },
       listStoreProducts: (filters) => request("egid_core.api.v1.store.list_products", filters || {}),
       submitIndustrialAsset: (input) => request("egid_core.api.v1.assets.submit_asset", input, "POST"),
       submitAssetInquiry: (input) => request("egid_core.api.v1.assets.submit_inquiry", input, "POST"),
@@ -133,6 +143,9 @@
       markNoticesRead: () => request("egid_core.api.v1.notices.mark_all_read", {}, "POST"),
       getRequestMessages: (name) => request("egid_core.api.v1.messages.get_messages", { service_request: name }),
       sendRequestMessage: (name, body) => request("egid_core.api.v1.messages.send_message", { service_request: name, body }, "POST"),
+      getMyAssignments: () => request("egid_core.api.v1.partners.get_my_assignments"),
+      getCompanyMessages: (assignment) => request("egid_core.api.v1.partners.get_company_messages", { assignment }),
+      sendCompanyMessage: (assignment, body) => request("egid_core.api.v1.partners.send_company_message", { assignment, body }, "POST"),
       getMyRequirement: () => request("egid_core.api.v1.requirements.get_my_requirement"),
       saveMyRequirement: (requirement) => request("egid_core.api.v1.requirements.save_my_requirement", { requirement: JSON.stringify(requirement) }, "POST"),
       getMyMatches: () => request("egid_core.api.v1.requirements.get_my_matches"),
@@ -150,6 +163,7 @@
       listInquiries: (filters) => request("egid_core.api.v1.assets.list_inquiries", filters || {}),
       updateInquiry: (input) => request("egid_core.api.v1.assets.update_inquiry", input, "POST"),
       getAssistantStatus: () => request("egid_core.api.v1.assistant.get_status"),
+      getVisitorGuide: () => request("egid_core.api.v1.ai_team.get_visitor_guide"),
       askAssistant: (input) => request("egid_core.api.v1.assistant.ask", input, "POST"),
       askGeminiAssistant: (input) => request("egid_core.api.v1.assistant.ask_gemini", input, "POST"),
       getAgentSupervision: () => request("egid_core.api.v1.ai_operations.list_agent_supervision"),

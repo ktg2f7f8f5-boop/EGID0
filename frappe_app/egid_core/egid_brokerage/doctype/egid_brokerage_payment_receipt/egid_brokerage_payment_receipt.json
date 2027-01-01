@@ -40,6 +40,7 @@
     },
     {
       "fieldname": "payment_reference",
+      "search_index": 1,
       "label": "Non-sensitive Settlement Reference",
       "fieldtype": "Data",
       "reqd": 0,

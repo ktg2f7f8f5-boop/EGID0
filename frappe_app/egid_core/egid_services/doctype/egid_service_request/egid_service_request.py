@@ -10,8 +10,10 @@ class EGIDServiceRequest(Document):
         user = frappe.session.user
         roles = set(frappe.get_roles(user))
         if self.is_new():
-            from egid_core.security import require_egid_client
-            require_egid_client("service_request_document_create")
+            from egid_core.security import require_requester
+            require_requester("service_request_document_create")
+            if self.buyer_type == "Company" and not (self.company_name or "").strip():
+                frappe.throw(_("Write the company name."))
         else:
             from egid_core.security import (
                 require_brokerage_operator, require_finance_operator,
@@ -29,10 +31,10 @@ class EGIDServiceRequest(Document):
                 },
                 "egid_service_request_finance_action": {
                     "service_cost", "service_cost_confirmation_file",
-                    "service_cost_confirmed", "service_cost_confirmed_on",
+                    "service_cost_confirmed", "service_cost_confirmed_on", "money_entered_by",
                 },
                 "egid_consultation_payment_action": {
-                    "requested_consultation_datetime", "consultation_duration_minutes",
+                    "requested_consultation_datetime", "consultation_duration_minutes", "consultation_event", "money_entered_by",
                     "consultation_appointment_status", "consultation_payment_status",
                     "consultation_remaining_balance", "consultation_amount_paid",
                     "consultation_fee_amount", "consultation_fee_currency",
@@ -175,7 +177,8 @@ class EGIDServiceRequest(Document):
             from egid_core.privacy import PRIVACY_POLICY_VERSION
             if self.privacy_policy_version != PRIVACY_POLICY_VERSION:
                 frappe.throw(_("يجب استخدام إصدار سياسة الخصوصية الحالي عند إنشاء الطلب."))
-        if self.service_catalog_item:
+        # Asked once, so a service that is stopped later does not block the work on the requests that are open.
+        if self.service_catalog_item and (self.is_new() or self.has_value_changed("service_catalog_item")):
             service = frappe.get_doc("EGID Service Catalog Item", self.service_catalog_item)
             if service.publication_status != "Published":
                 frappe.throw(_("لا يمكن طلب خدمة غير منشورة."))

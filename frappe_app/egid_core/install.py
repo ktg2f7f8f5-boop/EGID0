@@ -1,9 +1,11 @@
 import json
 from pathlib import Path
 
+import click
 import frappe
 from frappe import _
 
+from egid_core.session_permits import ensure_table
 from egid_core.workflow_flags import preserve_workflow_flags
 
 
@@ -16,6 +18,7 @@ EGID_ROLES = {
     "EGID Project Manager": True,
     "EGID Consultant": True,
     "EGID Expert": False,
+    "EGID Company": False,
     "EGID Read Only Auditor": True,
     "EGID AI Operations Manager": True,
     "EGID AI Agent Supervisor": True,
@@ -141,7 +144,8 @@ def ensure_erpnext_finance_doc_permissions():
             continue
 
         frappe.permissions.setup_custom_perms(doctype)
-        finance_can_operate = doctype not in ERP_READ_ONLY_LEDGER_DOCTYPES
+        # The server alone writes payment entries, from an approved EGID Supplier Payment.
+        finance_can_operate = doctype not in ERP_READ_ONLY_LEDGER_DOCTYPES | {"Payment Entry"}
         permission_rows = {
             "EGID Owner": {
                 "read": 1, "write": 0, "create": 0, "delete": 0,
@@ -194,11 +198,18 @@ def ensure_erpnext_finance_doc_permissions():
 
 def ensure_store_master_permissions():
     """Let store staff link ERPNext items and suppliers without wider purchasing access."""
-    grants = {
+    store = {
         "EGID Project Manager": {"select": 1, "read": 1, "create": 1},
         "EGID Verification Officer": {"select": 1, "read": 1},
     }
-    for doctype in ("Item", "Supplier"):
+    finance = {"EGID Finance Officer": {"select": 1, "read": 1}}
+    for doctype, grants in {
+        "Item": store, "Supplier": {**store, **finance}, "Customer": finance,
+        "Bank": {"EGID Finance Officer": {"select": 1, "read": 1, "create": 1}},
+        "Bank Account": {"EGID Finance Officer": {"select": 1}},  # to choose which of our accounts pays
+        # Names only: enough to say that a CRM deal and a brokerage deal are the same sale.
+        "CRM Deal": {"EGID Brokerage Officer": {"select": 1}},
+    }.items():
         frappe.permissions.setup_custom_perms(doctype)
         for role, permissions in grants.items():
             key = {"parent": doctype, "role": role, "permlevel": 0, "if_owner": 0}
@@ -214,6 +225,11 @@ def ensure_configured_owner_roles():
         return False
     if not frappe.db.exists("User", owner_user):
         frappe.throw("Configured EGID owner user does not exist: {0}".format(owner_user))
+    from egid_core.owner_identity import owner
+
+    if owner() not in (None, owner_user):
+        print("egid_owner_user names another account than the owner of this site. Its role is not given. See docs/security/OWNER_RECOVERY.md")
+        return False
     user_doc = frappe.get_doc("User", owner_user)
     # Earlier EGID bootstrap versions granted System Manager to the business Owner.
     # Remove that direct grant; never remove roles inherited from a Role Profile silently.
@@ -279,24 +295,49 @@ def before_install():
 
 
 def after_install():
+    from egid_core.owner_identity import ensure_file
+
+    ensure_table()
     ensure_roles()
     ensure_cairo_time()
+    ensure_file()
+    from egid_core.role_grants import begin, report, reseal
+    report(begin(), reseal())
+
+
+def warn_about_database_setting():
+    """Steps of money stop on such a server. Better to hear it now."""
+    from egid_core.database_setting import differs
+
+    if wrong := differs():
+        click.secho("EGID: steps of money will stop, the database is set up in another way: " + ", ".join(f"{name}={value}" for name, value in sorted(wrong.items())) + ". See docs/OPERATIONS_RUNBOOK.md", fg="red")
+    return bool(wrong)
 
 
 def after_migrate():
     """Restore EGID roles, seed missing unpublished service drafts and AST-18, then sync portal."""
+    ensure_table()
+    warn_about_database_setting()
     ensure_cairo_time()
     ensure_phone_sign_in()
     ensure_egyptian_currency()
     ensure_roles()
     ensure_configured_owner_roles()
+    from egid_core.owner_identity import ensure_file, report_candidates
+    ensure_file()
+    report_candidates()
+    from egid_core.role_grants import begin, report, reseal
+    report(begin(), reseal())
     ensure_erpnext_finance_doc_permissions()
     ensure_store_master_permissions()
+    from egid_core.deal_check import mark_old_once
+    mark_old_once()
     seed_service_catalog_drafts()
-    from egid_core.classification import seed_added_activities_once, seed_building_ratios_once, seed_once
+    from egid_core.classification import seed_added_activities_once, seed_building_ratios_once, seed_licence_types_once, seed_once
     seed_once()
     seed_added_activities_once()
     seed_building_ratios_once()
+    seed_licence_types_once()
     # Import lazily to avoid coupling app installation to API module initialization.
     from egid_core.api.v1.assets import ensure_plot18_reference_draft
     if frappe.db.exists("DocType", "EGID Industrial Asset"):
@@ -304,7 +345,10 @@ def after_migrate():
     from egid_core.site_content import seed_examples_once, seed_items_once
     seed_examples_once()
     seed_items_once()
-    from egid_core.control_center import ensure_sections
+    from egid_core.ai_team import seed_once as seed_ai_team_once
+    seed_ai_team_once()
+    from egid_core.control_center import ensure_sections, ensure_service_lines
     ensure_sections()
+    ensure_service_lines()
     if frappe.db.exists("DocType", "Portal Settings"):
         frappe.get_single("Portal Settings").sync_menu()

@@ -248,19 +248,21 @@
         });
       }
       requestAnimationFrame(() => mapState.map.invalidateSize({pan:false}));
-      frappe.call({
+      const loadPins = (start, before) => frappe.call({
         method:"egid_core.api.v1.assets.list_published",
         type:"GET",
-        args:{start:0, page_length:50},
+        args:{start, page_length:50},
         callback:(response) => {
           if (!response || !response.message || !Array.isArray(response.message.items)) {
             setMapStatus("map_data_error");
             return;
           }
-          drawPublishedAssets(response.message.items);
+          const page = response.message.items, items = before.concat(page);
+          if (page.length === 50 && start < 1950) loadPins(start + 50, items); else drawPublishedAssets(items);
         },
         error:() => setMapStatus("map_data_error")
       });
+      loadPins(0, []);
     }).catch(() => setMapStatus("map_library_error"));
   }
   function load() {

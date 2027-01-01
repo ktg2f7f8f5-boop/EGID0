@@ -6,6 +6,7 @@ on:
       - EGID-UNIFIED-FRAPPE-CORE
   pull_request:
     branches:
+      - main
       - EGID-UNIFIED-FRAPPE-CORE
 
 concurrency:
@@ -92,8 +93,7 @@ jobs:
       - name: Check Frappe Desk and public asset script syntax
         run: |
           node --check frappe_app/egid_core/egid_core/page/egid_ai_operations/egid_ai_operations.js
-          node --check frappe_app/egid_core/public/js/egid-portal-rc7-catalog.js
-          node --check frappe_app/egid_core/public/js/egid-brokerage-payment-receipt.js
+          for script in frappe_app/egid_core/public/js/*.js; do node --check "$script"; done
           node --check frappe_app/egid_core/egid_core/page/egid_asset_review/egid_asset_review.js
           node --check frappe_app/egid_core/egid_projects/page/egid_project_control/egid_project_control.js
       - name: Run Frappe contract tests without legacy package installation

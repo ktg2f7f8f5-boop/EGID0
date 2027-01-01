@@ -63,10 +63,24 @@ def get_payload():
     return frappe.cache.get_value(CACHE_KEY, build_payload)
 
 
+def approved_lines():
+    """What somebody approved for the site, line by line. It changes in its own record, where the change waits for a new approval."""
+    found = {}
+    for doctype, filters, fields in (
+        ("EGID Site Item", {"review_status": "Approved"}, ("title_ar", "title_en", "details_ar", "details_en", "points_ar", "points_en")),
+        ("EGID Service Catalog Item", {"publication_status": "Published"}, ("title_ar", "title_en", "description_ar", "description_en", "deliverables_ar", "deliverables_en", "limitations_ar", "limitations_en")),
+    ):
+        for row in frappe.get_all(doctype, filters=filters, fields=["name", *fields], limit=0):
+            for text in filter(None, (row[field] for field in fields)):
+                found.update(dict.fromkeys(filter(None, map(normalize, (text, *str(text).splitlines()))), row.name))
+    return found
+
+
 def build_payload():
-    texts = {"ar": {}, "en": {}}
+    texts, approved = {"ar": {}, "en": {}}, approved_lines()
     for row in frappe.get_all("EGID Site Text", fields=["language", "original_text", "custom_text"], limit=0):
-        texts[row.language][normalize(row.original_text)] = unescape(row.custom_text or "")
+        if normalize(row.original_text) not in approved:
+            texts[row.language][normalize(row.original_text)] = unescape(row.custom_text or "")
     hidden = frappe.get_all("EGID Hidden Block", fields=["name", "page", "level", "title_ar", "title_en"], limit=0)
     sections = frappe.get_all(
         "EGID Site Section", filters={"published": 1}, fields=SECTION_FIELDS,
@@ -83,7 +97,11 @@ def build_payload():
                 row[field] = unescape(value or "")
     from egid_core.classification import items
     from egid_core.control_center import closed_sections
-    classification = items()
+    # Licence types serve the staff records only.
+    classification = [row for row in items() if row.kind != "Licence Type"]
+    from egid_core.control_center import item_state
+    for row in listed:
+        row["state"] = item_state(row.availability) if row.kind == "Service" else None
     return {"texts": texts, "hidden": hidden, "sections": sections, "examples": examples, "items": listed,
             "classification": classification, "closed": closed_sections(), "languages": added_languages(listed + classification)}
 

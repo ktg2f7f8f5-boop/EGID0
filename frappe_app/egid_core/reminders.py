@@ -10,10 +10,12 @@ LICENCE_DAYS = (30, 7, 0)
 
 def _remind(doc, users, message, *values):
     """Send each person the same reminder once, however often or late the scheduler runs."""
+    # One at a time, and read past the start of this transaction: two runs at the same moment must not both find nothing.
+    frappe.db.sql("select name from `tabDocType` where name = 'Notification Log' for update")
     titles = [_(message, lang=language).format(*values) for language in ("ar", "en")]
-    told = frappe.get_all("Notification Log", {"document_type": doc.doctype, "document_name": doc.name, "title": ["in", titles]},
-                          pluck="for_user")
-    _send(doc, set(filter(None, users)) - set(told), message, *values, include_actor=True)
+    told = frappe.db.sql_list("""select for_user from `tabNotification Log`
+        where document_name = %s and document_type = %s and title in %s lock in share mode""", (doc.name, doc.doctype, titles))
+    _send(doc, set(filter(None, users)) - set(told), message, *values, include_actor=True, at_once=True)
 
 
 def licence_expiry(today=None):
@@ -33,6 +35,9 @@ def licence_expiry(today=None):
 
 
 def consultation_start(now=None):
+    from egid_core.control_center import under_maintenance
+    if under_maintenance("Consulting and Experts"):
+        return  # the appointments wait, and the clients were told
     now = now or now_datetime()
     rows = frappe.get_all("EGID Service Request", filters={
         "consultation_appointment_status": "Confirmed", "status": ["not in", ["Cancelled", "Closed", "Rejected", "Excluded"]],
@@ -49,9 +54,8 @@ def late_steps(today=None):
     today = getdate(today)
     projects = {row.name: row for row in frappe.get_all(
         "EGID Project", filters={"project_status": ["in", ["Active", "Under Review", "On Hold"]]}, fields=["name", "project_manager"], limit=0)}
-    rows = frappe.get_all("EGID Project Milestone", filters={
-        "parenttype": "EGID Project", "parent": ["in", list(projects) or [""]], "target_date": ["<", today],
-        "status": ["in", ["Not Started", "In Progress", "Blocked"]]}, fields=["parent", "step_code", "target_date"], limit=0)
+    from egid_core.control_center import late_milestones
+    rows = late_milestones(today)
     staff = _staff("EGID Project Manager") if rows else []
     for row in rows:
         project = projects[row.parent]

@@ -107,6 +107,14 @@
    "no_copy": 1
   },
   {
+   "read_only": 1,
+   "no_copy": 1,
+   "fieldname": "proposed_total",
+   "fieldtype": "Float",
+   "label": "Price Proposed to the Owner",
+   "precision": "2"
+  },
+  {
    "fieldname": "award_reason",
    "label": "Award Reason",
    "fieldtype": "Small Text",
