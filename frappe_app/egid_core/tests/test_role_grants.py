@@ -31,11 +31,15 @@ class TestRoleGrants(IntegrationTestCase):
     def setUp(self):
         keep_file(self)
         frappe.set_user("Administrator")
+        allowed = patch.dict(frappe.local.conf, throttle_user_limit=100000)  # more people than Frappe lets one make in an hour
+        allowed.start()
+        self.addCleanup(allowed.stop)
 
     def person(self, *roles, grant=()):
         name = frappe.get_doc({"doctype": "User", "email": f"role-{frappe.generate_hash(length=8)}@egid.test", "first_name": "Synthetic", "send_welcome_email": 0, "roles": [{"role": role} for role in roles]}).insert(ignore_permissions=True).name
         if grant:
             approved(name, *grant)
+        frappe.db.set_value("User", name, "creation", frappe.utils.add_days(frappe.utils.now_datetime(), -2), update_modified=False)  # they stay, and do not count for the hour of the tests after this one
         frappe.db.commit()  # nosemgrep: the file of the owner and the table have to say the same
         return name
 
@@ -79,10 +83,11 @@ class TestRoleGrants(IntegrationTestCase):
             self.assertNotIn(no, found)
 
     def test_mail_about_stock(self):
-        from erpnext.stock.reorder_item import get_email_list
+        from erpnext.stock import reorder_item
 
         yes, no = self.person("Stock Manager", grant=["Stock Manager"]), self.person("Stock Manager")
-        found = get_email_list(frappe.db.get_value("Company", {}, "name"))
+        with patch.object(reorder_item, "get_comapny_wise_users", return_value=[yes, no]):  # a new site has no company yet
+            found = reorder_item.get_email_list("Synthetic")
         self.assertIn(yes, found)
         self.assertNotIn(no, found)
 

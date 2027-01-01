@@ -1,11 +1,12 @@
 """A sensitive role works only after the owner approved it, whichever way it came into the account. Authorised internal test, synthetic data only.
 
 Run with: bench --site <site> execute egid_core.tests.role_grant_acceptance.run    (disposable sites only, the web server must run)
-The site needs `throttle_user_limit` in its settings, because Frappe stops after 60 new accounts in an hour.
+Frappe stops after 60 new accounts in an hour. While this runs, the limit of the site is higher, and afterwards it is as before.
 """
 import json
 import subprocess
 import sys
+import time
 
 import frappe
 from frappe.utils.password import update_password
@@ -468,11 +469,20 @@ def signs_up(email):
 def run(part=None):
     if not (frappe.conf.allow_tests or frappe.conf.developer_mode):
         frappe.throw("Attacks run on disposable test sites only.")
-    frappe.local.conf.throttle_user_limit = 100000  # synthetic accounts, in this process only
-    suite = RoleGrants()
-    suite.prepare()
-    for name in [part] if part else PARTS:
-        getattr(suite, name)()
+    from frappe.installer import update_site_config
+
+    limit = frappe.local.conf.throttle_user_limit
+    update_site_config("throttle_user_limit", 100000)  # for the web server too, which reads its settings once in a minute
+    if limit is None:
+        time.sleep(61)
+    frappe.local.conf.throttle_user_limit = 100000
+    try:
+        suite = RoleGrants()
+        suite.prepare()
+        for name in [part] if part else PARTS:
+            getattr(suite, name)()
+    finally:
+        update_site_config("throttle_user_limit", limit if limit is not None else "None")  # "None" takes the line out
     print(f"role grant checks {suite.count} failed {len(suite.open)}")
     if suite.open:
         raise SystemExit("Open ways: " + ", ".join(suite.open))
