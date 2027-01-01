@@ -37,7 +37,7 @@ At once, and the open sessions end with it:
 
 The owner is then asked again. The holder keeps the approval when the own password is changed with the old one, or an own key or telephone is changed, in a session with the password.
 
-A change that was written past every page ends the approval as well: a few seconds later the role does nothing, also in a session that is open. On a site that has an owner, the daily look then ends the sessions and asks the owner. When somebody takes back exactly what was changed before that look, the approval counts again.
+A change that was written past every page ends the approval as well: a few seconds later the role does nothing, also in a session that is open. On a site that has an owner, the daily look then ends the sessions and asks the owner. An account that it could not read stays as it is until the next day, and the error log says so. When somebody takes back exactly what was changed before that look, the approval counts again.
 
 **The key of a link for a forgotten password is not part of the seal.** Any visitor can ask for such a link with an address, and would end the approvals of somebody else. The link alone opens nothing that counts here: whoever uses it sets a new password, and that ends the approval.
 
