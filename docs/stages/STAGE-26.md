@@ -11,7 +11,7 @@
 | 4. The second sign-in step | When somebody else takes it away with EGID's own button, the sensitive roles wait for the owner again, as with Frappe's button | `role_grant_acceptance` (`sign_in`) |
 | 5. [The seal of an approval](../security/ROLE_GRANTS.md#what-ends-an-approval) | It holds everything about how a person signs in: also the name, the telephones, and the hours and places that are allowed | `test_role_grants` |
 | 6. A change past every page | The daily look also ends the open sessions | `test_role_grants`, `role_grant_acceptance` (`sign_in`) |
-| 6a. What could not be read | Since a later change the daily look takes no failed read for a change: the account stays as it is, and the error log says so | `test_role_grants` |
+| 6a. What could not be read | Since stage 27 there are three states: sound, ended, and not readable for now. In the third no role works, no approval and no session ends, and the holder cannot change the own sign-in until it can be read | `test_role_grants` |
 | 7. Other files with many records | The rule also holds for the answer of a record as a file and for many files in one | `test_export_rights`, `export_acceptance` (`printed`) |
 
 Found on the way: work in the background that prints records of several kinds ended with an error after it was done. It ends well now.
