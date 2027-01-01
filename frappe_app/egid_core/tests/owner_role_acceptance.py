@@ -800,8 +800,9 @@ class OwnerRole(Rights):
             self.tried("while another recovery runs nobody is even asked who may sign", self.server("restore", account, *why, typed=("wrong",)), account, broken, "another recovery is running")
 
     def who_could_sign(self, account):
-        """Counted here once more, from the tables."""
+        """Counted here once more, from the tables. Whoever has the role and not the approval of the owner does not count."""
         rows = frappe.db.sql("""select distinct u.name from tabUser u join `tabHas Role` r on r.parent = u.name and r.parenttype = 'User' and r.role = 'System Manager'
+                                join `tabEGID Role Grant` g on g.account = u.name and g.role = 'System Manager' and g.status = 'Confirmed'
                                 where u.enabled = 1 and u.name not in ('Administrator', %s, %s)""", (account, self.admin.email))
         return len(rows)
 

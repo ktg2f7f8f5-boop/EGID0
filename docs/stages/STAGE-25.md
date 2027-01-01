@@ -26,6 +26,7 @@ No check was taken out. The rule is stricter, so people in older scenes need an 
 - `site_code_acceptance`: an administrator who gives the own account a role is refused. Before, this was allowed and led to nothing. A second administrator gives it, the owner approves it, and the older check goes on. **Stricter.**
 - `test_guards_in_place`, `test_replaced_functions`: more rows, for the places and functions that are new.
 - `test_owner_recovery`: the stand-in for storing passes on what Frappe says when it ends a session. The check is the same.
+- `owner_role_acceptance`: who could sign for a recovery is counted among the approved administrators, not among all who hold the role. **Stricter.**
 - `test_governance`: two places more that sign and unsign an approval, with their reason.
 
 **Update:** `bench migrate` adds one kind of record. Administrators of accounts who exist go on, all other sensitive roles wait for the owner, and the names are printed. Read [the page](../security/ROLE_GRANTS.md#the-update-and-a-new-site) before the update.
