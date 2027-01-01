@@ -360,13 +360,15 @@ def stop(account, why):
 def begin():
     """Once, at the update that brings this rule. The administrators of accounts who are there go on until the owner decides, and this list is closed for good. Nobody else goes on."""
     known = owner_identity.anchor()
-    if known["generations"] is None or known.get(SINCE) or not frappe.is_setup_complete():
+    if known["generations"] is None or known.get(SINCE):
         return []
     if frappe.db.count(GRANT):  # the file is new and the approvals are not. Nobody gets anything by that
         _closed()
         return []
     people = frappe.get_all("User", {"enabled": 1, "name": ["not in", ["Administrator", "Guest"]]}, pluck="name", limit=0)
     go_on = sorted(account for account in people if ADMIN in owner_identity.stored_roles(account))
+    if not go_on and not frappe.is_setup_complete():
+        return []  # a new site: its first administrator comes with the setup. Somebody who administers it already means that it is in use, whether the setup was ever finished or not
     for account in go_on:
         store(account, ADMIN, CONFIRMED, UPDATE, "Was there at the update", decided_by=UPDATE, decided_on=now_datetime(), decision_note="Goes on until the owner decides")
     for account in people:

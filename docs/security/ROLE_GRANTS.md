@@ -48,7 +48,7 @@ Two places ask, and neither relies on the other:
 
 ## The update, and a new site
 
-- **The update to this version:** the administrators of accounts who are there go on until the owner decides. `bench migrate` prints their names, once, and the list is closed for good. All other sensitive roles stop until the owner approves them. Each later `bench migrate` prints whose roles do nothing. Nothing is approved by itself, and no role is deleted.
+- **The update to this version:** the administrators of accounts who are there go on until the owner decides. `bench migrate` prints their names, once, and the list is closed for good. This holds as well for a site whose setup page was never finished. All other sensitive roles stop until the owner approves them. Each later `bench migrate` prints whose roles do nothing. Nothing is approved by itself, and no role is deleted.
 - **Before the update:** the owner needs an account that works, because the owner approves the staff afterwards.
 - **A new site:** the first person of the setup administers it and has no other sensitive role. That person cannot name an owner. Whoever holds the server does, see [the one owner](OWNER_RECOVERY.md).
 - **Back:** through a pull request that takes this change out. No role was deleted, so the roles work again as they stand.

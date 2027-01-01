@@ -157,3 +157,12 @@ class TestRoleGrants(IntegrationTestCase):
             self.assertIn(account, role_grants.begin())
             self.assertEqual([row for row in stored if row[0] == account], [(account, ADMIN, "Confirmed"), (account, OFFICER, "Awaiting Owner")])
             self.assertEqual((role_grants.begin(), len(stored)), ([], len(stored)))
+
+    def test_a_site_whose_setup_was_never_finished(self):
+        """Who administers it goes on all the same. Only a site that nobody administers waits for its first person."""
+        account = self.person(ADMIN)
+        for stored, people in ((lambda name: {ADMIN} if name == account else set(), [account]), (lambda name: set(), [])):
+            known = {"owner": None, "generations": {}}
+            with patch.object(frappe, "is_setup_complete", return_value=False), patch.object(owner_identity, "anchor", return_value=known), patch.object(frappe.db, "count", return_value=0), \
+                    patch.object(role_grants, "store"), patch.object(owner_identity, "stored_roles", side_effect=stored), patch.object(role_grants, "_closed") as closed:
+                self.assertEqual((role_grants.begin(), closed.called), (people, bool(people)))

@@ -398,10 +398,11 @@ class RoleGrants(Exports):
         """The list was closed when this version came. Nobody enters it afterwards, and those in it give nothing that works."""
         from egid_core import owner_identity
 
-        self.check("the list is closed", True, bool(owner_identity.anchor().get(grants.SINCE)))
         name = self.plain()
         self.row(name)
         frappe.db.commit()
+        self.fresh(ADMIN)
+        self.check("the first look on a site with approvals closes the list and takes nobody in", ([], True, []), (grants.begin(), bool(owner_identity.anchor().get(grants.SINCE)), self.works(name, ADMIN)))
         before = frappe.db.count(grants.GRANT)
         self.check("another update takes nobody in", ([], before), (grants.begin(), frappe.db.count(grants.GRANT)))
         self.check("and the role does nothing", [], self.works(name, ADMIN))
