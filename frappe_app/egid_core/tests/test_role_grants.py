@@ -1,6 +1,9 @@
 """What a sensitive role is worth, asked in the way a request asks. Each way in is tried over HTTP in role_grant_acceptance."""
+import json
 import os
 from contextlib import contextmanager
+from pathlib import Path
+from tempfile import mkdtemp
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -171,6 +174,24 @@ class TestRoleGrants(IntegrationTestCase):
             self.assertIn(account, role_grants.begin())
             self.assertEqual([row for row in stored if row[0] == account], [(account, ADMIN, "Confirmed"), (account, OFFICER, "Awaiting Owner")])
             self.assertEqual((role_grants.begin(), len(stored)), ([], len(stored)))
+
+    def test_the_update_keeps_the_owner(self):
+        """With the real file, written by the real function: the same owner and the same numbers before and after, and one line more that says the list is closed."""
+        account, name, path = self.person(ADMIN), "Owner.Of.Before@egid.test", Path(mkdtemp()) / "identity.json"
+        before = {"owner": name, "generations": {name: 7, "someone@egid.test": 3}}
+        path.write_text(json.dumps(before))
+        place = frappe.get_site_path
+        self.addCleanup(owner_identity.forget)
+        with patch.object(frappe, "get_site_path", side_effect=lambda *parts: str(path) if parts == (owner_identity.FILE,) else place(*parts)), patch.object(role_grants, "store"), \
+                patch.object(frappe.db, "count", return_value=0), patch.object(frappe, "is_setup_complete", return_value=True):
+            owner_identity.forget()
+            self.assertEqual(owner_identity.owner(), name)
+            self.assertIn(account, role_grants.begin())
+            owner_identity.forget()
+            self.assertEqual(owner_identity.owner(), name)
+            after = json.loads(path.read_text())
+            self.assertTrue(after.pop(role_grants.SINCE))
+            self.assertEqual(after, before)
 
     def test_a_site_whose_setup_was_never_finished(self):
         """Who administers it goes on all the same. Only a site that nobody administers waits for its first person."""
