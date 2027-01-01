@@ -93,3 +93,19 @@ class TestExportRights(FrappeTestCase):
         ways = {"of clients": lambda: answer()(report), "a column added": lambda: answer()("Synthetic", custom_columns=added), "a column of the answer": lambda: answer("Client:Link/Customer:120")("Synthetic"),
                 "of something else": lambda: answer("Total:Currency")("Synthetic")}
         self.both(ways, {"of clients", "a column added", "a column of the answer"})
+
+    def test_the_answer_of_a_record_as_a_file(self):
+        made = Mock()
+        with patch.object(frappe.local, "response", frappe._dict(docs=[frappe._dict(doctype="ToDo")])):
+            self.both({"any answer": lambda: rights._answer(made)([["x"]], "ToDo")}, {"any answer"})
+        self.assertEqual(made.call_count, 1)
+
+    def test_many_files_in_one(self):
+        task = frappe.get_doc({"doctype": "ToDo", "description": "x"}).insert(ignore_permissions=True)
+        contact = frappe.get_doc({"doctype": "Contact", "first_name": "EGID T"}).insert(ignore_permissions=True)
+        file = lambda private, to=None: frappe.get_doc({"doctype": "File", "file_name": f"{frappe.generate_hash(length=8)}.txt", "content": frappe.generate_hash(length=8), "is_private": private,
+                                                        **({"attached_to_doctype": to.doctype, "attached_to_name": to.name} if to else {})}).insert(ignore_permissions=True).name
+        pictures, of_client, private = [file(0), file(0, task)], file(0, contact), file(1)
+        zipped = rights._zip(Mock())
+        self.both({"private ones": lambda: zipped([private, pictures[0]]), "of a client": lambda: zipped([of_client, pictures[0]]), "one": lambda: zipped([private]), "the same one twice": lambda: zipped([private, private]),
+                   "pictures": lambda: zipped(pictures)}, {"private ones", "of a client"})

@@ -49,6 +49,7 @@ REPLACED = {
     "frappe.core.doctype.prepared_report.prepared_report:PreparedReport.get_prepared_data": ("(self, with_file_name=False)", [("frappe.core.doctype.prepared_report.prepared_report:download_attachment", "get_prepared_data")], "test_export_rights.test_what_a_list_and_a_report_are_made_of"),
     "frappe.utils.print_format:_get_multi_pdf_doc_count": ("(doctype: str | dict[str, list[str]], name: str | list[str]) -> int",
                                                            [("frappe.utils.print_format:download_multi_pdf", "_get_multi_pdf_doc_count"), ("frappe.utils.print_format:download_multi_pdf_async", "_get_multi_pdf_doc_count")], "test_export_rights.test_many_records_printed_into_one_file"),
+    "frappe.core.doctype.file.file:File.zip_files": ("(files)", [("frappe.core.api.file:zip_files", "zip_files")], "test_export_rights.test_many_files_in_one"),
     "frappe.core.doctype.file.file:has_permission": ("(doc, ptype=None, user=None, debug=False)", [("frappe.core.doctype.file.file:File.is_downloadable", "has_permission")], "test_finance_readers.test_a_private_file_opens_only_as_long_as_what_it_belongs_to"),
     "frappe.permissions:has_permission": ("(doctype, ptype='read', doc=None, user=None, *, parent_doctype=None, print_logs=True, debug=False, ignore_share_permissions=False) -> bool",
                                          [("frappe:has_permission", "has_permission"), ("frappe.model.document:Document.has_permission", "has_permission")], "test_finance_readers.test_a_question_about_a_whole_kind_gets_the_same_answer"),
@@ -60,6 +61,7 @@ REPLACED = {
 ONLY_HERE = {
     "frappe.utils.print_format:run": ("frappe.desk.query_report", "(report_name: str, filters: str | dict | None = None, user: str | None = None, ignore_prepared_report: bool = False, custom_columns: str | list | None = None, is_tree: bool = False, "
                                       "parent_field: str | None = None, are_default_filters: bool = True, js_filters: str | list | None = None) -> dict", "frappe.utils.print_format:download_report_pdf", "test_export_rights.test_a_report_as_a_pdf"),
+    "frappe.handler:build_csv_response": ("frappe.utils.csvutils", "(data, filename)", "frappe.handler:run_doc_method", "test_export_rights.test_the_answer_of_a_record_as_a_file"),
 }
 # Frappe's own place for this: a function in the place of one that is called over HTTP.
 OVER_HTTP = {

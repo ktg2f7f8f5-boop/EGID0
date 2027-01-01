@@ -4,7 +4,7 @@ Frappe answers "yes" to every question about an export as soon as somebody is a 
   1. `frappe.permissions.can_export` says no for the kinds of record below. Every export of Frappe asks there.
   2. The export itself looks once more at what is really in it: another kind behind a link, a line of a table, a report made from another report, a column that somebody added.
   3. The table of rights says the same, so the Desk shows no button that would be refused.
-Many records printed into one file, and a report as a PDF, are such a file too. One record is printed as before.
+Many records printed into one file, a report as a PDF, and many files in one are such a file too. One record is printed as before.
 It holds for the account, whatever other roles it has beside this one. The owner's own rights stay as they are. Reading on the screen, and an empty form for an import, are no export.
 """
 import json
@@ -210,6 +210,26 @@ def _run(old):
     return run
 
 
+def _answer(old):
+    """What a record answers as a file. Nothing in the Desk asks for that, and nobody knows before what is in it."""
+    def build_csv_response(data, filename):
+        if administers():
+            _no(frappe.response.docs[-1].doctype if frappe.response.get("docs") else "DocType")
+        return old(data, filename)
+    return build_csv_response
+
+
+def _zip(old):
+    """Many files in one: none that is private, and none that belongs to a record of these."""
+    def zip_files(files):
+        names = {getattr(one, "name", one) for one in files}
+        if len(names) > 1 and administers():
+            rows = frappe.get_all("File", {"name": ["in", sorted(names)], "is_folder": 0}, ["is_private", "attached_to_doctype"], limit=0)
+            refuse({"File" if row.is_private else row.attached_to_doctype for row in rows})
+        return old(files)
+    return zip_files
+
+
 def _only_here(module, name, make):
     """Puts ours in the place of a function in this one module. Elsewhere Frappe's own goes on."""
     old = getattr(module, name)
@@ -226,8 +246,10 @@ def install():
     import frappe.contacts.doctype.contact.contact as contact
     import frappe.desk.query_report as reports
     import frappe.desk.reportview as lists
+    import frappe.handler as handler
     import frappe.permissions as permissions
     import frappe.utils.print_format as printing
+    from frappe.core.doctype.file.file import File
 
     from egid_core.owner_identity import _instead
 
@@ -237,12 +259,17 @@ def install():
     _instead(reports, "format_fields", _columns)
     _instead(printing, "_get_multi_pdf_doc_count", _many)
     _only_here(printing, "run", _run)
+    _only_here(handler, "build_csv_response", _answer)
     for kind, name, make in ((data_export.DataExporter, "add_data", _with_data), (contact.Contact, "get_vcard", _card), (stored.PreparedReport, "get_prepared_data", _stored)):
         old = getattr(kind, name)
         if not getattr(old, "egid", None):
             new = wraps(old)(make(old))
             new.egid = old
             setattr(kind, name, new)
+    if not getattr(File.zip_files, "egid", None):
+        new = wraps(File.zip_files)(_zip(File.zip_files))
+        new.egid = File.zip_files
+        File.zip_files = staticmethod(new)
 
 
 def no_button(bootinfo):
