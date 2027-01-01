@@ -39,6 +39,14 @@ The owner is then asked again. The holder keeps the approval when the own passwo
 
 A change that was written past every page ends the approval as well: a few seconds later the role does nothing, also in a session that is open. On a site that has an owner, the daily look then ends the sessions and asks the owner. When somebody takes back exactly what was changed before that look, the approval counts again.
 
+There are three states, and each step asks for them by name (`standing()` in `role_grants.py`):
+
+| State | The role | The approval and the sessions |
+|---|---|---|
+| Sound | works | stay |
+| Ended | does nothing | the daily look ends the sessions and asks the owner |
+| Could not be read, for now | does nothing for as long as that lasts | stay. The error log says so, and the holder cannot change the own sign-in until it can be read again |
+
 **The key of a link for a forgotten password is not part of the seal.** Any visitor can ask for such a link with an address, and would end the approvals of somebody else. The link alone opens nothing that counts here: whoever uses it sets a new password, and that ends the approval.
 
 ## What makes it hold

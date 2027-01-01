@@ -26,6 +26,7 @@ from egid_core.security import UNAPPROVED, record_refusal, recorded
 GRANT, ADMIN = "EGID Role Grant", "System Manager"
 WAITS, CONFIRMED, REFUSED, WITHDRAWN, STOPPED = "Awaiting Owner", "Confirmed", "Refused", "Withdrawn", "Stopped"
 UPDATE, SITE = "The update", "The site"  # who asked, or who confirmed, when it was no person
+SOUND, ENDED, UNREAD = "Sound", "Ended", "Could not be read"  # what the approvals of an account are worth, see standing()
 SINCE = "roles_since"  # in the owner's file: from here on nobody goes on without an approval
 # Read one by one, for what they open. Every other role that is not named here, also one that somebody makes tomorrow, is sensitive.
 ORDINARY = {
@@ -113,15 +114,36 @@ def bound(grant):
             and hmac.compare_digest(grant.binding or "", signature(grant)))
 
 
-def approved_now(account):
-    """The sensitive roles that the owner approved for this account as it is now. Asked anew each time, and whatever goes wrong means none."""
+def standing(account):
+    """What the approvals of this account are worth now: one of three states, and the roles that work.
+    SOUND: every approval holds, or there is none. ENDED: one of them does not hold any more. UNREAD: nobody can tell for now. No role works for as long as that lasts, and nothing ends by it."""
     try:
         rows = frappe.db.sql(f"select name, account, role, status, seal, generation, binding, decided_by, decided_on from `tab{GRANT}` where account = %s and status = %s", (account, CONFIRMED), as_dict=True)
         now = fingerprint(account) if rows else None
-        return {row.role for row in rows if row.account == account and hmac.compare_digest(row.seal or "", now) and bound(row)}
+        if rows and owner_identity.anchor()["generations"] is None:
+            raise ValueError(owner_identity.FILE)
+        works = {row.role for row in rows if row.account == account and hmac.compare_digest(row.seal or "", now) and bound(row)}
+        return ENDED if {row.role for row in rows} - works else SOUND, works
     except Exception:
         frappe.logger("egid_security").exception("the approved roles could not be read")
-        return set()
+        return UNREAD, set()
+
+
+def approved_now(account):
+    """The sensitive roles that the owner approved for this account as it is now. Asked anew each time, and whatever goes wrong means none."""
+    return standing(account)[1]
+
+
+def before_own_change(account):
+    """What goes on when the holder changes the own sign-in. When that cannot be read the step waits, because the change would end approvals that may be sound."""
+    state, works = standing(account)
+    if state == UNREAD:
+        _later()
+    return works
+
+
+def _later():
+    frappe.throw(_("The approvals of this account cannot be checked now. Nothing was changed. Try again in a few minutes."))
 
 
 # -- the first place: what a role is worth ---------------------------------------------------------------------------
@@ -303,7 +325,7 @@ def roles_asked(doc, method=None):
             _not_for_oneself([doc.role])
         return
     if method == "before_validate":
-        doc.flags.egid_approved = approved_now(doc.name) if not doc.is_new() else set()
+        doc.flags.egid_standing, doc.flags.egid_approved = standing(doc.name) if not doc.is_new() else (SOUND, set())
         doc.flags.egid_sign_in = None
     new = {row.role for row in doc.roles if sensitive(row.role)} - held(doc.name)
     if new and doc.name == frappe.session.user and getattr(frappe.local, "request", None):
@@ -311,6 +333,8 @@ def roles_asked(doc, method=None):
     before = doc.get_doc_before_save()
     if before and (fields := {*owner_identity.changed_sign_in(doc, before)} - {"reset_password_key"}):
         doc.flags.egid_sign_in = sorted({*fields, *(doc.flags.egid_sign_in or [])})  # Frappe takes the new password out of the record on the way
+        if doc.flags.egid_standing == UNREAD and _own_hand(doc.name):
+            _later()
         if "new_password" in fields and doc.flags.egid_approved and _own_hand(doc.name) and not owner_identity.proved_again() and getattr(frappe.local, "egid_by_link", None) != doc.name:
             frappe.throw(_("Change your password on the page for a new password, with the old one. In this form your roles would wait for the owner again."), frappe.PermissionError)
 
@@ -453,13 +477,19 @@ def report(go_on, sealed=()):
 
 def daily():
     """A sign-in that was changed past every page ends the approval by itself. Here the open sessions end and the owner is asked again, so that it does not pass in silence.
-    Without an owner nobody could answer, and the recovery on the server still has to know who was approved."""
+    Without an owner nobody could answer, and the recovery on the server still has to know who was approved.
+    What could not be read is no change. Such an account stays as it is, its roles do nothing for as long as that lasts, and the next day asks again."""
     if not owner_identity.owner():
         return
     from egid_core.account_sessions import end_sessions_after_commit
 
     for account in frappe.get_all(GRANT, {"status": CONFIRMED}, pluck="account", distinct=True, limit=0):
-        right = approved_now(account)
+        state, right = standing(account)
+        if state == SOUND:
+            continue
+        if state == UNREAD:
+            frappe.log_error(title="The approvals of an account could not be read", reference_doctype="User", reference_name=account)
+            continue
         lost = set(frappe.get_all(GRANT, {"account": account, "status": CONFIRMED}, pluck="role")) - right
         if lost:
             end_sessions_after_commit(account)
