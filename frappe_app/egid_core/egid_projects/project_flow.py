@@ -5,6 +5,7 @@ import frappe
 from frappe import _
 from frappe.utils import getdate, today
 
+from egid_core.control_center import pauses, waited
 from egid_core.governance import _plain
 from egid_core.egid_projects.project_paths import EXCLUDED_STAGES
 
@@ -93,7 +94,7 @@ def _check_schedule(row, old):
     if postponed and (not reason or reason == (old.delay_reason or "").strip()):
         frappe.throw(_("Record a new delay reason before moving the date of step {0}.").format(row.step_code))
     finished_late = row.status == "Completed" and old.status != "Completed" and row.target_date \
-        and getdate(row.completed_on) > getdate(row.target_date)
+        and getdate(row.completed_on) > waited(row.target_date, pauses("Projects"), row.creation)
     if finished_late and not reason:
         frappe.throw(_("Step {0} ended after its date. Record the delay reason.").format(row.step_code))
 

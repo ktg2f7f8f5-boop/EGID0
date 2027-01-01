@@ -35,6 +35,9 @@ def licence_expiry(today=None):
 
 
 def consultation_start(now=None):
+    from egid_core.control_center import under_maintenance
+    if under_maintenance("Consulting and Experts"):
+        return  # the appointments wait, and the clients were told
     now = now or now_datetime()
     rows = frappe.get_all("EGID Service Request", filters={
         "consultation_appointment_status": "Confirmed", "status": ["not in", ["Cancelled", "Closed", "Rejected", "Excluded"]],
@@ -51,9 +54,8 @@ def late_steps(today=None):
     today = getdate(today)
     projects = {row.name: row for row in frappe.get_all(
         "EGID Project", filters={"project_status": ["in", ["Active", "Under Review", "On Hold"]]}, fields=["name", "project_manager"], limit=0)}
-    rows = frappe.get_all("EGID Project Milestone", filters={
-        "parenttype": "EGID Project", "parent": ["in", list(projects) or [""]], "target_date": ["<", today],
-        "status": ["in", ["Not Started", "In Progress", "Blocked"]]}, fields=["parent", "step_code", "target_date"], limit=0)
+    from egid_core.control_center import late_milestones
+    rows = late_milestones(today)
     staff = _staff("EGID Project Manager") if rows else []
     for row in rows:
         project = projects[row.parent]

@@ -93,6 +93,8 @@ def send_message(service_request, body):
     user, status = _own_request(service_request, "request_message_send")
     if status in CLOSED:
         frappe.throw(_("This request is closed. Send a new request instead."))
+    from egid_core.control_center import require_messages
+    require_messages(frappe.db.get_value("EGID Service Request", service_request, "request_type"))
     text = _text(body)
     limit_submissions("request_message")
     earlier = frappe.get_all(DOCTYPE, {"service_request": service_request, "author": user, "kind": "Client Message"}, pluck="body",

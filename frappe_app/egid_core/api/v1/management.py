@@ -53,11 +53,8 @@ def _sold_and_published():
 def _numbers():
     today = nowdate()
     sold = frappe.get_all("EGID Brokerage Deal", {"status": "Completed"}, pluck="name", limit=0)
-    running = {"project_status": ["in", ["Active", "Under Review", "On Hold"]]}
-    projects = frappe.get_all("EGID Project", filters=running, pluck="name", limit=0)
-    late = frappe.db.count("EGID Project Milestone", {
-        "parenttype": "EGID Project", "parent": ["in", projects or [""]], "target_date": ["<", today],
-        "status": ["in", ["Not Started", "In Progress", "Blocked"]]})
+    from egid_core.control_center import late_milestones
+    late = len(late_milestones(today))
     accounts = frappe.get_all("Bank Account", {"party_type": "Supplier", "disabled": 0}, ["name", "party", "disabled", *PAYEE], limit=0)
     ours = frappe.get_all("Bank Account", {"is_company_account": 1, "disabled": 0}, ["name", "company", "account", "is_company_account", "disabled", *PAYEE], limit=0)
     return (

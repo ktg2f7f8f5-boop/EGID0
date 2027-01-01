@@ -10,6 +10,7 @@
 | 25, a role is a request | `775560b74ede7f520ef434c7cbd9a23d5afb0d57` in `EGID-UNIFIED-FRAPPE-CORE` | merged (PR #174) | see the check runs of that commit |
 | 26, notes of the review of stage 25 | `3ab1cfd9ca1ca990472f00011e0e64b33301d26e` in `EGID-UNIFIED-FRAPPE-CORE` | merged (PR #175) | see the check runs of that commit |
 | 27, notes of the review of stage 26 | `00eaefa452ee03fa3449b1543684d2e804b3de8e` in `EGID-UNIFIED-FRAPPE-CORE` | merged (PR #176) | see the check runs of that commit |
-| 28, one switch for the agents | the head of its branch, from the commit above | in review, not merged | see the check runs of the pull request |
+| 28, one switch for the agents | `4f7d3f5177b6bca708a895e74a67336b679d6820` in `EGID-UNIFIED-FRAPPE-CORE` | merged (PR #177) | see the check runs of that commit |
+| 29, the states of sections and services | the head of its branch, from the commit above | in review, not merged | see the check runs of the pull request |
 
 Stage 8: `OPEN`. `production_ready`: `false`.

@@ -9,10 +9,6 @@ from egid_core.workflow_flags import preserve_workflow_flags
 MAX_REQUEST_UPLOAD_BYTES = 10 * 1024 * 1024
 
 
-ALWAYS_OPEN = ("Complaint", "Personal Data Request")
-REQUEST_SECTIONS = {"Consultation": "Consulting and Experts", "Product Quotation": "Company Store", "Industrial Opportunity": "Opportunities"}
-
-
 COMPANY_REQUESTS = ("Service Request", "Product Quotation", "Contract Manufacturing", "Supply Request", "Complaint", "Personal Data Request")
 
 
@@ -81,7 +77,8 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
                            contact_email=None, company_name=None, preferred_channel="Phone",
                            preferred_contact_window="Flexible", service_catalog_item=None,
                            project_reference=None, request_details=None, contact_data_consent=0,
-                           store_product=None, requested_quantity=None, preferred_expert=None, buyer_type=None):
+                           store_product=None, requested_quantity=None, preferred_expert=None, buyer_type=None,
+                           site_section=None, site_item=None):
     _require_client()
     from egid_core.api.v1.partners import requesting_company
     # A company account always asks in its own reviewed name.
@@ -90,10 +87,11 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
         if request_type not in COMPANY_REQUESTS:
             frappe.throw(_("A company account can ask for a product, a service, supply or contract manufacturing."))
         company_name, buyer_type = own_company, "Company"
-    from egid_core.control_center import require_open
-    # A complaint or a personal data request is a right of the client, so no closing stops it.
-    if request_type not in ALWAYS_OPEN:
-        require_open(REQUEST_SECTIONS.get(request_type, "Services"))
+    from egid_core.control_center import known_section, request_sections, require_open
+    site_section = known_section(site_section)
+    sections = request_sections(request_type, site_section, service_catalog_item)
+    if sections:
+        require_open(*sections)
     from egid_core.security import limit_submissions
     limit_submissions("service_request")
     if str(contact_data_consent).lower() not in ("1", "true", "yes"):
@@ -127,6 +125,8 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
         "preferred_channel": preferred_channel,
         "preferred_contact_window": preferred_contact_window,
         "service_catalog_item": service_catalog_item,
+        "site_section": site_section,
+        "site_item": site_item or None,
         "store_product": store_product,
         "requested_quantity": requested_quantity,
         "preferred_expert": preferred_expert,
@@ -406,6 +406,8 @@ def request_consultation_slot(name, requested_datetime):
     doc = _get_owned_consultation(name)
     if doc.requested_by != frappe.session.user:
         frappe.throw(_("لا يمكنك تعديل هذا الطلب."), frappe.PermissionError)
+    from egid_core.control_center import require_open, was_paused
+    require_open("Consulting and Experts")
     slot = frappe.utils.get_datetime(requested_datetime)
     if slot <= frappe.utils.now_datetime():
         frappe.throw(_("يجب اختيار موعد مستقبلي."))
@@ -414,7 +416,9 @@ def request_consultation_slot(name, requested_datetime):
         frappe.throw(_("This request is closed. Send a new one."))
     if doc.consultation_event:
         # The confirmed time is given back, and the manager confirms the new one.
-        if frappe.utils.get_datetime(doc.requested_consultation_datetime) <= frappe.utils.now_datetime():
+        # A consultation whose hour fell into a maintenance did not take place.
+        if frappe.utils.get_datetime(doc.requested_consultation_datetime) <= frappe.utils.now_datetime() \
+                and not was_paused("Consulting and Experts", doc.requested_consultation_datetime):
             frappe.throw(_("This consultation has already taken place. Send a new request."))
         _give_time_back(doc)
         doc.consultation_event = None

@@ -2734,3 +2734,44 @@ confirm,اعتماد
 return,إرجاع
 escalate,تصعيد
 The approvals of this account cannot be checked now. Nothing was changed. Try again in a few minutes.,لا يمكن مراجعة موافقات هذا الحساب الآن. لم يتغير شيء. حاول مرة أخرى بعد دقائق قليلة.
+"Only the owner opens this again, or the return time that was registered when it was closed.",المالك وحده يعيد التشغيل، أو موعد الرجوع المسجل وقت الإيقاف.
+This site section does not exist: {0},هذا القسم غير موجود في الموقع: {0}
+Write a short English name for the new section.,اكتب اسمًا إنجليزيًا قصيرًا للقسم الجديد.
+Write the Arabic name of the new section.,اكتب الاسم العربي للقسم الجديد.
+The whole site cannot be archived.,لا يمكن أرشفة الموقع كله.
+Write a new reason for this change: {0},اكتب سببًا جديدًا لهذا التغيير: {0}
+The registered return time was reached.,حان موعد الرجوع المسجل.
+"The owner changes only the state of a service here, not its text.",المالك يغيّر هنا حالة الخدمة فقط، وليس نصها.
+Record why the service stops.,سجل سبب إيقاف الخدمة.
+"{0} is under maintenance. Your request {1} is safe, and its appointments and dates wait until the section returns.",{0}: تحت الصيانة. طلبك {1} محفوظ، ومواعيده متوقفة حتى عودة القسم.
+"{0} works again. Your request {1} goes on, and its dates moved by the time of the maintenance. If its appointment passed, choose a new one.",{0}: يعمل من جديد. طلبك {1} مستمر، ومواعيده تحركت بمدة الصيانة. إن فات موعد استشارتك فاختر موعدًا جديدًا.
+EGID Availability Change,تغيير حالة قسم أو خدمة
+In Preparation,تحت التجهيز
+Arabic Name,الاسم العربي
+For a section that you add.,للقسم الذي تضيفه.
+Staff only. Required for every change of the state.,للفريق فقط. مطلوب مع كل تغيير للحالة.
+"Visitors do not reach the section. Its data stays, and you can bring it back.",لا يصل الزوار إلى القسم. بياناته باقية، ويمكنك استرجاعه.
+Texts for Visitors,نصوص للزوار
+Shown when a section has no text of its own.,تظهر عندما لا يكون للقسم نص خاص به.
+In Preparation: Arabic Text,تحت التجهيز: النص العربي
+In Preparation: English Text,تحت التجهيز: النص الإنجليزي
+Coming Soon: Arabic Text,قريبًا: النص العربي
+Coming Soon: English Text,قريبًا: النص الإنجليزي
+Under Maintenance: Arabic Text,في الصيانة: النص العربي
+Under Maintenance: English Text,في الصيانة: النص الإنجليزي
+Returns On,موعد الرجوع
+The service returns by itself at this time. Empty keeps it stopped until the owner opens it.,تعود الخدمة تلقائيًا في هذا الموعد. اتركه فارغًا لتبقى متوقفة حتى يشغلها المالك.
+The name of a section of the control center. Closing that section also stops new requests for this service.,اسم قسم من مركز التحكم. إيقاف القسم يوقف أيضًا الطلبات الجديدة لهذه الخدمة.
+Staff only. Required to stop a service or to open it again.,للفريق فقط. مطلوب لإيقاف الخدمة أو إعادة تشغيلها.
+From,من
+To,إلى
+Earlier Word,الحالة السابقة بنصها
+New Word,الحالة الجديدة بنصها
+By the Registered Time,بالموعد المسجل
+Clients Told,تم إبلاغ العملاء
+Site Item,عنصر في الموقع
+Name,الاسم
+This service is not listed on the site.,هذه الخدمة غير موجودة في قائمة الموقع.
+{0} takes no new requests now: {1}.,{0}: لا تُستقبل طلبات جديدة الآن ({1}).
+It is no longer listed as a service.,لم تعد مدرجة كخدمة.
+Service Listed on the Site,الخدمة المدرجة في الموقع

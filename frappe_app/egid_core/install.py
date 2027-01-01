@@ -347,7 +347,8 @@ def after_migrate():
     seed_items_once()
     from egid_core.ai_team import seed_once as seed_ai_team_once
     seed_ai_team_once()
-    from egid_core.control_center import ensure_sections
+    from egid_core.control_center import ensure_sections, ensure_service_lines
     ensure_sections()
+    ensure_service_lines()
     if frappe.db.exists("DocType", "Portal Settings"):
         frappe.get_single("Portal Settings").sync_menu()

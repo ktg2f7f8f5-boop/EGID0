@@ -177,7 +177,8 @@ class EGIDServiceRequest(Document):
             from egid_core.privacy import PRIVACY_POLICY_VERSION
             if self.privacy_policy_version != PRIVACY_POLICY_VERSION:
                 frappe.throw(_("يجب استخدام إصدار سياسة الخصوصية الحالي عند إنشاء الطلب."))
-        if self.service_catalog_item:
+        # Asked once, so a service that is stopped later does not block the work on the requests that are open.
+        if self.service_catalog_item and (self.is_new() or self.has_value_changed("service_catalog_item")):
             service = frappe.get_doc("EGID Service Catalog Item", self.service_catalog_item)
             if service.publication_status != "Published":
                 frappe.throw(_("لا يمكن طلب خدمة غير منشورة."))

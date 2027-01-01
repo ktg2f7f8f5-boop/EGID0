@@ -79,11 +79,18 @@
       "fieldname": "availability",
       "label": "Availability",
       "fieldtype": "Select",
-      "options": "Available\nOn Special Request\nComing Soon",
+      "options": "Available\nOn Special Request\nComing Soon\nIn Preparation\nUnder Maintenance",
       "default": "Coming Soon",
       "depends_on": "eval:doc.kind=='Service'",
       "in_list_view": 1,
       "description": "Only an available service can be booked."
+    },
+    {
+      "fieldname": "availability_reason",
+      "label": "Availability Reason",
+      "fieldtype": "Small Text",
+      "description": "Staff only. Required to stop a service or to open it again.",
+      "depends_on": "eval:doc.kind=='Service'"
     },
     {
       "fieldname": "sort_order",

@@ -24,6 +24,7 @@ One rule: each fact is written in one place. The others only link to it.
 | Invoice, other entries, ledger | ERPNext | finance officer | finance officer; a second person when money leaves | project reference. **EGID issues no commission invoice yet** |
 | Sales lead before it is a client | Frappe CRM `CRM Lead`, `CRM Deal` | sales staff | sales staff | project reference |
 | Site texts, sections, examples | `EGID Site *` records | management | management | public pages |
+| State of a section or a service | `EGID Control Center`, `EGID Service Catalog Item`, `EGID Site Item`; each change in `EGID Availability Change` | owner, project manager, system manager stop | the owner opens, or the registered return time | public pages, requests |
 | Switch of the agents and decisions on their work | `EGID Agent Runtime Switch`, `EGID Agent Decision` | AI operations staff | the owner | Desk |
 | Assistants and ready answers | `EGID AI Assistant`, `EGID AI Answer` | AI operations manager | the owner | portal |
 | Who did what | `EGID Governance Log` | written by the server only | nobody changes it | auditor |
