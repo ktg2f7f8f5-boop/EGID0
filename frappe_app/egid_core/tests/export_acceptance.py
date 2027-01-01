@@ -2,6 +2,7 @@
 
 Run with: bench --site <site> execute egid_core.tests.export_acceptance.run    (disposable sites only, the web server must run)
 """
+import gzip
 import json
 import os
 from unittest.mock import patch
@@ -20,7 +21,8 @@ from egid_core.tests.tenant_acceptance import BASE, Actor
 BACKUPS, TOOLS = "frappe.desk.page.backups.backups.", "frappe.utils.backups."
 CONSOLE = "frappe.desk.doctype.system_console.system_console."
 SAYS = ("Copies of the whole site", "نسخ الموقع الكاملة")
-PARTS = ("backups", "console", "trail", "lawful")
+LISTS = ("An administrator of accounts does not take lists", "مسؤول الحسابات لا يُخرج قوائم")
+PARTS = ("backups", "console", "trail", "lists", "lawful")
 
 
 class Exports(Takeovers):
@@ -36,12 +38,12 @@ class Exports(Takeovers):
             self.open.append(label)
         told(expected == actual, label, expected, actual, detail)
 
-    def attempt(self, label, answer, harm):
+    def attempt(self, label, answer, harm, says=SAYS):
         """Refused by our rule, no harm, and in the record of refusals."""
         frappe.db.rollback()
         before, self.seen = self.seen, frappe.db.count(LOG, {"rule": ["is", "set"]})
-        said = json.dumps(answer.json(), ensure_ascii=False) if "/api/v2/" in answer.url else _raw(answer)  # the second version answers in another form
-        self.check(label, (False, True, True), (bool(harm), any(text in said for text in SAYS), self.seen > before), f"{answer.status_code} {said[:160]}")
+        said = json.dumps(answer.json(), ensure_ascii=False) if "/api/v2/" in answer.url and "json" in answer.headers.get("Content-Type", "") else _raw(answer)  # the second version answers in another form
+        self.check(label, (False, True, True), (bool(harm), any(text in said for text in says), self.seen > before), f"{answer.status_code} {said[:160]}")
 
     def backups(self):
         from frappe.utils.backups import new_backup
@@ -141,6 +143,95 @@ class Exports(Takeovers):
         self.check("lawful: the change of another record", True, secret in self.admin.record("Version", rows[1]).text)
         finance = Actor("finance", self.people["Finance Officer"], self.password).http.get(f"{BASE}/api/method/frappe.desk.form.load.getdoc", params={"doctype": releases.RELEASE, "name": name}, timeout=60)
         self.check("lawful: the finance officer still sees the changes beside the payment", True, secret in finance.text, finance.status_code)
+
+    def lists(self):
+        """Lists of clients, assets, projects, service requests and brokerage as a file, in each way that Frappe has."""
+        from egid_core import export_rights as rights
+
+        secret = "L" + frappe.generate_hash(length=12)
+        contact = frappe.get_doc({"doctype": "Contact", "first_name": secret, "email_ids": [{"email_id": f"{secret.lower()}@example.com", "is_primary": 1}]}).insert(ignore_permissions=True)
+        todo = frappe.get_doc({"doctype": "ToDo", "description": secret, "reference_type": "Contact", "reference_name": contact.name}).insert(ignore_permissions=True)
+        both = self.fresh("System Manager", "Sales Manager", "Sales User")
+        report = lambda **values: frappe.get_doc({"doctype": "Report", "report_name": "R " + frappe.generate_hash(length=10), "is_standard": "No", "module": "Core", **values}).insert(ignore_permissions=True).name
+        base = report(report_type="Report Builder", ref_doctype="Contact", json=json.dumps({"fields": [["name", "Contact"], ["first_name", "Contact"]], "filters": [["Contact", "first_name", "=", secret]]}))
+        frappe.db.commit()
+        two = Actor("two roles", both, self.password)
+        out = "/api/method/frappe.desk.reportview.export_query"
+        asked = lambda actor, kind, field="name", path=out, **more: actor.http.post(BASE + path, data={"doctype": kind, "fields": json.dumps([f"`tab{kind}`.`{field}`"]), "file_format_type": "CSV", **more}, timeout=60)
+        for kind in ("Contact", "Address", "Customer", "Lead", "CRM Lead", "CRM Deal", "User", "Project", "Communication", "EGID Client Company", "EGID Industrial Asset", "EGID Asset Inquiry", "EGID Project",
+                     "EGID Service Request", "EGID Session Review", "EGID Brokerage Case", "EGID Brokerage Offer", "EGID Client Onboarding"):
+            answer = asked(self.admin, kind)
+            self.attempt(f"a list as a file: {kind}", answer, answer.ok and answer.headers.get("Content-Disposition"), LISTS)
+        first = asked(self.admin, "Contact", "first_name")
+        ways = {
+            "a list as a file, with a role of sales beside it": lambda: asked(two, "Contact", "first_name"),
+            "a list as a file, the second version": lambda: asked(self.admin, "Contact", "first_name", "/api/v2/method/frappe.desk.reportview.export_query"),
+            "a list as a file, the old address": lambda: asked(self.admin, "Contact", "first_name", "/", cmd="frappe.desk.reportview.export_query"),
+            "the lines of a record as a file": lambda: asked(self.admin, "Contact Email", "email_id", parent="Contact"),
+            "a template with the data in it": lambda: self.admin.http.get(f"{BASE}/api/method/frappe.core.doctype.data_import.data_import.download_template", timeout=60, params={
+                "doctype": "Contact", "export_fields": json.dumps({"Contact": ["name", "first_name"]}), "export_records": "all", "file_type": "CSV"}),
+            "the export of data": lambda: self.admin.http.post(f"{BASE}/api/method/frappe.core.doctype.data_export.exporter.export_data", timeout=60, data={
+                "doctype": "Contact", "with_data": 1, "file_type": "CSV", "select_columns": json.dumps({"Contact": ["name", "first_name"]})}),
+            "the export of data that names another record above it": lambda: self.admin.http.post(f"{BASE}/api/method/frappe.core.doctype.data_export.exporter.export_data", timeout=60, data={
+                "doctype": "Contact", "parent_doctype": "ToDo", "with_data": 1, "file_type": "CSV", "select_columns": json.dumps({"Contact": ["name", "first_name"]})}),
+            "the cards of people": lambda: self.admin.http.get(f"{BASE}/api/method/frappe.contacts.doctype.contact.contact.download_vcards", params={"contacts": json.dumps([contact.name])}, timeout=60),
+            "one card": lambda: self.admin.http.get(f"{BASE}/api/method/frappe.contacts.doctype.contact.contact.download_vcard", params={"contact": contact.name}, timeout=60),
+            "a report as a file": lambda: self.admin.http.post(f"{BASE}/api/method/frappe.desk.query_report.export_query", data={"report_name": "Addresses And Contacts", "file_format_type": "CSV",
+                "filters": json.dumps({"reference_doctype": "Customer"})}, timeout=60),
+        }
+        self.attempt("a list as a file, with a name in it", first, secret in first.text, LISTS)
+        for label, way in ways.items():
+            answer = way()
+            self.attempt(label, answer, secret in answer.text or answer.headers.get("Content-Disposition"), LISTS)
+        # in the background: nothing is made, whoever asked for it
+        before = frappe.db.count("File")
+        asked(self.admin, "Contact", "first_name", export_in_background=1)
+        from frappe.desk import query_report, reportview
+
+        frappe.set_user(self.admin.email)
+        try:
+            for label, make in (("a list, made in the background", lambda: reportview.run_report_view_export_job(self.admin.email, frappe._dict(doctype="Contact", fields=["`tabContact`.`first_name`"], file_format_type="CSV", as_list=True), frappe._dict())),
+                                ("a report, made in the background", lambda: query_report.run_export_query_job(self.admin.email, frappe._dict(report_name="Addresses And Contacts", file_format_type="CSV", filters={"reference_doctype": "Customer"}), frappe._dict()))):
+                try:
+                    make()
+                    refused = False
+                except frappe.PermissionError:
+                    refused = True
+                self.check(label, True, refused)
+        finally:
+            frappe.set_user("Administrator")
+        frappe.db.rollback()
+        self.check("no file was made in the background", before, frappe.db.count("File"))
+        # a stored report, and an export from before this rule
+        old = frappe.get_doc({"doctype": "Prepared Report", "report_name": base, "status": "Completed", "filters": "{}"}).insert(ignore_permissions=True)
+        frappe.db.set_value("Prepared Report", old.name, "owner", self.admin.email)
+        file = lambda kind, name, end: frappe.get_doc({"doctype": "File", "file_name": f"{frappe.generate_hash(length=8)}.{end}", "attached_to_doctype": kind, "attached_to_name": name, "is_private": 1,
+                                                       "content": gzip.compress(secret.encode()) if end == "gz" else secret, "owner": self.admin.email}).insert(ignore_permissions=True)
+        lies = {"a stored report by its address": file("Prepared Report", old.name, "json.gz"), "an earlier export of a list by its address": file("Report", "Contact", "csv"), "an earlier export of a report by its address": file("Report", base, "csv")}
+        for one in lies.values():
+            frappe.db.set_value("File", one.name, "owner", self.admin.email)
+        frappe.db.commit()
+        for label, one in lies.items():
+            answer = self.admin.http.get(BASE + one.file_url, timeout=60)
+            text = gzip.decompress(answer.content).decode() if answer.content[:2] == b"\x1f\x8b" else answer.text
+            self.check(label, (False, False), (answer.ok, secret in text), answer.status_code)
+        answer = self.admin.http.get(f"{BASE}/api/method/frappe.core.doctype.prepared_report.prepared_report.download_attachment", params={"dn": old.name}, timeout=60)
+        self.attempt("a stored report as a file", answer, secret in answer.text, LISTS)
+        # what goes on
+        page = self.admin.http.get(f"{BASE}/desk", timeout=60).text
+        allowed = json.JSONDecoder().raw_decode(page.split("frappe.boot = ", 1)[1])[0]["user"]["can_export"]
+        self.check("the Desk offers no such export", [], sorted(kind for kind in allowed if rights.stays(kind)))
+        self.check("lawful: the Desk still offers others", True, "ToDo" in allowed or "Item" in allowed, len(allowed))
+        own = asked(self.admin, "ToDo", "description", filters=json.dumps([["ToDo", "name", "=", todo.name]]))
+        self.check("lawful: a list of tasks as a file", True, secret in own.text, own.status_code)
+        empty = self.admin.http.get(f"{BASE}/api/method/frappe.core.doctype.data_import.data_import.download_template", timeout=60, params={
+            "doctype": "Contact", "export_fields": json.dumps({"Contact": ["first_name"]}), "export_records": "blank_template", "file_type": "CSV"})
+        self.check("lawful: an empty form for an import", (True, False), (empty.ok, secret in empty.text), empty.status_code)
+        seen = self.admin.http.get(f"{BASE}/api/resource/Contact/{contact.name}", timeout=60)
+        self.check("lawful: the record on the screen", True, secret in seen.text, seen.status_code)
+        manager = Actor("project manager", self.fresh("EGID Project Manager"), self.password)
+        lawful = asked(manager, "EGID Project")
+        self.check("lawful: the project manager takes the projects out", True, lawful.ok and bool(lawful.headers.get("Content-Disposition")), f"{lawful.status_code} {_raw(lawful)[:160]}")
 
     def lawful(self):
         own = self.admin.call("frappe.client.get_list", "GET", doctype="User", fields='["name"]', limit_page_length=1)

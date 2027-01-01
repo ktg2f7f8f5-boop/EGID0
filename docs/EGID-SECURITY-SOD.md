@@ -15,6 +15,7 @@
 | Independent verification and approval | EGID Verification Officer | System Manager, Owner, Finance Officer, Project Manager, Brokerage Officer, Read Only Auditor |
 | License preparation | Project Manager or Verification Officer | System Manager, Owner, Finance Officer; combined PM + Verifier is denied |
 | Expert certification, public listing, login linkage | Verification Officer only | System Manager, Owner, Finance Officer, Project Manager, Brokerage Officer, Read Only Auditor |
+| Taking lists of clients, contacts, assets, projects, service requests or brokerage out as a file | The role that is responsible for these records, where its rights say so | System Manager, whatever other roles the account has (`export_rights.py`). Reading them on the screen stays |
 | Project delivery / milestone / responsibility completion | Verification Officer only | Same conflicts as independent verification |
 
 Frappe's effective role set (`frappe.get_roles`) is evaluated, so roles inherited through a Role Profile are included. The same role matrix is tested across API guards and permission hooks.
@@ -46,7 +47,7 @@ Automatic account lockout is not enabled. Locking an account solely because of d
 
 Frappe v16's `frappe.permissions.has_permission` returns `True` immediately when the user is `Administrator`, before DocType permission hooks are evaluated. Consequently, ordinary DocType permissions and `has_permission` hooks cannot prevent the built-in Administrator superuser from directly reading records in Desk.
 
-**For money this boundary is closed:** approving or paying needs an [`EGID Money Seat`](security/MONEY_SEATS.md), which the owner confirms for each account. The owner needs a seat for every decision. For the other roles the boundary remains: a Frappe System Manager can administer Users and Role Profiles and could provision a separate account with a privileged EGID role. EGID detects conflicting roles on the same effective account (including roles expanded from a Role Profile), but privileged role assignment across different accounts is not yet restricted by an EGID-owned approval workflow. Before production, restrict assignment of EGID Owner, Finance Officer, Verification Officer, Brokerage Officer, and Project Manager roles to a designated trusted role-provisioning process and audit every change.
+**For money this boundary is closed:** approving or paying needs an [`EGID Money Seat`](security/MONEY_SEATS.md), which the owner confirms for each account. The owner needs a seat for every decision. **For the other sensitive roles it is closed in the same way:** a role that an administrator of accounts gives [works only after the owner approved it](security/ROLE_GRANTS.md) for that account. An account that exists at the update as an administrator goes on until the owner decides.
 
 EGID's sensitive APIs and DocType write controllers explicitly reject `Administrator` for finance operations and owner approvals. Since [stage 22](stages/STAGE-22.md) nobody signs in as `Administrator` once the site is set up: no password, session, key or token of it is accepted over the web. It works on the server only. **What remains open for production:** whoever holds the server reads the database directly. Limit those people, keep the credentials in a vault, record the access and encrypt the server. This needs its own independent test.
 

@@ -2,11 +2,14 @@
 import frappe
 
 from egid_core.asset_steps import AUTOMATIC, DONE, OWNER, STEPS, SUPERVISOR, progress, record_step
+from egid_core.tests.owners import approved
 
 
 def staff(role):
-    return frappe.get_doc({"doctype": "User", "email": f"asset-step-{frappe.generate_hash(length=10)}@egid.test", "first_name": "Synthetic reviewer",
+    account = frappe.get_doc({"doctype": "User", "email": f"asset-step-{frappe.generate_hash(length=10)}@egid.test", "first_name": "Synthetic reviewer",
                            "send_welcome_email": 0, "roles": [{"role": role}]}).insert(ignore_permissions=True).name
+    approved(account)
+    return account
 
 
 def approve(asset, until=None, owner=None):

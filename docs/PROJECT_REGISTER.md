@@ -10,7 +10,7 @@ A test fails when one says TESTED without proof, or names a file that is not the
 | Module | Records |
 |---|---|
 | Core | industrial asset, inquiry, classification, control center, site texts, sections, items and examples, document template |
-| Governance | client onboarding, client company, company member, shared access, money seat, report recipient, report link, governance log, log seal |
+| Governance | client onboarding, client company, company member, shared access, money seat, role grant, report recipient, report link, governance log, log seal |
 | Brokerage | case, mandate, viewing, offer, deal, deal link, deal rule, commission, payment receipt |
 | Finance | finance policy, customer request, supplier change, supplier payment, company bank change, payment release |
 | Projects | project, stage and workflow templates, contractor, bill, bid, drawing, handover |

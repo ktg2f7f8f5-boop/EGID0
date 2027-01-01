@@ -1,4 +1,6 @@
 """How the tests seat somebody. There is one owner on a site, so the next one that a test seats takes the place of the one before."""
+from frappe.utils import now_datetime
+
 from egid_core import money_seats, owner_identity
 
 
@@ -9,6 +11,15 @@ def seated(account):
         owner_identity.set_owner(account)
     if roles:
         money_seats.store(account, "Confirmed", decided_by="test")
+    approved(account)
+
+
+def approved(account, *roles):
+    """As the owner approved the sensitive roles that stand in the account, or these. How that really happens is tested in role_grant_acceptance."""
+    from egid_core import role_grants
+
+    for role in roles or sorted(role_grants.held(account)):
+        role_grants.store(account, role, role_grants.CONFIRMED, "test", decided_by="test", decided_on=now_datetime())
 
 
 def one_owner(case, account):

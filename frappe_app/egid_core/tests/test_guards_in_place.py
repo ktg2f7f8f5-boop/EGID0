@@ -2,7 +2,7 @@
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-EACH = ("before_request", "after_request", "auth_hooks", "before_login", "on_login", "on_session_creation", "before_job", "after_job")
+EACH = ("setup_wizard_complete", "before_request", "after_request", "auth_hooks", "before_login", "on_login", "on_session_creation", "before_job", "after_job")
 NAMED = ("has_permission", "permission_query_conditions", "override_whitelisted_methods", "override_doctype_class", "extend_doctype_class")
 BANKS = (
     "Bank", "Bank Account", "Bank Account Balance", "Bank Clearance", "Bank Guarantee", "Bank Reconciliation Tool", "Bank Statement Import", "Bank Statement Import Log", "Bank Transaction Rule",
@@ -65,6 +65,13 @@ GUARDS = {
     "master_data.guard_payment_cancel": "Sales Invoice before_cancel, Payment Entry before_cancel, Journal Entry before_cancel",
     "master_data.guard_supplier": "Supplier validate",
     "money_seats.after_sign_in": "on_session_creation",
+    "role_grants.account_goes": "User on_trash, User before_rename",
+    "role_grants.first_administrator": "setup_wizard_complete",
+    "role_grants.guard_job": "before_job",
+    "role_grants.guard_step": "auth_hooks",
+    "role_grants.line_written": "Has Role on_trash, Has Role after_insert",
+    "role_grants.roles_asked": "User before_validate, User validate, Has Role before_validate",
+    "role_grants.roles_written": "User on_update",
     "owner_identity.domains_kept": "Domain Settings validate",
     "owner_identity.impersonate": "override_whitelisted_methods frappe.core.doctype.user.user.impersonate",
     "owner_identity.reset_otp_secret": "override_whitelisted_methods frappe.twofactor.reset_otp_secret",

@@ -29,7 +29,8 @@ Raw results and backups are not in this public repository. Stages 09 to 19 name 
 | [21](STAGE-21.md) | The price of an award | IMPLEMENTED, tested by ourselves |
 | [22](STAGE-22.md) | Who reads money | IMPLEMENTED, tested by ourselves |
 | [23](STAGE-23.md) | Two people complete a deal | IMPLEMENTED, tested by ourselves |
-| [24](STAGE-24.md) | What leaves the site, and what comes back | IMPLEMENTED, tested by ourselves. In review |
+| [24](STAGE-24.md) | What leaves the site, and what comes back | IMPLEMENTED, tested by ourselves. Merged |
+| [25](STAGE-25.md) | A role is a request until the owner approved it | IMPLEMENTED, tested by ourselves. In review |
 
 Number 08 is left out, so that nobody takes a file here for **Stage 8**, which is the release gate and is open.
 

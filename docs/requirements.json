@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-31",
+ "updated": "2027-01-01",
  "states": [
   "NOT_STARTED",
   "IN_PROGRESS",
@@ -886,6 +886,28 @@
    "risk": "No letter went over a real mail server yet",
    "next_action": "Try it with the real mail server, then the owner's acceptance",
    "acceptance_criteria": "Nothing about money reaches an address outside, and each attempt has a line in the log"
+  },
+  {
+   "id": "REQ-053",
+   "description": "A sensitive role that an administrator of accounts gives works only after the owner approved it, and an administrator of accounts takes no lists of clients, assets, projects, requests or brokerage out as a file",
+   "category": "Security",
+   "status": "TESTED",
+   "implementation_evidence": [
+    "frappe_app/egid_core/role_grants.py",
+    "frappe_app/egid_core/api/v1/role_grants.py",
+    "frappe_app/egid_core/export_rights.py"
+   ],
+   "test_evidence": [
+    "frappe_app/egid_core/tests/role_grant_acceptance.py",
+    "frappe_app/egid_core/tests/test_role_grants.py",
+    "frappe_app/egid_core/tests/export_acceptance.py"
+   ],
+   "dependencies": [
+    "REQ-051"
+   ],
+   "risk": "Whoever holds the server stands above it. Not tested from outside",
+   "next_action": "Independent review, then the owner's acceptance. After the update the owner approves the staff",
+   "acceptance_criteria": "No way of writing a role into an account gives a right without the owner"
   }
  ]
 }

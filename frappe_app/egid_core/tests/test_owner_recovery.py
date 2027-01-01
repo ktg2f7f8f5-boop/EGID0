@@ -7,7 +7,7 @@ from frappe.utils.password import update_password
 from frappe.utils.synchronization import filelock
 
 from egid_core import owner_identity, owner_recovery
-from egid_core.tests.owners import keep_file
+from egid_core.tests.owners import approved, keep_file
 
 WHY = "There is no other person in the company yet"
 
@@ -34,11 +34,12 @@ class TestOwnerRecovery(IntegrationTestCase):
     def _user(self, role):
         name = frappe.get_doc({"doctype": "User", "email": f"rec-{frappe.generate_hash(length=8)}@egid.test", "first_name": "Demo", "send_welcome_email": 0, "roles": [{"role": role}]}).insert(ignore_permissions=True).name
         update_password(name, self.password)
+        approved(name)
         return name
 
     def _tidy(self):
         self.commit.side_effect = None
-        for kind, field in (("Has Role", "parent"), ("User", "name")):
+        for kind, field in (("Has Role", "parent"), ("EGID Role Grant", "account"), ("User", "name")):
             frappe.db.delete(kind, {field: ["in", [self.operator, self.person]]})
         frappe.db.sql("delete from `__Auth` where name in (%s, %s)", (self.operator, self.person))
         self.really_commit()
@@ -104,7 +105,7 @@ class TestOwnerRecovery(IntegrationTestCase):
         """Another connection has stopped the operator and has not stored it yet. The recovery waits for it, and then counts what is true, and not what it read before."""
         import threading
 
-        self.commit.side_effect = lambda: self.really_commit()
+        self.commit.side_effect = lambda **words: self.really_commit(**words)  # Frappe names one when it ends a session
         self.addCleanup(self._tidy)
         self.really_commit()
         other = self._elsewhere()

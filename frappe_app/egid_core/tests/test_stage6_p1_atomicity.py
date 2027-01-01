@@ -16,6 +16,7 @@ from egid_core.egid_services.doctype.egid_service_request.egid_service_request i
     EGIDServiceRequest,
 )
 from egid_core.privacy import CONTACT_CONSENT_TEXT, PRIVACY_POLICY_VERSION
+from egid_core.tests.owners import approved
 
 
 class TestStage6P1Atomicity(FrappeTestCase):
@@ -64,6 +65,7 @@ class TestStage6P1Atomicity(FrappeTestCase):
             frappe.db.delete("Sessions", {"sid": self.pm_sid})
         for email in self._created_users:
             frappe.db.delete("Has Role", {"parent": email, "parenttype": "User"})
+            frappe.db.delete("EGID Role Grant", {"account": email})
             frappe.db.delete("User", {"name": email})
         frappe.flags.pop("egid_service_request_workflow_action", None)
         frappe.db.commit()
@@ -80,6 +82,7 @@ class TestStage6P1Atomicity(FrappeTestCase):
             "roles": [{"role": role} for role in roles],
         })
         doc.insert(ignore_permissions=True)
+        approved(doc.name)
         return doc.name
 
     def _create_approved_profile(self, name, provider_user):

@@ -11,6 +11,7 @@ import frappe
 from egid_core.api.v1 import payment_releases as releases
 from egid_core.tests.diagnostics import note
 from egid_core.tests.export_acceptance import Exports
+from egid_core.tests.owners import approved
 from egid_core.tests.payment_acceptance import _raw
 from egid_core.tests.takeover_acceptance import USER
 from egid_core.tests.tenant_acceptance import BASE
@@ -42,6 +43,8 @@ class OtherNames(Exports):
                  ("Flow Trigger", {"title": "T" + key, "enabled": 1, "event": "Scheduled", "cron_expression": "* * * * *", "run_as": owner, "prompt_template": "approve " + name})]
         made = {}
         self.done(self.admin.call(USER + "bulk_add_roles", users=[owner], roles=["Flow User"]))  # an administrator gives this role to anybody
+        approved(owner, "Flow User")  # without this Frappe refuses the last step by itself, and nothing would be shown about ours
+        frappe.db.commit()
         for doctype, values in steps:
             frappe.db.rollback()
             if doctype == "Flow Model" and not made.get("Flow Provider") and not frappe.db.exists("Flow Provider", "openai"):

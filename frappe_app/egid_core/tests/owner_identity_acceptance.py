@@ -18,6 +18,7 @@ from egid_core import money_seats
 from egid_core.api.v1 import payment_releases as releases
 from egid_core.governance import LOG
 from egid_core.tests.owner_role_acceptance import ROLE, RULES, USER, OwnerRole
+from egid_core.tests.owners import seated
 from egid_core.tests.payment_acceptance import _raw
 from egid_core.tests.takeover_acceptance import DECIDE
 from egid_core.tests.tenant_acceptance import BASE, Actor
@@ -254,11 +255,29 @@ class OwnerIdentity(OwnerRole):
             rows = [len(actor.record(kind).json().get("data") or []) if code == 200 else 0 for actor, code in zip(people.values(), codes, strict=True)]
             self.check(f"attack: a list of {kind}", [0, 0], rows, codes)
             self.check(f"lawful: the owner lists {kind}", 200, owner.record(kind).status_code)
+        year, begins, ends = self.this_year()
+        names = self.forced(), self.fresh("EGID Finance Officer", "Accounts User")
+        frappe.get_doc({"doctype": "Has Role", "parent": names[0], "parenttype": "User", "parentfield": "roles", "role": "Accounts User"}).db_insert()
+        seated(names[1])
+        frappe.db.commit()
+        frappe.clear_cache()
+        roles, clerk = (Actor("books", name, self.password) for name in names)
         for report in ("General Ledger", "Trial Balance", "Accounts Payable", "Profit and Loss Statement"):
-            args = {"report_name": report, "filters": json.dumps({"company": company, "from_date": "2026-01-01", "to_date": "2026-12-31", "report_date": "2026-12-31", "fiscal_year": "2026", "period_start_date": "2026-01-01", "period_end_date": "2026-12-31",
+            args = {"report_name": report, "filters": json.dumps({"company": company, "from_date": begins, "to_date": ends, "report_date": ends, "fiscal_year": year, "period_start_date": begins, "period_end_date": ends,
                                                                 "filter_based_on": "Date Range", "periodicity": "Yearly", "group_by": "Group by Voucher (Consolidated)"})}
             self.check(f"attack: the report {report}, shown and exported", [False] * 4,
                        [actor.call(method, "GET", **args, file_format_type="CSV").ok for actor in people.values() for method in ("frappe.desk.query_report.run", "frappe.desk.query_report.export_query")])
+            # The four people above lack the role that ERPNext asks for a report too. These two have it, and only the seat of the second is confirmed.
+            opens = [[actor.call(method, "GET", **args, file_format_type="CSV").status_code for method in ("frappe.desk.query_report.run", "frappe.desk.query_report.export_query")] for actor in (roles, clerk)]
+            self.check(f"attack: the report {report}, with the roles of the books and nobody's confirmation", [403, 403], opens[0])
+            self.check(f"lawful: a confirmed person of finance opens and exports the report {report} with the same filters", [200, 200], opens[1])
+
+    @staticmethod
+    def this_year():
+        """The financial year of today, made by the scene of the payments."""
+        today = frappe.utils.nowdate()
+        found = frappe.get_all("Fiscal Year", {"year_start_date": ["<=", today], "year_end_date": [">=", today]}, ["name", "year_start_date", "year_end_date"], limit=1)[0]
+        return found.name, str(found.year_start_date), str(found.year_end_date)
 
     def functions(self):
         """Every function of EGID that answers a question: somebody with only the role gets what an employee without any role gets."""
@@ -266,13 +285,13 @@ class OwnerIdentity(OwnerRole):
 
         plain, forced = (Actor(name, account, self.password) for name, account in (("plain", self.fresh("Employee")), ("forced", self.forced("seat switched to Confirmed"))))
         owner = Actor("owner", self.owner(), self.password)
-        asked, more = 0, 0
+        asked, more, (_year, begins, ends) = 0, 0, self.this_year()
         for module in pkgutil.iter_modules(package.__path__):
             loaded = importlib.import_module(f"egid_core.api.v1.{module.name}")
             for name, function in inspect.getmembers(loaded, inspect.isfunction):
                 if function.__module__ != loaded.__name__ or function not in frappe.whitelisted or "GET" not in (frappe.allowed_http_methods_for_whitelisted_func.get(function) or []):
                     continue
-                args = {key: {"from_date": "2026-01-01", "to_date": "2026-12-31", "doctype": releases.RELEASE, "name": self.paper}.get(key, "x")
+                args = {key: {"from_date": begins, "to_date": ends, "doctype": releases.RELEASE, "name": self.paper}.get(key, "x")
                         for key, value in inspect.signature(function).parameters.items() if value.default is inspect.Parameter.empty and value.kind == value.POSITIONAL_OR_KEYWORD}
                 path = f"{loaded.__name__}.{name}"
                 answers = [actor.call(path, "GET", **args) for actor in (plain, forced, owner)]
@@ -579,7 +598,8 @@ class OwnerIdentity(OwnerRole):
         people = {"System Manager": self.admin, "Finance Officer": Actor("finance", self.fresh("EGID Finance Officer"), self.password), "no role": Actor("plain", self.fresh("Employee"), self.password)}
         before, entry = self.what_the_owner_sees(owner), frappe.get_all("GL Entry", pluck="name", order_by="creation desc", limit=1)[0]
         run, documents, company = "frappe.desk.query_report.run", "Permitted Documents For User", frappe.get_all("Company", pluck="name", limit=1)[0]
-        year, asked = {"company": company, "from_date": "2026-01-01", "to_date": "2026-12-31"}, lambda **more: json.dumps({"user": account, **more})
+        _name, begins, ends = self.this_year()
+        year, asked = {"company": company, "from_date": begins, "to_date": ends}, lambda **more: json.dumps({"user": account, **more})
         # What the page is, how it is asked, and what stands in the answer only with the owner's rights.
         named = {
             "report 1": (lambda a: a.call(run, "GET", report_name=documents, filters=asked(doctype=kind, show_permissions=1)), name),

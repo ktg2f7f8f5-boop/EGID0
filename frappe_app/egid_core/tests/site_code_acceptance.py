@@ -12,6 +12,7 @@ from frappe.utils import nowdate
 
 from egid_core import money_seats
 from egid_core.api.v1 import payment_releases as releases
+from egid_core.tests.owners import approved
 from egid_core.tests.payment_acceptance import _new, _raw
 from egid_core.tests.takeover_acceptance import USER, Takeovers
 from egid_core.tests.tenant_acceptance import BASE, Actor
@@ -30,7 +31,11 @@ class SiteCode(Takeovers):
         super().prepare()
         self.older()
         account = self.people["Administrator of accounts"]
-        self.done(self.admin.call(USER + "bulk_add_roles", users=[account], roles=list(HELPERS)))  # an administrator gives these to anybody, also to the own account
+        own = self.admin.call(USER + "bulk_add_roles", users=[account], roles=list(HELPERS))
+        assert own.status_code == 403, "an administrator gave roles to the own account"
+        self.done(Actor("second admin", self.fresh("System Manager"), self.password).call(USER + "bulk_add_roles", users=[account], roles=list(HELPERS)))
+        approved(account)  # as if the owner had agreed: what follows is refused also then
+        frappe.db.commit()
         self.admin = Actor("admin", account, self.password)
         self.broker = Actor("broker", self.people["Brokerage Officer"], self.password)
         self.owner = Actor("owner", self.people["Owner"], self.password)

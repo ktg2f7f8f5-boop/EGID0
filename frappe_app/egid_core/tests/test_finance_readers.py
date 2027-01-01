@@ -8,9 +8,9 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils.password import update_password
 from unittest.mock import patch
 
-from egid_core import finance_readers, money_seats, owner_identity
+from egid_core import finance_readers, money_seats, owner_identity, role_grants
 from egid_core.security import INTERNAL_ACTOR_ROLES, UNCONFIRMED_AUDITOR, UNCONFIRMED_FINANCE, has_conflicted_egid_roles
-from egid_core.tests.owners import keep_file, seated
+from egid_core.tests.owners import approved, keep_file, seated
 
 
 class TestFinanceReaders(IntegrationTestCase):
@@ -28,6 +28,7 @@ class TestFinanceReaders(IntegrationTestCase):
     def _user(self, *roles):
         name = frappe.get_doc({"doctype": "User", "email": f"reads-{frappe.generate_hash(length=8)}@egid.test", "first_name": "Demo", "send_welcome_email": 0, "roles": [{"role": role} for role in roles]}).insert(ignore_permissions=True).name
         update_password(name, "Seat-" + frappe.generate_hash(length=12))
+        approved(name)
         return name
 
     def in_a_request(self, by_password=True):
@@ -85,7 +86,7 @@ class TestFinanceReaders(IntegrationTestCase):
             create_or_update_user(frappe._dict(email=email, full_name="Synthetic First", password="Demo-" + frappe.generate_hash(length=20)))
         roles = set(frappe.get_all("Has Role", {"parent": email, "parenttype": "User"}, pluck="role"))
         self.assertIn("System Manager", roles)
-        self.assertIn("Item Manager", roles)
+        self.assertEqual({role for role in roles if role_grants.sensitive(role)}, {"System Manager"})
         self.assertEqual({role for role in roles if role.startswith("EGID") or role in finance_readers.SEATED}, set())
 
     def test_a_file_in_a_field_of_a_record_about_money_does_not_become_public(self):

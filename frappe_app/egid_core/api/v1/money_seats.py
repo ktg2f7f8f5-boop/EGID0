@@ -7,7 +7,7 @@ from frappe.core.doctype.user.user import update_password as frappe_update_passw
 from frappe.utils import now_datetime
 
 from egid_core import money_seats as seats
-from egid_core import owner_identity
+from egid_core import owner_identity, role_grants
 from egid_core.api.v1.contracting import _decision, _different, _load, _reason
 from egid_core.api.v1.master_data import _save
 from egid_core.database_setting import require_safe_database
@@ -36,7 +36,9 @@ def ask_for_money_seat(password, new_password):
         frappe.throw(_("The owner's account is confirmed by whoever holds the server, see the page on the owner's recovery."), frappe.PermissionError)
     if str(password or "") == str(new_password or ""):
         frappe.throw(_("Choose a password that nobody else knows and that was not used before."))
+    approved = role_grants.approved_now(account)
     _change_password(account, new_password, password)
+    role_grants.renew(account, approved)
     code = seats.new_code()
     seat = seats.store(account, "Awaiting Owner")
     _save(seat, code=seats._keyed(seat.name, code))
@@ -103,12 +105,13 @@ def update_password(new_password, logout_all_sessions=0, key=None, old_password=
         return _by_link(new_password, key)
     if not old_password or account == "Guest" or not seats.signed_in_with_password():
         return frappe_update_password(new_password=new_password, logout_all_sessions=logout_all_sessions, old_password=old_password)
-    held = bool(seats.money_roles(account)) and seats.confirmed(account)
+    held, roles = bool(seats.money_roles(account)) and seats.confirmed(account), role_grants.approved_now(account)
     answer = _change_password(account, new_password, old_password)
     if owner_identity.owner_account(account):
         owner_identity.record_change(frappe.get_doc("User", account), {"password": ["kept secret", "changed by the holder"]})
     if held:
         seats.store(account, "Confirmed", decided_by=account, decided_on=now_datetime(), decision_note="The holder changed the password and knew the old one")
+    role_grants.renew(account, roles)
     return answer
 
 
@@ -120,6 +123,8 @@ def _by_link(new_password, key):
         answer = frappe_update_password(new_password=new_password, logout_all_sessions=1, key=key)
     if account and seats.money_roles(account) and not frappe.db.get_value("User", account, "reset_password_key"):
         owner_identity.ended(account)  # also when somebody puts the old password back into the database
+    if account and not frappe.db.get_value("User", account, "reset_password_key"):
+        role_grants.stop(account, "The password was changed by a link from an e-mail")
     if owner and not frappe.db.get_value("User", account, "reset_password_key"):
         from egid_core.notices import _send, _staff
 

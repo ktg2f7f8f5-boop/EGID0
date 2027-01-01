@@ -60,6 +60,7 @@ A client and a company have almost no row here on purpose: they work through the
 | EGID Report Link | R | · | · | · | · | · | R | · | · | · | · | · | · |
 | EGID Report Recipient | R | · | R* | R* | R* | R* | R | · | · | · | · | · | · |
 | EGID Request Message | R | R | R | R | R | · | R | · | · | · | · | · | · |
+| EGID Role Grant | R | R | · | · | · | · | R | · | · | · | · | · | · |
 | EGID Service Catalog Item | · | RCW | RCW | · | · | · | R | RC | · | · | · | · | · |
 | EGID Service Request | R | RCW | RCW | · | · | R | R | · | · | RC | · | · | · |
 | EGID Session Review | R | R | R | R | · | · | · | · | · | · | · | · | · |
