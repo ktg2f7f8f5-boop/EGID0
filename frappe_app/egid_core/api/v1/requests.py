@@ -78,7 +78,7 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
                            preferred_contact_window="Flexible", service_catalog_item=None,
                            project_reference=None, request_details=None, contact_data_consent=0,
                            store_product=None, requested_quantity=None, preferred_expert=None, buyer_type=None,
-                           site_section=None):
+                           site_section=None, site_item=None):
     _require_client()
     from egid_core.api.v1.partners import requesting_company
     # A company account always asks in its own reviewed name.
@@ -126,6 +126,7 @@ def create_service_request(request_type, subject, contact_name, contact_phone=No
         "preferred_contact_window": preferred_contact_window,
         "service_catalog_item": service_catalog_item,
         "site_section": site_section,
+        "site_item": site_item or None,
         "store_product": store_product,
         "requested_quantity": requested_quantity,
         "preferred_expert": preferred_expert,

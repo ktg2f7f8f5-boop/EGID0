@@ -365,8 +365,9 @@ class TestSectionStates(FrappeTestCase):
         self.assertEqual(self._changes(name, "Service")[-1].by_schedule, 1)
 
     def test_a_listed_service_keeps_the_same_rule(self):
-        self._as("EGID Project Manager")
+        self._as("EGID Owner")
         doc = frappe.get_doc({"doctype": "EGID Site Item", "kind": "Service", "title_ar": "خدمة", "title_en": "Listed", "availability": "Available", "published": 1}).insert()
+        self._as("EGID Project Manager")
         doc.availability = "Under Maintenance"
         self.assertRaises(frappe.ValidationError, doc.save)
         doc.reload()
@@ -380,4 +381,69 @@ class TestSectionStates(FrappeTestCase):
         doc = frappe.get_doc("EGID Site Item", doc.name)
         doc.update({"availability": "On Special Request", "availability_reason": "Ready"})
         doc.save()
-        self.assertEqual([(row.from_state, row.to_state) for row in self._changes(doc.name, "Site Item")], [("Open", cc.CLOSED), (cc.CLOSED, "Open")])
+        self.assertEqual([(row.from_state or None, row.to_state) for row in self._changes(doc.name, "Site Item")], [(None, "Open"), ("Open", cc.CLOSED), (cc.CLOSED, "Open")])
+
+    def _listed(self, **values):
+        self._as("EGID Owner")
+        title = "Synthetic " + frappe.generate_hash(length=8)
+        return frappe.get_doc({"doctype": "EGID Site Item", "kind": "Service", "title_ar": "خدمة " + title, "title_en": title, "availability": "Under Maintenance", "published": 1, **values}).insert()
+
+    def _edit(self, name, **values):
+        doc = frappe.get_doc("EGID Site Item", name)
+        doc.update({"availability_reason": frappe.generate_hash(length=12), **values})
+        return doc.save()
+
+    def test_every_way_back_of_a_listed_service_asks_the_owner(self):
+        for role in ("EGID Project Manager", "System Manager"):
+            with self.subTest(role=role):
+                one, two = self._listed(), self._listed()
+                open_one = self._listed(availability="Available")
+                self._as(role)
+                self.assertEqual(self._edit(one.name, availability="").availability, "Coming Soon")
+                self._edit(two.name, kind="Glossary Term")
+                back = ((one.name, {"availability": "Available"}), (two.name, {"kind": "Service", "availability": "On Special Request"}), (open_one.name, {"title_en": one.title_en}))
+                for name, values in back:
+                    self.assertRaises(frappe.PermissionError, self._edit, name, **values)
+                frappe.delete_doc("EGID Site Item", one.name)
+                again = {"doctype": "EGID Site Item", "kind": "Service", "title_ar": one.title_ar, "title_en": one.title_en}
+                self.assertRaises(frappe.PermissionError, frappe.get_doc({**again, "availability": "Available"}).insert)
+                new = frappe.get_doc(again).insert()
+                self._as("EGID Owner")
+                self._edit(two.name, kind="Service", availability="On Special Request")
+                self._edit(new.name, availability="Available")
+                trail = lambda name: [(row.from_state or None, row.to_state) for row in self._changes(name, "Site Item")]
+                self.assertEqual(trail(one.name), [(None, cc.CLOSED), (cc.CLOSED, cc.SOON), (cc.SOON, cc.ARCHIVED)])
+                self.assertEqual(trail(two.name), [(None, cc.CLOSED), (cc.CLOSED, cc.ARCHIVED), (None, "Open")])
+                self.assertEqual(trail(new.name), [(None, cc.SOON), (cc.SOON, "Open")])
+
+    def test_the_owner_opens_a_listed_service_with_a_new_reason(self):
+        doc = self._listed(availability_reason="Synthetic stop")
+        self.assertRaises(frappe.ValidationError, self._edit, doc.name, availability="Available", availability_reason="Synthetic stop")
+        self._edit(doc.name, availability="Available", availability_reason="Ready")
+        last = self._changes(doc.name, "Site Item")[-1]
+        self.assertEqual((last.from_state, last.to_state, last.reason, last.changed_by), (cc.CLOSED, "Open", "Ready", frappe.session.user))
+
+    def test_a_stopped_listed_service_takes_no_new_request(self):
+        doc = self._listed(availability="Available")
+        ask = lambda kind="Service Request", **more: requests.create_service_request(request_type=kind, contact_name="Test", contact_email="synthetic@example.test", contact_data_consent=1, **more)["name"]
+        ways = [{"subject": "Anything", "site_item": doc.name}, {"subject": doc.title_en}, {"subject": doc.title_ar}, {"subject": "Special request: " + doc.title_en}, {"subject": "طلب خاص: " + doc.title_ar}]
+        self._client()
+        opened = [ask(**way) for way in ways][0]
+        for word in ("Under Maintenance", "In Preparation", "Coming Soon"):
+            self._as("EGID Owner")
+            self._edit(doc.name, availability=word)
+            self._client()
+            for way in ways:
+                with self.subTest(word=word, way=way):
+                    self.assertRaisesRegex(frappe.ValidationError, "takes no new requests|لا تُستقبل طلبات جديدة", ask, **way)
+                    self.assertRaisesRegex(frappe.ValidationError, "takes no new requests|لا تُستقبل طلبات جديدة", frappe.get_doc({"doctype": REQUEST, "request_type": "Service Request", **way}).insert, ignore_permissions=True)
+                    for kind in cc.ALWAYS_OPEN:
+                        self.assertTrue(ask(kind, **way))
+            self.assertTrue(ask(subject="Another matter"))
+        self.assertRaises(frappe.ValidationError, ask, subject="Anything", site_item="No such item")
+        self._as("EGID Project Manager")
+        requests.transition_service_request(opened, "Under Review")
+        self._as("EGID Owner")
+        self._edit(doc.name, availability="On Special Request")
+        self._client()
+        self.assertTrue(ask(**ways[3]))

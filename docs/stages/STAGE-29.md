@@ -12,7 +12,7 @@ All items are tested in `test_section_states`.
 | 3. Supply | A supply request follows the section Supply |
 | 4. Rights of the client | A complaint and a personal data request are always accepted |
 | 5. Open work | The team completes it, and the client sees it and writes about it. During maintenance reminders are silent, dates move by the time of the maintenance, and the client is told at its start and its end |
-| 6. Services | Each older word has one of the four states; none was removed. A published service that stops stays published. `get_stopped_services` returns it with its state and text |
+| 6. Services | Each older word has one of the four states; none was removed. A published service that stops stays published. `get_stopped_services` returns it with its state and text. A service in the list of the site follows the same rules, and a new one starts as coming soon until the owner opens it |
 | 7. Stop and open | Owner, project manager or system manager stop at once, with a reason. The owner opens, or the return time that was registered |
 | 8. New and archived | A section that is added starts in preparation. It is archived, never deleted, and comes back whole |
 | 9. Texts | The general text of each state is edited in the control center |
@@ -24,6 +24,8 @@ All items are tested in `test_section_states`.
 - The stored date of a step is never rewritten. The waiting time is added when the date is read.
 - Only maintenance moves dates. The other two states do not.
 - A section that was closed before this update gets its first line in the trail during the update.
+- A request names a listed service with `site_item`. The present page sends only its title, so the server knows it by its title too.
+- A listed service that is coming soon takes no request, also not a special one. The choice for that is On Special Request.
 - A step without a date is no longer counted as late.
 - The pages were not changed. Until their design is approved, the card of a closed section keeps its present heading in every state.
 

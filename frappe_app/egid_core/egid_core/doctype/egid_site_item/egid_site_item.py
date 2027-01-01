@@ -4,10 +4,14 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from egid_core.control_center import ITEM_STATES, OPEN, record_change, require_owner_to_open
+from egid_core.control_center import ARCHIVED, OPEN, SOON, item_state, listed_services, record_change, require_owner_to_open
 from egid_core.site_content import clear_payload, refuse_unfinished, require_content_editor
 
 CONTENT = ("kind", "item_key", "title_ar", "title_en", "details_ar", "details_en", "points_ar", "points_en", "link_url", "availability")
+
+
+def service_state(doc):
+    return item_state(doc.availability) if doc and doc.kind == "Service" else None
 
 
 class EGIDSiteItem(Document):
@@ -26,8 +30,10 @@ class EGIDSiteItem(Document):
             frappe.throw(_("Write a full link that starts with https://"))
         if self.kind != "Service":
             self.availability = self.availability_reason = None
-        elif previous and not frappe.flags.egid_seed_site_items:
-            self._check_state(previous)
+        else:
+            self.availability = self.availability or SOON
+            if not frappe.flags.egid_seed_site_items:
+                self._check_state(previous)
         if self.kind != "Information Page":
             self.item_key = None
             return
@@ -40,22 +46,28 @@ class EGIDSiteItem(Document):
                 frappe.throw(_("Another published page uses the key {0}. Unpublish it first.").format(self.item_key))
 
     def _check_state(self, previous):
-        before, after = (ITEM_STATES.get(doc.availability) for doc in (previous, self))
-        if before == after or not before:
-            return
-        if after == OPEN:
+        """Whatever the way, a listed service starts to work by the word of the owner."""
+        before, after = service_state(previous), service_state(self)
+        renamed = previous and any(previous.get(field) != self.get(field) for field in ("title_ar", "title_en"))
+        if after == OPEN and (before != OPEN or renamed and any(row.state != OPEN for row in listed_services(self.title_ar, self.title_en, but=self.name))):
             require_owner_to_open("site_item_open")
+        if before == after or not previous:
+            return
         reason = (self.availability_reason or "").strip()
         if not reason or reason == (previous.availability_reason or "").strip():
             frappe.throw(_("Write a new reason for this change: {0}").format(self.title_en or self.title_ar))
 
     def on_update(self):
         previous = self.get_doc_before_save()
-        if previous and self.kind == "Service" and previous.availability != self.availability:
-            record_change("Site Item", self.name, ITEM_STATES.get(previous.availability), ITEM_STATES.get(self.availability) or OPEN,
-                          self.availability_reason, values=(previous.availability, self.availability))
+        before, after = service_state(previous), service_state(self)
+        if before and not after:
+            record_change("Site Item", self.name, before, ARCHIVED, _("It is no longer listed as a service."), values=(previous.availability, None))
+        elif after and not frappe.flags.egid_seed_site_items and (before != after or previous.availability != self.availability):
+            record_change("Site Item", self.name, before, after, self.availability_reason, values=(before and previous.availability, self.availability))
         clear_payload()
 
     def on_trash(self):
         require_content_editor("site_item_delete")
+        if service_state(self):
+            record_change("Site Item", self.name, service_state(self), ARCHIVED, _("It is no longer listed as a service."), values=(self.availability, None))
         clear_payload()

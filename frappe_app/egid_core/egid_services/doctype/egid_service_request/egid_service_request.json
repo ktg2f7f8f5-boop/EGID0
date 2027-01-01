@@ -45,6 +45,12 @@
       "read_only": 1
     },
     {
+      "fieldname": "site_item",
+      "label": "Service Listed on the Site",
+      "fieldtype": "Data",
+      "read_only": 1
+    },
+    {
       "fieldname": "preferred_expert",
       "label": "Preferred Expert",
       "fieldtype": "Link",

@@ -2771,3 +2771,7 @@ By the Registered Time,بالموعد المسجل
 Clients Told,تم إبلاغ العملاء
 Site Item,عنصر في الموقع
 Name,الاسم
+This service is not listed on the site.,هذه الخدمة غير موجودة في قائمة الموقع.
+{0} takes no new requests now: {1}.,{0}: لا تُستقبل طلبات جديدة الآن ({1}).
+It is no longer listed as a service.,لم تعد مدرجة كخدمة.
+Service Listed on the Site,الخدمة المدرجة في الموقع

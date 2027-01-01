@@ -26,6 +26,9 @@ SERVICE_STATES = {"قيد الإعداد": PREPARING, "متاحة": OPEN, "مت�
                   "متوقفة مؤقتًا": CLOSED, "غير متاحة حاليًا": SOON}
 ITEM_STATES = {"Available": OPEN, "On Special Request": OPEN, "Coming Soon": SOON, "In Preparation": PREPARING, "Under Maintenance": CLOSED}
 
+# What the public page writes before the name of a listed service that cannot be booked.
+SPECIAL = ("طلب خاص:", "Special request:")
+
 ALWAYS_OPEN = ("Complaint", "Personal Data Request")
 REQUEST_SECTIONS = {"Consultation": "Consulting and Experts", "Product Quotation": "Company Store", "Industrial Opportunity": "Opportunities", "Supply Request": "Supply"}
 ENDED_REQUEST = ("Completed", "Closed", "Rejected", "Excluded", "Cancelled")
@@ -150,6 +153,38 @@ NEW_WORK = {
 }
 
 
+def item_state(availability):
+    """A listed service without a word shows as coming soon on the page, so it counts as that here too."""
+    return ITEM_STATES.get(availability, SOON)
+
+
+def listed_services(*titles, but=None):
+    """The listed services that carry one of these titles, each with its state."""
+    from egid_core.site_content import normalize
+
+    wanted = {normalize(title).casefold() for title in titles} - {""}
+    rows = frappe.get_all("EGID Site Item", {"kind": "Service", "name": ["!=", but or ""]}, ["name", "title_ar", "title_en", "availability"], limit=0) if wanted else []
+    return [frappe._dict(row, state=item_state(row.availability)) for row in rows if wanted & {normalize(title).casefold() for title in (row.title_ar, row.title_en)}]
+
+
+def require_listed_service(doc):
+    """A request for a listed service: by its record, or by its title, which is all that the present page sends."""
+    if doc.request_type in ALWAYS_OPEN:
+        return
+    subject = str(doc.subject or "").strip()
+    for words in SPECIAL:
+        subject = subject.removeprefix(words)
+    found = listed_services(subject)
+    if doc.site_item:
+        row = frappe.db.get_value("EGID Site Item", {"name": doc.site_item, "kind": "Service"}, ["title_ar", "title_en", "availability"], as_dict=True)
+        if not row:
+            frappe.throw(_("This service is not listed on the site."))
+        found = [frappe._dict(row, state=item_state(row.availability))]
+    if found and all(row.state != OPEN for row in found):
+        title = found[0].title_ar if (frappe.local.lang or "").startswith("ar") else found[0].title_en or found[0].title_ar
+        frappe.throw(_("{0} takes no new requests now: {1}.").format(title, _(found[0].state)), frappe.ValidationError)
+
+
 def inquiry_sections(kind):
     return ("Opportunities", "Deal Room") if kind == "Deal" else ("Opportunities",)
 
@@ -162,6 +197,8 @@ def guard_new(doc, method=None):
     wanted = sections(doc)
     if wanted:
         require_open(*wanted)
+    if doc.doctype == "EGID Service Request":
+        require_listed_service(doc)
 
 
 # -- who changed what ----------------------------------------------------------------------------------------------
