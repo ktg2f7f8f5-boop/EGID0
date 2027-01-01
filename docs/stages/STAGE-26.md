@@ -1,0 +1,25 @@
+# Stage 26: notes of the review of stage 25
+
+**Date:** 1 January 2027 (UTC). **State:** IMPLEMENTED, tested by ourselves. No independent check. In review, not merged. Not ready for production.
+**Base:** `775560b74ede7f520ef434c7cbd9a23d5afb0d57`. **Stage 8:** `OPEN`. **`production_ready`:** `false`.
+
+| Note | What it does now | Where it is tested |
+|---|---|---|
+| 1. Printed files | The rule of stage 25 about lists also holds for files that are made by printing, at once and in the background. One record is printed as before | `test_export_rights`, `export_acceptance` (`printed`) |
+| 2. The own password in the form | No change of the rule. Without it, the test now fails at its own check. Before, the run broke | `role_grant_acceptance` (`kept`) |
+| 3. The owner and the update | No change. A test shows that the update of stage 25 leaves the same owner | `test_role_grants` |
+| 4. Other files with many records | The rule also holds for the answer of a record as a file and for many files in one | `test_export_rights`, `export_acceptance` (`printed`) |
+
+Found on the way: work in the background that prints records of several kinds ended with an error after it was done. It ends well now.
+
+For everybody else printing is as before. An administrator of accounts still prints one record, tasks, reports about neither clients nor projects, and packs public pictures.
+
+## Tests that changed
+
+No check was taken out. `role_grant_acceptance`: one check signs in with whichever password stands. What it asks is the same. `test_replaced_functions`: rows for the new functions, and one test more.
+
+**Update:** nothing to migrate.
+
+## Not tested
+
+- As in [stage 25](STAGE-25.md#not-tested).
