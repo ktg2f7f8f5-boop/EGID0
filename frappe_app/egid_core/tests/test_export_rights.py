@@ -25,6 +25,7 @@ class TestExportRights(FrappeTestCase):
 
     def test_a_line_counts_as_its_record(self):
         self.assertEqual([rights.stays(kind) for kind in ("Contact Email", "Contact Phone", "EGID Project", "EGID Service Request", "EGID Brokerage Deal")], [True] * 5)
+        self.assertEqual([rights.stays(kind) for kind in ("Dynamic Link", "Sales Taxes and Charges")], [True] * 2)  # their own part of the site is another one, what they stand in is a contact and an offer
         self.assertEqual([rights.stays(kind) for kind in ("ToDo", "Item", "EGID Document Template", "EGID Site Item", "EGID Service Catalog Item", None)], [False] * 6)
 
     def test_the_table_of_rights_says_the_same(self):

@@ -174,6 +174,10 @@ class RoleGrants(Exports):
 
     def strangers(self):
         """An invitation, and people who make their own account."""
+        if not frappe.db.exists("Email Account", {"default_outgoing": 1, "enable_outgoing": 1}):  # a letter waits in the queue, and nothing sends it
+            frappe.get_doc({"doctype": "Email Account", "name": "Synthetic", "email_account_name": "Synthetic", "email_id": "post@egid.test", "enable_outgoing": 1, "default_outgoing": 1, "smtp_server": "127.0.0.1",
+                            "awaiting_password": 0, "no_smtp_authentication": 1}).db_insert()
+            frappe.db.commit()
         email = f"grant-{frappe.generate_hash(length=8)}@egid.test"
         invited = self.admin.record("CRM Invitation", verb="POST", json={"email": email, "role": ADMIN})
         frappe.db.rollback()
