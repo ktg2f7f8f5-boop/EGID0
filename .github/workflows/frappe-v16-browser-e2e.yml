@@ -253,6 +253,14 @@ jobs:
             bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.evidence_acceptance.run
           '
 
+      - name: A sensitive role does nothing before the owner approved it, whoever wrote it
+        run: |
+          docker exec -u frappe egid-backend bash -lc '
+            export PATH=/usr/local/bin:$PATH
+            cd /home/frappe/frappe-bench
+            bash apps/egid_core/egid_core/tests/suite.sh egid_core.tests.role_grant_acceptance.run
+          '
+
       - name: Nobody takes the whole site out through a backup or the console
         run: |
           docker exec -u frappe egid-backend bash -lc '
