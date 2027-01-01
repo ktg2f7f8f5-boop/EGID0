@@ -41,6 +41,7 @@ Use this index as the entry point for current Frappe architecture, implementatio
 - [AI operations center MVP](EGID_AI_OPERATIONS_CENTER_MVP_2026-12-12.md).
 - [Security baseline](../SECURITY_BASELINE.md) — required privacy, security, AI and release controls.
 - [Security evidence map](security/SECURITY_EVIDENCE_MAP.md) — each control with its code and test; draft for the reviewer.
+- [The switch of the agents](security/AGENT_RUNTIME.md) — what stops when it is off, and who decides on the work of an agent.
 - [Authorization matrix](security/AUTHORIZATION_MATRIX.md) — what each role may do on each record, checked against the code by a test.
 - [Master data ownership](MASTER_DATA_OWNERSHIP.md) — which system owns each record; draft for the owner.
 - [Acceptance register](EGID_ACCEPTANCE_REGISTER.md) — each part with the highest state that has evidence, what is off, and open risks.
