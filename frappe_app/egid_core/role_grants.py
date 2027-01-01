@@ -116,12 +116,19 @@ def bound(grant):
 def approved_now(account):
     """The sensitive roles that the owner approved for this account as it is now. Asked anew each time, and whatever goes wrong means none."""
     try:
-        rows = frappe.db.sql(f"select name, account, role, status, seal, generation, binding, decided_by, decided_on from `tab{GRANT}` where account = %s and status = %s", (account, CONFIRMED), as_dict=True)
-        now = fingerprint(account) if rows else None
-        return {row.role for row in rows if row.account == account and hmac.compare_digest(row.seal or "", now) and bound(row)}
+        return _read(account)
     except Exception:
         frappe.logger("egid_security").exception("the approved roles could not be read")
         return set()
+
+
+def _read(account):
+    """The same, and whoever asks hears that it could not be read."""
+    rows = frappe.db.sql(f"select name, account, role, status, seal, generation, binding, decided_by, decided_on from `tab{GRANT}` where account = %s and status = %s", (account, CONFIRMED), as_dict=True)
+    now = fingerprint(account) if rows else None
+    if rows and owner_identity.anchor()["generations"] is None:
+        raise ValueError(owner_identity.FILE)
+    return {row.role for row in rows if row.account == account and hmac.compare_digest(row.seal or "", now) and bound(row)}
 
 
 # -- the first place: what a role is worth ---------------------------------------------------------------------------
@@ -453,13 +460,18 @@ def report(go_on, sealed=()):
 
 def daily():
     """A sign-in that was changed past every page ends the approval by itself. Here the open sessions end and the owner is asked again, so that it does not pass in silence.
-    Without an owner nobody could answer, and the recovery on the server still has to know who was approved."""
+    Without an owner nobody could answer, and the recovery on the server still has to know who was approved.
+    What could not be read is no change. Such an account stays as it is, its roles do nothing for as long as that lasts, and the next day asks again."""
     if not owner_identity.owner():
         return
     from egid_core.account_sessions import end_sessions_after_commit
 
     for account in frappe.get_all(GRANT, {"status": CONFIRMED}, pluck="account", distinct=True, limit=0):
-        right = approved_now(account)
+        try:
+            right = _read(account)
+        except Exception:
+            frappe.log_error(title="The approvals of an account could not be read", reference_doctype="User", reference_name=account)
+            continue
         lost = set(frappe.get_all(GRANT, {"account": account, "status": CONFIRMED}, pluck="role")) - right
         if lost:
             end_sessions_after_commit(account)

@@ -149,6 +149,29 @@ class TestRoleGrants(IntegrationTestCase):
             self.assertEqual(name in [call.args[0] for call in ends.call_args_list], bool(owner))
             self.assertEqual(sorted(frappe.get_all(role_grants.GRANT, {"account": name}, pluck="status")), left)
 
+    def test_what_could_not_be_read_is_no_change(self):
+        """The daily look leaves such an account alone and says so. The next account is looked at all the same."""
+        broken, changed = self.person(SALES, grant=[SALES]), self.person(SALES, grant=[SALES])
+        frappe.db.set_value("User", changed, "api_key", frappe.generate_hash(length=15))
+        real = role_grants.fingerprint
+
+        def reads(account):
+            if account == broken:
+                raise frappe.QueryTimeoutError
+            return real(account)
+        status = lambda name: sorted(frappe.get_all(role_grants.GRANT, {"account": name}, pluck="status"))
+        with patch.object(owner_identity, "owner", return_value="owner@egid.test"), patch.object(role_grants, "live", return_value=True), patch.object(account_sessions, "end_sessions_after_commit") as ends:
+            with patch.object(role_grants, "fingerprint", reads), patch.object(frappe, "log_error") as said:
+                self.assertEqual(role_grants.approved_now(broken), set())  # for a right it still means none
+                role_grants.daily()
+            ended = [call.args[0] for call in ends.call_args_list]
+            self.assertEqual((broken in ended, changed in ended, status(broken), status(changed)), (False, True, ["Confirmed"], ["Awaiting Owner", "Stopped"]))
+            self.assertEqual([call.kwargs["reference_name"] for call in said.call_args_list], [broken])
+            self.assertEqual(role_grants.approved_now(broken), {SALES})
+            with patch.object(owner_identity, "anchor", return_value={"owner": "owner@egid.test", "generations": None}), patch.object(frappe, "log_error") as said:
+                role_grants.daily()
+            self.assertEqual((status(broken), broken in [call.kwargs["reference_name"] for call in said.call_args_list]), (["Confirmed"], True))
+
     def test_a_new_file_ends_every_approval(self):
         """A file that was lost is made anew and knows nobody. What was signed before does not come back with it."""
         name = self.person(SALES, grant=[SALES])
