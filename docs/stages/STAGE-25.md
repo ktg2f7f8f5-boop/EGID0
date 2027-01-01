@@ -19,10 +19,13 @@ Parts 1 and 2 have tests that fail on the version before this one and pass now. 
 
 No check was taken out. The rule is stricter, so people in older scenes need an approval, which `owners.approved` writes.
 
-- `asset_approval`, `browser_setup`, `test_report_mail`, `test_owner_recovery`, `test_finance_readers`, `test_stage6_p1_atomicity`, `tenant_acceptance`: the synthetic staff is approved.
+- `asset_approval`, `browser_setup`, `test_report_mail`, `test_owner_recovery`, `test_finance_readers`, `test_stage6_p1_atomicity`, `tenant_acceptance`, `rights_acceptance`, `other_name_acceptance`: the synthetic staff is approved.
 - `tenant_acceptance`: a program with a key is approved with that key.
-- `deal_attack_acceptance`: one check more. A broker whom nobody approved writes no mandate. The older attack then goes on as if the owner had been deceived.
+- `deal_attack_acceptance`: two checks more. A broker whom nobody approved writes no mandate, also not under the name of another. The older attacks then go on as if the owner had been deceived.
 - `test_finance_readers`: the first person of a new site has `System Manager` as the only sensitive role. Before, the test asked for a role of ERPNext as well. **Stricter.**
+- `site_code_acceptance`: an administrator who gives the own account a role is refused. Before, this was allowed and led to nothing. A second administrator gives it, the owner approves it, and the older check goes on. **Stricter.**
+- `test_guards_in_place`, `test_replaced_functions`: more rows, for the places and functions that are new.
+- `test_owner_recovery`: the stand-in for storing passes on what Frappe says when it ends a session. The check is the same.
 - `test_governance`: two places more that sign and unsign an approval, with their reason.
 
 **Update:** `bench migrate` adds one kind of record. Administrators of accounts who exist go on, all other sensitive roles wait for the owner, and the names are printed. Read [the page](../security/ROLE_GRANTS.md#the-update-and-a-new-site) before the update.

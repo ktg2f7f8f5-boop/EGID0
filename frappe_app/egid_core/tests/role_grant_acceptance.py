@@ -258,6 +258,8 @@ class RoleGrants(Exports):
             self.check(f"{label} approves it", (False, []), (answer.ok, self.works(name, ADMIN, actor=person)), answer.status_code)
         answer = self.decide(name, ADMIN)
         self.check("lawful: the owner approves, and it works in the session that is open", (True, [ADMIN]), (answer.ok, self.works(name, ADMIN, actor=person)), _raw(answer)[:300])
+        taken = [by.call(API + "withdraw_role_grant", name=frappe.db.get_value(grants.GRANT, {"account": name, "role": ADMIN, "status": "Confirmed"}), note="Synthetic").ok for by in (self.admin, person)]
+        self.check("an administrator or the person takes the approval back: it stays", ([False, False], [ADMIN]), (taken, self.works(name, ADMIN, actor=person)))
         two = self.plain()
         self.admin.call(USER + "bulk_add_roles", users=[two], roles=[SALES, ADMIN])
         one = self.decide(two, SALES)
@@ -268,6 +270,9 @@ class RoleGrants(Exports):
         self.admin.call(USER + "bulk_add_roles", users=[other], roles=[SALES])
         answer = self.decide(other, SALES, "Refused")
         self.check("the owner refuses", (True, []), (answer.ok, self.works(other, SALES)), _raw(answer)[:200])
+        strange = Actor("no administrator", self.fresh("Employee"), self.password)
+        asked = strange.call(API + "ask_for_roles", account=other, note="Synthetic")
+        self.check("somebody who is no administrator of accounts asks for another", (False, False), (asked.ok, bool(self.waits(other, SALES))), asked.status_code)
         asked = [actor.call(API + "ask_for_roles", account=account, note="Synthetic").ok for actor, account in ((self.admin, other), (person, person.email), (Actor("plain", other, self.password), other))]
         self.check("it is asked for again, by an administrator and not by the person", ([True, False, False], True), (asked, bool(self.waits(other, SALES))))
         new = f"grant-{frappe.generate_hash(length=8)}@egid.test"
