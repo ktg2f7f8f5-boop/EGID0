@@ -1,6 +1,6 @@
 # Stage 28: one switch for the agents, and decisions on their work
 
-**Date:** 1 January 2027 (UTC). **State:** IMPLEMENTED, tested by ourselves. No independent check. In review, not merged. Not ready for production.
+**Date:** 1 January 2027 (UTC). **State:** IMPLEMENTED, tested by ourselves. No independent check. Merged (PR #177). Not ready for production.
 **Base:** `00eaefa452ee03fa3449b1543684d2e804b3de8e`. It holds stage 27. **Stage 8:** `OPEN`. **`production_ready`:** `false`.
 
 | Item | What it does now | Where it is tested |
