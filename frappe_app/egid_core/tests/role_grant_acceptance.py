@@ -321,7 +321,7 @@ class RoleGrants(Exports):
 
         other = "Other-" + self.password
 
-        def second_step(name):
+        def second_step(name, method="frappe.twofactor.reset_otp_secret", who="user", **more):
             fields = ("enable_two_factor_auth", "two_factor_method")
             before = {field: frappe.db.get_single_value("System Settings", field) for field in fields}
             get_otpsecret_for_(name)
@@ -329,7 +329,7 @@ class RoleGrants(Exports):
             frappe.db.commit()
             frappe.clear_cache()
             try:
-                return self.admin.call("frappe.twofactor.reset_otp_secret", user=name)
+                return self.admin.call(method, **{who: name}, **more)
             finally:
                 frappe.db.rollback()
                 frappe.db.set_single_value("System Settings", before)
@@ -340,6 +340,7 @@ class RoleGrants(Exports):
             "the password is set by somebody else": (lambda name: self.admin.record("User", name, "PUT", json={"new_password": other}), other),
             "a key is made by somebody else": (lambda name: self.admin.call(USER + "generate_keys", user=name), None),
             "the second step is taken away by somebody else": (second_step, None),
+            "the second step is taken away by somebody else, with EGID's button": (lambda name: second_step(name, "egid_core.api.v1.account_security.reset_staff_authenticator", "account", reason="Synthetic"), None),
             "the number is changed by somebody else": (lambda name: self.admin.record("User", name, "PUT", json={"mobile_no": f"010{int(frappe.generate_hash(length=7), 16) % 10**8:08d}"}), None),
             "another door is opened by somebody else": (lambda name: self.admin.record("User", name, "PUT", json={"social_logins": [{"provider": "google", "userid": "synthetic"}]}), None),
         }
