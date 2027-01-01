@@ -13,8 +13,11 @@ import frappe
 import requests
 from frappe import _
 
+from egid_core import agent_runtime
+
 
 ALLOWED_ROLES = {"System Manager", "EGID AI Operations Manager", "EGID AI Agent Supervisor"}
+REASON_LIMIT = 2000
 MANAGER_ADMIN_ROLES = {"System Manager", "EGID AI Operations Manager"}
 
 
@@ -23,6 +26,12 @@ AI_OPERATIONS_CONFLICT_ROLES = {
     "EGID Verification Officer", "EGID Brokerage Officer",
     "EGID Read Only Auditor", "EGID Client", "EGID Expert", "EGID Consultant",
 }
+
+
+class ServiceUnavailable(frappe.ValidationError):
+    """The agent service gave no usable answer. Whatever was asked is not done, as far as this site knows."""
+
+    http_status_code = 503
 
 
 def _require_operations_access():
@@ -65,15 +74,20 @@ def _runtime_config():
 
 
 def _runtime_request(method, path, payload=None, params=None):
-    """Call the private runtime without forwarding credentials across redirects.
+    """For the AI operations staff. The owner has a way of its own below, for escalated tasks only."""
+    _require_operations_access()
+    return _signed_request(method, path, payload, params)
+
+
+def _signed_request(method, path, payload=None, params=None, principal=None):
+    """Call the private runtime without forwarding credentials across redirects. Whoever calls this has checked who may.
 
     Only GET requests are retried. Mutating POST requests are never replayed automatically
     because the downstream operation may already have committed.
     """
-    _require_operations_access()
     base, token, secret = _runtime_config()
     method = method.upper()
-    principal = "human:" + frappe.session.user
+    principal = principal or "human:" + frappe.session.user
     body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8") if payload is not None else b""
     prepared = requests.Request(
         method, base + path, params=params,
@@ -109,28 +123,28 @@ def _runtime_request(method, path, payload=None, params=None):
             break
         except requests.RequestException:
             if attempt + 1 >= attempts:
-                frappe.log_error(title="EGID agent runtime unavailable")
+                frappe.log_error(title="EGID agent runtime unavailable", message=f"{method} {path}")
                 frappe.throw(_("The private EGID agent runtime is temporarily unavailable."),
-                             frappe.NetworkError)
+                             ServiceUnavailable)
             time.sleep(0.25 * (attempt + 1))
 
     if response is None:
         frappe.throw(_("The private EGID agent runtime is temporarily unavailable."),
-                     frappe.NetworkError)
+                     ServiceUnavailable)
     if 300 <= response.status_code < 400:
-        frappe.log_error(title="EGID agent runtime redirect blocked")
+        frappe.log_error(title="EGID agent runtime redirect blocked", message=f"{method} {path}")
         frappe.throw(_("The private EGID agent runtime returned an unexpected redirect."),
-                     frappe.NetworkError)
+                     ServiceUnavailable)
     try:
         data = response.json()
     except ValueError:
-        frappe.log_error(title="EGID agent runtime returned non-JSON content")
+        frappe.log_error(title="EGID agent runtime returned non-JSON content", message=f"{method} {path}")
         frappe.throw(_("The private EGID agent runtime returned an invalid response."),
-                     frappe.NetworkError)
+                     ServiceUnavailable)
     if not isinstance(data, dict):
-        frappe.log_error(title="EGID agent runtime returned an unexpected JSON shape")
+        frappe.log_error(title="EGID agent runtime returned an unexpected JSON shape", message=f"{method} {path}")
         frappe.throw(_("The private EGID agent runtime returned an invalid response."),
-                     frappe.NetworkError)
+                     ServiceUnavailable)
     if not response.ok:
         status = response.status_code
         detail = data.get("detail") or data.get("message") or _("Runtime request failed.")
@@ -138,7 +152,7 @@ def _runtime_request(method, path, payload=None, params=None):
         if status in (401, 403):
             frappe.throw(message, frappe.PermissionError)
         if status == 429 or status >= 500:
-            frappe.throw(message, frappe.NetworkError)
+            frappe.throw(message, ServiceUnavailable)
         frappe.throw(message, frappe.ValidationError)
     return data
 
@@ -215,12 +229,41 @@ def review_agent_task(task_id, decision, reason):
     task_id = str(task_id or "").strip()
     decision = str(decision or "").strip()
     reason = str(reason or "").strip()
-    if not task_id or decision not in {"confirm", "return", "escalate"} or len(reason) < 3:
+    user = _require_operations_access()
+    if not task_id or decision not in {"confirm", "return", "escalate"} or not 3 <= len(reason) <= REASON_LIMIT:
         frappe.throw(_("A valid task, review decision and reason are required."))
-    return _runtime_request(
-        "POST", "/v1/ops/tasks/" + quote(task_id, safe="") + "/human-review",
-        payload={"decision": decision, "reason": reason},
-    )
+    return agent_runtime.review(task_id, decision, reason, user, _runtime_request)
+
+
+@frappe.whitelist(methods=["GET"])
+def list_escalated_agent_tasks():
+    """The tasks that were handed to this owner and wait for a decision."""
+    from egid_core.security import require_owner_approver
+
+    return {"items": agent_runtime.escalations(require_owner_approver("agent_escalation_read"))}
+
+
+@frappe.whitelist(methods=["GET"])
+def get_escalated_agent_task(task_id):
+    """One task that was handed to this owner, with what the agent made."""
+    from egid_core.security import require_owner_approver
+
+    task_id = str(task_id or "").strip()
+    row, task = agent_runtime.escalated_task(task_id, require_owner_approver("agent_escalation_read"), _signed_request)
+    return {"task": task, "escalation": row, "execution": _signed_request("GET", "/v1/ops/tasks/" + quote(task_id, safe="") + "/execution-results")}
+
+
+@frappe.whitelist(methods=["POST"])
+def review_escalated_agent_task(task_id, decision, reason):
+    """The owner confirms or returns one task that was escalated to them. This opens nothing else of the agents."""
+    from egid_core.security import require_owner_approver
+
+    user = require_owner_approver("agent_escalation_decision")
+    task_id, decision, reason = (str(value or "").strip() for value in (task_id, decision, reason))
+    if not task_id or decision not in {"confirm", "return"} or not 3 <= len(reason) <= REASON_LIMIT:
+        frappe.throw(_("A valid task, review decision and reason are required."))
+    return agent_runtime.decide_escalated(task_id, decision, reason, user, _signed_request)
+
 
 @frappe.whitelist(methods=["GET"])
 def worker_operations_status():
@@ -245,6 +288,8 @@ def assign_agent_task(task_id, agent_id, reason, substitute_for_agent_id=None):
     reason = str(reason or "").strip()
     if not task_id or not agent_id or len(reason) < 3:
         frappe.throw(_("Task, eligible agent and assignment reason are required."))
+    _require_operations_access()
+    agent_runtime.require_enabled("assign_agent_task")
     from egid_core.ai_team import agent_is_enabled
 
     # The list in Desk is the switch: a stopped agent gets no new work, and its open work can still be reviewed.

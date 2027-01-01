@@ -17,6 +17,7 @@ from egid_agents.registry import _connect, list_agents
 from egid_agents.delegation import initialize_delegation, update_task_status, get_task
 from egid_agents.crew import run_four_model_review, provider_readiness
 from egid_agents.agent_profiles import get_agent_profile
+from egid_agents import switch
 
 LEASE_SECONDS = max(60, int(os.getenv("EGID_WORKER_LEASE_SECONDS", "300")))
 HEARTBEAT_SECONDS = max(10, min(LEASE_SECONDS // 3, int(os.getenv("EGID_WORKER_HEARTBEAT_SECONDS", "30"))))
@@ -66,6 +67,7 @@ def _now_iso():
 
 def initialize_worker():
     initialize_delegation()
+    switch.initialize_switch()
     with _connect() as db:
         db.execute("""CREATE TABLE IF NOT EXISTS worker_task_leases (
             task_id TEXT PRIMARY KEY REFERENCES delegated_tasks(task_id),
@@ -87,6 +89,8 @@ def initialize_worker():
             db.execute("UPDATE worker_task_leases SET retry_count=attempt_count WHERE attempt_count>0")
         if "next_attempt_at" not in columns:
             db.execute("ALTER TABLE worker_task_leases ADD COLUMN next_attempt_at INTEGER NOT NULL DEFAULT 0")
+        if "held_attempt" not in columns:
+            db.execute("ALTER TABLE worker_task_leases ADD COLUMN held_attempt INTEGER NOT NULL DEFAULT 0")
         db.execute("CREATE INDEX IF NOT EXISTS idx_worker_lease_expiry ON worker_task_leases(state,lease_expires_at,next_attempt_at)")
         db.execute("""CREATE TABLE IF NOT EXISTS worker_execution_results (
             task_id TEXT NOT NULL REFERENCES delegated_tasks(task_id),
@@ -135,6 +139,7 @@ def worker_status():
             completed_count,failed_count FROM worker_heartbeats ORDER BY worker_id""").fetchall()
         leases = db.execute("""SELECT state,COUNT(*) AS count FROM worker_task_leases
             GROUP BY state""").fetchall()
+        runtime_switch = switch.read(db)
     workers = []
     for row in rows:
         item = dict(row)
@@ -146,6 +151,8 @@ def worker_status():
         workers.append(item)
     return {
         "worker_enabled": os.getenv("EGID_WORKER_ENABLED", "false").lower() == "true",
+        "runtime_switch": {"open": runtime_switch["open"], "valid_until": runtime_switch["valid_until"],
+                           "enabled_agents": len(runtime_switch["agents"])},
         "worker_processes": workers,
         "lease_counts": {row["state"]: row["count"] for row in leases},
         "lease_seconds": LEASE_SECONDS,
@@ -224,12 +231,16 @@ def claim_task(worker_id=WORKER_ID):
         db.execute("BEGIN IMMEDIATE")
         if not any(item["configured"] for item in provider_readiness().values()):
             return None
-        if not _circuit_allows_claim(db, now):
+        # While the switch is off nothing is taken, repeated or given up. The tasks of an agent that is not enabled wait in the same way.
+        enabled = switch.read(db)["agents"]
+        if not enabled or not _circuit_allows_claim(db, now):
             return None
-        expired = db.execute("""SELECT l.task_id,l.attempt_count,l.retry_count,t.status,t.assigned_agent_id,l.state
+        these = ",".join("?" * len(enabled))
+        expired = db.execute(f"""SELECT l.task_id,l.attempt_count,l.retry_count,l.held_attempt,t.status,t.assigned_agent_id,l.state
             FROM worker_task_leases l JOIN delegated_tasks t USING(task_id)
-            WHERE (l.state='retry' AND l.next_attempt_at <= ?) OR (l.state='leased' AND l.lease_expires_at < ?)
-            ORDER BY l.updated_at LIMIT 1""", (now, now)).fetchone()
+            WHERE ((l.state='retry' AND l.next_attempt_at <= ?) OR (l.state='leased' AND l.lease_expires_at < ?))
+            AND t.assigned_agent_id IN ({these})
+            ORDER BY l.updated_at LIMIT 1""", (now, now, *enabled)).fetchone()
         if expired:
             if expired["status"] in {"completed", "failed", "needs_human_review"}:
                 db.execute("UPDATE worker_task_leases SET state='completed',updated_at=? WHERE task_id=?",
@@ -250,13 +261,14 @@ def claim_task(worker_id=WORKER_ID):
                 task = db.execute("SELECT * FROM delegated_tasks WHERE task_id=?",
                                   (expired["task_id"],)).fetchone()
                 return {"task": dict(task), "lease_token": token,
-                        "attempt": expired["attempt_count"] + 1, "reclaimed": True}
+                        "attempt": expired["attempt_count"] + 1, "reclaimed": True,
+                        "held_attempt": expired["held_attempt"]}
         else:
             task_to_fail = None
-            task = db.execute("""SELECT t.* FROM delegated_tasks t
+            task = db.execute(f"""SELECT t.* FROM delegated_tasks t
                 LEFT JOIN worker_task_leases l ON l.task_id=t.task_id
-                WHERE t.status='assigned' AND l.task_id IS NULL
-                ORDER BY t.created_at,t.task_id LIMIT 1""").fetchone()
+                WHERE t.status='assigned' AND l.task_id IS NULL AND t.assigned_agent_id IN ({these})
+                ORDER BY t.created_at,t.task_id LIMIT 1""", enabled).fetchone()
             if task is None:
                 return None
             db.execute("""INSERT INTO worker_task_leases
@@ -346,6 +358,8 @@ def _complete_claim(task_id, lease_token, worker_id, agent_id, result_summary):
         if (not lease or lease["state"] != "leased" or lease["worker_id"] != worker_id
                 or lease["lease_token"] != lease_token or lease["lease_expires_at"] <= _now_epoch()):
             raise RuntimeError("Worker lease is no longer owned; refusing stale task completion.")
+        if agent_id not in switch.read(db)["agents"]:
+            raise switch.RuntimeStoppedError("The EGID agents are switched off.")
         task = db.execute("SELECT * FROM delegated_tasks WHERE task_id=?", (task_id,)).fetchone()
         if not task or task["assigned_agent_id"] != agent_id or task["status"] not in {"assigned", "in_progress"}:
             raise RuntimeError("Task assignment or status changed; refusing stale task completion.")
@@ -378,6 +392,31 @@ def _complete_claim(task_id, lease_token, worker_id, agent_id, result_summary):
     return get_task(task_id)
 
 
+def _hold_claim(claim, worker_id, held_attempt):
+    """The switch went off in the middle. The task waits without losing a try, and with the answer that came, if one did."""
+    task_id, agent_id, now = claim["task"]["task_id"], claim["task"]["assigned_agent_id"], _now_iso()
+    with _connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        held = db.execute("""UPDATE worker_task_leases SET state='retry',worker_id='',lease_token='',lease_expires_at=0,
+            next_attempt_at=0,retry_count=MAX(0,retry_count-1),held_attempt=?,last_error='Stopped by the central switch',updated_at=?
+            WHERE task_id=? AND worker_id=? AND lease_token=? AND state='leased'""",
+            (held_attempt, now, task_id, worker_id, claim["lease_token"])).rowcount == 1
+        if held:
+            db.execute("""INSERT INTO task_assignment_audit
+                (event_id,task_id,event_type,from_agent_id,to_agent_id,actor_id,reason,occurred_at,metadata_json)
+                VALUES(?,?,'execution_stopped',?,?,?,?,?,?)""",
+                (str(uuid.uuid4()), task_id, agent_id, agent_id, worker_id, "The central switch is off. The task waits.",
+                 now, json.dumps({"kept_attempt": held_attempt or None})))
+        db.execute("UPDATE worker_heartbeats SET state='idle',current_task_id=NULL,heartbeat_at=? WHERE worker_id=?", (now, worker_id))
+    return {"task_id": task_id, "attempt": claim["attempt"], "status": "stopped", "held": held, "human_review_required": True}
+
+
+def _held_result(task_id, attempt):
+    """The answer that came while the switch was off, if it is still the one that was written down."""
+    kept = next((row for row in execution_results_for_task(task_id)["results"] if row["attempt"] == attempt), None) if attempt else None
+    return kept if kept and kept["integrity_verified"] else None
+
+
 def execute_claim(claim, worker_id=WORKER_ID):
     task = claim["task"]
     task_id, token, attempt = task["task_id"], claim["lease_token"], claim["attempt"]
@@ -388,6 +427,9 @@ def execute_claim(claim, worker_id=WORKER_ID):
     if not agent or agent["status"] != "active":
         raise RuntimeError("Assigned agent is no longer Active; execution is blocked.")
     profile = get_agent_profile(agent_id)
+    kept = _held_result(task_id, claim.get("held_attempt"))
+    if not switch.may_run(agent_id):
+        return _hold_claim(claim, worker_id, claim["held_attempt"] if kept else 0)
     if task["status"] == "assigned":
         update_task_status(task_id, "in_progress", agent_id, "Durable worker claimed task",
                            "Execution started by the advisory worker.")
@@ -415,8 +457,7 @@ def execute_claim(claim, worker_id=WORKER_ID):
             "unknowns, risks, recommended next steps, and the human review questions. "
             "Do not perform or claim external actions."
         )
-        result = run_four_model_review(request, "")
-        result = dict(result)
+        result = dict(kept["result"] if kept else run_four_model_review(request, ""))
         bounded_providers = []
         for provider_result in result.get("providers", []):
             item = dict(provider_result)
@@ -428,9 +469,11 @@ def execute_claim(claim, worker_id=WORKER_ID):
         result["providers"] = bounded_providers
         if lost.is_set():
             raise RuntimeError("Lease lost during model execution; result was not committed.")
+        if result["status"] == "review_unavailable" and not switch.may_run(agent_id):
+            return _hold_claim(claim, worker_id, 0)
         if result["status"] == "review_unavailable":
             raise ProviderPoolUnavailableError("No advisory model provider completed; task remains eligible for retry.")
-        digest = _save_result(task_id, attempt, worker_id, token, result)
+        digest = kept["result_sha256"] if kept else _save_result(task_id, attempt, worker_id, token, result)
         summaries = []
         for item in result["providers"]:
             if item["status"] == "completed":
@@ -439,7 +482,10 @@ def execute_claim(claim, worker_id=WORKER_ID):
                 summaries.append(f"{item['provider']}: {item['status']}")
         summary = (f"Advisory review status: {result['status']}. Result SHA-256: {digest}. "
                    + "\n".join(summaries))[:7900]
-        _complete_claim(task_id, token, worker_id, agent_id, summary)
+        try:
+            _complete_claim(task_id, token, worker_id, agent_id, summary)
+        except switch.RuntimeStoppedError:
+            return _hold_claim(claim, worker_id, claim["held_attempt"] if kept else attempt)
         _record_circuit_success()
         with _connect() as db:
             db.execute("""UPDATE worker_heartbeats SET completed_count=completed_count+1,

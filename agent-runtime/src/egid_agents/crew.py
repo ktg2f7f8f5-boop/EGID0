@@ -2,6 +2,8 @@
 import os
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from crewai import Agent, Crew, LLM, Process, Task
+from crewai.hooks import register_before_llm_call_hook
+from egid_agents.switch import may_run
 
 PROVIDERS = {
     "gemini": ("EGID_GEMINI_MODEL", "GEMINI_API_KEY", "gemini/gemini-2.5-pro"),
@@ -25,14 +27,28 @@ def provider_readiness():
     }
 
 
+def _only_while_on(_context):
+    """Before every question to a model, also one that CrewAI repeats by itself. False stops the question."""
+    return None if may_run() else False
+
+
+register_before_llm_call_hook(_only_while_on)
+
+
 def _review(provider, request, repository_context):
     model_env, key_env, default = PROVIDERS[provider]
     model, key = os.getenv(model_env, default), os.getenv(key_env)
     if not key:
         return {"provider": provider, "model": model, "status": "not_configured",
                 "report": "", "error": "Provider key missing"}
+    if not may_run():
+        return {"provider": provider, "model": model, "status": "stopped",
+                "report": "", "error": "The EGID agents are switched off"}
     try:
         llm_options = {"api_key": key}
+        if provider != "gemini":
+            # The client of the provider repeats a failed question by itself, past the switch. CrewAI and the worker repeat it too, and they ask the switch first.
+            llm_options["max_retries"] = 0
         if provider == "grok":
             # xAI's OpenAI-compatible endpoint; use CrewAI's native OpenAI client.
             llm_options.update({"base_url": "https://api.x.ai/v1", "custom_openai": True})

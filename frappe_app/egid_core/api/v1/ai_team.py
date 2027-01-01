@@ -3,6 +3,7 @@ import frappe
 from frappe import _
 from frappe.utils import now_datetime
 
+from egid_core import agent_runtime
 from egid_core.ai_team import ANSWER, ASSISTANT, OUTSIDE, ready_answers
 from egid_core.api.v1.contracting import _decision, _different, _load, _reason, _save
 
@@ -37,6 +38,8 @@ def _require_stopper():
 
 
 def _stop(doc, user, note):
+    if doc.doctype == ASSISTANT and doc.kind == "Agent":
+        agent_runtime.tell_service()  # its tasks wait in the service too
     return _save(doc, status="Disabled", decided_by=user, decided_on=now_datetime(), decision_note=note)
 
 
@@ -68,6 +71,8 @@ def decide_record(doctype, name, decision, note=None):
         old = frappe.get_doc(doctype, doc.replaces, for_update=True)
         if old.status in ("Enabled", "Awaiting Approval"):
             _stop(old, user, _("Replaced by {0}.").format(doc.name))
+    if doctype == ASSISTANT and doc.kind == "Agent":
+        agent_runtime.tell_service()
     # The link is released, so the replaced record can be deleted. The log keeps the step.
     return _save(doc, status="Enabled", decided_by=user, decided_on=now_datetime(), decision_note=(note or "").strip() or None, replaces=None)
 
@@ -81,12 +86,33 @@ def disable_record(doctype, name, note):
 
 @frappe.whitelist(methods=["POST"])
 def stop_outside_engines(note):
-    """One step that stops every assistant and agent that sends questions outside EGID."""
+    """One step that stops every assistant and agent that sends questions outside EGID, and the switch of the agents with it: also what runs, what is planned and what would be repeated."""
     user, note = _require_stopper(), _reason(note)
     names = frappe.get_all(ASSISTANT, {"status": ["in", ["Enabled", "Awaiting Approval"]], "provider": ["in", OUTSIDE]}, pluck="name", limit=0)
     for name in names:
         _stop(_load(ASSISTANT, name, "Enabled", "Awaiting Approval"), user, note)
-    return {"stopped": len(names)}
+    agent_runtime.turn(False, user, note)
+    return {"stopped": len(names), "agents_enabled": False}
+
+
+@frappe.whitelist(methods=["POST"])
+def open_agent_runtime(note):
+    """The owner switches the agents on. Each agent still needs its own approval in the list."""
+    from egid_core.security import require_owner_approver
+
+    return agent_runtime.turn(True, require_owner_approver("agent_runtime_open"), _reason(note))
+
+
+@frappe.whitelist(methods=["POST"])
+def close_agent_runtime(note):
+    """Stops all work of the agents at once and leaves the records of the assistants as they are."""
+    return agent_runtime.turn(False, _require_stopper(), _reason(note))
+
+
+@frappe.whitelist(methods=["GET"])
+def agent_runtime_status():
+    _require_stopper()
+    return agent_runtime.status()
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])

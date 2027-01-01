@@ -112,7 +112,7 @@ scheduler_events = {
     "daily": ["egid_core.reminders.licence_expiry", "egid_core.reminders.late_steps", "egid_core.reminders.recovery_codes", "egid_core.log_seal.daily", "egid_core.owner_identity.daily", "egid_core.role_grants.daily"],
     "weekly": ["egid_core.reminders.weekly_summary"],
     "hourly": ["egid_core.refusals.store_waiting"],
-    "cron": {"*/5 * * * *": ["egid_core.reminders.consultation_start", "egid_core.account_sessions.clear_ended_sessions"]},
+    "cron": {"*/5 * * * *": ["egid_core.reminders.consultation_start", "egid_core.account_sessions.clear_ended_sessions", "egid_core.agent_runtime.sync"]},
 }
 
 # Two pages of Frappe that read past the rules of the records.

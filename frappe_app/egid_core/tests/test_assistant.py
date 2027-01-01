@@ -129,8 +129,14 @@ class TestAssistant(FrappeTestCase):
     def test_a_review_carries_the_reviewer_identity_to_the_agent_service(self):
         # The agent service accepts a decision only from the reviewer assigned to the task, so the name must be the real one.
         reviewer = self._as("EGID AI Agent Supervisor")
+
+        def shown(decided):
+            review = {"manager_id": "human:" + reviewer, "review_status": "confirmed" if decided else "pending", "updated_at": "1"}
+            events = [{"event_id": frappe.generate_hash(length=20), "event_type": "human_review_confirmed", "actor_id": "human:" + reviewer, "reason": "Checked"}] if decided else []
+            return {"task_id": "task", "requested_by": "human:another@example.test", "human_review": review, "events": events}
+
         with patch.dict(frappe.conf, {"egid_agent_runtime_url": "https://agents.example.test", "egid_agent_admin_token": KEY, "egid_agent_proxy_secret": KEY}), \
-                patch.object(ai_operations.requests, "request", return_value=_reply(payload={"ok": True})) as sent:
+                patch.object(ai_operations.requests, "request", side_effect=lambda method, *args, **kwargs: _reply(payload={"task": shown(method == "POST")})) as sent:
             ai_operations.review_agent_task("task", "confirm", "Checked")
         self.assertEqual(sent.call_args.kwargs["headers"]["X-EGID-Principal"], "human:" + reviewer)
         self.assertRaises(frappe.PermissionError, ai_operations.assign_agent_manager, "agent", reviewer, reason="Self")

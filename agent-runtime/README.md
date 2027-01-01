@@ -153,6 +153,11 @@ The assignment ledger remains the control plane. The colocated worker process no
 - These are operational quality indicators, not automated personnel rankings or agent lifecycle decisions. Consequential decisions require human review.
 
 
+### The central switch
+
+- No task is assigned, claimed, repeated or finished, and no model is asked, until EGID's site says that the agents are on: `POST /v1/ops/runtime-switch`, signed. Only a principal in `EGID_AGENT_OWNER_PRINCIPALS` opens. The word counts for 15 minutes and the site repeats it. See [the switch of the agents](../docs/security/AGENT_RUNTIME.md).
+- `EGID_WORKER_ENABLED=true` only starts the worker process. It does not open the switch.
+
 ### Manager-owned human review queue
 
 - `GET /v1/ops/reviews/human-queue`: lists completed outputs awaiting a manager decision, returned work, and escalations.

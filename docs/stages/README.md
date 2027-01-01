@@ -32,6 +32,9 @@ Raw results and backups are not in this public repository. Stages 09 to 19 name 
 | [24](STAGE-24.md) | What leaves the site, and what comes back | IMPLEMENTED, tested by ourselves. Merged |
 | [25](STAGE-25.md) | A role is a request until the owner approved it | IMPLEMENTED, tested by ourselves |
 | [26](STAGE-26.md) | Notes of the review of stage 25 | IMPLEMENTED, tested by ourselves |
+| [28](STAGE-28.md) | One switch for the agents, and decisions on their work | IMPLEMENTED, tested by ourselves |
+
+Stage 27, notes of the review of stage 26, has no page of its own: see [where the work stands](RESUME.md).
 
 Number 08 is left out, so that nobody takes a file here for **Stage 8**, which is the release gate and is open.
 

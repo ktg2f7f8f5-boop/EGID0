@@ -6,6 +6,7 @@ The assistants, agents and ready answers of EGID, and later daily operation work
 
 - **EGID AI Assistant**: one assistant or agent. Its engine, model, purpose, extra instructions, people, daily limit and human manager.
 - **EGID AI Answer**: one ready answer in Arabic and English, its keywords and who sees it.
+- **EGID Agent Runtime Switch** and **EGID Agent Decision**: [whether the agents may work, and who decided on what they made](../../../docs/security/AGENT_RUNTIME.md).
 
 Contractors, bills of quantities, bids and handover certificates are in EGID Projects.
 

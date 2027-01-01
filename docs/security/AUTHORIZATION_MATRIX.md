@@ -12,6 +12,8 @@ A client and a company have almost no row here on purpose: they work through the
 
 | Record | Owner | System | Projects | Verification | Brokerage | Finance | Auditor | Consultant | Expert | Client | Company | AI manager | AI supervisor |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| EGID Agent Decision | R | R | · | · | · | · | R | · | · | · | · | R | R |
+| EGID Agent Runtime Switch | R | R | · | · | · | · | R | · | · | · | · | R | R |
 | EGID AI Answer | R | R | · | · | · | · | R | · | · | · | · | RCWD | R |
 | EGID AI Assistant | R | R | · | · | · | · | R | · | · | · | · | RCWD | R |
 | EGID Asset Inquiry | · | RCW | R | · | RW | · | R | · | · | RC* | · | · | · |

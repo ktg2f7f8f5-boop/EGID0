@@ -20,6 +20,7 @@ from egid_agents.delegation import (role_catalog, eligible_agents, create_task, 
     update_task_status, get_task, list_tasks, task_performance_report,
     list_human_review_queue, review_task, IdempotencyConflictError)
 from egid_agents.worker import worker_status, execution_results_for_task
+from egid_agents import switch
 
 load_dotenv()
 app = FastAPI(title="EGID0 Four-Model Review API", version="0.4.0")
@@ -73,6 +74,20 @@ class TaskStatusRequest(BaseModel):
 class DecisionRequest(BaseModel):
     decision: str = Field(pattern="^(approve|modify|reject)$")
     reason: str = Field(min_length=3, max_length=2000)
+
+
+class RuntimeSwitchRequest(BaseModel):
+    enabled: bool
+    switch_id: str = Field(min_length=8, max_length=64)
+    agents: list[str] = Field(default_factory=list, max_length=200)
+    reason: str = Field(min_length=3, max_length=2000)
+
+
+def _require_open(operation, actor, agent_id=None):
+    try:
+        switch.require_open(operation, actor, agent_id)
+    except switch.RuntimeStoppedError as exc:
+        raise HTTPException(423, str(exc))
 
 
 async def _auth(credentials, variable):
@@ -156,6 +171,7 @@ async def health():
             "status": "degraded" if worker_blocked else "ok",
             "storage": "ready",
             "worker_enabled": worker_enabled,
+            "runtime_open": bool((worker_state.get("runtime_switch") or {}).get("open")),
             "worker_ready": not worker_blocked,
             "providers": {k: v["configured"] for k, v in readiness.items()},
             "configured_count": configured,
@@ -166,6 +182,7 @@ async def health():
 
 @app.post("/v1/agent/reviews", dependencies=[Depends(require_agent_token)])
 async def create_review(payload: ReviewRequest):
+    _require_open("advisory_review", "service:agent-token")
     flow = EGIDAdvisoryFlow()
     await run_in_threadpool(flow.kickoff, inputs={
         "request": payload.request, "repository_context": payload.repository_context
@@ -178,6 +195,7 @@ async def create_review(payload: ReviewRequest):
 
 @app.post("/v1/agent/reviews/github", dependencies=[Depends(require_agent_token)])
 async def create_github_review(payload: GitHubReviewRequest):
+    _require_open("repository_review", "service:agent-token")
     try:
         snapshot = await discover_repository(payload.ref)
     except ValueError as exc:
@@ -223,6 +241,19 @@ async def review_decision(review_id: str, payload: DecisionRequest,
             "decided_by": actor, "execution_authorized": False,
             "message": "Decision recorded only. No code or platform action was executed."}
 
+
+
+@app.post("/v1/ops/runtime-switch")
+async def set_runtime_switch(payload: RuntimeSwitchRequest, actor: str = Depends(require_human_admin)):
+    """EGID's site says whether the agents may work. It repeats it, because an old word does not count here."""
+    try:
+        state = switch.set_switch(payload.enabled, payload.switch_id, payload.agents, actor, payload.reason,
+                                  _configured_principals("EGID_AGENT_OWNER_PRINCIPALS"))
+    except PermissionError as exc:
+        raise HTTPException(403, str(exc))
+    except ValueError as exc:
+        raise HTTPException(409, str(exc))
+    return {"open": state["open"], "switch_id": state["switch_id"], "agents": state["agents"], "valid_until": state["valid_until"]}
 
 
 @app.get("/v1/ops/agents", dependencies=[Depends(require_admin_token)])
@@ -287,6 +318,7 @@ async def register_delegated_task(payload: TaskCreateRequest, actor: str = Depen
 @app.post("/v1/ops/tasks/{task_id}/assign")
 async def assign_delegated_task(task_id: str, payload: TaskAssignmentRequest, actor: str = Depends(require_human_admin)):
     owner_ids = [x.strip() for x in os.getenv("EGID_AGENT_OWNER_PRINCIPALS", "").split(",") if x.strip()]
+    _require_open("assign_task", actor, payload.agent_id)
     try:
         task = assign_task(task_id, payload.agent_id, actor, payload.reason,
                            payload.substitute_for_agent_id, owner_ids)
@@ -477,6 +509,7 @@ async def get_human_review_queue(limit: int = 100, reviewer: str = Depends(requi
 class HumanTaskReviewRequest(BaseModel):
     decision: str = Field(pattern="^(confirm|return|escalate)$")
     reason: str = Field(min_length=3, max_length=2000)
+    expected_updated_at: str = Field(default="", max_length=64)
 
 
 @app.post("/v1/ops/tasks/{task_id}/human-review")
@@ -484,7 +517,8 @@ async def decide_human_task_review(task_id: str, payload: HumanTaskReviewRequest
     owner_ids = [x.strip() for x in os.getenv("EGID_AGENT_OWNER_PRINCIPALS", "").split(",") if x.strip()]
     admin_ids = [x.strip() for x in os.getenv("EGID_AGENT_SUPERVISION_ADMIN_PRINCIPALS", "").split(",") if x.strip()]
     try:
-        task = review_task(task_id, reviewer, payload.decision, payload.reason, owner_ids, admin_ids)
+        task = review_task(task_id, reviewer, payload.decision, payload.reason, owner_ids, admin_ids,
+                           payload.expected_updated_at)
     except KeyError as exc:
         raise HTTPException(404, str(exc).strip("'"))
     except PermissionError as exc:

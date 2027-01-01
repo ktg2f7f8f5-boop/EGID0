@@ -2700,4 +2700,37 @@ Waiting for the owner: {0},بانتظار المالك: {0}
 Without an approval: {0},بلا موافقة: {0}
 Ask the Owner for These Roles,طلب موافقة المالك على هذه الأدوار
 Roles to approve,أدوار تنتظر الموافقة
+The agents are switched off. Only the owner can switch them on.,الوكلاء متوقفون. المالك وحده يستطيع تشغيلهم.
+The agent service did not show this task. No decision was recorded.,خدمة الوكلاء لم تعرض هذه المهمة. لم يُسجَّل أي قرار.
+The agent service did not confirm this decision. Send it again: it is never recorded twice.,خدمة الوكلاء لم تؤكد هذا القرار. أرسله مرة أخرى: لا يُسجَّل مرتين أبدًا.
+Only the supervisor of this task decides on it.,مشرف هذه المهمة وحده يقرر فيها.
+This task waits for the decision of the owner.,هذه المهمة في انتظار قرار المالك.
+This task does not wait for this decision.,هذه المهمة لا تنتظر هذا القرار.
+This task was not escalated to you.,هذه المهمة لم تُصعَّد إليك.
+"This site has no owner yet, so there is nobody to escalate to.",لا يوجد مالك لهذا الموقع بعد، فلا يوجد من تُصعَّد إليه المهمة.
+An agent task waits for your decision: {0},مهمة وكيل في انتظار قرارك: {0}
+EGID Agent Runtime Switch,مفتاح تشغيل الوكلاء
+EGID Agent Decision,قرار على عمل وكيل
+Agents Enabled,الوكلاء يعملون
+"Off: no agent takes, continues or repeats a task, and no outside model is asked.",مغلق: لا يستلم أي وكيل مهمة ولا يكملها ولا يعيدها، ولا يُسأل أي نموذج خارجي.
+Agent Service,خدمة الوكلاء
+Without a new word from this site the agent service stops by itself within fifteen minutes.,من دون رسالة جديدة من هذا الموقع تتوقف خدمة الوكلاء وحدها خلال خمس عشرة دقيقة.
+Last Word to the Service,آخر رسالة إلى الخدمة
+Number of the Opening,رقم التشغيل
+Decided As,صفة صاحب القرار
+Escalated To,صُعِّدت إلى
+Answers the Escalation,رد على التصعيد
+Escalated By,صعّدها
+Why It Was Escalated,سبب التصعيد
+Number in the Agent Service,الرقم في خدمة الوكلاء
+Changed By,غيّره
+Changed On,وقت التغيير
+Not Sent,لم تُرسل
+No Answer,لا رد
+Supervisor,المشرف
+Backup Supervisor,المشرف البديل
+Operations Manager,مدير التشغيل
+confirm,اعتماد
+return,إرجاع
+escalate,تصعيد
 The approvals of this account cannot be checked now. Nothing was changed. Try again in a few minutes.,لا يمكن مراجعة موافقات هذا الحساب الآن. لم يتغير شيء. حاول مرة أخرى بعد دقائق قليلة.
