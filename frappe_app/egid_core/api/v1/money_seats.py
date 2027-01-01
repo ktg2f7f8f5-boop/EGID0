@@ -36,7 +36,7 @@ def ask_for_money_seat(password, new_password):
         frappe.throw(_("The owner's account is confirmed by whoever holds the server, see the page on the owner's recovery."), frappe.PermissionError)
     if str(password or "") == str(new_password or ""):
         frappe.throw(_("Choose a password that nobody else knows and that was not used before."))
-    approved = role_grants.approved_now(account)
+    approved = role_grants.before_own_change(account)
     _change_password(account, new_password, password)
     role_grants.renew(account, approved)
     code = seats.new_code()
@@ -105,7 +105,7 @@ def update_password(new_password, logout_all_sessions=0, key=None, old_password=
         return _by_link(new_password, key)
     if not old_password or account == "Guest" or not seats.signed_in_with_password():
         return frappe_update_password(new_password=new_password, logout_all_sessions=logout_all_sessions, old_password=old_password)
-    held, roles = bool(seats.money_roles(account)) and seats.confirmed(account), role_grants.approved_now(account)
+    held, roles = bool(seats.money_roles(account)) and seats.confirmed(account), role_grants.before_own_change(account)
     answer = _change_password(account, new_password, old_password)
     if owner_identity.owner_account(account):
         owner_identity.record_change(frappe.get_doc("User", account), {"password": ["kept secret", "changed by the holder"]})
