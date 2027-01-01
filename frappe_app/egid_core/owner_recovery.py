@@ -230,7 +230,10 @@ def _carry_out(action, account, operator, reason, second, alone, new_password, r
 
 
 def _administrator(account):
-    return cint(frappe.db.get_value("User", account, "enabled")) and "System Manager" in identity.stored_roles(account)
+    """Approved and not ended. The signature is not asked for here, because the recovery is also for a site that lost the owner's file, and with it every signature.
+    A site without an owner and without one approved administrator has nobody else to begin with than who holds the role. All of this needs the shell of the server."""
+    approved = frappe.get_all("EGID Role Grant", {"role": "System Manager", "status": "Confirmed"}, pluck="account", limit=0)
+    return cint(frappe.db.get_value("User", account, "enabled")) and "System Manager" in identity.stored_roles(account) and (account in approved or not approved and not identity.owner())
 
 
 def _who_could_sign(account, operator, held=False):

@@ -22,6 +22,8 @@ A passing test proves the case that it checks, not the absence of every weakness
 | The owner is taken away or named again only on the server, by signatures, whole or not at all, one at a time | `owner_recovery.py`, `commands.py` | `test_owner_recovery.py`, `owner_role_acceptance.py` (`recovery`, `server_revokes`, `broken_off`) |
 | The owner comes back after a restore, only with the encrypted key and owner file | `owner_secrets.py` | `owner_restore_acceptance.py` (one machine) |
 | Money is read by the owner and by people whom the owner confirmed | `finance_readers.py`, `money_files.py`, `money_seats.py` | `finance_reader_acceptance.py`, `test_finance_readers.py` |
+| A sensitive role works only after the owner approved it | `role_grants.py`, `api/v1/role_grants.py` | `role_grant_acceptance.py`, `test_role_grants.py` |
+| An administrator of accounts takes no lists of clients, assets, projects, requests or brokerage out | `export_rights.py` | `export_acceptance.py` (`lists`), `test_export_rights.py` |
 | Two people complete a deal | `deal_check.py`, `api/v1/deal_rules.py` | `test_deal_check.py`, `deal_attack_acceptance.py` |
 | What about money leaves by e-mail is a link for approved staff | `report_mail.py`, `api/v1/report_recipients.py` | `test_report_mail.py`, `report_mail_acceptance.py` |
 | Every export, download and letter about money is on record | `money_trail.py`, `refusals.py`, `log_seal.py` | `test_money_trail.py`, `report_mail_acceptance.py` (`trail`) |

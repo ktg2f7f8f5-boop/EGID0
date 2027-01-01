@@ -127,10 +127,15 @@ def digest(schedule, person):
 
 # -- who may receive -------------------------------------------------------------------------------------------------
 def _staff(person):
-    """Works for EGID, and is nobody from outside. The roles are read as they are stored: what a seat opens is asked in may_receive."""
+    """Works for EGID, and is nobody from outside. The roles are read as they are stored: what a seat opens is asked in may_receive. A role that waits for the owner does not count."""
     from egid_core.owner_identity import stored_roles
+    from egid_core.role_grants import approved_now, sensitive
 
-    roles = set(stored_roles(person))
+    stored = set(stored_roles(person))
+    waiting = {role for role in stored if sensitive(role)}
+    roles = stored - (waiting - approved_now(person)) if waiting else stored
+    if stored & EXTERNAL_ACTOR_ROLES:
+        return False
     return bool(roles & INTERNAL_ACTOR_ROLES) and not roles & EXTERNAL_ACTOR_ROLES
 
 

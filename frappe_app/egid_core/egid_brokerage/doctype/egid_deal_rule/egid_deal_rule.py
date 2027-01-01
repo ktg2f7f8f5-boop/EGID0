@@ -29,8 +29,9 @@ class EGIDDealRule(Document):
         else:
             self.amount, self.currency = 0, None
             from egid_core.money_seats import confirmed
+            from egid_core.role_grants import approved_now, held
 
-            if self.person == frappe.session.user or "EGID Verification Officer" not in frappe.get_all("Has Role", {"parent": self.person, "parenttype": "User"}, pluck="role") or not confirmed(self.person):
+            if self.person == frappe.session.user or "EGID Verification Officer" not in held(self.person) & approved_now(self.person) or not confirmed(self.person):
                 frappe.throw(_("The substitute is another person: a verification officer whom you confirmed for money."))
             if frappe.db.sql("select name from `tabEGID Deal Rule` where kind = 'Substitute' and person = %s and set_by = %s and ended_on is null for update", (self.person, self.set_by)):
                 frappe.throw(_("This person is named already. End that first, if it is to begin anew."))

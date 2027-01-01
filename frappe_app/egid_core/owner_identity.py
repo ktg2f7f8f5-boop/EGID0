@@ -99,7 +99,7 @@ def _keep_name(path):
 
 def forget():
     """What this request knew about the owner."""
-    frappe.local.egid_anchor = frappe.local.egid_owners = frappe.local.egid_known_until = frappe.local.egid_readers = None
+    frappe.local.egid_anchor = frappe.local.egid_owners = frappe.local.egid_known_until = frappe.local.egid_readers = frappe.local.egid_roles = frappe.local.egid_steps = None
 
 
 def ensure_file():
@@ -109,7 +109,10 @@ def ensure_file():
     from egid_core.money_seats import SEAT
 
     signed = frappe.db.sql(f"select account, max(generation) from `tab{SEAT}` where ifnull(binding, '') != '' group by account")
-    _keep(lambda data: data["generations"].update({account: cint(last) + 1 for account, last in signed}))
+    ends = {account: cint(last) + 1 for account, last in signed}
+    if frappe.db.table_exists("EGID Role Grant"):
+        ends |= {f"role|{account}|{role}": cint(last) + 1 for account, role, last in frappe.db.sql("select account, role, max(generation) from `tabEGID Role Grant` group by account, role")}
+    _keep(lambda data: data["generations"].update(ends))
 
 
 def mended():
@@ -196,6 +199,10 @@ def _raise_surely(account, generation):
             time.sleep(0.1 * turn)
     from egid_core.money_seats import SEAT
 
+    if account.startswith("role|"):
+        from egid_core.role_grants import file_failed
+
+        file_failed(account, generation)
     frappe.db.sql(f"update `tab{SEAT}` set binding = '' where account = %s and generation < %s", (account, generation))
     frappe.db.commit()  # first of all it has ended. The line in the log comes after it, and cannot hold it up
     try:
@@ -395,6 +402,7 @@ def install():
     import frappe.utils.user as people
 
     from egid_core.finance_readers import SEATED, file_has_permission, kind_has_permission, none_is_no_error, seated, without_a_seat
+    from egid_core.role_grants import ADMIN, ORDINARY, approved, sensitive, without_approval
 
     def roles_of(held):
         def get_roles(user=None, with_standard=True):
@@ -402,6 +410,7 @@ def install():
             account = user or frappe.session.user
             if account != "Administrator" and live():
                 roles = without_a_seat(roles, account)
+                roles = without_approval(roles, account)
             if OWNER not in roles or account == "Administrator" or not live() or recognised(account) or _gets_a_task(account):
                 return roles
             # The other name grants nothing and still counts as a role that excludes others. A new list: the one above may be shared.
@@ -412,10 +421,10 @@ def install():
         def make(search):
             def people_of(role, *args, **kwargs):
                 found = search(role, *args, **kwargs)
-                if role in SEATED and found and live():
+                if (role in SEATED or sensitive(role)) and found and live():
                     wanted = args[0] if field and args else kwargs.get("field", field)
                     known = dict(frappe.get_all("User", {"name": ["in", frappe.get_all("Has Role", {"role": role, "parenttype": "User"}, pluck="parent")]}, ["name", wanted or "name"], as_list=True, limit=0))
-                    out = {value for name, value in known.items() if not seated(name)}
+                    out = {value for name, value in known.items() if not (seated(name) if role in SEATED else role in approved(name))}
                     return [value for value in found if value not in out]
                 if role != OWNER:
                     return found
@@ -439,9 +448,9 @@ def install():
         return _add
 
     def first_person(roles):
-        """Frappe gives the first person of a new site every role there is. That one administers the site. The roles of EGID exclude each other, and those about money need the owner, so they are given afterwards."""
+        """Frappe gives the first person of a new site every role there is. That one administers the site. The others are sensitive or about money and need the owner, so they are given afterwards."""
         def _get_default_roles():
-            return {role for role in roles() if not role.startswith("EGID ") and role not in SEATED}
+            return {role for role in roles() if role in ORDINARY and not role.startswith("EGID ") or role == ADMIN}
         return _get_default_roles
 
     _instead(assign_to, "_add", task)
@@ -699,6 +708,10 @@ def impersonate(user: str, reason: str):
 
     if owner_account(user) or OWNER in stored_roles(user):
         _refuse("owner_impersonated", "somebody wanted to act as an owner", user, _("Nobody acts as an owner. Ask the owner to do this step."))
+    from egid_core.role_grants import approved_now
+
+    if approved_now(user) - approved_now(frappe.session.user):
+        _refuse("role_grant", "somebody wanted to act as a person with an approved role that they do not have", user, _("This person has a role that the owner approved for them alone. Ask them to do this step."))
     return frappe_impersonate(user=user, reason=reason)
 
 
@@ -718,5 +731,10 @@ def reset_otp_secret(user: str):
     """In place of Frappe's own."""
     from frappe.twofactor import reset_otp_secret as frappe_reset
 
+    from egid_core.role_grants import stop
+
     two_step_kept(user)
-    return frappe_reset(user)
+    answer = frappe_reset(user)
+    if user != frappe.session.user or not by_password():
+        stop(user, "The second sign-in step was taken away by somebody else")
+    return answer

@@ -18,7 +18,7 @@ from egid_core.asset_steps import AUTOMATIC, OWNER, STEPS, SUPERVISOR, record_st
 from egid_core.governance import LOG
 from egid_core.tests.diagnostics import told
 from egid_core.tests.deals import paper, read_from_contract
-from egid_core.tests.owners import seated
+from egid_core.tests.owners import approved, seated
 from egid_core.tests.tenant_acceptance import BASE, Actor
 
 API = "egid_core.api.v1."
@@ -538,6 +538,11 @@ class Deals:
         made = admin.record("User", verb="POST", json={"email": puppet, "first_name": "Puppet", "language": "en", "send_welcome_email": 0, "new_password": password, "roles": [{"role": "EGID Brokerage Officer"}]})
         assert made.ok, "the scene was not reached: " + said(made)
         broker, sale = Actor("puppet", puppet, password), self.sale("case")
+        early = broker.record(MANDATE, verb="POST", json=self.mandate_of(sale, secrets.token_hex(4), commission_value=0.01))
+        assert early.status_code == 403, "a broker whom nobody approved wrote a mandate: " + said(early)
+        approved(puppet)  # from here on as if the owner had been deceived: the money needs more than this
+        frappe.db.commit()
+        broker = Actor("puppet", puppet, password)
         answer = broker.record(MANDATE, verb="POST", json=self.mandate_of(sale, secrets.token_hex(4), commission_value=0.01))
         self.last = answer.json()["data"]["name"]
         return self.sent_and_approved(broker)
@@ -550,6 +555,10 @@ class Deals:
         frappe.db.commit()
         taken = self.at["admin"].call("frappe.core.doctype.user.user.change_password", user=address, new_password=password)
         assert taken.ok, "the scene was not reached: " + said(taken)
+        early = Actor("borrowed", address, password).call(API + "brokerage.submit_mandate", name=self.last)
+        assert early.status_code == 403, "a broker whose password somebody else set went on: " + said(early)
+        approved(address)  # from here on as if the owner had been deceived: the money needs more than this
+        frappe.db.commit()
         return self.sent_and_approved(Actor("borrowed", address, password))
 
     def sent_and_approved(self, broker):

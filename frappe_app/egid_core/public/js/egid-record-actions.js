@@ -376,6 +376,12 @@ if (!window.egidRecordActions) {
       { label: "Close", method: "money_seats.close_money_seat", roles: OWNER, when: (doc) => ["Awaiting Owner", "Confirmed"].includes(doc.status),
         fields: () => [field("note", "Note", "Small Text")] },
     ],
+    "EGID Role Grant": [
+      { label: "Decide", method: "role_grants.decide_role_grant", roles: OWNER, when: (doc) => doc.status === "Awaiting Owner" && ![doc.account, doc.asked_by].includes(frappe.session.user),
+        fields: () => [pick("decision", "Decision", ["Confirmed", "Refused"]), field("note", "Note", "Small Text")] },
+      { label: "Withdraw", method: "role_grants.withdraw_role_grant", roles: OWNER, when: (doc) => ["Awaiting Owner", "Confirmed"].includes(doc.status),
+        fields: () => [field("note", "Note", "Small Text")] },
+    ],
     "EGID Company Bank Change": [
       { label: "Submit for Approval", method: "company_accounts.submit_company_bank_change", roles: FINANCE, when: (doc) => doc.status === "Draft" },
       { label: "Review", method: "company_accounts.review_company_bank_change", roles: VERIFIER, when: (doc) => doc.status === "Awaiting Review",

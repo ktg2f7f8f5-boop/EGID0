@@ -12,6 +12,15 @@ const askForMoneySeat = (frm) => frappe.prompt([
 
 frappe.ui.form.on("User", {
   refresh(frm) {
+    if (!frm.is_new() && (frm.doc.name === frappe.session.user || frappe.user.has_role("System Manager")) && !["Administrator", "Guest"].includes(frm.doc.name)) {
+      frappe.call({ method: "egid_core.api.v1.role_grants.roles_of_account", type: "GET", args: { account: frm.doc.name } }).then(({ message }) => {
+        if (message.waiting.length) frm.dashboard.add_indicator(__("Waiting for the owner: {0}", [message.waiting.map((role) => __(role)).join(", ")]), "orange");
+        if (!message.not_asked.length) return;
+        frm.dashboard.add_indicator(__("Without an approval: {0}", [message.not_asked.map((role) => __(role)).join(", ")]), "red");
+        if (frm.doc.name !== frappe.session.user) frm.add_custom_button(__("Ask the Owner for These Roles"), () => frappe.prompt([{ fieldname: "note", fieldtype: "Small Text", label: __("Reason"), reqd: 1 }],
+          (values) => frappe.call({ method: "egid_core.api.v1.role_grants.ask_for_roles", type: "POST", freeze: true, args: { account: frm.doc.name, ...values } }).then(() => frm.reload_doc()), __("Ask the Owner for These Roles")));
+      });
+    }
     if (frm.doc.name === frappe.session.user && frm.doc.user_type === "System User") { // without a seat some roles are not in the list of the session, so the server says who needs one
       frappe.call({ method: "egid_core.api.v1.money_seats.my_money_seat", type: "GET" }).then(({ message }) => {
         if (!message || !message.needed) return;

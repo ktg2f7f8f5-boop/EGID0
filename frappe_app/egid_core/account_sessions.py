@@ -23,7 +23,7 @@ from frappe.utils.password import decrypt
 from rq import Queue, get_current_job
 from werkzeug.exceptions import HTTPException
 
-from egid_core import conflicts, export_rights, owner_identity
+from egid_core import conflicts, export_rights, owner_identity, role_grants
 from egid_core import session_permits as permits
 
 # A page may still open as a visitor. These answer with data, so an ended session gets a refusal.
@@ -321,6 +321,7 @@ _stamp_origin()
 owner_identity.install()  # this module is loaded before every request and every job
 conflicts.install()
 export_rights.install()
+role_grants.install()
 
 
 def _stopped_since(user, queued):

@@ -5,6 +5,7 @@ import os
 
 import frappe
 from egid_core.tests.asset_approval import approve
+from egid_core.tests.owners import approved
 
 
 def create_browser_test_user():
@@ -65,6 +66,7 @@ def create_browser_test_user():
         "roles": [{"role": "EGID Project Manager"}],
     })
     project_manager.insert(ignore_permissions=True)
+    approved(project_manager_email)
     frappe.clear_cache(user=project_manager_email)
     if "EGID Project Manager" not in set(frappe.get_roles(project_manager_email)):
         raise RuntimeError("Disposable browser Project Manager role was not assigned.")
@@ -83,6 +85,7 @@ def create_browser_test_user():
                                       "enabled": 1, "send_welcome_email": 0, "roles": [{"role": "EGID Verification Officer"}]})
     frappe.set_user("Administrator")
     second_verifier.insert(ignore_permissions=True)
+    approved(second_verifier.name)
     frappe.set_user(verifier)
     corners = [(0, 0), (40, 0), (40, 30), (0, 30)]
     assets.calculate_asset_cad_calibration(
@@ -131,6 +134,7 @@ def _publish_store_product(suffix, project_manager):
         "first_name": "EGID Browser Test Verifier", "user_type": "System User",
         "send_welcome_email": 0, "roles": [{"role": "EGID Verification Officer"}],
     }).insert(ignore_permissions=True)
+    approved(verifier.name)
 
     frappe.set_user(project_manager)
     supplier = frappe.get_doc({"doctype": "Supplier", "supplier_name": f"Synthetic Supplier {suffix}",

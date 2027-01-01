@@ -136,9 +136,12 @@ def kind_has_permission(old):
     """A rule for one record is not asked when somebody only wants to know whether a kind of record may be read. ERPNext asks like that before it adds up all invoices of a customer."""
     def has_permission(doctype, *args, **kwargs):
         from egid_core.permissions import ERP_FINANCIAL_REPORT_DOCTYPES
+        from egid_core.role_grants import came_through
 
         ptype, doc, user = [*args, *(None,) * 3][:3]
         ptype, doc, user = kwargs.get("ptype", ptype) or "read", kwargs.get("doc", doc), kwargs.get("user", user)
+        if came_through(user or frappe.session.user):  # a role that nobody approved gives no right, whatever let it through
+            return False
         # A list asks with its parent or for "select". It stays an empty list, each record has its own rule.
         if ptype in ("read", "report", "export", "print", "email") and not doc and not kwargs.get("parent_doctype") and (doctype in BANKS or doctype in ERP_FINANCIAL_REPORT_DOCTYPES):
             if not reads_finance(user):
@@ -227,9 +230,12 @@ def fresh_menus():
     """Frappe keeps menus and lists of allowed reports for each person, and not for each session. When the same person comes with a seat after having come without one,
     or the other way round, they are made anew."""
     account = frappe.session.user
-    if account == "Guest" or not SEATED.keys() & set(frappe.get_all("Has Role", {"parent": account, "parenttype": "User"}, pluck="role")):
+    from egid_core.role_grants import approved, sensitive
+
+    roles = set(frappe.get_all("Has Role", {"parent": account, "parenttype": "User"}, pluck="role")) if account != "Guest" else set()
+    if not any(role in SEATED or sensitive(role) for role in roles):
         return
-    key, now = f"egid:reads:{account}", int(confirmed_reader(account))
+    key, now = f"egid:reads:{account}", [int(confirmed_reader(account)), *sorted(roles & approved(account))]
     if frappe.cache.get_value(key) != now:
         frappe.clear_cache(user=account)
         frappe.cache.set_value(key, now)

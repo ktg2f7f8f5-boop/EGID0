@@ -22,6 +22,7 @@ FINANCE_READ_CONFLICT_ROLES = {
     "EGID Brokerage Officer", "EGID Read Only Auditor",
 }
 UNCONFIRMED = "EGID Owner Unconfirmed"  # what EGID Owner turns into without a confirmed owner behind it, see egid_core.owner_identity
+UNAPPROVED = " Unconfirmed"  # the end of the name of a sensitive role that the owner has not approved, see egid_core.role_grants
 UNCONFIRMED_FINANCE, UNCONFIRMED_AUDITOR = "EGID Finance Officer Unconfirmed", "EGID Read Only Auditor Unconfirmed"  # the same, see egid_core.finance_readers
 INTERNAL_ACTOR_ROLES = {
     UNCONFIRMED, UNCONFIRMED_FINANCE, UNCONFIRMED_AUDITOR,
@@ -35,7 +36,7 @@ EXTERNAL_ACTOR_ROLES = {"EGID Client", "EGID Expert", "EGID Consultant", "EGID C
 
 def has_conflicted_egid_roles(roles):
     """Return true when an identity combines incompatible EGID business domains."""
-    roles = set(roles or ())
+    roles = {role.removesuffix(UNAPPROVED) for role in roles or ()}  # a role that waits grants nothing and still excludes others
     internal = roles.intersection(INTERNAL_ACTOR_ROLES)
     external = roles.intersection(EXTERNAL_ACTOR_ROLES)
     if len(internal) > 1 and internal != {

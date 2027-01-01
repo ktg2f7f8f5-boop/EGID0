@@ -58,6 +58,9 @@ class TestGovernance(FrappeTestCase):
                    ("money_seats.py", ".db_set("): 1,
                    # Takes the signature from confirmations that have ended when the owner file cannot be written. It only takes away, and each has its line in the log.
                    ("owner_identity.py", """update `tab{SEAT}` set binding = '' where account = %s and generation < %s", (account, generation))"""): 1,
+                   # The same two for a sensitive role: signed one step after it was written, and the signature taken away when the owner file cannot be written.
+                   ("role_grants.py", ".db_set("): 1,
+                   ("role_grants.py", """update `tab{GRANT}` set binding = '' where account = %s and role = %s and generation < %s", (account, role, generation))"""): 1,
                    # The recovery on the server: Frappe's own limits to single records, and the old second step. Both are in its sealed record, before and after.
                    ("owner_recovery.py", "db.delete("): 2,
                    # Pauses the repeated work of a stopped account: Frappe's own records.

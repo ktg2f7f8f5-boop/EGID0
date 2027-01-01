@@ -7,6 +7,7 @@ import json
 import frappe
 
 from egid_core.api.v1 import payment_releases as releases
+from egid_core.tests.owners import approved
 from egid_core.tests.payment_acceptance import _raw
 from egid_core.tests.template_acceptance import Templates
 from egid_core.tests.tenant_acceptance import Actor
@@ -190,6 +191,7 @@ class Rights(Templates):
     def admin_can_hire(self):
         user = frappe.get_doc("User", self.admin.email)
         user.add_roles("HR Manager")
+        approved(user.name, "HR Manager")
         if not frappe.db.exists("Gender", {}):  # a site before its setup has none
             frappe.get_doc({"doctype": "Gender", "gender": "Synthetic"}).insert(ignore_permissions=True)
         frappe.db.commit()

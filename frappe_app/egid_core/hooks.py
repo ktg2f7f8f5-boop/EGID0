@@ -109,7 +109,7 @@ add_to_apps_screen = [
 ]
 
 scheduler_events = {
-    "daily": ["egid_core.reminders.licence_expiry", "egid_core.reminders.late_steps", "egid_core.reminders.recovery_codes", "egid_core.log_seal.daily", "egid_core.owner_identity.daily"],
+    "daily": ["egid_core.reminders.licence_expiry", "egid_core.reminders.late_steps", "egid_core.reminders.recovery_codes", "egid_core.log_seal.daily", "egid_core.owner_identity.daily", "egid_core.role_grants.daily"],
     "weekly": ["egid_core.reminders.weekly_summary"],
     "hourly": ["egid_core.refusals.store_waiting"],
     "cron": {"*/5 * * * *": ["egid_core.reminders.consultation_start", "egid_core.account_sessions.clear_ended_sessions"]},
@@ -138,11 +138,14 @@ doc_events = {
     "Custom DocPerm": dict.fromkeys(("on_trash", "before_rename"), "egid_core.site_code.rights_kept"),
     # A stopped account keeps no open session.
     # A confirmed owner stays the owner, on the record, its lines and its profile.
-    "User": {**dict.fromkeys(("before_validate", "on_trash", "before_rename"), "egid_core.owner_identity.owner_kept"),
-             "validate": ["egid_core.owner_identity.owner_kept", "egid_core.account_phone.normalize_user_phone", "egid_core.account_sessions.before_account_enabled"],
-             "on_update": ["egid_core.owner_identity.owner_changed", "egid_core.account_sessions.after_account_change"],
+    # A sensitive role is a request until the owner approved it.
+    "User": {"before_validate": ["egid_core.owner_identity.owner_kept", "egid_core.role_grants.roles_asked"],
+             **dict.fromkeys(("on_trash", "before_rename"), ["egid_core.owner_identity.owner_kept", "egid_core.role_grants.account_goes"]),
+             "validate": ["egid_core.owner_identity.owner_kept", "egid_core.role_grants.roles_asked", "egid_core.account_phone.normalize_user_phone", "egid_core.account_sessions.before_account_enabled"],
+             "on_update": ["egid_core.owner_identity.owner_changed", "egid_core.role_grants.roles_written", "egid_core.account_sessions.after_account_change"],
              "after_delete": "egid_core.account_sessions.after_account_delete"},
-    **{doctype: dict.fromkeys(("before_validate", "on_trash"), "egid_core.owner_identity.owner_kept") for doctype in ("Has Role", "User Role Profile", "User Social Login")},
+    **{doctype: dict.fromkeys(("before_validate", "on_trash"), "egid_core.owner_identity.owner_kept") for doctype in ("User Role Profile", "User Social Login")},
+    "Has Role": {"before_validate": ["egid_core.owner_identity.owner_kept", "egid_core.role_grants.roles_asked"], "on_trash": ["egid_core.owner_identity.owner_kept", "egid_core.role_grants.line_written"], "after_insert": "egid_core.role_grants.line_written"},
     "Domain Settings": {"validate": "egid_core.owner_identity.domains_kept"},
     "Role Profile": {"before_validate": "egid_core.owner_identity.owner_kept"},
     # ERPNext customers and the bank and tax data of suppliers change only through their approved EGID record.
@@ -172,7 +175,7 @@ doc_events = {
                   "after_delete": "egid_core.governance.record_delete"}
         for doctype, handler in {"EGID Service Request": "on_service_request", "EGID Request Message": "on_request_message",
                                  "EGID Project": "on_project", "EGID Asset Inquiry": "on_asset_inquiry",
-                                 "EGID Brokerage Viewing": "on_viewing", "EGID Brokerage Deal": "on_deal", "EGID Report Recipient": "on_report_recipient", "EGID Industrial Asset": "on_asset", "EGID Money Seat": "on_money_seat",
+                                 "EGID Brokerage Viewing": "on_viewing", "EGID Brokerage Deal": "on_deal", "EGID Report Recipient": "on_report_recipient", "EGID Industrial Asset": "on_asset", "EGID Money Seat": "on_money_seat", "EGID Role Grant": "on_role_grant",
                                  "EGID Partner Company": "on_partner_company", "EGID Company Assignment": "on_company_assignment",
                                  "EGID Company Message": "on_company_message",
                                  **dict.fromkeys(CONTRACTING, "on_contracting"), **dict.fromkeys(MASTER_DATA, "on_master_data")}.items()
@@ -192,10 +195,11 @@ override_whitelisted_methods = {"frappe.core.doctype.user.user.impersonate": "eg
                                  "frappe.twofactor.reset_otp_secret": "egid_core.owner_identity.reset_otp_secret",
                                  "frappe.core.doctype.user.user.update_password": "egid_core.api.v1.money_seats.update_password",
                                  "frappe.core.page.permission_manager.permission_manager.reset": "egid_core.site_code.reset_rights"}
+setup_wizard_complete = "egid_core.role_grants.first_administrator"
 extend_bootinfo = ["egid_core.export_rights.no_button"]
 before_request = ["egid_core.sign_in_guard.set_visitor_address", "egid_core.bot_shield.guard_request", "egid_core.account_sessions.guard_session", "egid_core.exports.guard_exports", "egid_core.finance_readers.guard_calls", "egid_core.money_files.guard_uploads", "egid_core.templates.guard_templates"]
-auth_hooks = ["egid_core.owner_identity.administrator_asks", "egid_core.bot_shield.guard_api_keys", "egid_core.account_sessions.guard_token"]
-before_job = ["egid_core.account_sessions.guard_job", "egid_core.templates.guard_templates"]
+auth_hooks = ["egid_core.owner_identity.administrator_asks", "egid_core.role_grants.guard_step", "egid_core.bot_shield.guard_api_keys", "egid_core.account_sessions.guard_token"]
+before_job = ["egid_core.account_sessions.guard_job", "egid_core.role_grants.guard_job", "egid_core.templates.guard_templates"]
 after_job = ["egid_core.refusals.after_job", "egid_core.money_trail.after_job", "egid_core.account_sessions.after_job"]
 after_request = ["egid_core.http_headers.apply", "egid_core.bot_shield.record_key_use", "egid_core.refusals.after_request", "egid_core.money_trail.after_request", "egid_core.account_sessions.after_request"]
 
@@ -246,6 +250,6 @@ doctype_js = {
         "EGID Brokerage Commission", "EGID Brokerage Payment Receipt", "EGID Expert Session", "EGID License Compliance Record",
         "EGID Service Catalog Item", "EGID Finance Policy", "EGID Document Template",
         "EGID Site Item", "EGID Session Review", "EGID Project Stage Template", "EGID Operating Workflow Template",
-        "EGID Partner Company", "EGID Company Assignment", "EGID Company Message", "EGID AI Assistant", "EGID AI Answer", "EGID Money Seat", "EGID Report Recipient", "EGID Report Link", *CONTRACTING, *MASTER_DATA,
+        "EGID Partner Company", "EGID Company Assignment", "EGID Company Message", "EGID AI Assistant", "EGID AI Answer", "EGID Money Seat", "EGID Role Grant", "EGID Report Recipient", "EGID Report Link", *CONTRACTING, *MASTER_DATA,
     )},
 }

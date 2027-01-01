@@ -301,6 +301,8 @@ def after_install():
     ensure_roles()
     ensure_cairo_time()
     ensure_file()
+    from egid_core.role_grants import begin, report
+    report(begin())
 
 
 def warn_about_database_setting():
@@ -324,6 +326,8 @@ def after_migrate():
     from egid_core.owner_identity import ensure_file, report_candidates
     ensure_file()
     report_candidates()
+    from egid_core.role_grants import begin, report
+    report(begin())
     ensure_erpnext_finance_doc_permissions()
     ensure_store_master_permissions()
     from egid_core.deal_check import mark_old_once

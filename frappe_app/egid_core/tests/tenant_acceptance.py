@@ -19,7 +19,7 @@ from egid_core import owner_identity
 from egid_core.bot_shield import REQUESTS_PER_MINUTE
 from egid_core.install import EGID_ROLES
 from egid_core.tests.diagnostics import note
-from egid_core.tests.owners import seated
+from egid_core.tests.owners import approved, seated
 
 BASE = os.environ.get("EGID_ACCEPTANCE_URL", "http://127.0.0.1:8000")
 SECRET = "SYNTHETIC-PRIVATE-B"
@@ -691,6 +691,7 @@ class Acceptance:
             frappe.db.commit()  # this program looks again: a sign-in before this wrote on the same account
             frappe.db.set_value("User", email, "api_key", key)
             set_encrypted_password("User", email, secret, "api_secret")
+            approved(email)  # as its owner saw it, with this key
             frappe.db.commit()
             self.keys[email] = f"{key}:{secret}"
         pair, program = self.keys[email], Actor("program")

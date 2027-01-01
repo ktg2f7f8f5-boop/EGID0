@@ -211,7 +211,7 @@ def limited():
 @recorded
 def rights_kept(doc, method=None, *args):
     """on_trash and before_rename: a line of rights, or a role, does not disappear."""
-    if _live() and (doc.doctype == "Custom DocPerm" and _governed(doc.parent) or doc.doctype == "Role" and str(doc.name).startswith("EGID ")):
+    if _live() and (doc.doctype == "Custom DocPerm" and _governed(doc.parent) or doc.doctype == "Role" and (str(doc.name).startswith("EGID ") or method == "before_rename")):  # a role under another name takes its rights along
         _no_other_rights()
 
 

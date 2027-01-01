@@ -2683,3 +2683,20 @@ The export broke off: {0},توقف التصدير: {0}
 "This recipient has no approval that counts now, or may not read the report.",ليس لهذا المستلم موافقة سارية الآن، أو لا يحق له قراءة التقرير.
 "This could not be recorded, so nothing was given out. Try again, and tell whoever holds the server.",تعذر تسجيل هذه العملية، لذلك لم يُسلَّم شيء. حاول مرة أخرى وأبلغ المسؤول عن السيرفر.
 "An administrator of accounts does not take lists of clients, assets, projects, service requests or brokerage out as a file. Ask whoever is responsible for these records.",مسؤول الحسابات لا يُخرج قوائم العملاء أو الأصول أو المشاريع أو طلبات الخدمة أو الوساطة في ملف. اطلب ذلك من المسؤول عن هذه السجلات.
+EGID Role Grant,موافقة على دور
+Role,الدور
+Stopped,متوقف
+A role of this account waits for the approval of the owner.,في هذا الحساب دور ينتظر موافقة المالك.
+"Nobody gives a role to the own account: {0}. Another administrator asks for it, and the owner decides.",لا يمنح أحد دورًا لحسابه: {0}. يطلبه مسؤول آخر ويقرر المالك.
+"Change your password on the page for a new password, with the old one. In this form your roles would wait for the owner again.",غيّر كلمة المرور من صفحة كلمة المرور الجديدة، مع كتابة القديمة. من هذه الشاشة ستنتظر أدوارك موافقة المالك من جديد.
+These roles work when the owner approved them: {0},تعمل هذه الأدوار بعد موافقة المالك عليها: {0}
+These roles do nothing yet: {0},هذه الأدوار لا تعمل بعد: {0}
+Nobody asks for the own account. Another administrator does it.,لا يطلب أحد لحسابه. يطلب ذلك مسؤول آخر.
+"This role is not in the account any more, or the account is stopped.",لم يعد هذا الدور في الحساب، أو الحساب موقوف.
+This role excludes another role of the account. Take one of them away first.,هذا الدور يتعارض مع دور آخر في الحساب. اسحب أحدهما أولًا.
+"The person has not chosen a password yet. Approve the role after that, because a new password would end the approval.",لم يختر صاحب الحساب كلمة مرور بعد. وافق على الدور بعد ذلك، لأن كلمة المرور الجديدة تنهي الموافقة.
+This person has a role that the owner approved for them alone. Ask them to do this step.,لهذا الشخص دور وافق عليه المالك له وحده. اطلب منه تنفيذ هذه الخطوة.
+Waiting for the owner: {0},بانتظار المالك: {0}
+Without an approval: {0},بلا موافقة: {0}
+Ask the Owner for These Roles,طلب موافقة المالك على هذه الأدوار
+Roles to approve,أدوار تنتظر الموافقة

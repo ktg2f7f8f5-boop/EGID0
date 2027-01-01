@@ -12,7 +12,7 @@ from unittest.mock import patch
 from egid_core import owner_identity, report_mail
 from egid_core.api.v1 import report_recipients as steps
 from egid_core.report_mail import APPROVAL, LINK
-from egid_core.tests.owners import one_owner, seated
+from egid_core.tests.owners import approved, one_owner, seated
 
 FINANCE, PROJECTS, BROKER, VERIFIER = "EGID Finance Officer", "EGID Project Manager", "EGID Brokerage Officer", "EGID Verification Officer"
 
@@ -35,6 +35,7 @@ class TestReportMail(IntegrationTestCase):
 
     def _user(self, role, seat=False):
         name = frappe.get_doc({"doctype": "User", "email": f"mail-{frappe.generate_hash(length=8)}@egid.test", "first_name": "Demo", "send_welcome_email": 0, "language": "en", "roles": [{"role": role}]}).insert(ignore_permissions=True).name
+        approved(name)
         if seat:
             seated(name)
         return name
