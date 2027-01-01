@@ -43,14 +43,32 @@ def held(account):
 
 
 # -- the signature -------------------------------------------------------------------------------------------------
+# How a person signs in, as owner_identity.SIGN_IN says it. Not the key of a link for a forgotten password: any visitor can ask for such a link, and would end the approvals of somebody else.
+# What is done with that link changes the password, and the password is in here.
+DOORS = ("name", *(field for field in owner_identity.SIGN_IN if field != "reset_password_key"))
+SEALS = "role_seals_since"  # in the owner's file: from here on only this form of the seal counts
+
+
 def fingerprint(account):
-    """How this account signs in, read from the tables: a password is also changed without saving the user record."""
+    """How this account signs in, read from the tables: a password is also changed without saving the user record. A field without a value reads the same, however it is stored."""
+    from egid_core.money_seats import _keyed
+
+    person = frappe.db.sql(f"select {', '.join(f'`{field}`' for field in DOORS)} from tabUser where name = %s", account)
+    return _keyed("role", DOORS, [[str(value or "") for value in row] for row in person], *_secrets(account))
+
+
+def _secrets(account):
+    secrets = frappe.db.sql("select fieldname, password from `__Auth` where doctype = 'User' and name = %s and fieldname in ('password', 'api_secret') order by fieldname", account)
+    doors = frappe.db.sql("select provider, userid, username from `tabUser Social Login` where parent = %s and parenttype = 'User' and provider != 'frappe' order by provider, userid", account)
+    return [[list(row) for row in rows] for rows in (secrets, doors)]
+
+
+def _fingerprint_of_stage_25(account):
+    """Read once more by reseal(), and by nothing else."""
     from egid_core.money_seats import _keyed
 
     person = frappe.db.sql("select name, email, api_key from tabUser where name = %s", account)
-    secrets = frappe.db.sql("select fieldname, password from `__Auth` where doctype = 'User' and name = %s and fieldname in ('password', 'api_secret') order by fieldname", account)
-    doors = frappe.db.sql("select provider, userid, username from `tabUser Social Login` where parent = %s and parenttype = 'User' and provider != 'frappe' order by provider, userid", account)
-    return _keyed("role", [[list(row) for row in rows] for rows in (person, secrets, doors)])
+    return _keyed("role", [[list(row) for row in person], *_secrets(account)])
 
 
 def _key(account, role):
@@ -73,6 +91,10 @@ def signed(grant):
     grant.seal, grant.generation = fingerprint(grant.account), _last(grant.account, grant.role) + 1
     owner_identity._raise_when_stored(_key(grant.account, grant.role), grant.generation)
     return {"seal": grant.seal, "generation": grant.generation, "binding": signature(grant)}
+
+
+def _sign(grant):
+    grant.db_set(signed(grant), update_modified=False)
 
 
 def _ended(account, role):
@@ -211,7 +233,7 @@ def store(account, role, status, asked_by, why="", **values):
     with preserve_workflow_flags("egid_contracting_action"):
         grant.insert(ignore_permissions=True)
     if status == CONFIRMED:
-        grant.db_set(signed(grant), update_modified=False)
+        _sign(grant)
     forget(account)
     return grant
 
@@ -382,6 +404,24 @@ def _closed():
     owner_identity._keep(lambda data: data.setdefault(SINCE, str(now_datetime())))
 
 
+def reseal():
+    """Once, at the update that reads more of an account. An approval whose seal and signature still hold is sealed in the new form. Any other one waits for the owner.
+    It runs to its end before the file says so: what is sealed in the new form already is passed by, and the old form counts nowhere else."""
+    known = owner_identity.anchor()
+    if known["generations"] is None or known.get(SEALS):
+        return []
+    done = []
+    for name in frappe.get_all(GRANT, {"status": CONFIRMED}, pluck="name", order_by="creation asc", limit=0):
+        grant = frappe.get_doc(GRANT, name, for_update=True)
+        if bound(grant) and hmac.compare_digest(grant.seal or "", _fingerprint_of_stage_25(grant.account)):
+            _sign(grant)
+            done.append((grant.account, grant.role))
+    frappe.db.commit()
+    owner_identity._keep(lambda data: data.setdefault(SEALS, str(now_datetime())))
+    daily()
+    return done
+
+
 def first_administrator(args):
     """setup_wizard_complete: a new site has nobody who could approve. The first person administers it, and cannot name an owner. That is done on the server."""
     account = frappe._dict(args or {}).get("email")
@@ -399,8 +439,10 @@ def without():
     return {account: sorted(left) for account in sorted(holders) if (left := held(account) - approved_now(account))}
 
 
-def report(go_on):
+def report(go_on, sealed=()):
     """After a migration."""
+    if sealed:
+        print(f"EGID: approvals that still hold and were sealed anew, once: {len(sealed)}")
     if go_on:
         print(f"EGID: administrators of accounts who go on until the owner decides: {', '.join(go_on)}. This list is closed now.")
     if left := without():

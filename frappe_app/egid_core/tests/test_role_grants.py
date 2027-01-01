@@ -165,6 +165,60 @@ class TestRoleGrants(IntegrationTestCase):
             owner_identity._raise_surely(role_grants._key(name, SALES), 99)
         self.assertEqual(role_grants.approved_now(name), set())
 
+    def test_everything_about_the_sign_in_is_in_the_seal(self):
+        """Written past every page. The approval stops, and comes back when the value does."""
+        name = self.person(SALES, grant=[SALES])
+        field = lambda column, value: (f"update tabUser set `{column}` = %s where name = %s", (value, name), f"update tabUser set `{column}` = %s where name = %s", (frappe.db.get_value("User", name, column), name))
+        secret = lambda kind: ("insert into `__Auth` (doctype, name, fieldname, password, encrypted) values ('User', %s, %s, 'x', 0) on duplicate key update password = 'x'", (name, kind),
+                               "delete from `__Auth` where doctype = 'User' and name = %s and fieldname = %s", (name, kind))
+        number = f"010{int(frappe.generate_hash(length=7), 16) % 10**8:08d}"
+        steps = {
+            "email": field("email", "other-" + name), "username": field("username", "u" + number), "mobile_no": field("mobile_no", number), "phone": field("phone", number), "api_key": field("api_key", number),
+            "login_after": field("login_after", 5), "login_before": field("login_before", 22), "restrict_ip": field("restrict_ip", "192.0.2.1"), "bypass_restrict_ip_check_if_2fa_enabled": field("bypass_restrict_ip_check_if_2fa_enabled", 1),
+            "the password": secret("password"), "api_secret": secret("api_secret"),
+            "another door": ("insert into `tabUser Social Login` (name, parent, parenttype, parentfield, provider, userid) values (%s, %s, 'User', 'social_logins', 'google', 'x')", (number, name), "delete from `tabUser Social Login` where name = %s", (number,))}
+        self.assertEqual({one for one in owner_identity.SIGN_IN if one not in steps}, {"reset_password_key"})
+        for label, (change, values, back, old) in steps.items():
+            with self.subTest(label):
+                self.assertEqual(role_grants.approved_now(name), {SALES})
+                frappe.db.sql(change, values)
+                self.assertEqual(role_grants.approved_now(name), set())
+                frappe.db.sql(back, old)
+                self.assertEqual(role_grants.approved_now(name), {SALES})
+
+    def test_what_is_not_a_change_of_the_sign_in(self):
+        """A link that any visitor can ask for, and a field without a value that is stored in another way."""
+        name = self.person(SALES, grant=[SALES])
+        frappe.db.sql("update tabUser set reset_password_key = 'x' where name = %s", name)
+        self.assertEqual(role_grants.approved_now(name), {SALES})
+        for value in ("", None):
+            for column in ("username", "mobile_no", "phone", "restrict_ip", "api_key"):
+                frappe.db.sql(f"update tabUser set `{column}` = %s where name = %s", (None if column == "username" else value, name))  # no two accounts have the same username, also not an empty one
+            role_grants.store(name, SALES, "Confirmed", "test", decided_by="test", decided_on=frappe.utils.now_datetime()) if value == "" else None
+            self.assertEqual(role_grants.approved_now(name), {SALES})
+
+    def test_the_update_seals_anew_once(self):
+        """Approvals of the version before: a sound one goes on. One whose account changed, and one with a wrong signature, wait for the owner. The second time nothing is sealed."""
+        with patch.object(role_grants, "fingerprint", role_grants._fingerprint_of_stage_25):
+            sound, changed, forged, late = (self.person(SALES, grant=[SALES]) for _ in range(4))
+            self.assertEqual(role_grants.approved_now(sound), {SALES})
+        frappe.db.set_value("User", changed, "api_key", frappe.generate_hash(length=15))
+        frappe.db.sql(f"update `tab{role_grants.GRANT}` set binding = 'x' where account = %s", forged)
+        row = frappe.db.sql(f"select * from `tab{role_grants.GRANT}` where account = %s", late, as_dict=True)[0]
+        frappe.db.sql(f"update `tab{role_grants.GRANT}` set status = 'Stopped' where account = %s", late)
+        frappe.db.commit()
+        people = (sound, changed, forged)
+        self.assertEqual([role_grants.approved_now(name) for name in people], [set()] * 3)  # the old form counts nowhere
+        owner_identity._keep(lambda data: data.pop(role_grants.SEALS, None))
+        with patch.object(owner_identity, "owner", return_value="owner@egid.test"), patch.object(role_grants, "live", return_value=True):
+            sealed = role_grants.reseal()
+            self.assertEqual([(name, SALES) in sealed for name in people], [True, False, False])
+            self.assertEqual([role_grants.approved_now(name) for name in people], [{SALES}, set(), set()])
+            self.assertEqual([frappe.db.count(role_grants.GRANT, {"account": name, "status": "Awaiting Owner"}) for name in people], [0, 1, 1])
+            self.assertTrue(owner_identity.anchor().get(role_grants.SEALS))
+            frappe.db.sql(f"update `tab{role_grants.GRANT}` set status = 'Confirmed' where name = %s", row.name)  # sound in the old form, and too late
+            self.assertEqual((role_grants.reseal(), role_grants.approved_now(late)), ([], set()))
+
     def test_the_list_of_the_update_is_made_once(self):
         account = self.person(ADMIN, OFFICER)
         known = {"owner": None, "generations": {}}
