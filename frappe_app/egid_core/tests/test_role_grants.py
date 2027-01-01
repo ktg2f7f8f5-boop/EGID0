@@ -149,6 +149,55 @@ class TestRoleGrants(IntegrationTestCase):
             self.assertEqual(name in [call.args[0] for call in ends.call_args_list], bool(owner))
             self.assertEqual(sorted(frappe.get_all(role_grants.GRANT, {"account": name}, pluck="status")), left)
 
+    def test_what_could_not_be_read_is_no_change(self):
+        """The daily look leaves such an account alone and says so. The next account is looked at all the same."""
+        broken, changed = self.person(SALES, grant=[SALES]), self.person(SALES, grant=[SALES])
+        frappe.db.set_value("User", changed, "api_key", frappe.generate_hash(length=15))
+        real = role_grants.fingerprint
+
+        def reads(account):
+            if account == broken:
+                raise frappe.QueryTimeoutError
+            return real(account)
+        status = lambda name: sorted(frappe.get_all(role_grants.GRANT, {"account": name}, pluck="status"))
+        with patch.object(owner_identity, "owner", return_value="owner@egid.test"), patch.object(role_grants, "live", return_value=True), patch.object(account_sessions, "end_sessions_after_commit") as ends:
+            with patch.object(role_grants, "fingerprint", reads), patch.object(frappe, "log_error") as said:
+                self.assertEqual([role_grants.standing(name) for name in (broken, changed)], [(role_grants.UNREAD, set()), (role_grants.ENDED, set())])
+                role_grants.daily()
+            ended = [call.args[0] for call in ends.call_args_list]
+            self.assertEqual((broken in ended, changed in ended, status(broken), status(changed)), (False, True, ["Confirmed"], ["Awaiting Owner", "Stopped"]))
+            self.assertEqual([call.kwargs["reference_name"] for call in said.call_args_list], [broken])
+            self.assertEqual(role_grants.standing(broken), (role_grants.SOUND, {SALES}))  # it can be read again, and the role works again
+            role_grants.daily()
+            self.assertEqual((status(broken), broken in [call.args[0] for call in ends.call_args_list]), (["Confirmed"], False))
+            with patch.object(owner_identity, "anchor", return_value={"owner": "owner@egid.test", "generations": None}), patch.object(frappe, "log_error") as said:
+                role_grants.daily()
+            self.assertEqual((status(broken), broken in [call.kwargs["reference_name"] for call in said.call_args_list]), (["Confirmed"], True))
+
+    def test_an_own_change_waits_while_the_approvals_cannot_be_read(self):
+        """Otherwise the new password would end an approval that is sound, and nobody meant that."""
+        from egid_core.api.v1 import money_seats as seats
+
+        name = self.person(SALES, grant=[SALES])
+        doc = frappe.get_doc("User", name)
+        doc.mobile_no = f"010{int(frappe.generate_hash(length=7), 16) % 10**8:08d}"
+        doc._doc_before_save = frappe.get_doc("User", name)
+        broken = patch.object(role_grants, "fingerprint", side_effect=frappe.QueryTimeoutError)
+        frappe.set_user(name)
+        try:
+            with asked(), patch.object(role_grants, "_own_hand", return_value=True), patch.object(seats.seats, "signed_in_with_password", return_value=True), patch.object(seats, "_change_password", return_value="/") as set_password:
+                with broken:
+                    self.assertRaises(frappe.ValidationError, role_grants.roles_asked, doc, "before_validate")
+                    self.assertRaises(frappe.ValidationError, seats.update_password, "New-password-1", old_password="old")
+                    self.assertFalse(set_password.called)
+                role_grants.roles_asked(doc, "before_validate")
+                role_grants.roles_asked(doc, "validate")
+                seats.update_password("New-password-1", old_password="old")
+                self.assertTrue(set_password.called)
+        finally:
+            frappe.set_user("Administrator")
+        self.assertEqual(role_grants.standing(name), (role_grants.SOUND, {SALES}))
+
     def test_a_new_file_ends_every_approval(self):
         """A file that was lost is made anew and knows nobody. What was signed before does not come back with it."""
         name = self.person(SALES, grant=[SALES])

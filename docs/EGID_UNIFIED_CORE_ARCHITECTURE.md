@@ -1,5 +1,18 @@
 # EGID Unified Core — Architecture Baseline
 
+> **Superseded. Kept as history only, do not build from this page.** (1 January 2027, by decision of the owner)
+>
+> What counts now, in this order:
+>
+> 1. [`AGENTS.md`](../AGENTS.md): the rules of this repository.
+> 2. The plan for Frappe v16: [ADR-002](ADR-002-FRAPPE-V16-PRIMARY-ARCHITECTURE.md) and [the completion plan](EGID_FRAPPE_COMPLETION_MASTER_PLAN_AND_AI_REVIEW_GATES_2026-12-12.md). Frappe Framework v16, ERPNext, Frappe CRM and MariaDB under `egid_core`. No React, no separate single-page application, no Supabase.
+> 3. Three gates, and no other number of them:
+>    - **Visitors, clients and users:** the visitor, the investor, the client, the owner of an asset, the broker.
+>    - **Experts, partners and operations:** experts, consultants, engineers, contractors, suppliers, service providers, accountants, lawyers, supervisors, operations staff, and AI agents under human supervision with limited rights.
+>    - **The owner and top management:** governance, policies, rights, approvals, reports, risks, and the separation of financial and administrative duties.
+>
+> A document that names four or five gates is history. Where this page asks for a frontend outside Frappe, it no longer holds.
+
 ## Decision
 This branch is the isolated integration line for combining the approved EGID-V3 experience with an independent Frappe Framework application layer. It does not modify EGID1, main, EGID-V3, or any production deployment.
 

@@ -8,6 +8,8 @@
 | 23, two people complete a deal | `7a0acee829e640c2ce36bc8867c1169bda52f47c` in `EGID-UNIFIED-FRAPPE-CORE` | merged (PR #172) | see the check runs of that commit |
 | 24, what leaves the site | `74db67d0bb51fecfb9c3fa5395dbc98cacc20184` in `EGID-UNIFIED-FRAPPE-CORE` | merged (PR #173) | see the check runs of that commit |
 | 25, a role is a request | `775560b74ede7f520ef434c7cbd9a23d5afb0d57` in `EGID-UNIFIED-FRAPPE-CORE` | merged (PR #174) | see the check runs of that commit |
-| 26, notes of the review of stage 25 | the head of its branch, from the commit above | in review, not merged (PR #175) | see the check runs of the pull request |
+| 26, notes of the review of stage 25 | `3ab1cfd9ca1ca990472f00011e0e64b33301d26e` in `EGID-UNIFIED-FRAPPE-CORE` | merged (PR #175) | see the check runs of that commit |
+| 27, notes of the review of stage 26 | `00eaefa452ee03fa3449b1543684d2e804b3de8e` in `EGID-UNIFIED-FRAPPE-CORE` | merged (PR #176) | see the check runs of that commit |
+| 28, one switch for the agents | the head of its branch, from the commit above | in review, not merged | see the check runs of the pull request |
 
 Stage 8: `OPEN`. `production_ready`: `false`.
