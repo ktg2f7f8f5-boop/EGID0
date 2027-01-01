@@ -365,6 +365,16 @@ class RoleGrants(Exports):
         update_password(name, other)
         frappe.db.commit()
         self.check("a password written past every page: the role does nothing", [], self.works(name, ADMIN, actor=Actor("again", name, other)))
+        name = self.fresh("Employee", ADMIN)
+        person = Actor("person", name, self.password)
+        before = self.works(name, ADMIN, actor=person)
+        frappe.db.sql("update tabUser set mobile_no = %s where name = %s", (f"010{int(frappe.generate_hash(length=7), 16) % 10**8:08d}", name))
+        frappe.db.commit()
+        time.sleep(6)  # what a process knows about an approval, it asks again after five seconds
+        self.check("a number written past every page: an open session goes on without the role", ([ADMIN], [], 200), (before, self.works(name, ADMIN, actor=person), person.record("User", name).status_code))
+        grants.daily()
+        frappe.db.commit()
+        self.check("and ends at the daily look, where the owner is asked", (True, True), (person.record("User", name).status_code in (401, 403), bool(self.waits(name, ADMIN))))
         name = self.fresh(OFFICER)
         acted = self.admin.call(USER + "impersonate", user=name, reason="Synthetic")
         self.check("an administrator acts as a person with another approved role", (False, True), (acted.ok, "approved for them alone" in _raw(acted)), _raw(acted)[:200])  # helping others: owner_role_acceptance

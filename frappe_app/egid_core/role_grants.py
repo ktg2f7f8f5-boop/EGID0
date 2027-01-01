@@ -452,13 +452,18 @@ def report(go_on, sealed=()):
 
 
 def daily():
-    """A sign-in that was changed past every page ends the approval by itself. Here the owner is asked again, so that it does not pass in silence.
+    """A sign-in that was changed past every page ends the approval by itself. Here the open sessions end and the owner is asked again, so that it does not pass in silence.
     Without an owner nobody could answer, and the recovery on the server still has to know who was approved."""
     if not owner_identity.owner():
         return
+    from egid_core.account_sessions import end_sessions_after_commit
+
     for account in frappe.get_all(GRANT, {"status": CONFIRMED}, pluck="account", distinct=True, limit=0):
         right = approved_now(account)
-        for role in set(frappe.get_all(GRANT, {"account": account, "status": CONFIRMED}, pluck="role")) - right:
+        lost = set(frappe.get_all(GRANT, {"account": account, "status": CONFIRMED}, pluck="role")) - right
+        if lost:
+            end_sessions_after_commit(account)
+        for role in lost:
             if role in held(account):
                 store(account, role, WAITS, SITE, "The account changed since it was approved")
             else:

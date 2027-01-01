@@ -144,8 +144,9 @@ class TestRoleGrants(IntegrationTestCase):
         frappe.db.set_value("User", name, "api_key", frappe.generate_hash(length=15))
         self.assertEqual(role_grants.approved_now(name), set())
         for owner, left in ((None, ["Confirmed"]), ("owner@egid.test", ["Awaiting Owner", "Stopped"])):
-            with patch.object(owner_identity, "owner", return_value=owner), patch.object(role_grants, "live", return_value=True):
+            with patch.object(owner_identity, "owner", return_value=owner), patch.object(role_grants, "live", return_value=True), patch.object(account_sessions, "end_sessions_after_commit") as ends:
                 role_grants.daily()
+            self.assertEqual(name in [call.args[0] for call in ends.call_args_list], bool(owner))
             self.assertEqual(sorted(frappe.get_all(role_grants.GRANT, {"account": name}, pluck="status")), left)
 
     def test_a_new_file_ends_every_approval(self):
