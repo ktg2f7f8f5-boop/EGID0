@@ -267,6 +267,7 @@ class Exports(Takeovers):
         # the small program that is in every image makes these pages, so that there is something on them
         sheet = lambda kind: make("Print Format", name="S " + frappe.generate_hash(length=10), doc_type=kind, module="Core", standard="No", custom_format=1, print_format_type="Jinja", pdf_generator="wkhtmltopdf", html="<p>{{ doc.name }}</p>").name
         sheets = {kind: sheet(kind) for kind in ("Contact", "ToDo")}
+        free = make("Holiday List", holiday_list_name=secret, from_date=frappe.utils.nowdate(), to_date=frappe.utils.nowdate()).name
         two = Actor("two roles", self.fresh("System Manager", "Sales Manager", "Sales User"), self.password)
         frappe.db.commit()
         post = lambda method, actor=self.admin, path="/api/method/", **args: actor.http.post(BASE + path + method, json=args, timeout=90)
@@ -325,6 +326,14 @@ class Exports(Takeovers):
             self.check("lawful: " + label, True, is_file(answer), f"{answer.status_code} {_raw(answer)[:160] if not answer.ok else ''}")
         shown = self.admin.http.post(f"{BASE}/api/method/run_doc_method", data=as_csv, timeout=90)
         self.check("lawful: the answer of a record on the screen", True, shown.ok and bool(shown.json().get("message")), shown.status_code)
+        sheet = post("erpnext.stock.doctype.serial_and_batch_bundle.serial_and_batch_bundle.download_blank_csv_template", content=json.dumps(["Serial No", "Quantity"]))
+        self.check("lawful: an empty form for serial numbers", (True, True), (is_file(sheet), "Serial No" in sheet.text), sheet.status_code)
+        empty = self.admin.http.get(f"{BASE}/api/method/frappe.core.doctype.data_import.data_import.download_template", timeout=60, params={
+            "doctype": "ToDo", "export_fields": json.dumps({"ToDo": ["description", "priority"]}), "export_records": "blank_template", "file_type": "CSV"})
+        self.check("lawful: an empty form for an import, as a file", (True, 1), (is_file(empty), len(empty.text.strip().splitlines())), empty.status_code)
+        staff = Actor("staff", self.fresh("HR Manager"), self.password)
+        days = staff.http.post(f"{BASE}/api/method/run_doc_method", data={"dt": "Holiday List", "dn": free, "method": "get_supported_countries", "as_csv": 1}, timeout=90)
+        self.check("lawful: somebody else takes the answer of a record as a file", True, is_file(days), f"{days.status_code} {_raw(days)[:160] if not days.ok else ''}")
         sales = Actor("sales", self.fresh("Sales Manager", "Sales User"), self.password)
         self.check("lawful: who sells prints the contacts into one file", True, is_file(post(pdf + "download_multi_pdf", sales, **many)))
 

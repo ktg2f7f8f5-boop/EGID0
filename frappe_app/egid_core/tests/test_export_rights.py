@@ -72,7 +72,10 @@ class TestExportRights(FrappeTestCase):
                         if administers and label in kept:
                             self.assertRaises(frappe.PermissionError, way)
                         else:
-                            way()
+                            try:
+                                way()
+                            except frappe.PermissionError:
+                                self.fail("refused")
 
     def test_many_records_printed_into_one_file(self):
         """At the door and in the worker. One record is not many."""
