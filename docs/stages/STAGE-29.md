@@ -23,7 +23,7 @@ All items are tested in `test_section_states`.
 - A request names its section with `site_section`; a catalog service can name one too. A request without either follows its kind, as before.
 - The stored date of a step is never rewritten. The waiting time is added when the date is read.
 - Only maintenance moves dates. The other two states do not.
-- A section that was closed before this update gets its first line in the trail during the update.
+- A section or a service that did not work before this update gets its first line in the trail during the update. The owner opens it, like any other.
 - A request names a listed service with `site_item`. The present page sends only its title, so the server knows it by its title too.
 - A listed service that is coming soon takes no request, also not a special one. The choice for that is On Special Request.
 - A step without a date is no longer counted as late.

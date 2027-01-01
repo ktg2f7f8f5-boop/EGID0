@@ -57,6 +57,14 @@ def ensure_sections():
             record_change("Section", row.section, None, written_state(row), row.closing_reason, row.reopens_on)
 
 
+def ensure_service_lines():
+    """A service that did not work before changes were recorded gets its first line, once. Its state stays."""
+    for row in frappe.get_all("EGID Service Catalog Item", fields=["name", "availability_status", "availability_reason"], limit=0):
+        state = SERVICE_STATES.get(row.availability_status)
+        if state != OPEN and not last_change("Service", row.name):
+            record_change("Service", row.name, None, state, row.availability_reason, values=(None, row.availability_status))
+
+
 # -- the state of a row --------------------------------------------------------------------------------------------
 def works(row, now=None):
     """Open, or closed until a registered time that has passed."""
@@ -306,9 +314,11 @@ def _return_on_time():
 
 def _services_return_on_time():
     for name in frappe.get_all("EGID Service Catalog Item", {"returns_on": ["<=", now_datetime()]}, pluck="name", limit=0):
-        doc, last = frappe.get_doc("EGID Service Catalog Item", name), last_change("Service", name)
-        if SERVICE_STATES.get(doc.availability_status) != OPEN and last and SERVICE_STATES.get(last.from_value) == OPEN:
-            doc.availability_status = last.from_value
+        doc = frappe.get_doc("EGID Service Catalog Item", name)
+        if SERVICE_STATES.get(doc.availability_status) != OPEN:
+            # The last word with which it worked. Without one, the more careful of the two.
+            words = frappe.get_all(CHANGE, {"record_type": "Service", "record_name": name, "from_state": OPEN}, pluck="from_value", order_by="creation desc, name desc", limit=1)
+            doc.availability_status = words[0] if words else "متاحة بشروط"
             with preserve_workflow_flags("egid_service_return_action", "egid_service_catalog_workflow_action"):
                 doc.save(ignore_permissions=True)
 

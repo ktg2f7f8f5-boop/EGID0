@@ -58,6 +58,7 @@ class EGIDServiceCatalogItem(Document):
             frappe.throw(_("Canonical path must be a local absolute path."))
 
         if self.is_new():
+            self.returns_on = None  # it never worked, so there is nothing to return to
             if self.publication_status != "Draft" or self.indexing_status != "Noindex":
                 frappe.throw(_("New service catalog items must start as Draft and Noindex."))
             if self.reviewed_by or self.reviewed_on or self.published_by or self.published_on:
@@ -106,11 +107,14 @@ class EGIDServiceCatalogItem(Document):
 
     def _only_the_state(self):
         previous = self.get_doc_before_save()
-        if not previous or any(self.has_value_changed(field.fieldname) for field in self.meta.fields if field.fieldname not in STATE):
+        allowed = set(STATE)
+        if getattr(frappe.flags, "egid_service_catalog_workflow_action", False) and self.publication_status in ("Draft", "Archived"):
+            allowed |= {"publication_status", "indexing_status"}  # out of the archive into a draft, or into it: the review comes after
+        if not previous or any(self.has_value_changed(field.fieldname) for field in self.meta.fields if field.fieldname not in allowed):
             frappe.throw(_("The owner changes only the state of a service here, not its text."), frappe.PermissionError)
 
     def _check_state(self, previous):
-        from egid_core.control_center import OPEN, SERVICE_STATES, last_change, require_owner_to_open
+        from egid_core.control_center import OPEN, SERVICE_STATES, require_owner_to_open
 
         works, worked = (SERVICE_STATES[doc.availability_status] == OPEN for doc in (self, previous))
         by_time = bool(getattr(frappe.flags, "egid_service_return_action", False))
@@ -124,8 +128,8 @@ class EGIDServiceCatalogItem(Document):
                 require_owner_to_open("service_open")
         if works == worked or by_time:
             return
-        # A service that nobody stopped is not opened here: it goes the usual way through the review.
-        if works and last_change("Service", self.name):
+        # Also a service that stopped before changes were recorded.
+        if works:
             require_owner_to_open("service_open")
         if worked and not (self.availability_reason or "").strip():
             frappe.throw(_("Record why the service stops."))

@@ -447,3 +447,56 @@ class TestSectionStates(FrappeTestCase):
         self._edit(doc.name, availability="On Special Request")
         self._client()
         self.assertTrue(ask(**ways[3]))
+
+    def test_a_service_that_stopped_before_the_records_asks_the_owner_too(self):
+        for status in ("Archived", "Draft", "Published"):
+            for role in ("EGID Project Manager", "System Manager"):
+                with self.subTest(status=status, role=role):
+                    name = self._service(availability_status="متوقفة مؤقتًا", publication_status=status)
+                    self._as(role)
+                    self.assertRaises(frappe.PermissionError, content.set_service_availability, name, "متاحة", "Back")
+                    doc = frappe.get_doc(SERVICE, name)
+                    doc.update({"availability_status": "متاحة", "availability_reason": "Back"})
+                    self.assertRaises(frappe.PermissionError, doc.save)
+            owner = self._as("EGID Owner")
+            content.set_service_availability(name, "متاحة", "Ready")
+            self.assertEqual(frappe.db.get_value(SERVICE, name, ["availability_status", "publication_status"]), ("متاحة", "Published" if status == "Published" else "Draft"))
+            self.assertEqual([(row.to_state, row.changed_by) for row in self._changes(name, "Service")], [("Open", owner)])
+
+    def test_the_owner_returns_an_archived_service_but_not_its_text(self):
+        name = self._service(publication_status="Draft")
+        self._as("EGID Owner")
+        content.set_service_availability(name, "متوقفة مؤقتًا", "Synthetic stop")
+        self.assertEqual(frappe.db.get_value(SERVICE, name, "publication_status"), "Archived")
+        doc = frappe.get_doc(SERVICE, name)
+        doc.publication_status = "Draft"
+        self.assertRaises(frappe.PermissionError, doc.save)
+        for field, value in (("title_en", "Another"), ("publication_status", "Approved")):
+            doc = frappe.get_doc(SERVICE, name)
+            doc.update({"publication_status": "Draft", field: value})
+            self.assertRaises(frappe.PermissionError, content._save_content_action, doc)
+        content.set_service_availability(name, "متاحة", "Ready")
+        self.assertEqual(frappe.db.get_value(SERVICE, name, "publication_status"), "Draft")
+
+    def test_an_update_writes_the_first_line_of_a_stopped_service_once(self):
+        stopped, works = self._service(availability_status="متوقفة مؤقتًا", availability_reason="Older stop"), self._service()
+        frappe.set_user("Administrator")
+        before = frappe.get_all(SERVICE, fields=["*"], order_by="name asc", limit=0)
+        cc.ensure_service_lines()
+        cc.ensure_service_lines()
+        self.assertEqual(frappe.get_all(SERVICE, fields=["*"], order_by="name asc", limit=0), before)
+        self.assertEqual([(row.from_state or None, row.to_state, row.reason) for row in self._changes(stopped, "Service")], [(None, cc.CLOSED, "Older stop")])
+        self.assertFalse(self._changes(works, "Service"))
+
+    def test_an_older_service_returns_at_the_time_that_the_owner_registers(self):
+        name = self._service(availability_status="متوقفة مؤقتًا")
+        self._as("EGID Owner")
+        content.set_service_availability(name, "غير متاحة حاليًا", "Ready soon", str(add_to_date(now_datetime(), hours=1)))
+        frappe.set_user("Administrator")
+        frappe.db.set_value(SERVICE, name, "returns_on", add_to_date(now_datetime(), minutes=-1))
+        cc.turn()
+        self.assertEqual(frappe.db.get_value(SERVICE, name, "availability_status"), "متاحة بشروط")
+        new = frappe.get_doc({"doctype": SERVICE, "service_code": "syn_" + frappe.generate_hash(length=8), "title_ar": "خدمة", "category_ar": "فئة", "description_ar": "وصف", "limitations_ar": "حدود",
+                              "returns_on": add_to_date(now_datetime(), hours=1)})
+        self._as("EGID Project Manager")
+        self.assertIsNone(new.insert(ignore_permissions=True).returns_on)
