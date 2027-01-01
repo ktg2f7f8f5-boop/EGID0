@@ -383,7 +383,7 @@ class RoleGrants(Exports):
         name = self.fresh("Employee", ADMIN)
         person = Actor("person", name, self.password)
         form = person.record("User", name, "PUT", json={"new_password": new})
-        self.check("the own password without the old one: refused at once, and nothing is lost", (False, [ADMIN]), (form.ok, self.works(name, ADMIN)), _raw(form)[:200])
+        self.check("the own password without the old one: refused at once, and nothing is lost", (False, [ADMIN]), (form.ok, self.works(name, ADMIN, actor=Actor("again", name, new if form.ok else self.password))), _raw(form)[:200])  # signs in with whichever password stands, so that a lost rule is a failed check and no broken run
         again = person.call("egid_core.api.v1.money_seats.enter_password_again", password=self.password)
         form = person.record("User", name, "PUT", json={"new_password": "Form-" + new})
         self.check("lawful: in the form, after the password was typed again: the role goes on", (True, True, [ADMIN]), (again.ok, form.ok, self.works(name, ADMIN, actor=Actor("again", name, "Form-" + new))), _raw(form)[:200])
