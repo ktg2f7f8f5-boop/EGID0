@@ -62,3 +62,34 @@ class TestExportRights(FrappeTestCase):
                         else:
                             self.assertEqual(way(), "a file")
             self.assertEqual(made.called, not administers)
+
+    def both(self, ways, kept):
+        """Each way as an administrator of accounts and as anybody else. What is kept is refused to the first only."""
+        for administers in (True, False):
+            with patch.object(rights, "administers", return_value=administers):
+                for label, way in ways.items():
+                    with self.subTest(label, administers=administers):
+                        if administers and label in kept:
+                            self.assertRaises(frappe.PermissionError, way)
+                        else:
+                            way()
+
+    def test_many_records_printed_into_one_file(self):
+        """At the door and in the worker. One record is not many."""
+        made, name = Mock(return_value=2), "frappe.utils.print_format._download_multi_pdf"
+        ask = {"door": rights._many(made), "worker": lambda doctype, name_: rights.guard_job(name, {"doctype": doctype, "name": name_})}
+        many = {"one kind": ("Contact", '["a", "b"]'), "a list and no text": ("Contact", ["a", "b"]), "two kinds": ({"Contact": ["a"], "ToDo": ["b"]}, "x"), "nobody knows how many": ("Contact", None)}
+        few = {"one record": ("Contact", '["a"]'), "one record by kinds": ({"Contact": ["a"]}, "x"), "tasks": ("ToDo", '["a", "b"]')}
+        ways = {f"{place}: {label}": (lambda way=way, what=what: way(*what)) for place, way in ask.items() for label, what in {**many, **few}.items()}
+        self.both(ways, {f"{place}: {label}" for place in ask for label in many})
+        with patch.object(rights, "administers", return_value=True):
+            rights.guard_job("frappe.utils.print_format.other", {"doctype": "Contact", "name": ["a", "b"]})
+        self.assertIn("egid_core.export_rights.guard_job", frappe.get_hooks("before_job"))
+
+    def test_a_report_as_a_pdf(self):
+        report = frappe.get_doc({"doctype": "Report", "report_name": "EGID T " + frappe.generate_hash(length=8), "report_type": "Report Builder", "ref_doctype": "Contact", "is_standard": "No", "module": "Core"}).insert(ignore_permissions=True).name
+        answer = lambda *columns: rights._run(Mock(return_value=frappe._dict(columns=list(columns))))
+        added = frappe.as_json([{"doctype": "Contact", "fieldname": "email_id"}])
+        ways = {"of clients": lambda: answer()(report), "a column added": lambda: answer()("Synthetic", custom_columns=added), "a column of the answer": lambda: answer("Client:Link/Customer:120")("Synthetic"),
+                "of something else": lambda: answer("Total:Currency")("Synthetic")}
+        self.both(ways, {"of clients", "a column added", "a column of the answer"})

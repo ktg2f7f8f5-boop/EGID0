@@ -3,8 +3,10 @@
 Run with: bench --site <site> execute egid_core.tests.export_acceptance.run    (disposable sites only, the web server must run)
 """
 import gzip
+import io
 import json
 import os
+import time
 from unittest.mock import patch
 
 import frappe
@@ -22,7 +24,7 @@ BACKUPS, TOOLS = "frappe.desk.page.backups.backups.", "frappe.utils.backups."
 CONSOLE = "frappe.desk.doctype.system_console.system_console."
 SAYS = ("Copies of the whole site", "نسخ الموقع الكاملة")
 LISTS = ("An administrator of accounts does not take lists", "مسؤول الحسابات لا يُخرج قوائم")
-PARTS = ("backups", "console", "trail", "lists", "lawful")
+PARTS = ("backups", "console", "trail", "lists", "printed", "lawful")
 
 
 class Exports(Takeovers):
@@ -232,6 +234,86 @@ class Exports(Takeovers):
         manager = Actor("project manager", self.fresh("EGID Project Manager"), self.password)
         lawful = asked(manager, "EGID Project")
         self.check("lawful: the project manager takes the projects out", True, lawful.ok and bool(lawful.headers.get("Content-Disposition")), f"{lawful.status_code} {_raw(lawful)[:160]}")
+
+    def printed(self):
+        """Many records printed into one file, and a report as a PDF. One record is printed as before.
+        The program that makes the pages asks the site for their looks. Here that is the web server itself, and it reads its settings once in a minute."""
+        from frappe.installer import update_site_config
+
+        before = frappe.get_site_config().get("host_name")
+        update_site_config("host_name", BASE)
+        frappe.local.conf.host_name = BASE
+        try:
+            self.papers_and_reports()
+        finally:
+            frappe.local.conf.host_name = before
+            update_site_config("host_name", before or "None")
+
+    def papers_and_reports(self):
+        from frappe.utils.background_jobs import execute_job
+        from pypdf import PdfReader
+
+        pages = lambda content: len(PdfReader(io.BytesIO(content)).pages)
+        secret, pdf = "P" + frappe.generate_hash(length=12), "frappe.utils.print_format."
+        make = lambda kind, **values: frappe.get_doc({"doctype": kind, **values}).insert(ignore_permissions=True)
+        people = [make("Contact", first_name=secret + end, email_ids=[{"email_id": f"{secret.lower()}{end.lower()}@example.com", "is_primary": 1}]).name for end in "AB"]
+        tasks = [make("ToDo", description=secret).name for _ in range(2)]
+        report = lambda query: make("Report", report_name="R " + frappe.generate_hash(length=10), report_type="Query Report", ref_doctype="ToDo", is_standard="No", module="Core", query=query).name
+        plain = report(f"select name as `Task:Link/ToDo:120`, description as `Text:Data:200` from `tabToDo` where name='{tasks[0]}'")
+        of_clients = report(f"select name as `Client:Link/Contact:200` from `tabContact` where name in ('{people[0]}', '{people[1]}')")
+        # the small program that is in every image makes these pages, so that there is something on them
+        sheet = lambda kind: make("Print Format", name="S " + frappe.generate_hash(length=10), doc_type=kind, module="Core", standard="No", custom_format=1, print_format_type="Jinja", pdf_generator="wkhtmltopdf", html="<p>{{ doc.name }}</p>").name
+        sheets = {kind: sheet(kind) for kind in ("Contact", "ToDo")}
+        two = Actor("two roles", self.fresh("System Manager", "Sales Manager", "Sales User"), self.password)
+        frappe.db.commit()
+        post = lambda method, actor=self.admin, path="/api/method/", **args: actor.http.post(BASE + path + method, json=args, timeout=90)
+        many = {"doctype": "Contact", "name": json.dumps(people), "format": sheets["Contact"]}
+        is_file = lambda answer: answer.ok and (pages(answer.content) > 0 if answer.content[:4] == b"%PDF" else bool(answer.headers.get("Content-Disposition")))
+        added = {"doctype": "Contact", "fieldname": "email_id", "fieldtype": "Data", "label": "x", "insert_after_index": 0, "link_field": {"fieldname": "task", "names": {tasks[0]: people[0]}}}
+        ways = {
+            "records printed into one file": lambda: post(pdf + "download_multi_pdf", **many),
+            "records printed into one file, with a role of sales beside it": lambda: post(pdf + "download_multi_pdf", two, **many),
+            "records printed into one file, by kinds": lambda: post(pdf + "download_multi_pdf", doctype={"Contact": people[:1], "ToDo": tasks[:1]}, name="x", format=sheets["Contact"]),
+            "records printed into one file, the second version": lambda: post(pdf + "download_multi_pdf", path="/api/v2/method/", **many),
+            "records printed into one file, the old address": lambda: self.admin.http.post(BASE + "/", data={"cmd": pdf + "download_multi_pdf", **many}, timeout=90),
+            "records printed into one file, in the background": lambda: post(pdf + "download_multi_pdf_async", **many),
+            "a report as a PDF": lambda: post(pdf + "download_report_pdf", two, report_name="Addresses And Contacts", filters={"reference_doctype": "Customer"}),
+            "a report about something else that shows clients, as a PDF": lambda: post(pdf + "download_report_pdf", report_name=of_clients),
+            "a report with a column of clients added, as a PDF": lambda: post(pdf + "download_report_pdf", report_name=plain, custom_columns=json.dumps([added])),
+        }
+        one = lambda: post(pdf + "download_pdf", doctype="Contact", name=people[0], format=sheets["Contact"])
+        for _ in range(35):
+            if is_file(one()):
+                break
+            time.sleep(2)
+        for label, way in ways.items():
+            answer = way()
+            self.attempt(label, answer, is_file(answer) or answer.status_code == 201, LISTS)
+        # work that waited already when the rule came, or that something else put there: the same function that the worker runs
+        before, job = frappe.db.count("File"), lambda **args: execute_job(frappe.local.site, pdf + "_download_multi_pdf", "test", "printed", {"task_id": frappe.generate_hash(length=8), **args}, is_async=False)
+        frappe.set_user(self.admin.email)
+        try:
+            for label, args in (("records printed by the worker", many), ("records printed by the worker, by kinds", {"doctype": {"Contact": people}, "name": "x", "format": sheets["Contact"]})):
+                try:
+                    job(**args)
+                    refused = False
+                except frappe.PermissionError:
+                    refused = True
+                frappe.db.rollback()
+                self.check(label, True, refused)
+            self.check("no file was made by the worker", before, frappe.db.count("File"))
+            job(doctype={"ToDo": tasks}, name="x", format=sheets["ToDo"])
+            self.check("lawful: tasks printed by the worker, by kinds", before + 1, frappe.db.count("File"))
+        finally:
+            frappe.set_user("Administrator")
+        # what goes on
+        for label, answer in {
+            "one record as a PDF": one(), "one record by the way for many": post(pdf + "download_multi_pdf", doctype="Contact", name=json.dumps(people[:1]), format=sheets["Contact"]),
+            "tasks printed into one file": post(pdf + "download_multi_pdf", doctype="ToDo", name=json.dumps(tasks), format=sheets["ToDo"]), "a report of tasks as a PDF": post(pdf + "download_report_pdf", report_name=plain),
+        }.items():
+            self.check("lawful: " + label, True, is_file(answer), f"{answer.status_code} {_raw(answer)[:160] if not answer.ok else ''}")
+        sales = Actor("sales", self.fresh("Sales Manager", "Sales User"), self.password)
+        self.check("lawful: who sells prints the contacts into one file", True, is_file(post(pdf + "download_multi_pdf", sales, **many)))
 
     def lawful(self):
         own = self.admin.call("frappe.client.get_list", "GET", doctype="User", fields='["name"]', limit_page_length=1)

@@ -4,6 +4,7 @@ Frappe answers "yes" to every question about an export as soon as somebody is a 
   1. `frappe.permissions.can_export` says no for the kinds of record below. Every export of Frappe asks there.
   2. The export itself looks once more at what is really in it: another kind behind a link, a line of a table, a report made from another report, a column that somebody added.
   3. The table of rights says the same, so the Desk shows no button that would be refused.
+Many records printed into one file, and a report as a PDF, are such a file too. One record is printed as before.
 It holds for the account, whatever other roles it has beside this one. The owner's own rights stay as they are. Reading on the screen, and an empty form for an import, are no export.
 """
 import json
@@ -54,10 +55,14 @@ def refuse(kinds, user=None):
         return
     kept = sorted({kind for kind in kinds if stays(kind)})
     if kept:
-        from egid_core.security import record_refusal
+        _no(kept[0])
 
-        record_refusal("export_rights", "a list of clients, assets, projects or requests was to be taken out by an administrator of accounts", frappe._dict(doctype=kept[0], name="(list)"))
-        frappe.throw(_("An administrator of accounts does not take lists of clients, assets, projects, service requests or brokerage out as a file. Ask whoever is responsible for these records."), frappe.PermissionError)
+
+def _no(kind):
+    from egid_core.security import record_refusal
+
+    record_refusal("export_rights", "a list of clients, assets, projects or requests was to be taken out by an administrator of accounts", frappe._dict(doctype=kind, name="(list)"))
+    frappe.throw(_("An administrator of accounts does not take lists of clients, assets, projects, service requests or brokerage out as a file. Ask whoever is responsible for these records."), frappe.PermissionError)
 
 
 # -- what is really in it ------------------------------------------------------------------------------------------
@@ -170,6 +175,50 @@ def _stored(old):
     return get_prepared_data
 
 
+def refuse_printed(doctype, name):
+    """More than one record in one file, of one kind or of several."""
+    kinds = set(doctype) if isinstance(doctype, dict) else {doctype}
+    try:
+        many = sum(len(names) for names in doctype.values()) if isinstance(doctype, dict) else len(frappe.parse_json(name))
+    except TypeError:
+        many = 2  # nobody knows how many
+    if many > 1:
+        refuse(kinds)
+
+
+def _many(old):
+    """Asked at the door, before a file is made and before work is put into the queue."""
+    def _get_multi_pdf_doc_count(doctype, name):
+        refuse_printed(doctype, name)
+        return old(doctype, name)
+    return _get_multi_pdf_doc_count
+
+
+def guard_job(method=None, kwargs=None, transaction_type=None):
+    """before_job: the worker asks again. What is in the queue may be older than the role. A worker finds the function before this application is loaded, so its name is what counts."""
+    if method == "frappe.utils.print_format._download_multi_pdf":
+        refuse_printed((kwargs or {}).get("doctype"), (kwargs or {}).get("name"))
+
+
+def _run(old):
+    """Only where a report is made into a PDF. The Desk reads the same report on the screen by the other name."""
+    def run(report_name, *args, custom_columns=None, **more):
+        refuse(of_report(report_name) | of_columns(frappe.parse_json(custom_columns or "[]")))
+        answer = old(report_name, *args, custom_columns=custom_columns, **more)
+        refuse(of_columns(answer.get("columns")))
+        return answer
+    return run
+
+
+def _only_here(module, name, make):
+    """Puts ours in the place of a function in this one module. Elsewhere Frappe's own goes on."""
+    old = getattr(module, name)
+    if not getattr(old, "egid", None):
+        new = wraps(old)(make(old))
+        new.egid = old
+        setattr(module, name, new)
+
+
 def install():
     """Loaded with the guard of the sessions, before every request and job."""
     import frappe.core.doctype.data_export.exporter as data_export
@@ -178,6 +227,7 @@ def install():
     import frappe.desk.query_report as reports
     import frappe.desk.reportview as lists
     import frappe.permissions as permissions
+    import frappe.utils.print_format as printing
 
     from egid_core.owner_identity import _instead
 
@@ -185,6 +235,8 @@ def install():
     _instead(lists, "_export_query", _list)
     _instead(reports, "_export_query", _report)
     _instead(reports, "format_fields", _columns)
+    _instead(printing, "_get_multi_pdf_doc_count", _many)
+    _only_here(printing, "run", _run)
     for kind, name, make in ((data_export.DataExporter, "add_data", _with_data), (contact.Contact, "get_vcard", _card), (stored.PreparedReport, "get_prepared_data", _stored)):
         old = getattr(kind, name)
         if not getattr(old, "egid", None):

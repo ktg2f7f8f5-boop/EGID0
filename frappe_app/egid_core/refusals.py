@@ -220,7 +220,7 @@ def _hidden(doctype, name, result, method):
             if kind in MONEY and (kind, _plain(number, 140)) not in done:
                 lines = [line for line in str(failed.get("exc") or "").splitlines() if line.strip()]
                 record("bulk action", lines[-1] if lines else "failed inside a bulk action", record_type=kind, record_name=number)
-    if doctype in MONEY and isinstance(result, list) and str(method).rstrip("/").endswith(("submit_cancel_or_update_docs", "_bulk_action")):
+    if isinstance(doctype, str) and doctype in MONEY and isinstance(result, list) and str(method).rstrip("/").endswith(("submit_cancel_or_update_docs", "_bulk_action")):
         for failed in result:
             if (doctype, _plain(failed, 140)) not in done:
                 record("bulk action", "failed inside a bulk action", record_type=doctype, record_name=failed)

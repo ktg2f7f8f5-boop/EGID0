@@ -68,6 +68,7 @@ GUARDS = {
     "role_grants.account_goes": "User on_trash, User before_rename",
     "role_grants.first_administrator": "setup_wizard_complete",
     "role_grants.guard_job": "before_job",
+    "export_rights.guard_job": "before_job",
     "role_grants.guard_step": "auth_hooks",
     "role_grants.line_written": "Has Role on_trash, Has Role after_insert",
     "role_grants.roles_asked": "User before_validate, User validate, Has Role before_validate",

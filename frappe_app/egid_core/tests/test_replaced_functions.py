@@ -47,12 +47,19 @@ REPLACED = {
     "frappe.core.doctype.data_export.exporter:DataExporter.add_data": ("(self)", [("frappe.core.doctype.data_export.exporter:DataExporter.build_response", "add_data")], "test_export_rights.test_what_a_list_and_a_report_are_made_of"),
     "frappe.contacts.doctype.contact.contact:Contact.get_vcard": ("(self)", [("frappe.contacts.doctype.contact.contact:download_vcard", "get_vcard")], "test_export_rights.test_what_a_list_and_a_report_are_made_of"),
     "frappe.core.doctype.prepared_report.prepared_report:PreparedReport.get_prepared_data": ("(self, with_file_name=False)", [("frappe.core.doctype.prepared_report.prepared_report:download_attachment", "get_prepared_data")], "test_export_rights.test_what_a_list_and_a_report_are_made_of"),
+    "frappe.utils.print_format:_get_multi_pdf_doc_count": ("(doctype: str | dict[str, list[str]], name: str | list[str]) -> int",
+                                                           [("frappe.utils.print_format:download_multi_pdf", "_get_multi_pdf_doc_count"), ("frappe.utils.print_format:download_multi_pdf_async", "_get_multi_pdf_doc_count")], "test_export_rights.test_many_records_printed_into_one_file"),
     "frappe.core.doctype.file.file:has_permission": ("(doc, ptype=None, user=None, debug=False)", [("frappe.core.doctype.file.file:File.is_downloadable", "has_permission")], "test_finance_readers.test_a_private_file_opens_only_as_long_as_what_it_belongs_to"),
     "frappe.permissions:has_permission": ("(doctype, ptype='read', doc=None, user=None, *, parent_doctype=None, print_logs=True, debug=False, ignore_share_permissions=False) -> bool",
                                          [("frappe:has_permission", "has_permission"), ("frappe.model.document:Document.has_permission", "has_permission")], "test_finance_readers.test_a_question_about_a_whole_kind_gets_the_same_answer"),
     "frappe.core.doctype.prepared_report.prepared_report:get_permission_query_condition": ("(user)", [("frappe.core.doctype.prepared_report.prepared_report:has_permission", None)], "test_finance_readers.test_no_stored_report_is_an_empty_list_and_no_error"),
     "frappe.desk.page.setup_wizard.setup_wizard:_get_default_roles": ("() -> set[str]", [("frappe.desk.page.setup_wizard.setup_wizard:create_or_update_user", "_get_default_roles")], "test_finance_readers.test_the_first_person_of_a_new_site_administers_it"),
     "frappe.desk.form.assign_to:_add": ("(args=None, *, ignore_permissions=False, validate_assignees=False)", [("frappe.desk.form.assign_to:add", "_add")], "test_replaced_functions.test_while_a_task_is_made_the_question_about_the_owner_gets_the_true_answer"),
+}
+# Only in the module that is named. Its own place, where Frappe's goes on: (its words, the way in, the test of what ours does)
+ONLY_HERE = {
+    "frappe.utils.print_format:run": ("frappe.desk.query_report", "(report_name: str, filters: str | dict | None = None, user: str | None = None, ignore_prepared_report: bool = False, custom_columns: str | list | None = None, is_tree: bool = False, "
+                                      "parent_field: str | None = None, are_default_filters: bool = True, js_filters: str | list | None = None) -> dict", "frappe.utils.print_format:download_report_pdf", "test_export_rights.test_a_report_as_a_pdf"),
 }
 # Frappe's own place for this: a function in the place of one that is called over HTTP.
 OVER_HTTP = {
@@ -125,6 +132,15 @@ class TestReplacedFunctions(IntegrationTestCase):
                     if inspect.isfunction(taken) and taken.__module__ == place.split(":")[0]:
                         self.assertIs(taken, _at(place))
 
+    def test_ours_in_one_module_only(self):
+        for place, (home, words, way, _test) in ONLY_HERE.items():
+            with self.subTest(place):
+                ours, name = _at(place), place.rpartition(":")[2]
+                self.assertIs(ours.egid, _at(f"{home}:{name}"))
+                self.assertIsNone(getattr(_at(f"{home}:{name}"), "egid", None))
+                self.assertEqual((_words(ours.egid), _words(ours)), (words, words))
+                self.assertIn(name, _own_code(_at(way)))
+
     def test_ours_over_http_takes_the_same_words(self):
         for old, (words, _test) in OVER_HTTP.items():
             with self.subTest(old):
@@ -191,7 +207,7 @@ class TestReplacedFunctions(IntegrationTestCase):
             self.assertFalse(inside())
 
     def test_each_has_a_test_of_what_ours_does(self):
-        for place, test in {**{place: row[2] for place, row in REPLACED.items()}, **{place: row[1] for place, row in OVER_HTTP.items()}}.items():
+        for place, test in {**{place: row[2] for place, row in REPLACED.items()}, **{place: row[-1] for place, row in (OVER_HTTP | ONLY_HERE).items()}}.items():
             with self.subTest(place):
                 module, _, name = test.partition(".")
                 text = (Path(__file__).parent / f"{module}.py").read_text()
