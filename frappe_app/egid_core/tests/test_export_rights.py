@@ -1,4 +1,6 @@
 """Which kinds of record stay on the site, compared with what is installed. A new kind that holds people or clients is noticed here."""
+from unittest.mock import Mock, patch
+
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
@@ -41,3 +43,22 @@ class TestExportRights(FrappeTestCase):
         first = frappe.get_doc({"doctype": "Report", "report_name": "EGID T " + frappe.generate_hash(length=8), "report_type": "Report Builder", "ref_doctype": "Contact", "is_standard": "No", "module": "Core"}).insert(ignore_permissions=True)
         second = frappe.get_doc({"doctype": "Report", "report_name": "EGID T " + frappe.generate_hash(length=8), "report_type": "Custom Report", "ref_doctype": "ToDo", "reference_report": first.name, "is_standard": "No", "module": "Core"}).insert(ignore_permissions=True)
         self.assertIn("Contact", rights.of_report(second.name))
+
+    def test_a_report_about_something_else_that_shows_clients(self):
+        """Frappe asks about the record that the report names. Here that is a task, and what the report shows is a client."""
+        report = frappe.get_doc({"doctype": "Report", "report_name": "EGID T " + frappe.generate_hash(length=8), "report_type": "Report Builder", "ref_doctype": "ToDo", "is_standard": "No", "module": "Core",
+                                 "json": frappe.as_json({"fields": [["name", "ToDo"], ["email_id", "Contact"]]})}).insert(ignore_permissions=True).name
+        shown, added = [{"fieldtype": "Link", "options": "Customer"}], frappe.as_json([{"doctype": "Contact", "fieldname": "email_id"}])
+        plain = frappe._dict(report_name="Synthetic", custom_columns=None)
+        for administers in (True, False):
+            made = Mock(return_value="a file")
+            ways = {"the report": lambda: rights._report(made)(frappe._dict(report_name=report), {}), "a column that was added": lambda: rights._report(made)(frappe._dict(plain, custom_columns=added), {}),
+                    "what the answer shows": lambda: rights._columns(made)(frappe._dict(columns=shown))}
+            with patch.object(rights, "administers", return_value=administers):
+                for label, way in ways.items():
+                    with self.subTest(label, administers=administers):
+                        if administers:
+                            self.assertRaises(frappe.PermissionError, way)
+                        else:
+                            self.assertEqual(way(), "a file")
+            self.assertEqual(made.called, not administers)

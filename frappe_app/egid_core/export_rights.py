@@ -83,7 +83,11 @@ def of_report(name):
         report = frappe.db.get_value("Report", name, ["ref_doctype", "reference_report", "report_type", "json", "module"], as_dict=True)
         if not report:
             break
-        found |= behind(report.ref_doctype, report.json or "") if report.report_type == "Report Builder" else {report.ref_doctype}
+        if report.report_type == "Report Builder":  # its columns are pairs: the field, and the record it is taken from
+            pairs = frappe.parse_json(report.json or "{}").get("fields") or []
+            found |= behind(report.ref_doctype, report.json or "") | {pair[1] for pair in pairs if isinstance(pair, list) and len(pair) > 1 and isinstance(pair[1], str)}
+        else:
+            found.add(report.ref_doctype)
         found |= of_columns(frappe.parse_json(report.json or "{}").get("columns") if report.report_type == "Custom Report" else None)
         if report.module in MODULES:
             found.add("Customer")
