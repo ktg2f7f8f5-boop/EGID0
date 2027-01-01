@@ -257,10 +257,12 @@ class TestAITeam(FrappeTestCase):
         name = self._new(kind="Agent", runtime_agent_id="synthetic_agent")
         with patch.object(ai_operations, "_runtime_request", return_value={"ok": True}) as sent:
             frappe.set_user(self.manager)
-            self.assertRaises(frappe.ValidationError, ai_operations.assign_agent_task, "task", "synthetic_agent", "Work")
+            with patch.object(ai_operations.agent_runtime, "is_enabled", return_value=True):
+                self.assertRaises(frappe.ValidationError, ai_operations.assign_agent_task, "task", "synthetic_agent", "Work")
             sent.assert_not_called()
             self._enable(name)
-            self._as(self.manager, ai_operations.assign_agent_task, "task", "synthetic_agent", "Work")
+            with patch.object(ai_operations.agent_runtime, "is_enabled", return_value=True):
+                self._as(self.manager, ai_operations.assign_agent_task, "task", "synthetic_agent", "Work")
             sent.assert_called_once()
 
     def test_the_starting_team_is_complete_and_outside_engines_start_off(self):

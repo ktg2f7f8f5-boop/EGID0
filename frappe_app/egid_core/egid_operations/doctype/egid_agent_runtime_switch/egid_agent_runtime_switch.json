@@ -1,0 +1,82 @@
+{
+ "doctype": "DocType",
+ "name": "EGID Agent Runtime Switch",
+ "module": "EGID Operations",
+ "custom": 0,
+ "istable": 0,
+ "issingle": 1,
+ "track_changes": 1,
+ "permissions": [
+  {
+   "role": "EGID AI Operations Manager",
+   "read": 1
+  },
+  {
+   "role": "EGID AI Agent Supervisor",
+   "read": 1
+  },
+  {
+   "role": "EGID Owner",
+   "read": 1
+  },
+  {
+   "role": "EGID Read Only Auditor",
+   "read": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1
+  }
+ ],
+ "fields": [
+  {
+   "fieldname": "egid_agent_runtime_enabled",
+   "label": "Agents Enabled",
+   "fieldtype": "Check",
+   "read_only": 1,
+   "default": "0",
+   "description": "Off: no agent takes, continues or repeats a task, and no outside model is asked."
+  },
+  {
+   "fieldname": "reason",
+   "label": "Reason",
+   "fieldtype": "Small Text",
+   "read_only": 1
+  },
+  {
+   "fieldname": "changed_by",
+   "label": "Changed By",
+   "fieldtype": "Link",
+   "read_only": 1,
+   "options": "User"
+  },
+  {
+   "fieldname": "changed_on",
+   "label": "Changed On",
+   "fieldtype": "Datetime",
+   "read_only": 1
+  },
+  {
+   "fieldname": "service_state",
+   "label": "Agent Service",
+   "fieldtype": "Select",
+   "read_only": 1,
+   "options": "Not Sent\nConfirmed\nRefused\nNo Answer",
+   "default": "Not Sent",
+   "description": "Without a new word from this site the agent service stops by itself within fifteen minutes."
+  },
+  {
+   "fieldname": "service_checked_on",
+   "label": "Last Word to the Service",
+   "fieldtype": "Datetime",
+   "read_only": 1
+  },
+  {
+   "fieldname": "switch_id",
+   "label": "Number of the Opening",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "hidden": 1
+  }
+ ]
+}

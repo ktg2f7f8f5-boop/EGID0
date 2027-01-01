@@ -450,7 +450,7 @@
    "hidden": 0,
    "is_query_report": 0,
    "onboard": 0,
-   "link_count": 2
+   "link_count": 4
   },
   {
    "type": "Link",
@@ -466,6 +466,26 @@
    "type": "Link",
    "label": "EGID AI Answer",
    "link_to": "EGID AI Answer",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Agent Runtime Switch",
+   "link_to": "EGID Agent Runtime Switch",
+   "link_type": "DocType",
+   "hidden": 0,
+   "is_query_report": 0,
+   "onboard": 0,
+   "link_count": 0
+  },
+  {
+   "type": "Link",
+   "label": "EGID Agent Decision",
+   "link_to": "EGID Agent Decision",
    "link_type": "DocType",
    "hidden": 0,
    "is_query_report": 0,

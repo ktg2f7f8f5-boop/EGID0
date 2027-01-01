@@ -18,13 +18,13 @@ GOVERNED = (
     "EGID Document Template", "EGID Site Example", "EGID Site Item", "EGID Site Section", "EGID Site Text", "EGID Store Product",
     "EGID Log Seal", "EGID Contractor", "EGID BOQ", "EGID Contractor Bid", "EGID Project Drawing", "EGID Handover Certificate",
     "EGID Partner Company", "EGID Company Assignment", "EGID Company Message",
-    "EGID AI Assistant", "EGID AI Answer", "EGID Customer Request", "EGID Supplier Change", "EGID Supplier Payment", "EGID Company Bank Change", "EGID Payment Release", "EGID Money Seat", "EGID Role Grant", "EGID Deal Link", "EGID Deal Rule", "EGID Report Recipient", "EGID Report Link",
+    "EGID AI Assistant", "EGID AI Answer", "EGID Agent Runtime Switch", "EGID Agent Decision", "EGID Customer Request", "EGID Supplier Change", "EGID Supplier Payment", "EGID Company Bank Change", "EGID Payment Release", "EGID Money Seat", "EGID Role Grant", "EGID Deal Link", "EGID Deal Rule", "EGID Report Recipient", "EGID Report Link",
 )
 # Only states and check marks keep their values. Names, amounts, contacts and notes are never copied here.
 # The exception is KEPT_VALUES: what an assistant is told and how much it may answer keep their full text before and after.
 STATE_FIELD = re.compile(r"status|stage|verified|confirmed|signed|agreed|consent$|is_demo|published|decision|^result$")
 REASON_FIELD = re.compile(r"note|reason")
-KEPT_VALUES = {"EGID AI Assistant": ("title_en", "purpose_en", "mission", "deliverables", "boundaries", "instructions", "daily_limit")}
+KEPT_VALUES = {"EGID AI Assistant": ("title_en", "purpose_en", "mission", "deliverables", "boundaries", "instructions", "daily_limit"), "EGID Agent Runtime Switch": ("egid_agent_runtime_enabled",)}
 
 
 def _states(doc):
