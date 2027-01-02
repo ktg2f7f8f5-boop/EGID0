@@ -6,7 +6,7 @@ from frappe.model.document import Document
 from frappe.utils import cint, get_datetime, now_datetime
 
 from egid_core.control_center import (
-    CLOSED, OPEN, PREPARING, TEXTS, WHOLE_SITE, record_change, require_owner_of_the_site, require_owner_to_open, section_names, state_of, works, written_state,
+    CLOSED, OPEN, PREPARING, TEXTS, WHOLE_SITE, record_change, require_owner_of_the_site, require_owner_to_open, section_names, works, written_state,
 )
 from egid_core.site_content import clear_payload, normalize, require_content_editor
 
@@ -16,7 +16,7 @@ def position(row):
 
 
 class EGIDControlCenter(Document):
-    """Every site section with its state: open, in preparation, coming soon, or closed for maintenance until a set time."""
+    """Every site section with its state: open, in preparation, coming soon, or closed for maintenance until the owner opens it."""
 
     def validate(self):
         by_server = frappe.flags.egid_control_center_setup
@@ -68,7 +68,7 @@ class EGIDControlCenter(Document):
             if row.archived and not reason:
                 frappe.throw(_("Record why the section is closed: {0}").format(_(row.section)))
             return
-        # A time that brings a closed section back sooner is an opening too. So is the first time for a section that never worked.
+        # A sooner time is a promise to the visitors, so it is the word of the owner too. So is the first time for a section that never worked.
         sooner = row.reopens_on and moved and (not was.reopens_on or get_datetime(row.reopens_on) < get_datetime(was.reopens_on))
         if now_works or sooner:
             require_owner_to_open("control_center_open")
@@ -85,13 +85,8 @@ class EGIDControlCenter(Document):
     def _record(self, row, was):
         if not was:
             if not frappe.flags.egid_control_center_setup:
-                record_change("Section", row.section, None, state_of(row), row.closing_reason)
+                record_change("Section", row.section, None, written_state(row), row.closing_reason)
             return
-        known = written_state(was)
-        if known != OPEN and works(was):
-            # The section was back before this change. The trail says so, with the time at which it happened.
-            record_change("Section", row.section, known, OPEN, _("The registered return time was reached."), by_schedule=True, changed_on=was.reopens_on)
-            known = OPEN
-        now = state_of(row)
+        known, now = written_state(was), written_state(row)
         if now != known or (now == CLOSED and str(was.reopens_on or "") != str(row.reopens_on or "")):
             record_change("Section", row.section, known, now, row.closing_reason, row.reopens_on)

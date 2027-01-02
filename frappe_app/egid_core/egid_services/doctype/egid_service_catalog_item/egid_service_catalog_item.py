@@ -26,8 +26,6 @@ class EGIDServiceCatalogItem(Document):
         if getattr(frappe.flags, "egid_service_catalog_seed_action", False):
             if frappe.session.user != "Administrator":
                 frappe.throw(_("Catalog bootstrap flag is restricted to the Frappe migration actor."), frappe.PermissionError)
-        elif getattr(frappe.flags, "egid_service_return_action", False):
-            self._only_the_state()  # the registered return time was reached
         else:
             from egid_core.security import require_project_manager, require_system_manager
             roles = set(frappe.get_roles(frappe.session.user))
@@ -117,20 +115,21 @@ class EGIDServiceCatalogItem(Document):
         from egid_core.control_center import OPEN, SERVICE_STATES, require_owner_to_open
 
         works, worked = (SERVICE_STATES[doc.availability_status] == OPEN for doc in (self, previous))
-        by_time = bool(getattr(frappe.flags, "egid_service_return_action", False))
         if works:
             self.returns_on = None
         if self.returns_on and self.has_value_changed("returns_on"):
             if get_datetime(self.returns_on) <= now_datetime():
                 frappe.throw(_("The reopening time must be in the future: {0}").format(self.title_en or self.title_ar))
-            # A time that brings a stopped service back sooner is an opening too.
+            # A sooner time is a promise to the visitors, so it is the word of the owner too.
             if not worked and (not previous.returns_on or get_datetime(self.returns_on) < get_datetime(previous.returns_on)):
                 require_owner_to_open("service_open")
-        if works == worked or by_time:
+        if works == worked:
             return
         # Also a service that stopped before changes were recorded.
         if works:
             require_owner_to_open("service_open")
+            if (self.availability_reason or "").strip() in ("", (previous.availability_reason or "").strip()):
+                frappe.throw(_("Write a new reason for this change: {0}").format(self.title_en or self.title_ar))
         if worked and not (self.availability_reason or "").strip():
             frappe.throw(_("Record why the service stops."))
 
@@ -138,10 +137,8 @@ class EGIDServiceCatalogItem(Document):
         from egid_core.control_center import SERVICE_STATES, record_change
         previous = self.get_doc_before_save()
         if previous and previous.availability_status != self.availability_status:
-            by_time = bool(getattr(frappe.flags, "egid_service_return_action", False))
             record_change("Service", self.name, SERVICE_STATES.get(previous.availability_status), SERVICE_STATES[self.availability_status],
-                          _("The registered return time was reached.") if by_time else self.availability_reason, self.returns_on,
-                          (previous.availability_status, self.availability_status), by_schedule=by_time)
+                          self.availability_reason, self.returns_on, (previous.availability_status, self.availability_status))
         from egid_core.site_content import clear_payload
         clear_payload()  # published lines are not replaced by the text tool
 

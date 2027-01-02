@@ -1876,7 +1876,7 @@ The referenced inquiry does not exist.,الاستفسار المشار إليه 
 The referenced settlement receipt does not exist.,إيصال التسوية المشار إليه غير موجود.
 The reopening time must be in the future: {0},يجب أن يكون موعد الرجوع في المستقبل: {0}
 The review date cannot be in the past.,لا يمكن أن يكون تاريخ المتابعة في الماضي.
-The section opens by itself at this time. Empty keeps it closed until you open it.,يفتح القسم تلقائيًا في هذا الموعد. لو تركته فارغًا يبقى مقفولًا حتى تفتحه بنفسك.
+"Visitors read this time, and the owner is reminded when it comes. The section stays closed until the owner opens it.",يرى الزوار هذا الموعد، ويصل تذكير للمالك عند حلوله. يبقى القسم مقفولًا حتى يفتحه المالك.
 The selected broker account is disabled.,حساب الوسيط المختار معطّل.
 The selected manager is not an enabled Frappe user.,المدير المختار ليس مستخدم Frappe مفعّلًا.
 The server could not return the project overview. No project data was changed.,لم يتمكن الخادم من إرجاع نظرة عامة على المشروعات. لم تتغير أي بيانات.
@@ -2734,7 +2734,7 @@ confirm,اعتماد
 return,إرجاع
 escalate,تصعيد
 The approvals of this account cannot be checked now. Nothing was changed. Try again in a few minutes.,لا يمكن مراجعة موافقات هذا الحساب الآن. لم يتغير شيء. حاول مرة أخرى بعد دقائق قليلة.
-"Only the owner opens this again, or the return time that was registered when it was closed.",المالك وحده يعيد التشغيل، أو موعد الرجوع المسجل وقت الإيقاف.
+Only the owner opens this again.,المالك وحده يعيد التشغيل.
 This site section does not exist: {0},هذا القسم غير موجود في الموقع: {0}
 Write a short English name for the new section.,اكتب اسمًا إنجليزيًا قصيرًا للقسم الجديد.
 Write the Arabic name of the new section.,اكتب الاسم العربي للقسم الجديد.
@@ -2760,7 +2760,7 @@ Coming Soon: English Text,قريبًا: النص الإنجليزي
 Under Maintenance: Arabic Text,في الصيانة: النص العربي
 Under Maintenance: English Text,في الصيانة: النص الإنجليزي
 Returns On,موعد الرجوع
-The service returns by itself at this time. Empty keeps it stopped until the owner opens it.,تعود الخدمة تلقائيًا في هذا الموعد. اتركه فارغًا لتبقى متوقفة حتى يشغلها المالك.
+The owner is reminded when this time comes. The service stays stopped until the owner opens it.,يصل تذكير للمالك عند حلول هذا الموعد. تبقى الخدمة متوقفة حتى يشغلها المالك.
 The name of a section of the control center. Closing that section also stops new requests for this service.,اسم قسم من مركز التحكم. إيقاف القسم يوقف أيضًا الطلبات الجديدة لهذه الخدمة.
 Staff only. Required to stop a service or to open it again.,للفريق فقط. مطلوب لإيقاف الخدمة أو إعادة تشغيلها.
 From,من
@@ -2777,3 +2777,4 @@ It is no longer listed as a service.,لم تعد مدرجة كخدمة.
 Service Listed on the Site,الخدمة المدرجة في الموقع
 Only the owner changes the state or the return time of the whole site.,المالك وحده يغيّر حالة الموقع كله أو موعد رجوعه.
 A section with this name exists: {0},يوجد قسم بهذا الاسم: {0}
+"The return time of {0} came on {1}, and it is still stopped. Open it yourself when it is ready, with a reason.",حلّ موعد رجوع {0} في {1}، وما زال متوقفًا. افتحه بنفسك عندما يكون جاهزًا، مع كتابة السبب.

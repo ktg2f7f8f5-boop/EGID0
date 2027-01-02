@@ -1,4 +1,5 @@
-"""The state of every site section: who closed it, why, when it returns, and what a closed section refuses."""
+"""The state of every site section: who closed it, why, when it should return, and what a closed section refuses."""
+import re
 from datetime import timedelta
 from zoneinfo import ZoneInfo
 
@@ -66,17 +67,13 @@ def ensure_service_lines():
 
 
 # -- the state of a row --------------------------------------------------------------------------------------------
-def works(row, now=None):
-    """Open, or closed until a registered time that has passed."""
-    return not row.get("archived") and (row.status == OPEN or bool(row.reopens_on and get_datetime(row.reopens_on) <= (now or now_datetime())))
+def works(row):
+    """Only what the owner opened works. The registered time reminds them and opens nothing."""
+    return not row.get("archived") and row.status == OPEN
 
 
 def written_state(row):
     return ARCHIVED if row.get("archived") else row.status
-
-
-def state_of(row):
-    return OPEN if works(row) else written_state(row)
 
 
 def _rows(**filters):
@@ -96,11 +93,16 @@ def closed_sections():
     for row in _rows():
         if row.status == OPEN and not row.archived:
             continue
-        back = None if row.archived else row.reopens_on
+        back = None if row.archived else still_to_come(row.reopens_on)
         found.append(frappe._dict(section=row.section, title_ar=row.title_ar, state=written_state(row), **texts_of(row),
                                   # An exact moment, so a visitor in another time zone sees the right hour.
                                   reopens_at=int(_moment(back).timestamp() * 1000) if back else None, reopens_on=str(back)[:16] if back else None))
     return found
+
+
+def still_to_come(time):
+    """Visitors read a return time only until it passes."""
+    return time if time and get_datetime(time) > now_datetime() else None
 
 
 def _moment(value):
@@ -210,21 +212,21 @@ def guard_new(doc, method=None):
 
 
 # -- who changed what ----------------------------------------------------------------------------------------------
-def record_change(kind, name, before, after, reason=None, reopens_on=None, values=(None, None), by_schedule=False, changed_on=None):
+def record_change(kind, name, before, after, reason=None, reopens_on=None, values=(None, None), changed_on=None):
     """One line that nobody changes: who, when, from which state to which, and why."""
     told = not (kind == "Section" and (after == CLOSED or (before == CLOSED and after == OPEN)))
     with preserve_workflow_flags("egid_availability_change_action"):
         frappe.get_doc({
             "doctype": CHANGE, "record_type": kind, "record_name": name, "from_state": before or None, "to_state": after, "from_value": values[0], "to_value": values[1],
             "reason": reason or None, "reopens_on": reopens_on, "changed_by": frappe.session.user, "changed_on": changed_on or now_datetime(),
-            "by_schedule": int(by_schedule), "clients_told": int(told),
+            "clients_told": int(told),
         }).insert(ignore_permissions=True)
 
 
 def require_owner_to_open(action):
     """Stopping is quick and anybody who manages the site may do it. Starting again is the word of the owner."""
     if "EGID Owner" not in frappe.get_roles():
-        frappe.throw(_("Only the owner opens this again, or the return time that was registered when it was closed."), frappe.PermissionError)
+        frappe.throw(_("Only the owner opens this again."), frappe.PermissionError)
     from egid_core.security import require_owner_approver
     return require_owner_approver(action)
 
@@ -246,16 +248,17 @@ def last_change(kind, name):
 
 # -- dates wait while a section is under maintenance ---------------------------------------------------------------
 def pauses(section):
-    """When this section, or the whole site, was under maintenance. Periods that touch are one period."""
+    """When this section, or the whole site, was under maintenance: until it was really opened. Periods that touch are one period.
+    Before stage 30 the registered time opened too. Its line in the trail carries that time, so those periods stay as they were."""
     now, found = now_datetime(), []
     line = frappe.qb.DocType(CHANGE)
-    lines = (frappe.qb.from_(line).select(line.record_name, line.to_state, line.changed_on, line.reopens_on)
+    lines = (frappe.qb.from_(line).select(line.record_name, line.to_state, line.changed_on)
              .where((line.record_type == "Section") & line.record_name.isin([WHOLE_SITE, section])).orderby(line.changed_on).orderby(line.name)).run(as_dict=True)
     for name in (WHOLE_SITE, section):
         rows = [row for row in lines if row.record_name == name]
         for row, following in zip(rows, [*rows[1:], None]):
             if row.to_state == CLOSED:
-                end = min(filter(None, (following and following.changed_on, row.reopens_on, now)))
+                end = min(following.changed_on, now) if following else now
                 if end > row.changed_on:
                     found.append((row.changed_on, end))
     joined = []
@@ -286,7 +289,7 @@ def was_paused(section, moment):
 
 
 def under_maintenance(section):
-    return any(row.status == CLOSED and not works(row) for row in _rows(section=["in", [WHOLE_SITE, section]]))
+    return any(row.status == CLOSED for row in _rows(section=["in", [WHOLE_SITE, section]]))
 
 
 def late_milestones(today):
@@ -303,8 +306,7 @@ def late_milestones(today):
 
 # -- every five minutes --------------------------------------------------------------------------------------------
 def turn():
-    _return_on_time()
-    _services_return_on_time()
+    _remind_the_owner()
     for name in frappe.get_all(CHANGE, {"clients_told": 0}, pluck="name", order_by="creation asc, name asc", limit=0):
         change = frappe.get_doc(CHANGE, name)
         _tell_clients(change.record_name, change.to_state)
@@ -313,25 +315,19 @@ def turn():
             change.save(ignore_permissions=True)
 
 
-def _return_on_time():
-    doc = frappe.get_doc(DOCTYPE)
-    back = [row for row in doc.sections if row.status != OPEN and works(row)]
-    for row in back:
-        row.status = OPEN
-    if back:
-        with preserve_workflow_flags("egid_control_center_setup"):
-            doc.save(ignore_permissions=True)
+def _remind_the_owner():
+    """Once for each time that passed while its section or service is still stopped. Nothing opens here."""
+    from egid_core.notices import _staff
+    from egid_core.reminders import _remind
 
-
-def _services_return_on_time():
-    for name in frappe.get_all("EGID Service Catalog Item", {"returns_on": ["<=", now_datetime()]}, pluck="name", limit=0):
-        doc = frappe.get_doc("EGID Service Catalog Item", name)
-        if SERVICE_STATES.get(doc.availability_status) != OPEN:
-            # The last word with which it worked. Without one, the more careful of the two.
-            words = frappe.get_all(CHANGE, {"record_type": "Service", "record_name": name, "from_state": OPEN}, pluck="from_value", order_by="creation desc, name desc", limit=1)
-            doc.availability_status = words[0] if words else "متاحة بشروط"
-            with preserve_workflow_flags("egid_service_return_action", "egid_service_catalog_workflow_action"):
-                doc.save(ignore_permissions=True)
+    passed = ["<=", now_datetime()]
+    late = [(DOCTYPE, DOCTYPE, row.section, row.reopens_on) for row in _rows(reopens_on=passed, archived=0) if not works(row)]
+    late += [("EGID Service Catalog Item", row.name, re.sub("[<>]", "", row.title_ar), row.returns_on)
+             for row in frappe.get_all("EGID Service Catalog Item", {"returns_on": passed}, ["name", "title_ar", "returns_on", "availability_status"], limit=0)
+             if SERVICE_STATES.get(row.availability_status) != OPEN]
+    owner = _staff("EGID Owner") if late else []
+    for doctype, name, title, time in late:
+        _remind(frappe._dict(doctype=doctype, name=name), owner, "The return time of {0} came on {1}, and it is still stopped. Open it yourself when it is ready, with a reason.", title, str(time)[:16])
 
 
 def open_work(section):

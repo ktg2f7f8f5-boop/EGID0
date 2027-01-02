@@ -1,4 +1,6 @@
-"""Closing a section stops new work in it, tells visitors when it returns, and never blocks a complaint."""
+"""Closing a section stops new work in it, tells visitors when it should return, and never blocks a complaint."""
+from unittest.mock import patch
+
 import frappe
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_to_date, now_datetime
@@ -45,6 +47,15 @@ class TestControlCenter(FrappeTestCase):
         self._send("Complaint")
         frappe.db.set_value("EGID Section Control", {"parent": control_center.DOCTYPE, "section": "Services"},
                             "reopens_on", add_to_date(now_datetime(), minutes=-1))
+        with self.assertRaisesRegex(frappe.ValidationError, "closed for maintenance|تحت الصيانة"):
+            self._send("Service Request")
+        # The copy for visitors was made before the time passed.
+        with patch.object(control_center, "now_datetime", lambda: add_to_date(now_datetime(), hours=3)):
+            row = next(row for row in get_content()["closed"] if row["section"] == "Services")
+        self.assertEqual((row["reopens_at"], row["reopens_on"]), (None, None))
+        self._as("EGID Owner")
+        self._set("Services", status="Open", closing_reason="Ready")
+        self._as("EGID Client", "Website User")
         self._send("Service Request")
 
     def test_closing_the_whole_site_keeps_complaints_and_personal_data_requests(self):
