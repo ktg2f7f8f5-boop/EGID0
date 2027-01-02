@@ -48,7 +48,10 @@ class TestControlCenter(FrappeTestCase):
         self._send("Service Request")
 
     def test_closing_the_whole_site_keeps_complaints_and_personal_data_requests(self):
-        self._as("EGID Project Manager")
+        for role in ("EGID Project Manager", "System Manager"):
+            self._as(role)
+            self.assertRaises(frappe.PermissionError, self._set, "Whole Site")
+        self._as("EGID Owner")
         self._set("Whole Site")
         self._as("EGID Client", "Website User")
         self.assertRaises(frappe.ValidationError, self._send, "Consultation")

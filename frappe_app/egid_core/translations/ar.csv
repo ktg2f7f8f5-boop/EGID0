@@ -2775,3 +2775,5 @@ This service is not listed on the site.,هذه الخدمة غير موجودة 
 {0} takes no new requests now: {1}.,{0}: لا تُستقبل طلبات جديدة الآن ({1}).
 It is no longer listed as a service.,لم تعد مدرجة كخدمة.
 Service Listed on the Site,الخدمة المدرجة في الموقع
+Only the owner changes the state or the return time of the whole site.,المالك وحده يغيّر حالة الموقع كله أو موعد رجوعه.
+A section with this name exists: {0},يوجد قسم بهذا الاسم: {0}

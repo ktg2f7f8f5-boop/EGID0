@@ -34,6 +34,7 @@ Raw results and backups are not in this public repository. Stages 09 to 19 name 
 | [26](STAGE-26.md) | Notes of the review of stage 25 | IMPLEMENTED, tested by ourselves |
 | [28](STAGE-28.md) | One switch for the agents, and decisions on their work | IMPLEMENTED, tested by ourselves |
 | [29](STAGE-29.md) | The states of sections and services | IMPLEMENTED, tested by ourselves |
+| [30](STAGE-30.md) | The whole site, and no return by time | IMPLEMENTED, tested by ourselves |
 
 Stage 27, notes of the review of stage 26, has no page of its own: see [where the work stands](RESUME.md).
 
