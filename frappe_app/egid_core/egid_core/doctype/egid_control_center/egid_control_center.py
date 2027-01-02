@@ -3,12 +3,16 @@ import re
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import get_datetime, now_datetime
+from frappe.utils import cint, get_datetime, now_datetime
 
 from egid_core.control_center import (
-    CLOSED, OPEN, PREPARING, TEXTS, WHOLE_SITE, record_change, require_owner_to_open, section_names, state_of, works, written_state,
+    CLOSED, OPEN, PREPARING, TEXTS, WHOLE_SITE, record_change, require_owner_of_the_site, require_owner_to_open, section_names, state_of, works, written_state,
 )
 from egid_core.site_content import clear_payload, normalize, require_content_editor
+
+
+def position(row):
+    return row.status, cint(row.archived), get_datetime(row.reopens_on) if row.reopens_on else None
 
 
 class EGIDControlCenter(Document):
@@ -37,6 +41,8 @@ class EGIDControlCenter(Document):
         row.section, row.title_ar = normalize(row.section), normalize(row.title_ar)
         if not re.fullmatch(r"[A-Za-z][A-Za-z0-9 &-]{1,59}", row.section):
             frappe.throw(_("Write a short English name for the new section."))
+        if frappe.db.exists("EGID Section Control", {"parent": self.doctype, "section": row.section}):  # the database reads large and small letters as the same
+            frappe.throw(_("A section with this name exists: {0}").format(row.section))
         if not row.title_ar:
             frappe.throw(_("Write the Arabic name of the new section."))
         row.status, row.archived, row.reopens_on = PREPARING, 0, None
@@ -47,6 +53,8 @@ class EGIDControlCenter(Document):
             row.reopens_on = None
         if not was or by_server:
             return
+        if row.section == WHOLE_SITE and position(row) != position(was):
+            require_owner_of_the_site()
         worked, now_works = works(was), works(row)
         reason, old_reason = (normalize(text) for text in (row.closing_reason, was.closing_reason))
         if row.archived and row.section == WHOLE_SITE:

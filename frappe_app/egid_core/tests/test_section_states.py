@@ -7,7 +7,7 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, add_to_date, get_datetime, getdate, now_datetime, nowdate
 
-from egid_core import control_center as cc, reminders, site_content, site_sections
+from egid_core import control_center as cc, refusals, reminders, site_content, site_sections
 from egid_core.api.v1 import assets, content, expert_sessions, messages, onboarding, rc7_catalog, requests, requirements
 from egid_core.api.v1.site_content import get_content
 
@@ -236,6 +236,80 @@ class TestSectionStates(FrappeTestCase):
         last = self._changes("Rooms")[-1]
         self.assertEqual((last.from_state, last.to_state, last.reason, last.changed_by, last.by_schedule), (cc.CLOSED, "Open", "Checked and ready", owner, 0))
         self.assertTrue(last.changed_on)
+
+    def _site_as(self, status, back=None):
+        frappe.db.set_value("EGID Section Control", {"parent": cc.DOCTYPE, "section": cc.WHOLE_SITE}, {"status": status, "reopens_on": back, "closing_reason": "Synthetic"})
+        frappe.clear_document_cache(cc.DOCTYPE, cc.DOCTYPE)
+
+    def test_the_whole_site_belongs_to_the_owner_alone(self):
+        back = add_to_date(now_datetime(), hours=5).replace(microsecond=0)
+        changes = [("Open", None, {"status": state}) for state in STATES] + [("Open", None, {"status": cc.CLOSED, "reopens_on": back}), ("Open", None, {"archived": 1})]
+        changes += [(cc.CLOSED, back, values) for values in ({"status": "Open"}, {"status": cc.SOON}, {"archived": 1}, {"reopens_on": None},
+                                                            {"reopens_on": add_to_date(back, hours=-1)}, {"reopens_on": add_to_date(back, hours=1)})]
+        others = [role for role in frappe.get_all("Role", {"name": ["like", "EGID%"]}, pluck="name") if role != "EGID Owner"] + ["System Manager"]
+        self.assertIn("EGID Project Manager", others)
+        for role in (*others, "EGID Owner"):
+            for status, time, values in changes:
+                with self.subTest(role=role, status=status, values=values):
+                    self._site_as(status, time)
+                    self._as(role, "Website User" if role in ("EGID Client", "EGID Company", "EGID Expert") else "System User")
+                    if role == "EGID Owner" and not values.get("archived"):
+                        self._set(cc.WHOLE_SITE, **values)
+                        for field, value in values.items():
+                            self.assertEqual(str(self._row(cc.WHOLE_SITE).get(field)), str(value))
+                        continue
+                    self.assertRaises(frappe.ValidationError if role == "EGID Owner" else frappe.PermissionError, self._set, cc.WHOLE_SITE, **values)
+                    row = self._row(cc.WHOLE_SITE)
+                    self.assertEqual((row.status, row.reopens_on, row.archived), (status, time, 0))
+
+    def test_every_way_to_save_the_whole_site_is_refused_and_recorded(self):
+        from frappe import client
+        from frappe.desk.form.save import savedocs
+
+        def form():
+            doc = frappe.get_doc(cc.DOCTYPE).as_dict()
+            next(row for row in doc.sections if row.section == cc.WHOLE_SITE).update({"status": cc.CLOSED, "closing_reason": "Synthetic stop"})
+            return frappe.as_json(doc)
+
+        line = self._row(cc.WHOLE_SITE).name
+        ways = {
+            "the form": lambda: savedocs(form(), "Save"),
+            "client.save": lambda: client.save(form()),
+            "client.set_value": lambda: client.set_value(cc.DOCTYPE, cc.DOCTYPE, {"sections": frappe.parse_json(form())["sections"]}),
+            "client.set_value of the line": lambda: client.set_value("EGID Section Control", line, {"status": cc.CLOSED, "closing_reason": "Synthetic stop"}),
+            "the line by itself": lambda: frappe.get_doc("EGID Section Control", line).update({"status": cc.CLOSED, "closing_reason": "Synthetic stop"}).save(),
+        }
+        for role in ("EGID Project Manager", "System Manager"):
+            for way, save in ways.items():
+                with self.subTest(role=role, way=way):
+                    self._as(role)
+                    frappe.local.egid_refusals = []
+                    self.assertRaises(frappe.PermissionError, save)
+                    self.assertEqual(frappe.local.egid_refusals, [(cc.DOCTYPE, cc.DOCTYPE)])
+                    self.assertEqual(self._row(cc.WHOLE_SITE).status, "Open")
+        self.assertFalse(self._changes(cc.WHOLE_SITE))
+        db = refusals._connect()  # the refusal is stored by a connection of its own
+        self.addCleanup(db.close)
+        stored = {user: [rule for rule, in db.sql(f"select rule from `tab{refusals.LOG}` where user = %s and action = 'Refused'", user)] for user in (self.people["EGID Project Manager"], self.people["System Manager"])}
+        for rules in stored.values():
+            self.assertEqual(sorted(rules), ["line_alone", *["whole_site_state"] * 4])
+
+    def test_the_team_goes_on_with_the_other_sections_while_the_site_is_closed(self):
+        self._site_as(cc.CLOSED, add_to_date(now_datetime(), hours=5))
+        for role in ("EGID Project Manager", "System Manager"):
+            self._as(role)
+            self._set(cc.WHOLE_SITE, message_ar="نص", message_en="Text " + role)  # the text is no change of the state
+            self._set("Rooms", status=cc.CLOSED)
+            self._as("EGID Owner")
+            self._set("Rooms", status="Open")
+
+    def test_a_new_section_does_not_take_the_name_of_another(self):
+        self._as("EGID Project Manager")
+        for name in ("whole site", "ROOMS"):
+            doc = frappe.get_doc(cc.DOCTYPE)
+            doc.append("sections", {"section": name, "title_ar": "قسم"})
+            self.assertRaisesRegex(frappe.ValidationError, "with this name exists|بهذا الاسم", doc.save)
+        self.assertFalse(cc.is_closed())
 
     def test_a_registered_time_opens_by_itself_but_never_a_section_that_did_not_work(self):
         manager = self._as("EGID Project Manager")

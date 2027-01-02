@@ -12,5 +12,6 @@
 | 27, notes of the review of stage 26 | `00eaefa452ee03fa3449b1543684d2e804b3de8e` in `EGID-UNIFIED-FRAPPE-CORE` | merged (PR #176) | see the check runs of that commit |
 | 28, one switch for the agents | `4f7d3f5177b6bca708a895e74a67336b679d6820` in `EGID-UNIFIED-FRAPPE-CORE` | merged (PR #177) | see the check runs of that commit |
 | 29, the states of sections and services | the head of its branch, from the commit above | in review, not merged | see the check runs of the pull request |
+| 30, the whole site, and no return by time | the head of its branches, from `e63a0aa75219b8553cc2742295ad4a027ec6c7ad` | in review, not merged | see the check runs of the pull requests |
 
 Stage 8: `OPEN`. `production_ready`: `false`.

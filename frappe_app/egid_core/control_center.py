@@ -229,6 +229,17 @@ def require_owner_to_open(action):
     return require_owner_approver(action)
 
 
+def require_owner_of_the_site():
+    """The whole site stops, opens, and gets or loses its return time by the word of the owner alone."""
+    if "EGID Owner" in frappe.get_roles():
+        from egid_core.security import require_owner_approver
+        return require_owner_approver("whole_site_state")
+    from egid_core.security import record_refusal
+    said = _("Only the owner changes the state or the return time of the whole site.")
+    record_refusal("whole_site_state", said, frappe._dict(doctype=DOCTYPE, name=DOCTYPE))
+    frappe.throw(said, frappe.PermissionError)
+
+
 def last_change(kind, name):
     return next(iter(frappe.get_all(CHANGE, {"record_type": kind, "record_name": name}, ["from_state", "to_state", "from_value", "reopens_on"], order_by="creation desc, name desc", limit=1)), None)
 
