@@ -2,8 +2,10 @@
 import ast
 from datetime import timedelta
 from pathlib import Path
+from unittest.mock import patch
 
 import frappe
+from frappe import _
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, add_to_date, getdate, now_datetime, nowdate
 
@@ -389,6 +391,14 @@ class TestSectionStates(FrappeTestCase):
                 self._client()
                 self.assertTrue(step())
 
+    def test_the_copy_kept_for_visitors_drops_a_time_that_passed_meanwhile(self):
+        self._as("EGID Owner")
+        self._set("Rooms", status=cc.CLOSED, reopens_on=add_to_date(now_datetime(), hours=1))
+        shown = lambda: next(row for row in get_content()["closed"] if row["section"] == "Rooms")
+        self.assertTrue(shown()["reopens_on"])
+        with patch.object(cc, "now_datetime", return_value=add_to_date(now_datetime(), hours=2)):
+            self.assertEqual((shown()["reopens_at"], shown()["reopens_on"]), (None, None))
+
     def test_a_maintenance_lasts_until_it_was_really_opened(self):
         frappe.set_user("Administrator")
         now = now_datetime()
@@ -530,6 +540,10 @@ class TestSectionStates(FrappeTestCase):
         owner = self._as("EGID Owner")
         for reason in (None, "Synthetic stop"):
             self.assertRaises(frappe.ValidationError, content.set_service_availability, name, "متاحة بشروط", reason)
+            doc = frappe.get_doc(SERVICE, name).update({"availability_status": "متاحة بشروط", "availability_reason": reason})
+            with self.assertRaises(frappe.ValidationError) as said:  # the record keeps the rule by itself too
+                doc.save()
+            self.assertIn(_("Write a new reason for this change: {0}").format(doc.title_en or doc.title_ar), str(said.exception))
         content.set_service_availability(name, "متاحة بشروط", "Ready")
         self.assertEqual(frappe.db.get_value(SERVICE, name, ["availability_status", "publication_status", "returns_on"]), ("متاحة بشروط", "Published", None))
         last = self._changes(name, "Service")[-1]
