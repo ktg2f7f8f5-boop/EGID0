@@ -153,12 +153,12 @@ def get_published_service_catalog(start=0, page_length=50, category=None):
 @frappe.whitelist(allow_guest=True, methods=["GET"])
 def get_stopped_services():
     """Published services that take no new request now, each with its state and the text for visitors."""
-    from egid_core.control_center import SERVICE_STATES, texts_of
+    from egid_core.control_center import SERVICE_STATES, still_to_come, texts_of
 
     rows = _clean(frappe.get_all("EGID Service Catalog Item", filters={"publication_status": "Published", "availability_status": ["not in", PUBLIC_AVAILABILITY]},
                                  fields=[*PUBLIC_FIELDS, "returns_on"], order_by="category_ar asc, title_ar asc", limit=100))
     for row in rows:
-        row["state"] = SERVICE_STATES[row.availability_status]
+        row["state"], row["returns_on"] = SERVICE_STATES[row.availability_status], still_to_come(row.returns_on)
         row.update(texts_of(frappe._dict(status=row["state"])))
     return {"items": rows}
 

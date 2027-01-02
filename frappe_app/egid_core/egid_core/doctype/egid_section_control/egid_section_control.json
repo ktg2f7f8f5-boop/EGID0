@@ -37,7 +37,7 @@
    "fieldtype": "Datetime",
    "in_list_view": 1,
    "columns": 2,
-   "description": "The section opens by itself at this time. Empty keeps it closed until you open it."
+   "description": "Visitors read this time, and the owner is reminded when it comes. The section stays closed until the owner opens it."
   },
   {
    "fieldname": "message_ar",

@@ -2,14 +2,17 @@
 import ast
 from datetime import timedelta
 from pathlib import Path
+from unittest.mock import patch
 
 import frappe
+from frappe import _
 from frappe.tests.utils import FrappeTestCase
-from frappe.utils import add_days, add_to_date, get_datetime, getdate, now_datetime, nowdate
+from frappe.utils import add_days, add_to_date, getdate, now_datetime, nowdate
 
-from egid_core import control_center as cc, reminders, site_content, site_sections
+from egid_core import control_center as cc, refusals, reminders, site_content, site_sections
 from egid_core.api.v1 import assets, content, expert_sessions, messages, onboarding, rc7_catalog, requests, requirements
 from egid_core.api.v1.site_content import get_content
+from egid_core.tests.owners import one_owner
 
 SERVICE = "EGID Service Catalog Item"
 REQUEST = "EGID Service Request"
@@ -237,7 +240,81 @@ class TestSectionStates(FrappeTestCase):
         self.assertEqual((last.from_state, last.to_state, last.reason, last.changed_by, last.by_schedule), (cc.CLOSED, "Open", "Checked and ready", owner, 0))
         self.assertTrue(last.changed_on)
 
-    def test_a_registered_time_opens_by_itself_but_never_a_section_that_did_not_work(self):
+    def _site_as(self, status, back=None):
+        frappe.db.set_value("EGID Section Control", {"parent": cc.DOCTYPE, "section": cc.WHOLE_SITE}, {"status": status, "reopens_on": back, "closing_reason": "Synthetic"})
+        frappe.clear_document_cache(cc.DOCTYPE, cc.DOCTYPE)
+
+    def test_the_whole_site_belongs_to_the_owner_alone(self):
+        back = add_to_date(now_datetime(), hours=5).replace(microsecond=0)
+        changes = [("Open", None, {"status": state}) for state in STATES] + [("Open", None, {"status": cc.CLOSED, "reopens_on": back}), ("Open", None, {"archived": 1})]
+        changes += [(cc.CLOSED, back, values) for values in ({"status": "Open"}, {"status": cc.SOON}, {"archived": 1}, {"reopens_on": None},
+                                                            {"reopens_on": add_to_date(back, hours=-1)}, {"reopens_on": add_to_date(back, hours=1)})]
+        others = [role for role in frappe.get_all("Role", {"name": ["like", "EGID%"]}, pluck="name") if role != "EGID Owner"] + ["System Manager"]
+        self.assertIn("EGID Project Manager", others)
+        for role in (*others, "EGID Owner"):
+            for status, time, values in changes:
+                with self.subTest(role=role, status=status, values=values):
+                    self._site_as(status, time)
+                    self._as(role, "Website User" if role in ("EGID Client", "EGID Company", "EGID Expert") else "System User")
+                    if role == "EGID Owner" and not values.get("archived"):
+                        self._set(cc.WHOLE_SITE, **values)
+                        for field, value in values.items():
+                            self.assertEqual(str(self._row(cc.WHOLE_SITE).get(field)), str(value))
+                        continue
+                    self.assertRaises(frappe.ValidationError if role == "EGID Owner" else frappe.PermissionError, self._set, cc.WHOLE_SITE, **values)
+                    row = self._row(cc.WHOLE_SITE)
+                    self.assertEqual((row.status, row.reopens_on, row.archived), (status, time, 0))
+
+    def test_every_way_to_save_the_whole_site_is_refused_and_recorded(self):
+        from frappe import client
+        from frappe.desk.form.save import savedocs
+
+        def form():
+            doc = frappe.get_doc(cc.DOCTYPE).as_dict()
+            next(row for row in doc.sections if row.section == cc.WHOLE_SITE).update({"status": cc.CLOSED, "closing_reason": "Synthetic stop"})
+            return frappe.as_json(doc)
+
+        line = self._row(cc.WHOLE_SITE).name
+        ways = {
+            "the form": lambda: savedocs(form(), "Save"),
+            "client.save": lambda: client.save(form()),
+            "client.set_value": lambda: client.set_value(cc.DOCTYPE, cc.DOCTYPE, {"sections": frappe.parse_json(form())["sections"]}),
+            "client.set_value of the line": lambda: client.set_value("EGID Section Control", line, {"status": cc.CLOSED, "closing_reason": "Synthetic stop"}),
+            "the line by itself": lambda: frappe.get_doc("EGID Section Control", line).update({"status": cc.CLOSED, "closing_reason": "Synthetic stop"}).save(),
+        }
+        for role in ("EGID Project Manager", "System Manager"):
+            for way, save in ways.items():
+                with self.subTest(role=role, way=way):
+                    self._as(role)
+                    frappe.local.egid_refusals = []
+                    self.assertRaises(frappe.PermissionError, save)
+                    self.assertEqual(frappe.local.egid_refusals, [(cc.DOCTYPE, cc.DOCTYPE)])
+                    self.assertEqual(self._row(cc.WHOLE_SITE).status, "Open")
+        self.assertFalse(self._changes(cc.WHOLE_SITE))
+        db = refusals._connect()  # the refusal is stored by a connection of its own
+        self.addCleanup(db.close)
+        stored = {user: [rule for rule, in db.sql(f"select rule from `tab{refusals.LOG}` where user = %s and action = 'Refused'", user)] for user in (self.people["EGID Project Manager"], self.people["System Manager"])}
+        for rules in stored.values():
+            self.assertEqual(sorted(rules), ["line_alone", *["whole_site_state"] * 4])
+
+    def test_the_team_goes_on_with_the_other_sections_while_the_site_is_closed(self):
+        self._site_as(cc.CLOSED, add_to_date(now_datetime(), hours=5))
+        for role in ("EGID Project Manager", "System Manager"):
+            self._as(role)
+            self._set(cc.WHOLE_SITE, message_ar="نص", message_en="Text " + role)  # the text is no change of the state
+            self._set("Rooms", status=cc.CLOSED)
+            self._as("EGID Owner")
+            self._set("Rooms", status="Open")
+
+    def test_a_new_section_does_not_take_the_name_of_another(self):
+        self._as("EGID Project Manager")
+        for name in ("whole site", "ROOMS"):
+            doc = frappe.get_doc(cc.DOCTYPE)
+            doc.append("sections", {"section": name, "title_ar": "قسم"})
+            self.assertRaisesRegex(frappe.ValidationError, "with this name exists|بهذا الاسم", doc.save)
+        self.assertFalse(cc.is_closed())
+
+    def test_a_registered_time_never_opens_a_section(self):
         manager = self._as("EGID Project Manager")
         later = add_to_date(now_datetime(), hours=5)
         self._set("Company Store", status=cc.CLOSED, reopens_on=later)
@@ -249,10 +326,101 @@ class TestSectionStates(FrappeTestCase):
         frappe.db.set_value("EGID Section Control", {"parent": cc.DOCTYPE, "section": "Company Store"}, "reopens_on", past)
         frappe.set_user("Administrator")
         cc.turn()
-        self.assertEqual(self._row("Company Store").status, "Open")
+        self.assertEqual((self._row("Company Store").status, self._row("Company Store").reopens_on), (cc.CLOSED, past))
+        lines = self._changes("Company Store")
+        self.assertEqual([(row.from_state, row.to_state, row.changed_by) for row in lines], [("Open", cc.CLOSED, manager), (cc.CLOSED, cc.CLOSED, manager)])
+        self._as("EGID Project Manager")
+        self.assertRaises(frappe.PermissionError, self._set, "Company Store", status="Open")
+        owner = self._as("EGID Owner")
+        self._set("Company Store", "Ready", status="Open")
         last = self._changes("Company Store")[-1]
-        self.assertEqual((last.from_state, last.to_state, last.by_schedule, get_datetime(last.changed_on)), (cc.CLOSED, "Open", 1, get_datetime(past).replace(microsecond=last.changed_on.microsecond)))
-        self.assertEqual(self._changes("Company Store")[0].changed_by, manager)
+        self.assertEqual((last.from_state, last.to_state, last.by_schedule, last.changed_by, last.reason), (cc.CLOSED, "Open", 0, owner, "Ready"))
+        self.assertLess(now_datetime() - last.changed_on, timedelta(minutes=1))
+
+    def _reminders(self, user, doctype=cc.DOCTYPE, name=cc.DOCTYPE):
+        return frappe.get_all("Notification Log", {"for_user": user, "document_type": doctype, "document_name": name, "title": ["like", "%still stopped%"]}, pluck="title") + \
+            frappe.get_all("Notification Log", {"for_user": user, "document_type": doctype, "document_name": name, "title": ["like", "%وما زال متوقفًا%"]}, pluck="title")
+
+    def test_the_owner_is_reminded_once_for_each_time_and_nothing_opens(self):
+        owner, manager = self._as("EGID Owner"), self._as("EGID Project Manager")
+        one_owner(self, owner)
+        service = self._service(availability_status="متوقفة مؤقتًا", returns_on=add_to_date(now_datetime(), minutes=-5), title_ar="خدمة A & B < C")
+        frappe.set_user("Administrator")
+        for section in (cc.WHOLE_SITE, "Rooms"):
+            frappe.db.set_value("EGID Section Control", {"parent": cc.DOCTYPE, "section": section}, {"status": cc.CLOSED, "reopens_on": add_to_date(now_datetime(), minutes=-5)})
+        frappe.db.set_value("EGID Section Control", {"parent": cc.DOCTYPE, "section": "Supply"}, {"status": cc.CLOSED, "reopens_on": add_to_date(now_datetime(), hours=5)})
+        for language in ("ar", "en"):  # the same person in another language is not told again
+            frappe.db.set_value("User", owner, "language", language)
+            for _turn in range(2):
+                cc.turn()
+        self.assertEqual((len(self._reminders(owner)), len(self._reminders(owner, SERVICE, service))), (2, 1))
+        self.assertEqual((self._reminders(manager), self._reminders(manager, SERVICE, service)), ([], []))
+        self.assertEqual((self._row(cc.WHOLE_SITE).status, self._row("Rooms").status, frappe.db.get_value(SERVICE, service, "availability_status")), (cc.CLOSED, cc.CLOSED, "متوقفة مؤقتًا"))
+        frappe.db.set_value("EGID Section Control", {"parent": cc.DOCTYPE, "section": "Rooms"}, "reopens_on", add_to_date(now_datetime(), minutes=-2))
+        cc.turn()
+        cc.turn()
+        self.assertEqual(len(self._reminders(owner)), 3)  # another time is another reminder
+
+    def test_a_time_that_passed_keeps_everything_closed_until_the_owner_opens(self):
+        past = add_to_date(now_datetime(), minutes=-1)
+        client = self._client()
+        name = self._send("Consultation")
+        for section, step in ((cc.WHOLE_SITE, lambda: self._send()), ("Consulting and Experts", lambda: self._send("Consultation"))):
+            with self.subTest(section=section):
+                self._as("EGID Owner")
+                self._set(section, status=cc.CLOSED, reopens_on=add_to_date(now_datetime(), hours=1))
+                self.assertTrue(next(row for row in get_content()["closed"] if row["section"] == section)["reopens_at"])
+                frappe.db.set_value("EGID Section Control", {"parent": cc.DOCTYPE, "section": section}, "reopens_on", past)
+                site_content.clear_payload()
+                frappe.set_user("Administrator")
+                cc.turn()
+                told = lambda: [title for title in frappe.get_all("Notification Log", {"for_user": client, "document_name": name}, pluck="title") if "works again" in title or "يعمل من جديد" in title]
+                before = len(told())
+                self.assertTrue(cc.is_closed(section))
+                self.assertTrue(cc.under_maintenance(section))
+                for kept in (get_content(), site_content.build_payload()):
+                    row = next(row for row in kept["closed"] if row["section"] == section)
+                    self.assertEqual((row["reopens_at"], row["reopens_on"]), (None, None))
+                self._client()
+                self._refused(step)
+                self._as("EGID Owner")
+                self._set(section, status="Open")
+                frappe.set_user("Administrator")
+                cc.turn()
+                self.assertEqual(len(told()), before + 1)
+                self._client()
+                self.assertTrue(step())
+
+    def test_the_copy_kept_for_visitors_drops_a_time_that_passed_meanwhile(self):
+        self._as("EGID Owner")
+        self._set("Rooms", status=cc.CLOSED, reopens_on=add_to_date(now_datetime(), hours=1))
+        shown = lambda: next(row for row in get_content()["closed"] if row["section"] == "Rooms")
+        self.assertTrue(shown()["reopens_on"])
+        with patch.object(cc, "now_datetime", return_value=add_to_date(now_datetime(), hours=2)):
+            self.assertEqual((shown()["reopens_at"], shown()["reopens_on"]), (None, None))
+
+    def test_a_maintenance_lasts_until_it_was_really_opened(self):
+        frappe.set_user("Administrator")
+        now = now_datetime()
+        line = lambda before, after, days, back=None: cc.record_change("Section", "Projects", before, after, "Synthetic", back and now - timedelta(days=back), changed_on=now - timedelta(days=days))
+        line("Open", cc.CLOSED, 30, back=28)
+        line(cc.CLOSED, "Open", 28)  # as the registered time opened it before stage 30
+        line("Open", cc.CLOSED, 20, back=18)
+        line(cc.CLOSED, "Open", 15)
+        line("Open", cc.CLOSED, 9, back=8)
+        self.assertEqual([(round((now - start) / timedelta(days=1)), round((now - stop) / timedelta(days=1))) for start, stop in cc.pauses("Projects")], [(30, 28), (20, 15), (9, 0)])
+
+    def test_an_update_changes_no_state_when_the_time_has_passed(self):
+        service = self._service(availability_status="متوقفة مؤقتًا", returns_on=add_to_date(now_datetime(), days=-3))
+        frappe.set_user("Administrator")
+        frappe.db.set_value("EGID Section Control", {"parent": cc.DOCTYPE, "section": "Rooms"}, {"status": cc.CLOSED, "closing_reason": "Older", "reopens_on": add_to_date(now_datetime(), days=-3)})
+        rows = lambda: (frappe.get_all("EGID Section Control", {"parent": cc.DOCTYPE}, ["*"], order_by="name asc", limit=0), frappe.get_all(SERVICE, ["*"], order_by="name asc", limit=0))
+        before = rows()
+        for _time in range(2):
+            cc.ensure_sections()
+            cc.ensure_service_lines()
+        self.assertEqual(rows(), before)
+        self.assertEqual([len(self._changes("Rooms")), len(self._changes(service, "Service"))], [1, 1])
 
     def test_the_trail_is_written_once(self):
         self._as("EGID Owner")
@@ -352,7 +520,7 @@ class TestSectionStates(FrappeTestCase):
         self.assertEqual([(row.from_state, row.to_state, row.reason) for row in self._changes(name, "Service")], [("Open", cc.CLOSED, "Synthetic stop"), (cc.CLOSED, "Open", "Ready again")])
         self.assertEqual(self._changes(name, "Service")[-1].changed_by, owner)
 
-    def test_a_service_returns_at_its_registered_time(self):
+    def test_a_service_stays_stopped_after_its_registered_time(self):
         name = self._service(availability_status="متاحة بشروط")
         self._as("EGID Project Manager")
         content.set_service_availability(name, "متوقفة مؤقتًا", "Synthetic stop", str(add_to_date(now_datetime(), hours=1)))
@@ -361,8 +529,27 @@ class TestSectionStates(FrappeTestCase):
         self.assertEqual(frappe.db.get_value(SERVICE, name, "availability_status"), "متوقفة مؤقتًا")
         frappe.db.set_value(SERVICE, name, "returns_on", add_to_date(now_datetime(), minutes=-1))
         cc.turn()
+        self.assertEqual(frappe.db.get_value(SERVICE, name, ["availability_status", "publication_status"]), ("متوقفة مؤقتًا", "Published"))
+        self.assertEqual(len(self._changes(name, "Service")), 1)
+        frappe.set_user("Guest")
+        self.assertIsNone(next(row for row in rc7_catalog.get_stopped_services()["items"] if row["name"] == name)["returns_on"])
+        self._client()
+        self.assertRaises(frappe.ValidationError, self._send, service_catalog_item=name)
+        self._as("EGID Project Manager")
+        self.assertRaises(frappe.PermissionError, content.set_service_availability, name, "متاحة بشروط", "Ready")
+        owner = self._as("EGID Owner")
+        for reason in (None, "Synthetic stop"):
+            self.assertRaises(frappe.ValidationError, content.set_service_availability, name, "متاحة بشروط", reason)
+            doc = frappe.get_doc(SERVICE, name).update({"availability_status": "متاحة بشروط", "availability_reason": reason})
+            with self.assertRaises(frappe.ValidationError) as said:  # the record keeps the rule by itself too
+                doc.save()
+            self.assertIn(_("Write a new reason for this change: {0}").format(doc.title_en or doc.title_ar), str(said.exception))
+        content.set_service_availability(name, "متاحة بشروط", "Ready")
         self.assertEqual(frappe.db.get_value(SERVICE, name, ["availability_status", "publication_status", "returns_on"]), ("متاحة بشروط", "Published", None))
-        self.assertEqual(self._changes(name, "Service")[-1].by_schedule, 1)
+        last = self._changes(name, "Service")[-1]
+        self.assertEqual((last.by_schedule, last.changed_by, last.reason), (0, owner, "Ready"))
+        self._client()
+        self.assertTrue(self._send(service_catalog_item=name))
 
     def test_a_listed_service_keeps_the_same_rule(self):
         self._as("EGID Owner")
@@ -488,14 +675,14 @@ class TestSectionStates(FrappeTestCase):
         self.assertEqual([(row.from_state or None, row.to_state, row.reason) for row in self._changes(stopped, "Service")], [(None, cc.CLOSED, "Older stop")])
         self.assertFalse(self._changes(works, "Service"))
 
-    def test_an_older_service_returns_at_the_time_that_the_owner_registers(self):
+    def test_an_older_service_stays_stopped_after_the_time_that_the_owner_registers(self):
         name = self._service(availability_status="متوقفة مؤقتًا")
         self._as("EGID Owner")
         content.set_service_availability(name, "غير متاحة حاليًا", "Ready soon", str(add_to_date(now_datetime(), hours=1)))
         frappe.set_user("Administrator")
         frappe.db.set_value(SERVICE, name, "returns_on", add_to_date(now_datetime(), minutes=-1))
         cc.turn()
-        self.assertEqual(frappe.db.get_value(SERVICE, name, "availability_status"), "متاحة بشروط")
+        self.assertEqual(frappe.db.get_value(SERVICE, name, "availability_status"), "غير متاحة حاليًا")
         new = frappe.get_doc({"doctype": SERVICE, "service_code": "syn_" + frappe.generate_hash(length=8), "title_ar": "خدمة", "category_ar": "فئة", "description_ar": "وصف", "limitations_ar": "حدود",
                               "returns_on": add_to_date(now_datetime(), hours=1)})
         self._as("EGID Project Manager")

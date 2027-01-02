@@ -85,7 +85,7 @@
       "fieldname": "returns_on",
       "label": "Returns On",
       "fieldtype": "Datetime",
-      "description": "The service returns by itself at this time. Empty keeps it stopped until the owner opens it."
+      "description": "The owner is reminded when this time comes. The service stays stopped until the owner opens it."
     },
     {
       "fieldname": "site_section",

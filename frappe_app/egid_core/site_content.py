@@ -60,7 +60,13 @@ def clear_payload():
 
 
 def get_payload():
-    return frappe.cache.get_value(CACHE_KEY, build_payload)
+    from egid_core.control_center import still_to_come
+
+    payload = frappe.cache.get_value(CACHE_KEY, build_payload)
+    for row in payload["closed"]:  # a time may pass while this copy is kept
+        if not still_to_come(row["reopens_on"]):
+            row["reopens_at"] = row["reopens_on"] = None
+    return payload
 
 
 def approved_lines():
